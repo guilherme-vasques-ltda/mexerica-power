@@ -8,6 +8,7 @@ import { config } from '@/config'
 
 import { registerBotDeletionRoutes } from '../bot-deletion/routes'
 import { registerDrive } from '../drive/routes'
+import { registerPrototypeRoutes } from '../prototypes/routes'
 
 import { botAccess, groupAccess, teamAccess } from './access'
 import { registerBackupRoutes } from './backup-routes'
@@ -36,6 +37,7 @@ export function botStorageCapabilities(
     managed?: MexericaBotStorageSettings['managed']
     device?: boolean
     botDeletion?: boolean
+    pages?: boolean
   },
 ) {
   if (!settings.enabled) return {}
@@ -53,6 +55,8 @@ export function botStorageCapabilities(
           driveMove: true,
           // Folders are made, renamed and deleted on their own (MEP-1805).
           driveFolders: true,
+          // The server copies a file, beside the original or into another folder of its space.
+          driveCopy: true,
         }
       : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
@@ -64,6 +68,8 @@ export function botStorageCapabilities(
     ...(settings.managed ? { botStorageManaged: true } : {}),
     ...(settings.device ? { botStorageDevice: true } : {}),
     ...(settings.botDeletion ? { botDeletion: true } : {}),
+    // The person may publish the pages their Bots make (MEP-2205).
+    ...(settings.pages ? { botPages: true } : {}),
   }
 }
 
@@ -98,7 +104,9 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     return ready()
   }
 
-  app.get('/mexerica-storage/capabilities', (c) => c.json(botStorageCapabilities(settings())))
+  app.get('/mexerica-storage/capabilities', (c) =>
+    c.json(botStorageCapabilities({ ...settings(), pages: config.mexericaPages !== null })),
+  )
 
   app.get('/mexerica-storage/usage', async (c) => {
     const ctx = ready()
@@ -111,6 +119,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
   registerDrive(app, shared, requireShared)
+  registerPrototypeRoutes(app, ready)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {
     if (!settings().botDeletion) unavailable()

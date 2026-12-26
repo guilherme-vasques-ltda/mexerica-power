@@ -21,6 +21,7 @@ import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
+import { foldedItems, namedAlike, norm } from './named-alike.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Node = {
@@ -59,6 +60,8 @@ export type AxTarget = ReturnType<ReturnType<typeof axLocks>> & {
   controlIdentity: ControlIdentity
   token: string
   geometryExpiresAt: number
+  /** Where a drag ends. */
+  drop?: AxTarget
 }
 export type AxQuery = {
   grant: SkybergaGrant
@@ -86,7 +89,6 @@ const relative = (frame: Bounds, window: Bounds): Bounds => ({
 })
 const contains = ({ x, y, width, height }: Bounds, p: { x: number; y: number }) =>
   p.x >= x && p.y >= y && p.x < x + width && p.y < y + height
-const norm = (value: string) => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ')
 const localRole = (role: string) =>
   /^AX[A-Za-z]{1,48}$/.test(role) && !/^AX(?:SecureTextField|Document|WebArea|Unknown)$/.test(role)
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -106,10 +108,12 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
 
   if (byIndex.size !== snapshot.nodes.length) return []
   const locks = axLocks(snapshot.nodes, snapshot)
+  const folded = foldedItems(snapshot.nodes)
 
   return snapshot.nodes.flatMap((node) => {
     if (
       !node.element_token ||
+      folded.has(node.index) ||
       !bounds(node.frame) ||
       node.enabled === false ||
       !localRole(node.role) ||
@@ -195,7 +199,8 @@ export function createAxResolver(decide: Decide) {
       if (signal.aborted) return { error: 'target_changed' }
       const wanted = norm(query.label)
       const whole = standsIn(wanted)
-      const ranked = members(snapshot)
+      const all = members(snapshot)
+      const ranked = all
         .filter(({ node }) => node.role === query.role)
         .map((member) => {
           const { node } = member
@@ -222,7 +227,12 @@ export function createAxResolver(decide: Decide) {
         .sort((a, b) => b.score - a.score || a.node.index - b.node.index)
       const best = ranked[0]
 
-      if (!best) return { error: 'target_changed' }
+      if (!best || (best.score === 0 && wanted)) {
+        const named = namedAlike(all, wanted, query.action === 'type_text')
+
+        if (named) return { target: named.ax, risk: query.floor }
+      }
+      if (!best) return { error: all.length > 0 ? 'target_not_found' : 'target_changed' }
       if (
         (best.score >= 4 || (wanted === '' && best.score === 1)) &&
         best.score > (ranked[1]?.score ?? -1)
@@ -281,7 +291,10 @@ export function createAxResolver(decide: Decide) {
         ? first.ax
         : null
     },
-    reobserve(snapshot: AxSnapshot, initial: AxTarget): AxTarget | null {
+    reobserve(snapshot: AxSnapshot, { drop, ...initial }: AxTarget): AxTarget | null {
+      const end = drop && this.reobserve(snapshot, drop)
+
+      if (drop && !end) return null
       const matches = members(snapshot).filter(({ ax }) => ax.identity === initial.identity)
 
       const next = matches[0]?.ax
@@ -294,7 +307,7 @@ export function createAxResolver(decide: Decide) {
       )
         return null
 
-      return next
+      return end ? { ...next, drop: end } : next
     },
   }
 }

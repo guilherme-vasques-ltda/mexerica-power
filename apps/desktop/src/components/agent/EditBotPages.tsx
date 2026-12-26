@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 
 import { t } from '../../i18n'
 import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
+import { CopyInstructions } from '../../mexerica/bot-settings/CopyInstructions'
 import { InstructionReview } from '../../mexerica/instruction-review/InstructionReview'
 import { InstructionVersions } from '../../mexerica/instruction-versions/InstructionVersions'
 import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
@@ -18,6 +19,7 @@ import { PublicBotField } from './PublicBotField'
 import { TriggerRow } from './summary/TriggerRow'
 import { useTriggers } from './summary/useTriggers'
 
+import type { AgentConversation } from '../../api/agent-types'
 import type { RuntimeControl } from './panel/RuntimeSelector'
 import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
 import type { ReactNode } from 'react'
@@ -194,6 +196,7 @@ export function AdvancedPage({
   sessionId,
   name,
   instructions,
+  rows,
   onInstructionsChange,
   unsaved,
   onInstructionsRestored,
@@ -202,6 +205,7 @@ export function AdvancedPage({
   sessionId: string
   name: string
   instructions: string
+  rows?: readonly AgentConversation[]
   onInstructionsChange: (instructions: string) => void
   /** Whether `instructions` still differs from what is saved. */
   unsaved: boolean
@@ -211,8 +215,21 @@ export function AdvancedPage({
 
   return (
     <>
+      {rows && (
+        <CopyInstructions
+          teamId={teamId}
+          bot={sessionId}
+          rows={rows}
+          draft={instructions}
+          unsaved={unsaved}
+          onCopy={(text) => {
+            onInstructionsChange(text)
+            field.current?.focus()
+          }}
+        />
+      )}
       <Field
-        label={t('Instructions')}
+        label={t('Bot instructions|chat settings')}
         hint={t('Markdown. {name} follows these from its next turn.', { name })}
       >
         <textarea
@@ -220,7 +237,7 @@ export function AdvancedPage({
           value={instructions}
           placeholder={t('Tell this Bot how to work…')}
           onChange={(event) => onInstructionsChange(event.target.value)}
-          className={`${inputClasses} block h-[180px] resize-y py-2 font-mono text-[12.5px] leading-5`}
+          className={`${inputClasses} block h-[180px] resize-y py-2 text-[13px] leading-5`}
         />
       </Field>
       <InstructionVersions

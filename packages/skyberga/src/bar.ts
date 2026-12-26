@@ -34,6 +34,9 @@ export type Activity = {
   missed: boolean
   job: BarJob | null
 }
+/** Something Skyberga is still in the middle of, which a pause holds until the person says so. */
+export const workInCourse = ({ step, job }: Pick<Activity, 'step' | 'job'>) =>
+  step !== null || job?.over === false
 export type BarMove = 'start' | 'move' | 'end' | 'home'
 /** What the page draws around: the camera, and whether the bar hangs from the top edge. */
 export type BarFrame = { notch: { width: number; height: number } | null; home: boolean }
@@ -62,6 +65,18 @@ export type Halt = (typeof HALTS)[number]
 /** What Live is doing, for the icon: `needs` when it stopped and waits for the person. */
 export const LIVE_NOW = ['listening', 'speaking', 'needs'] as const
 export type LiveNow = (typeof LIVE_NOW)[number]
+/** Why nothing was taken from where the person pointed. Each one has its own way out in the bar. */
+export const POINT_PROBLEMS = [
+  'accessibility',
+  'screen',
+  'password',
+  'own_app',
+  'protected',
+  'failed',
+] as const
+export type PointProblem = (typeof POINT_PROBLEMS)[number]
+/** `lesson`: the short example of how to point, shown once. */
+export type PointHelp = { problem: PointProblem | null; lesson: boolean }
 export type BarUpdate = Activity &
   BarFrame & {
     ending: BarEnding | null
@@ -69,4 +84,5 @@ export type BarUpdate = Activity &
     live: LiveNow | null
     /** "Stop" said alone pauses right now, with the microphone of this Mac already open. */
     hearsStop: boolean
+    point?: PointHelp
   }

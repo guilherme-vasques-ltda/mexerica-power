@@ -6,13 +6,14 @@ import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useState } from 'react'
 
-import type { DriveDoc, DriveOperation, EditorProps } from './contract'
 import type { DrivePage } from '../../lib/teamOverviewNav'
+import type { DriveDoc, DriveOperation, EditorProps } from './contract'
 import type { ReactNode } from 'react'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
+  localStorage: dom.localStorage,
   navigator: dom.navigator,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
@@ -81,9 +82,12 @@ let account = 'owner'
 let browserFailure = 0
 let filesFailure = false
 let folders = false
+let copies = false
+let refusedCopy: string | undefined
 let railListing = false
 let writable = false
 let refused: string | undefined
+let offline = false
 let browserMissing = false
 let pendingFiles: Promise<unknown> | undefined
 
@@ -92,11 +96,14 @@ const refusal = (code: string) =>
 
 function respond(op: DriveOperation) {
   switch (op.kind) {
+    case 'fileInfo':
+      return file
     case 'capabilities':
       return {
         botStorageDocuments: enabled,
         ...(ownPlace ? { driveOwnPlace: true } : {}),
         ...(folders ? { driveFolders: true } : {}),
+        ...(copies ? { driveCopy: true } : {}),
       }
     case 'browser':
       return { available: true }
@@ -142,7 +149,7 @@ function respond(op: DriveOperation) {
               : op.folder === 'Projects'
                 ? ['2026']
                 : [],
-          files: op.folder === 'Projects/2026' ? [file] : [],
+          files: op.folder === 'Projects/2026' ? [{ ...file, folder: op.folder }] : [],
         }
 
       return op.folder
@@ -159,6 +166,7 @@ function respond(op: DriveOperation) {
         files: [{ ...file, trashedAt: '2026-01-03', purgeAfter: '2026-02-02' }],
       }
     case 'changeFile':
+    case 'copyFile':
     case 'trashFile':
     case 'restoreFile':
     case 'createFolder':
@@ -187,6 +195,9 @@ Object.assign(dom, {
         return { ok: false, status: browserFailure || 404, message: 'unavailable' }
       if (op.kind === 'files' && filesFailure)
         return { ok: false, status: 503, message: 'unavailable' }
+      if (offline && op.kind === 'changeFile') return { ok: false, status: 0, message: 'offline' }
+      if (op.kind === 'copyFile' && op.id === refusedCopy)
+        return { ok: false, status: 409, message: refusal('storage_file_unavailable') }
       if (refused && op.kind === 'renameFolder')
         return { ok: false, status: 409, message: refusal(refused) }
       if (op.kind === 'files' && pendingFiles) return { ok: true, value: await pendingFiles }
@@ -260,6 +271,8 @@ const { channelSeed, consumeChannelSeed } = await import('../../components/chann
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 const { DriveView } = await import('./DriveView')
+const { WorkspaceRowLinkContext } = await import('../../lib/workspaceRowLink')
+const { DRIVE_LINK } = await import('./contract')
 const { useDriveBrowser } = await import('./browser')
 const container = dom.document.createElement('div')
 
@@ -300,6 +313,7 @@ async function render(initial: DrivePage = 'team.drive') {
 afterEach(async () => {
   await act(async () => root.unmount())
   queryClient.clear()
+  dom.localStorage.removeItem('mexerica.drive.view')
   consumeChannelSeed('chat')
   enabled = true
   checkFailure = undefined
@@ -317,9 +331,12 @@ afterEach(async () => {
   browserFailure = 0
   filesFailure = false
   folders = false
+  copies = false
+  refusedCopy = undefined
   railListing = false
   writable = false
   refused = undefined
+  offline = false
   browserMissing = false
   pendingFiles = undefined
   calls.length = 0
@@ -416,10 +433,126 @@ test('from the rail, documents open in the editor and the path is walked by keyb
   assert.ok(button('Projects'))
 })
 
+async function pressLabel(label: string) {
+  const element = inPage(`button[aria-label="${label}"]`)[0]
+
+  assert.ok(element, label)
+  await act(async () => element.click())
+
+  return element
+}
+
+test('Grid and List keep the open folder, the selected order and the preferred view', async () => {
+  await openRail()
+  assert.equal(inPage('[aria-label="Grid"]')[0].getAttribute('aria-pressed'), 'true')
+  assert.match(container.textContent, /3 items/)
+  await pressLabel('Sort by Name')
+  await pick('Name (Z–A)')
+  await pressLabel('List')
+  assert.equal(dom.localStorage.getItem('mexerica.drive.view'), 'list')
+  assert.match(container.querySelector('li')!.textContent, /^Projects/)
+  await click('Draft')
+  await click('Close')
+  assert.equal(inPage('[aria-label="List"]')[0].getAttribute('aria-pressed'), 'true')
+  await click('Projects')
+  await pressLabel('Grid')
+  assert.equal(inPage('[aria-current="location"]')[0].textContent, 'Projects')
+  assert.match(container.textContent, /1 item/)
+  assert.equal(changes().length, 0)
+})
+
+test('size and date order use the metadata without mixing folders into the files', async () => {
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Projects'],
+    files: [
+      { ...file, folder: '' },
+      { ...file, folder: '', id: 'b', name: 'Larger.zip', size: 9, updatedAt: '2025-10-01' },
+    ],
+  })
+  await openRail()
+  const names = () =>
+    inPage('li').map((item) => item.querySelector('[title]')?.getAttribute('title'))
+
+  await pressLabel('Sort by Name')
+  await pick('Size')
+  assert.deepEqual(names(), ['Projects', 'Larger.zip', 'Plan.pdf', 'Draft'])
+  await pressLabel('Sort by Size')
+  await pick('Last modified')
+  assert.deepEqual(names(), ['Projects', 'Draft', 'Plan.pdf', 'Larger.zip'])
+  assert.equal(calls.filter((op) => op.kind === 'files').length, 1)
+})
+
+test('only an inspected folder reads its contents, and Escape returns focus without opening it', async () => {
+  await openRail()
+  const foldersRead = () => calls.flatMap((op) => (op.kind === 'files' ? [op.folder] : []))
+
+  assert.deepEqual(foldersRead(), [''])
+  const trigger = await pressLabel('Details of Projects')
+  const panel = inPage('aside')[0]
+
+  assert.deepEqual(foldersRead(), ['', 'Projects'])
+  assert.match(panel.textContent!, /1 item.*2026/)
+  await pressLabel('Refresh')
+  assert.deepEqual(foldersRead().slice(2).sort(), ['', 'Projects'])
+  assert.equal(inPage('[aria-current="location"]')[0].textContent, 'All folders')
+  await act(async () => {
+    panel.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }) as unknown as Event,
+    )
+  })
+  assert.equal(inPage('aside').length, 0)
+  assert.equal(dom.document.activeElement, trigger)
+  await pressLabel('Details of Draft')
+  assert.match(inPage('aside')[0].textContent!, /OwnerYou.*Version2.*AccessEditor/)
+  assert.equal(
+    calls.some((op) => op.kind === 'read'),
+    false,
+  )
+  await click('Projects')
+  assert.equal(inPage('aside').length, 0)
+  await click('2026')
+  await pressLabel('Details of Plan.pdf')
+  assert.match(inPage('aside')[0].textContent!, /PDF.*4 B/)
+  assert.ok(!calls.some((op) => op.kind === 'download'))
+  assert.deepEqual(changes(), [])
+})
+
+test('a failed preview can retry and is removed along with Drive access', async () => {
+  await openRail()
+  filesFailure = true
+  await pressLabel('Details of Projects')
+  assert.match(inPage('aside')[0].textContent!, /Some items could not be loaded/)
+  assert.doesNotMatch(inPage('aside')[0].textContent!, /Nothing in this folder/)
+  filesFailure = false
+  await click('Retry')
+  assert.match(inPage('aside')[0].textContent!, /2026/)
+  browserFailure = 403
+  await act(async () => {
+    await queryClient.refetchQueries({
+      queryKey: [...queryKeys.team('team'), 'drive', 'owner', 'browser'],
+    })
+  })
+  assert.equal(inPage('aside').length, 0)
+  assert.doesNotMatch(container.textContent, /Projects|2026/)
+})
+
+test('an older server keeps document creation and import in New, without folder creation', async () => {
+  writable = true
+  await openRail()
+  await click('New')
+  assert.deepEqual(
+    inPage('[role="menuitem"]').map((item) => item.textContent),
+    ['New document', 'Import .md or .txt'],
+  )
+  await pick('New document')
+  assert.ok(button('Create'))
+})
+
 test('someone who can only read sees no way to change the place', async () => {
   folders = true
   await openRail()
-  for (const action of ['New folder', 'Upload file', 'New document', 'Import'])
+  for (const action of ['New', 'New folder', 'Upload file', 'New document', 'Import'])
     assert.equal(button(action), undefined, action)
   assert.equal(inPage('[aria-label="Actions for Projects"]').length, 0)
   await click('Empty folder')
@@ -428,7 +561,7 @@ test('someone who can only read sees no way to change the place', async () => {
   await click('Back')
   await click('Projects')
   await click('2026')
-  assert.equal(inPage('[aria-label="Actions for Plan.pdf"]').length, 0)
+  assert.deepEqual(await menu('Plan.pdf'), ['Download'])
 })
 
 test('a server from before folders shows files actions, and nothing about folders', async () => {
@@ -442,12 +575,183 @@ test('a server from before folders shows files actions, and nothing about folder
   assert.deepEqual(await menu('Plan.pdf'), ['Download', 'Rename', 'Move', 'Move to the trash'])
 })
 
+test('seeded folders are locked as sources, accept uploads and leave personal names editable', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Images', 'Documents'],
+    lockedFolders: ['Images'],
+    files: [],
+  })
+  await openRail()
+  assert.equal(inPage('[aria-label="Locked folder"]').length, 1)
+  assert.equal(button('Images')!.hasAttribute('draggable'), false)
+  assert.equal(inPage('[aria-label="Select Images"]').length, 0)
+  assert.equal(inPage('[aria-label="Actions for Images"]').length, 0)
+  await transfer([new File(['a'], 'fruit.png')]).fire('drop', button('Images')!)
+  assert.deepEqual(
+    calls.flatMap((op) => (op.kind === 'upload' ? [op.folder] : [])),
+    ['Images'],
+  )
+  assert.deepEqual(await menu('Documents'), ['Open', 'Rename', 'Move', 'Delete'])
+})
+
+test('a server that does not say which folders it made locks none of them', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({ canWrite: true, folders: ['Imagens'], files: [] })
+  await openRail()
+  assert.equal(inPage('[aria-label="Locked folder"]').length, 0)
+  assert.deepEqual(await menu('Imagens'), ['Open', 'Rename', 'Move', 'Delete'])
+})
+
+test('linked folders of a Bot cannot be renamed, moved or removed even under artifacts', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({ canWrite: true, folders: ['Reports'], files: [] })
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () =>
+    root.render(
+      <DriveView
+        teamId="team"
+        userId="owner"
+        page="team.drive"
+        documentId=""
+        rail
+        link={JSON.stringify(['bot', 'owned', 'artifacts', null])}
+        onNavigate={() => {}}
+        onOpenConversation={() => {}}
+      />,
+    ),
+  )
+  assert.equal(inPage('[aria-label="Locked folder"]').length, 1)
+  assert.equal(inPage('[aria-label="Actions for Reports"]').length, 0)
+  assert.equal(button('Reports')!.hasAttribute('draggable'), false)
+  assert.equal(inPage('[aria-label="Select Reports"]').length, 0)
+})
+
+test('copying an internal link grants no access and opening one fetches details without downloading', async () => {
+  folders = true
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Images'],
+    lockedFolders: ['Images'],
+    fileLinks: true,
+    files: [{ ...file, folder: '' }],
+  })
+  const copied: string[] = []
+  const context = {
+    linkForRow: ({ filter }: { filter?: unknown }) => String(filter),
+    copyLink: async (href: string) => {
+      copied.push(href)
+    },
+    openInChat: () => {},
+  }
+
+  root = createRoot(container as unknown as HTMLElement)
+  await act(async () =>
+    root.render(
+      <WorkspaceRowLinkContext.Provider value={context}>
+        <Browser />
+      </WorkspaceRowLinkContext.Provider>,
+    ),
+  )
+  assert.deepEqual(await menu('Images'), ['Open', 'Share', 'Copy link'])
+  await pick('Copy link')
+  assert.equal(copied[0], DRIVE_LINK + JSON.stringify(['personal', 'owner', 'Images', null]))
+  await menu('Draft')
+  await pick('Copy link')
+  assert.equal(copied[1], 'browse:doc')
+  await menu('Plan.pdf')
+  await pick('Share')
+  assert.match(container.textContent, /Only you can open this link/)
+  await click('Copy link')
+  assert.equal(copied[2], DRIVE_LINK + JSON.stringify(['personal', 'owner', null, 'file']))
+  assert.deepEqual(changes(), [])
+  const open = async (link: string) =>
+    act(async () =>
+      root.render(
+        <DriveView
+          teamId="team"
+          userId="owner"
+          page="team.drive"
+          documentId=""
+          rail
+          link={link}
+          onNavigate={() => {}}
+          onOpenConversation={() => {}}
+        />,
+      ),
+    )
+
+  await open(copied[2]!.slice(DRIVE_LINK.length))
+  assert.match(container.textContent, /Plan.pdf/)
+  assert.ok(!calls.some((op) => op.kind === 'download'))
+  await click('Download')
+  assert.equal(calls.filter((op) => op.kind === 'download').length, 1)
+  await open(JSON.stringify(['personal', 'somebody-else', null, 'file']))
+  assert.match(container.textContent, /Not available/)
+  assert.doesNotMatch(container.textContent, /Plan.pdf/)
+  assert.equal(calls.filter((op) => op.kind === 'fileInfo').length, 1)
+})
+
+test('a file, a document and a whole folder are duplicated beside the original', async () => {
+  folders = true
+  copies = true
+  writable = true
+  await openRail()
+  await menu('Projects')
+  await pick('Duplicate')
+  const space = { scope: 'personal' }
+
+  assert.deepEqual(changes(), [
+    { kind: 'createFolder', target: space, folder: 'Projects (2)' },
+    { kind: 'createFolder', target: space, folder: 'Projects (2)/2026' },
+    { kind: 'copyFile', target: space, id: 'file', folder: 'Projects (2)/2026' },
+  ])
+  await menu('Draft')
+  await pick('Duplicate')
+  assert.deepEqual(
+    calls.flatMap((op) => (op.kind === 'create' ? [op.input] : [])),
+    [{ scope: 'personal', title: 'Copy of Draft', folder: '', template: true, content: '# One' }],
+  )
+  calls.length = 0
+  await click('Projects')
+  await click('2026')
+  await menu('Plan.pdf')
+  await pick('Duplicate')
+  assert.deepEqual(changes(), [
+    { kind: 'copyFile', target: space, id: 'file', folder: 'Projects/2026' },
+  ])
+  assert.deepEqual(messages, ['Done', 'Done', 'Done'])
+})
+
+test('a folder that is only partly copied names what stayed behind', async () => {
+  folders = true
+  copies = true
+  writable = true
+  refusedCopy = 'file'
+  await openRail()
+  await menu('Projects')
+  await pick('Duplicate')
+  assert.deepEqual(messages, ['Plan.pdf'])
+})
+
+test('without a server that copies, only documents are duplicated', async () => {
+  folders = true
+  writable = true
+  await openRail()
+  assert.ok(!(await menu('Projects')).includes('Duplicate'))
+  await act(async () => root.unmount())
+  await openRail()
+  assert.ok((await menu('Draft')).includes('Duplicate'))
+})
+
 test('a new folder is made in the open one, and a taken or invalid name is refused first', async () => {
   folders = true
   writable = true
   await openRail()
   await click('Projects')
-  await click('New folder')
+  await click('New')
+  await pick('New folder')
   await type('2026')
   assert.match(container.textContent, /already exists here/)
   assert.equal(button('Create')?.disabled, true)
@@ -501,6 +805,7 @@ test('a document keeps its text when renamed, and is archived at the sequence ju
     'Export Markdown (.md)',
     'Rename',
     'Move',
+    'Duplicate',
     'Share',
     'Archive',
   ])
@@ -521,25 +826,210 @@ test('a document keeps its text when renamed, and is archived at the sequence ju
   ])
 })
 
-test('files dropped from the computer go to the open folder', async () => {
+function transfer(files: File[] = []) {
+  const types = files.length ? ['Files'] : []
+  const data = {
+    types,
+    items: [] as unknown[],
+    files,
+    dropEffect: '',
+    setData: (kind: string) => types.push(kind),
+  }
+
+  return {
+    data,
+    async fire(name: string, element: HTMLElement | NonNullable<ReturnType<typeof button>>) {
+      const event = new dom.Event(name, { bubbles: true, cancelable: true })
+
+      Object.defineProperty(event, 'dataTransfer', { value: data })
+      await act(async () => {
+        ;(element as HTMLElement).dispatchEvent(event as unknown as Event)
+      })
+    },
+  }
+}
+
+test('each group of computer files goes to the targeted folder or the open background, once', async () => {
   writable = true
   await openRail()
   await click('Projects')
-  const drop = new dom.Event('drop', { bubbles: true, cancelable: true })
-  const files = [new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]
+  const drag = transfer([new File(['a'], 'a.txt'), new File(['b'], 'b.txt')])
+  const destination = button('2026')!
 
-  Object.defineProperty(drop, 'dataTransfer', { value: { types: ['Files'], items: [], files } })
-  await act(async () => {
-    button('2026')!.dispatchEvent(drop as unknown as Event)
-  })
+  await drag.fire('dragover', destination)
+  assert.equal(drag.data.dropEffect, 'copy')
+  assert.ok(destination.closest('li')!.hasAttribute('data-drop-target'))
+  await drag.fire('drop', destination)
+  assert.equal(inPage('[data-drop-target]').length, 0)
+  await transfer([new File(['c'], 'c.txt')]).fire('drop', inPage('ul')[0])
+  await transfer([new File(['d'], 'd.txt')]).fire('drop', button('All folders')!)
   assert.deepEqual(
     calls.flatMap((op) => (op.kind === 'upload' ? [[op.folder, op.name]] : [])),
     [
-      ['Projects', 'a.txt'],
-      ['Projects', 'b.txt'],
+      ['Projects/2026', 'a.txt'],
+      ['Projects/2026', 'b.txt'],
+      ['Projects', 'c.txt'],
+      ['', 'd.txt'],
     ],
   )
-  assert.deepEqual(messages, ['2 files uploaded'])
+  assert.deepEqual(messages, ['2 files uploaded', 'File uploaded', 'File uploaded'])
+})
+
+test('what is dropped on a layer opened over the Drive never goes to the folder behind it', async () => {
+  writable = true
+  await openRail()
+  await click('Projects')
+  await click('2026')
+  await menu('Plan.pdf')
+  const item = inPage('[role="menuitem"]')[0]!
+
+  assert.equal(container.contains(item as never), false)
+  const drag = transfer([new File(['a'], 'a.txt')])
+
+  await drag.fire('dragover', item)
+  assert.equal(drag.data.dropEffect, 'none')
+  await drag.fire('drop', item)
+  assert.deepEqual(changes(), [])
+})
+
+function listedFiles() {
+  pendingFiles = Promise.resolve({
+    canWrite: true,
+    folders: ['Target'],
+    files: [
+      { ...file, folder: '', id: 'a', name: 'A.txt' },
+      { ...file, folder: '', id: 'b', name: 'B.txt' },
+      { ...file, folder: '', id: 'c', name: 'C.txt' },
+    ],
+  })
+}
+
+test('a selection moves together in List, without opening or downloading a file', async () => {
+  listedFiles()
+  await openRail()
+  await pressLabel('List')
+  await act(async () => inPage('[aria-label="Select A.txt"]')[0].click())
+  await act(async () => {
+    button('C.txt')!.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, shiftKey: true }))
+  })
+  assert.match(container.textContent, /3 selected/)
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('B.txt')!)
+  await drag.fire('dragover', button('Target')!)
+  assert.equal(drag.data.dropEffect, 'move')
+  await drag.fire('drop', button('Target')!)
+  assert.deepEqual(
+    changes(),
+    ['a', 'b', 'c'].map((id) => ({
+      kind: 'changeFile',
+      id,
+      folder: 'Target',
+      target: { scope: 'personal' },
+    })),
+  )
+  assert.ok(!calls.some((op) => op.kind === 'download'))
+  assert.doesNotMatch(container.textContent, /3 selected/)
+})
+
+test('a single document can be dragged in Grid and a folder cannot be dropped into itself', async () => {
+  writable = true
+  folders = true
+  await openRail()
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('Projects')!)
+  await drag.fire('dragover', button('Projects')!)
+  assert.equal(drag.data.dropEffect, 'none')
+  await drag.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [])
+  const docDrag = transfer()
+
+  await docDrag.fire('dragstart', button('Draft')!)
+  await docDrag.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [
+    {
+      kind: 'change',
+      id: 'doc',
+      version: 2,
+      change: {
+        action: 'edit',
+        title: 'Draft',
+        folder: 'Projects',
+        template: true,
+        content: '# One',
+      },
+    },
+  ])
+})
+
+test('read-only and foreign drags never trigger a write or download', async () => {
+  await openRail()
+  assert.equal(inPage('[draggable="true"]').length, 0)
+  await transfer([new File(['a'], 'a.txt')]).fire('drop', button('Projects')!)
+  const external = transfer()
+
+  external.data.types.push('application/x-mexerica-drive')
+  await external.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [])
+})
+
+test('the path accepts a file dragged to a parent and a canceled drag leaves no destination', async () => {
+  writable = true
+  await openRail()
+  await click('Projects')
+  await click('2026')
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('Plan.pdf')!)
+  await drag.fire('dragover', button('Projects')!)
+  assert.equal(drag.data.dropEffect, 'move')
+  await drag.fire('dragend', button('Plan.pdf')!)
+  assert.equal(inPage('[data-drop-target]').length, 0)
+  await drag.fire('drop', button('Projects')!)
+  assert.deepEqual(changes(), [])
+  await drag.fire('dragstart', button('Plan.pdf')!)
+  await drag.fire('drop', button('All folders')!)
+  assert.deepEqual(changes(), [
+    { kind: 'changeFile', id: 'file', folder: '', target: { scope: 'personal' } },
+  ])
+})
+
+test('the picker moves the selection, keeping only the failed items selected', async () => {
+  listedFiles()
+  await openRail()
+  await act(async () => {
+    button('A.txt')!.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, metaKey: true }))
+  })
+  await act(async () => inPage('[aria-label="Select Draft"]')[0].click())
+  assert.match(container.textContent, /2 selected/)
+  readFailure = 'drive_forbidden'
+  await click('Move')
+  const target = inPage('button').find((el) => el.textContent === 'Target')!
+
+  await act(async () => target.click())
+  await click('Move here')
+  assert.deepEqual(changes(), [
+    { kind: 'changeFile', id: 'a', folder: 'Target', target: { scope: 'personal' } },
+  ])
+  assert.equal(inPage('[aria-label="Select Draft"]')[0].getAttribute('aria-checked'), 'true')
+  assert.match(container.textContent, /1 selected/)
+  await pressLabel('Clear selection')
+  assert.doesNotMatch(container.textContent, /1 selected/)
+})
+
+test('without a connection a move stops at once and keeps every item left selected', async () => {
+  listedFiles()
+  offline = true
+  await openRail()
+  for (const name of ['A.txt', 'B.txt', 'C.txt'])
+    await act(async () => inPage(`[aria-label="Select ${name}"]`)[0].click())
+  const drag = transfer()
+
+  await drag.fire('dragstart', button('A.txt')!)
+  await drag.fire('drop', button('Target')!)
+  assert.equal(changes().length, 1)
+  assert.match(container.textContent, /3 selected/)
 })
 
 test('the trash of a place lists its files with Restore', async () => {

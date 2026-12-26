@@ -318,7 +318,6 @@ test('it shows what Live is sending whatever Skyberga is doing', () => {
         ],
       },
       captions: {},
-      question: null,
       setup: null,
       error: null,
       preparingVoiceConnection: false,
@@ -354,7 +353,6 @@ test('a pause says what Continue also puts back on the air', () => {
       live: {
         view: { phase: 'paused', media: [], pause: { reason: 'user_interrupted', comesBack } },
         captions: {},
-        question: null,
         setup: null,
         error: null,
         preparingVoiceConnection: false,

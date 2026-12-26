@@ -36,9 +36,9 @@ type Options = {
   /** Steps with no located control (keys, window scroll, apps, web address) run in main. */
   direct?: (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
   submit: (intent: ActionIntent, turnId: string) => Promise<ToolOutcome>
-  /** Hands what the person said to the Bot. Without it that tool is refused. */
+  /** Hands what the person said to Skyberga's own conversation. Without it that tool is refused. */
   askBot?: (grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
-  /** The Bot is doing steps on this computer. */
+  /** Steps in course on this computer. */
   botWorking?: () => boolean
   /** Live answered what was said by acting. */
   acted?: () => void
@@ -88,6 +88,9 @@ export function actionOutcome(
     case 'cloud_unavailable':
     case 'byok_unavailable':
       return refused('target_changed')
+    case 'target_not_found':
+    case 'target_ambiguous':
+      return refused('not_found')
     case 'verification_failed':
       return refused('unconfirmed')
     case 'tap_lost':
@@ -111,7 +114,7 @@ export function createLiveToolBridge(options: Options) {
     if (seen.size > REMEMBERED_CALLS) seen.delete(seen.values().next().value!)
   }
 
-  /** The Bot acts on this computer with the same permissions as Live, from any window or none. */
+  /** What is handed over acts with the same permissions as Live, from any window or none. */
   async function askBot(grant: SkybergaGrant, call: ToolCall, signal: AbortSignal) {
     const fresh = options.context(grant)
 

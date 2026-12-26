@@ -90,7 +90,7 @@ function Shortcuts({
     >
       <SettingsRow
         label={point.name}
-        description={sky('Hold the keys, point, and release.')}
+        description={sky('Hold the keys and click what you want, or drag over an area.')}
         muted={off}
         control={
           <ShortcutRecorder
@@ -168,7 +168,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
     }
   }, [bridge, given])
 
-  const voiceRevision = useVoiceRefresh(bridge, revision, setSettings)
+  useVoiceRefresh(bridge, revision, setSettings)
 
   function save(patch: SkybergaSettingsPatch) {
     const request = ++revision.current
@@ -274,7 +274,6 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
           <div id="skyberga-live" />
           <LiveSettings
             settings={settings}
-            voiceRevision={voiceRevision}
             disabled={off}
             onSave={save}
             onAskKey={async (provider) => {

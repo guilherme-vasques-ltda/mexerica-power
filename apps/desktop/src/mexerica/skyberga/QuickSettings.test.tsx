@@ -177,3 +177,33 @@ test('SkybergaHudView shows Clear drawings only when annotations exist on an act
   await renderHud(2, skybergaFixtures.stopped)
   assert.equal(findClear(), undefined)
 })
+
+test('the words the person types are saved when they leave the field', async () => {
+  const { bridge, container, click } = await mount({
+    enabled: true,
+    quick: { ...DEFAULT_QUICK_SETTINGS },
+  })
+  const change = container.querySelector('button[aria-label="Change: Words you say often"]')
+
+  await click(change as unknown as HTMLButtonElement)
+  const field = container.querySelector(
+    'input[aria-label="Words you say often"]',
+  ) as unknown as HTMLInputElement
+
+  assert.ok(field)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+      field,
+      'Mexerica,  Zé do Pão, <b>',
+    )
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    await settle()
+  })
+  assert.deepEqual(bridge.current().quick?.words, [])
+  await act(async () => {
+    field.dispatchEvent(new dom.Event('focusout', { bubbles: true }) as unknown as Event)
+    await settle()
+  })
+  assert.deepEqual(bridge.current().quick?.words, ['Mexerica', 'Zé do Pão'])
+  assert.ok(container.textContent.includes('Mexerica, Zé do Pão'))
+})

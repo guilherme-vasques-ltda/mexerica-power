@@ -19,6 +19,7 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
   const controls: string[] = []
   const hurried: string[] = []
   const heard: boolean[] = []
+  const quiet: boolean[] = []
   const activity = new Set<() => void>()
   const step = (next: string | null) => {
     state.step = next
@@ -28,10 +29,18 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     session: { id: 's1', pointing: false } as { id: string; pointing: boolean } | null,
     live: false,
     step: null as string | null,
+    goesOn: false,
     paused: false,
     locale: 'pt-BR',
     listen: true,
-    quick: { enabled: true, voiceLocal: true, voiceContinuous: false, wakeWord: 'skyberga' },
+    quick: {
+      enabled: true,
+      voiceLocal: true,
+      voiceContinuous: false,
+      quietMusic: true,
+      wakeWord: 'skyberga',
+      words: [] as string[],
+    },
     granted: over.granted ?? true,
     open: false,
     asked: 0,
@@ -102,8 +111,17 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     send: (text) => void sent.push(text),
     show: (update) => void shown.push(update),
     used: () => {},
+    quiet: (on) => {
+      if (on !== (quiet.at(-1) ?? false)) quiet.push(on)
+    },
     work: {
-      activity: () => ({ step: state.step, needs: null, hold: false, missed: false, job: null }),
+      activity: () => ({
+        step: state.step,
+        needs: null,
+        hold: state.goesOn,
+        missed: false,
+        job: null,
+      }),
       paused: () => state.paused,
       onActivity(listener) {
         activity.add(listener)
@@ -116,8 +134,60 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     wakeRetryMs: 10,
   })
 
-  return { voice, state, say, starts, shown, sent, ran, controls, hurried, heard, step, activity }
+  return {
+    voice,
+    state,
+    say,
+    starts,
+    shown,
+    sent,
+    ran,
+    controls,
+    hurried,
+    heard,
+    quiet,
+    step,
+    activity,
+  }
 }
+
+test('the sound goes down only while a request is being said', async () => {
+  const f = rig()
+
+  f.voice.request('startVoice')
+  await settle()
+  assert.deepEqual(f.quiet, [true])
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(f.quiet, [true, false])
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'partial', text: 'a letra de uma música' })
+  f.say({ type: 'final', text: 'a letra de uma música' })
+  await settle()
+  assert.equal(f.quiet.length, 2)
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  assert.deepEqual(f.quiet.slice(2), [true])
+  f.say({ type: 'final', text: 'Skyberga rola para baixo' })
+  await settle()
+  assert.deepEqual(f.quiet.slice(2), [true, false])
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  f.state.session = null
+  f.voice.refresh()
+  assert.equal(f.quiet.at(-1), false)
+
+  f.state.session = { id: 's2', pointing: false }
+  f.state.quick.quietMusic = false
+  f.voice.refresh()
+  await settle()
+  const before = f.quiet.length
+
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  assert.equal(f.quiet.length, before)
+  f.voice.dispose()
+})
 
 test('the app starts, and the screen locks, with nobody signed in', () => {
   const f = rig({ signedOut: true })
@@ -409,6 +479,24 @@ test('while Skyberga works, "pare" alone pauses it, and nothing else said withou
   f.voice.dispose()
 })
 
+test('"mais rápido" alone counts only while the page goes on scrolling', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.step('Digitando')
+  f.say({ type: 'final', text: 'mais rápido' })
+  await settle()
+  assert.deepEqual([f.ran, f.sent], [[], []])
+  f.state.goesOn = true
+  f.step('Rolando')
+  f.say({ type: 'final', text: 'mais rápido' })
+  await settle()
+  assert.deepEqual(f.ran, ['mais rápido'])
+  f.voice.dispose()
+})
+
 test('"pare" alone is only promised with the microphone open for the name, in Portuguese or English', async () => {
   const f = rig()
 
@@ -618,5 +706,25 @@ test('a password field closes the wake word for a moment; a refusal closes it un
   f.voice.changed()
   await settle()
   assert.equal(f.starts.length, tried + 1)
+  f.voice.dispose()
+})
+
+test('the words the person chose go after the name, and a change reaches the open microphone', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.state.quick.words = ['Mexerica', 'Zé do Pão']
+  f.voice.changed()
+  await settle()
+  assert.deepEqual(
+    f.starts.map(({ hints }) => hints),
+    [['Skyberga'], ['Skyberga', 'Mexerica', 'Zé do Pão']],
+  )
+  assert.equal(f.state.open, true)
+  f.voice.changed()
+  await settle()
+  assert.equal(f.starts.length, 2)
   f.voice.dispose()
 })

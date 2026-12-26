@@ -81,7 +81,7 @@ function rig(
     key?: CuaGateResult
     executor?: 'sent' | 'refused' | 'unknown'
     running?: string[]
-    focus?: AxFacts | null
+    focus?: AxFacts | null | (() => AxFacts | null)
     /** What was asked for never shows on the screen. */
     nothingSeen?: boolean
     page?: () => { url: string }
@@ -116,7 +116,11 @@ function rig(
     checkKey: () => options.key ?? { kind: 'allowed' },
     surface: () => surface,
     focus: () =>
-      options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
+      typeof options.focus === 'function'
+        ? options.focus()
+        : options.focus === undefined
+          ? { role: 'AXTextArea', title: 'Note' }
+          : options.focus,
     page: () => options.page?.() ?? null,
     waited: async () => options.waited === true,
     trace: async (_grant, _target, signal) => {
@@ -325,7 +329,7 @@ test('a payment app, payment site or payment window is left to the person', asyn
   assert.equal(checkout.sent.length, 0)
 })
 
-test('a session that only shows never acts, and keys or scrolling need Act', async () => {
+test('a session that only shows never acts, and keys, menus and scrolling work in the background too', async () => {
   const r = rig()
 
   for (const step of [
@@ -334,12 +338,14 @@ test('a session that only shows never acts, and keys or scrolling need Act', asy
     { action: 'open_url', url: 'https://example.com' },
   ] as const)
     assert.equal(await r.run(step, 'show'), 'act_only')
-  assert.equal(await r.run({ action: 'keys', keys: 'return' }, 'background'), 'act_only')
-  assert.equal(
-    await r.run({ action: 'window_scroll', direction: 'up', amount: 2 }, 'background'),
-    'act_only',
-  )
   assert.deepEqual([r.sent, r.opened, r.urls], [[], [], []])
+  await r.run({ action: 'keys', keys: 'return' }, 'background')
+  await r.run({ action: 'window_scroll', direction: 'up', amount: 2 }, 'background')
+  await r.run({ action: 'menu', menu: 'File > New Note' }, 'background')
+  assert.equal(r.sent.length, 3)
+  assert.equal(await r.run({ action: 'menu', menu: 'File' }), 'invalid_request')
+  assert.equal(await r.run({ action: 'menu', menu: 'Store > Buy now' }), 'locked')
+  assert.equal(r.sent.length, 3)
 })
 
 test('only http and https addresses open, and switch_app needs the app running', async () => {
@@ -393,6 +399,16 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
     results: ['done', 'done'],
     sent: 2,
   })
+})
+
+test('a window that has just opened may take a moment to say where the cursor is', async () => {
+  let asked = 0
+  const r = rig({
+    focus: () => (++asked > 5 ? { role: 'AXWindow', title: 'Untitled' } : null),
+  })
+
+  assert.equal(await r.run({ action: 'keys', keys: 'cmd+n' }), 'done')
+  assert.equal(r.sent.length, 1)
 })
 
 test('a key the typed-text rules refuse is never sent; scrolling does not depend on them', async () => {

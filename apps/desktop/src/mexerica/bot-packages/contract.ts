@@ -31,6 +31,7 @@ export type BotPackage = {
   packageId: string
   version: string
   revision: number
+  skills: PackageItem[]
   requirements: (PackageRequirement & { state: RequirementState })[]
   commands: PackageItem[]
   memories: { id: string; text: string }[]
@@ -58,6 +59,15 @@ export const parseInstalledBots = (value: unknown): InstalledBot[] =>
     }))
     .filter((bot) => bot.botId && bot.packageId)
 
+const packageItems = (value: unknown): PackageItem[] =>
+  list(value)
+    .map((item) => ({
+      key: text(item.key),
+      description: text(item.description),
+      needs: Array.isArray(item.needs) ? item.needs.map(text).filter(Boolean) : [],
+    }))
+    .filter((item) => item.key)
+
 export function parseBotPackage(value: unknown): BotPackage {
   const body = record(value)
 
@@ -74,11 +84,8 @@ export function parseBotPackage(value: unknown): BotPackage {
       reason: text(item.reason),
       state: STATES.find((state) => state === item.state) ?? 'unknown',
     })),
-    commands: list(body.commands).map((item) => ({
-      key: text(item.key),
-      description: text(item.description),
-      needs: Array.isArray(item.needs) ? item.needs.map(text) : [],
-    })),
+    skills: packageItems(body.skills),
+    commands: packageItems(body.commands),
     memories: list(body.memories).map((item) => ({ id: text(item.id), text: text(item.text) })),
   }
 }

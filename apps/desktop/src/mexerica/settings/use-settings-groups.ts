@@ -6,6 +6,7 @@ import { keepsBotData } from '../bot-data/available'
 import { withConnectAiSettings } from '../connect-ai/settings-nav'
 import { useConnectedAppsOffered } from '../connected-apps/query'
 import { withDeviceAppsSettings } from '../device-apps/settings-nav'
+import { useDriveEnabled } from '../drive/useDriveEnabled'
 import { useStorageCapabilities } from '../files/use-bot-files'
 import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
 import { withOutsideCheckSettings } from '../outside-check/settings-nav'
@@ -45,6 +46,7 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   )
   const berga = useBergaEnabled(teamId)
   const files = useStorageCapabilities()
+  const wiki = useDriveEnabled(Boolean(teamId))
   const connectedApps = useConnectedAppsOffered(userId)
   const silence = useNoticeSilence().data?.supported === true
   const projects = useProjectManagementEnabled(teamId)
@@ -52,7 +54,9 @@ export function useSettingsGroups(userId: string, teamId: string | undefined): S
   return unifiedSettingsGroups(offered, {
     berga,
     files: keepsBotData() || files.quota || Boolean(files.move),
+    pages: files.pages === true,
     projects,
+    wiki,
     connectedApps,
     teamChatSettings: Boolean(teamId),
     silence,

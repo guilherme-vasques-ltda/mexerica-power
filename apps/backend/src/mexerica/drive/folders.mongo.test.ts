@@ -20,7 +20,7 @@ import * as storage from '../bot-storage/files'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
 import { storageFiles, storageSpaces, storageUsage } from '../bot-storage/store'
 
-import { DEFAULT_FOLDERS } from './default-folders'
+import { DEFAULT_FOLDERS, seededFolders } from './default-folders'
 import { keepDocumentFolder } from './folders'
 import { createBotDocument } from './service'
 import { documents } from './storage'
@@ -48,7 +48,13 @@ const app = new Hono()
   .route('/agent', new Hono().use('*', requireAuth).route('/', createBotStorageRoutes(deps)))
   .onError(errorHandler)
 
-type Listing = { files: { id: string; name: string }[]; folders: string[]; canWrite: boolean }
+type Listing = {
+  files: { id: string; name: string }[]
+  folders: string[]
+  canWrite: boolean
+  lockedFolders?: string[]
+  fileLinks?: boolean
+}
 
 function call(user: string, path: string, method = 'GET', body?: unknown, locale?: string) {
   return app.request(`/agent${path}`, {
@@ -354,10 +360,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
     expect((await storage.listFiles(space!, 'artifacts')).folders).toEqual(['Relatórios'])
     expect((await make(owner, botDrive, 'artifacts/x')).status).toBe(404)
     await createBotDocument(bot, { title: 'T', content: 'x', folder: 'artifacts/Relatórios' })
-    expect(await json<Removed>(remove(editor, botDrive, 'artifacts/Relatórios'))).toEqual({
-      files: 0,
-      documents: 1,
-    })
+    expect((await remove(editor, botDrive, 'artifacts/Relatórios')).status).toBe(403)
+    expect((await rename(editor, botDrive, 'artifacts/Relatórios', 'gerados/x')).status).toBe(403)
+    expect((await list(editor, botDrive, 'artifacts')).folders).toContain('Relatórios')
   })
 
   test("a team's Drive starts with the folders in its owner's language, once", async () => {
@@ -365,14 +370,108 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
 
     for (const { folders } of lists)
       expect(sorted(folders)).toEqual(sorted(DEFAULT_FOLDERS['pt-BR']))
-    await json(remove(editor, teamDrive, 'Planilhas'))
-    await json(rename(editor, teamDrive, 'Imagens', 'Fotos'))
-    const { folders } = await list(owner, teamDrive)
+    expect(sorted(lists[0]!.lockedFolders ?? [])).toEqual(sorted(DEFAULT_FOLDERS['pt-BR']))
+    await upload(editor, teamDrive, 'Planilhas')
+    expect((await remove(editor, teamDrive, 'Planilhas')).status).toBe(403)
+    expect((await rename(editor, teamDrive, 'Imagens', 'Fotos')).status).toBe(403)
+    expect((await rename(editor, teamDrive, 'Imagens', 'Outras/Imagens')).status).toBe(403)
+    expect((await list(owner, teamDrive, 'Planilhas')).files).toHaveLength(1)
+    await json(make(editor, teamDrive, 'Imagens/Imagens'), 201)
+    await json(rename(editor, teamDrive, 'Imagens/Imagens', 'Imagens/Fotos'))
+    await json(remove(editor, teamDrive, 'Imagens/Fotos'))
+  })
 
-    expect(folders).toHaveLength(5)
-    expect(folders).toContain('Fotos')
-    expect(folders).not.toContain('Planilhas')
-    expect(folders).not.toContain('Imagens')
+  test('keeps existing names editable, protects previously seeded roots and skips lookalike subfolders', async () => {
+    await json(make(editor, teamDrive, 'Imagens'), 201)
+    const listed = await list(editor, teamDrive)
+
+    expect(listed.lockedFolders).not.toContain('Imagens')
+    await json(rename(editor, teamDrive, 'Imagens', 'Fotos'))
+    await storageSpaces().updateOne(
+      { teamId: team, kind: 'team' },
+      { $unset: { systemFolders: '' } },
+    )
+    expect((await remove(editor, teamDrive, 'Planilhas')).status).toBe(403)
+    await json(remove(editor, teamDrive, 'Fotos'))
+  })
+
+  test('a Drive seeded before the names were kept locks only what the seed made, for good', async () => {
+    await upload(editor, teamDrive, 'Documentos')
+    await list(editor, teamDrive)
+    const filter = { teamId: team, kind: 'team' as const }
+
+    await storageSpaces().updateOne(filter, {
+      $unset: { systemFolders: '' },
+      $push: { folders: 'Documentos' },
+    })
+    const locked = async () => sorted((await list(editor, teamDrive)).lockedFolders ?? [])
+    const seeded = sorted(DEFAULT_FOLDERS['pt-BR'].filter((name) => name !== 'Documentos'))
+
+    expect(await locked()).toEqual(seeded)
+    expect((await storageSpaces().findOne(filter))?.systemFolders).toHaveLength(5)
+    await json(rename(editor, teamDrive, 'Documentos', 'Images'))
+    expect(await locked()).toEqual(seeded)
+    expect((await remove(editor, teamDrive, 'Entregas')).status).toBe(403)
+    await json(remove(editor, teamDrive, 'Images'))
+  })
+
+  test('a file link follows a move within its space and stops at the trash', async () => {
+    const id = await upload(editor, teamDrive, 'A')
+    const path = `${teamDrive}/files/${id}`
+
+    expect((await list(viewer, teamDrive)).fileLinks).toBe(true)
+    await json(call(editor, path, 'PATCH', { folder: 'B', name: 'Moved.txt' }))
+    const seen = await json<Record<string, unknown>>(call(viewer, path))
+
+    expect(seen).toMatchObject({ id, folder: 'B', name: 'Moved.txt' })
+    for (const key of ['objectKey', 'url', 'ticket', 'location'])
+      expect(seen).not.toHaveProperty(key)
+    expect((await call(editor, `${personal}/files/${id}`)).status).toBe(404)
+    await json(call(editor, `${path}/trash`, 'POST'))
+    expect((await call(viewer, path)).status).toBe(404)
+  })
+
+  test('a copy has its own bytes, a free name and its own room, for whoever may write', async () => {
+    const id = await upload(editor, teamDrive, 'A')
+    const copy = (user: string, space: string, file: string, folder?: string) =>
+      call(user, `${space}/files/${file}/copy`, 'POST', folder === undefined ? {} : { folder })
+    const used = async () => (await storageUsage().findOne({ _id: owner }))?.bytes ?? 0
+    const before = await used()
+    const { file } = await json<{ file: { id: string; name: string; folder: string } }>(
+      copy(editor, teamDrive, id),
+      201,
+    )
+
+    expect(file).toMatchObject({ name: 'a (2).txt', folder: 'A' })
+    expect(await used()).toBe(before + 1)
+    const [first, second] = await Promise.all(
+      [id, file.id].map((one) => storageFiles().findOne({ _id: one })),
+    )
+
+    expect(second!.objectKey).not.toBe(first!.objectKey)
+    expect(second!.sha256).toBe(first!.sha256!)
+    const elsewhere = await json<{ file: { name: string; folder: string } }>(
+      copy(editor, teamDrive, id, 'B'),
+      201,
+    )
+
+    expect(elsewhere.file).toMatchObject({ name: 'a.txt', folder: 'B' })
+    expect((await copy(viewer, teamDrive, id)).status).toBe(403)
+    expect((await copy(editor, personal, id)).status).toBe(404)
+    expect((await copy(editor, teamDrive, id, '../x')).status).toBe(400)
+    await json(call(editor, `${teamDrive}/files/${id}/trash`, 'POST'))
+    expect((await copy(editor, teamDrive, id)).status).toBe(409)
+  })
+
+  test('a copy that does not match its original is dropped and takes no room', async () => {
+    const id = await upload(editor, teamDrive, 'A')
+    const before = await storageFiles().countDocuments({})
+
+    await storageFiles().updateOne({ _id: id }, { $set: { sha256: 'other' } })
+    const res = await call(editor, `${teamDrive}/files/${id}/copy`, 'POST', {})
+
+    expect(res.status).toBe(409)
+    expect(await storageFiles().countDocuments({})).toBe(before)
   })
 
   test('a Drive from before keeps what it had and gains only the missing folders', async () => {
@@ -386,6 +485,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive folders on MongoDB', () =>
     )
     expect((await list(editor, personal, 'imagens')).files.map((f) => f.id)).toEqual([file])
   })
+})
+
+test('the seeded folders are told from others with the same names by where they sit', () => {
+  const names = DEFAULT_FOLDERS['pt-BR']
+  const [documents, sheets, images, media, received, deliverables] = names as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ]
+
+  expect(seededFolders([])).toEqual([])
+  expect(seededFolders(names)).toEqual(names)
+  expect(seededFolders(['Images', ...names, 'Notas', 'Documents'])).toEqual(names)
+  // Renamed keeps its place; removed closes the gap; made again goes to the end.
+  expect(seededFolders([documents, 'Fotos', media, received, deliverables, images])).toEqual([
+    documents,
+    media,
+    received,
+    deliverables,
+  ])
+  expect(seededFolders([deliverables, documents, sheets, images, media, received])).toEqual([
+    documents,
+    sheets,
+    images,
+    media,
+    received,
+  ])
 })
 
 test('every language has six starting folders with valid, distinct names', () => {

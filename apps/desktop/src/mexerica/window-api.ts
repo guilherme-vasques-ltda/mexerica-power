@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the machine memory API adds its lines */
+import type { BrowserProfilesApi } from '../../shared/mexerica/browser-profiles'
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
@@ -151,7 +152,8 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = SealedWindowApi &
+export type MexericaWindowApi = BrowserProfilesApi &
+  SealedWindowApi &
   PluginComponentsWindowApi &
   MailWindowApi &
   SessionRecentsWindowApi &

@@ -75,6 +75,12 @@ private struct PointingChord {
     ]
     var started: UInt64?
     var held = false
+    /// Turned on by the Point button, with no keys held.
+    var aiming = false
+    /// Something was already picked with these keys down: they have to go up to start again.
+    var spent = false
+    var from: CGPoint?
+    var on: Bool { held || aiming }
 
     func matches(_ flags: CGEventFlags, _ chord: CGEventFlags) -> Bool {
         flags.intersection(Self.relevant) == chord
@@ -88,7 +94,8 @@ private struct PointingChord {
 
     /// `wait` is longer while a request waits: its own shortcut starts with the same keys.
     mutating func activate(_ now: UInt64, after wait: UInt64 = 150) -> Bool {
-        guard let started, !held, now - started >= wait * milliseconds else { return false }
+        guard let started, !held, !aiming, !spent, now - started >= wait * milliseconds
+        else { return false }
         held = true
         return true
     }
@@ -97,7 +104,25 @@ private struct PointingChord {
         let ended = held
         started = nil
         held = false
+        spent = false
+        if ended { from = nil }
         return ended
+    }
+
+    /// Picked, or given up: the keys that are still down no longer count.
+    mutating func finish() {
+        spent = started != nil
+        held = false
+        aiming = false
+        from = nil
+    }
+
+    /// From where the button went down to `point`. Too small an area is a click, so nil.
+    func area(to point: CGPoint) -> CGRect? {
+        guard let from else { return nil }
+        let rect = CGRect(x: min(from.x, point.x), y: min(from.y, point.y),
+                          width: abs(point.x - from.x), height: abs(point.y - from.y))
+        return rect.width >= 16 && rect.height >= 16 ? rect : nil
     }
 }
 
@@ -196,7 +221,7 @@ private final class SkybergaGuard {
     }
 
     func health() {
-        let next = (tapHealthy, secure, monotonicNow() < humanUntil && !pointing.held && pointing.started == nil)
+        let next = (tapHealthy, secure, monotonicNow() < humanUntil && !pointing.on && pointing.started == nil)
         if let before = lastHealth, next == before { return }
         lastHealth = next
         send(["kind": "health", "tapActive": next.0, "secureInput": next.1, "human": next.2])
@@ -214,8 +239,47 @@ private final class SkybergaGuard {
         send(payload)
     }
 
-    func gesture(_ kind: String) {
-        send(scope.fields.merging(["kind": "gesture", "gesture": kind]) { _, supplied in supplied })
+    func gesture(_ kind: String, _ more: [String: Any] = [:]) {
+        send(scope.fields.merging(["kind": "gesture", "gesture": kind]) { _, supplied in supplied }
+            .merging(more) { _, supplied in supplied })
+    }
+
+    /// The person's click, drag or Esc while pointing. It picks what is under it and never reaches
+    /// the app, where Control and a click would open a menu.
+    func aim(_ type: CGEventType, _ input: CGEvent) -> Bool {
+        let point = input.location
+        if type == .keyDown && pointing.on {
+            let key = input.getIntegerValueField(.keyboardEventKeycode)
+            // Another key means another shortcut that starts with the same ones.
+            guard key == Int64(kVK_Escape) || pointing.held else { return false }
+            pointing.finish()
+            gesture("cancel")
+            return key == Int64(kVK_Escape)
+        }
+        if type == .leftMouseDown {
+            if targetsHud(input, keyboard: false) { return false }
+            // A quick click with the keys down counts too, before the hold is long enough.
+            if !pointing.on {
+                guard phase != "awaiting_approval", pointing.activate(monotonicNow(), after: 0) else { return false }
+                gesture("begin")
+            }
+            pointing.from = point
+            DispatchQueue.global(qos: .userInitiated).async { bringForward(point) }
+            return true
+        }
+        guard let from = pointing.from else { return false }
+        func box(_ rect: CGRect) -> [String: Any] {
+            ["region": ["x": rect.minX, "y": rect.minY, "width": rect.width, "height": rect.height]]
+        }
+        if type == .leftMouseDragged {
+            if let rect = pointing.area(to: point) { gesture("drag", box(rect)) }
+            return true
+        }
+        guard type == .leftMouseUp else { return false }
+        let rect = pointing.area(to: point)
+        pointing.finish()
+        gesture("pick", rect.map(box) ?? ["at": ["x": from.x, "y": from.y]])
+        return true
     }
 
     func stopExecutor() {
@@ -347,11 +411,21 @@ private final class SkybergaGuard {
         pressing = type == .leftMouseDown && counts
     }
 
-    func onInput(_ type: CGEventType, _ input: CGEvent) {
+    /// True keeps the event from the app under it.
+    func onInput(_ type: CGEventType, _ input: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             tapLost()
-            return
+            return false
         }
+        let pid = input.getIntegerValueField(.eventSourceUnixProcessID)
+        if !secure && tapHealthy && !shutdown && pid == 0 &&
+            input.getIntegerValueField(.eventSourceStateID) ==
+            Int64(CGEventSourceStateID.hidSystemState.rawValue) && aim(type, input) { return true }
+        watch(type, input)
+        return false
+    }
+
+    func watch(_ type: CGEventType, _ input: CGEvent) {
         if secure || !tapHealthy || shutdown { return }
         let pid = input.getIntegerValueField(.eventSourceUnixProcessID)
         if let driver = armed, driver.scope == scope, driver.process.alive,
@@ -383,12 +457,14 @@ private final class SkybergaGuard {
                 }
                 return
             }
+            // Keys let go in the middle of a click: the button coming up still picks.
+            if pointing.from != nil { return }
             if pointing.reset() {
                 gesture("end")
                 return
             }
         }
-        if type == .keyDown && !pointing.held { _ = pointing.reset() }
+        if type == .keyDown && !pointing.on { _ = pointing.reset() }
         press(type, input, physical: physical)
         if physical && targetsHud(input, keyboard: keyboard) { return }
         if physical && type == .mouseMoved &&
@@ -436,9 +512,13 @@ private final class SkybergaGuard {
             if next != scope {
                 stopExecutor()
                 hadHumanEvent = false
-                if scope.sessionId != next.sessionId { _ = pointing.reset() }
+                if scope.sessionId != next.sessionId {
+                    _ = pointing.reset()
+                    pointing.finish()
+                }
                 scope = next
             }
+            if self.phase == "pointing" && phase != "pointing" { pointing.finish() }
             self.phase = phase
             personStarted = value["personStarted"] as? Bool == true
         case "arm":
@@ -503,6 +583,13 @@ private final class SkybergaGuard {
                 return
             }
             acknowledge(id, hudAt(CGPoint(x: x, y: y)))
+        case "aim":
+            guard Scope(value) == scope, phase == "pointing", tapHealthy, !secure else {
+                acknowledge(id, false)
+                return
+            }
+            pointing.aiming = true
+            acknowledge(id, true)
         case "chord":
             let known: [String: CGEventFlags] = [
                 "control": .maskControl, "shift": .maskShift, "command": .maskCommand, "option": .maskAlternate,
@@ -547,10 +634,10 @@ private final class SkybergaGuard {
         tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: mask, callback: { _, kind, event, context in
-                if let context {
-                    Unmanaged<SkybergaGuard>.fromOpaque(context).takeUnretainedValue().onInput(kind, event)
+                let taken = context.map {
+                    Unmanaged<SkybergaGuard>.fromOpaque($0).takeUnretainedValue().onInput(kind, event)
                 }
-                return Unmanaged.passUnretained(event)
+                return taken == true ? nil : Unmanaged.passUnretained(event)
             }, userInfo: Unmanaged.passUnretained(self).toOpaque()
         )
         if let tap, let source = CFMachPortCreateRunLoopSource(nil, tap, 0) {
@@ -591,6 +678,27 @@ func axFrame(_ item: AXUIElement) -> CGRect? {
 func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
     abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
         abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
+}
+
+/// The click never reaches the app, so a window that was behind comes to the front from here.
+func bringForward(_ point: CGPoint) {
+    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return }
+    let ordinary = rows.filter { $0[kCGWindowLayer as String] as? Int == 0 }
+    func frame(_ row: [String: Any]) -> CGRect? {
+        (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
+    }
+    guard let index = ordinary.firstIndex(where: { frame($0)?.contains(point) == true }),
+          let bounds = frame(ordinary[index]), let pid = ordinary[index][kCGWindowOwnerPID as String] as? pid_t,
+          index > 0 || NSWorkspace.shared.frontmostApplication?.processIdentifier != pid else { return }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.3)
+    var value: AnyObject?
+    if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
+       let window = (value as? [AXUIElement])?.first(where: { axFrame($0).map { sameFrame($0, bounds) } == true }) {
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+    }
+    AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
 }
 
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
@@ -834,6 +942,17 @@ if arguments.first == "--focus" {
               AXValueGetValue(unsafeBitCast(size, to: AXValue.self), .cgSize, &dimensions) else { return nil }
         return CGRect(origin: origin, size: dimensions)
     }
+    /// The controls of the sheet that saves a file name no window: only their parents lead to it.
+    func container(_ item: AXUIElement) -> AXUIElement? {
+        if let window = element(read(item, kAXWindowAttribute)) { return window }
+        var above = element(read(item, kAXParentAttribute))
+        for _ in 0..<16 {
+            guard let place = above else { break }
+            if read(place, kAXRoleAttribute) as? String == "AXSheet" { return place }
+            above = element(read(place, kAXParentAttribute))
+        }
+        return nil
+    }
     func near(_ a: CGRect?, _ b: CGRect) -> Bool {
         guard let a else { return false }
         return abs(a.minX - b.minX) <= 1 && abs(a.minY - b.minY) <= 1 &&
@@ -878,7 +997,7 @@ if arguments.first == "--focus" {
     let kind = control == nil ? "none" : "control"
     var owner: pid_t = 0
     guard AXUIElementGetPid(item, &owner) == .success, owner == pid,
-          control == nil || near(frame(element(read(item, kAXWindowAttribute))), window) else { exit(1) }
+          control == nil || near(frame(container(item)), window) else { exit(1) }
     let (roleStatus, roleValue) = copy(item, kAXRoleAttribute)
     guard roleStatus == .success else { try failed(roleStatus) }
     guard let role = roleValue as? String, !role.isEmpty else { try failed(.failure) }
@@ -911,6 +1030,28 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(pointing.begin(0) && !pointing.activate(799 * milliseconds, after: 800))
     precondition(pointing.activate(800 * milliseconds, after: 800) && pointing.reset())
     precondition(!pointing.reset())
+    precondition(pointing.begin(0) && pointing.activate(0, after: 0) && pointing.on)
+    pointing.from = CGPoint(x: 100, y: 100)
+    precondition(pointing.area(to: CGPoint(x: 110, y: 140)) == nil)
+    precondition(pointing.area(to: CGPoint(x: 60, y: 140)) == CGRect(x: 60, y: 100, width: 40, height: 40))
+    pointing.finish()
+    precondition(!pointing.on && !pointing.activate(900 * milliseconds) && !pointing.reset())
+    pointing.aiming = true
+    precondition(pointing.on && !pointing.reset() && pointing.on)
+    pointing.finish()
+    precondition(!pointing.on && pointing.begin(0))
+    let guarding = SkybergaGuard(helper: "/usr/bin/true")
+    func mouse(_ type: CGEventType, _ x: CGFloat) -> Bool {
+        guarding.aim(type, CGEvent(mouseEventSource: nil, mouseType: type,
+                                   mouseCursorPosition: CGPoint(x: x, y: -9000), mouseButton: .left)!)
+    }
+    let esc = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Escape), keyDown: true)!
+    precondition(!mouse(.leftMouseDown, -9000) && !mouse(.leftMouseUp, -9000) && !guarding.aim(.keyDown, esc))
+    precondition(guarding.pointing.begin(monotonicNow()))
+    precondition(mouse(.leftMouseDown, -9000) && mouse(.leftMouseDragged, -8900) && mouse(.leftMouseUp, -8900))
+    precondition(!guarding.pointing.on && !mouse(.leftMouseDown, -9000))
+    guarding.pointing.aiming = true
+    precondition(guarding.aim(.keyDown, esc) && !guarding.pointing.on)
     precondition(!escape.press(0, repeated: false))
     precondition(!escape.press(100 * milliseconds, repeated: true))
     precondition(!escape.press(401 * milliseconds, repeated: false))
@@ -918,7 +1059,7 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(executorInput(pid: 40, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 0, tag: 123, expectedPid: 40, expectedTag: 123))
     precondition(!executorInput(pid: 40, tag: 124, expectedPid: 40, expectedTag: 123))
-    print("Skyberga guard self-test passed: exact chord, 150 ms hold, single release, double Escape and event tag.")
+    print("Skyberga guard self-test passed: exact chord, 150 ms hold, single release, clicks, drag and Escape while pointing, double Escape and event tag.")
 
     exit(0)
 }

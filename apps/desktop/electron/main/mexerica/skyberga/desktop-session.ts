@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 335] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
-import { app, clipboard } from 'electron'
+import { app, clipboard, screen } from 'electron'
+import { abortChat } from '../../../agent/chat-abort.ts'
+import { startChat } from '../../../agent/chat.ts'
 import { call } from '../../../atlas/client.ts'
 import { keychainFor } from '../../../auth/token-store.ts'
 import { browsersAllowedHere } from '../../../mexerica/cua-policy.ts'
@@ -9,6 +11,7 @@ import { captureHeld } from '../../../mexerica/vault-totp/capture-guard.ts'
 import { authSession } from '../../../auth-session.ts'
 import { raiseWindow } from '../../../window-raise.ts'
 import { isDev } from '../../env.ts'
+import { activeLocaleCode } from '../../i18n.ts'
 import { cuaDriverConfig } from '../../local-runtime/cua-stream.ts'
 import { bundleRoot, getLocalRuntimeState } from '../../local-runtime/index.ts'
 import { withSessionConsent } from './settings-wire.ts'
@@ -18,10 +21,14 @@ import { activeWindowPane } from '../../window-session.ts'
 import { describeSensitiveAction } from './action-description.ts'
 import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
+import { ownChats } from './window-chats.ts'
+import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
+import { createPanelChat } from './panel-chat.ts'
 import { ordinaryPage } from './browser-page.ts'
-import { createAxResolver } from './ax-resolver.ts'
+import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
+import { spareExecutor } from './execution-adapter.ts'
 import { desktopSurfaces } from './surface-look.ts'
 import { skybergaEnabled } from './entry.ts'
 import { createLiveInput } from '../../skyberga/live/live-input.ts'
@@ -35,12 +42,15 @@ import { createChromeHold } from './chrome-hold.ts'
 import { createCaptureAdapter, createLiveCapture } from './capture-adapter.ts'
 import { createCropDelivery } from './crop-delivery.ts'
 import { createSingleCapture } from './point-capture.ts'
+import { desktopPointing } from './pointing-host.ts'
 import { sameGrant } from './safety-gate.ts'
 import { createSessionInk } from './session-ink.ts'
 import { createOcrAdapter } from './ocr-adapter.ts'
 import { cloudRequest, matches } from './session-link.ts'
 import { createHold } from './hold.ts'
+import { createPurchase } from './purchase.ts'
 import { createWork } from './work.ts'
+import { nativeHelper, windowsDriver } from './windows.ts'
 import { skybergaProviderKeychain } from './settings-ipc.ts'
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
 import { ownDecision, scopedDecisionKeychain } from './byok-settings.ts'
@@ -55,6 +65,8 @@ export type PanelState = {
   hud?: ReturnType<typeof createSkybergaHudWindow>
   /** Tells the page that the bar moved: it draws around the camera only at the top. */
   barMoved?: () => void
+  /** What the person pointed at went to the conversation, with or without a question. */
+  cropTaken?: () => void
   measured: boolean
 }
 export const appUrl = () =>
@@ -62,12 +74,15 @@ export const appUrl = () =>
 
 export function createDesktopSession(state: PanelState) {
   const root = bundleRoot()
-  const driverConfig = cuaDriverConfig(root, true)
+  const guardPath = nativeHelper(root, 'guard')
+  const driverConfig =
+    process.platform === 'win32'
+      ? windowsDriver(cuaDriverConfig(root, false), guardPath)
+      : cuaDriverConfig(root, true)
 
   if (!driverConfig?.releaseInputOnInterrupt) return
   const dir = app.getPath('userData')
   const access = computerGate(join(dir, 'local-runtime'))
-  const guardPath = join(root, 'skyberga-guard')
   const prefs = preferences(dir)
   const account = () => {
     const { api, userId } = authSession.context()
@@ -83,6 +98,10 @@ export function createDesktopSession(state: PanelState) {
 
     return { ...saved, allowAct: desktopFeatures.act && saved.allowAct }
   }
+  const purchase = createPurchase(
+    () => runtime.controller.grant()?.sessionId,
+    () => hold,
+  )
   let live: SkybergaGrant | null = null
   let exclusions: readonly number[] = []
   const overlay = createOverlayHost({
@@ -104,47 +123,42 @@ export function createDesktopSession(state: PanelState) {
     )
   }
 
-  function pane(win: BrowserWindow): Binding | null {
-    const { userId, token } = authSession.context()
+  const { pane, openChat } = ownChats({ state, connected, live: () => live !== null, appUrl })
 
-    if (
-      state.closed ||
-      !token ||
-      !userId ||
-      win.isDestroyed() ||
-      win.webContents.getURL() !== appUrl()
-    )
-      return null
-    const p = activeWindowPane(win, account())
-
-    if (!p?.sessionId || !p.teamId || p.readOnly) return null
-
-    return {
-      userId,
-      deviceId: getLocalRuntimeState().deviceId,
-      teamId: p.teamId,
-      conversationId: p.sessionId,
-    }
-  }
   const active = () => {
     const { binding } = state
     const next = state.source && pane(state.source)
 
     return binding && next?.teamId === binding.teamId && matches(binding, next) ? binding : null
   }
-  const current = (grant: SkybergaGrant) =>
+  const usable = (grant: SkybergaGrant) =>
     !captureHeld() &&
     skybergaEnabled() &&
-    live !== null &&
-    sameGrant(grant, live) &&
     matches(grant, active()) &&
     connected() &&
-    values().enabled &&
+    values().enabled
+  const current = (grant: SkybergaGrant) =>
+    live !== null &&
+    sameGrant(grant, live) &&
+    usable(grant) &&
     (grant.mode === 'show' || hasExecutionGrant(live, grant, values().allowAct))
   const decision = (): DecisionConfig => ownDecision(values(), desktopFeatures.jev)
 
   const available = (b: Binding) =>
     cloudAvailability({ connected, request: () => cloudRequest(b, true), offer: setLiveOffer })
+
+  const toPanel = (channel: string, value: unknown) => {
+    const hud = state.hud?.win
+
+    if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(channel, value)
+  }
+  const chat = createPanelChat({
+    start: startChat,
+    abort: abortChat,
+    locale: activeLocaleCode,
+    publish: (reply) => toPanel(REPLY_IPC, reply),
+    giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
+  })
   const captureOptions = {
     executable: join(root, 'skyberga-capture'),
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
@@ -164,7 +178,7 @@ export function createDesktopSession(state: PanelState) {
     surface: () => driver.surface(),
     timeoutMs: 1000,
   })
-  const executor = join(root, 'skyberga-executor')
+  const executor = nativeHelper(root, 'executor')
   const driver = desktopDriver(guardPath, driverConfig, current, () => live, executor)
 
   function sessionDecision(): DecisionConfig {
@@ -179,20 +193,11 @@ export function createDesktopSession(state: PanelState) {
   })
   const crops = createCropDelivery({
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
-    host: (grant) => {
-      const b = active()
-      const frame = state.source?.webContents.mainFrame
-
-      if (
-        !frame ||
-        frame.url !== appUrl() ||
-        !b ||
-        !current(grant) ||
-        !runtime.controller.signalFor(grant)
-      )
-        return null
-
-      return { teamId: b.teamId, frame }
+    // A crop leaves with the session paused, when `live` is empty.
+    host: (grant) => (usable(grant) && runtime.controller.signalFor(grant) ? active() : null),
+    accept: (place, part) => {
+      chat.attach(place, part)
+      state.cropTaken?.()
     },
   })
   const surfaces = desktopSurfaces(
@@ -201,13 +206,14 @@ export function createDesktopSession(state: PanelState) {
     () => isExecutionMode(live?.mode),
     (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
   )
+  const pointed = createPointed(decide)
   const runner = createActionRunner({
     current,
     admit: (intent) => runtime.checkAction(intent),
     review: (intent, signal) => runtime.reviewAction(intent, signal),
     snapshot: driver.snapshot,
     front: surfaces.sightSurface,
-    resolver: createAxResolver(decide),
+    resolver: pointed.resolver,
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,
     prepare: driver.prepare,
@@ -224,8 +230,12 @@ export function createDesktopSession(state: PanelState) {
       live = grant
     },
     deferGuard: true,
-    launchGuard: (options) =>
-      startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options)),
+    onPointing: (...gesture) => pointing.onPointing(...gesture),
+    launchGuard: (options) => {
+      spareExecutor.keep(executor)
+
+      return startSkybergaInputGuard(guardPath, join(root, 'cua-permission'), attach(options))
+    },
     releaseInputOnInterrupt: driverConfig.releaseInputOnInterrupt,
     interruptBrowser: driver.browser.interrupt,
     prepareProtectedPaste: (text, target, signal) => driver.preparePaste(text, target, signal),
@@ -253,6 +263,7 @@ export function createDesktopSession(state: PanelState) {
       currentGrant: () => live,
       locate: driver.locate,
       metadata: driver.metadata,
+      cursor: () => screen.getCursorScreenPoint(),
       checkCapture: (grant) => runtime.checkCapture(grant),
       capture,
     }),
@@ -271,10 +282,15 @@ export function createDesktopSession(state: PanelState) {
       },
     },
     decisionSettings: decision,
-    startMode: () => (values().allowAct ? 'act' : 'show'),
+    startMode: () => (values().allowAct ? prefs.mode(account()) : 'show'),
+    atLock: purchase.atLock,
+    modeChosen: (mode) => prefs.rememberMode(account(), mode),
   })
   const { controller } = runtime
+  const changed = () => state.barMoved?.()
+  const pointing = desktopPointing({ runtime, driver, live: () => live, dir, root, changed })
   const work = createWork(controller)
+  const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
 
   work.onHalt(chrome)
@@ -282,11 +298,15 @@ export function createDesktopSession(state: PanelState) {
 
   return {
     ink,
+    pointed,
+    pointing,
     runtime,
-    crops,
+    chat,
+    openChat,
     controller,
     work,
-    hold: createHold(controller, work),
+    hold,
+    purchase,
     chrome,
     driver,
     overlay,

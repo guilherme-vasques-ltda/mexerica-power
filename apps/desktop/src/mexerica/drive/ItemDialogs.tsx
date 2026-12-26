@@ -11,16 +11,15 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { DriveFolderPicker } from '../projects/DriveFolderPicker'
 
 import {
+  canMoveTo,
   createFolder,
   itemErrorOf,
-  itemFolder,
   itemName,
   moveItem,
   removeItem,
   renameItem,
   validName,
 } from './items'
-import { canListFiles } from './library'
 
 import type { DriveTarget } from './contract'
 import type { DriveItem } from './items'
@@ -137,16 +136,6 @@ function MoveDialog({
   )
   const { target } = item
 
-  function accepts(folder: string) {
-    if (folder === itemFolder(item)) return false
-    if (item.type === 'folder' && `${folder}/`.startsWith(`${item.path}/`)) return false
-    if (target.scope !== 'bot' || item.type === 'document') return true
-
-    return item.type === 'folder'
-      ? /^(?:artifacts|gerados)(?:\/|$)/u.test(folder)
-      : canListFiles({ target, folder, search: '', category: 'active' })
-  }
-
   return (
     <DriveFolderPicker
       teamId={teamId}
@@ -154,7 +143,7 @@ function MoveDialog({
       target={target}
       title={t('Move {name}', { name: itemName(item) })}
       confirmLabel={t('Move here')}
-      accepts={accepts}
+      accepts={(folder) => canMoveTo(item, folder)}
       pending={move.isPending}
       error={move.isError ? failure(move.error) : undefined}
       onChoose={(folder) => move.mutate(folder)}
@@ -194,7 +183,7 @@ function RemoveDialog({
     <ConfirmDialog
       open
       destructive
-      title={copy[0]!}
+      title={copy[0]}
       description={copy[1]}
       confirmLabel={copy[2]}
       onClose={onClose}

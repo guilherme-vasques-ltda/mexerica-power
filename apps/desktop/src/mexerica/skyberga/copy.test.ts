@@ -19,6 +19,7 @@ import {
   LIVE_VOICE_CONNECTION_STATE_EN,
 } from './copy.live-voice-connection.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
+import { MODE_LOCALES } from './copy.modes.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
@@ -193,7 +194,7 @@ test('everything the request card says reads in all 21 app locales (MEP-2070)', 
   const said = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter((key) =>
     code.includes(`'${key}'`),
   )
-  const lines = Object.values(MODE_COPY).map(({ line }) => line)
+  const lines = Object.values(MODE_COPY).flatMap(({ label, line }) => [label, line])
   // Only holes and a dot, the same in every language.
   const wordless = '{mode} · {what}'
 
@@ -205,6 +206,7 @@ test('everything the request card says reads in all 21 app locales (MEP-2070)', 
       ...CARD_LOCALES[language],
       ...CONTROL_LOCALES[language],
       ...LOCK_LOCALES[language],
+      ...MODE_LOCALES[language],
     }
 
     for (const key of [...CARD_KEYS, ...said, ...lines]) {
@@ -212,6 +214,23 @@ test('everything the request card says reads in all 21 app locales (MEP-2070)', 
       assert.ok(table[key]?.trim(), `${language}: ${key}`)
       assert.deepEqual(placeholders(table[key]), placeholders(key), `${language}: ${key}`)
       assert.equal(sky(key, undefined, language), table[key], `${language}: ${key}`)
+    }
+  }
+})
+
+test('a text that names a mode uses the name the mode has in that language (MEP-2089)', () => {
+  const names = Object.values(MODE_COPY).map(({ label }) => label)
+  const citing = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter(
+    (key) => !names.includes(key) && /\b(Act|Background)\b|Show me mode|to Show me/.test(key),
+  )
+
+  assert.ok(citing.length > 3)
+  for (const { code } of LOCALES.filter((item) => item.code !== 'en')) {
+    for (const key of citing) {
+      const text = sky(key, undefined, code)
+
+      for (const name of names.filter((name) => new RegExp(`\\b${name}\\b`).test(key)))
+        assert.ok(text.includes(sky(name, undefined, code)), `${code}: ${name}: ${key}`)
     }
   }
 })

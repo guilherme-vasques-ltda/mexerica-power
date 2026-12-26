@@ -46,12 +46,18 @@ nonisolated struct StoredFile: Equatable, Identifiable, Sendable {
     let ready: Bool
     let createdAt: String
     var purgeAfter: String?
+    var updatedAt: String?
+    var contentType: String?
 }
 
 nonisolated struct FileListing: Equatable, Sendable {
     let files: [StoredFile]
     let folders: [String]
     let canWrite: Bool
+    /// The top folders the server keeps as they are; nil on an older server, or below the top.
+    var lockedFolders: [String]?
+    /// The server finds a file by its id alone, so a link need not name its folder.
+    var fileLinks = false
 
     static let empty = FileListing(files: [], folders: [], canWrite: false)
 
@@ -62,7 +68,9 @@ nonisolated struct FileListing: Equatable, Sendable {
         guard let root = BotStorageJSON.object(data) else { return .empty }
         return FileListing(files: (root["files"] as? [Any] ?? []).compactMap(BotStorageJSON.file),
                            folders: (root["folders"] as? [Any] ?? []).compactMap { $0 as? String },
-                           canWrite: BotStorageJSON.isTrue(root["canWrite"]))
+                           canWrite: BotStorageJSON.isTrue(root["canWrite"]),
+                           lockedFolders: (root["lockedFolders"] as? [Any])?.compactMap { $0 as? String },
+                           fileLinks: BotStorageJSON.isTrue(root["fileLinks"]))
     }
 }
 
@@ -241,9 +249,10 @@ nonisolated enum BotStorageJSON {
     static func file(_ raw: Any) -> StoredFile? {
         guard let o = raw as? [String: Any], let id = o["id"] as? String, let folder = o["folder"] as? String,
               let name = o["name"] as? String, let size = count(o["size"]), let created = o["createdAt"] as? String,
-              o["updatedAt"] is String else { return nil }
+              let updated = o["updatedAt"] as? String else { return nil }
         return StoredFile(id: id, folder: folder, name: name, size: size, ready: o["state"] as? String == "ready",
-                          createdAt: created, purgeAfter: o["purgeAfter"] as? String)
+                          createdAt: created, purgeAfter: o["purgeAfter"] as? String, updatedAt: updated,
+                          contentType: o["contentType"] as? String)
     }
 }
 

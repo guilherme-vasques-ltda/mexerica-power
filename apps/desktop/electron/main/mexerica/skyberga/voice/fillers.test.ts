@@ -29,6 +29,23 @@ test('everyday ways of scrolling, zooming and going back are commands', () => {
     assert.deepEqual(kind(text), { kind: 'history', action: 'back' }, text)
 })
 
+test('the words around the name of an app are not its name', () => {
+  for (const text of [
+    'abre o Chrome pra mim',
+    'abre o Chrome para mim, por favor',
+    'pode abrir o Chrome pra mim?',
+    'abre aí o Chrome',
+    'abre o Chrome aí',
+    'abre aí o Chrome pra mim',
+    'can you open Chrome for me?',
+  ])
+    assert.deepEqual(kind(text), { kind: 'open_app', app: 'Chrome' }, text)
+  assert.equal(parseInstantCommand('abre mexerica.app pra mim')?.kind, 'open_url')
+  assert.deepEqual(kind('abre "Para mim"'), { kind: 'open_app', app: 'Para mim' })
+  for (const text of ['abre pra mim', 'abre aí', 'abre aí pra mim', 'open for me'])
+    assert.equal(kind(text), null, text)
+})
+
 test('asking for it nicely opens it, and a real question stays a question', () => {
   assert.equal(withoutFillers('pode abrir o YouTube'), 'abrir o YouTube')
   assert.equal(withoutFillers('Você pode abrir o Notas?'), 'abrir o Notas')

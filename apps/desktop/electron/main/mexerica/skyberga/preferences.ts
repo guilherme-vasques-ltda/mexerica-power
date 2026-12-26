@@ -15,8 +15,8 @@ import {
   liveKeyFields,
   sameLiveConfig,
 } from './settings-wire.ts'
-import { JEV_MODELS } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import type { JevKeyStatus } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import { JEV_MODELS, SKYBERGA_MODES } from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { JevKeyStatus, SessionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { MutableSettings, SkybergaSettingsPatch } from './settings-wire.ts'
 
 const defaults = (): MutableSettings => ({
@@ -35,6 +35,8 @@ const defaults = (): MutableSettings => ({
 
 /** Present once the person has set the switch, so a saved `enabled` is their choice. */
 const chosen = (file: string) => file + '.chosen'
+/** The mode the person last chose. Beside the settings, so an older app still reads those. */
+const modeFile = (file: string) => file + '.mode'
 /** A saved file that cannot be trusted turns nothing on, the microphone included. */
 const unreadable = () => ({ ...defaults(), enabled: false, listenWhilePointing: false })
 
@@ -105,6 +107,22 @@ export function preferences(dir: string) {
 
   return {
     load,
+    /** Act for who never chose one. */
+    mode(account: string): SessionMode {
+      load(account)
+      try {
+        const saved = readFileSync(modeFile(path), 'utf8')
+
+        return SKYBERGA_MODES.find((mode) => mode === saved) ?? 'act'
+      } catch {
+        return 'act'
+      }
+    },
+    rememberMode(account: string, mode: SessionMode) {
+      load(account)
+      writeFileSync(modeFile(path) + '.new', mode, { mode: 0o600 })
+      renameSync(modeFile(path) + '.new', modeFile(path))
+    },
     consentRevision: () => consentRevision,
     update(account: string, patch: SkybergaSettingsPatch, status?: JevKeyStatus) {
       const prev = load(account)
@@ -141,10 +159,8 @@ export function preferences(dir: string) {
         ...rest,
         quick: { ...prevQuick, ...quick },
         liveConfig: structuredClone(patch.liveConfig ?? prev.liveConfig ?? null),
-        liveConsent:
-          patch.enabled === false || patch.liveConfig
-            ? false
-            : (patch.liveConsent ?? prev.liveConsent ?? false),
+        // Choosing what goes live is the permission for it, kept until the person turns it off.
+        liveConsent: patch.liveConsent ?? (patch.liveConfig ? true : (prev.liveConsent ?? false)),
         shortcuts: { ...prev.shortcuts, ...shortcuts },
         decision: {
           ...(source === 'openrouter'

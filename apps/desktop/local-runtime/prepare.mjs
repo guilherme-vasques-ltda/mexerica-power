@@ -292,6 +292,26 @@ function stageCuaDriver(out, target, unsignedMac = false) {
   stageCuaDriverNotices(dir, out)
 }
 
+/** Skyberga's helper, with the C# compiler that Windows itself carries. It needs no other toolchain. */
+function stageSkybergaWindows(out, require) {
+  if (process.platform !== 'win32') {
+    if (require) throw new Error('The Skyberga helper for Windows builds only on Windows')
+
+    return console.warn('[local-runtime] no Skyberga helper: it builds only on Windows')
+  }
+  const net = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET/Framework64/v4.0.30319')
+
+  run(join(net, 'csc.exe'), [
+    ...['/nologo', '/optimize+', '/target:winexe', '/platform:anycpu'],
+    `/lib:${join(net, 'WPF')}`,
+    ...['UIAutomationClient', 'UIAutomationTypes', 'WindowsBase', 'System.Web.Extensions'].map(
+      (name) => `/reference:${name}.dll`,
+    ),
+    `/out:${join(out, 'skyberga-windows.exe')}`,
+    join(desktopDir, 'local-runtime', 'mexerica', 'skyberga-windows.cs'),
+  ])
+}
+
 function stageCuaDriverNotices(dir, out) {
   cpSync(join(dir, 'LICENSE'), join(out, 'cua-driver-LICENSE'))
   cpSync(join(dir, 'THIRD_PARTY_NOTICES.md'), join(out, 'cua-driver-THIRD_PARTY_NOTICES.md'))
@@ -538,7 +558,10 @@ export async function prepare({
         stageAgentEngine(cache, out, target)
       }
     }
-    if (target.startsWith('win32')) stageCuaDriver(out, target)
+    if (target.startsWith('win32')) {
+      stageCuaDriver(out, target)
+      stageSkybergaWindows(out, require)
+    }
     const binary = skipOpenab ? null : (openab ?? buildOpenab(target, revision))
 
     if (binary) {

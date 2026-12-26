@@ -2,6 +2,7 @@
 // Closed pt-BR and en phrase tables and word guards for Skyberga Quick instant commands.
 
 export const OPEN_VERBS = ['abre', 'abra', 'abrir', 'open', 'launch'] as const
+export const FOR_ME = new Set(['pra mim', 'para mim', 'for me'])
 
 export const ARTICLES = ['the', 'o', 'a', 'os', 'as'] as const
 
@@ -32,24 +33,37 @@ export const CLEAR_PHRASES = new Set([
   'clear this',
 ])
 
-export const TAB_PHRASES: Readonly<Record<string, 'next' | 'prev' | 'new'>> = Object.freeze({
-  'proxima aba': 'next',
-  'aba seguinte': 'next',
-  'next tab': 'next',
-  'aba anterior': 'prev',
-  'volta aba': 'prev',
-  'voltar aba': 'prev',
-  'previous tab': 'prev',
-  'prev tab': 'prev',
-  'nova aba': 'new',
-  'abre nova aba': 'new',
-  'abrir nova aba': 'new',
-  'abre uma nova aba': 'new',
-  'abrir uma nova aba': 'new',
-  'new tab': 'new',
-  'open new tab': 'new',
-  'open a new tab': 'new',
-})
+export const TAB_PHRASES: Readonly<Record<string, 'next' | 'prev' | 'new' | 'close'>> =
+  Object.freeze({
+    'proxima aba': 'next',
+    'aba seguinte': 'next',
+    'next tab': 'next',
+    'aba anterior': 'prev',
+    'volta aba': 'prev',
+    'voltar aba': 'prev',
+    'previous tab': 'prev',
+    'prev tab': 'prev',
+    'nova aba': 'new',
+    'abre nova aba': 'new',
+    'abrir nova aba': 'new',
+    'abre uma nova aba': 'new',
+    'abrir uma nova aba': 'new',
+    'new tab': 'new',
+    'open new tab': 'new',
+    'open a new tab': 'new',
+    'fecha aba': 'close',
+    'fechar aba': 'close',
+    'fecha a aba': 'close',
+    'fechar a aba': 'close',
+    'feche a aba': 'close',
+    'fecha essa aba': 'close',
+    'fecha esta aba': 'close',
+    'fechar essa aba': 'close',
+    'fechar esta aba': 'close',
+    'close tab': 'close',
+    'close the tab': 'close',
+    'close this tab': 'close',
+  })
 
 export const ZOOM_PHRASES: Readonly<Record<string, 'in' | 'out' | 'reset'>> = Object.freeze({
   'aumenta o zoom': 'in',
@@ -149,7 +163,6 @@ export const VOLUME_PHRASES: Readonly<Record<string, 'up' | 'down' | 'mute' | 'u
 export const REPEAT_SCROLL_PHRASES = new Set([
   'mais um pouco',
   'rola mais um pouco',
-  'continua rolando',
   'a little more',
   'scroll a little more',
   'scroll more',

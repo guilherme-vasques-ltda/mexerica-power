@@ -4,8 +4,10 @@ import type { StoragePlaceOp, StoragePlaceResult } from './places'
 import type { BotDeletionOp, BotDeletionResult } from '../../../shared/mexerica/bot-deletion'
 import type { BotDataOp, BotDataResult } from '../bot-data/records'
 import type { DriveOperation, DriveResponse } from '../drive/contract'
+import type { PagesOp, PagesResult } from '../../../shared/mexerica/pages'
 
 export type StorageWindowApi = {
+  mexericaReportPdf(html: string): Promise<Uint8Array<ArrayBuffer>>
   mexericaBotData<Op extends BotDataOp>(op: Op): Promise<BotDataResult<Op['kind']>>
   mexericaDrive(teamId: string, op: DriveOperation): Promise<DriveResponse>
   mexericaStorageCapabilities(): Promise<StorageCapabilities>
@@ -35,6 +37,15 @@ export type StorageWindowApi = {
     sessionId: string,
     folder: string,
   ): Promise<string | null>
+  /** A link of a few minutes that shows one version of a Bot's page in a browser. */
+  mexericaBotPageLink(
+    teamId: string | undefined,
+    sessionId: string,
+    artifactId: string,
+    version: number,
+  ): Promise<string>
+  /** The pages the person publishes at mexerica.page. */
+  mexericaPages<Op extends PagesOp>(op: Op): Promise<PagesResult<Op['kind']>>
   /** A media's bytes to show it in the app; null when it is too large and only downloads. */
   mexericaBotStorageBytes(
     teamId: string | undefined,

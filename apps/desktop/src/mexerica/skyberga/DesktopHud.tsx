@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
+import { isWindows } from '../../lib/platform'
 
 import { NO_ACTIVITY } from './bar-view.ts'
 import { desktopBridge } from './desktop-bridge.ts'
 import { sky } from './copy.ts'
+import { useNoDictation } from './dictation.ts'
 import { HudErrorBoundary } from './HudErrorBoundary'
+import { HudReply } from './HudReply'
 import { SkybergaHudApp } from './SkybergaHudApp'
 
+import type { PointAct } from './PointHelp'
 import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { SkyKey } from './copy.ts'
-import type { DesktopBridge } from './desktop-bridge.ts'
+import type { DesktopBridge, PanelReply } from './desktop-bridge.ts'
 import type { SkybergaDictation, UseSkybergaDictation } from './dictation.ts'
 
 type Notice = Extract<
@@ -20,8 +24,11 @@ type Notice = Extract<
 
 const NOTICE: Partial<Record<Notice, SkyKey>> = {
   quick_paused: 'Skyberga is paused. Resume before running commands.',
+  quick_protected_app: 'This screen is protected. Do this part yourself, then ask me for the rest.',
   quick_not_allowed: 'Switch to Act mode to run this instant command.',
   quick_not_repeated: 'Skyberga did not repeat that. Say or type the whole command.',
+  quick_point_first:
+    'Skyberga could not tell what to click. Put the mouse over the button or link and ask again.',
   quick_find_term_not_written:
     'Find opened. Type the search term yourself; Skyberga did not write it.',
   request_too_long:
@@ -71,12 +78,16 @@ const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
   }
 }
 
+// Pointing, Live and the voice of this computer have no helper on Windows yet.
+const useDictation = isWindows ? useNoDictation : usePanelDictation
+
 export function DesktopHud() {
   const [bridge] = useState(() => desktopBridge())
   const [conversationId, setConversation] = useState<string | null>(null)
   const [inkVisible, setInkVisible] = useState(false)
   const [quickNotice, setQuickNotice] = useState<string>()
   const [waiting, setWaiting] = useState(false)
+  const [reply, setReply] = useState<PanelReply | null>(null)
   // Until main says so, a pause is not known to have reached everything.
   const [update, setUpdate] = useState<BarUpdate>({ ...NO_ACTIVITY, halt: 'stopping' })
 
@@ -100,6 +111,9 @@ export function DesktopHud() {
       update,
       onProof,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
+      onPoint: isWindows
+        ? undefined
+        : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
     }),
     [bridge, update, onProof],
   )
@@ -115,6 +129,18 @@ export function DesktopHud() {
       live = false
     }
   }, [bridge])
+  useEffect(() => bridge?.host.onReply?.(setReply), [bridge])
+  // On Windows a click does not bring the keyboard here, so the place to write asks for it.
+  useEffect(() => {
+    if (!isWindows) return
+    const ask = ({ target }: Event) => {
+      if (target instanceof HTMLInputElement) bridge?.host.request({ type: 'takeFocus' })
+    }
+
+    document.addEventListener('pointerup', ask)
+
+    return () => document.removeEventListener('pointerup', ask)
+  }, [bridge])
   useEffect(() => bridge?.host.onInk?.(({ visible }) => setInkVisible(visible)), [bridge])
 
   useEffect(
@@ -128,8 +154,11 @@ export function DesktopHud() {
     [bridge],
   )
 
-  if (!bridge || !conversationId) return null
-  const { api, host, resizeContent } = bridge
+  const withoutLive = useMemo(() => bridge && { ...bridge.api, live: undefined }, [bridge])
+
+  if (!bridge || !withoutLive || !conversationId) return null
+  const { host, resizeContent } = bridge
+  const api = isWindows ? withoutLive : bridge.api
 
   return (
     <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>
@@ -142,8 +171,9 @@ export function DesktopHud() {
           api={api}
           conversationId={conversationId}
           theme="inherit"
-          useDictation={usePanelDictation}
+          useDictation={useDictation}
           onContentSize={resizeContent}
+          reply={reply && <HudReply reply={reply} onClose={() => setReply(null)} />}
           localNotice={
             quickNotice ?? (waiting ? sky('Say “Skyberga” and what you want.') : undefined)
           }

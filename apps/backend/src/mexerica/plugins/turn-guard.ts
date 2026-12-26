@@ -11,6 +11,7 @@ import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-
 import { toolError } from '@/lib/mcp/protocol'
 import { renameAsks } from '@/mexerica/act-alone/rename'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { screenAfterRead } from '@/mexerica/skyberga/session-permission'
 import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
 import { onceOnly } from '@/mexerica/turn-guards/once-only'
@@ -82,11 +83,13 @@ export const AUTO_SAFE: ReadonlySet<string> = new Set([
  * one the runtime starts by itself (a scheduled wakeup, a Task coming back, a Trigger) still has
  * what was read, with or without a turn key of its own. The same rule as `pluginTurnRead` below.
  * A workflow's stage may still say how it ended, and nothing else (workflows/after-read.ts).
+ * Skyberga's own chat reads the screen at every step, so its screen tools go on after a read.
  */
 export function guardProjectReads(
   modules: PreviewToolModule[],
   ctx: PreviewToolContext,
   store: Reads = mongoStore,
+  screen = screenAfterRead,
 ): PreviewToolModule[] {
   // No plugin can run without its key, so no turn read anything.
   if (!config.byos.linear.encryptionKey && !config.localStack) return modules
@@ -126,9 +129,12 @@ export function guardProjectReads(
                   ? await oneToOneChat(ctx.sessionId, ctx.userId).catch(() => undefined)
                   : undefined
 
-              const passed = allowed?.(args, chat)
-                ? args
-                : !external && (await stageEndAfterRead(ctx, name, args))
+              const onScreen = !external && (await screen(name, ctx.sessionId))
+
+              const passed =
+                onScreen || allowed?.(args, chat)
+                  ? args
+                  : !external && (await stageEndAfterRead(ctx, name, args))
 
               if (!passed) return refusedAfterRead(external)
               args = passed
@@ -278,6 +284,7 @@ export async function permissionAfterPluginRead(
   return handleOpenAbPermissionRequest(
     {
       ...asked,
+      afterRead: read,
       automation: input.automation?.askOnly(),
       request: { ...input.request, options: onceOnly(input.request.options) },
       emit: (frame) =>

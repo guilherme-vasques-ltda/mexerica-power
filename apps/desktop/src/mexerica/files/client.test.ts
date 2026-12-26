@@ -4,6 +4,7 @@ import { test } from 'node:test'
 
 import {
   botDownloadLink,
+  botPageLink,
   fetchDownload,
   readStorageCapabilities,
   readStorageQuota,
@@ -245,6 +246,35 @@ test('a download only follows a web link from the answer', async () => {
   )
   await assert.rejects(botDownloadLink(request, server, 't', 'bot', 'f1'))
   await assert.rejects(botDownloadLink(request, server, 't', 'bot', 'f1'))
+})
+
+test('a page opens only through the app server, by its plain id and version', async () => {
+  const asked: string[] = []
+  const request: StorageRequest = (method, path) => {
+    asked.push(`${method} ${path}`)
+
+    return Promise.resolve({ url: 'https://app.example/mexerica-storage/objects/abc' })
+  }
+
+  assert.equal(
+    await botPageLink(request, 'https://app.example', 't', 'bot', 'painel', 2),
+    'https://app.example/mexerica-storage/objects/abc',
+  )
+  assert.deepEqual(asked, [
+    'GET /agent/bots/bot/mexerica-storage/prototypes/painel/versions/2/link?teamId=t',
+  ])
+  await assert.rejects(botPageLink(request, 'https://other.example', 't', 'bot', 'painel', 2))
+  await assert.rejects(botPageLink(request, 'https://app.example', 't', 'bot', '../x', 2))
+})
+
+test('the versions of a page keep only what can be read', async () => {
+  const request: StorageRequest = () =>
+    Promise.resolve({ versions: [{ version: 1, sha256: 'a', fileId: 'f' }, { version: 'x' }] })
+
+  assert.deepEqual(
+    await runBotStorage(request, 't', 'bot', { kind: 'pageVersions', artifactId: 'painel' }),
+    [{ version: 1, sha256: 'a' }],
+  )
 })
 
 test('a download comes only from the app server ticket route, never from another host', () => {

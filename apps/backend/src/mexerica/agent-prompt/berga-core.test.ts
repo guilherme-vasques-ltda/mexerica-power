@@ -75,7 +75,7 @@ describe('the Berga core', () => {
     const core = bergaCorePrompt()
 
     expect(core).not.toMatch(/nuphos|mcp__|zeabur/iu)
-    expect(core.length).toBeLessThanOrEqual(3700)
+    expect(core.length).toBeLessThanOrEqual(1400)
     expect(core).toBe(fileText('core-berga.md').trim())
   })
 

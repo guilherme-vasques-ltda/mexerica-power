@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the bar at the top of the screen says, in a few words. Pure, like `hud-view.ts`.
+import { workInCourse } from '../../../../../packages/skyberga/src/bar.ts'
 import { jobEnd, jobLeft } from './bar-job.ts'
+import { DOING, THING } from './bar-words.ts'
 import { canResumeSession } from './bridge.ts'
 import { COMES_BACK } from './live-view.ts'
 import { captionTail } from './useLiveCaptions.ts'
@@ -10,7 +12,6 @@ import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
 import type { BarResult } from './bar-job.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
-import type { BarKey } from './copy.bar.ts'
 import type { SkyKey, SkyLanguage } from './copy.ts'
 import type { HudTone } from './hud-view.ts'
 import type { HudLive } from './useHudLive.ts'
@@ -59,26 +60,6 @@ export const NO_ACTIVITY: BarUpdate = {
   home: true,
 }
 
-type Acting = Extract<SessionSnapshot, { state: 'acting' }>['action']
-const THING: Record<BarEnding['what'], BarKey> = {
-  form: 'Form',
-  message: 'Message',
-  note: 'Note',
-  file: 'File',
-  other: 'Item',
-}
-
-const DOING: Record<Acting, BarKey> = {
-  show: 'Showing',
-  click: 'Clicking',
-  type_text: 'Typing',
-  scroll: 'Scrolling',
-  get_browser_state: 'Reading',
-  browser_click: 'Clicking',
-  browser_type: 'Typing',
-  browser_navigate: 'Opening',
-}
-
 export type BarInput = {
   snapshot: SessionSnapshot | null
   refused?: CommandError | null
@@ -92,8 +73,7 @@ export type BarInput = {
 /** Live has a question or a problem of its own, not the pause it shares with the session. */
 export const liveNeedsPerson = (live: HudLive | undefined, snapshot: SessionSnapshot | null) =>
   live !== undefined &&
-  (live.question !== null ||
-    live.preparingVoiceConnection ||
+  (live.preparingVoiceConnection ||
     Boolean(live.capQuestion) ||
     live.setup !== null ||
     live.error !== null ||
@@ -131,7 +111,9 @@ function pausedPart(
         ? null
         : say(
             secure
-              ? 'Leave the password field, then choose Continue.'
+              ? back && !workInCourse(update)
+                ? 'Leave the password field to resume.'
+                : 'Leave the password field, then choose Continue.'
               : lost
                 ? halt === 'stopped'
                   ? 'I stopped to be safe. Continue comes back when I can go on.'
@@ -184,7 +166,11 @@ function partOf(input: BarInput, say: (key: SkyKey) => string): Part {
     return { ...(refused ? failed : idlePart(input, null, say)), action: null, end: 'close' }
   switch (snapshot.state) {
     case 'pointing':
-      return { ...working, title: say('Pointing') }
+      return {
+        ...working,
+        title: say('Pointing'),
+        detail: say('Click what you want, or drag over an area. Esc leaves.'),
+      }
     case 'observing':
       return { ...working, title: say('Looking'), detail: update.step }
     case 'acting':
@@ -277,6 +263,8 @@ export function barView(input: BarInput): BarView {
       Boolean(ending) ||
       needs !== null ||
       toClose ||
+      snapshot?.state === 'pointing' ||
+      Boolean(update.point?.problem ?? update.point?.lesson) ||
       Boolean(refused) ||
       snapshot?.state === 'awaiting_approval' ||
       snapshot?.state === 'confirming_crop' ||

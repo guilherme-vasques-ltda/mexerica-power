@@ -3,6 +3,7 @@
 // conversation id: locale and the desktop's per-turn context come from the
 // conversation doc, the Slack binding from the thread store.
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { isBot } from '@/lib/agent/db/access'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { coordinatorRole } from '@/mexerica/berga/role'
 
@@ -23,10 +24,17 @@ export async function resolvePreviewToolContext(args: {
   ])
   const context = conversation?.claudeCodePreviewContext
   const bergaRole = coordinatorRole(conversation, args)
+  const ownBot =
+    conversation?.sessionId === args.sessionId &&
+    conversation.teamId === args.teamId &&
+    conversation.userId === args.userId &&
+    (!args.conversationOwnerUserId || args.conversationOwnerUserId === args.userId) &&
+    isBot(conversation)
 
   return {
     userId: args.userId,
     ...(bergaRole ? { bergaRole } : {}),
+    ...(ownBot ? { browserBotId: args.sessionId } : {}),
     ...(args.conversationOwnerUserId
       ? { conversationOwnerUserId: args.conversationOwnerUserId }
       : {}),

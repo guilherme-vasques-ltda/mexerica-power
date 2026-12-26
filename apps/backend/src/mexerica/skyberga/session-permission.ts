@@ -7,6 +7,7 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 
 import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
 
+import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
 import { sameOwner } from './session-grant'
 
@@ -53,9 +54,9 @@ type Turn = Pick<
 type Deps = { enabled: () => boolean; mode: (turn: Turn) => Promise<unknown> }
 
 /** The mode of the session this conversation has open on its owner's computer. */
-async function openMode(turn: Turn) {
+async function openMode(turn: Turn, device?: string) {
   const { connect } = await import('./wiring')
-  const link = await connect({ ...turn, locale: 'en' }, undefined)
+  const link = await connect({ ...turn, locale: 'en' }, device)
   const reply = (await link?.request('status')) as { grant?: unknown } | null | undefined
   const grant = reply?.grant
 
@@ -103,3 +104,42 @@ export async function skybergaAnswer(
 
   return acts(mode) ? answer : null
 }
+
+/** In Skyberga's own chat, what its session on that computer lets run: null in any other chat. */
+export type ChatSession = 'acts' | 'shows' | 'closed' | null
+type ChatDeps = {
+  chat: typeof skybergaChatOf
+  mode: (turn: Turn, device?: string) => Promise<unknown>
+}
+
+export const NOT_IN_SKYBERGA =
+  'Not run: nobody can answer an approval or a question card in the Skyberga panel. Do it another ' +
+  'way with skyberga_steps, or say in your reply what is left for the person.'
+
+export async function skybergaChatSession(
+  sessionId: string,
+  deps: ChatDeps = { chat: skybergaChatOf, mode: openMode },
+): Promise<ChatSession> {
+  const chat = await deps.chat(sessionId)
+
+  if (!chat) return null
+  const { userId, teamId, deviceId } = chat
+  const mode = await deps.mode({ userId, teamId, sessionId }, deviceId).catch(() => null)
+
+  return acts(mode) ? 'acts' : mode === 'show' ? 'shows' : 'closed'
+}
+
+/** Whether a call the person's own message led to runs there. The Vault stays with the person. */
+export function runsInSkybergaChat(session: ChatSession, { name, id }: AskedCall): boolean {
+  if (session === 'shows') return name === 'skyberga_show' || name === 'skyberga_ink'
+
+  return session === 'acts' && !/vault/iu.test(name ?? id ?? '')
+}
+
+/** Whether a tool goes on after a reading of the screen: the ones that work on it, there alone. */
+export const screenAfterRead = async (name: string, sessionId: string, deps?: ChatDeps) =>
+  COVERED.has(name) && runsInSkybergaChat(await skybergaChatSession(sessionId, deps), { name })
+
+/** For a command a runtime does not ask about: null runs it, else what the agent is told. */
+export const commandInSkybergaChat = (session: ChatSession, mayRun: boolean) =>
+  session === 'acts' && mayRun ? null : NOT_IN_SKYBERGA

@@ -5,9 +5,8 @@ import { logEvent } from '@/lib/observability'
 import type { ResolvedPrompt } from '@/lib/agent/system-prompt'
 
 // Every Bot reads the Mexerica core first, then the origin's base prompt from its own file, so
-// the origin's fixes keep arriving. Only the origin's opening paragraph and its Zeabur section
-// describe another product; both are cut by their anchors, and a missing anchor falls back to
-// the origin's prompt as it is (the tests fail first, so an upstream sync cannot hide it).
+// upstream fixes keep arriving. Replace product identity, reporting and memory guidance by
+// heading. A missing anchor falls back to the origin's prompt and fails the contract tests.
 const UPSTREAM_FILE = 'atlas-agent-system.md'
 const CORE_FILE = 'core.md'
 const CORE_DIR = new URL('./', import.meta.url)
@@ -24,13 +23,17 @@ export const UPSTREAM_REPORTING_HEADING = '# Reporting Nuphos problems'
 
 /** The origin's reporting section with the body of Mexerica's own, which sends through a card. */
 export function withMexericaReporting(upstream: string, reporting: string): string {
-  const start = upstream.indexOf(`\n${UPSTREAM_REPORTING_HEADING}\n`)
+  return replaceBody(upstream, UPSTREAM_REPORTING_HEADING, reporting)
+}
+
+function replaceBody(upstream: string, heading: string, body: string): string {
+  const start = upstream.indexOf(`\n${heading}\n`)
   const end = start < 0 ? -1 : upstream.indexOf('\n# ', start + 1)
 
-  if (end < 0) throw new Error(`Upstream prompt anchors missing: ${UPSTREAM_REPORTING_HEADING}`)
-  const head = start + UPSTREAM_REPORTING_HEADING.length + 2
+  if (end < 0) throw new Error(`Upstream prompt anchors missing: ${heading}`)
+  const head = start + heading.length + 2
 
-  return `${upstream.slice(0, head)}\n${reporting.trim()}\n${upstream.slice(end)}`
+  return `${upstream.slice(0, head)}\n${body.trim()}\n${upstream.slice(end)}`
 }
 
 /** The origin's base prompt behind the Mexerica core, without what describes another product. */
@@ -83,7 +86,11 @@ export async function agentBasePrompt(locale: string, dir?: URL): Promise<Resolv
   try {
     template = withMexericaReporting(
       withMexericaCore(
-        loadTemplate(UPSTREAM_FILE, dir),
+        replaceBody(
+          loadTemplate(UPSTREAM_FILE, dir),
+          '# Memory',
+          loadTemplate('memory.md', CORE_DIR),
+        ),
         `${loadTemplate(CORE_FILE, CORE_DIR).trim()}\n\n${loadTemplate(PERSONAL_SAVE_FILE, CORE_DIR)}`,
       ),
       loadTemplate(REPORTING_FILE, CORE_DIR),

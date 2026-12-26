@@ -8,7 +8,7 @@ import { redactDeep } from '../../../../../packages/redaction/src/redact.ts'
 import type { CaptureResult } from 'posthog-js'
 
 const CLEANED_EVENTS = new Set(['$exception', 'renderer_error', '$pageview'])
-const DRIVE_FOLDER = /(browse(?::|%3A)folder)(?::|%3A)[^/?#\s]*/gi
+const DRIVE_FOLDER = /(browse(?::|%3A)(?:folder|link))(?::|%3A)[^/?#\s]*/gi
 const PAGE_ADDRESSES = ['$current_url', 'pathname']
 const KEPT_PARAMETERS = new Set(['add-modal-opened', 'version'])
 

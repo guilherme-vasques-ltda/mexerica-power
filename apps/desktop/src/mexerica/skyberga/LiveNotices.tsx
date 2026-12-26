@@ -110,7 +110,9 @@ export function LivePaused({ live }: { live: HudLive }) {
               ? 'Live comes back on its own once you allow it.'
               : pause.comesBack
                 ? COMES_BACK[pause.comesBack]
-                : 'Live does not come back on its own.',
+                : pause.leaves
+                  ? 'Live comes back on its own when you leave here.'
+                  : 'Live does not come back on its own.',
           )}
         </p>
         {changed && (
@@ -247,7 +249,7 @@ export function LiveSetupNotice({ live }: { live: HudLive }) {
         <Button size="sm" variant="secondary" onClick={live.onOpenSettings}>
           {sky('Open Settings')}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => live.onAnswer(false)}>
+        <Button size="sm" variant="ghost" onClick={live.onCancel}>
           {sky('Not now')}
         </Button>
       </Row>
@@ -255,35 +257,16 @@ export function LiveSetupNotice({ live }: { live: HudLive }) {
   )
 }
 
-/** Asked before Live turns on, every time: what goes live, to whom, and how it ends. */
-export function LiveQuestion({ live }: { live: HudLive }) {
-  if (live.preparingVoiceConnection)
-    return (
-      <Box tone="plain" kind="preparing-voice-connection" role="group" icon={AudioLines}>
-        <p role="status">{sky('Checking your Voice connection…')}</p>
-        <Row>
-          <Button size="sm" variant="ghost" onClick={() => live.onAnswer(false)}>
-            {sky('Cancel')}
-          </Button>
-        </Row>
-      </Box>
-    )
-  if (!live.question) return null
-  const { voiceConnectionQuestion } = live
-  const title = sky(voiceConnectionQuestion ? 'Start OpenAI call?' : 'Turn Live mode on?')
+/** The saved Voice connection is being checked. The call starts by itself once it is ready. */
+export function LivePreparing({ live }: { live: HudLive }) {
+  if (!live.preparingVoiceConnection) return null
 
   return (
-    <Box tone="plain" kind="question" role="group" label={title} icon={AudioLines}>
-      <Title>{title}</Title>
-      <p data-live-question>{live.question}</p>
-      <p>{sky('Protected apps and password fields pause everything.')}</p>
-      <p>{sky('Esc twice pauses. Stop ends it.')}</p>
+    <Box tone="plain" kind="preparing-voice-connection" role="group" icon={AudioLines}>
+      <p role="status">{sky('Checking your Voice connection…')}</p>
       <Row>
-        <Button size="sm" disabled={live.busy} onClick={() => live.onAnswer(true)}>
-          {sky(voiceConnectionQuestion ? 'Start call' : 'Turn Live on')}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => live.onAnswer(false)}>
-          {sky(voiceConnectionQuestion ? 'Cancel' : 'Not now')}
+        <Button size="sm" variant="ghost" onClick={live.onCancel}>
+          {sky('Cancel')}
         </Button>
       </Row>
     </Box>

@@ -16,8 +16,8 @@ const SENDER = 'nuphos:browser'
 export const handBackNotice = (tab: number | string) =>
   typeof tab === 'string'
     ? `The person handed back Chrome tab ${tab}. Use chrome_read with this tab handle to see the current page. If you were not waiting on them there, end your turn without a reply.`
-    : `The person left or closed the browser tab you showed them (tab ${String(tab)}), handing the browser back. ` +
-      'List your tabs and read the page, if it is still open, to see what they did there, then continue the task. If you were not waiting on them there, end your turn without a reply.'
+    : `The person returned control or left the browser preview (tab ${String(tab)}). ` +
+      'List your tabs. If the tab is still open and available, use look to read the page again and verify the origin, account and outcome before continuing. A return alone confirms no result. Never repeat an uncertain submission. If you were not waiting on them there, end your turn without a reply.'
 
 /** Wakes the conversation with the notice, or queues it behind the turn that runs. */
 export async function wakeOnHandBack(

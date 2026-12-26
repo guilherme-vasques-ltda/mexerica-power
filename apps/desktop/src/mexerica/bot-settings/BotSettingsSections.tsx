@@ -14,6 +14,7 @@ import { BotVoiceCostSection } from '../voice/BotVoiceCostSection'
 import { BotVoiceSection } from '../voice/BotVoiceSection'
 import { BotWhatsappSection } from '../whatsapp/WhatsappSection'
 
+import { botSkillsAndCopy } from './editorOptions'
 import { SectionFold } from './section-fold'
 
 import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
@@ -100,7 +101,12 @@ export function BotSettingsSections({
       </In>
       <In place="connections" tab={tab}>
         <BotPackageSection teamId={teamId} bot={bot} owned={owned} />
-        <BotPacksSection teamId={teamId} bot={bot} owned={owned} />
+        <BotPacksSection
+          teamId={teamId}
+          bot={bot}
+          owned={owned}
+          view={tab && botSkillsAndCopy.read() ? 'connections' : 'all'}
+        />
       </In>
     </>
   )

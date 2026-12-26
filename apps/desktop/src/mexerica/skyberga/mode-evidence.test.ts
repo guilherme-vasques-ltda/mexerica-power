@@ -15,7 +15,7 @@ import { sayIn } from './describe.ts'
 import { evidenceOf, OBSERVED_COPY, VIA_COPY } from './evidence-view.ts'
 import { hudView } from './hud-view.ts'
 import { jevOf } from './jev-view.ts'
-import { MODE_COPY, MODE_QUESTION, modeQuestion, questionStands } from './mode.ts'
+import { MODE_COPY } from './mode.ts'
 
 import type { SessionSnapshot } from './bridge.ts'
 
@@ -39,57 +39,6 @@ test('the three modes have their names, and the names never change', () => {
   // Only the mode that uses them says it moves the mouse or types.
   assert.match(sky(MODE_COPY.act.line, undefined, 'en'), /Moves the mouse and types/)
   assert.doesNotMatch(sky(MODE_COPY.background.line, undefined, 'en'), /moves the mouse|types/i)
-  assert.match(sky(MODE_QUESTION.background.text, undefined, 'en'), /without moving your mouse/)
-  assert.match(sky(MODE_QUESTION.act.text, undefined, 'en'), /moves the mouse and types/)
-})
-
-test('a mode that acts can be asked for only where Settings allows it, and never the one in use', () => {
-  for (const mode of ['background', 'act'] as const) {
-    assert.deepEqual(modeQuestion(idle, mode, true), {
-      sessionId: idle.sessionId,
-      generation: idle.generation,
-      mode,
-      from: 'show',
-    })
-    for (const allowAct of [false, undefined, null, 'true', 1])
-      assert.equal(modeQuestion(idle, mode, allowAct), null, `allowAct ${String(allowAct)}`)
-    assert.equal(modeQuestion(null, mode, true), null, 'no session, no question')
-    assert.equal(modeQuestion(inMode(mode), mode, true), null, 'already in it')
-  }
-  assert.equal(modeQuestion(idle, 'show', true), null, 'Show me needs no question')
-  assert.equal(modeQuestion(idle, 'fly', true), null)
-  assert.equal(modeQuestion(inMode('act'), 'background', true)?.from, 'act')
-})
-
-test('a yes counts only where it was asked: same session, generation, mode and permission', () => {
-  const asked = modeQuestion(idle, 'background', true)
-
-  assert.ok(asked)
-  assert.equal(questionStands(asked, modeQuestion(idle, 'background', true), true), true)
-  // A later revision of the same place changes nothing.
-  assert.equal(
-    questionStands(asked, modeQuestion({ ...idle, revision: 9 }, 'background', true), true),
-    true,
-  )
-  const moved: [string, SessionSnapshot | null, unknown, unknown][] = [
-    ['another generation', { ...idle, generation: idle.generation + 1 }, 'background', true],
-    ['another session', { ...idle, sessionId: 'session-other' }, 'background', true],
-    ['the other mode that acts', idle, 'act', true],
-    ['Settings took acting away', idle, 'background', false],
-    ['Settings is not known', idle, 'background', undefined],
-    ['the session changed mode meanwhile', inMode('act'), 'background', true],
-    ['the session is already in it', inMode('background'), 'background', true],
-    ['there is no session', null, 'background', true],
-  ]
-
-  for (const [why, snapshot, mode, allowAct] of moved)
-    assert.equal(
-      questionStands(asked, modeQuestion(snapshot, mode, allowAct), allowAct),
-      false,
-      why,
-    )
-  assert.equal(questionStands(null, asked, true), false)
-  assert.equal(questionStands(asked, asked, false), false, 'checked again at the answer')
 })
 
 test('every code main may send has a sentence, in both languages, and nothing else is said', () => {

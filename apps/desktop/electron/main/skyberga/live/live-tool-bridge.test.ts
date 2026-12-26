@@ -5,7 +5,8 @@ import { LIVE_TOOLS } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import { makeLiveSnapshot } from './live-snapshot.ts'
 import { actionOutcome, createLiveToolBridge } from './live-tool-bridge.ts'
-import { toolInstructions, toolSchema } from './live-tools-schema.ts'
+import { toolInstructions } from './live-instructions.ts'
+import { toolSchema } from './live-tools-schema.ts'
 import { TOOL_REFUSALS } from './live-transport.ts'
 import { directLine, liveStepText } from './live-step-copy.ts'
 import type { LiveStepLine } from './live-step-copy.ts'
@@ -330,8 +331,11 @@ test('the write tools tell the model every step, show a selector and a note, dra
         'direction',
         'keys',
         'label',
+        'menu',
         'role',
         'text',
+        'to_label',
+        'to_role',
         'url',
       ])
     else if (tool.name === 'ask_bot') assert.deepEqual(keys, [])

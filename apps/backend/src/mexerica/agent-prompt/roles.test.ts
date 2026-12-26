@@ -120,6 +120,16 @@ describe('each conversation gets its own role', () => {
     })
   }
 
+  test('grouping is not delegation and a delegated avatar is not another identity', async () => {
+    for (const id of ['grouped-bot', 'grouped-chat']) {
+      expect(await prompt(id, true)).not.toContain('<nuphos_task_reporting>')
+    }
+    const task = await prompt('bot-task', true)
+
+    expect(opens('nuphos_bot_identity', task)).toBe(0)
+    expect(opens('nuphos_task_reporting', task)).toBe(1)
+  })
+
   test('Berga keeps its own role, and only that one', async () => {
     const on = await prompt('berga', true)
     const off = await prompt('berga', false)
@@ -213,4 +223,23 @@ describe('an automation run', () => {
     config.mexericaAgentCorePrompt = false
     expect(withUnattendedRun('lead', 'trigger', [fire])).toBe('lead')
   })
+})
+
+test('the current setup flow is authoritative over an old starter', async () => {
+  const cards = config.byos.mexericaChatSettings
+
+  try {
+    config.byos.mexericaChatSettings = true
+    const card = await prompt('bot', true)
+
+    expect(card).toContain('mexerica_settings_read then mexerica_settings_propose')
+    expect(card).toContain('mexericaSettings.proposalId')
+    expect(card).not.toContain('save confirmed name and instructions with update_self')
+    config.byos.mexericaChatSettings = false
+    expect(await prompt('bot', true)).toContain(
+      'save confirmed name and instructions with update_self',
+    )
+  } finally {
+    config.byos.mexericaChatSettings = cards
+  }
 })

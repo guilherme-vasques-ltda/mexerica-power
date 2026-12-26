@@ -1,7 +1,8 @@
-import { Loader2 } from 'lucide-react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { BotMotion } from '../../../mexerica/chat/BotMotion'
 
 import { PromptConfirmDialog } from './PromptConfirmDialog'
 import { VisualizeFrame } from './VisualizeFrame'
@@ -33,8 +34,8 @@ export function VisualizeBlock({
 
   if (isIncomplete)
     body = (
-      <div className="flex items-center gap-2 py-1 text-[12.5px] text-tertiary">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+      <div role="status" className="flex items-center gap-2 py-1 text-[12.5px] text-tertiary">
+        <BotMotion state="generating" />
         {t('Drawing the visualization…')}
       </div>
     )
@@ -54,7 +55,7 @@ export function VisualizeBlock({
           onInsert={prompts?.insert}
           onError={setError}
         />
-        {error && <p className="mt-1 truncate text-[12px] text-error">{error}</p>}
+        {error && <p className="mt-1 text-[12px] text-error">{t('Preview unavailable')}</p>}
       </>
     )
 

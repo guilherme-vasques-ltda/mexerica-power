@@ -22,17 +22,24 @@ private struct ControlIdentity: Decodable {
         return (true, text.isEmpty ? nil : fingerprint(text))
     }
 
+    /// The driver names a field with no title by the words beside it, as in "Save As:".
+    private func captioned(_ item: AXUIElement) -> Bool {
+        guard let title, let caption = element(attr(item, kAXTitleUIElementAttribute)) else { return false }
+        return title == digest(caption, kAXValueAttribute).hash || title == digest(caption, kAXTitleAttribute).hash
+    }
+
     func matches(_ item: AXUIElement) -> Bool {
         guard identifier != nil || title != nil || description != nil || label != nil else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
         guard currentID.read, currentTitle.read, currentDescription.read,
-              currentID.hash == identifier, currentTitle.hash == title,
+              currentID.hash == identifier,
+              currentTitle.hash == title || (currentTitle.hash == nil && captioned(item)),
               currentDescription.hash == description else { return false }
         // The driver names a text view by what is written in it, which its identifier outlives.
         guard let label, identifier == nil else { return true }
-        return label == currentTitle.hash || label == currentDescription.hash ||
+        return label == title || label == currentDescription.hash ||
             label == digest(item, kAXValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
@@ -47,7 +54,8 @@ private struct Request: Decodable {
     let controlIdentity: ControlIdentity?
     let draft: DraftCheck?
     let eventTag: Int64
-    let button, text, direction, keys: String?
+    let button, text, direction, keys, menu: String?
+    let drop: Bounds?
     let amount: Double?
 }
 
@@ -66,13 +74,13 @@ private struct DraftCheck: Decodable {
 
     func matches(_ app: AXUIElement, _ window: AXUIElement, _ request: Request) -> Bool {
         guard request.action == "click" || request.action == "live_keys",
-              bounds.valid, ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
+              bounds.valid, textRoles.contains(role),
               let name = attr(window, kAXTitleAttribute) as? String, fingerprint(name) == title,
               let area = frame(window), area.contains(bounds.rect) else { return false }
         let candidate = request.mode == "background"
             ? exactBackgroundElement(app, area, request, field: self)
             : exactElementAtCenter(app, request, field: self)
-        guard let field = candidate, !secure(field), let enclosing = element(attr(field, kAXWindowAttribute)),
+        guard let field = candidate, !secure(field), let enclosing = container(field),
               CFEqual(enclosing, window) else { return false }
         if request.action == "live_keys" {
             guard let keys = request.keys, let key = keys.split(separator: "+").last,
@@ -82,7 +90,7 @@ private struct DraftCheck: Decodable {
         }
         var pid: pid_t = 0
         guard AXUIElementGetPid(field, &pid) == .success, pid == request.pid,
-              identity.matches(field), let value = attr(field, kAXValueAttribute) as? String,
+              identity.matches(field), let value = written(field),
               fingerprint(value) == text else { return false }
         return true
     }
@@ -101,7 +109,7 @@ private struct DraftProbe: Decodable {
                               action: keys == nil ? "click" : "live_keys", role: draft.role,
                               deadlineNs: String(deadline), bounds: draft.bounds, controlIdentity: nil,
                               draft: draft, eventTag: 0, button: nil, text: nil, direction: nil,
-                              keys: keys, amount: nil)
+                              keys: keys, menu: nil, drop: nil, amount: nil)
         guard allowedProcess(request), let area = windowFrame(request),
               NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return false }
         let app = AXUIElementCreateApplication(pid)
@@ -153,6 +161,31 @@ private func element(_ value: CFTypeRef?) -> AXUIElement? {
     guard let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
     return unsafeBitCast(value, to: AXUIElement.self)
 }
+private let textRoles = ["AXTextField", "AXTextArea", "AXComboBox"]
+/// What is written in a field. An empty note of Notes answers that it has no value.
+private func written(_ item: AXUIElement) -> String? {
+    var value: CFTypeRef?
+    let result = AXUIElementCopyAttributeValue(item, kAXValueAttribute as CFString, &value)
+    if result == .success, let text = value as? String { return text }
+    guard let role = attr(item, kAXRoleAttribute) as? String, textRoles.contains(role), !secure(item),
+          result == .noValue || attr(item, kAXNumberOfCharactersAttribute) as? Int == 0 else { return nil }
+    return ""
+}
+/// The window of a control, or the open menu of an item, which belongs to no window. The controls of
+/// the sheet that saves a file name no window either: only their parents lead to it.
+private func container(_ item: AXUIElement) -> AXUIElement? {
+    if let window = element(attr(item, kAXWindowAttribute)) { return window }
+    var above = element(attr(item, kAXParentAttribute))
+    for _ in 0..<16 {
+        guard let place = above else { break }
+        if attr(place, kAXRoleAttribute) as? String == "AXSheet" { return place }
+        above = element(attr(place, kAXParentAttribute))
+    }
+    guard attr(item, kAXRoleAttribute) as? String == "AXMenuItem",
+          let menu = element(attr(item, kAXParentAttribute)),
+          attr(menu, kAXRoleAttribute) as? String == "AXMenu" else { return nil }
+    return menu
+}
 private func frame(_ item: AXUIElement) -> CGRect? {
     guard let position = attr(item, kAXPositionAttribute), let size = attr(item, kAXSizeAttribute),
           CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
@@ -200,7 +233,7 @@ private struct State {
     let range: CFRange?
 
     init(_ item: AXUIElement, _ request: Request) {
-        if let text = attr(item, kAXValueAttribute) as? String {
+        if let text = written(item) {
             value = SHA256.hash(data: Data(text.utf8))
         } else if let value = attr(item, kAXValueAttribute) as? NSNumber {
             self.value = SHA256.hash(data: Data(value.stringValue.utf8))
@@ -246,15 +279,15 @@ private struct Draft {
 
     private static func isEmpty(_ field: AXUIElement) -> Bool? {
         guard !secure(field), let role = attr(field, kAXRoleAttribute) as? String,
-              ["AXTextField", "AXTextArea", "AXComboBox"].contains(role),
-              let text = attr(field, kAXValueAttribute) as? String else { return nil }
+              textRoles.contains(role),
+              let text = written(field) else { return nil }
         return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 
 private func expectedText(_ item: AXUIElement, _ before: State, _ insertion: String?) -> SHA256.Digest? {
     guard let insertion, !insertion.isEmpty,
-          let original = attr(item, kAXValueAttribute) as? String else { return nil }
+          let original = written(item) else { return nil }
     if original.isEmpty { return SHA256.hash(data: Data(insertion.utf8)) }
     guard let range = before.range, range.location >= 0, range.length >= 0 else { return nil }
     let text = original as NSString
@@ -269,21 +302,119 @@ private func post(_ event: CGEvent, request: Request) {
     event.postToPid(request.pid)
 }
 
-private func pidEvents(_ request: Request) -> Bool {
+/// The window that takes a mouse event sent to a process. Without it AppKit reads the place from the
+/// corner of the screen, and the click lands somewhere else.
+private func aimed(_ type: NSEvent.EventType, at point: CGPoint, clicks: Int, _ window: CGRect,
+                   _ request: Request) -> CGEvent? {
+    let event = NSEvent.mouseEvent(
+        with: type, location: NSPoint(x: point.x - window.minX, y: window.maxY - point.y), modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: Int(request.windowId), context: nil,
+        eventNumber: 0, clickCount: clicks, pressure: 1)?.cgEvent
+    event?.location = point
+    for field in [CGEventField.mouseEventWindowUnderMousePointer,
+                  .mouseEventWindowUnderMousePointerThatCanHandleThisEvent] {
+        event?.setIntegerValueField(field, value: Int64(request.windowId))
+    }
+    return event
+}
+
+/// The real pointer: some controls, a double click and a drag only answer to it. Never over a window
+/// of another app, nor over Mexerica's own.
+private func pointer(_ request: Request) -> Bool {
+    let from = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
+    let to = request.drop.map { CGPoint(x: $0.rect.midX, y: $0.rect.midY) }
+    guard request.mode == "act", ([from] + (to.map { [$0] } ?? [])).allSatisfy({ onTop(request, $0) })
+    else { return false }
+    let source = CGEventSource(stateID: .privateState)
+    let right = request.button == "right"
+    func send(_ type: CGEventType, _ point: CGPoint, _ clicks: Int64 = 1) -> Bool {
+        guard let event = CGEvent(mouseEventSource: source, mouseType: type, mouseCursorPosition: point,
+                                  mouseButton: right ? .right : .left) else { return false }
+        event.flags = []
+        event.setIntegerValueField(.mouseEventClickState, value: type == .mouseMoved ? 0 : clicks)
+        event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
+        event.post(tap: .cghidEventTap)
+        Thread.sleep(forTimeInterval: 0.02)
+        return true
+    }
+    guard send(.mouseMoved, from) else { return false }
+    for click in 1...(request.button == "double" ? 2 : 1) {
+        _ = send(right ? .rightMouseDown : .leftMouseDown, from, Int64(click))
+        if let to {
+            Thread.sleep(forTimeInterval: 0.1)
+            for step in 1...15 {
+                let part = CGFloat(step) / 15
+                _ = send(.leftMouseDragged, CGPoint(x: from.x + (to.x - from.x) * part,
+                                                    y: from.y + (to.y - from.y) * part))
+            }
+            Thread.sleep(forTimeInterval: 0.15)
+        }
+        _ = send(right ? .rightMouseUp : .leftMouseUp, to ?? from, Int64(click))
+    }
+    return true
+}
+
+/// A turn of the wheel moves five lines, about as one of a mouse. In Act the pointer goes there first:
+/// what is under it scrolls, and many apps ignore a wheel sent only to their process.
+private func wheel(_ request: Request, _ point: CGPoint) -> Bool {
+    guard let amount = request.amount, amount >= 1, amount <= 10, amount == amount.rounded(),
+          let sign: Int32 = ["up": 1, "down": -1][request.direction ?? ""],
+          let event = CGEvent(scrollWheelEvent2Source: CGEventSource(stateID: .privateState), units: .line,
+                              wheelCount: 1, wheel1: sign * Int32(amount) * 5, wheel2: 0, wheel3: 0)
+    else { return false }
+    event.location = point
+    event.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
+    guard request.mode == "act" else {
+        for field in [CGEventField.mouseEventWindowUnderMousePointer,
+                      .mouseEventWindowUnderMousePointerThatCanHandleThisEvent] {
+            event.setIntegerValueField(field, value: Int64(request.windowId))
+        }
+        event.postToPid(request.pid)
+        return true
+    }
+    guard onTop(request, point),
+          let move = CGEvent(mouseEventSource: CGEventSource(stateID: .privateState), mouseType: .mouseMoved,
+                             mouseCursorPosition: point, mouseButton: .left) else { return false }
+    move.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
+    move.post(tap: .cghidEventTap)
+    Thread.sleep(forTimeInterval: 0.03)
+    event.post(tap: .cghidEventTap)
+    return true
+}
+
+private func parent(of pid: pid_t) -> pid_t? {
+    var info = proc_bsdinfo()
+    let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+    return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? pid_t(info.pbi_ppid) : nil
+}
+
+/// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
+/// the pointer through, so it does not count.
+private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
+    let screen = AXUIElementCreateSystemWide()
+    AXUIElementSetMessagingTimeout(screen, 0.15)
+    var hit: AXUIElement?
+    var owner: pid_t = 0
+    guard AXUIElementCopyElementAtPosition(screen, Float(point.x), Float(point.y), &hit) == .success,
+          let hit, AXUIElementGetPid(hit, &owner) == .success else { return false }
+    return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid())
+}
+
+private func pidEvents(_ request: Request, _ window: CGRect) -> Bool {
     let source = CGEventSource(stateID: .privateState)
     switch request.action {
     case "click":
+        if request.mode == "act" { return pointer(request) }
+        guard request.drop == nil else { return false }
         let right = request.button == "right"
-        guard request.button == "left" || right else { return false }
         let point = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
-        let button: CGMouseButton = right ? .right : .left
-        guard let down = CGEvent(mouseEventSource: source, mouseType: right ? .rightMouseDown : .leftMouseDown,
-                                 mouseCursorPosition: point, mouseButton: button),
-              let up = CGEvent(mouseEventSource: source, mouseType: right ? .rightMouseUp : .leftMouseUp,
-                               mouseCursorPosition: point, mouseButton: button)
-        else { return false }
-        post(down, request: request)
-        post(up, request: request)
+        for click in 1...(request.button == "double" ? 2 : 1) {
+            guard let down = aimed(right ? .rightMouseDown : .leftMouseDown, at: point, clicks: click, window, request),
+                  let up = aimed(right ? .rightMouseUp : .leftMouseUp, at: point, clicks: click, window, request)
+            else { return false }
+            post(down, request: request)
+            post(up, request: request)
+        }
         return true
     case "type_text", "paste":
         guard let text = request.text, !text.isEmpty, text.utf16.count <= 20 else { return false }
@@ -299,22 +430,7 @@ private func pidEvents(_ request: Request) -> Bool {
         post(up, request: request)
         return true
     case "scroll":
-        guard let amount = request.amount, amount.isFinite, amount > 0, amount <= 3000 else { return false }
-        let delta = Int32(amount.rounded(.up))
-        let dy: Int32
-        let dx: Int32
-        switch request.direction {
-        case "up": (dy, dx) = (delta, 0)
-        case "down": (dy, dx) = (-delta, 0)
-        case "left": (dy, dx) = (0, delta)
-        case "right": (dy, dx) = (0, -delta)
-        default: return false
-        }
-        guard let event = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 2,
-                                  wheel1: dy, wheel2: dx, wheel3: 0) else { return false }
-        event.location = CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY)
-        post(event, request: request)
-        return true
+        return wheel(request, CGPoint(x: request.bounds.rect.midX, y: request.bounds.rect.midY))
     default: return false
     }
 }
@@ -464,28 +580,40 @@ private func frontWindowEvents(_ request: Request, _ window: CGRect) -> Bool {
         post(down, request: request)
         post(up, request: request)
         return true
-    case "window_scroll":
-        guard let amount = request.amount, amount.isFinite, amount >= 1, amount <= 10,
-              amount == amount.rounded() else { return false }
-        let lines: Int32
-        switch request.direction {
-        case "up": lines = Int32(amount)
-        case "down": lines = -Int32(amount)
-        default: return false
-        }
-        guard let event = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 1,
-                                  wheel1: lines, wheel2: 0, wheel3: 0) else { return false }
-        event.location = CGPoint(x: window.midX, y: window.midY)
-        post(event, request: request)
-        return true
+    case "window_scroll": return wheel(request, CGPoint(x: window.midX, y: window.midY))
     default: return false
     }
 }
 
-/// Keys and window scrolling act on the admitted front window itself, never on a located control.
+private func menuName(_ text: String) -> String {
+    text.replacingOccurrences(of: "…", with: "").replacingOccurrences(of: "...", with: "")
+        .trimmingCharacters(in: .whitespaces)
+        .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+}
+
+/// One item of the app's menu bar by the names on the way to it. The first menu is the system's, with
+/// Force Quit, Restart and Log Out, and stays out.
+private func menuItem(_ app: AXUIElement, _ path: String) -> AXUIElement? {
+    let names = path.split(separator: ">").map { menuName(String($0)) }
+    guard names.count >= 2, let bar = element(attr(app, kAXMenuBarAttribute)),
+          let menus = attr(bar, kAXChildrenAttribute) as? [AXUIElement] else { return nil }
+    var level = Array(menus.dropFirst())
+    for (index, name) in names.enumerated() {
+        let found = level.filter { menuName(attr($0, kAXTitleAttribute) as? String ?? "") == name }
+        guard found.count == 1, let item = found.first,
+              attr(item, kAXEnabledAttribute) as? Bool != false else { return nil }
+        let inside = (attr(item, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+            .flatMap { attr($0, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+        if index == names.count - 1 { return inside.isEmpty ? item : nil }
+        level = inside
+    }
+    return nil
+}
+
+/// Keys, menus and window scrolling act on the admitted front window itself, never on a located control.
 private func performFrontWindow(_ request: Request) -> Evidence {
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
-    guard request.mode == "act", request.eventTag > 0, request.bounds.valid,
+    guard request.mode == "act" || request.mode == "background", request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
           allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect),
           NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
@@ -497,11 +625,19 @@ private func performFrontWindow(_ request: Request) -> Evidence {
     guard allowedProcess(request), windowFrame(request) == window,
           NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
           request.draft?.matches(app, focusedWindow, request) ?? true,
-          DispatchTime.now().uptimeNanoseconds < deadline,
-          frontWindowEvents(request, window) else { return refused }
+          DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
+    if request.action == "menu" {
+        guard let item = menuItem(app, request.menu ?? ""), allowedProcess(request),
+              DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
+        // An item that opens a dialog may not answer until it closes, so only the window tells.
+        _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
+        return Evidence(verified: false, via: "ax-press", observedSummary: "unconfirmed")
+    }
+    guard frontWindowEvents(request, window) else { return refused }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
-    return Evidence(verified: false, via: "pid-events", observedSummary: "unconfirmed")
+    let mouse = request.action == "window_scroll" && request.mode == "act"
+    return Evidence(verified: false, via: mouse ? "hid-events" : "pid-events", observedSummary: "unconfirmed")
 }
 
 private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ request: Request,
@@ -511,7 +647,11 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
         frame(candidate).map { near($0, window) } ?? false
     }
     guard matching.count == 1 else { return nil }
-    var queue = matching
+    return onlyElement(in: matching[0], request, field: field)
+}
+
+private func onlyElement(in root: AXUIElement, _ request: Request, field: DraftCheck?) -> AXUIElement? {
+    var queue = [root]
     var index = 0
     var found: AXUIElement?
     while index < queue.count {
@@ -533,7 +673,8 @@ private func exactBackgroundElement(_ app: AXUIElement, _ window: CGRect, _ requ
 
 /// The requested control at its own center. What is drawn there may be a part of it, as the words of
 /// a button in a page, so its parents count. Chrome answers the first question from its last look at
-/// the page and only then looks again, so a different answer is asked a few more times.
+/// the page and only then looks again, so a different answer is asked a few more times. The sheet that
+/// saves a file answers for all it holds, so the control is looked for inside it.
 private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field: DraftCheck? = nil) -> AXUIElement? {
     let center = (field?.bounds ?? request.bounds).rect
     let role = field?.role ?? request.role
@@ -543,6 +684,9 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
         else { return nil }
         var current: AXUIElement?
         _ = AXUIElementCopyElementAtPosition(app, Float(center.midX), Float(center.midY), &current)
+        if let sheet = current, attr(sheet, kAXRoleAttribute) as? String == "AXSheet" {
+            return onlyElement(in: sheet, request, field: field)
+        }
         for _ in 0..<8 {
             guard let item = current else { break }
             if attr(item, kAXRoleAttribute) as? String == role,
@@ -554,7 +698,7 @@ private func exactElementAtCenter(_ app: AXUIElement, _ request: Request, field:
 }
 
 private func perform(_ request: Request) -> Evidence {
-    if ["keys", "live_keys", "window_scroll"].contains(request.action) { return performFrontWindow(request) }
+    if ["keys", "live_keys", "window_scroll", "menu"].contains(request.action) { return performFrontWindow(request) }
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
     guard request.mode == "act" || request.mode == "background",
           request.action != "paste" || request.mode == "act",
@@ -574,9 +718,9 @@ private func perform(_ request: Request) -> Evidence {
         hit = exactElementAtCenter(app, request)
     }
     guard let hit, !secure(hit), let hitFrame = frame(hit),
-          let enclosing = element(attr(hit, kAXWindowAttribute)), let bounds = frame(enclosing),
-          near(bounds, window),
+          let enclosing = container(hit), let bounds = frame(enclosing),
           let role = attr(hit, kAXRoleAttribute) as? String,
+          near(bounds, window) || (role == "AXMenuItem" && attr(enclosing, kAXRoleAttribute) as? String == "AXMenu"),
           request.action == "paste" || (role == request.role && near(hitFrame, request.bounds.rect))
     else { return refused }
     var pid: pid_t = 0
@@ -590,7 +734,7 @@ private func perform(_ request: Request) -> Evidence {
         }
         guard let current = frame(hit), near(current, request.bounds.rect),
               attr(hit, kAXRoleAttribute) as? String == request.role,
-              let currentWindow = element(attr(hit, kAXWindowAttribute)), CFEqual(currentWindow, enclosing)
+              let place = container(hit), CFEqual(place, enclosing)
         else { return false }
         return request.controlIdentity?.matches(hit) == true
     }
@@ -604,7 +748,7 @@ private func perform(_ request: Request) -> Evidence {
     // Refuse the replacement before reading editable values or issuing any mutation.
     guard controlMatches() else { return refused }
     let isText = request.action == "type_text" || request.action == "paste"
-    if isText && !["AXTextField", "AXTextArea", "AXComboBox"].contains(role) { return refused }
+    if isText && !textRoles.contains(role) { return refused }
     let webText = isText && insideWebPage(hit)
     func hasFocus() -> Bool {
         element(attr(app, kAXFocusedUIElementAttribute)).map { CFEqual($0, hit) } == true
@@ -631,8 +775,8 @@ private func perform(_ request: Request) -> Evidence {
             guard postKeys(part, request: request) else { return unsure }
         }
         result = .success
-    } else if request.action == "click", request.button == "left" {
-        if ["AXTextField", "AXTextArea", "AXComboBox"].contains(role) {
+    } else if request.action == "click", request.button == "left", request.drop == nil {
+        if textRoles.contains(role) {
             guard permitsWrite() else { return refused }
             via = "ax-focus"
             result = AXUIElementSetAttributeValue(hit, kAXFocusedAttribute as CFString, kCFBooleanTrue)
@@ -649,6 +793,14 @@ private func perform(_ request: Request) -> Evidence {
                     result = AXUIElementPerformAction(hit, kAXConfirmAction as CFString)
                 }
             }
+        }
+    } else if request.action == "click", request.button == "right", request.mode == "background" {
+        var actions: CFArray?
+        if AXUIElementCopyActionNames(hit, &actions) == .success,
+           (actions as? [String])?.contains(kAXShowMenuAction) == true {
+            guard permitsWrite() else { return refused }
+            via = "ax-menu"
+            result = AXUIElementPerformAction(hit, kAXShowMenuAction as CFString)
         }
     } else if isText, let text = request.text, !text.isEmpty, text.utf16.count <= 4096 {
         var writable = DarwinBoolean(false)
@@ -678,8 +830,8 @@ private func perform(_ request: Request) -> Evidence {
             }
             guard let current, CFEqual(current, hit) else { return refused }
         }
-        guard !isText || prior.focused == true, permitsWrite(), pidEvents(request) else { return refused }
-        via = "pid-events"
+        guard !isText || prior.focused == true, permitsWrite(), pidEvents(request, window) else { return refused }
+        via = !isText && request.mode == "act" ? "hid-events" : "pid-events"
         result = .success
     }
     if request.action == "paste" { via = "paste-protected" }
@@ -765,7 +917,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
                  "ctrl+opt+cmd+eject", "a+b", "cmd+shift+opt+ctrl+cmd+q"] {
         precondition(LiveKeys.shortcut(keys) == nil, keys)
     }
-    for action in ["keys", "live_keys", "window_scroll"] {
+    for action in ["keys", "live_keys", "window_scroll", "menu"] {
         var front = state
         front["mode"] = "act"
         front["action"] = action
@@ -775,6 +927,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
         let refused = try JSONDecoder().decode(Request.self, from: JSONSerialization.data(withJSONObject: front))
         precondition(perform(refused).via == nil)
     }
+    precondition(menuName(" Salvar Como… ") == menuName("salvar como..."))
     print("Skyberga executor keyboard, shortcut lists, front window and background paste checks passed")
 } else {
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))

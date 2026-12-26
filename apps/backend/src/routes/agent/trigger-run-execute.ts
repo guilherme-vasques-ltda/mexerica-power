@@ -21,7 +21,7 @@ import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 import { isPauseNote } from '@/mexerica/turn-pause/actor'
-import { chatDrawsCard } from '@/mexerica/turn-pause/chat'
+import { latestChatClient } from '@/mexerica/chat-ui/channel-client'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
@@ -267,6 +267,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
         via: source === 'mcp' ? 'mcp_ask' : 'trigger',
         ...(params.client?.name ? { client: params.client.name.slice(0, 80) } : {}),
       })
+    const client = await latestChatClient(params.channelIds)
     const ended = await runClaudeCodePreviewChatTurn({
       run,
       sessionId,
@@ -289,11 +290,13 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       humanTurn,
       // The app that pressed a pause's button draws the card, so the same loop can pause again.
       // In a chat, the app its last person wrote in says whether it draws it (MEP-1787).
+      uiCatalog: client.uiCatalog,
+      chartTypes: client.chartTypes,
       turnPauseClient:
         isPauseNote({
           source,
           metadata: messages.at(-1)?.metadata as MessageMetadata | undefined,
-        }) || (await chatDrawsCard(params.channelIds)),
+        }) || client.turnPauseClient === true,
       messages,
       firstMessage,
       locale,
