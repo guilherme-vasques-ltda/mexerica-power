@@ -182,7 +182,6 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
       </SettingsCard>
       {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />
-      {/* What needs the Mac for now: on Windows none of it would do anything. */}
       {!pcPanel && (
         <>
           <div id="skyberga-protectedApps" />
@@ -221,28 +220,28 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
               </SettingsCard>
             </>
           )}
-          {(!installed || desktopFeatures.live) && (
-            <>
-              <div id="skyberga-live" />
-              <LiveSettings
-                settings={settings}
-                disabled={off}
-                onSave={save}
-                onAskKey={async (provider) => {
-                  if (off || !bridge.openLiveKeyPrompt) return false
-                  const request = ++revision.current
-                  const result = await bridge.openLiveKeyPrompt(provider)
-
-                  if (request === revision.current) setSettings(result.settings)
-
-                  return result.saved
-                }}
-              />
-            </>
-          )}
-          <QuickSettings settings={settings} disabled={off} onSave={save} />
         </>
       )}
+      {(!pcPanel || settings.windowsLive) && (!installed || desktopFeatures.live) && (
+        <>
+          <div id="skyberga-live" />
+          <LiveSettings
+            settings={settings}
+            disabled={off}
+            onSave={save}
+            onAskKey={async (provider) => {
+              if (off || !bridge.openLiveKeyPrompt) return false
+              const request = ++revision.current
+              const result = await bridge.openLiveKeyPrompt(provider)
+
+              if (request === revision.current) setSettings(result.settings)
+
+              return result.saved
+            }}
+          />
+        </>
+      )}
+      {!pcPanel && <QuickSettings settings={settings} disabled={off} onSave={save} />}
     </div>
   )
 }

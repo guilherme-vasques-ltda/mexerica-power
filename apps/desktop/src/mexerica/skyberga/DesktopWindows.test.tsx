@@ -66,3 +66,24 @@ test('on Windows Settings shows only what works there', async () => {
   assert.doesNotMatch(text, /Point and Ask|VoiceOver|Protected apps|Jev|Live|Skyberga Quick|Mac/)
   await act(() => root.unmount())
 })
+
+test('the Windows Live preview offers the cloud choices without key or Voice setup', async () => {
+  const el = dom.document.createElement('div')
+  const root = createRoot(el as unknown as HTMLElement)
+  const bridge = createMemorySettingsBridge({
+    enabled: true,
+    windowsLive: true,
+    openaiLiveVoiceConnection: 'available',
+  })
+
+  await act(async () => root.render(createElement(SkybergaSettings, { bridge })))
+  const text = el.textContent ?? ''
+
+  assert.match(text, /Live mode/)
+  assert.match(text, /Gemini Live/)
+  assert.match(text, /OpenAI Realtime/)
+  assert.match(text, /Cost cap per session/)
+  assert.doesNotMatch(text, /Your own key|Gemini Duplex|OpenAI Live|Keychain|Mac/)
+  assert.equal(bridge.current().liveConfig ?? null, null)
+  await act(() => root.unmount())
+})

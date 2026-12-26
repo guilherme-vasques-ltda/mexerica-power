@@ -156,11 +156,8 @@ export function DesktopHud() {
     [bridge],
   )
 
-  const withoutLive = useMemo(() => bridge && { ...bridge.api, live: undefined }, [bridge])
-
-  if (!bridge || !withoutLive || !conversationId) return null
-  const { host, resizeContent } = bridge
-  const api = pcPanel ? withoutLive : bridge.api
+  if (!bridge || !conversationId) return null
+  const { host, resizeContent, api } = bridge
 
   return (
     <HudErrorBoundary onFail={() => host.request({ type: 'close' })}>

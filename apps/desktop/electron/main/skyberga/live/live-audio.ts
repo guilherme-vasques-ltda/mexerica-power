@@ -187,7 +187,9 @@ export function withMicrophonePermission(access: MicrophoneAccess, open: OpenAud
     if (
       status === 'denied' ||
       status === 'restricted' ||
-      (status === 'not-determined' && !(await access.askForMediaAccess('microphone')))
+      (status === 'not-determined' &&
+        process.platform !== 'win32' &&
+        !(await access.askForMediaAccess('microphone')))
     ) {
       signal.throwIfAborted()
       throw new LiveAudioFault('live_mic_permission_denied')
