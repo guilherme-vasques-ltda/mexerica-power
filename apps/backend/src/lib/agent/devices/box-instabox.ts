@@ -72,6 +72,9 @@ type BoxDevice = AgentDevice & { box: AgentDeviceBox }
 function requireBox(device: AgentDevice | null, deviceId: string): BoxDevice {
   if (!device?.box) throw new AppError(404, 'not_found', `No computer from Mexerica ${deviceId}`)
 
+  if (device.box.provider === 'stock')
+    throw new AppError(409, 'box_state', 'This computer is not managed here')
+
   return device as BoxDevice
 }
 
