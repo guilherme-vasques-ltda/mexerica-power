@@ -12,10 +12,13 @@ Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a sep
 - **Cautious defaults per Bot (`Bot settings → Connections → WhatsApp`):**
   - Wake mode: **`on-demand`** (options: `on-demand`, `each-message`, or `interval` 15–1,440 min, default 60).
   - Power: **`view`** (read-only; options: `view`, `reply-direct`, `reply-groups`).
-  - Send mode: **`ask`** (always asks your approval before sending; option: `auto`).
+  - Send mode: **`ask`** or **`auto`**. For a marked contact, allow replies first. With **Ask before sending**, open **WhatsApp → Conversations** on an updated Desktop as the Bot’s owner. Choose the conversation, check the account, recipient and reference message, then edit the draft and choose **Send** or **Discard**. The destination stays fixed. Load older messages if needed. Sending requires an identifiable recipient and an available reference.
+  - A draft expires after 24 hours. A new message or a change in permissions requires **Review again** before **Send**. After relinking a number, request a new draft. If delivery is unconfirmed, check WhatsApp before doing anything else. The app does not automatically retry.
+  - In host mode the inbox stays on the Bot’s computer. Draft text is held only in server memory until the decision or expiry. Restarting the server or reaching a different server process can make a draft unavailable.
+  - In automatic mode, group replies with detected secrets, Brazilian tax IDs, card numbers or Pix keys require review. Detection can miss sensitive data. Keep **Ask before sending** on for private information.
   - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Bot if explicitly enabled. In host mode, no message is deleted for its age until the owner picks one of the three on iPhone or Android; a deleted conversation and messages past the retention are deleted on the Bot's computer too, once it is on and its WhatsApp component is up to date.
   - Audio/video transcription: saved sealed directly onto the incoming message. In host mode the text stays on the Bot's computer and shows while that computer is on; if it is off for over an hour after the audio arrives, the transcription ends as failed.
-  - Sending files (host mode): in its own conversation with you, the Bot can send a photo, video, audio or document kept in its **Files** to a marked contact, under the same power, send mode and pace settings as text. Server mode and replies the Bot starts on its own when a message wakes it stay text only.
+  - Sending files (host mode): in its own conversation with you, the Bot can send a photo, video, audio or document kept in its **Files** to a marked contact, in automatic mode only. File proposals are unavailable. A group caption flagged for review blocks the file. Server mode and replies the Bot starts on its own when a message wakes it stay text only.
 - **Built-in send rate limits:** wait **20 s** after the contact's last message (0–600 s), max **3 replies/min** (1–20), **30 s** gap per contact (0–3,600 s), **10 s** gap across all chats (0–600 s).
 
 ## Meeting Bots (Recall.ai)
