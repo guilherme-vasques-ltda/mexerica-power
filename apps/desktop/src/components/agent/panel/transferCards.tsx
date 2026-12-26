@@ -163,7 +163,7 @@ export function DownloadFilesCard({
 
       if (r.saved && r.path) savedToast(t('Saved'), fileName, r.path)
     } catch (err) {
-      toast.apiError(t('Download failed'), err)
+      toast.apiError(t('Download failed'), err, { fallback: t('Try again.') })
     } finally {
       setBusy(null)
     }
