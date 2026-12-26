@@ -139,6 +139,35 @@ test('losing access while waiting is not a receipt or permission to try again', 
   expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait'])
 })
 
+test('a missing report after dispatch tells the caller to stop, even on lookup by id', async () => {
+  const { run, calls } = await setup({ answers: [null, null] })
+  const send = { action: 'click', role: 'AXButton', label: 'Send', ends: 'send', what: 'form' }
+  const first = await run({ steps: [send] })
+  const lookup = await run({ work: calls[1]!.fields!.work })
+
+  for (const reply of [first, lookup]) {
+    expect(reply.isError).toBe(true)
+    expect(reply.structuredContent).toBeUndefined()
+    expect(JSON.stringify(reply.content)).toContain('policy_denied')
+    expect(JSON.stringify(reply.content)).toContain('may have run')
+    expect(JSON.stringify(reply.content)).toContain('Never restart')
+  }
+  expect(calls.map(({ op }) => op)).toEqual(['mark', 'steps', 'steps-wait', 'mark', 'steps-wait'])
+})
+
+test('an ended session distinguishes a pending result from a fresh request', async () => {
+  const request = mock(async (_op: string) => null)
+  const module = await skybergaModules(
+    () => true,
+    async () => ({ owner, request }),
+  )[0]!()
+  const run = module.handlers(ctx).skyberga_steps!
+
+  expect(JSON.stringify(await run({ work: 'prior' }))).toContain('may have run')
+  expect(JSON.stringify(await run({ steps }))).not.toContain('may have run')
+  expect(request.mock.calls).toEqual([['status'], ['status']])
+})
+
 test('a lost answer never starts the steps again', async () => {
   const { run, calls } = await setup({ lost: true })
   const reply = await run({ steps })
