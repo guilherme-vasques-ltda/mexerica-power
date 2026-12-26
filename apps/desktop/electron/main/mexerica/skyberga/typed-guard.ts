@@ -269,7 +269,7 @@ export class TypedLineTracker {
     target: { appPid: number; windowId: number },
     keys: string,
     certain: boolean,
-    shellTarget: boolean,
+    shellTarget: () => boolean,
   ): void {
     const scopeKey = scopeKeyOf(target)
     const effect = keyEffect(keys)
@@ -278,7 +278,7 @@ export class TypedLineTracker {
     else if (certain && effect.types) this.commit(scopeKey, effect.types)
     else if (effect.types || effect.clears || effect.unread) {
       if (effect.types && !/[\b\n]/u.test(effect.types)) this.commit(scopeKey, effect.types)
-      if (shellTarget)
+      if (shellTarget())
         this.store(scopeKey, { ...(this.scopes.get(scopeKey) ?? EMPTY), unread: true })
     }
   }
