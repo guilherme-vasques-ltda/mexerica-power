@@ -7,10 +7,12 @@ struct AcceptSuggestionButton: View {
 
     var body: some View {
         Button(action: onUse) {
-            Text("Space to accept")
-                .font(Theme.Text.label).foregroundStyle(Theme.body)
+            Text("Use")
+                .font(Theme.Text.label.weight(.medium)).foregroundStyle(Theme.body)
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(Theme.sunken, in: Capsule())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Use suggestion: \(text)")
@@ -36,18 +38,17 @@ struct NextPromptBar: View {
             if let offer {
                 HStack(spacing: 0) {
                     AcceptSuggestionButton(text: offer.text) { _ = onAct(offer, true) }
-                        .padding(.leading, 16).padding(.bottom, 6)
+                        .padding(.leading, 16)
                     Spacer(minLength: 8)
                     Button {
                         if onAct(offer, false) { announce("Suggestion dismissed.") }
                     } label: {
                         LucideIcon("x").font(Theme.Text.micro.weight(.bold)).foregroundStyle(Theme.muted)
-                            .frame(width: 32, height: 32).contentShape(Rectangle())
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Dismiss")
-                    .padding(.bottom, 6)
-                    menu.padding(.bottom, 6).padding(.trailing, 12)
+                    menu.padding(.trailing, 8)
                 }
             } else if manages, capability?.generationEnabled == false, idle {
                 HStack {
@@ -84,7 +85,7 @@ struct NextPromptBar: View {
             }
         } label: {
             LucideIcon("slider.horizontal.3").font(Theme.Text.label).foregroundStyle(Theme.muted)
-                .frame(width: 32, height: 32).contentShape(Rectangle())
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Suggestion options")
     }
@@ -106,7 +107,7 @@ struct NextPromptBar: View {
     }
 }
 
-/// Settings -> Appearance: show or hide the suggestion on this device, for the signed-in account.
+/// Settings -> Conversations: show or hide the suggestion on this device, for the signed-in account.
 struct NextPromptSetting: View {
     let account: String?
 
@@ -120,7 +121,10 @@ struct NextPromptSetting: View {
             } header: {
                 Text("Suggested next message")
             } footer: {
-                Text("Hiding only affects you on this device. It does not change what others see or reduce AI use.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Press Space to accept a suggestion in the empty message box.")
+                    Text("Hiding only affects you on this device. It does not change what others see or reduce AI use.")
+                }
             }
             .listRowBackground(Theme.surface)
         }

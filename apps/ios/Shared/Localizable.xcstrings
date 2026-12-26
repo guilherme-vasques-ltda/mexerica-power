@@ -464297,126 +464297,374 @@
         }
       }
     },
-    "Space to accept" : {
+    "Remove passwords, keys and email addresses from your instructions." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "গ্রহণ করতে স্পেস চাপুন"
+            "value" : "আপনার নির্দেশনা থেকে পাসওয়ার্ড, কী এবং ইমেল ঠিকানা সরান।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit Leertaste übernehmen"
+            "value" : "Entferne Passwörter, Schlüssel und E-Mail-Adressen aus deinen Anweisungen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espacio para aceptar"
+            "value" : "Quita las contraseñas, claves y direcciones de correo de las instrucciones."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espacio para aceptar"
+            "value" : "Quitá las contraseñas, claves y direcciones de correo de las instrucciones."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espace pour accepter"
+            "value" : "Retirez les mots de passe, les clés et les adresses e-mail de vos instructions."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eiporu hag̃ua eity espásio"
+            "value" : "Eipe’a ne ñe’ẽmondógui ñe’ẽñemi, clave ha ñanduti veve kundaharape."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अपनाने के लिए स्पेस दबाएँ"
+            "value" : "अपने निर्देशों से पासवर्ड, कुंजियाँ और ईमेल पते हटाएँ।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spasi untuk menerima"
+            "value" : "Hapus kata sandi, kunci, dan alamat email dari petunjuk Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spazio per accettare"
+            "value" : "Rimuovi password, chiavi e indirizzi email dalle istruzioni."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スペースで採用"
+            "value" : "指示からパスワード、キー、メールアドレスを削除してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스페이스바로 적용"
+            "value" : "지침에서 비밀번호, 키, 이메일 주소를 삭제하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spacja, aby wstawić"
+            "value" : "Usuń z instrukcji hasła, klucze i adresy e-mail."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espaço para usar"
+            "value" : "Remova senhas, chaves e endereços de e-mail das instruções."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Espaço para usar"
+            "value" : "Remova as palavras-passe, as chaves e os endereços de e-mail das instruções."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пробел для вставки"
+            "value" : "Уберите из инструкций пароли, ключи и адреса электронной почты."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "กดเว้นวรรคเพื่อใช้"
+            "value" : "นำรหัสผ่าน คีย์ และที่อยู่อีเมลออกจากคำแนะนำของคุณ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пробіл для вставлення"
+            "value" : "Вилучіть з інструкцій паролі, ключі та адреси електронної пошти."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "قبول کرنے کے لیے اسپیس دبائیں"
+            "value" : "اپنی ہدایات سے پاس ورڈ، کلیدیں اور ای میل پتے ہٹا دیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按空格键采用"
+            "value" : "请从指令中移除密码、密钥和电子邮件地址。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按空白鍵採用"
+            "value" : "請從指示中移除密碼、金鑰和電子郵件地址。"
+          }
+        }
+      }
+    },
+    "Press Space to accept a suggestion in the empty message box." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "বার্তার ঘর ফাঁকা থাকলে পরামর্শটি নিতে স্পেস চাপুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drücke im leeren Nachrichtenfeld die Leertaste, um einen Vorschlag zu übernehmen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el cuadro de mensaje vacío, pulsa la barra espaciadora para aceptar la sugerencia."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el cuadro de mensaje vacío, presioná la barra espaciadora para aceptar la sugerencia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand le champ de message est vide, appuyez sur la barre d’espace pour accepter la suggestion."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe ñe’ẽmondo renda inandi jave, eikutu espásio reipuru hag̃ua pe ñe’ẽ oñekuave’ẽva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "संदेश का बॉक्स खाली होने पर सुझाव स्वीकार करने के लिए स्पेस दबाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekan spasi saat kolom pesan kosong untuk menerima saran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando il campo del messaggio è vuoto, premi la barra spaziatrice per accettare il suggerimento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージ欄が空のときにスペースキーを押すと、候補を入力できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 입력란이 비어 있을 때 스페이스바를 누르면 제안이 입력됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy pole wiadomości jest puste, naciśnij spację, aby przyjąć podpowiedź."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a caixa de mensagem vazia, pressione Espaço para usar a sugestão."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a caixa de mensagem vazia, prima a barra de espaços para usar a sugestão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы принять подсказку, нажмите пробел в пустом поле сообщения."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กดแป้นเว้นวรรคเมื่อช่องข้อความว่างเพื่อใช้ข้อเสนอแนะ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб прийняти підказку, натисніть пробіл у порожньому полі повідомлення."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پیغام کا خانہ خالی ہو تو تجویز قبول کرنے کے لیے اسپیس دبائیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消息框为空时，按空格键即可采纳建议。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訊息欄空白時，按空白鍵即可採用建議。"
+          }
+        }
+      }
+    },
+    "Use" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ব্যবহার করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benutzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eipuru"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उपयोग करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilizzare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использование"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้งาน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "використання"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استعمال کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用"
           }
         }
       }

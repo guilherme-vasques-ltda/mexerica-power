@@ -39,9 +39,16 @@ import Foundation
             changed.open(newest: "m2", scope: other, now: now)
             precondition(changed.wait(for: "m2", now: now) == ReplyAsks.settle)
         }
-        asks.answered("m2", with: [])
+        asks.dismiss("m2")
         precondition(asks.offer(for: "m2", working: false, scope: original) == nil)
         precondition(asks.wait(for: "m2", now: now) == nil)
+        let updated = ReplyScope(account: "a", teamId: "t", channelId: "c", revision: "new")
+        asks.open(newest: "m2", scope: updated, now: now)
+        precondition(asks.wait(for: "m2", now: now) == nil, "Changing preferences should not regenerate a dismissed reply")
+        asks.answered("m2", with: ["late"])
+        precondition(asks.offer(for: "m2", working: false, scope: updated) == nil)
+        asks.open(newest: "m2", scope: ReplyScope(account: "a", teamId: "t", channelId: "other", revision: "new"), now: now)
+        precondition(asks.wait(for: "m2", now: now) == ReplyAsks.settle)
 
         let decoder = JSONDecoder()
         let reply = try decoder.decode(ReplySuggestionsReply.self, from: Data(#"{"version":1,"messageId":"m2","suggestions":["a"," ","b","c","d"]}"#.utf8))
@@ -55,17 +62,20 @@ import Foundation
          "preferences":{"selection":{"runtimeId":"a","model":"b"},"prompt":"Uma frase.","personalize":false}}
         """#.utf8))
         precondition(custom.revision == "r1" && custom.models?.first?.label == "My AI")
-        var preferences = custom.preferences!
+        let preferences = custom.preferences!
         precondition(preferences.prompt == "Uma frase." && !preferences.personalize)
         precondition(preferences.selection == custom.models?.first?.selection)
-        preferences.selection = nil
-        preferences.prompt = ""
-        preferences.personalize = true
-        let data = try JSONEncoder().encode(preferences)
+        let style = preferences.changing(.style(true))
+        precondition(style.selection == preferences.selection && style.prompt == preferences.prompt && style.personalize)
+        let instructions = style.changing(.instructions(""))
+        precondition(instructions.selection == preferences.selection && instructions.prompt.isEmpty && instructions.personalize)
+        let automatic = instructions.changing(.model(nil))
+        precondition(automatic.selection == nil && automatic.prompt.isEmpty && automatic.personalize)
+        let data = try JSONEncoder().encode(automatic)
         let cleared = try JSONSerialization.jsonObject(with: data) as! [String: Any]
         precondition(cleared["selection"] is NSNull)
         let decoded = try decoder.decode(ReplyPreferences.self, from: data)
-        precondition(decoded == preferences)
+        precondition(decoded == automatic)
         precondition((try? decoder.decode(ReplySwitch.self, from: Data(#"{"version":1,"enabled":true,"ai":"other"}"#.utf8))) == nil)
         print("Suggested replies checks passed")
     }

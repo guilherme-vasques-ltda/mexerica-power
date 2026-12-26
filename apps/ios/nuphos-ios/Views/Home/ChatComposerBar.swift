@@ -166,7 +166,7 @@ struct ChatComposerBar<Controls: View>: View {
             guard expected.options.contains(choice) else { return false }
             insertSuggestion(choice)
         }
-        replyAsks.answered(expected.messageId, with: [])
+        replyAsks.dismiss(expected.messageId)
         return true
     }
 

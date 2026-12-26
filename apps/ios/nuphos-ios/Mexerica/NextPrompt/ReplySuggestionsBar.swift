@@ -38,54 +38,63 @@ struct ReplySuggestionsBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let offer {
+            if let offer, let first = offer.options.first {
                 HStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Suggested replies").font(Theme.Text.label).foregroundStyle(Theme.body)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("These suggestions use your own AI.").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+                    AcceptSuggestionButton(text: first) { _ = onAct(offer, first) }
+                        .accessibilityIdentifier("replies.option.0")
+                    if offer.options.count > 1 {
+                        alternatives(offer)
+                    } else {
+                        Spacer(minLength: 8)
                     }
-                    Spacer(minLength: 8)
                     Button {
                         if onAct(offer, nil) { announce("Suggestion dismissed.") }
                     } label: {
                         LucideIcon("x").font(Theme.Text.micro.weight(.bold)).foregroundStyle(Theme.muted)
-                            .frame(width: 32, height: 32).contentShape(Rectangle())
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Dismiss")
                     .accessibilityIdentifier("replies.dismiss")
                     menu
                 }
-                ForEach(Array(offer.options.enumerated().dropFirst()), id: \.offset) { index, text in
-                    Button {
-                        _ = onAct(offer, text)
-                    } label: {
-                        Text(text).font(Theme.Text.label).foregroundStyle(Theme.body)
-                            .multilineTextAlignment(.leading)
-                            .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 18))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Use suggestion: \(text)")
-                    .accessibilityIdentifier("replies.option.\(index)")
-                }
-                if let first = offer.options.first {
-                    AcceptSuggestionButton(text: first) { _ = onAct(offer, first) }
-                        .accessibilityIdentifier("replies.option.0")
-                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Suggested replies")
+                .padding(.leading, 16).padding(.trailing, 8)
                 if failed {
-                    Text("Could not change suggested replies. Try again.").font(Theme.Text.label).foregroundStyle(.red)
+                    Text("Could not change suggested replies. Try again.")
+                        .font(Theme.Text.label).foregroundStyle(Theme.attention).padding(.horizontal, 16)
                 }
             }
         }
-        .padding(.horizontal, offer == nil ? 0 : 16)
-        .padding(.bottom, offer == nil ? 0 : 6)
         .task(id: [auth.user?.id, chat.teamId, chat.free ? chat.channelId : nil]) {
             guard chat.free, let account = auth.user?.id, let token = auth.token else { return }
             await ReplySwitches.shared.load(account: account, token: token, teamId: chat.teamId)
         }
         .task(id: Moment(chat: chat, scope: chat.scope(for: auth))) { await ask() }
+    }
+
+    private func alternatives(_ offer: ReplyOffer) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                ForEach(Array(offer.options.enumerated().dropFirst()), id: \.offset) { index, text in
+                    Button {
+                        _ = onAct(offer, text)
+                    } label: {
+                        Text(verbatim: text).font(Theme.Text.label).foregroundStyle(Theme.muted)
+                            .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 8)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Use suggestion: \(text)")
+                    .accessibilityIdentifier("replies.option.\(index)")
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .id(offer.messageId)
     }
 
     private func ask() async {
@@ -111,7 +120,7 @@ struct ReplySuggestionsBar: View {
             }
         } label: {
             LucideIcon("slider.horizontal.3").font(Theme.Text.label).foregroundStyle(Theme.muted)
-                .frame(width: 32, height: 32).contentShape(Rectangle())
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Suggestion options")
         .accessibilityIdentifier("replies.options")
@@ -137,6 +146,7 @@ struct ReplySuggestionsBar: View {
 /// Settings -> Conversations: suggested replies in the person's Bot chats. Hidden on an older server.
 struct ReplySuggestionsSetting: View {
     let teamId: String?
+    let teamName: String?
     @Environment(AuthSession.self) private var auth
     @State private var saving = false
     @State private var failed = false
@@ -151,14 +161,6 @@ struct ReplySuggestionsSetting: View {
                     ))
                     .disabled(saving)
                     .accessibilityIdentifier("replies.setting")
-                    if let preferences = current.preferences {
-                        ReplyPreferencesEditor(
-                            account: account, teamId: teamId, token: token,
-                            models: current.models ?? [], preferences: preferences, saving: $saving
-                        )
-                        .id([account, teamId, current.revision])
-                        .disabled(saving || !current.enabled)
-                    }
                     if failed {
                         Text("Could not change suggested replies. Try again.").font(Theme.Text.caption).foregroundStyle(Theme.attention)
                     }
@@ -180,6 +182,25 @@ struct ReplySuggestionsSetting: View {
                     }
                 }
                 .listRowBackground(Theme.surface)
+                if let preferences = current.preferences {
+                    Section {
+                        ReplyPreferencesEditor(
+                            account: account, teamId: teamId, token: token,
+                            models: current.models ?? [], preferences: preferences, saving: $saving
+                        )
+                        .disabled(saving || !current.enabled)
+                    } header: {
+                        HStack(spacing: 6) {
+                            Text("Team")
+                            if let teamName {
+                                Text(verbatim: "·")
+                                Text(verbatim: teamName)
+                            }
+                        }
+                    }
+                    .id([account, teamId])
+                    .listRowBackground(Theme.surface)
+                }
             }
         }
     }

@@ -15,7 +15,7 @@ enum ReplySuggestionsAPI {
             )
             guard let reply = try? JSONDecoder().decode(ReplySwitch.self, from: data), reply.version == 1 else { return nil }
             return reply
-        } catch NuphosAPI.Failure.http(404, _, _) {
+        } catch AgentChatAPI.Conflict.other(_, _, 404) {
             return nil
         }
     }
@@ -72,9 +72,8 @@ final class ReplySwitches {
         return true
     }
 
-    func customize(_ preferences: ReplyPreferences, account: String, token: String, teamId: String) async -> Bool {
-        guard let saved = try? await ReplySuggestionsAPI.customize(preferences, token: token, teamId: teamId) else { return false }
+    func customize(_ preferences: ReplyPreferences, account: String, token: String, teamId: String) async throws {
+        let saved = try await ReplySuggestionsAPI.customize(preferences, token: token, teamId: teamId)
         switches[Key(account: account, teamId: teamId)] = saved
-        return true
     }
 }
