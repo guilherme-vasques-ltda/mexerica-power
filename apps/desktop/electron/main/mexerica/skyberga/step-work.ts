@@ -103,7 +103,11 @@ export function createStepWork(deps: Deps) {
         reason?: StepReport['reason'],
         proof?: Parameters<typeof stepReport>[5],
       ) => {
-        if (status === 'uncertain') attempted.interrupted(current.steps, index, place.of(index))
+        if (
+          status === 'uncertain' ||
+          (status === 'unconfirmed' && step.step?.action === 'type_text')
+        )
+          attempted.interrupted(current.steps, index, place.of(index))
         current.report.steps.push(stepReport(step, index, began, status, reason, proof))
         tell(current)
       }

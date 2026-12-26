@@ -977,6 +977,31 @@ test('text nobody could confirm is not sent', async () => {
   assert.deepEqual(mac.sent, [])
 })
 
+test('a write nobody could confirm is not repeated in a new batch of the same request', async () => {
+  const { all, mac } = await rig((mac) => {
+    mac.silent = 1
+  })
+  const steps = [chat[0]!, type('Message', '01234567890123456789more'), chat[2]!]
+  const first = await all(steps)
+
+  assert.deepEqual(statuses(first), ['done', 'unconfirmed', 'failed'])
+  assert.equal(first?.steps.at(-1)?.reason, 'unconfirmed')
+  const acted = [...mac.acted]
+
+  assert.equal((await all(steps))?.steps.at(-1)?.reason, 'already_handled')
+  assert.equal((await all([steps[1]!]))?.steps.at(-1)?.reason, 'already_handled')
+  assert.deepEqual(mac.acted, acted)
+  assert.deepEqual(mac.sent, [])
+
+  assert.equal((await all(steps, 'the person asked again'))?.status, 'done')
+  assert.deepEqual(mac.sent, ['message:01234567890123456789more'])
+  assert.equal(
+    (await all(steps, 'the person asked again'))?.steps.at(-1)?.reason,
+    'already_handled',
+  )
+  assert.deepEqual(mac.sent, ['message:01234567890123456789more'])
+})
+
 test('writing without being asked to send leaves the text there', async () => {
   const { all, mac } = await rig()
 
