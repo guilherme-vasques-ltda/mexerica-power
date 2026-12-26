@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2, LogOut } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -24,6 +25,7 @@ export function OnboardingFlow({
   onClose,
   onCreateWorkspace,
   pendingInvitations,
+  onInvitationsShown,
   onAcceptInvitation,
   onJoinDiscoverableTeam,
   onLogout,
@@ -31,6 +33,12 @@ export function OnboardingFlow({
 }: OnboardingFlowProps) {
   const consent = useAIConsent()
   const joining = useTeamsToJoin(consent.state === 'accepted', pendingInvitations.length > 0)
+
+  useEffect(() => {
+    if (consent.state === 'accepted' && joining.step === 'join') {
+      onInvitationsShown?.(pendingInvitations)
+    }
+  }, [consent.state, joining.step, onInvitationsShown, pendingInvitations])
 
   // Dev-forced sessions keep an invisible Esc escape hatch.
   useEffect(() => {

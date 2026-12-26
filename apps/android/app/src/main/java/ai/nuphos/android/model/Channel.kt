@@ -17,7 +17,20 @@ data class ChannelAgent(val sessionId: String, val title: String = "", val owner
     /** The tint its face sits on; null for none. */
     val avatarBackground: String? = null,
     /** Whether it can reply now, as the server works it out. */
-    val presence: BotPresence? = null) {
+    val presence: BotPresence? = null,
+    val inactiveGuest: Boolean = false,
+    val mentionModes: Boolean = false,
+    val ownerName: String? = null,
+    val externalLinkId: String? = null) {
+    val supportsMentions get() = mentionModes && externalLinkId == null
+    val mentionOwner get() = ownerName?.takeIf { it.isNotBlank() } ?: (ownerId ?: sessionId).takeLast(6)
+
+    // Keep picks distinct in the editable draft, including two Bots with the same name and owner.
+    fun mentionLabel(reference: Boolean): String {
+        val identity = title.ifEmpty { sessionId } + " (" + mentionOwner + " · " + sessionId.takeLast(6) + ")"
+        return if (reference) "“$identity”" else "@$identity"
+    }
+
     companion object {
         /**
          * The strip above the composer while a chat's Bot has its computer offline, as on Desktop: the

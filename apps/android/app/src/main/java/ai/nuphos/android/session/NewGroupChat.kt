@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import androidx.compose.runtime.getValue
@@ -17,6 +18,8 @@ class NewGroupChat(private val transport: Transport, private val viewerId: Strin
         suspend fun members(): List<TeamMember>
         /** The new chat's id, or null if the workspace moved on. Throws when no chat was made. */
         suspend fun create(title: String, people: List<String>, bots: List<String>): String?
+        suspend fun present(chat: String): Set<String>
+        suspend fun add(chat: String, people: List<String>, bots: List<String>)
     }
 
     var name by mutableStateOf(""); private set
@@ -25,6 +28,15 @@ class NewGroupChat(private val transport: Transport, private val viewerId: Strin
     var creating by mutableStateOf(false); private set
     /** Why the last Create made nothing. */
     var failure by mutableStateOf<String?>(null); private set
+
+    var loadFailed by mutableStateOf(false); private set
+    var created by mutableStateOf<String?>(null); private set
+    var missing by mutableStateOf<Set<String>?>(null); private set
+    val incompatible get() = bots.count { it.sessionId in picked } > 1 &&
+        bots.any { it.sessionId in picked && it.reservedFromBots }
+    val missingNames get() = missing.orEmpty().mapNotNull { id ->
+        bots.find { it.sessionId == id }?.displayTitle ?: others.find { it.id == id }?.displayName
+    }
 
     fun rename(value: String) { name = cut(value) }
     fun toggle(id: String) { picked = if (id in picked) picked - id else picked + id }
@@ -40,20 +52,35 @@ class NewGroupChat(private val transport: Transport, private val viewerId: Strin
     /** Who could be added is read once; a failed read leaves the Bots, so the chat can still be made. */
     suspend fun load() {
         if (members != null) return
-        members = try { transport.members() } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        loadFailed = false
+        try { members = transport.members() }
+        catch (e: CancellationException) { throw e }
+        catch (_: Exception) { loadFailed = true }
     }
 
     /** The new chat's id, or null when it wasn't made. */
     suspend fun create(): String? {
-        if (creating) return null
+        if (creating || incompatible) return null
         creating = true; failure = null
         val botIds = bots.map { it.sessionId }.toSet()
         return try {
-            transport.create(name.trim(), (picked - botIds).sorted(), picked.filter { it in botIds }.sorted())
+            val previous = created
+            val chat = previous ?: transport.create(name.trim(), (picked - botIds).sorted(),
+                picked.filter { it in botIds }.sorted())?.also { created = it } ?: return null
+            if (picked.isEmpty()) return chat
+            // Recheck before retrying. Another person might have added them already.
+            if (previous != null) {
+                val absent = picked - transport.present(chat)
+                if (absent.isEmpty()) return chat
+                transport.add(chat, (absent - botIds).sorted(), absent.filter { it in botIds }.sorted())
+            }
+            val absent = picked - transport.present(chat)
+            missing = absent
+            chat.takeIf { absent.isEmpty() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failure = e.message.orEmpty()
+            if (created == null) failure = e.message.orEmpty() else missing = null
             null
         } finally { creating = false }
     }

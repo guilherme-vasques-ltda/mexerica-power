@@ -77,6 +77,7 @@ function MentionOptionRow({
               size={18}
             />
           }
+          detail={option.detail}
           label={option.session.title || option.session.firstMessage || t('Untitled task')}
         />
       )
