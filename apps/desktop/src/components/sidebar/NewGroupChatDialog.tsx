@@ -1,22 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { api } from '../../api'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
-import {
-  bridgeCall,
-  externalMention,
-  useExternalBots,
-} from '../../mexerica/bot-bridge/useExternalBots'
+import { externalMention, useExternalBots } from '../../mexerica/bot-bridge/useExternalBots'
+import { useInviteRoster } from '../../mexerica/groups/useInviteRoster'
 import { GuestNotice } from '../../mexerica/guest-bot/GuestNotice'
 import { addableAgents, teammateBots } from '../agent/channelPeople'
 import { PersonFace } from '../agent/PersonFace'
 import type { Pickable } from '../agent/PersonFace'
 import { TeammatePicker } from '../agent/TeammatePicker'
 import { useTeamDirectory } from '../agent/useTeamDirectory'
-import { openChatWithBot } from '../channels/botChannel'
+import { inviteGroup, missingInvites } from '../../mexerica/groups/groupInvites'
 import { markChannel } from '../channels/channelKind'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
@@ -25,7 +22,7 @@ import { toast } from '../ui/toast'
 /**
  * "New Group Chat": a name and who is in it, and nothing exists until Create.
  * An empty name leaves the chat called by its members, as the backend names it.
- * One Bot and no one else, unnamed, is a 1:1 chat with that Bot instead (#5683).
+ * The intent stays a group even when it starts with one Bot and no title.
  */
 export function NewGroupChatDialog({
   teamId,
@@ -38,17 +35,10 @@ export function NewGroupChatDialog({
 }) {
   const viewerId = useCurrentUser()?.id ?? ''
   const [name, setName] = useState('')
-  const [members, setMembers] = useState<Pickable[] | null>(null)
+  const { members, retryMembers } = useInviteRoster(teamId)
   const [picked, setPicked] = useState<Pickable[]>([])
   const [busy, setBusy] = useState(false)
   const externalBots = useExternalBots(teamId)
-
-  useEffect(() => {
-    api
-      .atlasListTeamMembers(teamId)
-      .then(setMembers)
-      .catch((err: unknown) => toast.apiError(t('Failed to load team members'), err))
-  }, [teamId])
 
   const directory = useTeamDirectory(teamId)
   // The viewer is in every chat they make; their own Bots and teammates' public ones may join it too.
@@ -64,8 +54,8 @@ export function NewGroupChatDialog({
       externalLinkId: bot.id,
     })),
   ]
-  const only = picked.length === 1 ? picked[0] : undefined
-  const directBot = only?.agent && !name.trim() ? only : undefined
+  const [created, setCreated] = useState<string>()
+  const [missing, setMissing] = useState<Pickable[]>()
 
   const groupNotice = picked.some(
     (member) => member.agent && !member.guest && !member.externalLinkId,
@@ -85,71 +75,68 @@ export function NewGroupChatDialog({
     )
 
   async function create() {
+    const bots = picked.filter((m) => m.agent)
+
+    if (bots.some((m) => m.externalLinkId) && bots.length !== picked.length) {
+      toast.error(t('External Bots are only available in your private groups for now.'))
+
+      return
+    }
+    const reserved =
+      directory?.flatMap((m) => m.bots.filter((b) => b.reserved).map((b) => b.sessionId)) ?? []
+
+    if (!created && bots.length > 1 && bots.some((b) => b.reserved || reserved.includes(b.id))) {
+      toast.error(t('A reserved Bot cannot share a chat with other Bots.'))
+
+      return
+    }
     setBusy(true)
+    let chat = created
+
     try {
-      if (directBot) {
-        const link = externalBots.links.find((item) => item.id === directBot.externalLinkId)
-        const existing = link?.conversations.find((item) => item.kind === 'direct')
-        const sessionId = directBot.externalLinkId
-          ? (existing?.channel ??
-            (await api.agentCreateChannel(teamId, false, link?.name ?? directBot.name)).sessionId)
-          : await openChatWithBot(teamId, directBot.id, directBot.guest)
+      if (!chat) {
+        chat = (await api.agentCreateChannel(teamId, true, name.trim())).sessionId
+        markChannel(chat)
+        setCreated(chat)
+      }
+      const pending = created ? await missingInvites(teamId, chat, picked) : picked
 
-        if (directBot.externalLinkId && !existing) {
-          await bridgeCall(teamId, {
-            kind: 'attach',
-            id: directBot.externalLinkId,
-            channel: sessionId,
-            mode: 'direct',
-          })
-          await externalBots.refresh()
+      if (pending.length) {
+        await inviteGroup(teamId, chat, pending)
+        if (pending.some((m) => m.externalLinkId)) await externalBots.refresh()
+        const absent = await missingInvites(teamId, chat, picked)
+
+        if (absent.length) {
+          setMissing(absent)
+
+          return
         }
-
-        onCreated(sessionId)
-
-        return
       }
-      const people = picked.filter((member) => !member.agent).map((member) => member.id)
-
-      if (people.length && picked.some((member) => member.externalLinkId)) {
-        toast.error(t('External Bots are only available in your private groups for now.'))
-        setBusy(false)
-
-        return
-      }
-      const { sessionId } = await api.agentCreateChannel(teamId, true, name.trim())
-
-      markChannel(sessionId)
-      // The chat exists now: a member who fails to join is added later from Share.
-      await Promise.all([
-        people.length > 0
-          ? api.agentInviteConversationParticipants(sessionId, teamId, people, false)
-          : undefined,
-        ...picked
-          .filter((member) => member.agent)
-          .map((agent) =>
-            agent.externalLinkId
-              ? bridgeCall(teamId, {
-                  kind: 'attach',
-                  id: agent.externalLinkId,
-                  channel: sessionId,
-                  mode: 'room',
-                })
-              : api.agentAddChannelAgent(sessionId, teamId, agent.id, agent.guest),
-          ),
-      ]).catch((err: unknown) => toast.apiError(t('Failed to add teammates'), err))
-      await externalBots.refresh()
-      onCreated(sessionId)
+      onCreated(chat)
     } catch (err) {
-      toast.apiError(t('Could not create the group chat'), err, {
-        fallback: t('Check your connection and try again.'),
-      })
+      setMissing(undefined)
+      toast.apiError(
+        chat ? t('Failed to load participants') : t('Could not create the group chat'),
+        err,
+        {
+          fallback: t('Check your connection and try again.'),
+        },
+      )
+    } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Modal open title={t('New Group Chat')} appearance="prompt" width={440} onClose={onClose}>
+    <Modal
+      open
+      title={t('New Group Chat')}
+      appearance="prompt"
+      width={440}
+      onClose={() => {
+        if (!busy) onClose()
+      }}
+    >
       <form
         className="titlebar-no-drag flex flex-col gap-3 px-5 pt-1 pb-5"
         onSubmit={(event) => {
@@ -178,7 +165,7 @@ export function NewGroupChatDialog({
             autoFocus
             maxLength={200}
             value={name}
-            disabled={busy}
+            disabled={busy || !!created}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== 'Escape') event.stopPropagation()
@@ -187,33 +174,51 @@ export function NewGroupChatDialog({
             className="min-w-0 flex-1 rounded-md border border-main bg-main px-3 py-2 text-[13px] text-main outline-none focus:border-line-focus"
           />
         </div>
-        <TeammatePicker
-          members={members}
-          invitable={invitable}
-          picked={picked}
-          disabled={busy}
-          onToggle={toggle}
-        />
-        <div
-          aria-live="polite"
-          className="space-y-1 text-[13px] leading-relaxed text-secondary empty:hidden"
-        >
-          {directBot ? (
-            <p>
-              {t('Open chat')} · <bdi>{directBot.name}</bdi>
-            </p>
-          ) : (
-            picked.length > 0 && <p>{groupNotice}</p>
-          )}
-        </div>
+        {created ? (
+          <p
+            role="status"
+            className="max-h-44 overflow-auto break-words text-[13px] text-secondary"
+          >
+            {busy
+              ? t('Adding…')
+              : missing
+                ? t('{joined} of {total} joined. Still missing: {names}', {
+                    joined: String(picked.length - missing.length),
+                    total: String(picked.length),
+                    names: missing.map((item) => item.name || item.email).join(', '),
+                  })
+                : t('Failed to load participants')}
+          </p>
+        ) : (
+          <TeammatePicker
+            members={members}
+            retryMembers={retryMembers}
+            invitable={invitable}
+            picked={picked}
+            disabled={busy}
+            onToggle={toggle}
+          />
+        )}
+        {!created && picked.length > 0 && (
+          <p aria-live="polite" className="text-[13px] leading-relaxed text-secondary">
+            {groupNotice}
+          </p>
+        )}
         {picked.some((member) => member.guest) && <GuestNotice />}
         <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" size="sm" data-cancel onClick={onClose}>
-            {t('Cancel')}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-cancel
+            disabled={busy}
+            onClick={() => (created ? onCreated(created) : onClose())}
+          >
+            {created ? t('Open chat') : t('Cancel')}
           </Button>
           <Button type="submit" variant="primary" size="sm" disabled={busy}>
             {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            {directBot ? t('Open chat') : t('Create')}
+            {created ? t('Retry') : t('Create')}
           </Button>
         </div>
       </form>

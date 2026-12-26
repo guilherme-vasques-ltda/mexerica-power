@@ -25,7 +25,6 @@ import { copyLinkWithFeedback } from '../../lib/copyLink'
 import { moveToItems } from '../../mexerica/home/moveToItems'
 import { rowMarkItems } from '../../mexerica/mark-unread/actions'
 import { botProjectItems } from '../../mexerica/projects/botMenu'
-import { leaveSession } from '../agent/channelPeople'
 import { agentSessionUrl } from '../agent/sessionUrl'
 import { lifecycleMenuItems } from '../../mexerica/conversation-lifecycle/sidebarLifecycleItems'
 import { makeBot } from '../channels/botChannel'
@@ -50,6 +49,7 @@ export function SidebarItemContextMenu({
   archiveChat,
   confirmArchiveBot,
   confirmLeaveTask,
+  confirmLeaveChat,
   unlinkChat,
   renameChat,
   changeGroupPhoto,
@@ -67,6 +67,7 @@ export function SidebarItemContextMenu({
   renameChat: (sessionId: string, title: string) => void
   archiveChat: (sessionId: string) => Promise<void>
   confirmArchiveBot: (sessionId: string) => void
+  confirmLeaveChat: (sessionId: string) => void
   confirmLeaveTask: (sessionId: string) => void
   unlinkChat: (sessionId: string) => Promise<void>
   changeGroupPhoto: Parameters<typeof groupPhotoMenuItems>[2]
@@ -217,12 +218,7 @@ export function SidebarItemContextMenu({
                 key: 'leave',
                 label: t('Leave chat'),
                 icon: LogOut,
-                onSelect: () =>
-                  void leaveSession(sessionId, teamId, viewerId).catch((err: unknown) =>
-                    toast.apiError(t('Could not leave chat'), err, {
-                      fallback: t('Check your connection and try again.'),
-                    }),
-                  ),
+                onSelect: () => confirmLeaveChat(sessionId),
               },
             ]
           : []),

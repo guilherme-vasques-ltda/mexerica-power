@@ -8,33 +8,54 @@ import { act, createElement } from 'react'
 import type { ReactNode } from 'react'
 
 const calls: unknown[][] = []
+const joined = new Set<string>()
+let missing = ''
+let staleView = false
+let reserved = false
+let failMembers = false
 
 mock.module('../../api', () => ({
   api: {
     atlasListTeamMembers: () =>
-      Promise.resolve([
-        { id: 'me', name: 'Me', email: 'me@example.com' },
-        { id: 'richard', name: 'Richard', email: 'richard@example.com' },
-      ]),
+      failMembers
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve([
+            { id: 'me', name: 'Me', email: 'me@example.com' },
+            { id: 'richard', name: 'Richard', email: 'richard@example.com' },
+          ]),
+    agentGetConversationParticipants: async () => {
+      if (staleView) throw new Error('offline')
+
+      return { participants: joined.has('richard') ? [{ id: 'richard' }] : [] }
+    },
+    agentListChannelAgents: async () => ({
+      agents: [...joined].filter((id) => id !== 'richard').map((sessionId) => ({ sessionId })),
+    }),
     agentCreateChannel: (...args: unknown[]) => {
       calls.push(['create', ...args])
+      joined.clear()
 
       return Promise.resolve({ sessionId: 'made-group' })
     },
     agentInviteConversationParticipants: (...args: unknown[]) => {
       calls.push(['invite', ...args])
+      for (const id of args[2] as string[]) joined.add(id)
 
       return Promise.resolve({ participants: [], generalAccess: 'none' })
     },
     agentAddChannelAgent: (...args: unknown[]) => {
       calls.push(['agent', ...args])
+      if (args[2] === missing) return Promise.reject(new Error('offline'))
+      joined.add(String(args[2]))
 
       return Promise.resolve()
     },
   },
 }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'me' }) }))
-mock.module('../agent/useTeamDirectory', () => ({ useTeamDirectory: () => [] }))
+mock.module('../agent/useTeamDirectory', () => ({
+  useTeamDirectory: () => [{ id: 'me', bots: [{ sessionId: 'support-bot', reserved }] }],
+}))
 mock.module('../agent/channelPeople', () => ({
   addableAgents: () => [{ id: 'support-bot', name: 'Support Lead', email: '', agent: {} }],
   teammateBots: () => [
@@ -47,15 +68,8 @@ mock.module('../agent/channelPeople', () => ({
     },
   ],
 }))
-mock.module('../channels/botChannel', () => ({
-  openChatWithBot: (...args: unknown[]) => {
-    calls.push(['dm', ...args])
-
-    return Promise.resolve('bot-dm')
-  },
-}))
 mock.module('../channels/channelKind', () => ({ markChannel: () => null }))
-mock.module('../ui/toast', () => ({ toast: { apiError: () => null } }))
+mock.module('../ui/toast', () => ({ toast: { apiError: () => null, error: () => null } }))
 mock.module('../Modal', () => ({
   Modal: ({ children, title }: { children: ReactNode; title: string }) =>
     createElement('div', { 'data-modal': title }, children),
@@ -64,14 +78,22 @@ mock.module('../Modal', () => ({
 mock.module('../agent/TeammatePicker', () => ({
   TeammatePicker: ({
     invitable,
+    retryMembers,
     onToggle,
   }: {
+    retryMembers?: () => void
     invitable: { id: string; name: string }[]
     onToggle: (member: { id: string; name: string }) => void
   }) =>
     createElement(
       'div',
       null,
+      retryMembers &&
+        createElement(
+          'button',
+          { type: 'button', 'data-retry': '', onClick: retryMembers },
+          'Retry',
+        ),
       invitable.map((member) =>
         createElement(
           'button',
@@ -127,7 +149,6 @@ async function mount() {
 
   return {
     opened,
-    text: () => container.textContent,
     closed: () => closed,
     click: (selector: string) => act(async () => el(selector).click()),
     type: (value: string) =>
@@ -139,6 +160,7 @@ async function mount() {
         setter.call(input, value)
         input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
       }),
+    text: () => container.textContent,
     has: (selector: string) => container.querySelector(selector) !== null,
     unmount: async () => {
       await act(() => root.unmount())
@@ -161,9 +183,9 @@ test('Create makes the chat with its name and members, then opens it', async () 
     await ui.type('  Launch  ')
     await ui.click('[data-pick="richard"]')
     await ui.click('[data-pick="support-bot"]')
+    assert.deepEqual(calls, [])
     assert.match(ui.text(), /everyone here talk to it/)
     assert.match(ui.text(), /Anything that needs approval/)
-    assert.deepEqual(calls, [])
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
       ['create', 'team', true, 'Launch'],
@@ -205,7 +227,7 @@ test('Cancel creates nothing', async () => {
   }
 })
 
-test('one teammate Bot and nothing else opens a 1:1 chat with it, telling the owner can read it', async () => {
+test('one teammate Bot still creates a group, telling the owner can read it', async () => {
   calls.length = 0
   const ui = await mount()
 
@@ -213,25 +235,33 @@ test('one teammate Bot and nothing else opens a 1:1 chat with it, telling the ow
     assert.equal(ui.has('[data-guest-notice]'), false)
     await ui.click('[data-pick="sre-bot"]')
     assert.equal(ui.has('[data-guest-notice]'), true)
+    assert.match(ui.text(), /Everyone here sees each message/)
+    assert.doesNotMatch(ui.text(), /Anything that needs approval/)
     await ui.click('button[type="submit"]')
-    assert.deepEqual(calls, [['dm', 'team', 'sre-bot', true]])
-    assert.deepEqual(ui.opened, ['bot-dm'])
+    assert.deepEqual(calls, [
+      ['create', 'team', true, ''],
+      ['agent', 'made-group', 'team', 'sre-bot', true],
+    ])
+    assert.deepEqual(ui.opened, ['made-group'])
   } finally {
     await ui.unmount()
   }
 })
 
-test('your own Bot opens a 1:1 chat without the owner notice', async () => {
+test('your own Bot opens a new group without the owner notice', async () => {
   calls.length = 0
   const ui = await mount()
 
   try {
     await ui.click('[data-pick="support-bot"]')
     assert.equal(ui.has('[data-guest-notice]'), false)
-    assert.match(ui.text(), /Open chat · Support Lead/)
-    assert.doesNotMatch(ui.text(), /Everyone here sees|Anything that needs approval/)
+    assert.match(ui.text(), /Anything that needs approval/)
+    assert.doesNotMatch(ui.text(), /Open chat · Support Lead/)
     await ui.click('button[type="submit"]')
-    assert.deepEqual(calls, [['dm', 'team', 'support-bot', undefined]])
+    assert.deepEqual(calls, [
+      ['create', 'team', true, ''],
+      ['agent', 'made-group', 'team', 'support-bot', undefined],
+    ])
   } finally {
     await ui.unmount()
   }
@@ -244,8 +274,6 @@ test('a name, or a second pick, keeps it a group chat', async () => {
   try {
     await ui.type('Launch')
     await ui.click('[data-pick="sre-bot"]')
-    assert.match(ui.text(), /Everyone here sees each message/)
-    assert.doesNotMatch(ui.text(), /Anything that needs approval/)
     // Its owner can read a group too, so the notice shows there as well.
     assert.equal(ui.has('[data-guest-notice]'), true)
     await ui.click('button[type="submit"]')
@@ -254,6 +282,93 @@ test('a name, or a second pick, keeps it a group chat', async () => {
       ['agent', 'made-group', 'team', 'sre-bot', true],
     ])
   } finally {
+    await ui.unmount()
+  }
+})
+
+test('a partial group lists missing members and retries only those in the same group', async () => {
+  calls.length = 0
+  missing = 'support-bot'
+  const ui = await mount()
+
+  try {
+    await ui.click('[data-pick="richard"]')
+    await ui.click('[data-pick="support-bot"]')
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(ui.opened, [])
+    assert.match(ui.text() ?? '', /1 of 2 joined.*Support Lead/)
+    missing = ''
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(ui.opened, ['made-group'])
+    assert.deepEqual(
+      calls.map((call) => call[0]),
+      ['create', 'invite', 'agent', 'agent'],
+    )
+  } finally {
+    missing = ''
+    await ui.unmount()
+  }
+})
+
+test('a failed read of the created group retries the read before any writes', async () => {
+  calls.length = 0
+  staleView = true
+  const ui = await mount()
+
+  try {
+    await ui.type('Launch')
+    await ui.click('[data-pick="richard"]')
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(ui.opened, [])
+    staleView = false
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(ui.opened, ['made-group'])
+    assert.deepEqual(
+      calls.map((call) => call[0]),
+      ['create', 'invite'],
+    )
+  } finally {
+    staleView = false
+    await ui.unmount()
+  }
+})
+
+test('a reserved Bot and a second Bot cannot create a group', async () => {
+  calls.length = 0
+  reserved = true
+  const ui = await mount()
+
+  try {
+    await ui.click('[data-pick="support-bot"]')
+    await ui.click('[data-pick="sre-bot"]')
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(calls, [])
+  } finally {
+    reserved = false
+    await ui.unmount()
+  }
+})
+
+test('a failed roster offers retry without dropping the picked Bot', async () => {
+  failMembers = true
+  calls.length = 0
+  const ui = await mount()
+
+  try {
+    await ui.click('[data-pick="support-bot"]')
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
+    assert.ok(ui.has('[data-retry]'))
+    failMembers = false
+    await ui.click('[data-retry]')
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)))
+    await ui.click('[data-pick="richard"]')
+    await ui.click('button[type="submit"]')
+    assert.deepEqual(
+      calls.map((c) => c[0]),
+      ['create', 'invite', 'agent'],
+    )
+  } finally {
+    failMembers = false
     await ui.unmount()
   }
 })

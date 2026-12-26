@@ -61,3 +61,9 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - **Disposição** (`layout-plan`) mostra de dois a doze lugares numerados. A primeira escolha destaca o item. A segunda troca as posições. Esc ou **Cancelar** limpa a primeira escolha. **Desfazer** reverte a mudança mais recente, tanto no quadro quanto na disposição.
 - **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
+
+## Participação e menções em grupos
+
+**Novo grupo** mantém o grupo mesmo com um único Bot. Ao incluir apenas parte da seleção, informe quem falta e repita as tentativas na mesma conversa. Antes de sair, confira quem assumirá o grupo ou se a conversa será arquivada. Se os participantes mudarem, atualize a confirmação.
+
+Quando o servidor permitir, a menção identifica o Bot pelo responsável. **Apenas mencionar** registra a referência sem solicitar resposta. **Chamar Bot** pede a participação. O Bot convidado que ficou privado aparece inativo.

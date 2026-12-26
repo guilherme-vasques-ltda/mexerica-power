@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- upstream metadata with the private topic relay hook */
+import { botMentions } from '@/mexerica/channel-mentions'
+import type { BotMention } from '@/mexerica/channel-mentions'
 import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types'
 import { keptInitiativeMark } from '@/mexerica/bot-initiative/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
@@ -68,6 +71,7 @@ export type MessageMetadata = MessageHintMetadata & {
   cliTokenId?: string
   /** Team members it @mentions, resolved by the server from the composer's chips. */
   mentions?: MessageMention[]
+  botMentions?: BotMention[]
   /** A channel's wake notice: the newest post it brings, for the line people see. */
   channelPost?: ChannelPostPreview
   /** Triggers a Bot was set up with, shown as a line above its first message. */
@@ -216,6 +220,9 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(m.unattested === true && UNATTESTED.has(m.source) ? { unattested: true as const } : {}),
     ...(nonEmpty(m.cliTokenId) ? { cliTokenId: m.cliTokenId } : {}),
     ...modelHintMetadata(m.source, m.modelHint, mentions ? { mentions } : {}),
+    ...(m.source === 'nuphos' && Array.isArray(m.botMentions)
+      ? { botMentions: botMentions(m.botMentions) }
+      : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored

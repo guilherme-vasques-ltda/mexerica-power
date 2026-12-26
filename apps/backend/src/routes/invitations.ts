@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -9,6 +10,7 @@ import {
   serializeTeamInvitation,
 } from '@/lib/team-invitations'
 import { requireAuth } from '@/middleware/auth'
+import { invitationPage } from '@/mexerica/team-invitations/list'
 import { teamInvitations } from '@/models'
 
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -33,16 +35,13 @@ invitationsRoutes.use('*', requireAuth)
 
 invitationsRoutes.get('/', async (c) => {
   const inviteeEmail = normalizeInviteeEmail(c.get('userEmail'))
-  const invitations = await teamInvitations()
-    .find({ inviteeEmail })
-    .sort({ invitedAt: -1 })
-    .limit(200)
-    .toArray()
+  const { invitations, nextCursor } = await invitationPage({ inviteeEmail }, c.req.query())
   const teamIds = invitations.map((invitation) => invitation.teamId.toHexString())
   const teams = await getTeamsByIds(teamIds)
   const teamsById = new Map(teams.map((team) => [team.id, team]))
 
   return c.json({
+    nextCursor,
     invitations: invitations.map((invitation) =>
       serializeTeamInvitation(invitation, teamsById.get(invitation.teamId.toHexString())),
     ),
@@ -70,7 +69,26 @@ invitationsRoutes.post('/:invitationId/accept', async (c) => {
   )
 
   if (!invitation) {
-    throw new AppError(404, 'invitation_not_found', 'Invitation not found')
+    // A second window or a domain join may have confirmed this invitation already.
+    // Never recreate membership from a historical invitation.
+    const previous = await teamInvitations().findOne({
+      _id: new ObjectId(invitationId),
+      inviteeEmail,
+      acceptedAt: { $exists: true },
+      rejectedAt: { $exists: false },
+    })
+    const member =
+      previous && (await getTeamMembership(c.get('userId'), previous.teamId.toHexString()))
+
+    if (!previous || !member)
+      throw new AppError(404, 'invitation_not_found', 'Invitation not found')
+
+    return c.json({
+      invitation: {
+        ...serializeTeamInvitation({ ...previous, role: member.role }),
+        alreadyMember: true,
+      },
+    })
   }
 
   const teamIdStr = invitation.teamId.toHexString()
@@ -98,25 +116,29 @@ invitationsRoutes.post('/:invitationId/accept', async (c) => {
     }
   }
 
-  let added: boolean
+  const userId = c.get('userId')
+  let current
   let role: NuphosTeamRole
 
   try {
-    role = await roleOnAccept(invitation)
-    added = await addUserToTeam(teamIdStr, c.get('userId'), role)
+    current = await getTeamMembership(userId, teamIdStr)
+    role = current?.role ?? (await roleOnAccept(invitation))
+    if (!current && !(await addUserToTeam(teamIdStr, userId, role))) {
+      // Another client may have joined by domain while this invitation was open.
+      current = await getTeamMembership(userId, teamIdStr)
+      if (!current) throw new AppError(404, 'team_not_found', 'Team not found')
+      role = current.role
+    }
   } catch (e) {
     await rollbackAcceptedAtOrThrow()
     throw e
   }
 
-  if (!added) {
-    await rollbackAcceptedAtOrThrow()
-    throw new AppError(404, 'team_not_found', 'Team not found')
-  }
-
   return c.json({
-    // The role they joined with, which is Editor when the inviter is no longer an admin.
-    invitation: serializeTeamInvitation({ ...invitation, role }),
+    invitation: {
+      ...serializeTeamInvitation({ ...invitation, role }),
+      ...(current ? { alreadyMember: true } : {}),
+    },
   })
 })
 

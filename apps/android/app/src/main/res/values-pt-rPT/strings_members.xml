@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">Esse email já foi convidado.</string>
     <string name="members_err_resend_too_soon">Este convite acabou de ser enviado. Tente de novo em alguns minutos.</string>
     <string name="members_err_forbidden">Só administradores da equipa podem fazer isso.</string>
+    <string name="mex_team_joined">Entrada confirmada</string>
+    <string name="mex_team_missing">Em falta</string>
+    <string name="mex_team_reserved">Um Bot reservado não pode participar num grupo com outros Bots.</string>
+    <string name="mex_team_transfer">Transferir propriedade</string>
+    <string name="mex_team_transfer_confirm">%1$s será titular e administrador da equipa. Continuará como administrador e poderá sair mais tarde.</string>
+    <string name="mex_team_member">Já faz parte da equipa</string>
+    <string name="mex_team_photo">As alterações à fotografia são guardadas de imediato.</string>
+    <string name="mex_team_inactive">Inativo · Privado</string>
+    <string name="mex_team_cite">Citar</string>
+    <string name="mex_team_call">Chamar</string>
+    <string name="mex_team_local_language">Idioma guardado apenas neste dispositivo.</string>
+    <string name="mex_team_admin_rule">Só quem ainda administra a equipa pode conceder acesso de administrador.</string>
 </resources>

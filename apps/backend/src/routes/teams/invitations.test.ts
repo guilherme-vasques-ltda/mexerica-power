@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
 import { useEmail } from '@/lib/test/doubles/email'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 
 import type { TeamInvitation } from '@/models'
@@ -30,6 +32,7 @@ const matches = (row: TeamInvitation, filter: Record<string, unknown>): boolean 
     return actual === value
   })
 
+useIdentity({ hasTeamMemberEmail: async (_id, email) => email === 'joined@acme.dev' })
 useModels({
   teamInvitations: () =>
     ({
@@ -253,6 +256,15 @@ test('an invitation to a temporary email is refused, stored nowhere and mailed t
 
   expect(response.status).toBe(400)
   expect(await response.json()).toMatchObject({ error: { code: 'disposable_email_not_allowed' } })
+  expect(rows).toEqual([])
+  expect(sent).toEqual([])
+})
+
+test('inviting an active member again creates no pending row or email', async () => {
+  const response = await create({ inviteeEmail: 'JOINED@acme.dev' })
+
+  expect(response.status).toBe(409)
+  expect(await response.json()).toMatchObject({ error: { code: 'already_member' } })
   expect(rows).toEqual([])
   expect(sent).toEqual([])
 })

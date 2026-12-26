@@ -393,7 +393,7 @@ final class ChannelSession {
 
     private(set) var wakingPostId: String?
     private(set) var wakeFailed = false
-    private var waitingPost: (id: String, text: String, reply: ChannelReply?, box: BoxWake)?
+    private var waitingPost: (id: String, text: String, reply: ChannelReply?, box: BoxWake, submission: ComposerSubmission)?
 
     func send(_ submission: ComposerSubmission, waking box: BoxWake? = nil) {
         guard waitingPost == nil else { return }
@@ -409,7 +409,7 @@ final class ChannelSession {
         sendingUploads[id] = upload
         lastSubmittedRowID = "post.\(id)"
         if let box {
-            waitingPost = (id, text, reply, box)
+            waitingPost = (id, text, reply, box, submission)
             retryBoxWake()
         } else {
             submit(id: id, text: text, reply: reply, submission: submission)
@@ -444,7 +444,7 @@ final class ChannelSession {
                         path, query: [URLQueryItem(name: "wake", value: "1")], token: token)
                     if status.online {
                         waitingPost = nil
-                        submit(id: post.id, text: post.text, reply: post.reply, submission: nil)
+                        submit(id: post.id, text: post.text, reply: post.reply, submission: post.submission)
                         return
                     }
                 } catch AgentChatAPI.Conflict.runtimeOffline {
@@ -455,7 +455,7 @@ final class ChannelSession {
                     let current: Status? = try? await WorkspaceAPI.request(path, token: token)
                     if current?.online == true {
                         waitingPost = nil
-                        submit(id: post.id, text: post.text, reply: post.reply, submission: nil)
+                        submit(id: post.id, text: post.text, reply: post.reply, submission: post.submission)
                         return
                     }
                 }
@@ -472,7 +472,7 @@ final class ChannelSession {
         let text = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let upload = submission.attachments.isEmpty ? nil : SendingUpload(attachments: submission.attachments)
         let id = postID(text: text, reply: nil, attachments: submission.attachments)
-        try await deliver(id: id, text: text, reply: nil, upload: upload, check: check)
+        try await deliver(id: id, text: text, reply: nil, upload: upload, mentions: submission.botMentions, check: check)
     }
 
     /// A post sent again unchanged keeps its id, so the server takes it once.
@@ -483,11 +483,11 @@ final class ChannelSession {
         return id
     }
 
-    private func submit(id: String, text: String, reply: ChannelReply?, submission: ComposerSubmission?) {
+    private func submit(id: String, text: String, reply: ChannelReply?, submission: ComposerSubmission) {
         let upload = sendingUploads[id]
         Task {
             do {
-                try await deliver(id: id, text: text, reply: reply, upload: upload)
+                try await deliver(id: id, text: text, reply: reply, upload: upload, mentions: submission.botMentions)
                 await refresh(force: true)
             } catch {
                 sending.removeAll { $0.id == id }
@@ -496,18 +496,23 @@ final class ChannelSession {
                 // Several can fail before the composer takes one back, as when the connection drops: each
                 // comes back, the first to fail on top. A post that quoted nothing leaves the quote above
                 // the composer: another failed post's, or one picked since.
-                let failed = submission ?? ComposerSubmission(text: text, attachments: upload?.attachments ?? [])
+                let failed = submission
                 unsent = ComposerSubmission(
                     text: [unsent?.text ?? "", failed.text].filter { !$0.isEmpty }.joined(separator: "\n\n"),
-                    attachments: (unsent?.attachments ?? []) + failed.attachments)
+                    attachments: (unsent?.attachments ?? []) + failed.attachments,
+                    botMentions: (unsent?.botMentions ?? [:]).merging(failed.botMentions) { _, later in later })
                 replying = reply ?? replying
             }
         }
     }
 
     private func deliver(id: String, text: String, reply: ChannelReply?, upload: SendingUpload?,
+                         mentions: [String: ChannelAgent.Mention],
                          check: (() throws -> Void)? = nil) async throws {
         var body: [String: JSONValue] = ["text": .string(text), "id": .string(id), "clientCapabilities": .object(["turnPause": .bool(true)])]
+        if !mentions.isEmpty {
+            body["botMentions"] = .array(mentions.values.map { .object(["id": .string($0.id), "mode": .string($0.mode)]) })
+        }
         if let replyId = reply?.id { body["replyTo"] = .string(replyId) }
         if let upload {
             let group = try await SubmissionAdmission.prepare(check: check) {
@@ -532,6 +537,30 @@ final class ChannelSession {
     /// Who is in this chat: `agent/conversations/:id/participants`, as a Task's Share sheet reads it.
     func access<B: Encodable>(_ method: String, _ path: String = "participants", body: B? = JSONValue?.none) async throws -> SessionAccess {
         try await AgentChatAPI.access(method, path, body: body, token: token, teamId: teamId, sessionId: channelId)
+    }
+
+    /// The server's roster, not the outcome of any one write, decides who is missing.
+    func addGroupSelection(people: Set<String>, bots: Set<String>, retry: Bool) async throws -> Set<String> {
+        let requested = people.union(bots)
+        if requested.isEmpty { return [] }
+        func present() async throws -> Set<String> {
+            let people = try await access("GET")
+            agents = try await Self.listAgents(token: token, teamId: teamId, channelId: channelId)
+            return Set(people.participants.map(\.id)).union(agents.map(\.sessionId))
+        }
+        var absent = requested
+        if retry { absent.subtract(try await present()) }
+        if absent.isEmpty { return [] }
+        let invitees = people.intersection(absent).sorted()
+        if !invitees.isEmpty {
+            struct Invite: Encodable { let userIds: [String]; let grantComputerUse: Bool }
+            _ = try? await access("POST", body: Invite(userIds: invitees, grantComputerUse: false))
+        }
+        for id in bots.intersection(absent).sorted() {
+            try Task.checkCancellation()
+            try? await addAgent(id)
+        }
+        return requested.subtracting(try await present())
     }
 
     func teamMembers() async throws -> [TeamMember] {

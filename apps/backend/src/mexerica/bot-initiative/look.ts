@@ -32,7 +32,7 @@ import {
   turnOff,
 } from './store'
 
-import type { Fact } from './facts'
+import type { Candidate } from './facts'
 import type { InitiativeVerdict } from './policy'
 import type { Words } from './speak'
 import type { Initiative, InitiativeChoice } from './store'
@@ -111,7 +111,7 @@ async function verdict(row: Initiative, now: Date): Promise<InitiativeVerdict> {
   return mayStart({ state: row, person: preferences, silencedUntil, personToday, now })
 }
 
-async function publish(claimed: Initiative, fact: Fact, words: Words, now: Date) {
+async function publish(claimed: Initiative, fact: Candidate, words: Words, now: Date) {
   // The model took a while: someone may have joined the chat, the Bot been archived or made public, or
   // the person changed the quiet hours.
   const [room, row] = await Promise.all([roomOf(claimed), readInitiative(claimed)])
@@ -122,6 +122,7 @@ async function publish(claimed: Initiative, fact: Fact, words: Words, now: Date)
 
   // Quiet hours may have begun meanwhile, or the person silenced their notices.
   if ((await verdict({ ...row, asksToday: 0 }, now)).act !== 'look') return false
+  if (!(await nextFact(row, room, now, fact))) return false
   const pending = { postId, fact: fact.key, kind: fact.kind, reason: words.reason, day }
 
   // Counted only for a choice still kept: an account erased meanwhile gets no new count.
@@ -158,7 +159,7 @@ async function publish(claimed: Initiative, fact: Fact, words: Words, now: Date)
   return true
 }
 
-async function think(row: Initiative, room: Room, fact: Fact, deps: LookDeps): Promise<Words> {
+async function think(row: Initiative, room: Room, fact: Candidate, deps: LookDeps): Promise<Words> {
   const chat = (await recentChat(room)).map(textOf).filter(Boolean)
   const locale = room.bot.metadata?.locale ?? 'en-US'
 
@@ -175,7 +176,7 @@ async function think(row: Initiative, room: Room, fact: Fact, deps: LookDeps): P
   )
 }
 
-async function consider(row: Initiative, room: Room, fact: Fact, deps: LookDeps) {
+async function consider(row: Initiative, room: Room, fact: Candidate, deps: LookDeps) {
   const now = deps.now()
   const day = localDay(now, row.timeZone)
   const decide = (result: 'quiet' | 'failed', reason?: string) =>
@@ -197,12 +198,6 @@ async function consider(row: Initiative, room: Room, fact: Fact, deps: LookDeps)
     await decide('quiet', words.reason)
 }
 
-async function factIn(row: Initiative, room: Room, now: Date) {
-  const lastPost = (await recentChat(room)).at(-1)?.createdAt ?? new Date(0)
-
-  return await nextFact(row, room.bot, lastPost, now)
-}
-
 export type Rehearsal =
   | { result: 'nothing' | 'limit' | 'unavailable' }
   | { result: 'quiet'; reason: string }
@@ -214,7 +209,7 @@ export async function rehearse(row: Initiative, deps: LookDeps = liveLook): Prom
   const room = await roomOf(row)
 
   if (!room) return { result: 'unavailable' }
-  const fact = await factIn(row, room, now)
+  const fact = await nextFact(row, room, now)
 
   if (!fact) return { result: 'nothing' }
   if (!(await countAsk(row, localDay(now, row.timeZone)))) return { result: 'limit' }
@@ -250,7 +245,7 @@ export async function look(claimed: Initiative, deps: LookDeps = liveLook): Prom
   if (act === 'turn_off') return await turnOff(row, now)
   if (act === 'look') {
     const [running] = await getActiveAgentRunsForSessions([room.bot])
-    const fact = running ? undefined : await factIn(row, room, now)
+    const fact = running ? undefined : await nextFact(row, room, now)
 
     if (fact) await consider(row, room, fact, deps)
   }
