@@ -58,6 +58,12 @@ Badges identify the source:
 
 When separate authorization for Google Calendar is enabled on the server, a Bot also needs your approval through Google for that account. In the desktop app, open the connected account under Google Calendar to grant or remove read access for Bots. Connecting for yourself is not enough. Your per-Bot choices and hidden calendars still apply. Google can ask you to confirm a particular read in your direct conversation. Without your confirmation the requested read does not proceed. This optional mode does not allow Bots to create, edit or delete events, even by voice. You can still manage events yourself.
 
+### Files in Slack channels
+
+In a connected Slack channel, ask the Bot to attach a file it made in that conversation. Look in the thread under its message, or in the same thread if it was replying there. Everyone who can read that thread can see the file. Channel uploads are on by default; a server administrator can turn them off. A file that cannot be prepared stops the post. If Slack refuses the upload after the text was sent, check the thread before asking the Bot to try again.
+
+In Slack Connect channels shared between organizations, the Bot can read files Slack allows the app to open. If access is missing, ask the Slack administrator to check the app's file permissions. Limits: 25 MB per incoming file, 50 MB per incoming message and 100 MB per outgoing file. Storage limits can be lower.
+
 ### E-mail (Desktop, iPhone and Android)
 
 It is on by default on servers that can store passwords encrypted. If there is no **Email** item in the sidebar or on the phone, the server is an older version, has no encryption key set up, or its administrator turned this off. A server that only failed to answer does not hide it: **Email** stays where it was and its page says it didn't load, with **Try again**. If the server then answers that it has no Email, the page says **This server doesn't have Email.** It is available in the Desktop app, on iPhone and on Android. The CLI does not have it yet.
