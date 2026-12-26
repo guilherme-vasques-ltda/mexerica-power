@@ -135,7 +135,7 @@ export async function whatsappToolModule(
           'Reply in one chat of your WhatsApp, as text. You decide what to say. The owner’s ' +
           'settings decide if you may reply there and how fast: the tool may wait a few seconds, ' +
           'or answer rate_limited with when to try again. Never resend after delivery_unknown. ' +
-          'When the owner approves each reply first, it refuses: show the owner your reply instead.' +
+          'pending_review means the owner must review the draft in WhatsApp Conversations on Desktop. Never repeat it elsewhere or resubmit it.' +
           (deps.file ? FILES : ''),
         inputSchema: toolInputJsonSchema(deps.file ? fileReplyInput : replyInput),
       },
