@@ -4,11 +4,13 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
+import { cloudCheckouts } from '../cloud-checkout/store'
 import { stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { startCloudSubscription } from './renewal'
 
 import type { CheckoutRecord, RenewalRecord } from '../cloud-checkout/store'
+import type { StockOrder } from '../cloud-stock/store'
 import type { CloudSubscription, RenewalAction } from './renewal'
 import type { ClientSession } from 'mongodb'
 
@@ -39,7 +41,7 @@ export async function readLinkedSubscription(
   if (sale.phase !== 'linked' || !ObjectId.isValid(sale.teamId)) return null
   const order = await stockOrders().findOne({ _id: sale._id, status: 'linked' }, { session })
 
-  if (!order?.userId) return null
+  if (!order?.userId || order.relocation) return null
   const initial = startCloudSubscription(order, sale, graceMs)
   const saved = sale.renewal
 
@@ -66,6 +68,46 @@ export async function readLinkedSubscription(
   }
 
   return { order, subscription: initial }
+}
+
+/**
+ * Moves the sale and its saved renewal to the order's new install, inside the caller's
+ * transaction. Payment state and pending actions stay; an action being delivered for the old
+ * install is delivered again for the new one.
+ */
+export async function rebindRenewal(
+  before: StockOrder,
+  order: StockOrder,
+  session: ClientSession,
+): Promise<void> {
+  const sale = await cloudCheckouts().findOne({ _id: order._id }, { session })
+
+  if (!sale) return
+  const original = startCloudSubscription(before, sale, 0)
+
+  if (!original || (sale.renewal && sale.renewal.binding !== bindingOf(original)))
+    throw new Error('The sale does not match its previous allocation')
+  const moved = { ...sale, machineId: order.machineId, generation: order.generation }
+  const { renewal } = sale
+  let rebound = {}
+
+  if (renewal) {
+    const subscription = startCloudSubscription(order, moved, 0)
+
+    if (!subscription) throw new Error('The renewal does not match its order')
+    rebound = {
+      'renewal.binding': bindingOf(subscription),
+      'renewal.revision': renewal.revision + 1,
+    }
+  }
+  await cloudCheckouts().updateOne(
+    { _id: order._id },
+    {
+      $set: { machineId: order.machineId, generation: order.generation, ...rebound },
+      $unset: { 'renewal.delivery': '' },
+    },
+    { session },
+  )
 }
 
 export function stillNeeded(kind: RenewalAction, state: CloudSubscription) {

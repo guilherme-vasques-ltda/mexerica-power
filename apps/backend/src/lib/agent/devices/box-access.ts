@@ -138,7 +138,7 @@ export function deviceAccess(
   actorId: string,
   teamId: string | undefined,
 ): DeviceAccessLevel | null {
-  if (device.box && device.box.teamId !== teamId) return null
+  if (device.box && (device.box.retiredAt || device.box.teamId !== teamId)) return null
   if (deviceOwner(device) === actorId) return 'owner'
   const grant = teamId ? teamGrant(device, teamId) : undefined
 

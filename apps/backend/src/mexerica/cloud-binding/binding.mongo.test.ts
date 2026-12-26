@@ -4,14 +4,18 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { canOpenDevice, requireDeviceAccess } from '@/lib/agent/devices/box-access'
+import {
+  canOpenDevice,
+  listAccessibleDevices,
+  requireDeviceAccess,
+} from '@/lib/agent/devices/box-access'
 import { deleteBox } from '@/lib/agent/devices/box-delete'
 import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
-import { isActiveTeamMember } from '@/lib/agent/devices/store'
+import { getAgentDevice, isActiveTeamMember } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { devices as vaultDevices, items as vaultItems } from '@/lib/vault'
@@ -31,6 +35,8 @@ import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 
 import { BINDING_DOMAIN } from './claim'
+import { currentBinding, fenceState, provenDestination } from './current'
+import { confirmIsolation, rotateIdentity, startRelocation } from './relocation'
 import { applyRenewalAccess } from './renewal-access'
 
 import type { RuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
@@ -60,7 +66,13 @@ machineApp.route(
 )
 
 const responsible = new ObjectId()
-const teamIds = [new ObjectId(), new ObjectId()] as const
+const teamIds = [
+  new ObjectId(),
+  new ObjectId(),
+  new ObjectId(),
+  new ObjectId(),
+  new ObjectId(),
+] as const
 const machineIds: string[] = []
 const orderIds: string[] = []
 const vaultKey = `vault-${tag}`
@@ -201,6 +213,31 @@ function task(userId: string, deviceId: string, teamId: string, text: string): P
   })
 }
 
+const operator = { id: new ObjectId().toHexString(), role: 'owner' as const }
+
+/** A free machine of the stock, enrolled, verified and reporting. */
+async function spare(name: string) {
+  const machine = identity()
+  const machineId = await registerMachine({ provider: tag, providerRef: name, region: 'eu' }, now())
+
+  machineIds.push(machineId)
+  await install(machineId, machine)
+
+  return { machineId, machine }
+}
+
+async function install(machineId: string, machine: Identity) {
+  const { code } = await issueEnrollment(machineId, now())
+  const enrolled = await machineApp.request('/enroll', {
+    method: 'POST',
+    body: JSON.stringify({ code, publicKey: machine.publicKey }),
+  })
+
+  expect(enrolled.status).toBe(200)
+  await report(machine)
+  await stockMachines().updateOne({ _id: machineId }, { $set: { verified: true } })
+}
+
 const bearer = (credential: string) => `Bearer ${credential}`
 
 const vaultList = async (credential: string) => {
@@ -216,22 +253,7 @@ const vaultList = async (credential: string) => {
 async function delivered(team: ObjectId) {
   const teamId = team.toHexString()
   const userId = responsible.toHexString()
-  const machine = identity()
-  const machineId = await registerMachine(
-    { provider: tag, providerRef: teamId, region: 'eu' },
-    now(),
-  )
-  const { code } = await issueEnrollment(machineId, now())
-
-  machineIds.push(machineId)
-  const enrolled = await machineApp.request('/enroll', {
-    method: 'POST',
-    body: JSON.stringify({ code, publicKey: machine.publicKey }),
-  })
-
-  expect(enrolled.status).toBe(200)
-  await report(machine)
-  await stockMachines().updateOne({ _id: machineId }, { $set: { verified: true } })
+  const { machineId, machine } = await spare(teamId)
   const reserved = await reserveMachine({ teamId, userId, attemptKey: 'a', quote }, now())
 
   orderIds.push(reserved._id)
@@ -507,6 +529,154 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
     expect(await task(a.userId, a.joined.deviceId, a.teamId, 'after resume')).toStartWith('done by')
   })
 
+  test('a move to another machine needs proof and serves only one install', async () => {
+    const c = await delivered(teamIds[2])
+    const agent = await connect(c.userId, c.joined.deviceId)
+    const destination = await spare('destination')
+    const old = { machineId: c.machineId, generation: c.order.generation }
+    const statement = { method: 'powered_off' as const, reference: 'ticket-1' }
+    const target = {
+      machineId: destination.machineId,
+      generation: (await stockMachines().findOne({ _id: destination.machineId }))!.generation,
+    }
+    const move = { teamId: c.teamId, orderId: c.order._id, target, restoreId: 'restore-1' }
+
+    await advanceCloudRenewal(c.order._id, { graceMs: 0, read: async () => null }, now())
+    await expect(
+      startRelocation({ ...operator, role: 'viewer' }, move, now()),
+    ).rejects.toMatchObject({ code: 'forbidden' })
+    await startRelocation(operator, move, now())
+    await startRelocation(operator, move, now())
+    await expect(
+      startRelocation(operator, { ...move, restoreId: 'conflicting-restore' }, now()),
+    ).rejects.toMatchObject({ code: 'relocation_changed' })
+    expect(await provenDestination(c.teamId, target, now())).toBe(true)
+    expect(await provenDestination(a.teamId, target, now())).toBe(false)
+    expect(agent.closed).toEqual([4003])
+    await expect(liveDevice(bearer(c.joined.credential))).rejects.toMatchObject({ status: 401 })
+    expect((await ask(c.machine)).status).toBe(401)
+    expect((await ask(destination.machine)).status).toBe(409)
+    expect((await stockMachines().findOne({ _id: destination.machineId }))?.orderId).toBe(
+      c.order._id,
+    )
+    expect(await fenceState(c.teamId, old)).toBe('unconfirmed')
+    await expect(rotateIdentity(operator, move, now())).rejects.toMatchObject({
+      code: 'isolation_unproven',
+    })
+    await expect(
+      confirmIsolation(operator, move, statement, async () => false, now()),
+    ).rejects.toMatchObject({ code: 'isolation_unproven' })
+    await confirmIsolation(
+      operator,
+      move,
+      statement,
+      async ({ source, evidence }) =>
+        source.machineId === old.machineId &&
+        source.generation === old.generation &&
+        evidence.method === statement.method &&
+        evidence.reference === statement.reference,
+      now(),
+    )
+    expect(await fenceState(c.teamId, old)).toBe('stopped')
+    await report(destination.machine)
+    await Promise.all([
+      rotateIdentity(operator, move, now()),
+      rotateIdentity(operator, move, now()),
+    ])
+    const moved = (await stockOrders().findOne({ _id: c.order._id }))!
+
+    await rotateIdentity(operator, move, now())
+    expect((await stockOrders().findOne({ _id: c.order._id }))?.deviceId).toBe(moved.deviceId)
+    expect(moved.deviceId).not.toBe(c.joined.deviceId)
+    expect(
+      (await listAccessibleDevices(c.userId, c.teamId)).map(({ deviceId }) => deviceId),
+    ).toEqual([moved.deviceId!])
+    expect(await getAgentDevice(c.userId, c.joined.deviceId)).toMatchObject({
+      box: { retiredAt: expect.any(Date) },
+    })
+    expect(await currentBinding(c.teamId)).toEqual({
+      machineId: destination.machineId,
+      generation: moved.generation,
+    })
+    expect(await provenDestination(c.teamId, target, now())).toBe(true)
+    expect(await fenceState(c.teamId, old)).toBe('stopped')
+    const left = await stockMachines().findOne({ _id: c.machineId })
+
+    expect(left).toMatchObject({ orderId: c.order._id, blocked: true })
+    const joined = (await join((await ask(destination.machine)).body.token!))!
+
+    expect(joined.deviceId).toBe(moved.deviceId!)
+    expect((await liveDevice(bearer(joined.credential)))?.device.deviceId).toBe(moved.deviceId)
+
+    // The renewal follows the order: the same subscription still suspends the new install.
+    clock = c.cycle.periodEnd.getTime() + 1000
+    const next = await connect(c.userId, joined.deviceId)
+
+    expect(
+      await advanceCloudRenewal(c.order._id, { graceMs: 0, read: async () => null }, now()),
+    ).toBe(true)
+    expect(
+      await deliverRenewalAction(
+        c.order._id,
+        async (command) => {
+          await expect(
+            applyRenewalAccess({ ...command, ...old, deviceId: c.joined.deviceId }, now()),
+          ).rejects.toMatchObject({ code: 'action_superseded' })
+          await applyRenewalAccess(command, now())
+        },
+        now(),
+        1_000,
+      ),
+    ).toBe(true)
+    expect(next.closed).toEqual([4001])
+    await expect(liveDevice(bearer(joined.credential))).rejects.toMatchObject({ status: 423 })
+  })
+
+  test('a suspended computer reinstalled in place stays suspended, with a new device', async () => {
+    const d = await delivered(teamIds[3])
+    const statement = {
+      method: 'wiped' as const,
+      reference: 'ticket-2',
+    }
+
+    await stockOrders().updateOne(
+      { _id: d.order._id },
+      { $set: { access: { revision: 1, suspendedAt: now() } } },
+    )
+    const old = { machineId: d.machineId, generation: d.order.generation }
+    const move = { orderId: d.order._id, teamId: d.teamId, target: old, restoreId: 'restore-2' }
+
+    await expect(startRelocation(operator, move, now())).rejects.toMatchObject({
+      code: 'machine_unavailable',
+    })
+    const reinstalled = identity()
+
+    await install(d.machineId, reinstalled)
+    move.target = {
+      ...old,
+      generation: (await stockMachines().findOne({ _id: d.machineId }))!.generation,
+    }
+    await startRelocation(operator, move, now())
+    await expect(
+      confirmIsolation(
+        operator,
+        move,
+        { ...statement, method: 'powered_off' },
+        async () => true,
+        now(),
+      ),
+    ).rejects.toMatchObject({ code: 'isolation_unproven' })
+    await confirmIsolation(operator, move, statement, async () => true, now())
+    await rotateIdentity(operator, move, now())
+    const moved = (await stockOrders().findOne({ _id: d.order._id }))!
+
+    expect(moved.generation).toBeGreaterThan(d.order.generation)
+    expect(moved.access?.suspendedAt).toBeDefined()
+    expect((await ask(reinstalled)).status).toBe(409)
+    expect((await ask(d.machine)).status).toBe(401)
+    expect((await stockMachines().findOne({ _id: d.machineId }))?.orderId).toBe(d.order._id)
+  })
+
   test('a reinstall ends the old credential, sessions and tokens, and frees nothing', async () => {
     await renewMachine(a.machineId, now())
 
@@ -526,5 +696,36 @@ describe.skipIf(!enabled)('a sold stock computer bound to its team', () => {
 
     await expect(liveDevice(bearer(b.joined.credential))).rejects.toMatchObject({ status: 401 })
     expect(await task(b.userId, b.joined.deviceId, b.teamId, 'stale')).toStartWith('closed')
+  })
+
+  test('a changed destination generation stays held and cannot take over the order', async () => {
+    const from = await delivered(teamIds[4])
+    const destination = await spare('changed-destination')
+    const { machineId } = destination
+    const { generation } = (await stockMachines().findOne({ _id: machineId }))!
+    const target = { machineId, generation }
+    const move = { teamId: from.teamId, orderId: from.order._id, target, restoreId: 'changed' }
+
+    await startRelocation(operator, move, now())
+    await confirmIsolation(
+      operator,
+      move,
+      { method: 'wiped', reference: 'fixture' },
+      async () => true,
+      now(),
+    )
+    await install(machineId, identity())
+    expect(await provenDestination(from.teamId, target, now())).toBe(false)
+    await expect(rotateIdentity(operator, move, now())).rejects.toMatchObject({
+      code: 'machine_unavailable',
+    })
+    expect(await stockMachines().findOne({ _id: machineId })).toMatchObject({
+      orderId: from.order._id,
+      restoreId: 'changed',
+    })
+    expect(await currentBinding(from.teamId)).toEqual({
+      machineId: from.machineId,
+      generation: from.order.generation,
+    })
   })
 })
