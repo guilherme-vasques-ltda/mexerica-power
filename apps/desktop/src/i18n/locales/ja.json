@@ -10461,6 +10461,7 @@
   "The Bot stopped and needs your guidance.": "Bot が停止しました。あなたの指示が必要です。",
   "The Bot stops checking it. This cannot be undone.": "Bot はチェックをやめます。この操作は元に戻せません。",
   "The Bot stops getting it. This cannot be undone.": "Botに届かなくなります。この操作は取り消せません。",
+  "The Bot that made this page was archived. The newest version is copied to the Drive of the Bot you choose, which takes over the page. The address and what is online stay the same.": "このページを作成したBotはアーカイブされています。最新バージョンが選択したBotのDriveにコピーされ、以後はそのBotがページを引き継ぎます。アドレスと公開中の内容は変わりません。",
   "The Bot tried this step several times and did not finish it.": "Botはこのステップを何度か試しましたが、完了できませんでした。",
   "The Bot went back to work.": "Bot が作業を再開しました。",
   "The Bot would be woken.": "Bot は起こされます。",

@@ -1667,6 +1667,7 @@
   "POST /agent/bots/:sessionId/mexerica-storage/deletions/:requestId/confirm": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/deletions/:requestId/dismiss": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/prototypes": "user",
+  "POST /agent/bots/:sessionId/mexerica-storage/prototypes/:id/hand": "user",
   "POST /agent/bots/:sessionId/whatsapp/media/remove": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/files": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/folders": "user",
