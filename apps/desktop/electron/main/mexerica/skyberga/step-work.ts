@@ -278,6 +278,7 @@ export function createStepWork(deps: Deps) {
         }
         if (step.step?.action === 'type_text') textInDoubt = true
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
+          if (step.step?.action === 'type_text') attempted.interrupted(current.steps, index, target)
           report('unconfirmed')
           await place.settle(index, false)
           break
