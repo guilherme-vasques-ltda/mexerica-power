@@ -216,7 +216,8 @@ export function createDesktopSession(state: PanelState) {
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,
     prepare: driver.prepare,
-    highlight: overlay.preclick,
+    // Nothing draws on the screen on Windows yet, so there no mark is waited for.
+    highlight: process.platform === 'win32' ? () => Promise.resolve(() => true) : overlay.preclick,
     describeSensitiveAction,
   })
   const { sink: liveInput, attach } = createLiveInput()
