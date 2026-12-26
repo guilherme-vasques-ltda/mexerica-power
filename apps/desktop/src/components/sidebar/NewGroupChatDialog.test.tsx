@@ -184,6 +184,8 @@ test('Create makes the chat with its name and members, then opens it', async () 
     await ui.click('[data-pick="richard"]')
     await ui.click('[data-pick="support-bot"]')
     assert.deepEqual(calls, [])
+    assert.match(ui.text(), /everyone here talk to it/)
+    assert.match(ui.text(), /Anything that needs approval/)
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
       ['create', 'team', true, 'Launch'],
@@ -233,6 +235,8 @@ test('one teammate Bot still creates a group, telling the owner can read it', as
     assert.equal(ui.has('[data-guest-notice]'), false)
     await ui.click('[data-pick="sre-bot"]')
     assert.equal(ui.has('[data-guest-notice]'), true)
+    assert.match(ui.text(), /Everyone here sees each message/)
+    assert.doesNotMatch(ui.text(), /Anything that needs approval/)
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
       ['create', 'team', true, ''],
@@ -251,6 +255,8 @@ test('your own Bot opens a new group without the owner notice', async () => {
   try {
     await ui.click('[data-pick="support-bot"]')
     assert.equal(ui.has('[data-guest-notice]'), false)
+    assert.match(ui.text(), /Anything that needs approval/)
+    assert.doesNotMatch(ui.text(), /Open chat · Support Lead/)
     await ui.click('button[type="submit"]')
     assert.deepEqual(calls, [
       ['create', 'team', true, ''],

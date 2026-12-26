@@ -1,3 +1,7 @@
+import { send, NOTHING_SENT } from './reply-delivery'
+import { groupRisk } from './group-dlp'
+import { readSettings } from './settings'
+import type { replyDrafts } from './reply-drafts'
 // What decides whether a reply may leave the bot's WhatsApp now, and the send itself.
 import { logError } from '@/lib/observability'
 
@@ -9,7 +13,6 @@ import { refusal } from './reply-refusal'
 import type { Inbox } from './inbox'
 import type { BotView } from './inbox-history'
 import type { ReplyTarget } from './inbox-reply'
-import type { SentReply } from './inbox-sent'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { ReplyLimits } from './reply-limits'
 import type { ReplyFile, StagedFile } from './reply-media'
@@ -25,6 +28,8 @@ export const MAX_REPLY_WAIT_MS = 30_000
 export const MAX_REPLY_TEXT = 4096
 
 export type BotToolDeps = {
+  drafts?: ReturnType<typeof replyDrafts>
+  ownerLive?: (number: WhatsappNumber) => Promise<boolean>
   ready: () => boolean
   /** True while the plugin platform has this number switched off: its tools and replies stop. */
   suspended?: Suspension
@@ -44,15 +49,18 @@ export type BotToolDeps = {
   ) => Promise<PaceAnswer>
   /** Forgets the pace this reply wrote, when its number was retired after it was taken. */
   forget: (botId: string, by: string) => Promise<void>
-  send: (params: {
-    account: string
-    generation: number
-    to: string
-    chatKey?: string
-    text: string
-    file?: ReplyFile & Pick<StagedFile, 'token'>
-    quote?: NonNullable<ReplyTarget['quote']>
-  }) => Promise<unknown>
+  send: (
+    params: {
+      account: string
+      generation: number
+      to: string
+      chatKey?: string
+      text: string
+      file?: ReplyFile & Pick<StagedFile, 'token'>
+      quote?: NonNullable<ReplyTarget['quote']>
+    },
+    verify?: () => Promise<boolean>,
+  ) => Promise<unknown>
   /** One of the bot's files, ready to send; unset where WhatsApp sends text only. */
   file?: (number: WhatsappNumber, fileId: string) => Promise<ReplyFile>
   /** Brings that file to where it is sent from, without sending it; set along with `file`. */
@@ -84,7 +92,12 @@ export async function ownNumber(
 }
 
 /** Everything that decides whether this reply may go out now, read fresh on every call. */
-async function allowedReply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
+async function allowedReply(
+  deps: BotToolDeps,
+  ctx: PreviewToolContext,
+  input: ReplyInput,
+  first: boolean,
+) {
   const number = await ownNumber(deps, ctx)
   const target = await deps.target(
     number.botId,
@@ -92,32 +105,11 @@ async function allowedReply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
     input.inReplyTo,
     botViewOf(number),
   )
-  const reason = refusal(number, target)
+  const reason = refusal(number, target, first && Boolean(deps.drafts) && !input.fileId)
 
   if (reason || !target) throw new Refused(reason ?? '')
 
   return { number, target }
-}
-
-/** Codes the bridge answers before anything left the phone. */
-const NOT_SENT = new Set([
-  'bridge_unavailable',
-  'not_connected',
-  'bad_request',
-  'stale_generation',
-  'unknown_method',
-  'host_offline',
-  'unknown_chat',
-  'not_started',
-  'stale',
-  'busy',
-  'download_failed',
-  'cancelled',
-  'media_gone',
-])
-const NOTHING_SENT = {
-  status: 'unavailable',
-  note: 'The message could not be sent; nothing went out.',
 }
 
 /**
@@ -140,12 +132,20 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
   let waited = false
 
   for (;;) {
-    const taken = await allowedReply(deps, ctx, input)
+    const taken = await allowedReply(deps, ctx, input, !waited)
 
     generation ??= taken.number.generation
     if (!usable(taken.number, generation))
       return { status: 'unavailable', note: 'The WhatsApp number is not connected right now.' }
     const { number, target } = taken
+    const risk = target.group && (await groupRisk(input.text))
+
+    if (risk || readSettings(number.settings).sendMode === 'ask') {
+      if (risk) console.info('whatsapp.group_review', { kind: risk })
+      if (waited || file || !deps.drafts) throw new Refused('This reply needs a private review.')
+
+      return deps.drafts.propose(number, target, input.text, input.inReplyTo)
+    }
     const pace = await deps.reserve(
       number.botId,
       target.contactId,
@@ -214,6 +214,7 @@ async function lastWord(
     !usable(now, number.generation) ||
     refusal(now, last) ||
     last.chat !== target.chat ||
+    last.group !== target.group ||
     (now.policyRev ?? 0) !== (number.policyRev ?? 0)
   )
     return {
@@ -227,67 +228,3 @@ async function lastWord(
 /** Connected, on the generation the reply began with. */
 const usable = (number: WhatsappNumber, generation: number) =>
   number.state === 'connected' && number.generation === generation
-
-async function send(
-  deps: BotToolDeps,
-  number: WhatsappNumber,
-  target: ReplyTarget,
-  text: string,
-  file?: ReplyFile & Pick<StagedFile, 'token'>,
-) {
-  const said = { text, ...(file ? { media: { type: file.type, seconds: 0 } } : {}) }
-  let id: string | undefined
-
-  try {
-    const sent = (await deps.send({
-      account: number.botId,
-      generation: number.generation,
-      to: target.chat,
-      ...(target.chatKey ? { chatKey: target.chatKey } : {}),
-      text,
-      ...(file ? { file } : {}),
-      ...(target.quote ? { quote: target.quote } : {}),
-    })) as { id?: unknown } | null
-
-    id = typeof sent?.id === 'string' && sent.id ? sent.id : undefined
-  } catch (error) {
-    if (NOT_SENT.has(String((error as { code?: unknown })?.code))) return NOTHING_SENT
-    await keepReply(deps, number, target, said)
-
-    return {
-      status: 'delivery_unknown',
-      note: 'It is not known whether the message went out. Do not send it again; check the chat later.',
-    }
-  }
-  await keepReply(deps, number, target, said, id)
-
-  return { status: 'sent' }
-}
-
-/**
- * Keeps the bot's reply in the chat it answered, under the id the bridge gave it; without one it
- * is kept marked unconfirmed. A failure here never changes what the bot is told.
- */
-async function keepReply(
-  deps: BotToolDeps,
-  number: WhatsappNumber,
-  target: ReplyTarget,
-  said: Pick<SentReply, 'text' | 'media'>,
-  id?: string,
-) {
-  await deps
-    .inbox()
-    ?.keepSent(number.botId, target.contactId, {
-      ...(id ? { id } : {}),
-      ...said,
-      at: new Date(),
-      stillLive: async () => {
-        const live = await deps.numbers.get(number.botId)
-
-        return live?.generation === number.generation
-      },
-    })
-    .catch((error: unknown) => {
-      logError('whatsapp.reply_keep_failed', error)
-    })
-}
