@@ -4,7 +4,7 @@ Skyberga is Mexerica's floating screen assistant for **macOS and Windows** (its 
 
 ## Which controls are available?
 
-- **Windows:** write a request in the bar. In **Act**, Skyberga opens apps and sites, types, clicks and scrolls. In **Background** it can fill an empty field without using your keyboard. It leaves fields that already contain text alone. Press **Ctrl + Shift + Space** to focus the open bar or **Esc** twice to pause. Use **Continue** or **Stop** in the bar. The last mode is remembered. In Settings you can turn Skyberga off, check its engine and change the focus shortcut. Passwords and the Vault stay with you.
+- **Windows:** write a request in the bar. In **Act**, Skyberga opens apps and sites, types, clicks and scrolls. In **Background** it can fill an empty field without using your keyboard. It leaves fields that already contain text alone. Press **Ctrl + Shift + Space** to focus the open bar or **Esc** twice to pause. Use **Continue** or **Stop** in the bar. The last mode is remembered. In Settings you can turn Skyberga off, check whether it is ready and change the focus shortcut. Passwords and the Vault stay with you.
 - **Mac:** also supports **Show me**, pointing, drawing, local voice, Live, choosing additional protected apps and setting up your own keys. These controls and the macOS permissions below are not part of the Windows panel.
 - **Displays:** drag the bar to position it on each monitor. Double-click its handle to return it to the top. When monitors use different scaling, use the control names rather than coordinates from another screen.
 - **Linux:** the panel is not available yet. An X11 session and a native Wayland session do not grant the same access to other windows or global input.
