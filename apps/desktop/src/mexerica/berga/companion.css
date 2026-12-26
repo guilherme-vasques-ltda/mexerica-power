@@ -36,6 +36,9 @@
   display: none;
 }
 @container berga-workspace (max-width: 780px) {
+  [data-berga-companion] [data-berga-header] {
+    padding-right: var(--dock-toggle-pad);
+  }
   [data-berga-companion] {
     position: absolute;
     inset-block: 0;
