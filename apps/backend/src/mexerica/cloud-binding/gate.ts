@@ -28,7 +28,8 @@ export async function stockDenial(device: AgentDevice): Promise<'ended' | 'suspe
       { projection: { _id: 1 } },
     ))
 
-  if (!order || !current) return 'ended'
+  // While it moves, no install is served.
+  if (!order || !current || order.relocation) return 'ended'
   if (order.access?.suspendedAt) return 'suspended'
 
   // Whoever answers for it left the team: no new work until an authorized transfer.

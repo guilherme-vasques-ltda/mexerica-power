@@ -21,7 +21,7 @@ const superseded = () =>
 
 /** The binding and the intention as they are at the moment of acting. */
 async function current(command: RenewalCommand, now: Date) {
-  const { id, kind, orderId, teamId, deviceId, machineId, generation } = command
+  const { id, kind, revision, orderId, teamId, deviceId, machineId, generation } = command
   const order = await stockOrders().findOne({
     _id: orderId,
     teamId,
@@ -29,11 +29,24 @@ async function current(command: RenewalCommand, now: Date) {
     machineId,
     generation,
     status: 'linked',
+    relocation: { $exists: false },
   })
-  const sale = await cloudCheckouts().findOne({ _id: orderId, teamId })
+  const sale = await cloudCheckouts().findOne({
+    _id: orderId,
+    teamId,
+    machineId,
+    generation,
+    phase: 'linked',
+  })
   const renewal = sale?.renewal
 
-  if (!order || !renewal?.pending.some((action) => action.id === id)) throw superseded()
+  if (
+    !order ||
+    !renewal?.pending.some(
+      (action) => action.id === id && action.kind === kind && action.revision === revision,
+    )
+  )
+    throw superseded()
   const machine = { _id: machineId, orderId, generation }
 
   if (!(await stockMachines().findOne(machine, { projection: { _id: 1 } }))) throw superseded()
@@ -65,10 +78,17 @@ export async function applyRenewalAccess(
   const order = await current(command, now)
   const { revision } = command
   const suspend = command.kind !== 'resume'
+  const binding = {
+    _id: order._id,
+    teamId: order.teamId,
+    machineId: order.machineId,
+    generation: order.generation,
+    deviceId: order.deviceId,
+    relocation: { $exists: false } as const,
+  }
   const applied = await stockOrders().updateOne(
     {
-      _id: order._id,
-      generation: order.generation,
+      ...binding,
       $or: [{ access: { $exists: false } }, { 'access.revision': { $lt: revision } }],
     },
     { $set: { access: { revision, ...(suspend ? { suspendedAt: now } : {}) } } },
@@ -76,7 +96,7 @@ export async function applyRenewalAccess(
 
   if (
     !applied.matchedCount &&
-    !(await stockOrders().findOne({ _id: order._id, 'access.revision': revision }))
+    !(await stockOrders().findOne({ ...binding, 'access.revision': revision }))
   )
     throw superseded()
   if (suspend) await closeStockTunnel(order.userId, order.deviceId!, 'suspend', sessions)

@@ -2,6 +2,8 @@
 
 import { z } from 'zod'
 
+/** Outside /agent, whose sign-in gate would refuse a machine that has no session. */
+export const CLOUD_AGENT_PATH = '/cloud-machines'
 export const AGENT_PROTOCOL = 1
 export const MIN_AGENT_VERSION = '0.40.0'
 export const SIGNAL_INTERVAL_SECONDS = 30

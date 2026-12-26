@@ -35,7 +35,7 @@ for owned in /home/*/.config/mexerica /root/.config/mexerica; do
   [ ! -e "$owned" ] || fail "this computer already has a Mexerica sign-in or agent; use an empty server"
 done
 
-MEXERICA_INSTALL_ALIAS=0 NUPHOS_JOIN_TOKEN='' NUPHOS_INSTALL_DIR="$ROOT/bin" sh "$HERE/install.sh"
+NUPHOS_ARCHIVE='' NUPHOS_JOIN_TOKEN='' NUPHOS_INSTALL_DIR="$ROOT/bin" sh "$HERE/install.sh"
 # Root owns the program; the service may run it, never change it.
 chmod 755 "$ROOT" "$ROOT/bin" "$ROOT/bin/mexerica"
 
@@ -58,7 +58,7 @@ else
 fi
 [ -n "$code" ] || fail "no code given"
 printf '%s\n' "$code" |
-  runuser -u "$NAME" -- env HOME="$STATE" MEXERICA_MACHINE_DIR="$STATE" \
+  runuser -u "$NAME" -- env -i PATH=/usr/bin:/bin HOME="$STATE" MEXERICA_MACHINE_DIR="$STATE" \
     "$ROOT/bin/mexerica" machine enroll --server "$server" ||
   fail "this computer was not enrolled; the service stays stopped"
 code=
