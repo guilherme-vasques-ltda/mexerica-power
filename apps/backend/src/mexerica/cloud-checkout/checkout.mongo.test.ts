@@ -267,7 +267,9 @@ describe.skipIf(!mongoEnabled)('persistent cloud computer sale', () => {
     const order = await reserve(team)
     const sale = saleSide()
 
-    sale.ports.preview = async () => Promise.reject(new Error('timeout'))
+    sale.ports.preview = async () => {
+      throw new Error('timeout')
+    }
     await advancePendingCheckouts(sale.ports, at(9))
     expect(await held(machineId)).toBe(order._id)
     await advancePendingCheckouts(sale.ports, at(10))

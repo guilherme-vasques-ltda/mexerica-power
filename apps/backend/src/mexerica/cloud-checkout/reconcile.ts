@@ -102,7 +102,7 @@ async function activate(
   try {
     const order = await linkPaidOrder(record._id, read, now)
 
-    if (order.status === 'linked') return linked(record._id, now)
+    if (order.status === 'linked') return await linked(record._id, now)
   } catch (error) {
     if (!(error instanceof AppError)) throw error
 
@@ -160,8 +160,7 @@ export async function advanceCheckout(
   )
 
   if (!before || before.phase === 'linked') return before
-  if (before.phase === 'pending' || before.phase === 'sent')
-    await sendCheckout(orderId, ports, now)
+  if (before.phase === 'pending' || before.phase === 'sent') await sendCheckout(orderId, ports, now)
   const record = await read()
 
   if (record) await reconcile(record, ports, now)
