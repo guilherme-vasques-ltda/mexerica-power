@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
 import { textFingerprint } from './step-draft.ts'
-import { watchFor } from './step-evidence.ts'
+import { STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { sameSurface } from './safety-gate.ts'
 import type { ToolOutcome } from '../../skyberga/live/live-transport.ts'
@@ -54,23 +54,31 @@ export async function finishSave(
   const result = await send()
 
   if (!result.sent || (!result.outcome.ok && result.outcome.reason !== 'unconfirmed')) return result
-  const proof = await watchFor(async () => {
-    const now = front()
+  const closing = performance.now() + STEP_WATCH_MS
+  let opened = false
+  const proof = await watchFor<string | false>(
+    async () => {
+      const now = front()
 
-    if (
-      now.kind !== 'allowed' ||
-      now.surface.appPid !== sheet.appPid ||
-      now.surface.bundleId !== sheet.bundleId ||
-      now.surface.windowId !== Number(document)
-    )
-      return null
+      if (now.kind !== 'allowed') return false
+      if (!opened && sameSurface(now.surface, sheet) && performance.now() < closing) return null
+      if (
+        now.surface.appPid !== sheet.appPid ||
+        now.surface.bundleId !== sheet.bundleId ||
+        now.surface.windowId !== Number(document)
+      )
+        return false
+      opened = true
 
-    return written(now.surface, signal, { name, since })
-  }, signal)
+      return written(now.surface, signal, { name, since })
+    },
+    signal,
+    { watchMs: 25_000, pollMs: 500 },
+  )
 
   return {
     sent: true,
     outcome: proof ? toolDone : refused('unconfirmed'),
-    ...(proof?.endsWith(':desktop') && { savedOnDesktop: true }),
+    ...(proof && proof.endsWith(':desktop') && { savedOnDesktop: true }),
   }
 }

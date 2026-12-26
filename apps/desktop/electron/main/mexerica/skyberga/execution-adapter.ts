@@ -37,8 +37,8 @@ type Request = {
 type Clock = { uptime: bigint; receivedAt: number }
 
 /** An executor that says when it is ready, and waits for its one request. */
-function launch(executable: string) {
-  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'ignore'] })
+function launch(executable: string, warm = false) {
+  const child = spawn(executable, warm ? ['--warm'] : [], { stdio: ['pipe', 'pipe', 'ignore'] })
   const lines = createInterface({ input: child.stdout })
   const clock = new Promise<Clock | null>((resolve) => {
     const failed = () => resolve(null)
@@ -61,15 +61,15 @@ function launch(executable: string) {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
   }
 
-  return { child, lines, clock, discard }
+  return { child, lines, clock, discard, executable, warm }
 }
 
-/** Windows takes long to start a program, so there the next executor is already waiting. */
 let spare: ReturnType<typeof launch> | undefined
 
 export const spareExecutor = {
   keep(executable: string) {
-    if (process.platform === 'win32') spare ??= launch(executable)
+    if (process.platform === 'win32' || process.platform === 'darwin')
+      spare ??= launch(executable, process.platform === 'darwin')
   },
   drop() {
     spare?.discard()
@@ -78,12 +78,15 @@ export const spareExecutor = {
 }
 
 function takeExecutor(executable: string) {
+  if (spare && spare.executable !== executable) spareExecutor.drop()
+  if (!spare && process.platform !== 'win32') return launch(executable)
   const ready = spare?.child.exitCode === null ? spare : undefined
 
   spare = undefined
   const job = ready ?? launch(executable)
 
   spareExecutor.keep(executable)
+  if (job.warm) job.child.stdin.write('clock\n')
 
   return job
 }
