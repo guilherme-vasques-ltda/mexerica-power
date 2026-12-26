@@ -95,7 +95,13 @@ test('the control under the mouse is chosen among others with the same name', as
 })
 
 function rig(result: object = { status: 'completed' }) {
-  const state = { mode: 'act' as 'act' | 'show', session: 'idle', gate: 'allowed', instant: true }
+  const state = {
+    mode: 'act' as 'act' | 'show',
+    session: 'idle',
+    gate: 'allowed',
+    instant: true,
+    late: 0,
+  }
   const sent: { action: string; args: object }[] = []
   const over: string[] = []
   const window = { windowId: 1, appPid: 7, identity: 'fixture-window' }
@@ -115,7 +121,7 @@ function rig(result: object = { status: 'completed' }) {
     },
     pointed: createPointed(() => assert.fail('no model is asked')),
     runtime: {
-      checkCapture: () => ({ kind: state.gate, surface: window }),
+      checkCapture: () => ({ kind: state.late-- > 0 ? 'comm_error' : state.gate, surface: window }),
       submit: async (intent: { action: string; args: object }) => {
         sent.push(intent)
 
@@ -176,4 +182,24 @@ test('it clicks nothing in Show me, paused, over a protected app or with the com
     assert.equal(said?.handled && !said.ok ? said.error : said, error)
     assert.equal(f.sent.length, 0)
   }
+})
+
+test('a window that does not answer at first is asked again, and only a few times', async () => {
+  const slow = rig()
+
+  slow.state.late = 2
+  assert.equal((await slow.ask('clica nisso'))?.handled, true)
+  assert.equal(slow.sent.length, 1)
+
+  const silent = rig()
+
+  silent.state.late = 10
+  assert.deepEqual(await silent.ask('clica nisso'), {
+    handled: true,
+    ok: false,
+    intent: 'click_label',
+    error: 'quick_point_first',
+  })
+  assert.equal(silent.sent.length, 0)
+  assert.equal(silent.state.late, 7)
 })
