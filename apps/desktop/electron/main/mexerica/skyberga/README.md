@@ -38,7 +38,10 @@ The Windows app starts with the panel available. A session starts only on reques
   points at the Electron boundary. The bar follows the display work area and remembers one
   position per monitor. A single scale factor does not describe a mixed-DPI virtual desktop.
 - An executor waits ready (`spareExecutor`), because Windows takes long to start a program.
-- Not there yet: pointing, drawing on the screen, the window picture, reading text in pictures, the voice on
+- For an authorized picture, `--capture` asks only the front window to paint itself. It checks
+  the process, focus, visible frame and overlapping windows again before returning the crop.
+  It never falls back to reading pixels from the desktop.
+- Not there yet: pointing, drawing on the screen, reading text in pictures, the voice on
   this computer, the sound of Live, volume and choosing a protected app.
 
 ## Desktop host integration for contract 1.2
