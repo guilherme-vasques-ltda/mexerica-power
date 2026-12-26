@@ -10461,6 +10461,7 @@
   "The Bot stopped and needs your guidance.": "Bot หยุดแล้วและต้องการคำแนะนำจากคุณ",
   "The Bot stops checking it. This cannot be undone.": "Bot จะหยุดตรวจสอบ การกระทำนี้ย้อนกลับไม่ได้",
   "The Bot stops getting it. This cannot be undone.": "Bot จะไม่ได้รับกฎนี้อีก และเลิกทำไม่ได้",
+  "The Bot that made this page was archived. The newest version is copied to the Drive of the Bot you choose, which takes over the page. The address and what is online stay the same.": "Bot ที่สร้างหน้านี้ถูกเก็บถาวรแล้ว เวอร์ชันล่าสุดจะถูกคัดลอกไปยัง Drive ของ Bot ที่คุณเลือก ซึ่งจะดูแลหน้านี้ต่อ ที่อยู่และสิ่งที่ออนไลน์อยู่ยังเหมือนเดิม",
   "The Bot tried this step several times and did not finish it.": "Bot ลองทำขั้นตอนนี้หลายครั้งแล้วแต่ไม่เสร็จ",
   "The Bot went back to work.": "Bot กลับมาทำงานอีกครั้ง",
   "The Bot would be woken.": "Bot จะถูกปลุก",

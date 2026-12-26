@@ -49,8 +49,11 @@ The Windows app starts with the panel available. A session starts only on reques
   It starts muted, takes 16 kHz mono PCM and plays 24 kHz replies. The saved Voice
   connection still carries its own WebRTC audio. The Live button remains hidden until
   the complete call, permissions and stopping have been tested together on Windows.
-- Not there yet: pointing, drawing on the screen, the window picture, reading text in pictures, the voice on
-  this computer, the sound of Live, volume and choosing a protected app.
+- For an authorized picture, `--capture` asks only the front window to paint itself. It checks
+  the process, focus, visible frame and overlapping windows again before returning the crop.
+  It never falls back to reading pixels from the desktop.
+- Not there yet: pointing, drawing on the screen, reading text in pictures, the voice on
+  this computer, a complete Live call, volume and choosing a protected app.
 
 ## Desktop host integration for contract 1.2
 

@@ -160,7 +160,7 @@ export function createDesktopSession(state: PanelState) {
     giveBack: (text) => toPanel(HOST_IPC, { type: 'transcript', text }),
   })
   const captureOptions = {
-    executable: join(root, 'skyberga-capture'),
+    executable: process.platform === 'win32' ? guardPath : join(root, 'skyberga-capture'),
     protectedApps: () => values().userApps.map(({ bundleId }) => bundleId),
     excludedWindows: () => {
       const hud = state.hud?.captureExclusion()

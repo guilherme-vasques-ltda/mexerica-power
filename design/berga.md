@@ -12,6 +12,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ![Conversa com a Ana e painel do Berga lado a lado no tema claro, com dados de exemplo](desktop-berga.png)
 
+Quando a área de trabalho tem até 780 px, o cabeçalho do Berga reserva o espaço do botão do painel de trabalho à direita. **Recolher** permanece clicável com ou sem o chat fixado.
+
 ## Berga no chat e na Torre de controle
 
 - **Perguntar ao Berga no ⌘K** (`mexerica/search/AskBergaRow.tsx`): com 2 caracteres ou mais, a primeira linha da busca traz o rosto do Berga, "Perguntar ao Berga" (14 px `text.main`) e o texto digitado ao lado em 13 px `text.secondary`, cortado com reticências. A linha abre a conversa do Berga com o texto no campo de mensagem, sem enviar e sem apagar o rascunho que já existia. O Enter continua no primeiro resultado; a linha só vem selecionada sozinha quando a busca terminou sem mais nada. Enquanto abre, mostra "Abrindo…" e a busca fica aberta; sem computador, "O Berga precisa de um computador" em `status.attention` e a ação vira "Conectar um computador"; em erro, um toast, e o texto continua no campo. Some no modo Pessoas, com filtro de pessoa e em servidor sem Berga.

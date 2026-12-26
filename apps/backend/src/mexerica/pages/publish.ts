@@ -91,6 +91,8 @@ export async function publicationsOf(settings: Settings, owner: string) {
   return {
     ...usage,
     renewsAt: renewsAt().toISOString(),
+    /** An app offers another Bot only where the server can hand a page over. */
+    handsOver: true,
     pages: pages.map((page) => {
       const line = byId.get(page.source)
       const shown = answered(page, line)

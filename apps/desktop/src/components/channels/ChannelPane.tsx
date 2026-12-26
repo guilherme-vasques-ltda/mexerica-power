@@ -19,6 +19,7 @@ import {
 } from '../../mexerica/bot-bridge/useExternalBots'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
+import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
@@ -205,6 +206,7 @@ export function ChannelPane({
   )
 
   useBotChatReconcile(teamId, bot, channelId, messages)
+  const latest = messages.at(-1)
   const stickToBottom = useStickToBottom(scrollRef, composer)
   const questions = useBotChatQuestions(
     teamId,
@@ -551,6 +553,13 @@ export function ChannelPane({
         />
       ) : (
         <HeaderEdge className="relative flex min-h-0 flex-1">
+          {visible && bot && detail && (
+            <ReplyAnnouncement
+              key={channelId}
+              name={title}
+              reply={latest?.metadata?.sender?.id === bot ? latest.id : undefined}
+            />
+          )}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
               ref={scrollRef}

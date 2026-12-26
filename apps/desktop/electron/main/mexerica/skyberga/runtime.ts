@@ -487,16 +487,14 @@ export function createSkybergaRuntime(options: Options) {
         ? checkKey(grant, keyOf(input)!, target)
         : checkCapture(grant)
       ).kind === 'allowed'
-    const record = (certain: boolean) => {
-      const keys = keyOf(input)
-
-      if (keys) gate.recordKey(keys, target, certain)
-    }
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
     // The caller waits before it reads the locks: a wait in here would outlast them.
     if (controller.sharedInput.active() || !allowed()) return 'refused'
+    const clearPrevious = controller.clearOnNextInput()
+    const keys = keyOf(input)
+    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
@@ -534,6 +532,7 @@ export function createSkybergaRuntime(options: Options) {
     if (typeof result === 'object' && result.evidence.via) {
       record(true)
       await release()
+      clearPrevious()
 
       return 'sent'
     }

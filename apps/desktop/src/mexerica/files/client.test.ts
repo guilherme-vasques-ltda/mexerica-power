@@ -277,6 +277,31 @@ test('the versions of a page keep only what can be read', async () => {
   )
 })
 
+test('a page handed to another Bot names where it is now', async () => {
+  const asked: unknown[] = []
+  const answering =
+    (answer: unknown): StorageRequest =>
+    (...args) => {
+      asked.push(args)
+
+      return Promise.resolve(answer)
+    }
+  const op = { kind: 'handPage', artifactId: 'painel', botId: 'other' } as const
+
+  assert.deepEqual(
+    await runBotStorage(answering({ artifactId: 'painel-2', fileId: 'f1' }), 't', 'bot', op),
+    { artifactId: 'painel-2', fileId: 'f1' },
+  )
+  assert.deepEqual(asked, [
+    [
+      'POST',
+      '/agent/bots/bot/mexerica-storage/prototypes/painel/hand?teamId=t',
+      { botId: 'other' },
+    ],
+  ])
+  await assert.rejects(runBotStorage(answering({}), 't', 'bot', op))
+})
+
 test('a download comes only from the app server ticket route, never from another host', () => {
   const server = 'http://127.0.0.1:4000/api/'
   const link = (url: string) => downloadUrl({ url }, server)
