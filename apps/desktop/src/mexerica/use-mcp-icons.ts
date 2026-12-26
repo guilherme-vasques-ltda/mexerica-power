@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { toast } from '../components/ui/toast'
-import { useTeamRole } from '../hooks/useTeamRole'
 import { t } from '../i18n'
 import { queryClient } from '../lib/query/client'
 import { queryKeys } from '../lib/query/keys'
@@ -15,21 +14,15 @@ const iconsKey = (teamId: string) => [...queryKeys.team(teamId), 'mcp-connection
  * server has no icons API: the cards then keep the plug and the editor hides the field.
  */
 export function useMcpIcons(teamId: string | undefined): McpIcons | null | undefined {
-  const role = useTeamRole(teamId)
-  const isAdmin = role === 'ADMINISTRATOR'
-  const { data } = useQuery(
+  return useQuery(
     {
       queryKey: iconsKey(teamId ?? ''),
       queryFn: () => window.api.mexericaMcpIcons(teamId!),
-      enabled: Boolean(teamId) && isAdmin,
+      enabled: Boolean(teamId),
       staleTime: 60_000,
     },
     queryClient,
-  )
-
-  if (role === undefined) return undefined
-
-  return isAdmin ? data : null
+  ).data
 }
 
 /** Saves what the editor changed, if anything, once the server is saved, and refreshes the cards. */

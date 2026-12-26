@@ -4,6 +4,7 @@ import { useContext, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
+import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { cardSource, fromOrigin, personalSource } from '../../mexerica/composio/card-source'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
@@ -86,7 +87,7 @@ export function IntegrationCatalog({
     enabled: personalProvider !== null,
   })
   const sharing = useTeamConnectors(teamId).data?.sharing
-  const mcpIcons = useMcpIcons(teamId) ?? null
+  const mcpIcons = useMcpIcons(useTeamRole(teamId) === 'ADMINISTRATOR' ? teamId : undefined) ?? null
   const setHeader = Plugins.useConnectorPageHeader(plugins)
   const framed = useContext(ConnectorsPageFrame) && catalogTab === 'browse'
 
