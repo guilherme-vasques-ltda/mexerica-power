@@ -380,6 +380,8 @@ The on-screen keyboard on phones and tablets works as before. In the Chrome exte
 
 ## Inbox ("Needs your reply")
 
+- **Links on iPhone, iPad and Android:** tap a link in a Bot's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.
+
 Centralizes everything waiting on you so nothing gets lost as chats scroll:
 
 - **Decision cards:** multiple-choice or free-text questions (`Choose`, `Send`, `Dismiss`). Only a conversation's owner can approve connection requests.
