@@ -6,6 +6,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { assertLoopbackOnly, backendEnv } from './backend-env.ts'
+import { startBillingStub } from './billing-stub.ts'
 import { discordGatewayPreload, startDiscordStub } from './discord-stub.ts'
 import { startInstaboxStub } from './instabox-stub.ts'
 import {
@@ -139,6 +140,7 @@ export async function startStack(
   const fakes = {
     ...(options.redis ? await startRedis() : {}),
     ...(await startStorage(storagePort)),
+    ...(await startBillingStub()),
     ...(await startInstaboxStub()),
     ...(await startSlackStub()),
     ...(await startDiscordStub()),
