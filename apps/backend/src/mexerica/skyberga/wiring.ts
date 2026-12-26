@@ -97,7 +97,7 @@ export const connect: Link = async (ctx, device) => {
 }
 
 type Device = NonNullable<Awaited<ReturnType<Link>>>
-async function status(link: Device, expected?: SkybergaGrant) {
+export async function status(link: Device, expected?: SkybergaGrant) {
   const reply = (await link.request('status')) as Record<string, unknown> | null
   const grant = reply?.grant
 

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">หน้าของฉัน</string>
+    <string name="mexerica_pages_description">หน้าที่ Bot ของคุณสร้างและคุณเผยแพร่บนเว็บ</string>
+    <string name="mexerica_pages_load_failed">โหลดหน้าของคุณไม่สำเร็จ</string>
+    <string name="mexerica_pages_empty">ยังไม่มีหน้าที่เผยแพร่ ใน Mexerica บนคอมพิวเตอร์ ขอให้ Bot สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
+    <string name="mexerica_pages_search">ค้นหาหน้า</string>
+    <string name="mexerica_pages_no_match">ไม่พบรายการที่ตรงกัน</string>
+    <string name="mexerica_pages_usage">หน้าใหม่เดือนนี้ %1$s จาก %2$s</string>
+    <string name="mexerica_pages_renews">ต่ออายุ %1$s</string>
+    <string name="mexerica_pages_usage_help">การอัปเดตหน้าจะใช้ที่อยู่เดิมและไม่นับรวม การลบจะไม่คืนจำนวนหน้า</string>
+    <string name="mexerica_pages_outdated">ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้ใน Mexerica บนคอมพิวเตอร์ จากการ์ดในแชต</string>
+    <string name="mexerica_pages_access">ใครเปิดได้บ้าง</string>
+    <string name="mexerica_pages_private">เฉพาะคุณ</string>
+    <string name="mexerica_pages_private_help">เปิดจาก Mexerica ด้วยบัญชีของคุณ</string>
+    <string name="mexerica_pages_link">ทุกคนที่มีลิงก์</string>
+    <string name="mexerica_pages_link_help">เปิดได้โดยไม่ต้องลงชื่อเข้าใช้ ส่งต่อลิงก์ได้</string>
+    <string name="mexerica_pages_access_failed">เปลี่ยนผู้ที่เปิดหน้านี้ได้ไม่สำเร็จ</string>
+    <string name="mexerica_pages_rename_failed">ไม่สามารถเปลี่ยนชื่อ</string>
+    <string name="mexerica_pages_open_failed">เปิดในเบราว์เซอร์ไม่ได้</string>
+    <string name="mexerica_pages_try_again">ลองอีกครั้ง</string>
+    <string name="mexerica_pages_delete">ลบหน้า</string>
+    <string name="mexerica_pages_delete_title">ลบหน้านี้ออกจากเว็บไหม</string>
+    <string name="mexerica_pages_delete_body">ที่อยู่นี้จะใช้ไม่ได้สำหรับทุกคนและนำกลับมาใช้อีกไม่ได้</string>
+    <string name="mexerica_pages_delete_keeps_file">ไฟล์ยังอยู่ใน Drive ของ Bot</string>
+    <string name="mexerica_pages_changed">หน้านี้มีการเปลี่ยนแปลงระหว่างนั้น ตรวจสอบแล้วลองอีกครั้ง</string>
+    <string name="mexerica_pages_monthly_limit">คุณใช้หน้าของเดือนนี้ครบแล้ว</string>
+    <string name="mexerica_pages_size">หน้านี้ใหญ่เกินกว่าจะเผยแพร่ได้</string>
+    <string name="mexerica_pages_slow_down">ลองหลายครั้งเกินไป โปรดรอสองสามนาที</string>
+    <string name="mexerica_pages_storage_limit">หน้าที่คุณเผยแพร่ใช้พื้นที่เต็มแล้ว</string>
+    <string name="mexerica_pages_suspended">บัญชีของคุณถูกระงับการเผยแพร่</string>
+    <string name="mexerica_pages_unavailable">หน้านี้ไม่อยู่บนเว็บแล้ว</string>
+    <string name="mexerica_pages_unreachable">หน้าที่เผยแพร่ใช้งานไม่ได้ในขณะนี้ ลองอีกครั้ง</string>
+</resources>

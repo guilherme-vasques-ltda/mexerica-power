@@ -618,6 +618,83 @@ test('Conversations: the owner reads a chat, plain, marked read on opening; sear
   }
 })
 
+test('a group draft identifies the chat, never the participant, and shows new context', async () => {
+  capabilities = { ...OFFER, contacts: true }
+  number = LINKED
+  const at = new Date().toISOString()
+  const groupCode = 'F0ACAD1234'
+  const reference = 'd'.repeat(24)
+  const latest = 'e'.repeat(24)
+  const group = {
+    id: 'a'.repeat(24),
+    name: null,
+    maskedNumber: null,
+    marked: true,
+    group: true,
+    groupCode,
+    unread: 0,
+    lastAt: at,
+    last: null,
+  }
+  const msg = {
+    by: 'contact' as const,
+    unconfirmed: false,
+    kind: 'text' as const,
+    at,
+    media: null,
+    transcript: null,
+    stored: null,
+    senderName: 'Author',
+  }
+  const draft = {
+    id: 'f'.repeat(24),
+    revision: 1,
+    account: '***123',
+    reference,
+    latest,
+    groupCode,
+    text: 'Answer',
+    valid: true,
+  }
+
+  contactsPage = { contacts: [group], next: null }
+  messagesPage = {
+    messages: [
+      { ...msg, id: latest, text: 'Update' },
+      { ...msg, id: reference, text: 'Question' },
+    ],
+    next: null,
+  }
+  proposals = [draft, { ...draft, id: 'b'.repeat(24), groupCode: '0000000000' }]
+  const view = await render()
+
+  try {
+    await act(async () =>
+      [...view.container.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Conversations'))
+        ?.click(),
+    )
+    await settle()
+    await act(async () => view.container.querySelector<HTMLButtonElement>('li button')?.click())
+    await settle()
+    const buttons = [...view.container.querySelectorAll('button')].filter(
+      (b) => b.textContent === 'Send',
+    )
+    const card = buttons[0]?.closest('article')
+
+    assert.equal(buttons[0]?.disabled, false)
+    assert.equal(buttons[1]?.disabled, true)
+    assert.match(card?.textContent ?? '', /Group #F0ACAD1234/u)
+    assert.doesNotMatch(card?.querySelector('p')?.textContent ?? '', /Author/u)
+    assert.match(card?.textContent ?? '', /Question.*Latest.*Update/u)
+  } finally {
+    await view.unmount()
+    contactsPage = null
+    messagesPage = null
+    proposals = []
+  }
+})
+
 test('Conversations: one opened without a connection is marked read once it returns, if still open', async () => {
   capabilities = { ...OFFER, contacts: true }
   number = LINKED

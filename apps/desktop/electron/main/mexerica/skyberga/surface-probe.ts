@@ -18,9 +18,9 @@ type Options<T> = {
 
 const LIMIT_MS = 500
 
-/** On the Mac only the window in front is asked this way. On Windows the window of a background step too. */
+/** Windows and X11 can also probe the window of a background step. */
 export const isProbed = (mode: SessionMode) =>
-  mode === 'act' || (mode === 'background' && process.platform === 'win32')
+  mode === 'act' || (mode === 'background' && process.platform !== 'darwin')
 
 export function createSurfaceProbe<T>({
   launch,

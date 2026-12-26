@@ -39,6 +39,7 @@ const services = [
   service('canva', 'Canva', 'design'),
   service('confluence', 'Confluence', 'document'),
   service('gmail', 'Gmail', 'messaging'),
+  service('googlesheets', 'Google Sheets', 'document'),
   service('grafana', 'Grafana', 'observability'),
   service('higgsfield', 'Higgsfield', 'media'),
   service('hubspot', 'HubSpot', 'sales'),
@@ -486,6 +487,29 @@ test('Calendly accounts through Mexerica Plugins are listed on its own page', as
 
   assert.ok(dom.document.body.textContent?.includes('Conta de teste'))
   await act(() => root.unmount())
+})
+
+test('Sheets has one card and preserves the existing Plugins account without starting login', async () => {
+  const name = 'Google Sheets'
+  const id = 'googlesheets'
+  const connections = [account(id, name)]
+  const previous = await render({ connections })
+
+  assert.deepEqual(previous.marks(name), ['Mexerica Plugins'])
+  await previous.unmount()
+  const fresh = await render({ official: [{ ...higgsfield, id, name }] })
+
+  await fresh.click(fresh.cards(name)[0])
+  assert.ok(fresh.text().includes('Mexerica Plugins'))
+  assert.deepEqual(calls, [])
+  await fresh.unmount()
+  const view = await render({ connections, official: [{ ...higgsfield, id, name }] })
+
+  assert.deepEqual(view.marks(name), ['Mexerica Native'])
+  await view.click(view.cards(name)[0])
+  assert.ok(view.text().includes('Conta de teste'))
+  assert.deepEqual(calls, [])
+  await view.unmount()
 })
 
 test('Confluence stays through Mexerica Plugins until the official one is offered', async () => {

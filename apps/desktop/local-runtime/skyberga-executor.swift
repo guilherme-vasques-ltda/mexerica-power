@@ -378,9 +378,10 @@ private func wheel(_ request: Request, _ point: CGPoint) -> Bool {
         event.postToPid(request.pid)
         return true
     }
-    guard onTop(request, point),
+    guard let spot = wheelPoint(request, point),
           let move = CGEvent(mouseEventSource: CGEventSource(stateID: .privateState), mouseType: .mouseMoved,
-                             mouseCursorPosition: point, mouseButton: .left) else { return false }
+                             mouseCursorPosition: spot, mouseButton: .left) else { return false }
+    event.location = spot
     move.setIntegerValueField(.eventSourceUserData, value: request.eventTag)
     move.post(tap: .cghidEventTap)
     Thread.sleep(forTimeInterval: 0.03)
@@ -394,16 +395,49 @@ private func parent(of pid: pid_t) -> pid_t? {
     return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? pid_t(info.pbi_ppid) : nil
 }
 
-/// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
-/// the pointer through, so it does not count.
-private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
+private func hitAt(_ point: CGPoint) -> (item: AXUIElement, owner: pid_t)? {
     let screen = AXUIElementCreateSystemWide()
     AXUIElementSetMessagingTimeout(screen, 0.15)
     var hit: AXUIElement?
     var owner: pid_t = 0
     guard AXUIElementCopyElementAtPosition(screen, Float(point.x), Float(point.y), &hit) == .success,
-          let hit, AXUIElementGetPid(hit, &owner) == .success else { return false }
+          let hit, AXUIElementGetPid(hit, &owner) == .success else { return nil }
+    return (hit, owner)
+}
+
+/// Whether the app of the request takes a click there. The mark Mexerica draws is a helper that lets
+/// the pointer through, so it does not count.
+private func onTop(_ request: Request, _ point: CGPoint) -> Bool {
+    guard let owner = hitAt(point)?.owner else { return false }
     return owner == request.pid || (owner != getppid() && parent(of: owner) == getppid())
+}
+
+private func wheelPoint(_ request: Request, _ center: CGPoint) -> CGPoint? {
+    if onTop(request, center) { return center }
+    guard request.action == "window_scroll", hitAt(center)?.owner == getppid(),
+          let deadline = UInt64(request.deadlineNs) else { return nil }
+    let window = request.bounds.rect
+    let spot = uncoveredPoint(window) { point in
+        guard DispatchTime.now().uptimeNanoseconds < deadline,
+              let hit = hitAt(point), hit.owner == request.pid,
+              let target = container(hit.item), let bounds = frame(target) else { return false }
+        return near(bounds, window)
+    }
+    guard let spot, allowedProcess(request), windowFrame(request).map({ near($0, window) }) == true,
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
+          hitAt(spot)?.owner == request.pid, DispatchTime.now().uptimeNanoseconds < deadline else { return nil }
+    return spot
+}
+
+private func uncoveredPoint(_ window: CGRect, matches: (CGPoint) -> Bool) -> CGPoint? {
+    let dx = window.width * 0.375
+    let dy = window.height * 0.375
+    return [
+        CGPoint(x: window.midX, y: window.midY + dy),
+        CGPoint(x: window.midX - dx, y: window.midY),
+        CGPoint(x: window.midX + dx, y: window.midY),
+        CGPoint(x: window.midX, y: window.midY - dy),
+    ].first(where: matches)
 }
 
 private func pidEvents(_ request: Request, _ window: CGRect) -> Bool {
@@ -877,7 +911,37 @@ private func perform(_ request: Request) -> Evidence {
 
 /// A mark of the file open in the window with the focus, that changes when the file is written. Only
 /// its dates and size are looked at, never what it says, and its place never leaves here.
-private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
+private func saveDocument(_ sheet: AXUIElement, _ pid: pid_t, name: String) -> String? {
+    guard attr(sheet, kAXRoleAttribute) as? String == "AXSheet",
+          let parent = element(attr(sheet, kAXParentAttribute)),
+          attr(parent, kAXRoleAttribute) as? String == "AXWindow",
+          let bounds = frame(parent),
+          let rows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] else { return nil }
+    let windows = rows.compactMap { row -> CGWindowID? in
+        guard row[kCGWindowOwnerPID as String] as? Int32 == pid,
+              let info = row[kCGWindowBounds as String] as? [String: Any],
+              let rect = CGRect(dictionaryRepresentation: info as CFDictionary),
+              near(rect, bounds) else { return nil }
+        return row[kCGWindowNumber as String] as? CGWindowID
+    }
+    guard windows.count == 1 else { return nil }
+    var pending = [sheet]
+    for _ in 0..<512 {
+        guard let item = pending.popLast() else { return nil }
+        if attr(item, kAXIdentifierAttribute) as? String == "saveAsNameTextField" {
+            guard attr(item, kAXRoleAttribute) as? String == "AXTextField", !secure(item),
+                  let value = attr(item, kAXValueAttribute) as? String,
+                  fingerprint(value.precomposedStringWithCanonicalMapping) == name else { return nil }
+            return String(windows[0])
+        }
+        if let children = attr(item, kAXChildrenAttribute) as? [AXUIElement] {
+            pending.append(contentsOf: children)
+        }
+    }
+    return nil
+}
+
+private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -> String? {
     guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
           let rows = CGWindowListCopyWindowInfo(.optionIncludingWindow, windowId) as? [[String: Any]],
           let row = rows.first, row[kCGWindowOwnerPID as String] as? Int32 == pid,
@@ -886,18 +950,23 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID) -> String? {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     guard let window = element(attr(app, kAXFocusedWindowAttribute)),
-          let place = frame(window), near(place, bounds),
-          let document = attr(window, kAXDocumentAttribute),
+          let place = frame(window), near(place, bounds) else { return nil }
+    if save.count == 1 { return saveDocument(window, pid, name: save[0]) }
+    guard let document = attr(window, kAXDocumentAttribute),
           let url = (document as? URL) ?? (document as? String).flatMap({ URL(string: $0) }), url.isFileURL,
           (url.host ?? "").isEmpty, (try? url.resourceValues(forKeys: [.volumeIsLocalKey]))?.volumeIsLocal == true,
           let file = try? FileManager.default.attributesOfItem(atPath: url.path),
           file[.type] as? FileAttributeType == .typeRegular,
           let date = file[.modificationDate] as? Date else { return nil }
-    func digest(_ value: String) -> String {
-        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
+    if !save.isEmpty {
+        guard save.count == 2, let since = Double(save[1]), date.timeIntervalSince1970 * 1000 >= since,
+              attr(window, "AXEdited") as? Bool != true,
+              [url.lastPathComponent, url.deletingPathExtension().lastPathComponent].contains(where: {
+                  fingerprint($0.precomposedStringWithCanonicalMapping) == save[0]
+              }) else { return nil }
     }
     let mark = "\(date.timeIntervalSince1970)|\(file[.size] ?? 0)|\(file[.systemFileNumber] ?? 0)"
-    return digest(url.path) + ":" + digest(mark)
+    return fingerprint(url.path) + ":" + fingerprint(mark)
 }
 
 if CommandLine.arguments.dropFirst() == ["--check-draft"] {
@@ -907,12 +976,17 @@ if CommandLine.arguments.dropFirst() == ["--check-draft"] {
     print("match")
     exit(0)
 }
-if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--written",
+if (4...6).contains(CommandLine.arguments.count), CommandLine.arguments[1] == "--written",
    let pid = pid_t(CommandLine.arguments[2]), let window = CGWindowID(CommandLine.arguments[3]) {
-    if let mark = writtenMark(pid, window) { print(mark) }
+    if let mark = writtenMark(pid, window, save: Array(CommandLine.arguments.dropFirst(4))) { print(mark) }
     exit(0)
 }
 if CommandLine.arguments.dropFirst() == ["--self-test"] {
+    let text = CGRect(x: 79, y: 56, width: 673, height: 439)
+    let panel = CGRect(x: 240, y: 0, width: 544, height: 470)
+    let clear = uncoveredPoint(text) { text.contains($0) && !panel.contains($0) }
+    precondition(clear.map { $0.x < panel.minX } == true)
+    precondition(uncoveredPoint(text) { _ in false } == nil)
     _ = KeyboardLayout.key(for: "v")
     let state: [String: Any] = ["mode": "background", "action": "paste", "pid": 2,
         "startTime": "0:0", "windowId": 1, "role": "AXTextField", "deadlineNs": "0",

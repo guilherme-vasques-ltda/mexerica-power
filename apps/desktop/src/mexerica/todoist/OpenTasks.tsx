@@ -12,7 +12,7 @@ import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { privateDestination } from '../chat/private-bot'
 
-import { currentAccess } from './use-todoist'
+import { currentAccess, currentReaderAccount } from './use-todoist'
 
 import type { TodoistAccount } from '../../../shared/mexerica/todoist'
 import type { projectChoices } from './names'
@@ -37,6 +37,7 @@ export function OpenTasks({ teamId, bots, account, projects, saving }: Props) {
   const [bot, chooseBot] = useState('')
   const [project, chooseProject] = useState('')
   const [busy, setBusy] = useState(false)
+  const preparing = useRef(false)
   const panel = useRef<HTMLDivElement>(null)
   const readers = bots.filter((row) => reads(account, row.sessionId))
   const allowed = projects.filter((row) => permitted(account, row.value))
@@ -56,9 +57,14 @@ export function OpenTasks({ teamId, bots, account, projects, saving }: Props) {
     )
 
   async function prepare() {
-    if (!user || !botId || !projectId || busy || saving) return
+    if (!user || !botId || !projectId || preparing.current || saving) return
     const node = panel.current
+    const granted = (current: TodoistAccount | null) =>
+      current?.email === account.email && reads(current, botId) && permitted(current, projectId)
+    const unavailable = () =>
+      toast.error(t('That Project or Bot is no longer available. Check again and choose another.'))
 
+    preparing.current = true
     setBusy(true)
     try {
       const current = await currentAccess(teamId)
@@ -66,23 +72,29 @@ export function OpenTasks({ teamId, bots, account, projects, saving }: Props) {
       if (!node?.isConnected) return
       if (
         !current ||
-        current.account.email !== account.email ||
-        !reads(current.account, botId) ||
-        !permitted(current.account, projectId) ||
+        !granted(current.account) ||
         !current.projects.some((row) => row.id === projectId)
       ) {
-        toast.error(
-          t('That Project or Bot is no longer available. Check again and choose another.'),
-        )
+        unavailable()
 
         return
       }
       const chat = await openChatWithBot(teamId, botId)
+
+      if (!node.isConnected) return
       const destination = await privateDestination(teamId, user.id, chat)
 
       if (!node.isConnected) return
       if (destination !== botId) {
         toast.error(t('You can’t open this chat'))
+
+        return
+      }
+      const latest = await currentReaderAccount(teamId)
+
+      if (!node.isConnected) return
+      if (!granted(latest)) {
+        unavailable()
 
         return
       }
@@ -104,6 +116,7 @@ export function OpenTasks({ teamId, bots, account, projects, saving }: Props) {
           fallback: t('Check your connection and try again.'),
         })
     } finally {
+      preparing.current = false
       if (node?.isConnected) setBusy(false)
     }
   }

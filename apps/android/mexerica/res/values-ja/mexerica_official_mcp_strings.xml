@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Botはすぐにアクセスできなくなります。Dinzo側でもアクセスを取り消すには、Dinzoの設定でMexericaの連携を解除してください。</string>
     <string name="mexerica_official_mcp_text_rankagents">AIツールのレビューとランキング。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_confluence">Confluence のページとコメントを検索、閲覧、作成、編集します。Bot が読んだ内容は、参加しているグループに表示されることがあります。</string>
+    <string name="mexerica_official_mcp_text_googlesheets">Google Sheets のセルを読み取り、承認後に行を追加します。自動化は Mexerica Plugins に残ります。</string>
     <string name="mexerica_official_mcp_text_bling">Blingの商品、在庫、注文、請求書、支払い。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_monid">Monidのツールカタログ、価格、残高。読み取り専用。</string>
     <string name="mexerica_official_mcp_text_clerk">Clerkのワークスペースにあるアプリケーション。読み取り専用。</string>

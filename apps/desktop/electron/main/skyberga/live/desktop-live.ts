@@ -128,6 +128,7 @@ export function registerDesktopLive(
       appsAllowed,
       checkCapture: runtime.checkCapture,
       checkDraft: driver.checkDraft,
+      written: driver.written,
       knownWindow: driver.surface,
       metadata: driver.metadata,
       snapshot: driver.snapshot,
@@ -330,6 +331,7 @@ export function registerDesktopLive(
     request: desktopRequest({
       ...device,
       steps,
+      pointer: process.platform !== 'linux',
       showResult,
       returned: (ms) => core.work.returned(ms),
       cloudConsent: () =>

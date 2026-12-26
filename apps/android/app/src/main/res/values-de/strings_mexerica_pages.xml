@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">Meine Seiten</string>
+    <string name="mexerica_pages_description">Seiten, die deine Bots erstellt haben und die du im Web veröffentlicht hast.</string>
+    <string name="mexerica_pages_load_failed">Deine Seiten konnten nicht geladen werden.</string>
+    <string name="mexerica_pages_empty">Noch nichts veröffentlicht. Bitte in Mexerica auf deinem Computer einen Bot um eine Seite und wähle auf ihrer Karte „Veröffentlichen“.</string>
+    <string name="mexerica_pages_search">Seiten suchen</string>
+    <string name="mexerica_pages_no_match">Nichts passt zusammen.</string>
+    <string name="mexerica_pages_usage">%1$s von %2$s neuen Seiten in diesem Monat</string>
+    <string name="mexerica_pages_renews">Erneuert %1$s</string>
+    <string name="mexerica_pages_usage_help">Beim Aktualisieren bleibt die Adresse gleich und es zählt nicht mit. Löschen gibt keine Seite zurück.</string>
+    <string name="mexerica_pages_outdated">Im Drive liegt eine neuere Version. Aktualisiere die Seite in Mexerica auf deinem Computer, auf der Karte im Chat.</string>
+    <string name="mexerica_pages_access">Wer sie öffnen kann</string>
+    <string name="mexerica_pages_private">Nur du</string>
+    <string name="mexerica_pages_private_help">Öffnet sich über Mexerica mit Ihrem Konto.</string>
+    <string name="mexerica_pages_link">Alle mit dem Link</string>
+    <string name="mexerica_pages_link_help">Öffnet sich ohne Anmeldung. Der Link kann weitergegeben werden.</string>
+    <string name="mexerica_pages_access_failed">Es konnte nicht geändert werden, wer die Seite öffnen kann</string>
+    <string name="mexerica_pages_rename_failed">Konnte nicht umbenannt werden</string>
+    <string name="mexerica_pages_open_failed">Konnte nicht im Browser geöffnet werden</string>
+    <string name="mexerica_pages_try_again">Versuche es erneut.</string>
+    <string name="mexerica_pages_delete">Seite löschen</string>
+    <string name="mexerica_pages_delete_title">Diese Seite aus dem Web löschen?</string>
+    <string name="mexerica_pages_delete_body">Die Adresse funktioniert für niemanden mehr und kann nicht wieder verwendet werden.</string>
+    <string name="mexerica_pages_delete_keeps_file">Die Datei bleibt im Drive des Bots.</string>
+    <string name="mexerica_pages_changed">Diese Seite wurde inzwischen geändert. Prüfen Sie sie und versuchen Sie es erneut.</string>
+    <string name="mexerica_pages_monthly_limit">Sie haben alle Ihre Seiten für diesen Monat verbraucht.</string>
+    <string name="mexerica_pages_size">Diese Seite ist zu groß zum Veröffentlichen</string>
+    <string name="mexerica_pages_slow_down">Zu viele Versuche; warte ein paar Minuten</string>
+    <string name="mexerica_pages_storage_limit">Ihre veröffentlichten Seiten haben den gesamten Speicherplatz belegt.</string>
+    <string name="mexerica_pages_suspended">Das Veröffentlichen ist für Ihr Konto gesperrt.</string>
+    <string name="mexerica_pages_unavailable">Diese Seite ist nicht mehr online.</string>
+    <string name="mexerica_pages_unreachable">Veröffentlichte Seiten sind gerade nicht verfügbar. Versuchen Sie es erneut.</string>
+</resources>

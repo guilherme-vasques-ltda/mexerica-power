@@ -8,6 +8,40 @@ from turn_latency import summarize
 
 
 class TurnLatencyTest(unittest.TestCase):
+    def test_continuation_is_not_a_second_send(self):
+        lines = []
+
+        def segment(action, start, outcome, marks):
+            send = "unknown" if action == "follow" else start
+            for mark, ms in marks:
+                chain = "abc-123" if action in ("send", "decision") else f"abc-{start}"
+                lines.append(f"turn_latency event={mark} chain={chain} action={action} start_ns={start} "
+                             f"send_ns={send} at_ns={start + ms * 1_000_000} outcome={outcome}")
+
+        segment("send", 1, "completed", [("start", 0), ("activity", 1000), ("tool", 1000),
+                                          ("decision", 1100), ("end", 1200)])
+        segment("decision", 9_000_000_000, "completed", [("start", 0), ("resume", 0),
+                                                         ("transport", 20), ("activity", 200),
+                                                         ("text", 200), ("end", 300), ("visible", 450)])
+        segment("follow", 12_000_000_000, "failed", [("start", 0), ("transport", 10), ("end", 20)])
+        segment("retry", 13_000_000_000, "queued", [("start", 0), ("end", 20)])
+        segment("decision", 14_000_000_000, "unknown", [("start", 0)])
+        result = summarize(reversed(lines))
+        self.assertEqual(result["visible"]["count"], 0)
+        self.assertEqual(result["continued_sends"], 1)
+        self.assertNotIn("abc-", str(result))
+        actions = result["by_action"]
+        self.assertEqual(actions["send"]["activity"]["median_ms"], 1000)
+        self.assertEqual(actions["decision"]["visible"]["p90_ms"], 450)
+        self.assertEqual(actions["decision"]["text"]["median_ms"], 200)
+        self.assertEqual(actions["decision"]["transport"]["median_ms"], 20)
+        self.assertEqual(actions["decision"]["resume"]["median_ms"], 0)
+        self.assertEqual(actions["decision"]["started"], 2)
+        self.assertEqual(actions["decision"]["outcomes"]["incomplete"]["count"], 1)
+        self.assertEqual(actions["follow"]["outcomes"]["failed"]["transport"], 1)
+        self.assertEqual(actions["follow"]["unexplained_pct"], 100)
+        self.assertEqual(actions["retry"]["finished"], 0)
+
     def test_separate_samples(self):
         def events(number, action, marks):
             start = number * 100_000_000

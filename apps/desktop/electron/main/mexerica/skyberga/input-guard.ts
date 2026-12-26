@@ -71,6 +71,7 @@ export class InputGuard {
     return !this.failed
   }
 
+  giveBackX11 = () => this.send({ op: 'giveBack', ...this.scope })
   health(): GuardHealth {
     return { ...this.healthState }
   }
@@ -105,7 +106,6 @@ export class InputGuard {
     return this.send({ op: 'chord', modifiers })
   }
 
-  /** Points with no key held. */
   aim(): Promise<boolean> {
     return this.request({ op: 'aim', ...this.scope })
   }
@@ -311,7 +311,7 @@ export function startSkybergaInputGuard(
   releaseHelper: string,
   options: InputGuardOptions,
 ): InputGuard {
-  if (process.platform === 'linux' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
+  if (!isAbsolute(executable) || !isAbsolute(releaseHelper))
     throw new Error('Skyberga guard needs bundled native helpers')
 
   return new InputGuard(spawn(executable, [releaseHelper], { stdio: 'pipe' }), options)

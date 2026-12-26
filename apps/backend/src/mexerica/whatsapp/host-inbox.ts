@@ -6,7 +6,7 @@
 // chat, the WhatsApp id, kind and time. The server stores the notice and the wake intent;
 // the sealed content stays on that computer, sealed there, and is fetched only through the
 // host bridge when the app or the bot asks. Nothing here needs the session key.
-import { latestMessage } from './draft-context'
+import { groupCode, latestMessage } from './draft-context'
 import { ObjectId } from 'mongodb'
 
 import {
@@ -80,6 +80,7 @@ export function hostInboxNoticeStore(readContent?: HostContentReader) {
     name: null,
     maskedNumber: null,
     group: doc.group,
+    ...(doc.group ? { groupCode: groupCode(doc._id.toHexString()) } : {}),
     marked: doc.marked,
     unread: await inboxMessages().countDocuments({
       contactId: doc._id,

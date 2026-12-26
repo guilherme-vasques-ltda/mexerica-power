@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">自分のページ</string>
+    <string name="mexerica_pages_description">Botが作成し、あなたがWebに公開したページです。</string>
+    <string name="mexerica_pages_load_failed">ページを読み込めませんでした。</string>
+    <string name="mexerica_pages_empty">まだ公開したページはありません。コンピューターのMexericaでBotにページを頼み、そのカードで「公開」を選んでください。</string>
+    <string name="mexerica_pages_search">ページを検索</string>
+    <string name="mexerica_pages_no_match">一致するものがありません。</string>
+    <string name="mexerica_pages_usage">今月の新しいページ: %2$s件中%1$s件</string>
+    <string name="mexerica_pages_renews">%1$s に更新</string>
+    <string name="mexerica_pages_usage_help">ページを更新してもアドレスは変わらず、件数にも数えません。削除しても件数は戻りません。</string>
+    <string name="mexerica_pages_outdated">Driveに新しいバージョンがあります。コンピューターのMexericaで、チャットのカードから更新してください。</string>
+    <string name="mexerica_pages_access">開ける人</string>
+    <string name="mexerica_pages_private">自分だけ</string>
+    <string name="mexerica_pages_private_help">Mexericaから、あなたのアカウントで開きます。</string>
+    <string name="mexerica_pages_link">リンクを知っている全員</string>
+    <string name="mexerica_pages_link_help">サインインなしで開けます。リンクは転送できます。</string>
+    <string name="mexerica_pages_access_failed">ページを開ける人を変更できませんでした</string>
+    <string name="mexerica_pages_rename_failed">名前を変更できませんでした</string>
+    <string name="mexerica_pages_open_failed">ブラウザで開けませんでした</string>
+    <string name="mexerica_pages_try_again">もう一度お試しください。</string>
+    <string name="mexerica_pages_delete">ページを削除</string>
+    <string name="mexerica_pages_delete_title">このページをWebから削除しますか？</string>
+    <string name="mexerica_pages_delete_body">このアドレスは誰も開けなくなり、再び使うこともできません。</string>
+    <string name="mexerica_pages_delete_keeps_file">ファイルはBotのDriveに残ります。</string>
+    <string name="mexerica_pages_changed">その間にこのページが変更されました。確認してもう一度お試しください。</string>
+    <string name="mexerica_pages_monthly_limit">今月のページ数をすべて使いました。</string>
+    <string name="mexerica_pages_size">このページは大きすぎて公開できません</string>
+    <string name="mexerica_pages_slow_down">試行回数が多すぎます。数分待ってください。</string>
+    <string name="mexerica_pages_storage_limit">公開中のページが容量をすべて使っています。</string>
+    <string name="mexerica_pages_suspended">あなたのアカウントでは公開が停止されています。</string>
+    <string name="mexerica_pages_unavailable">このページはもう公開されていません。</string>
+    <string name="mexerica_pages_unreachable">公開ページは現在利用できません。もう一度お試しください。</string>
+</resources>

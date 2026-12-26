@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">내 페이지</string>
+    <string name="mexerica_pages_description">Bot이 만들고 내가 웹에 게시한 페이지입니다.</string>
+    <string name="mexerica_pages_load_failed">페이지를 불러오지 못했습니다.</string>
+    <string name="mexerica_pages_empty">아직 게시한 페이지가 없습니다. 컴퓨터의 Mexerica에서 Bot에게 페이지를 요청한 뒤 카드에서 게시를 선택하세요.</string>
+    <string name="mexerica_pages_search">페이지 검색</string>
+    <string name="mexerica_pages_no_match">일치하는 항목이 없습니다.</string>
+    <string name="mexerica_pages_usage">이번 달 새 페이지 %2$s개 중 %1$s개</string>
+    <string name="mexerica_pages_renews">%1$s 갱신</string>
+    <string name="mexerica_pages_usage_help">페이지를 업데이트해도 주소는 그대로이며 개수에 포함되지 않습니다. 삭제해도 개수는 돌아오지 않습니다.</string>
+    <string name="mexerica_pages_outdated">Drive에 더 새로운 버전이 있습니다. 컴퓨터의 Mexerica에서 채팅의 카드로 업데이트하세요.</string>
+    <string name="mexerica_pages_access">열 수 있는 사람</string>
+    <string name="mexerica_pages_private">나만 보기</string>
+    <string name="mexerica_pages_private_help">Mexerica에서 내 계정으로 열립니다.</string>
+    <string name="mexerica_pages_link">링크가 있는 모든 사용자</string>
+    <string name="mexerica_pages_link_help">로그인 없이 열립니다. 링크를 다른 사람에게 전달할 수 있습니다.</string>
+    <string name="mexerica_pages_access_failed">페이지를 열 수 있는 사람을 변경하지 못했습니다</string>
+    <string name="mexerica_pages_rename_failed">이름을 바꿀 수 없습니다</string>
+    <string name="mexerica_pages_open_failed">브라우저에서 열지 못했습니다</string>
+    <string name="mexerica_pages_try_again">다시 시도하세요.</string>
+    <string name="mexerica_pages_delete">페이지 삭제</string>
+    <string name="mexerica_pages_delete_title">이 페이지를 웹에서 삭제할까요?</string>
+    <string name="mexerica_pages_delete_body">주소는 누구에게도 열리지 않으며 다시 사용할 수 없습니다.</string>
+    <string name="mexerica_pages_delete_keeps_file">파일은 Bot의 Drive에 남습니다.</string>
+    <string name="mexerica_pages_changed">그동안 이 페이지가 변경되었습니다. 확인한 후 다시 시도하세요.</string>
+    <string name="mexerica_pages_monthly_limit">이번 달 페이지를 모두 사용했습니다.</string>
+    <string name="mexerica_pages_size">이 페이지는 너무 커서 게시할 수 없습니다</string>
+    <string name="mexerica_pages_slow_down">시도가 너무 많습니다. 몇 분 기다린 후 다시 시도하세요.</string>
+    <string name="mexerica_pages_storage_limit">게시된 페이지가 공간을 모두 사용했습니다.</string>
+    <string name="mexerica_pages_suspended">내 계정의 게시가 정지되었습니다.</string>
+    <string name="mexerica_pages_unavailable">이 페이지는 더 이상 웹에 없습니다.</string>
+    <string name="mexerica_pages_unreachable">지금은 게시된 페이지를 사용할 수 없습니다. 다시 시도하세요.</string>
+</resources>

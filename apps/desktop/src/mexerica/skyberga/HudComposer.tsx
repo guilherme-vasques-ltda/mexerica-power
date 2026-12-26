@@ -8,6 +8,7 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { sky } from './copy.ts'
 import { LiveEntry } from './LiveStrip'
 import { ModeToggle } from './ModeToggle'
+import { pcPanel } from './pc.ts'
 import { slidOffFrom } from './slid-off.ts'
 
 import type { HudJev } from './jev-view.ts'
@@ -269,10 +270,10 @@ export function HudComposer({
         />
       </div>
       <div className="mt-1 flex min-w-0 items-center gap-1.5">
-        {jev && <JevChip jev={jev} onOpen={onOpenJev} />}
+        {!pcPanel && jev && <JevChip jev={jev} onOpen={onOpenJev} />}
         <span className="flex-1" />
         {live && <LiveEntry live={live} />}
-        <MicButton voice={voice} now={now} taken={live?.entry.on} />
+        {!pcPanel && <MicButton voice={voice} now={now} taken={live?.entry.on} />}
         <Button
           size="icon-sm"
           aria-label={sky('Send')}

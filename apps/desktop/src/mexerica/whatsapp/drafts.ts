@@ -1,4 +1,4 @@
-import { CONTACT_ID } from './contacts.ts'
+import { CONTACT_ID, parseGroupCode } from './contacts.ts'
 import { record, text } from './contract.ts'
 
 import type { WhatsappRequest } from './client.ts'
@@ -8,6 +8,8 @@ export type Draft = {
   revision: number
   account: string
   reference: string
+  latest?: string
+  groupCode?: string
   text: string
   valid: boolean
 }
@@ -69,6 +71,8 @@ export async function draftRequest(
         revision: checkedRevision(row.revision),
         account,
         reference: checkedId(row.reference),
+        ...(row.latest !== undefined ? { latest: checkedId(row.latest) } : {}),
+        ...(row.groupCode !== undefined ? { groupCode: parseGroupCode(row.groupCode) } : {}),
         text: checkedText(row.text),
         valid: row.valid === true,
       }

@@ -7,8 +7,9 @@ import OSLog
 enum UIEventLog {
     private static let logger = Logger(subsystem: "ai.nuphos.ios", category: "ui-events")
 
-    static func turnLatency(sessionId: String, streamId: String, action: TurnLatency.Action) -> TurnLatency {
-        TurnLatency(action: action) { fields in
+    static func turnLatency(sessionId: String, streamId: String, action: TurnLatency.Action,
+                            continuing previous: TurnLatency? = nil) -> TurnLatency {
+        TurnLatency(action: action, streamId: streamId, continuing: previous) { fields in
             logger.info(
                 "turn_latency session_id=\(sessionId, privacy: .private(mask: .hash)) turn_id=\(streamId, privacy: .private(mask: .hash)) \(fields, privacy: .public)"
             )

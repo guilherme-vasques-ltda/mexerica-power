@@ -36,7 +36,14 @@ export function newestFile({ origin, shows }: ListedPage): string | null {
   return origin.latestFileId ?? (shows === origin.latest ? origin.fileId : null)
 }
 
-export type Publications = { used: number; limit: number; renewsAt: string; pages: ListedPage[] }
+export type Publications = {
+  used: number
+  limit: number
+  renewsAt: string
+  pages: ListedPage[]
+  /** This server can hand a page of an archived Bot to another Bot. */
+  handsOver?: true
+}
 
 export type PublishInput = {
   version: number
@@ -74,12 +81,18 @@ const originPath = ({ teamId, botId, artifactId }: PageOrigin) =>
   `${encodeURIComponent(safeId(artifactId))}?teamId=${encodeURIComponent(teamId)}`
 
 function parsePublications(raw: unknown): Publications {
-  const { used, limit, renewsAt, pages } = raw as Publications
+  const { used, limit, renewsAt, pages, handsOver } = raw as Publications
 
   if (typeof used !== 'number' || typeof limit !== 'number' || !Array.isArray(pages))
     throw new Error('Invalid answer')
 
-  return { used, limit, renewsAt, pages: pages.filter((page) => PAGE_URL.test(page.url)) }
+  return {
+    used,
+    limit,
+    renewsAt,
+    pages: pages.filter((page) => PAGE_URL.test(page.url)),
+    ...(handsOver === true ? { handsOver } : {}),
+  }
 }
 
 export function parsePublication(raw: unknown): Publication {
