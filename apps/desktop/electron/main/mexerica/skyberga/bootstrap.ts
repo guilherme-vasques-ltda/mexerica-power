@@ -260,7 +260,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     )
       runtime.guard.setChord(chord.map((key) => keys[key]))
     const shortcut = values()
-      .shortcuts.focusHud.replace('mod', 'Command')
+      .shortcuts.focusHud.replace('mod', 'CommandOrControl')
       .replace('ctrl', 'Control')
 
     try {
