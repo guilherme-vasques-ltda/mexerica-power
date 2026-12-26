@@ -241,10 +241,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
       await connect(todoist, ana, 'bots')
       expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: true })
       expect(todoist.live()).toBe(0)
+      expect(todoist.renewable()).toBe(0)
       await connect(todoist, ana, 'bots')
       todoist.fail('/api/v1/revoke')
       expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: false })
       expect(await connectionOf(owner(), 'bots')).toBeNull()
+    })
+
+    test('disconnecting after the access lapsed still ends the renewal', async () => {
+      await connect(todoist, ana, 'bots')
+      const later = { ...deps(), now: () => Date.now() + 2 * 3_600_000 }
+
+      todoist.lapse()
+      expect(await disconnect(owner(), 'bots', later)).toEqual({ revoked: true })
+      expect([todoist.live(), todoist.renewable()]).toEqual([0, 0])
+    })
+
+    test('a renewal that survives the disconnect is not called revoked', async () => {
+      await connect(todoist, ana, 'bots')
+      todoist.ignoreRenewalRevocation()
+      expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: false })
+      expect(todoist.live()).toBe(0)
+      expect(await connectionOf(owner(), 'bots')).toBeNull()
+    })
+
+    test('no answer about the renewal is not a confirmation', async () => {
+      await connect(todoist, ana, 'bots')
+      todoist.fail('/oauth/access_token')
+      expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: false })
+      expect(todoist.live()).toBe(0)
+    })
+
+    test('disconnecting one use leaves the other renewing', async () => {
+      await connect(todoist, ana, 'bots')
+      await connect(todoist, ana, 'sync')
+      expect(await disconnect(owner(), 'bots', deps())).toEqual({ revoked: true })
+      todoist.lapse()
+      expect((await projectsOf(owner(), 'sync', deps())).length).toBeGreaterThan(0)
     })
 
     test('someone who left the team keeps no connection there', async () => {
