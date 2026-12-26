@@ -156,7 +156,7 @@ test('a missing report after dispatch tells the caller to stop, even on lookup b
 })
 
 test('an ended session distinguishes a pending result from a fresh request', async () => {
-  const request = mock(async () => null)
+  const request = mock(async (_op: string) => null)
   const module = await skybergaModules(
     () => true,
     async () => ({ owner, request }),
