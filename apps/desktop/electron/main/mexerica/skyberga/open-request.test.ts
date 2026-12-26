@@ -139,7 +139,13 @@ async function speak(text: string, wake: boolean) {
   const voice = createPanelVoice({
     asr,
     settings: () => ({
-      quick: { enabled: true, voiceLocal: true, voiceContinuous: wake, wakeWord: 'skyberga' },
+      quick: {
+        enabled: true,
+        voiceLocal: true,
+        voiceContinuous: wake,
+        quietMusic: true,
+        wakeWord: 'skyberga',
+      },
       listenWhilePointing: false,
     }),
     session: () => ({ id: 's1', pointing: false }),

@@ -1,5 +1,6 @@
 // A Bot's page in the chat with made-up data: vite --config vite.prototype-card-preview.config.mjs
-// ?theme=dark, ?lang=en, ?state=saved|missing|other. Nothing leaves this page.
+// ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full. Nothing
+// leaves this page.
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -8,9 +9,11 @@ import { createRoot } from 'react-dom/client'
 import type { Message } from '../../src/components/agent/panel/model'
 import type { ToolPart } from '../../src/components/agent/panel/parts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
+import type { OnlinePage, PagesOp } from '../../shared/mexerica/pages'
 
 const params = new URLSearchParams(location.search)
 const state = params.get('state') ?? 'saved'
+const web = params.get('web') ?? 'new'
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 document.documentElement.classList.add(params.get('theme') === 'dark' ? 'dark' : 'light')
@@ -27,6 +30,19 @@ const sha256 = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart
 const calls: unknown[] = []
 let versions = state === 'missing' ? [] : [{ version: 1, sha256 }]
 
+const online = (shows: number, version: number, visibility: OnlinePage['visibility']) => ({
+  id: 'p1',
+  slug: 'prioridades-do-trimestre-4f1c9a',
+  url: 'https://prioridades-do-trimestre-4f1c9a.mexerica.page/',
+  title: 'Prioridades do trimestre',
+  visibility,
+  version,
+  shows,
+})
+let page: OnlinePage | null = ['private', 'link', 'old'].includes(web)
+  ? online(web === 'old' ? 0 : 1, 1, web === 'private' ? 'private' : 'link')
+  : null
+
 const known: Record<string, (...args: never[]) => unknown> = {
   apiUrlSync: () => 'https://paginas.exemplo.test',
   mexericaStorageCapabilities: async () => ({ botStorage: true, shared: false, quota: false }),
@@ -35,6 +51,21 @@ const known: Record<string, (...args: never[]) => unknown> = {
     if (op.kind === 'savePage') versions = [{ version: 1, sha256 }]
 
     return versions
+  },
+  mexericaPages: async (op: PagesOp) => {
+    calls.push(op.kind === 'publish' ? { ...op, html: op.html.length } : op)
+    if (op.kind === 'publication') return web === 'off' ? null : { used: 3, limit: 10, page }
+    if (op.kind === 'open')
+      return `https://paginas.exemplo.test/mexerica-pages/open#${op.slug}.codigo`
+    if (web === 'full')
+      throw new Error(
+        `__ATLAS_API_ERROR__${JSON.stringify({ code: 'pages_monthly_limit', message: 'x', status: 409 })}`,
+      )
+    if (op.kind === 'publish')
+      page = online(1, (page?.version ?? 0) + 1, page?.visibility ?? 'private')
+    if (op.kind === 'visibility' && page) page = { ...page, visibility: op.visibility }
+
+    return null
   },
   mexericaBotPageLink: async (...args: unknown[]) => {
     calls.push(args)

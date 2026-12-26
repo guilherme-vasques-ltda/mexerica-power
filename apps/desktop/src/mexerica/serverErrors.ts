@@ -4,6 +4,7 @@ import { t } from '../i18n/index.ts'
 import { drivePlaceError } from './drive/place.ts'
 import { storageRefusal } from './files/storage-refusal.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
+import { pagesRefusal } from './pages/refusal.ts'
 import { skillProblemText } from './skill-problem.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
 import { transcriptionErrorText } from './voice/transcription-text.ts'
@@ -111,6 +112,7 @@ export function localizedServerError(code: string | undefined, message: string):
   return (
     drivePlaceError(code) ??
     storageRefusal(code) ??
+    pagesRefusal(code) ??
     transcriptionErrorText(code) ??
     voiceErrorText(code, message) ??
     message

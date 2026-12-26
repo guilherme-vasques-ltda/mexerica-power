@@ -2,7 +2,7 @@
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
-import { asksAgain, repeats } from './again.ts'
+import { asksAgain, NOT_REPEATED, repeats } from './again.ts'
 import { createQuickScroll } from './quick-scroll.ts'
 import { pointAtText } from './point-text.ts'
 import { createQuickRunner } from './quick-runner.ts'
@@ -33,13 +33,6 @@ type Last = {
   sessionId: string | null
   text: string | null
 }
-
-const NOT_REPEATED = {
-  handled: true,
-  ok: false,
-  intent: 'control',
-  error: 'quick_not_repeated',
-} as const
 
 /**
  * Builds main-process panel hooks for Quick mode. When `quick.enabled` or `quick.instant` is off,
