@@ -1,7 +1,7 @@
 ---
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: google-workspace
-description: "The sender's own Gmail, Drive, Sheets and Calendar: search, draft and send mail; find files; read cells and append rows; manage events."
+description: "The sender's Gmail, Drive, Sheets and Calendar: mail, files, cell ranges, new rows and events."
 ---
 
 # google-workspace
