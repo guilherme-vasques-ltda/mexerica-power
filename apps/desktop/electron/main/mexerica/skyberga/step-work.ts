@@ -101,10 +101,10 @@ export function createStepWork(deps: Deps) {
       const report = (
         status: StepReport['status'],
         reason?: StepReport['reason'],
-        sentItem = false,
+        proof?: Parameters<typeof stepReport>[5],
       ) => {
         if (status === 'uncertain') attempted.interrupted(current.steps, index, place.of(index))
-        current.report.steps.push(stepReport(step, index, began, status, reason, sentItem))
+        current.report.steps.push(stepReport(step, index, began, status, reason, proof))
         tell(current)
       }
 
@@ -200,7 +200,7 @@ export function createStepWork(deps: Deps) {
           cleared.add(kind)
         }
         const { generation } = current.grant
-        const { outcome, sent } = await deps.run(
+        const { outcome, sent, savedOnDesktop } = await deps.run(
           step,
           current.grant,
           current.turnId,
@@ -234,7 +234,7 @@ export function createStepWork(deps: Deps) {
 
         if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           if (sentItem) drafts = afterStep(drafts, step)
-          report('done', undefined, sentItem)
+          report('done', undefined, { sentItem, savedOnDesktop })
           if (opens(step)) textInDoubt = false
           await place.settle(index)
           break
