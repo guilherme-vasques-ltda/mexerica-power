@@ -192,7 +192,10 @@ export function createSkybergaRuntime(options: Options) {
   }
 
   function checkCapture(grant: SkybergaGrant) {
-    if (!connected() || inputCleanup.blocked) return offline
+    if (!connected() || inputCleanup.blocked) {
+      console.error('[porta] runtime', disposed, disconnected, options.connected(), inputCleanup.blocked)
+      return offline
+    }
 
     return options.grantAllowed(grant) ? gate.capture(grant) : denied
   }

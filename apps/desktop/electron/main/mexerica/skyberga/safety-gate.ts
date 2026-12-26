@@ -238,12 +238,12 @@ export class SafetyGate {
         return DENIED
       const { secureInput, tapActive, human } = this.deps.health()
 
-      if (!tapActive || secureInput) return OFFLINE
+      if (!tapActive || secureInput) { console.error('[porta] guarda', tapActive, secureInput); return OFFLINE }
       if (human) return BUSY
       const surface = seen === undefined ? this.deps.surface(backgroundTarget) : seen
 
-      if (!isSurfaceIdentity(surface)) return OFFLINE
-      if (surface.pageTimedOut === true && isBrowserApp(surface)) return OFFLINE
+      if (!isSurfaceIdentity(surface)) { console.error('[porta] janela', JSON.stringify(surface)); return OFFLINE }
+      if (surface.pageTimedOut === true && isBrowserApp(surface)) { console.error('[porta] pagina demorou'); return OFFLINE }
       if (
         (!backgroundTarget && !surface.focused) ||
         !canCapture({ ...this.restricted(surface), secureInput, tapActive })
@@ -253,7 +253,8 @@ export class SafetyGate {
       }
 
       return { kind: 'allowed', surface }
-    } catch {
+    } catch (e) {
+      console.error('[porta] erro', e)
       return OFFLINE
     }
   }
