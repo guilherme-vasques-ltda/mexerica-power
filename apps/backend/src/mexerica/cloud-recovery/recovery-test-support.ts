@@ -18,6 +18,7 @@ export async function simulation(storageDir: string) {
   const rotations: string[] = []
   const fenced: Binding[] = []
   const reinstalls = new Map<string, number>()
+  const destinations = new Set(['team-a/machine-2/1'])
   const state = { stops: true, locked: new Set<string>() }
   const admins: Record<string, string> = { ana: 'team-a', bia: 'team-b' }
 
@@ -31,6 +32,8 @@ export async function simulation(storageDir: string) {
 
       return 'stopped'
     },
+    provenDestination: async (teamId, { machineId, generation }) =>
+      destinations.has(`${teamId}/${machineId}/${generation}`),
     rotateIdentity: async (teamId, target, restoreId) => {
       if (rotations.includes(restoreId)) return
       rotations.push(restoreId)

@@ -115,6 +115,9 @@ export async function restoreTeam(
     // Someone else moved the team meanwhile: this restore no longer speaks for it.
     if (!sameBinding(current, record.from) && !sameBinding(current, target))
       throw new RecoveryError('stale_generation')
+    // Asked before the old install is stopped: without a destination there is nothing to stop for.
+    if (!(await ports.provenDestination(teamId, target)))
+      throw new RecoveryError('destination_unproven')
     if ((await ports.fence(teamId, record.from)) !== 'stopped')
       throw new RecoveryError('old_generation_running')
     if (record.step === 'fenced') {

@@ -235,6 +235,20 @@ describe('restore', () => {
     expect(sim.bindings.get('team-a')).toEqual(old)
   })
 
+  test('needs outside proof of that very destination', async () => {
+    await fresh()
+    const { artifactId } = await copy()
+
+    for (const target of [
+      { machineId: 'machine-9', generation: 1 },
+      { machineId: 'machine-2', generation: 2 },
+    ])
+      await expect(restore({ artifactId, target })).rejects.toThrow('destination_unproven')
+    await nothingAt(join(dir, 'destination'))
+    expect(sim.fenced).toEqual([])
+    expect(sim.rotations).toEqual([])
+  })
+
   test('gives another team nothing', async () => {
     await fresh()
     const { artifactId } = await copy()

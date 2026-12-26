@@ -31,8 +31,13 @@ export type RecoveryPorts = {
   /** Whether this person may take or restore this team's data. */
   mayRecover: (userId: string, teamId: string) => Promise<boolean>
   currentBinding: (teamId: string) => Promise<Binding | null>
-  /** Blocks the install and confirms it stopped. Asking again must answer the same. */
+  /**
+   * Blocks the install and confirms its processes stopped. A closed connection or a suspension is
+   * not that confirmation. Asking again must answer the same.
+   */
   fence: (teamId: string, old: Binding) => Promise<'stopped' | 'unconfirmed'>
+  /** Proof from outside that this install was set aside, empty, for this team. */
+  provenDestination: (teamId: string, target: Binding) => Promise<boolean>
   /**
    * A new identity for the destination, which becomes the team's binding; every earlier
    * credential and session stops. The same restoreId must not issue a second one.
@@ -68,6 +73,7 @@ export class RecoveryError extends Error {
       | 'stale_generation'
       | 'not_found'
       | 'old_generation_running'
+      | 'destination_unproven'
       | 'destination_not_empty'
       | 'restore_conflict'
       | 'artifact_damaged'
