@@ -10,15 +10,17 @@ import type { Loop } from './store'
 
 export function followUpKey(request: LoopRequest) {
   const key =
-    request.mergeUrl ??
-    JSON.stringify([
-      request.reason.trim(),
-      request.check.trim(),
-      request.at,
-      request.inMinutes,
-      request.deadlineHours,
-      request.maxChecks,
-    ])
+    request.mergeUrl && request.at === undefined && request.inMinutes === undefined
+      ? request.mergeUrl
+      : JSON.stringify([
+          request.reason.trim(),
+          request.check.trim(),
+          request.at,
+          request.inMinutes,
+          request.deadlineHours,
+          request.maxChecks,
+          ...(request.mergeUrl ? [request.mergeUrl] : []),
+        ])
 
   return createHash('sha256').update(key).digest('hex')
 }

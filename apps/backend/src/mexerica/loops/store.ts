@@ -30,7 +30,7 @@ export type Loop = {
   /** Who was speaking when the Bot scheduled it; the owner when they were. */
   requestedBy: string
   followUpKey?: string
-  merge?: { id: string; locale: string; number: number }
+  merge?: { id: string; locale: string; number: number; onClose?: boolean }
   reason: string
   check: string
   status: LoopStatus

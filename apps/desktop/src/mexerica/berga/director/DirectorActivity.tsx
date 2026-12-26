@@ -2,7 +2,7 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { shortTime } from '../labels'
 
-import { outcomeLabel } from './director-labels'
+import { directorPause, outcomeLabel } from './director-labels'
 import { DirectorLines } from './DirectorLines'
 
 import type { DirectorLogEntry } from './director-types'
@@ -65,11 +65,15 @@ export function DirectorActivity({
                   {t('looked at {n} tasks', { n: entry.looked })}
                 </span>
               )}
-              <span className="ml-auto text-[11px] tabular-nums text-tertiary">
+              <span className="ms-auto text-[11px] tabular-nums text-tertiary">
                 {shortTime(entry.at)}
               </span>
             </p>
-            {entry.note && <p className="text-xs text-secondary">{entry.note}</p>}
+            {entry.note && (
+              <p className="text-xs text-secondary">
+                {entry.kind === 'wake' ? directorPause(entry.note) : entry.note}
+              </p>
+            )}
             {entry.items.length > 0 && (
               <DirectorLines lines={entry.items} onOpenSession={onOpenSession} />
             )}

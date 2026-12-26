@@ -5,7 +5,11 @@ import { runAutonomousNudges } from './autopilot-auto'
 import { autoQuestionRefusal } from './autopilot-auto-question'
 import { defaultGateDeps } from './autopilot-gate'
 import { listEnabledAutopilotRules } from './autopilot-rules-store'
-import { claimAutopilotAnalysis } from './autopilot-store'
+import {
+  abortAutopilotAnalysis,
+  claimAutopilotAnalysis,
+  finishAutopilotAnalysis,
+} from './autopilot-store'
 import { briefWords } from './brief-copy'
 import { directorReadiness } from './director-autonomy'
 import { managedDirector } from './director-cloud'
@@ -18,10 +22,15 @@ import { roleText, wakeText } from './director-policy'
 import type { AutopilotDiagnoseResult } from './autopilot'
 import type { DiagnosticCandidate } from './autopilot-gate'
 import type { DirectorItem } from './director-gate'
+import { readDirector } from './director-store'
 import type { DirectorDoc } from './director-store'
 import type { Scope } from './proposal-store'
 
-export type Diagnosis = AutopilotDiagnoseResult & { resumedId?: string; noInference?: boolean }
+export type Diagnosis = AutopilotDiagnoseResult & {
+  finished?: boolean
+  resumedId?: string
+  noInference?: boolean
+}
 
 /** The stalled-task check, narrowed to the one task the Director chose, on its own model chain. */
 export async function liveDiagnose(
@@ -43,6 +52,7 @@ export async function liveDiagnose(
     (await directorReadiness(scope)).autonomousReady
   const directorWake =
     automatic && doc.wakeLeaseId ? { leaseId: doc.wakeLeaseId, revision: doc.revision } : undefined
+  let finished = false
   let noInference = false
   let createdId: string | undefined
   const result = await runAutopilotDiagnostic(scope, settings.locale, {
@@ -51,12 +61,35 @@ export async function liveDiagnose(
     },
     gate: {
       findIdleCandidates: async (s, since, quietBefore) =>
-        (await defaultGateDeps.findIdleCandidates(s, since, quietBefore)).filter(
-          (row) => row.sessionId === item.sessionId,
+        (await defaultGateDeps.findIdleCandidates(s, since, quietBefore, item.sessionId)).filter(
+          (row) => row.mexericaProjectId === item.projectId,
         ),
+      findConversation: async (s, id) => {
+        const row = await defaultGateDeps.findConversation(s, id)
+
+        return row?.mexericaProjectId === item.projectId ? row : null
+      },
     },
     store: {
       claim: (s, input, now) => claimAutopilotAnalysis(s, { ...input, directorWake }, now),
+      finish: async (s, id, lease, response, now) => {
+        const current = await readDirector(s)
+
+        if (
+          !current ||
+          current.revision !== doc.revision ||
+          current.wakeLeaseId !== doc.wakeLeaseId
+        ) {
+          await abortAutopilotAnalysis(s, id, lease)
+
+          return false
+        }
+        const saved = await finishAutopilotAnalysis(s, id, lease, response, now)
+
+        finished = saved && response.verdict === 'finished'
+
+        return saved
+      },
       listRules: async (s) => [...(await listEnabledAutopilotRules(s)), ...lessons],
     },
     classify: async (s, candidate: DiagnosticCandidate, locale, options) => {
@@ -86,6 +119,7 @@ export async function liveDiagnose(
     },
   })
 
+  if (finished) return { ...result, finished }
   if (noInference) return { ...result, noInference }
   // An existing suggestion is never consent. Only this wake's freshly checked result may run.
   if (

@@ -12,6 +12,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
 import { advanceLoops, CHECK_TURN_SOURCE, countLoopTokens } from './advance'
+import { advanceMergeAlarm } from './merge-event'
 import { checkMerge } from './merge'
 import { MAX_LOOPS_PER_BOT } from './policy'
 import { listLoops, pauseLoop, removeLoop, resumeLoop, scheduleLoop, settleLoop } from './service'
@@ -161,6 +162,73 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Loops', () => {
     expect((await reload(loop._id)).status).toBe('resolved')
     expect(await reminders().countDocuments({ sessionId, status: 'pending' })).toBe(0)
   })
+  test('only an authorized linked event advances one alarm, an inconclusive lookup keeps the timer', async () => {
+    const loop = await follow(1)
+    const here = { ...owner, sessionId }
+    const when = minutes(2)
+
+    await advanceMergeAlarm({ ...here, userId: strangerId }, 'pr42', 'a', when)
+    await advanceMergeAlarm(here, 'different', 'a', when)
+    expect((await alarmOf(loop)).nextAttemptAt).toEqual(minutes(15))
+    await Promise.all(['a', 'a'].map((id) => advanceMergeAlarm(here, 'pr42', id, when)))
+    expect((await alarmOf(loop)).nextAttemptAt).toEqual(when)
+    expect(await checkMerge(await alarmOf(loop), when, async () => 'unknown')).toBeNull()
+    await advanceMergeAlarm(here, 'pr42', 'a', minutes(3))
+    expect((await alarmOf(loop)).nextAttemptAt).toEqual(minutes(15))
+    expect((await reload(loop._id)).status).toBe('active')
+    await advanceMergeAlarm(here, 'pr42', 'b', minutes(4))
+    const alarm = await alarmOf(loop)
+    const results = await Promise.all(
+      [4, 15].map((minute) => checkMerge(alarm, minutes(minute), async () => 'merged')),
+    )
+
+    expect(results.filter(Boolean)).toHaveLength(1)
+    const replies: string[] = []
+
+    for (const n of [15, 30])
+      await deliverDueReminders(minutes(n), (_, notice) => replies.push(notice.body))
+    expect(replies).toEqual(['PR #42 · Merge concluído'])
+    expect(
+      await agentMessages().countDocuments({
+        sessionId,
+        messageId: 'reminder-' + alarm._id.toHexString(),
+      }),
+    ).toBe(1)
+  })
+  test('a check at a specific time stays separate and never runs early on a webhook', async () => {
+    await follow()
+    const loop = await scheduleLoop(
+      {
+        ...owner,
+        sessionId,
+        requestedBy: userId,
+        agentCaller: true,
+        request: { reason: 'PR 42', check: 'Status', mergeUrl: url, inMinutes: 20, maxChecks: 1 },
+      },
+      T0,
+    )
+
+    await advanceMergeAlarm({ ...owner, sessionId }, 'pr42', 'evt', minutes(4))
+    expect((await alarmOf(loop)).nextAttemptAt).toEqual(minutes(20))
+  })
+  test('lost privacy blocks both a lookup and delivery of an already saved result', async () => {
+    const loop = await follow()
+    const due = await alarmOf(loop)
+
+    await checkMerge(due, minutes(15), async () => 'merged')
+    await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'view' } })
+    await deliverDueReminders(minutes(20), () => {
+      throw new Error('unexpected push')
+    })
+    expect((await alarmOf(loop)).status).toBe('cancelled')
+    expect(
+      await agentMessages().countDocuments({
+        sessionId,
+        messageId: 'reminder-' + due._id.toHexString(),
+      }),
+    ).toBe(0)
+  })
+
   test('unlinked URLs fail, and a cancellation during a lookup wins', async () => {
     await expect(schedule({ mergeUrl: url + '1' })).rejects.toThrow('exact link')
     const loop = await follow()

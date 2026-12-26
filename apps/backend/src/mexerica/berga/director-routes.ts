@@ -20,6 +20,7 @@ import {
   teachDirectorLesson,
 } from './director-lessons'
 import { managedDirector } from './director-cloud'
+import { withDirectorProgress } from './director-progress'
 import { stillVisible } from './director-gate'
 import { ensureDirector, listDirectorLog } from './director-store'
 
@@ -98,7 +99,9 @@ export function createDirectorRoutes() {
       entries.flatMap((entry) => entry.items.map((item) => item.sessionId)),
     )
 
-    return c.json({ entries: entries.map((entry) => logView(entry, visible)) })
+    const progress = await withDirectorProgress(scope(c), entries, visible)
+
+    return c.json({ entries: progress.map((entry) => logView(entry, visible)) })
   })
   app.get('/director/lessons', async (c) => c.json(await listDirectorLessons(scope(c))))
   app.post('/director/lessons', zv('json', record), async (c) =>

@@ -1,6 +1,7 @@
 // One wake of the Director: skip when the person is in quiet hours or focus, look for news in
 // code, take at most one decision with a model, leave one summary card and remember what it saw.
 import { config } from '@/config'
+import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { utcDay } from '../ai-gateway-budget'
@@ -10,8 +11,9 @@ import { readTeamPlan } from './autopilot-gateway'
 import { nextSkipScanAt } from './autopilot-settings-policy'
 import { inQuietHours, localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
-import { directorCandidates } from './director-gate'
-import { buildSummary, rememberSeen, summaryLines, worthNotice } from './director-memory'
+import { directorCandidates, isNew } from './director-gate'
+import { directorQueue, queuedLine } from './director-queue'
+import { buildSummary, rememberSeen, toLine, worthNotice } from './director-memory'
 import { guardShare } from './director-policy'
 
 import type { BriefPreferences } from './brief-policy'
@@ -44,7 +46,12 @@ export type WakeDeps = {
   plan: (teamId: string) => Promise<string>
 }
 
-export type WakeOutput = WakeResult & { looked: number; lines: DirectorLine[]; tokens: number }
+export type WakeOutput = WakeResult & {
+  resumedId?: string
+  looked: number
+  lines: DirectorLine[]
+  tokens: number
+}
 
 async function liveUsageShare(scope: Scope, now: Date): Promise<number | null> {
   const limit = config.mexericaAiGateway.dailyTokensPerPerson
@@ -105,7 +112,7 @@ function decidedLine(item: DirectorItem, result: Diagnosis): DirectorLine | unde
       reason: proposal.verdict === 'nudge' ? 'proposal' : 'model_needs_you',
     }
   }
-  if (result.checked > 0 && result.failed === 0) {
+  if (result.finished) {
     return { sessionId: item.sessionId, title: item.title, verdict: 'finished', reason: 'checked' }
   }
 
@@ -115,19 +122,18 @@ function decidedLine(item: DirectorItem, result: Diagnosis): DirectorLine | unde
 async function decide(
   scope: Scope,
   doc: DirectorDoc,
-  shown: readonly DirectorItem[],
+  pick: DirectorItem | undefined,
   day: string,
   deps: WakeDeps,
 ) {
-  const pick = shown.find((item) => item.ownPrivate)
   const block = pick ? await modelBlock(doc, scope, day, deps.now(), deps) : null
   const state = {
     decided: undefined as DirectorLine | undefined,
+    resumedId: undefined as string | undefined,
     usedModel: false,
     tokens: 0,
     failed: false,
     block,
-    picked: pick?.sessionId,
   }
 
   if (!pick || block) return state
@@ -139,8 +145,13 @@ async function decide(
     state.usedModel = result.checked > 0 && !result.noInference
     state.failed = state.usedModel && result.failed === result.checked
     state.decided = decidedLine(pick, result)
+    state.resumedId = result.resumedId
+    if (!state.decided && !result.checked && pick.reason === 'failed') state.decided = toLine(pick)
   } catch (error) {
+    state.usedModel = state.tokens > 0
     state.failed = true
+    if (error instanceof AppError && error.code.startsWith('berga_runtime_'))
+      state.block = 'no_model'
     logError('mexerica.berga.director_decision_failed', error, { team_id: scope.teamId })
   }
 
@@ -191,17 +202,22 @@ export async function runDirectorWake(
   if (!gate.fresh.length) {
     return { ...base, looked: gate.looked, counted: true, outcome: 'nothing_new', nextWakeAt }
   }
-  const shown = gate.fresh.slice(0, 5)
-  const { decided, usedModel, tokens, failed, block, picked } = await decide(
+  const { pick, shown, afterCheck } = directorQueue(doc, gate.fresh, now, input.sweep)
+  const { decided, usedModel, tokens, failed, block, resumedId } = await decide(
     scope,
     doc,
-    shown,
+    pick,
     day,
     deps,
   )
-  const lines = summaryLines(shown, decided)
+  const lines = shown.map((item) => {
+    if (decided && item === pick) return decided
+
+    return item.ownPrivate ? queuedLine(item) : toLine(item)
+  })
+  const previous = new Map(doc.seen?.map((entry) => [entry.sessionId, entry]))
   const unresolved = shown.filter(
-    (item) => item.sessionId !== decided?.sessionId || decided.verdict === 'needs_you',
+    (item, index) => lines[index]?.verdict === 'needs_you' && isNew(item, previous),
   )
   const notice =
     worthNotice(unresolved) && countToday(doc, 'noticesToday', day) < doc.settings.dailyNoticeLimit
@@ -209,6 +225,7 @@ export async function runDirectorWake(
   return {
     ...base,
     looked: gate.looked,
+    resumedId,
     lines,
     tokens,
     usedModel,
@@ -216,10 +233,11 @@ export async function runDirectorWake(
     counted: true,
     outcome: outcomeOf(failed, decided),
     ...skipOf(block, failed),
+    deferred: block && !failed ? doc.deferred : afterCheck(!decided),
     // A wake makes one decision. Leave the other private tasks for the next wake.
     seen: rememberSeen(
       doc.seen ?? [],
-      shown.filter((item) => !item.ownPrivate || (!block && !failed && item.sessionId === picked)),
+      shown.filter((item) => !item.ownPrivate || (item === pick && !!decided)),
       now,
       doc.settings.compactionPercent,
     ),

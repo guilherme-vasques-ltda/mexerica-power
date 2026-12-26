@@ -42,8 +42,9 @@ export function withDirectFollowUp(
   const url = link.exec(text)?.[1]
   const request = text.replace(link, '').replace(/[.!?]$/u, '')
 
-  const timed = timedCheck(text)
+  const timed = timedCheck(request)
 
+  if (timed && !timed.linkedMerge && url) return run
   if (!timed && !portuguese.test(request) && !english.test(request)) return run
   const metadata = parseMessageMetadata(message.metadata)
 
@@ -77,11 +78,15 @@ export function withDirectFollowUp(
     const locale =
       normalizeLanguage(args.locale) ?? (/^(check|notify|tell|let) /iu.test(text) ? 'en' : 'pt-BR')
     const words = briefWords(locale)
+
+    if (timed?.linkedMerge && !pr?.number) return run(prompt)
     const plan =
-      timed ??
-      (pr?.number
-        ? { mergeUrl: pr.url, reason, check: reason + ' · ' + words.say('mergeDone') }
-        : undefined)
+      timed?.linkedMerge && pr
+        ? { reason, check: timed.check, maxChecks: 1, inMinutes: timed.inMinutes, mergeUrl: pr.url }
+        : (timed ??
+          (pr?.number
+            ? { mergeUrl: pr.url, reason, check: reason + ' · ' + words.say('mergeDone') }
+            : undefined))
 
     if (
       !room ||

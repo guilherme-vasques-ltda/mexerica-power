@@ -89,9 +89,14 @@ function parseStatus(raw: unknown): DirectorStatus {
     {
       tokensThisWeek: count(status.tokensThisWeek),
       lessons: count(status.lessons),
+      lastOutcome: pick(DIRECTOR_OUTCOMES, status.lastOutcome),
+      modelWakesToday:
+        typeof status.modelWakesToday === 'number' ? count(status.modelWakesToday) : undefined,
+      noticesToday:
+        typeof status.noticesToday === 'number' ? count(status.noticesToday) : undefined,
     },
     status,
-    ['lastWakeAt'],
+    ['lastWakeAt', 'nextWakeAt', 'lastSkipReason'],
   )
 }
 

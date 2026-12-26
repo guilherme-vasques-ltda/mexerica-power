@@ -10,6 +10,7 @@ import { isStopPatch, parseDirectorPatch, patchFields, roleText, wakeText } from
 import {
   appendDirectorLog,
   claimDirectorNow,
+  countDiscardedModelWake,
   directorKey,
   directors,
   ensureDirector,
@@ -108,7 +109,8 @@ export async function updateDirectorSettings(scope: Scope, input: unknown, via: 
     current.settings.mode === 'off' && patch.mode !== undefined && patch.mode !== 'off'
   const reschedule = turningOn || patch.intervalMinutes !== undefined
 
-  if (reschedule && !current.wakeLeaseId)
+  unset.push('wakeLeaseId')
+  if (reschedule || current.wakeLeaseId)
     set.nextWakeAt = new Date(now.getTime() + interval * MINUTE)
   const updated = await directors().findOneAndUpdate(
     { ...directorKey(scope), ...(stop ? {} : { revision: patch.revision }) },
@@ -155,12 +157,24 @@ export async function completeWake(
   via: Via,
   deps: WakeDeps,
 ): Promise<void> {
-  const wakeCount = claim.doc.wakeCount ?? 0
-  // A full sweep on the first wake and every fifth one, as the role tells the model.
-  const full = sweep || wakeCount % 5 === 0
-  const output = await runDirectorWake(scope, claim.doc, { sweep: full }, deps)
+  // Only a person can request a recheck of an unchanged task.
+  const output = await runDirectorWake(scope, claim.doc, { sweep: sweep && via === 'window' }, deps)
 
-  await finishDirectorWake(scope, claim.leaseId, output)
+  if (!(await finishDirectorWake(scope, claim.leaseId, output))) {
+    if (output.usedModel) await countDiscardedModelWake(scope, output.day)
+    if (output.tokens)
+      await appendDirectorLog(scope, {
+        at: output.now,
+        kind: 'wake',
+        via,
+        outcome: 'skipped',
+        looked: 0,
+        items: [],
+        tokens: output.tokens,
+      })
+
+    return
+  }
   if (!output.outcome && !output.skipReason) return
   await appendDirectorLog(scope, {
     at: output.now,
@@ -169,6 +183,7 @@ export async function completeWake(
     ...(output.outcome ? { outcome: output.outcome } : { outcome: 'skipped' as const }),
     looked: output.looked,
     items: output.lines,
+    ...(output.resumedId ? { resumedId: output.resumedId } : {}),
     ...(output.skipReason ? { note: output.skipReason } : {}),
     tokens: output.tokens,
   })
@@ -182,7 +197,14 @@ export async function resetDirector(scope: Scope) {
   const updated = await directors().findOneAndUpdate(
     directorKey(scope),
     {
-      $unset: { seen: '', summary: '' },
+      $unset: {
+        seen: '',
+        summary: '',
+        wakeLeaseId: '',
+        deferred: '',
+        lastSkipReason: '',
+        lastOutcome: '',
+      },
       $set: { wakeCount: 0, learnSince: now, updatedAt: now },
       $inc: { revision: 1 },
     },

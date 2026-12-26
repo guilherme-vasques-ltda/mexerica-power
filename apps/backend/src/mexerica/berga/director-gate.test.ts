@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { buildClassifierPrompt } from './autopilot-prompt'
 import { directorCandidates } from './director-gate'
 import {
   applyLessonEdit,
@@ -286,6 +287,36 @@ describe('Director lessons', () => {
     })
   })
 
+  test('a task boundary is included with all 30 lessons and 12 operational rules', () => {
+    const personal = lesson({
+      id: 'last',
+      scope: 'task',
+      sessionId: 'mine',
+      meaning: 'Espere a conferência local.',
+    })
+    const all = Array.from({ length: 29 }, (_, i) =>
+      lesson({ id: String(i), meaning: 'Considere o limite ' + String(i) + ' deste passo.' }),
+    )
+    const rules = lessonRules([...all, personal], { sessionId: 'mine' })
+    const operational = Array.from({ length: 12 }, () => toRule(lesson({ words: 'Operação' })))
+    const prompt = buildClassifierPrompt(
+      {
+        sessionId: 'mine',
+        taskTitle: 'Tests',
+        lastHumanMessageId: 'm',
+        idleMinutes: 10,
+        interrupted: false,
+        excerpt: [],
+      },
+      'pt-BR',
+      [...operational, ...rules],
+    )
+
+    expect(rules[0]?.instruction).toBe(personal.meaning)
+    expect(prompt).toContain(personal.meaning)
+    expect(prompt).toContain(all.at(-1)!.meaning)
+    expect(prompt.match(/"instruction"/gu)).toHaveLength(42)
+  })
   test('edits preserve, update, or explicitly clear optional grounding fields', () => {
     const later = new Date('2026-12-17T16:00:00Z')
     const legacy = lesson({ id: 'legacy' })

@@ -60,7 +60,7 @@ async function failReminder(reminder: Reminder, reason: string, now: Date): Prom
 
 async function attemptReminder(reminder: Reminder, now: Date, notify: Notify): Promise<void> {
   try {
-    if (reminder.kind === 'alarm' && reminder.dedupeKey?.startsWith('loop-merge-')) {
+    if (reminder.dedupeKey?.startsWith('loop-merge-') && reminder.createdBy === 'conversation') {
       const result = await checkMerge(reminder, now)
 
       if (!result) return

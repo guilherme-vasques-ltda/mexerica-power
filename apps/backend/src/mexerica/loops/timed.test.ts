@@ -32,3 +32,14 @@ test('ambiguous, mixed, sensitive or unsupported requests stay in the normal tur
   ])
     expect(timedCheck(text)).toBeUndefined()
 })
+
+test('an exact merge status query requires a linked PR reader', () => {
+  for (const text of [
+    'Confira em 20 minutos se o merge terminou',
+    'Check in 20 min if the PR merged',
+  ]) {
+    expect(timedCheck(text)).toMatchObject({ linkedMerge: true, maxChecks: 1, inMinutes: 20 })
+  }
+  expect(timedCheck('Confira em 20 minutos se o merge terminou e publique')).toBeUndefined()
+  expect(timedCheck('Check in 20 min if the PR merged then deploy')).toBeUndefined()
+})

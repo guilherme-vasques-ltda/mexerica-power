@@ -36,8 +36,8 @@ const view = () => ({
   intervalMinutes: 60,
   decisionModels: ['gemini', 'jev'],
   models: [{ engine: 'codex', model: 'example-model', effort: 'high' }],
-  ...modelFields,
   status: { lessons: 0, tokensThisWeek: 0 },
+  ...modelFields,
 })
 
 const answers: Partial<Record<BergaOperation['kind'], () => unknown>> = {
@@ -262,6 +262,49 @@ test('Check now calls wake now, and the last check summarizes the task results',
   assert.match(shown.text(), /Needs you: 1 · Finished: 1 · Unblocked: 1/)
   await shown.press('Check now')
   assert.ok(calls.some((op) => op.kind === 'directorWake' && op.wake === 'now'))
+  await shown.unmount()
+})
+
+test('the panel distinguishes a sent turn and queued work from confirmed progress', async () => {
+  modelFields = {
+    status: {
+      nextWakeAt: '2026-12-17T21:10:00Z',
+      modelWakesToday: 2,
+      noticesToday: 1,
+    },
+  }
+  logEntries = [
+    {
+      id: 'wake',
+      at: '2026-12-17T21:00:00Z',
+      kind: 'wake',
+      outcome: 'summarized',
+      items: [
+        { sessionId: 'a', title: 'Tests', verdict: 'unblocked', reason: 'sent_auto' },
+        { sessionId: 'b', title: 'Summary', verdict: 'skipped', reason: 'queued' },
+        { sessionId: 'c', title: 'Browser', verdict: 'needs_you', reason: 'decision' },
+        { sessionId: 'd', title: 'Build', verdict: 'finished', reason: 'checked' },
+      ],
+    },
+  ]
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Sent automatically/)
+  assert.match(shown.text(), /Queued/)
+  assert.match(shown.text(), /Next check/)
+  assert.match(shown.text(), /AI checks 2\/12 · Notices 1\/3/)
+  await shown.press('Advanced settings')
+  assert.match(shown.text(), /Needs a decision/)
+  assert.doesNotMatch(shown.text(), /Unblocked|checked|model_needs_you/)
+  await shown.unmount()
+})
+
+test('the panel explains why a check was skipped', async () => {
+  modelFields = { status: { lastSkipReason: 'focus' } }
+  const shown = await render(body())
+
+  assert.match(shown.text(), /Waiting for Focus mode to end/)
+  assert.doesNotMatch(shown.text(), /No summary/)
   await shown.unmount()
 })
 

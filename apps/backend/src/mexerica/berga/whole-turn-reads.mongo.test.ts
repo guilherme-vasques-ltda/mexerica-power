@@ -236,9 +236,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
     Object.assign(config, { mongoDb: savedDb })
   })
 
-  for (const [text, delay] of [
-    ['Me avisa quando subir o merge', 15],
-    ['Confira daqui a 20 minutos se a revisão da loja terminou e me conte o resultado.', 20],
+  for (const [text, delay, onClose] of [
+    ['Me avisa quando subir o merge', 15, true],
+    ['Confira em 20 minutos se o merge terminou', 20, false],
+    [
+      'Confira daqui a 20 minutos se a revisão da loja terminou e me conte o resultado.',
+      20,
+      undefined,
+    ],
   ] as const)
     test('saves a private check before answering without a model or card: ' + text, async () => {
       const link = {
@@ -294,14 +299,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a whole turn over own data', () 
         const saved = await loops().findOne({
           ...scope,
           sessionId,
-          ...(delay === 15 ? { 'merge.id': 'linked' } : { reason: 'a revisão da loja terminou' }),
+          ...(onClose === undefined
+            ? { reason: 'a revisão da loja terminou' }
+            : { 'merge.id': 'linked', 'merge.onClose': onClose }),
         })
 
         expect(saved?.status).toBe('active')
         expect(saved?.reminderId).toBeDefined()
         expect(saved?.maxChecks).toBe(delay === 15 ? 8 : 1)
         expect(saved!.nextCheckAt!.getTime() - saved!.createdAt.getTime()).toBe(delay * 60_000)
-        if (delay === 20) expect(saved?.merge).toBeUndefined()
+        if (onClose === undefined) expect(saved?.merge).toBeUndefined()
         expect(cards.size).toBe(0)
       } finally {
         agentRuns.delete(run.key)

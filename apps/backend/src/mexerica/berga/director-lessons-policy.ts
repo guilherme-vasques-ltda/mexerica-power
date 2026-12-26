@@ -4,14 +4,18 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
-import { filterSafePromptRules, isSafePromptRule } from './autopilot-rules-policy'
+import {
+  filterSafePromptRules,
+  isSafePromptRule,
+  MAX_DIRECTOR_LESSONS,
+} from './autopilot-rules-policy'
 import { clip } from './history-parts'
 
 import type { PromptAutopilotRule } from './autopilot-rules-policy'
 import type { DirectorItem } from './director-gate'
 import type { DirectorLesson } from './director-store'
 
-export const MAX_LESSONS = 30
+export const MAX_LESSONS = MAX_DIRECTOR_LESSONS
 export const LESSON_SCOPES = ['task', 'project', 'general'] as const
 export const LESSON_CONFIDENCES = ['high', 'medium', 'low'] as const
 export const MAX_LESSON_EVIDENCE = 500
@@ -146,7 +150,14 @@ export function lessonRules(
     (lesson.scope === 'task' && lesson.sessionId === item.sessionId) ||
     (lesson.scope === 'project' && Boolean(item.projectId) && lesson.projectId === item.projectId)
 
-  return filterSafePromptRules(lessons.filter(fits).map(toRule))
+  const rank = (lesson: DirectorLesson) => LESSON_SCOPES.indexOf(lesson.scope)
+  const applicable = lessons
+    .filter(fits)
+    .sort(
+      (a, b) => rank(a) - rank(b) || (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0),
+    )
+
+  return filterSafePromptRules(applicable.map(toRule))
 }
 
 export const lessonView = (lesson: DirectorLesson) => ({

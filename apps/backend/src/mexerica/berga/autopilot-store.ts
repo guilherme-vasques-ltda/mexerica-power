@@ -21,8 +21,7 @@ export {
 } from './autopilot-types'
 export type * from './autopilot-types'
 
-const DAY_MS = 86_400_000
-const RETENTION_MS = 30 * DAY_MS
+const RETENTION_MS = 30 * 86_400_000
 const ANALYSIS_LEASE_MS = 2 * 60_000
 const DUPLICATE_KEY = 11000
 const MAX_LISTED = 20
@@ -97,7 +96,7 @@ export async function claimAutopilotAnalysis(
   scope: Scope,
   input: Pick<
     AutopilotProposalDoc,
-    'sessionId' | 'lastHumanMessageId' | 'taskTitle' | 'projectId' | 'directorWake'
+    'sessionId' | 'lastHumanMessageId' | 'taskTitle' | 'projectId' | 'directorWake' | 'habitKey'
   >,
   now = new Date(),
 ): Promise<AutopilotClaim> {
@@ -107,6 +106,7 @@ export async function claimAutopilotAnalysis(
   const leaseUntil = new Date(now.getTime() + ANALYSIS_LEASE_MS)
   const purgeAt = new Date(now.getTime() + RETENTION_MS)
   const context = {
+    ...(input.habitKey ? { habitKey: input.habitKey } : {}),
     ...(input.projectId ? { projectId: input.projectId } : {}),
     ...(input.directorWake ? { directorWake: input.directorWake } : {}),
   }
@@ -128,6 +128,7 @@ export async function claimAutopilotAnalysis(
         purgeAt,
       },
       $unset: {
+        ...(!input.habitKey ? { habitKey: '' as const } : {}),
         ...(!input.projectId ? { projectId: '' as const } : {}),
         ...(!input.directorWake ? { directorWake: '' as const } : {}),
       },

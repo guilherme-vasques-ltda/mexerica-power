@@ -2,6 +2,7 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { sameTarget } from './autopilot-candidate'
 import { classifyCandidate } from './autopilot-classifier'
 import { deliverAutopilotReply } from './autopilot-deliver'
 import {
@@ -44,11 +45,7 @@ export type AutopilotDiagnoseResult = {
 }
 
 export type AutopilotStoreDeps = {
-  claim: (
-    scope: Scope,
-    input: { sessionId: string; lastHumanMessageId: string; taskTitle: string },
-    now: Date,
-  ) => Promise<AutopilotClaim>
+  claim: (scope: Scope, input: DiagnosticCandidate, now: Date) => Promise<AutopilotClaim>
   finish: (
     scope: Scope,
     id: string,
@@ -139,14 +136,13 @@ async function diagnoseOne(input: {
   store: AutopilotStoreDeps
   gateDeps: Partial<GateDeps>
 }): Promise<CandidateOutcome> {
-  const { scope, candidate, locale, rules, workDeadlineAt, deadlineAt, deps, store, gateDeps } =
-    input
-  const workRemaining = () => workDeadlineAt - deps.now().getTime()
+  const { scope, candidate, locale, rules, deps, store, gateDeps } = input
+  const workRemaining = () => input.workDeadlineAt - deps.now().getTime()
   const abortClaim = (id: string, leaseId: string) =>
     runBestEffort(
       () => store.abort(scope, id, leaseId),
       ABORT_TIMEOUT_MS,
-      deadlineAt - deps.now().getTime(),
+      input.deadlineAt - deps.now().getTime(),
     )
   let claim: AutopilotClaim
 
@@ -171,13 +167,13 @@ async function diagnoseOne(input: {
       workRemaining(),
     )
 
-    if (!liveBefore) {
+    if (!sameTarget(liveBefore, candidate)) {
       await abortClaim(claim.id, claim.leaseId)
 
       return { kind: 'skipped' }
     }
     const result = await raceDeadline(
-      () => deps.classify(scope, liveBefore, locale, { deadlineAt: workDeadlineAt, rules }),
+      () => deps.classify(scope, liveBefore, locale, { deadlineAt: input.workDeadlineAt, rules }),
       workRemaining(),
     )
     const liveAfter = await raceDeadline(
@@ -185,7 +181,7 @@ async function diagnoseOne(input: {
       workRemaining(),
     )
 
-    if (!liveAfter) {
+    if (!sameTarget(liveAfter, candidate)) {
       await abortClaim(claim.id, claim.leaseId)
 
       return { kind: 'skipped' }

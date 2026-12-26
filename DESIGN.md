@@ -13,7 +13,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Conversa e resposta do Bot: [design/chat.md](design/chat.md)
 - Caixa de mensagem, envio, anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações e perguntas: [design/aprovacao.md](design/aprovacao.md)
-- Berga e Torre de controle: [design/berga.md](design/berga.md)
+- Berga, Modo Diretor e Torre de controle: [design/berga.md](design/berga.md)
 - Bots: criar, editar, instruções, skills: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
 - Conectores e Mexerica Plugins: [design/conectores.md](design/conectores.md)

@@ -5,6 +5,7 @@ import { logError } from '@/lib/observability'
 import { privateAppTask } from '../internal-audience'
 
 import { autoDeliveryRefusal, autoQuestionRefusal } from './autopilot-auto-question'
+import { directorHabit } from './director-habit'
 import { buildExcerpt } from './autopilot-excerpt'
 import { isBaseEligible } from './autopilot-gate'
 
@@ -227,6 +228,7 @@ export async function inspectDeliverySafety(
   const messages = await gate.readRecentMessages(scope.userId, proposal.sessionId)
   const parsed = buildExcerpt(messages, scope.userId)
 
+  if (proposal.habitKey && directorHabit(row, messages) !== proposal.habitKey) return staleRefusal()
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
     return staleRefusal('This job has newer activity.')
 

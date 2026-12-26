@@ -49,6 +49,8 @@ export function DirectorModelPicker({
   disabled,
   personalModels,
   simple = false,
+  adding = false,
+  exclude = [],
   onChange,
 }: {
   teamId: string
@@ -56,6 +58,8 @@ export function DirectorModelPicker({
   disabled: boolean
   personalModels?: PersonalModels[]
   simple?: boolean
+  adding?: boolean
+  exclude?: DirectorModel[]
   onChange: (model: DirectorModel) => void
 }) {
   const [preview, setPreview] = useState<string>()
@@ -67,10 +71,11 @@ export function DirectorModelPicker({
   const runtimeId = preview === engineLabel('claude-code') ? claude?.id : undefined
   const live = useRuntimeModelConfig(teamId, runtimeId, NO_PICK, ignore)
   const choices: (ModelOption & { model: DirectorModel })[] = []
+  const taken = new Set(exclude.map(key))
   const add = (provider: string, name: string, target: DirectorModel, detail?: string) => {
     const value = key(target)
 
-    if (value)
+    if (value && !taken.has(value))
       choices.push({
         provider,
         value,
@@ -127,7 +132,9 @@ export function DirectorModelPicker({
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <DirectorPicker
-        label={simple ? t('Main model') : t('Model')}
+        label={adding ? t('Add a backup') : simple ? t('Main model') : t('Model')}
+        adding={adding}
+        hideReset={taken.has(undefined)}
         value={key(model)}
         options={choices}
         reset={personalModels ? t('System default') : engineLabel('berga')}

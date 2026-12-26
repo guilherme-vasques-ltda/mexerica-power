@@ -1,6 +1,5 @@
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, X } from 'lucide-react'
 
-import { Button } from '../../../components/ui/button'
 import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
 
@@ -47,6 +46,7 @@ export function DirectorModels({
             <DirectorModelPicker
               teamId={teamId}
               model={model}
+              exclude={models.filter((_, at) => at !== index)}
               personalModels={personalModels}
               disabled={busy}
               onChange={(next) => replace(index, next)}
@@ -76,16 +76,15 @@ export function DirectorModels({
         ))}
       </ol>
       {models.length < DIRECTOR_LIMITS.models && (
-        <Button
-          size="xs"
-          variant="ghost"
-          className="self-start"
+        <DirectorModelPicker
+          teamId={teamId}
+          model={{ engine: 'berga' }}
+          personalModels={personalModels}
           disabled={busy}
-          onClick={() => onSave([...models, { engine: 'berga' }])}
-        >
-          <Plus aria-hidden className="size-3.5" />
-          {t('Add a backup')}
-        </Button>
+          adding
+          exclude={models}
+          onChange={(next) => onSave([...models, next])}
+        />
       )}
     </section>
   )

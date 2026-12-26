@@ -22,15 +22,20 @@ export function rememberSeen(
   now: Date,
   compactionPercent: number,
 ): SeenEntry[] {
-  const merged = new Map(seen.map((entry) => [entry.sessionId, entry.at]))
+  const merged = new Map(seen.map((entry) => [entry.sessionId, entry]))
 
   for (const item of looked) {
     const prior = merged.get(item.sessionId)
 
-    if (!prior || prior < item.attentionAt) merged.set(item.sessionId, item.attentionAt)
+    if (!prior || prior.at <= item.attentionAt)
+      merged.set(item.sessionId, {
+        sessionId: item.sessionId,
+        at: item.attentionAt,
+        reason: item.reason,
+        ...(item.questionId ? { questionId: item.questionId, askedAt: item.askedAt } : {}),
+      })
   }
-  const kept = [...merged]
-    .map(([sessionId, at]) => ({ sessionId, at }))
+  const kept = [...merged.values()]
     .filter((entry) => now.getTime() - entry.at.getTime() <= SEEN_KEEP_MS)
     .sort((a, b) => b.at.getTime() - a.at.getTime())
   const threshold = Math.floor((MAX_SEEN * compactionPercent) / 100)

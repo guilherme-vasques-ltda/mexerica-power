@@ -11,7 +11,7 @@ import { buildExcerpt } from './autopilot-excerpt'
 import { inspectActiveRuns, inspectQueueState } from './autopilot-live-state'
 import { liveOwnerSpan } from './autopilot-owner-span'
 import { autopilotProposalId, existingAutopilotIds } from './autopilot-store'
-import { clip } from './history-parts'
+import { toCandidate } from './autopilot-candidate'
 
 import type { ExcerptLine, InterruptedReason } from './autopilot-excerpt'
 import type { LiveState } from './autopilot-live-state'
@@ -23,12 +23,12 @@ export const MAX_AGE_MS = 7 * 24 * 60 * 60_000
 export const MAX_CANDIDATES = 3
 const SCAN_LIMIT = 40
 const EXCERPT_MESSAGES = 6
-const TITLE_CHARS = 120
 
 export type DiagnosticCandidate = {
   sessionId: string
   taskTitle: string
   projectId?: string
+  habitKey?: string
   lastHumanMessageId: string
   idleMinutes: number
   interrupted: boolean
@@ -40,7 +40,12 @@ export type GateDeps = {
   now: () => Date
   findConversation: (scope: Scope, sessionId: string) => Promise<AgentConversation | null>
   findConversationsByIds: (scope: Scope, sessionIds: string[]) => Promise<AgentConversation[]>
-  findIdleCandidates: (scope: Scope, since: Date, quietBefore: Date) => Promise<AgentConversation[]>
+  findIdleCandidates: (
+    scope: Scope,
+    since: Date,
+    quietBefore: Date,
+    sessionId?: string,
+  ) => Promise<AgentConversation[]>
   externalLinks: (ids: string[]) => Promise<Set<string>>
   hasFullAccess: (sessionId: string, userId: string) => Promise<boolean>
   hasTodoLoginWait: (teamId: string, sessionId: string, userId: string) => Promise<boolean>
@@ -70,12 +75,13 @@ const liveFindByIds = (scope: Scope, sessionIds: string[]) =>
     .find({ teamId: scope.teamId, userId: scope.userId, sessionId: { $in: sessionIds } })
     .toArray()
 
-const liveFindIdle = (scope: Scope, since: Date, quietBefore: Date) =>
+const liveFindIdle = (scope: Scope, since: Date, quietBefore: Date, sessionId?: string) =>
   agentConversations()
     .find({
       teamId: scope.teamId,
       userId: scope.userId,
       ...NOT_A_BOT,
+      ...(sessionId !== undefined ? { sessionId } : {}),
       archivedAt: { $exists: false },
       kind: { $exists: false },
       parentSessionId: { $exists: false },
@@ -110,23 +116,6 @@ export function isBaseEligible(row: AgentConversation, scope: Scope, links: Set<
   if (row.taskReport?.status === 'done') return false
 
   return true
-}
-
-function toCandidate(
-  row: AgentConversation,
-  parsed: NonNullable<ReturnType<typeof buildExcerpt>>,
-  now: Date,
-): DiagnosticCandidate {
-  return {
-    sessionId: row.sessionId,
-    ...(row.mexericaProjectId ? { projectId: row.mexericaProjectId } : {}),
-    taskTitle: clip(row.title || 'Untitled', TITLE_CHARS),
-    lastHumanMessageId: parsed.lastHumanMessageId,
-    idleMinutes: Math.max(1, Math.floor((now.getTime() - row.lastActiveAt.getTime()) / 60_000)),
-    interrupted: parsed.interruption.interrupted,
-    ...(parsed.interruption.reason ? { interruptedReason: parsed.interruption.reason } : {}),
-    excerpt: parsed.excerpt,
-  }
 }
 
 /** Re-verifies one session immediately before classification or persistence. */
@@ -164,7 +153,7 @@ export async function verifyCandidateLive(
 
   if (parsed?.lastHumanMessageId !== expectedLastHumanMessageId) return null
 
-  return toCandidate(row, parsed, now)
+  return toCandidate(row, parsed, now, messages)
 }
 
 /** Deterministic zero-token filter for private standalone tasks that look stalled. */
@@ -196,12 +185,10 @@ export async function selectDiagnosticCandidates(
     if (!row || runStates[i] !== 'idle') continue
     if (await deps.hasFullAccess(row.sessionId, scope.userId)) continue
     if ((await deps.queueState(scope.userId, row.sessionId)) !== 'idle') continue
-    const parsed = buildExcerpt(
-      await deps.readRecentMessages(scope.userId, row.sessionId),
-      scope.userId,
-    )
+    const messages = await deps.readRecentMessages(scope.userId, row.sessionId)
+    const parsed = buildExcerpt(messages, scope.userId)
 
-    if (parsed) built.push(toCandidate(row, parsed, now))
+    if (parsed) built.push(toCandidate(row, parsed, now, messages))
   }
 
   if (!built.length) return []

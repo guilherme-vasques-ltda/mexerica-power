@@ -98,3 +98,21 @@ export function tokensLabel(tokens: number): string {
 
   return String(tokens)
 }
+
+export function directorPause(reason?: string) {
+  if (!reason) return
+  switch (reason) {
+    case 'focus':
+      return t('Waiting for Focus mode to end.')
+    case 'quiet_hours':
+      return t('Quiet hours now: notices wait.')
+    case 'daily_limit':
+      return t('The AI checks of today are used up. Try again tomorrow.')
+    case 'usage_limit':
+      return t('Usage limit reached')
+    case 'no_model':
+      return t('Model unavailable')
+    case 'error':
+      return t('Could not check the tasks.')
+  }
+}

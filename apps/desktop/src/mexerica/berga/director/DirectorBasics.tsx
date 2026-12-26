@@ -7,7 +7,7 @@ import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
 import { shortTime } from '../labels'
 
-import { GEMINI_DECISION, RECOMMENDED_MODEL } from './director-labels'
+import { directorPause, GEMINI_DECISION, RECOMMENDED_MODEL } from './director-labels'
 import { DirectorDecisionPicker } from './DirectorDecisionPicker'
 import { DirectorModelPicker } from './DirectorModelPicker'
 import { DirectorInterval } from './DirectorInterval'
@@ -106,27 +106,48 @@ export function DirectorPower({
   )
 }
 
-function LastCheck({
-  entries,
-  status,
-}: {
-  entries?: DirectorLogEntry[]
-  status: DirectorView['status']
-}) {
+function LastCheck({ entries, view }: { entries?: DirectorLogEntry[]; view: DirectorView }) {
+  const { status } = view
+  const on = view.mode !== 'off'
+  const next = on ? shortTime(status.nextWakeAt) : ''
   const entry = entries?.find((item) => item.kind === 'wake' || item.kind === 'reset')
   const wake = entry?.kind === 'wake' ? entry : undefined
   const time = shortTime(entry?.kind === 'reset' ? undefined : (wake?.at ?? status.lastWakeAt))
   const items = wake?.items ?? []
+  const sent = items.filter(
+    (line) => line.reason === 'sent_auto' && line.verdict === 'unblocked',
+  ).length
+  const queued = items.filter((line) => line.reason === 'queued').length
   const counts = {
     needs: items.filter(({ verdict }) => verdict === 'needs_you').length,
     finished: items.filter(({ verdict }) => verdict === 'finished').length,
-    unblocked: items.filter(({ verdict }) => verdict === 'unblocked').length,
+    unblocked: items.filter(({ verdict }) => verdict === 'unblocked').length - sent,
   }
   let summary = t('No summary to show yet.')
 
   if (Object.values(counts).some(Boolean))
     summary = t('Needs you: {needs} · Finished: {finished} · Unblocked: {unblocked}', counts)
-  else if (wake?.outcome === 'nothing_new') summary = t('Nothing new to report.')
+  else if ((wake?.outcome ?? status.lastOutcome) === 'nothing_new')
+    summary = t('Nothing new to report.')
+  if (sent || queued) {
+    summary = [
+      counts.needs && [t('Needs you'), counts.needs].join(' '),
+      counts.finished && [t('Finished|director'), counts.finished].join(' '),
+      sent && t('Sent automatically'),
+      queued && [t('Queued'), '(' + String(queued) + ')'].join(' '),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  const pause =
+    on && directorPause(status.lastSkipReason ?? (wake?.outcome === 'failed' ? 'error' : undefined))
+  const today =
+    on && status.modelWakesToday !== undefined && status.noticesToday !== undefined
+      ? t('AI checks {checks} · Notices {notices}', {
+          checks: [status.modelWakesToday, view.dailyModelWakeLimit].join('/'),
+          notices: [status.noticesToday, view.dailyNoticeLimit].join('/'),
+        })
+      : undefined
 
   return (
     <div className="flex flex-col gap-1">
@@ -134,8 +155,21 @@ function LastCheck({
         {time ? t('Last check ({time})', { time }) : t('Last check')}
       </p>
       <p className="text-xs text-secondary" aria-live="polite">
-        {summary}
+        {pause || summary}
       </p>
+      {pause && items.some((item) => item.verdict === 'needs_you') && (
+        <p className="text-xs text-secondary">{summary}</p>
+      )}
+      {(next || today) && (
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums text-secondary">
+          {next && (
+            <span>
+              {t('Next check')} <time dateTime={status.nextWakeAt}>{next}</time>
+            </span>
+          )}
+          {today && <span>{today}</span>}
+        </p>
+      )}
     </div>
   )
 }
@@ -177,6 +211,7 @@ export function DirectorBasics({
             <DirectorModelPicker
               teamId={teamId}
               model={primary}
+              exclude={backups}
               personalModels={view.personalModels}
               disabled={busy}
               simple
@@ -202,7 +237,7 @@ export function DirectorBasics({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-surface-panel p-3">
         <div className="flex items-center gap-3">
           <Clock3 aria-hidden className="size-4 shrink-0 text-tertiary" />
-          <LastCheck entries={entries} status={view.status} />
+          <LastCheck entries={entries} view={view} />
         </div>
         <Button
           size="sm"

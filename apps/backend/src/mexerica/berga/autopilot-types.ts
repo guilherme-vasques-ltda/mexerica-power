@@ -29,6 +29,7 @@ export type AutopilotProposalDoc = Scope & {
   projectId?: string
   directorWake?: { leaseId: string; revision: number }
   acceptedSuggestion?: boolean
+  habitKey?: string
   status: AutopilotProposalStatus
   verdict?: AutopilotVerdict
   reasonCode: AutopilotReasonCode

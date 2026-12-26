@@ -34,6 +34,8 @@ type Props = {
   value?: string
   disabled: boolean
   compact?: boolean
+  adding?: boolean
+  hideReset?: boolean
   onChange: (value?: string) => void
   onBrowse?: (provider?: string) => void
   notice?: ReactNode
@@ -136,6 +138,8 @@ export function DirectorPicker({
   value,
   disabled,
   compact,
+  adding,
+  hideReset,
   onChange,
   onBrowse,
   notice,
@@ -147,7 +151,7 @@ export function DirectorPicker({
   const providers = [...new Set(options.map((entry) => entry.provider))]
   const current =
     preview && providers.includes(preview) ? preview : (selected?.provider ?? providers[0])
-  const title = selected?.name ?? (value ? t('Unavailable connection') : reset)
+  const title = adding ? label : (selected?.name ?? (value ? t('Unavailable connection') : reset))
   const detail = [selected?.provider, selected?.detail].filter(Boolean).join(' · ')
   const changeOpen = (next: boolean) => {
     setOpen(next)
@@ -157,7 +161,7 @@ export function DirectorPicker({
   const choose = (next?: string) => {
     if (disabled) return
     changeOpen(false)
-    if (next !== value) onChange(next)
+    if (adding || next !== value) onChange(next)
   }
 
   useSuspendTitlebarDrag(open)
@@ -165,7 +169,7 @@ export function DirectorPicker({
   return (
     <Popover.Root open={open} onOpenChange={changeOpen}>
       <Popover.Trigger
-        disabled={disabled || (!providers.length && !value)}
+        disabled={disabled || (!providers.length && !value && (!adding || hideReset))}
         aria-label={label}
         aria-description={[title, detail].filter(Boolean).join(' · ')}
         title={[title, detail].filter(Boolean).join(' · ')}
@@ -255,21 +259,23 @@ export function DirectorPicker({
                 </Tabs.Panel>
               </Tabs.Root>
             )}
-            <div className="shrink-0 bg-surface-panel p-1.5">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start"
-                onClick={() => choose()}
-              >
-                {value ? (
-                  <RotateCcw aria-hidden className="size-4" />
-                ) : (
-                  <Check aria-hidden className="size-4" />
-                )}
-                {reset}
-              </Button>
-            </div>
+            {!hideReset && (
+              <div className="shrink-0 bg-surface-panel p-1.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full justify-start"
+                  onClick={() => choose()}
+                >
+                  {value || adding ? (
+                    <RotateCcw aria-hidden className="size-4" />
+                  ) : (
+                    <Check aria-hidden className="size-4" />
+                  )}
+                  {reset}
+                </Button>
+              </div>
+            )}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

@@ -50,6 +50,9 @@ async function followsChoices(
   director: DirectorDoc,
   now: Date,
 ) {
+  const confirmation = proposal.reasonCode === 'awaiting_confirmation'
+
+  if (confirmation && !proposal.habitKey) return false
   const prefs = await preferences(scope)
 
   if (!allows(prefs, proposal.sessionId)) return false
@@ -65,6 +68,7 @@ async function followsChoices(
         teamId: scope.teamId,
         userId: scope.userId,
         reasonCode: proposal.reasonCode,
+        ...(confirmation ? { habitKey: proposal.habitKey } : {}),
         verdict: 'nudge',
         ...(proposal.projectId
           ? { projectId: proposal.projectId }

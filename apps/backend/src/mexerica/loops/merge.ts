@@ -37,7 +37,11 @@ async function linked(scope: Scope, matches: (url: string, id: string) => boolea
 }
 
 export async function mergeTarget(
-  scope: Scope & { requestedBy: string; locale?: string },
+  scope: Scope & {
+    requestedBy: string
+    locale?: string
+    request: { at?: string; inMinutes?: number }
+  },
   url: string,
 ) {
   const found =
@@ -52,15 +56,13 @@ export async function mergeTarget(
 
   return {
     id: found.resource.id,
+    onClose: scope.request.at === undefined && scope.request.inMinutes === undefined,
     locale: scope.locale ?? found.room.metadata?.locale ?? 'en',
     number: found.resource.number,
   }
 }
 
-async function readState(loop: Loop) {
-  const found = await linked(loop, (_, id) => id === loop.merge?.id)
-
-  if (!found) return 'unknown'
+async function readState(found: NonNullable<Awaited<ReturnType<typeof linked>>>) {
   const { refreshSessionResource } = await import('@/lib/agent/session-resources')
   const fresh = await refreshSessionResource(found.room, found.resource)
 
@@ -83,14 +85,30 @@ export async function checkMerge(
     reminderId: reminder._id.toHexString(),
     'merge.id': { $exists: true },
   })
-  let outcome = loop?.outcome
+  const target = loop?.merge && (await linked(loop, (_, id) => id === loop.merge?.id))
 
-  if (loop?.merge && loop.status === 'active') {
-    const state = await read(loop).catch(() => 'unknown')
+  if (!loop?.merge || !target) {
+    await reminders().updateOne(pending, { $set: { status: 'cancelled' } })
+
+    return null
+  }
+  let outcome = loop.outcome
+
+  if (loop.status === 'active') {
+    const state = await read(target).catch(() => 'unknown')
     const checks = loop.checks + (loop.gateSkips ?? 0)
     const final = isLastCheck({ ...loop, checks }, now)
     const settled = state === 'merged' || state === 'closed'
 
+    // A webhook is just a hint. Keep the original check and its budget on a stale hint.
+    if (!settled && now < reminder.dueAt) {
+      await reminders().updateOne(
+        { ...pending, attempts: reminder.attempts, nextAttemptAt: reminder.nextAttemptAt },
+        { $set: { nextAttemptAt: reminder.dueAt, attempts: 0 } },
+      )
+
+      return null
+    }
     if (!settled && !final) {
       await reminders().updateOne(pending, {
         $set: { status: 'delivered', ackedAt: now, dispatchedAt: now, skippedByGate: true },
@@ -121,7 +139,13 @@ export async function checkMerge(
     )
 
     if (!ended) return null
-  } else if (!loop || !outcome || !['resolved', 'exhausted'].includes(loop.status)) {
+  } else if (!outcome || !['resolved', 'exhausted'].includes(loop.status)) {
+    await reminders().updateOne(pending, { $set: { status: 'cancelled' } })
+
+    return null
+  }
+
+  if (!(await linked(loop, (_, id) => id === loop.merge?.id))) {
     await reminders().updateOne(pending, { $set: { status: 'cancelled' } })
 
     return null

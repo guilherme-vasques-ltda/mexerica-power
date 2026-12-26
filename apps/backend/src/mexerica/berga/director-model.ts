@@ -85,6 +85,23 @@ export const fallsThrough = (error: unknown): boolean =>
   error instanceof AppError &&
   (error.code.startsWith('berga_runtime_') || error.status === 429 || error.status === 503)
 
+// Per process and per account. Keep transient outages away from unrelated connections.
+const cooling = new Map<string, number>()
+const keyOf = (scope: Scope, model: DirectorModel) =>
+  JSON.stringify([
+    scope.teamId,
+    scope.userId,
+    model.engine,
+    model.engine === 'berga' ? null : model.runtimeId,
+    model.engine === 'berga' ? null : model.model,
+  ])
+
+function cool(key: string, error: unknown) {
+  if (!(error instanceof AppError) || ![429, 503].includes(error.status)) return
+  if (cooling.size >= 1000) cooling.delete(cooling.keys().next().value!)
+  cooling.set(key, Date.now() + (error.status === 429 ? 300_000 : 60_000))
+}
+
 export function classifyWithChain(
   models: readonly DirectorModel[],
   guidance: string,
@@ -96,9 +113,19 @@ export function classifyWithChain(
     locale: string,
     options: ClassifyOptions = {},
   ): Promise<AutopilotClassification> => {
+    const attempted = new Set<string>()
     let last: unknown = unsupported()
 
     for (const model of models) {
+      const key = keyOf(scope, model)
+
+      if (attempted.has(key)) continue
+      attempted.add(key)
+      if ((cooling.get(key) ?? 0) > Date.now()) {
+        last = new AppError(503, 'berga_runtime_unavailable', 'Waiting for the model to recover.')
+        continue
+      }
+      cooling.delete(key)
       const deps = modelDeps(model, candidate.sessionId)
 
       if (!deps) continue
@@ -112,6 +139,7 @@ export function classifyWithChain(
         })
       } catch (error) {
         if (!fallsThrough(error)) throw error
+        cool(key, error)
         last = error
       }
     }

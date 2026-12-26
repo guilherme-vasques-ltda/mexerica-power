@@ -43,7 +43,14 @@ export type DirectorLesson = {
   via: 'window' | 'chat'
 }
 
-export type SeenEntry = { sessionId: string; at: Date }
+export type SeenEntry = {
+  sessionId: string
+  at: Date
+  reason?: string
+  questionId?: string
+  askedAt?: number
+}
+export type DeferredCheck = { sessionId: string; at: Date; attempts: number; retryAt: Date }
 
 export type DirectorDoc = Scope & {
   settings: DirectorSettings
@@ -59,6 +66,7 @@ export type DirectorDoc = Scope & {
   noticesToday?: number
   wakeCount?: number
   seen?: SeenEntry[]
+  deferred?: DeferredCheck[]
   summary?: DirectorSummary
   lessons?: DirectorLesson[]
   learnSince?: Date
@@ -74,6 +82,7 @@ export type DirectorLogDoc = Scope & {
   outcome?: DirectorOutcome
   looked: number
   items: DirectorLine[]
+  resumedId?: string
   note?: string
   /** Estimated prompt and answer tokens of this wake (characters / 4). */
   tokens?: number
@@ -181,6 +190,7 @@ export type WakeResult = {
   noticed: boolean
   counted: boolean
   seen?: SeenEntry[]
+  deferred?: DeferredCheck[]
   summary?: DirectorSummary
 }
 
@@ -204,8 +214,9 @@ export async function finishDirectorWake(
     set.lastWakeAt = result.now
     set.lastOutcome = result.outcome
   }
-  if (result.seen) set.seen = result.seen
-  if (result.summary) set.summary = result.summary
+  if (result.seen) set.seen = { $literal: result.seen }
+  if (result.deferred) set.deferred = { $literal: result.deferred }
+  if (result.summary) set.summary = { $literal: result.summary }
   const updated = await directors().updateOne({ ...key(scope), wakeLeaseId: leaseId }, [
     {
       $set: {
@@ -220,6 +231,23 @@ export async function finishDirectorWake(
   ])
 
   return updated.modifiedCount === 1
+}
+
+// A superseded turn must not restore old state, but inference still consumed a daily slot.
+export async function countDiscardedModelWake(scope: Scope, day: string) {
+  await directors().updateOne(
+    { ...key(scope), $or: [{ day: { $exists: false } }, { day: { $lte: day } }] },
+    [
+      {
+        $set: {
+          day,
+          wakesToday: dayCount('wakesToday', day, true),
+          noticesToday: dayCount('noticesToday', day, false),
+          modelWakesToday: dayCount('modelWakesToday', day, true),
+        },
+      },
+    ],
+  )
 }
 
 export async function appendDirectorLog(

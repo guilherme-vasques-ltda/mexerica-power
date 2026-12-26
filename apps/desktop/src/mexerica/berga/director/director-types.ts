@@ -84,6 +84,11 @@ export const DIRECTOR_COMPACTION_STEPS = [30, 50, 70, 85] as const
 
 export type DirectorStatus = {
   lastWakeAt?: string
+  nextWakeAt?: string
+  lastSkipReason?: string
+  lastOutcome?: DirectorOutcome
+  modelWakesToday?: number
+  noticesToday?: number
   tokensThisWeek: number
   lessons: number
 }
