@@ -255,8 +255,6 @@ export async function startStack(
 
   for (const [label, name, provider] of [
     ['E2E fixture agent', 'first', 'claude-code'],
-    ['E2E second agent', 'second', 'claude-code'],
-    ['E2E Codex agent', 'codex', 'codex'],
   ] as const) {
     const computer = await startSecondComputer(stack, label, {
       runtimeDir: fixtureBundle(stack, name, release, {
