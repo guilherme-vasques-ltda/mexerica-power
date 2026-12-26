@@ -2,8 +2,9 @@
 // Desktop main-process hooks wiring HUD `clearInk` and Quick instant-command interception.
 import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
-import { asksAgain, repeats } from './again.ts'
+import { asksAgain, NOT_REPEATED, repeats } from './again.ts'
 import { createQuickScroll } from './quick-scroll.ts'
+import { clickHere } from './click-here.ts'
 import { pointAtText } from './point-text.ts'
 import { createQuickRunner } from './quick-runner.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -33,13 +34,6 @@ type Last = {
   sessionId: string | null
   text: string | null
 }
-
-const NOT_REPEATED = {
-  handled: true,
-  ok: false,
-  intent: 'control',
-  error: 'quick_not_repeated',
-} as const
 
 /**
  * Builds main-process panel hooks for Quick mode. When `quick.enabled` or `quick.instant` is off,
@@ -151,6 +145,7 @@ export function createQuickHostHooks(
       return input ? sendInput(input, surface, grant, signal) : unsupported
     },
     pressKeys: async ({ shortcut, surface, grant, signal }) => {
+      if (shortcut === 'cmd+w') return scrolling.closeTab(surface, grant, signal)
       const keys = executorKeys(shortcut)
 
       return isQuickShortcut(keys)
@@ -263,7 +258,7 @@ export function createQuickHostHooks(
     last = { sessionId: null, text: null }
     const result: QuickRunResult = (await pointAtText(core, text))
       ? { handled: true, ok: true, intent: 'point' }
-      : await runner.run(text)
+      : ((await clickHere(core, text)) ?? (await runner.run(text)))
 
     if (mine === turn) {
       const sessionId = result.handled ? session() : undefined

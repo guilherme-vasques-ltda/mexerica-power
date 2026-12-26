@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
-import { actionLock, amountsIn, changedAmounts } from '../src/background/action-lock'
+import {
+  actionLock,
+  amountsIn,
+  changedAmounts,
+  sendingOf,
+  sendsByKeys,
+} from '../src/background/action-lock'
 
 const lockOf = (label: string, link = false) =>
   actionLock(
@@ -49,6 +55,53 @@ describe('payment buttons', () => {
     expect(lockOf('Pay now', true)).toBe('payment')
     expect(lockOf('Review and pay', true)).toBe('payment')
     expect(lockOf('Why users pay for news', true)).toBeNull()
+  })
+})
+
+describe('what sends something', () => {
+  const facts = {
+    url: 'https://mail.example/compose',
+    label: '',
+    link: false,
+    activates: true,
+    unseen: false,
+    passwordForm: false,
+    nestedPassword: false,
+    cardForm: false,
+  }
+  const of = (
+    more: Partial<typeof facts> & {
+      typed?: boolean
+      message?: boolean
+      sentBy?: string
+      form?: boolean
+    },
+    press = false,
+  ) => sendingOf(press ? { kind: 'press', key: 'Enter' } : { kind: 'click' }, { ...facts, ...more })
+
+  test.each(['Send', 'Enviar', 'Publicar', 'Submit', '送信', 'Отправить'])('%s', (label) => {
+    expect(of({ label, form: true })).toEqual({ what: 'form', to: 'mail.example' })
+  })
+
+  test.each(['Search', 'Save', 'Next', 'Cancel sending', "Don't send", 'Unsubscribe'])(
+    '%s goes at once',
+    (label) => {
+      expect(of({ label })).toBeNull()
+    },
+  )
+
+  test('a link or the cursor in a field sends nothing', () => {
+    expect(of({ label: 'Share', link: true })).toBeNull()
+    expect(of({ label: 'Send to', typed: true })).toBeNull()
+  })
+
+  test('Enter sends through the button of its form, or what a message box holds', () => {
+    expect(of({ typed: true, sentBy: 'Send', form: true }, true)?.what).toBe('form')
+    expect(of({ typed: true, sentBy: 'Search' }, true)).toBeNull()
+    expect(of({ typed: true, message: true }, true)?.what).toBe('message')
+    expect(of({ typed: true, message: true })).toBeNull()
+    expect(sendsByKeys({ kind: 'press', key: 'Control+Enter' })).toBe(true)
+    expect(sendsByKeys({ kind: 'press', key: 'Shift+Enter' })).toBe(false)
   })
 })
 

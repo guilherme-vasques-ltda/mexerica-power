@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { profileSessions } from '../mexerica/browser-profiles/bridge.ts'
 // Tells the person when a page in the in-app browser waits for a passkey. Electron shows
 // nothing for the request and reaches only security keys, so the page looked hung.
 import { BrowserWindow, ipcMain } from 'electron'
@@ -63,10 +65,20 @@ function show(contents: WebContents, window: BrowserWindow, id: number): void {
 export function watchBrowserPasskeys(browserSession: Session): void {
   ipcMain.on('browser-passkey:request', (event, id: unknown, isWaiting: unknown) => {
     const contents = event.sender
-    // A Dock tab is a guest inside the app's window, which has no place for this notice.
-    const window = contents.getType() === 'window' ? BrowserWindow.fromWebContents(contents) : null
+    // Attach the notice to a dock guest's containing window.
+    const window =
+      contents.getType() === 'window'
+        ? BrowserWindow.fromWebContents(contents)
+        : contents.hostWebContents
+          ? BrowserWindow.fromWebContents(contents.hostWebContents)
+          : null
 
-    if (contents.session !== browserSession || !window || typeof id !== 'number') return
+    if (
+      (contents.session !== browserSession && !profileSessions.has(contents.session)) ||
+      !window ||
+      typeof id !== 'number'
+    )
+      return
     // Each frame counts its own requests, and Cancel reaches only the main frame.
     if (event.senderFrame !== contents.mainFrame) return
     if (isWaiting === true) {

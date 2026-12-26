@@ -25,7 +25,7 @@ import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
 import { createPanelChat } from './panel-chat.ts'
 import { ordinaryPage } from './browser-page.ts'
-import { createAxResolver } from './ax-resolver.ts'
+import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
 import { desktopDriver } from './driver.ts'
 import { spareExecutor } from './execution-adapter.ts'
@@ -206,13 +206,14 @@ export function createDesktopSession(state: PanelState) {
     () => isExecutionMode(live?.mode),
     (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
   )
+  const pointed = createPointed(decide)
   const runner = createActionRunner({
     current,
     admit: (intent) => runtime.checkAction(intent),
     review: (intent, signal) => runtime.reviewAction(intent, signal),
     snapshot: driver.snapshot,
     front: surfaces.sightSurface,
-    resolver: createAxResolver(decide),
+    resolver: pointed.resolver,
     browser: driver.browser,
     prepareBrowserAction: driver.prepareBrowserAction,
     prepare: driver.prepare,
@@ -297,6 +298,7 @@ export function createDesktopSession(state: PanelState) {
 
   return {
     ink,
+    pointed,
     pointing,
     runtime,
     chat,

@@ -69,7 +69,7 @@ import { isDev } from './main/env'
 import { prepareFirstLaunch, setFirstLaunchPending } from './main/first-launch'
 import './main/account-leave'
 import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
-import { initBrowserSessionGuards, startBrowserExtensions } from './main/browser-sessions'
+import { initBrowserSessionGuards } from './main/browser-sessions'
 import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
@@ -201,7 +201,6 @@ function clearDeferredStartupTimer() {
 
 function startDeferredStartup() {
   initLocalDiagnostics()
-  startBrowserExtensions()
   // Warm the shell env cache so the first local exec skips the shell probe.
   void resolveShellEnv().catch(() => {})
   void initMainAnalytics().catch(() => {})

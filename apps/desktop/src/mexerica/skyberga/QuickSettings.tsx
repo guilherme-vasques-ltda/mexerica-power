@@ -8,7 +8,10 @@ import { effectiveQuickSettings } from './quick-preferences.ts'
 import type { SkybergaSettingsPatch, SkybergaSettingsState } from './bridge.ts'
 import type { SkyKey } from './copy.ts'
 
-type QuickToggle = 'ink' | 'instant' | 'voiceLocal' | 'voiceContinuous' | 'voiceLocalOnly'
+type QuickToggle =
+  'ink' | 'instant' | 'voiceLocal' | 'voiceContinuous' | 'quietMusic' | 'voiceLocalOnly'
+
+const NEEDS_VOICE = new Set<QuickToggle>(['voiceContinuous', 'quietMusic'])
 
 const CHILD_TOGGLES: readonly {
   key: QuickToggle
@@ -40,6 +43,12 @@ const CHILD_TOGGLES: readonly {
       'Keeps the microphone open while the Skyberga panel is open, and what you say after “Skyberga” is sent right away. While Skyberga is doing steps, with the app in English or Portuguese, “stop” or “pause” alone pauses it. Anything else is thrown away on this Mac. Any voice near the Mac counts, even one in a video.',
   },
   {
+    key: 'quietMusic',
+    label: 'Lower the sound while I talk',
+    description:
+      'Music and videos get quieter while Skyberga listens to your request, and go back right after.',
+  },
+  {
     key: 'voiceLocalOnly',
     label: 'Block Live mode',
     description:
@@ -62,8 +71,7 @@ export function QuickSettings({
 }) {
   const active = effectiveQuickSettings(settings)
   const childDisabled = disabled || !active.enabled
-  const off = (key: QuickToggle) =>
-    childDisabled || (key === 'voiceContinuous' && !active.voiceLocal)
+  const off = (key: QuickToggle) => childDisabled || (NEEDS_VOICE.has(key) && !active.voiceLocal)
 
   return (
     <div id="skyberga-quick">

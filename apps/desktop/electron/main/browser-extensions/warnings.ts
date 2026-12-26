@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What an extension can reach, in Chrome's install-warning wording.
 
 export type ExtensionManifest = {
@@ -35,7 +36,7 @@ const strings = (values: unknown[] | undefined) =>
 const isHostPattern = (value: string) => ALL_SITES.has(value) || value.includes('://')
 
 /** The API permissions and host patterns a manifest asks for. Optional permissions are not granted. */
-function access(manifest: ExtensionManifest) {
+export function access(manifest: ExtensionManifest) {
   const listed = strings(manifest.permissions)
   const hosts = new Set([
     ...listed.filter(isHostPattern),

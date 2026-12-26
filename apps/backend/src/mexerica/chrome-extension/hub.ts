@@ -39,6 +39,8 @@ type PendingCall = {
   callId: string
   linkId: string
   userId: string
+  teamId: string
+  sessionId: string
   streamGeneration: number
   resolve: (result: ExtensionCallResult) => void
   timer: ReturnType<typeof setTimeout>
@@ -239,6 +241,8 @@ export async function dispatchExtensionCall(args: {
       callId,
       linkId: link.linkId,
       userId: args.userId,
+      teamId: args.teamId,
+      sessionId: args.sessionId,
       streamGeneration: streamEntry.generation,
       resolve,
       timer,
@@ -260,6 +264,13 @@ export async function dispatchExtensionCall(args: {
       resolve({ ok: false, code: 'stopped', error: 'Failed to deliver command to Chrome.' })
     }
   })
+}
+
+/** Whose work a call still going on is, or null. */
+export function pendingCallOf(userId: string, linkId: string, callId: string) {
+  const call = pendingCalls.get(callId)
+
+  return call?.userId === userId && call.linkId === linkId ? call : null
 }
 
 export function resolveExtensionCallResult(
