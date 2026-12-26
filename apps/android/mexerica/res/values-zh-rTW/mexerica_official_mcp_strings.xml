@@ -33,6 +33,7 @@
     <string name="mexerica_official_mcp_disconnect_dinzo">Bot 會立即失去存取權。若也要撤銷 Dinzo 端的授權，請在 Dinzo 的設定中解除與 Mexerica 的連結。</string>
     <string name="mexerica_official_mcp_text_rankagents">AI 工具評測和排名。唯讀。</string>
     <string name="mexerica_official_mcp_text_confluence">在 Confluence 中搜尋、讀取、建立和編輯頁面與留言。Bot 讀取的內容可能會出現在它所在的群組中。</string>
+    <string name="mexerica_official_mcp_text_googlesheets">讀取 Google Sheets 儲存格，經你核准後新增列。自動化仍保留在 Mexerica Plugins 中。</string>
     <string name="mexerica_official_mcp_text_bling">Bling 中的商品、庫存、訂單、發票和帳單。唯讀。</string>
     <string name="mexerica_official_mcp_text_monid">Monid 中的工具目錄、價格和餘額。唯讀。</string>
     <string name="mexerica_official_mcp_text_clerk">您 Clerk 工作區中的應用程式。唯讀。</string>

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
+import { publicLinks } from './public-link-store'
+
 import type { DocumentRow } from './storage'
 import type { ClientSession } from 'mongodb'
 
@@ -15,6 +17,7 @@ export async function revokeDriveMembership(
   const ownerId = userId.toLowerCase()
   const rows = db().collection<DocumentRow>('mexerica_drive_documents')
 
+  await publicLinks().deleteMany({ teamId: personal.teamId, createdBy: ownerId }, { session })
   await rows.updateMany(
     { ...personal, ownerId },
     {

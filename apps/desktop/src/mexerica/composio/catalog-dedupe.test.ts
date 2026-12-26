@@ -13,7 +13,7 @@ test('a catalog service the grid already has a card for maps to that card', () =
 })
 
 test('the rest of the catalog has no native card', () => {
-  assert.equal(nativeKeyOf('googlesheets'), null)
+  assert.equal(nativeKeyOf('googlesheets', new Set(['googlesheets'])), null)
   assert.equal(nativeKeyOf('hubspot'), null)
   assert.equal(nativeKeyOf('toString'), null)
   assert.equal(nativeKeyOf('__proto__'), null)

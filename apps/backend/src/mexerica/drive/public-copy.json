@@ -1,0 +1,149 @@
+{
+  "en": {
+    "back": "Back",
+    "download": "Download",
+    "empty": "Nothing in this folder",
+    "gone": "This link is not available",
+    "offline": "Not available now. Try again later."
+  },
+  "pt-BR": {
+    "back": "Voltar",
+    "download": "Baixar",
+    "empty": "Nada nesta pasta",
+    "gone": "Este link não está disponível",
+    "offline": "Não disponível agora. Tente de novo mais tarde."
+  },
+  "pt-PT": {
+    "back": "Voltar",
+    "download": "Transferir",
+    "empty": "Nada nesta pasta",
+    "gone": "Esta ligação não está disponível",
+    "offline": "Não disponível agora. Tente novamente mais tarde."
+  },
+  "es": {
+    "back": "Atrás",
+    "download": "Descargar",
+    "empty": "No hay nada en esta carpeta",
+    "gone": "Este enlace no está disponible",
+    "offline": "No disponible ahora. Inténtalo más tarde."
+  },
+  "es-AR": {
+    "back": "Atrás",
+    "download": "Descargar",
+    "empty": "No hay nada en esta carpeta",
+    "gone": "Este enlace no está disponible",
+    "offline": "No disponible ahora. Probá de nuevo más tarde."
+  },
+  "fr": {
+    "back": "Retour",
+    "download": "Télécharger",
+    "empty": "Rien dans ce dossier",
+    "gone": "Ce lien n’est pas disponible",
+    "offline": "Pas disponible pour le moment. Réessayez plus tard."
+  },
+  "it": {
+    "back": "Indietro",
+    "download": "Scarica",
+    "empty": "Niente in questa cartella",
+    "gone": "Questo link non è disponibile",
+    "offline": "Non disponibile al momento. Riprova più tardi."
+  },
+  "de": {
+    "back": "Zurück",
+    "download": "Herunterladen",
+    "empty": "Nichts in diesem Ordner",
+    "gone": "Dieser Link ist nicht verfügbar",
+    "offline": "Gerade nicht verfügbar. Versuche es später noch einmal."
+  },
+  "pl": {
+    "back": "Powrót",
+    "download": "Pobierz",
+    "empty": "Nic w tym folderze",
+    "gone": "Ten link jest niedostępny",
+    "offline": "Teraz niedostępne. Spróbuj ponownie później."
+  },
+  "ru": {
+    "back": "Назад",
+    "download": "Скачать",
+    "empty": "В этой папке ничего нет",
+    "gone": "Эта ссылка недоступна",
+    "offline": "Сейчас недоступно. Попробуйте позже."
+  },
+  "uk": {
+    "back": "Назад",
+    "download": "Завантажити",
+    "empty": "У цій папці нічого немає",
+    "gone": "Це посилання недоступне",
+    "offline": "Зараз недоступно. Спробуйте пізніше."
+  },
+  "hi": {
+    "back": "वापस",
+    "download": "डाउनलोड करें",
+    "empty": "इस फ़ोल्डर में कुछ भी नहीं",
+    "gone": "यह लिंक उपलब्ध नहीं है",
+    "offline": "अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।"
+  },
+  "bn": {
+    "back": "ফিরে",
+    "download": "ডাউনলোড করুন",
+    "empty": "এই ফোল্ডারে কিছুই নেই",
+    "gone": "এই লিংকটি পাওয়া যাচ্ছে না",
+    "offline": "এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।"
+  },
+  "ur": {
+    "back": "پیچھے",
+    "download": "ڈاؤن لوڈ کریں",
+    "empty": "اس فولڈر میں کچھ نہیں ہے",
+    "gone": "یہ لنک دستیاب نہیں ہے",
+    "offline": "ابھی دستیاب نہیں۔ بعد میں دوبارہ کوشش کریں۔"
+  },
+  "gn": {
+    "back": "Ojevy jey",
+    "download": "Emboguejy",
+    "empty": "Mba’eve ko carpeta-pe",
+    "gone": "Ko joaju ndaipóri",
+    "offline": "Ndaipóri ko’ág̃a. Eha’ã jey ag̃amieve."
+  },
+  "id": {
+    "back": "Kembali",
+    "download": "Unduh",
+    "empty": "Tidak ada apa pun di folder ini",
+    "gone": "Tautan ini tidak tersedia",
+    "offline": "Belum tersedia sekarang. Coba lagi nanti."
+  },
+  "ja": {
+    "back": "戻る",
+    "download": "ダウンロード",
+    "empty": "このフォルダには何もありません",
+    "gone": "このリンクは利用できません",
+    "offline": "今は利用できません。後でもう一度お試しください。"
+  },
+  "ko": {
+    "back": "뒤로",
+    "download": "다운로드",
+    "empty": "이 폴더에 아무것도 없습니다",
+    "gone": "이 링크를 사용할 수 없습니다",
+    "offline": "지금은 사용할 수 없습니다. 나중에 다시 시도하세요."
+  },
+  "th": {
+    "back": "ย้อนกลับ",
+    "download": "ดาวน์โหลด",
+    "empty": "ไม่มีอะไรในโฟลเดอร์นี้",
+    "gone": "ลิงก์นี้ใช้งานไม่ได้",
+    "offline": "ตอนนี้ยังใช้งานไม่ได้ ลองอีกครั้งในภายหลัง"
+  },
+  "zh-Hans": {
+    "back": "后退",
+    "download": "下载",
+    "empty": "此文件夹中没有内容",
+    "gone": "此链接不可用",
+    "offline": "现在不可用。请稍后再试。"
+  },
+  "zh-Hant": {
+    "back": "上一頁",
+    "download": "下載",
+    "empty": "此資料夾中沒有內容",
+    "gone": "此連結無法使用",
+    "offline": "目前無法使用。請稍後再試。"
+  }
+}

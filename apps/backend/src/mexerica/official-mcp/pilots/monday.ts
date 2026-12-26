@@ -19,6 +19,7 @@ export const monday: OfficialMcpProvider = {
 
   scopes: [],
   readTools,
+  writeTools: new Set(['create_item', 'change_item_column_values']),
 
   pilot: { granted: () => true },
 }

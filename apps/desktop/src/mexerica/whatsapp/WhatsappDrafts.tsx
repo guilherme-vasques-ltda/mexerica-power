@@ -17,18 +17,20 @@ import type { WhatsappMessage } from './messages'
 
 type Props = { teamId: string; bot: string; contact: WhatsappContact; messages: WhatsappMessage[] }
 
+function messageBody(message?: WhatsappMessage) {
+  return message?.text || message?.transcript || (message?.media && mediaText[message.media.type]())
+}
+
 function Review({ teamId, bot, contact, messages, draft }: Props & { draft: Draft }) {
   const [text, setText] = useState(draft.text)
   const reference = messages.find((message) => message.id === draft.reference)
-  const body =
-    reference?.text ||
-    reference?.transcript ||
-    (reference?.media && mediaText[reference.media.type]())
-  const masked = contact.maskedNumber || reference?.maskedNumber
-  const name =
-    contact.name ||
-    (!contact.group && messages.find((m) => m.by === 'contact' && m.senderName)?.senderName)
-  const ready = draft.valid && body && (name || masked)
+  const latest = messages.find((message) => message.id === draft.latest)
+  const masked = !contact.group && (contact.maskedNumber || reference?.maskedNumber)
+  const name = contact.group
+    ? contact.groupCode && contact.groupCode === draft.groupCode && contactName(contact)
+    : contact.name || messages.find((m) => m.by === 'contact' && m.senderName)?.senderName
+  const context = messageBody(reference) && (!draft.latest || messageBody(latest))
+  const ready = draft.valid && context && (name || masked)
 
   const { mutate: decide, isPending: busy } = useMutation(
     {
@@ -74,7 +76,8 @@ function Review({ teamId, bot, contact, messages, draft }: Props & { draft: Draf
   return (
     <article className="space-y-2 rounded-lg border border-line-control bg-surface-raised p-3 text-start text-sm text-main">
       <p className="font-medium">
-        {t('Draft')} · <bdi>{draft.account}</bdi> →{' '}
+        {t('Draft')} · <bdi dir="ltr">{draft.account}</bdi>{' '}
+        <span className="inline-block rtl:-scale-x-100">→</span>{' '}
         <bdi>{name || masked || contactName(contact)}</bdi> {name && masked}
       </p>
       {reference && (
@@ -82,12 +85,20 @@ function Review({ teamId, bot, contact, messages, draft }: Props & { draft: Draf
           dir="auto"
           className="whitespace-pre-wrap break-words border-s-2 border-line-control ps-2 text-xs text-secondary"
         >
-          {shortTime(reference.at)} · {body}
+          <bdi>{shortTime(reference.at)}</bdi> · <bdi>{messageBody(reference)}</bdi>
+        </blockquote>
+      )}
+      {latest && (
+        <blockquote
+          dir="auto"
+          className="whitespace-pre-wrap break-words border-s-2 border-line-control ps-2 text-xs text-secondary"
+        >
+          {t('Latest')} · <bdi>{shortTime(latest.at)}</bdi> · <bdi>{messageBody(latest)}</bdi>
         </blockquote>
       )}
       {!ready && (
         <p className="text-xs text-secondary">
-          {!reference && draft.valid ? waText.loadOlder() : t('Review again')}
+          {!context && draft.valid ? waText.loadOlder() : t('Review again')}
         </p>
       )}
       <textarea
@@ -126,15 +137,20 @@ export function WhatsappDrafts(props: Props) {
   const { teamId, bot, contact } = props
   const read = useWhatsappDrafts(teamId, bot, contact.id)
 
-  if (read.isError)
-    return <ReadFailed text={waText.conversationFailed()} onRetry={() => void read.refetch()} />
   if (read.isPending) return <span className="sr-only">{t('Loading…')}</span>
-  if (!read.data.length) return null
+  if (!read.isError && !read.data.length) return null
 
   return (
     <div className="max-h-[50%] space-y-2 overflow-y-auto p-3">
-      {read.data.map((draft) => (
-        <Review key={draft.id} {...props} draft={draft} />
+      {read.isError && (
+        <ReadFailed text={waText.conversationFailed()} onRetry={() => void read.refetch()} />
+      )}
+      {read.data?.map((draft) => (
+        <Review
+          key={`${teamId}:${bot}:${contact.id}:${draft.id}`}
+          {...props}
+          draft={read.isError ? { ...draft, valid: false } : draft}
+        />
       ))}
     </div>
   )

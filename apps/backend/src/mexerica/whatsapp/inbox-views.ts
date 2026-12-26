@@ -1,3 +1,4 @@
+import { groupCode } from './draft-context'
 import { contactContext, inboxMessages, messageContext, open } from './inbox-docs'
 import { maskNumber } from './settings'
 
@@ -13,6 +14,7 @@ export type ContactView = {
   name: string | null
   maskedNumber: string | null
   group: boolean
+  groupCode?: string
   marked: boolean
   unread: number
   lastAt: string
@@ -118,6 +120,7 @@ export async function contactViewOf(
       secret?.name ?? (doc.historyOnly && scope.historyNames ? secret?.historyName : null) ?? null,
     maskedNumber: secret?.chat.endsWith('@s.whatsapp.net') ? maskNumber(secret.chat) : null,
     group: doc.group,
+    ...(doc.group ? { groupCode: groupCode(doc._id.toHexString()) } : {}),
     marked: doc.marked,
     unread,
     lastAt: doc.lastAt.toISOString(),

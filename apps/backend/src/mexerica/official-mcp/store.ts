@@ -130,6 +130,10 @@ export function ready(): Promise<unknown> {
         officialMcpConnections().createIndex({ teamId: 1, userId: 1, provider: 1, createdAt: 1 }),
       ),
     officialMcpConnections().createIndex({ userId: 1 }),
+    officialMcpConnections().createIndex(
+      { teamId: 1, userId: 1, provider: 1, account: 1 },
+      { unique: true, partialFilterExpression: { provider: 'googlesheets' } },
+    ),
   ]).catch((error: unknown) => {
     indexes = null
     throw error

@@ -68,6 +68,61 @@ enum TurnLatencyTests {
         }
         precondition(next.first[.visible] == nil && next.first[.text] == nil && next.end == .cancelled)
         precondition(next.toolTime == 2 && next.decisionTime == 5 && next.resends == 1)
+        let interrupted = start()
+        TurnLatency.$current.withValue(interrupted) {
+            frame("tool-input-start")
+            frame("tool-input-start", "private-second")
+            now += 2
+            frame("tool-approval-request")
+            interrupted.runtime(awaitsPerson: true, hasPlan: false)
+            now += 3
+            interrupted.receive(.object(["toolCallId": .string("private-call"), "decision": .string("require_auth")]),
+                                type: "authorization-decision")
+            now += 2
+            interrupted.finish(.completed)
+        }
+        precondition(interrupted.decisionTime == 5 && interrupted.toolTime == 7 && interrupted.overlapTime == 5)
+        precondition(interrupted.first[.resume] == nil)
+        now += 100
+        let resumed = TurnLatency(action: .decision, continuing: interrupted, clock: { now }) { lines.append($0) }
+        resumed.answer("private-call", approved: true)
+        precondition(resumed.chain == interrupted.chain && resumed.first[.resume] == now)
+        precondition(resumed.first[.activity] == nil && resumed.first[.transport] == nil)
+        TurnLatency.$current.withValue(resumed) {
+            frame("tool-approval-request")
+            now += 4
+            frame("tool-output-available", "private-second")
+            now += 2
+            frame("tool-output-available")
+            frame("text-delta")
+            resumed.finish(.completed)
+        }
+        precondition(resumed.toolTime == 6 && resumed.decisionTime == 0 && resumed.first[.visible] == nil)
+        for allowed in [false, true] {
+            let stream = start()
+            TurnLatency.$current.withValue(stream) {
+                frame("tool-input-available")
+                frame("tool-approval-request")
+                stream.runtime(awaitsPerson: true, hasPlan: false)
+                now += 3
+                stream.receive(.object(["toolCallId": .string("private-call"),
+                                        "decision": .string(allowed ? "allow" : "deny")]), type: "authorization-decision")
+                now += 5
+                frame(allowed ? "tool-output-available" : "tool-output-denied")
+                stream.finish(.completed)
+            }
+            precondition(stream.decisionTime == 3 && stream.toolTime == (allowed ? 5 : 0))
+            precondition(stream.first[allowed ? .resume : .denied] != nil)
+        }
+        let uncertain = start()
+        TurnLatency.$current.withValue(uncertain) {
+            frame("tool-input-available")
+            frame("tool-approval-request")
+            now += 10
+            frame("tool-output-available")
+            uncertain.finish(.completed)
+        }
+        precondition(lines.last!.contains("tool_ns=unknown decision_ns=unknown overlap_ns=unknown"))
         let replay = start(.follow)
         replay.finish(.failed)
         precondition(lines.last!.contains("send_ns=unknown") && lines.last!.contains("outcome=failed"))
