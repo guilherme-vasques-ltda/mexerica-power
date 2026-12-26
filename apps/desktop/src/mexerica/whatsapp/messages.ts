@@ -15,6 +15,7 @@ export type StoredMedia = {
 }
 
 export type WhatsappMessage = {
+  maskedNumber?: string | null
   id: string
   by: MessageAuthor
   /** A bot reply the server never saw confirmed: it may or may not have gone out. */
@@ -96,6 +97,7 @@ function parseMessage(value: unknown): WhatsappMessage | null {
     kind: body.kind === 'text' ? 'text' : 'other',
     text: text(body.text, MAX_TEXT),
     senderName: text(body.senderName, 200),
+    ...(typeof body.maskedNumber === 'string' ? { maskedNumber: text(body.maskedNumber, 40) } : {}),
     at,
     media: type ? { type, seconds: count(media.seconds) } : null,
     transcript: text(record(body.transcript).text, MAX_TEXT),

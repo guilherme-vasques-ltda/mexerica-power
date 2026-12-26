@@ -40,10 +40,10 @@ export function ChatEnginePlaces({
         aria-expanded={choosable ? open : undefined}
         disabled={!choosable}
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs outline-none hover:bg-state-hover focus-visible:bg-state-selected disabled:hover:bg-transparent"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs outline-none hover:bg-state-hover focus-visible:bg-state-selected disabled:hover:bg-transparent"
       >
         <span className="shrink-0 text-secondary">{t('Where it runs')}</span>
-        <span className="min-w-0 flex-1 truncate text-right text-tertiary">
+        <span className="min-w-0 flex-1 truncate text-end text-tertiary">
           {chosen?.label}
           {chosen?.detail && ` · ${chosen.detail}`}
         </span>
@@ -76,7 +76,7 @@ export function ChatEnginePlaces({
                     setOpen(false)
                   }}
                   className={clsx(
-                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-main outline-none transition-colors',
+                    'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] text-main outline-none transition-colors',
                     'hover:bg-state-hover focus-visible:bg-state-selected disabled:cursor-default',
                     place.blocked !== null && 'opacity-50',
                   )}

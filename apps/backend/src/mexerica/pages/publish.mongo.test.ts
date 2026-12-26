@@ -184,7 +184,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
       url: 'https://painel-1.mexerica.page/',
       shows: 1,
       updatedAt: new Date(1_798_200_000_000).toISOString(),
-      origin: { teamId: TEAM, botId: BOT, artifactId: 'painel', latest: 2, fileId: 'f1' },
+      origin: {
+        teamId: TEAM,
+        botId: BOT,
+        artifactId: 'painel',
+        latest: 2,
+        latestFileId: 'f2',
+        fileId: 'f1',
+      },
     })
     caller = '64b5f1c2e4b0a1d2c3e4f5ff'
     expect((await list()).pages[50]).toMatchObject({ shows: null, origin: null })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -35,11 +36,15 @@ class FakeConversations {
 
     return { matchedCount: 1 }
   }
-  async findOneAndUpdate(filter: Doc, update: { $max: Record<string, number> }) {
+  async findOneAndUpdate(
+    filter: Doc,
+    update: { $inc?: Record<string, number>; $max?: Record<string, number> },
+  ) {
     const doc = this.match(filter)
 
     if (!doc) return null
-    for (const [path, value] of Object.entries(update.$max)) {
+    if (update.$inc) await this.updateOne(filter, update)
+    for (const [path, value] of Object.entries(update.$max ?? {})) {
       const [key, member] = path.split('.') as [string, string | undefined]
 
       if (member) doc[key] ??= {}

@@ -2,7 +2,7 @@
 // entry opens the messages it came from. Nothing is written in the conversation or kept.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
-import { ArrowUpRight, LoaderCircle, ScrollText, X } from 'lucide-react'
+import { ArrowUpRight, Copy, RefreshCw, LoaderCircle, ScrollText, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -137,15 +137,28 @@ function SummaryPopover({ teamId, sessionId, kind, visible }: Conversation) {
     })
   }
 
-  const copy = async (event: ClipboardEvent) => {
-    const text = String(window.getSelection() ?? '')
+  const copy = async (event?: ClipboardEvent) => {
+    const text = event
+      ? String(window.getSelection() ?? '')
+      : KINDS.flatMap((kind) => {
+          const entries = summary?.items
+            .filter((item) => item.kind === kind)
+            .map((item) => item.text)
+
+          return entries?.length ? [[headings()[kind], ...entries].join('\n')] : []
+        }).join('\n\n')
 
     if (!text || !summary) return
-    event.preventDefault()
+    event?.preventDefault()
     const result = await check()
 
-    if (result === 'holds') await navigator.clipboard.writeText(text)
-    else refuse(result, t('Not copied: this summary was out of date.'))
+    if (result !== 'holds') return refuse(result, t('Not copied: this summary was out of date.'))
+    try {
+      await navigator.clipboard.writeText(text)
+      if (!event) toast.success(t('Copied'))
+    } catch (error) {
+      toast.apiError(t('Could not copy'), error, { fallback: t('Clipboard was blocked.') })
+    }
   }
 
   return (
@@ -156,7 +169,7 @@ function SummaryPopover({ teamId, sessionId, kind, visible }: Conversation) {
             label={t('Summarize conversation')}
             data-chat-summary-button=""
             icon={<ScrollText strokeWidth={1.8} aria-hidden />}
-            className="titlebar-no-drag ml-0.5 text-secondary hover:text-main aria-expanded:bg-state-selected aria-expanded:text-main"
+            className="titlebar-no-drag ms-0.5 text-secondary hover:text-main aria-expanded:bg-state-selected aria-expanded:text-main"
           />
         }
       />
@@ -215,9 +228,18 @@ function SummaryPopover({ teamId, sessionId, kind, visible }: Conversation) {
                 </p>
               )}
               {!pending && (summary || (problem && !FINAL.has(problem))) && (
-                <Button variant="secondary" size="sm" onClick={ask}>
-                  {summary ? t('Summarize again') : t('Try again')}
-                </Button>
+                <div className="flex flex-wrap justify-end gap-1">
+                  {summary && (
+                    <Button variant="ghost" size="sm" onClick={() => void copy()}>
+                      <Copy aria-hidden className="size-3.5" />
+                      {t('Copy')}
+                    </Button>
+                  )}
+                  <Button variant="secondary" size="sm" onClick={ask}>
+                    <RefreshCw aria-hidden className="size-3.5" />
+                    {summary ? t('Summarize again') : t('Try again')}
+                  </Button>
+                </div>
               )}
             </div>
           </Popover.Popup>

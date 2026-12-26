@@ -161,6 +161,7 @@ export function parseTodoistState(value: unknown): TodoistState | null {
 
   return {
     available: row.available,
+    ...(row.openTasks === true ? { openTasks: true as const } : {}),
     ...(row.botAccess === true ? { botAccess: true as const } : {}),
     bots,
     sync: { available: sync.available, account, lists, link },
@@ -173,7 +174,12 @@ export const parseTodoistProjects = (value: unknown): TodoistProject[] | null =>
     const named = parseNamed(row)
 
     return row && named
-      ? { ...named, shared: row.shared === true, inbox: row.inbox === true }
+      ? {
+          ...named,
+          ...(text(row.parentId) && { parentId: row.parentId }),
+          shared: row.shared === true,
+          inbox: row.inbox === true,
+        }
       : null
   })
 

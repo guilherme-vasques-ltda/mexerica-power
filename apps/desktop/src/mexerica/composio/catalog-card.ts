@@ -9,12 +9,15 @@ export function catalogCardState(accounts: readonly Account[]): {
 } {
   if (accounts.length === 0) return { summary: null, action: t('Connect') }
   const needing = accounts.filter(({ attention }) => attention).length
+  const shared = accounts.filter((account) => account.shared).length
   const text =
     accounts.length === 1
       ? `${needing ? t('Reconnect required') : accounts[0].shared ? t('Shared with the team') : t('Only me')} · ${accounts[0].label}`
       : needing
         ? t('{n} of {total} connections need attention', { n: needing, total: accounts.length })
-        : t('{n} connections', { n: accounts.length })
+        : shared && shared < accounts.length
+          ? `${t('My connections')}: ${String(accounts.length - shared)} · ${t('Shared with the team')}: ${String(shared)}`
+          : t('{n} connections', { n: accounts.length })
 
   return {
     summary: { text, attention: needing > 0 },

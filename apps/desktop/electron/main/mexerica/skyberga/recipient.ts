@@ -69,6 +69,28 @@ function titleNames(snapshot: AxSnapshot): string[] {
   return page ? [first] : [first, plain(title)]
 }
 
+/**
+ * Among several headings, as the name of the site and the one of the conversation, the one that the
+ * place to write says too: "Message Ana". Its label is left out, as it may be what is typed there.
+ */
+function addressed(snapshot: AxSnapshot, headings: ReadonlySet<string>): string[] {
+  const [site, name] = headings
+
+  if (!showsPage(snapshot) || headings.size !== 2 || !name || site !== plain(snapshot.windowTitle))
+    return []
+  const fields = snapshot.nodes.filter(({ role }) => role === 'AXTextArea')
+  const field = fields[0]
+
+  if (fields.length !== 1 || !field || field.enabled === false) return []
+  const places = [field.title, field.description].filter(Boolean)
+  const addresses = /^(?:write to|message|escreva para|mensagem para|escribe a|mensaje para) (.+)$/u
+
+  return places.length &&
+    places.every((place) => plain(addresses.exec(plain(place!))?.[1] ?? '') === name)
+    ? [name]
+    : []
+}
+
 /** The names this window gives to what is open in it. Two answers that do not agree give none. */
 export function openNames(snapshot: AxSnapshot): string[] {
   const { appName, nodes } = snapshot
@@ -94,7 +116,7 @@ export function openNames(snapshot: AxSnapshot): string[] {
   )
   const titled = titleNames(snapshot)
 
-  if (!titled.length) return headings.size === 1 ? [...headings] : []
+  if (!titled.length) return headings.size === 1 ? [...headings] : addressed(snapshot, headings)
 
   return headings.size === 0 || titled.some((name) => headings.has(name)) ? titled : []
 }

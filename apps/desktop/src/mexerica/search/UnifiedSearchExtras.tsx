@@ -85,6 +85,7 @@ function emptyStatusText(recent: boolean, mode: 'sessions' | 'people', all: bool
 export function SearchResultsFooter({
   busy,
   messagesLoading,
+  messageRetry,
   error,
   recent,
   mode,
@@ -99,6 +100,7 @@ export function SearchResultsFooter({
 }: {
   busy: boolean
   messagesLoading: boolean
+  messageRetry?: () => void
   error: boolean
   recent: boolean
   mode: 'sessions' | 'people'
@@ -117,8 +119,24 @@ export function SearchResultsFooter({
       {(busy || (messagesLoading && resultCount === 0)) && <ResultSkeleton />}
       <div role="status" className="px-4 text-sm text-secondary">
         {busy && <span className="sr-only">{t('Searching…')}</span>}
-        {!busy && !messagesLoading && !error && !incomplete && resultCount === 0 && (
-          <p className="py-5">{emptyStatusText(recent, mode, !oneSource)}</p>
+        {!busy &&
+          !messagesLoading &&
+          !error &&
+          !messageRetry &&
+          !incomplete &&
+          resultCount === 0 && <p className="py-5">{emptyStatusText(recent, mode, !oneSource)}</p>}
+        {!busy && messageRetry && (
+          <p className="py-3">
+            {t('Messages')} · {t('Some results could not be loaded.')}{' '}
+            <button
+              type="button"
+              data-message-retry=""
+              className="rounded text-main underline focus-visible:ring-2 focus-visible:ring-line-focus"
+              onClick={messageRetry}
+            >
+              {t('Retry')}
+            </button>
+          </p>
         )}
         {!busy && error && (
           <p className="py-4">
