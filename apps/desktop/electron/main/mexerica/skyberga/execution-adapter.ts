@@ -64,7 +64,7 @@ function launch(executable: string, warm = false) {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
   }
 
-  return { child, lines, clock, discard, executable }
+  return { child, lines, clock, discard, executable, warm }
 }
 
 let spare: ReturnType<typeof launch> | undefined
@@ -89,6 +89,7 @@ function takeExecutor(executable: string) {
   const job = ready ?? launch(executable)
 
   spareExecutor.keep(executable)
+  if (job.warm) job.child.stdin.write('clock\n')
 
   return job
 }

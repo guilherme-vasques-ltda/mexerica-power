@@ -110,6 +110,8 @@ test('a Mac session prepares the next helper before the request without giving i
 [ "$1" = --warm ] || exit 1
 echo $$ > '${waiting}'.$$
 mv '${waiting}'.$$ '${waiting}'
+read -r line || exit 1
+[ "$line" = clock ] || exit 1
 echo 'ready 1'
 read -r request || exit 1
 echo $$ > '${sent}'
