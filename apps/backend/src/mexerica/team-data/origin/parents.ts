@@ -43,7 +43,7 @@ export const accountParent: Parent = {
     if (request.requestedAt.getTime() !== generation.getTime()) return 'superseded'
     if (
       target.now < request.dueAt ||
-      target.now.getTime() < generation.getTime() + TEAM_RETENTION_MS
+      (!request.immediate && target.now.getTime() < generation.getTime() + TEAM_RETENTION_MS)
     )
       return 'too_early'
     // Completed by hand before this job erased the account: someone must look at it.

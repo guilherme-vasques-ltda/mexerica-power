@@ -68,6 +68,9 @@ async function endCard(
   const credentials = deps.credentials()
 
   if (!credentials) return
+  // A blocked account's card goes away without a title on it.
+  const [open] = await deps.liveActivities.unblocked([token])
+  const shown = open ? content : liveActivityCard([])
   const now = Math.floor(deps.now() / 1000)
   const response = await deps.send(credentials, {
     deviceToken: token.token,
@@ -77,7 +80,7 @@ async function endCard(
     payload: {
       // A dismissal date in the past removes the card at once; one equal to now
       // can leave it on the lock screen. Low priority may be held back too.
-      aps: { timestamp: now, event: 'end', 'content-state': content, 'dismissal-date': now - 60 },
+      aps: { timestamp: now, event: 'end', 'content-state': shown, 'dismissal-date': now - 60 },
     },
   })
 

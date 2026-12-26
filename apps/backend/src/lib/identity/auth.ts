@@ -75,8 +75,11 @@ export async function authenticateSession(token: string): Promise<AuthenticatedI
  * A deleted account is a disabled one. Signing in with its email or Google
  * identity is refused rather than creating a second account for that email.
  */
-function refuseDisabled<T extends { deletedAt?: Date } | null>(user: T): T {
-  if (user?.deletedAt) throw new AppError(403, 'account_disabled', 'This account has been disabled')
+function refuseDisabled<T extends { deletedAt?: Date; mexericaBlockedAt?: Date } | null>(
+  user: T,
+): T {
+  if (user?.deletedAt || user?.mexericaBlockedAt)
+    throw new AppError(403, 'account_disabled', 'This account has been disabled')
 
   return user
 }
@@ -203,6 +206,7 @@ export async function getNuphosUserForCredential(
 
   if (
     !user ||
+    user.mexericaBlockedAt ||
     isMexericaDisposableEmail(user.email) ||
     (user.sessionsInvalidBefore !== undefined &&
       (!Number.isFinite(issued) || issued < user.sessionsInvalidBefore))

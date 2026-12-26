@@ -8,6 +8,7 @@ import { LarkCardStream } from '@/lib/lark/stream'
 import { LarkAgentRunSink } from '@/lib/lark/stream-sink'
 import { parseObjectId } from '@/lib/objectid'
 import { logError } from '@/lib/observability'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import type { LarkUserMapping } from '@/lib/lark/agent-bot'
 import type { LarkAppContext } from '@/lib/lark/api'
@@ -26,7 +27,10 @@ export async function resolveLarkUser(args: {
   const existing = await getLarkUserMapping(args.appId, args.teamId, args.openId)
   const profile = await fetchLarkUser({ ctx: args.ctx, openId: args.openId })
 
-  return { mapping: existing, name: profile.name }
+  // A blocked account's link stays, and is as good as none until the block is lifted.
+  const blocked = existing && (await anyAccountBlocked([existing.nuphosUserId]))
+
+  return { mapping: blocked ? null : existing, name: profile.name }
 }
 
 export async function replyNotice(

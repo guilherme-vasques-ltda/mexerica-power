@@ -43,11 +43,32 @@ export type PageInput = {
   source: string
 } & ({ slug: string } | { pageId: string; baseVersion: number })
 
+/** Whose page an address is, with nothing of what it says. */
+export type FoundPage = {
+  owner: string
+  visibility: 'private' | 'link'
+  updated: number
+  suspended: number
+}
+
+/** The month in numbers, never a title or a file. */
+export type PagesReport = {
+  month: string
+  totals: Record<
+    'created' | 'private' | 'shared' | 'accounts' | 'bytes' | 'suspended' | 'waiting' | 'late',
+    number
+  >
+}
+
 type Actions = {
   publish: [{ input: PageInput }, { pageId: string; version: number }]
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
   change: [{ id: string; version: number; action: string; value?: string }, { id: string }]
+  /** The three below are the operator's, asked only from the management area. */
+  find: [{ slug: string }, FoundPage]
+  suspend: [{ suspended: boolean }, unknown]
+  report: [object, PagesReport]
 }
 
 /** One call to the gateway as `owner`, which the caller must take from the person's sign-in. */

@@ -7,12 +7,13 @@ import { Hono } from 'hono'
 
 import { logError } from '@/lib/observability'
 
-import { recordGestaoEntry } from './audit'
+import { recordGestaoEntry, wasRecorded } from './audit'
 import { authorizeGestao } from './authorize'
-import { readLimited } from './body'
+import { readSignedObject } from './body'
 import { accountCodeFor } from './connector-report'
-import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
+import { CHANNEL_HEADERS, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
+import { claimNonce as claimSharedNonce } from './nonces'
 import { createOperations, termHmacFor } from './operations'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
@@ -38,17 +39,20 @@ type Deps = {
   /** Sign-in requests per forwarded address per 10 minutes. */
   signInPerAddress?: number
   nonces?: NonceMemory
+  claimNonce?: typeof claimSharedNonce
   now?: () => Date
   /** Requests per operator per minute. */
   perMinute?: number
   /** Searches per operator per 10 minutes. */
   searchesPer10Minutes?: number
+  /** Searches and pages of the list of people per operator per 10 minutes. */
+  browsesPer10Minutes?: number
   /** Reads by id (records, usage, access) per operator per 10 minutes. */
   readsPer10Minutes?: number
   /** Doubles for what the operations read. */
   data?: Pick<
     Parameters<typeof createOperations>[0],
-    'overview' | 'list' | 'find' | 'account' | 'team' | 'connectors'
+    'overview' | 'list' | 'find' | 'account' | 'team' | 'connectors' | 'people' | 'personActions'
   >
 }
 
@@ -65,9 +69,14 @@ export function createGestaoApp(deps: Deps) {
   const record = deps.record ?? recordGestaoEntry
   const endSession = deps.endSession ?? endGestaoSession
   const nonces = deps.nonces ?? new NonceMemory()
+  const claimNonce = deps.claimNonce ?? claimSharedNonce
   const now = deps.now ?? (() => new Date())
   const general = new WindowLimit(deps.perMinute ?? 120, 60_000)
   const searches = new WindowLimit(deps.searchesPer10Minutes ?? 30, 10 * 60_000)
+  // The list of people says who everyone is: browsing it has a limit of its own, apart from the
+  // page refreshing by itself.
+  const browses = new WindowLimit(deps.browsesPer10Minutes ?? 60, 10 * 60_000)
+  const refreshes = new WindowLimit(60, 10 * 60_000)
   const reads = new WindowLimit(deps.readsPer10Minutes ?? 120, 10 * 60_000)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
@@ -101,7 +110,7 @@ export function createGestaoApp(deps: Deps) {
 
   const refuse = async (
     c: Context<{ Variables: Vars }>,
-    status: 400 | 401 | 403 | 429,
+    status: 400 | 401 | 403 | 409 | 429 | 503,
     entry: Omit<GestaoAuditEntry, 'at' | 'correlationId' | 'outcome'>,
     code: string,
   ) => {
@@ -144,7 +153,7 @@ export function createGestaoApp(deps: Deps) {
         )
       : null
 
-    if (!channel?.ok) {
+    if (!channel?.ok || !(await claimNonce(c.req.header(CHANNEL_HEADERS.nonce) ?? ''))) {
       unsigned.count += 1
 
       return c.json({ error: { code: 'not_found' } }, 404)
@@ -164,24 +173,10 @@ export function createGestaoApp(deps: Deps) {
     let parsed: Record<string, unknown> = {}
 
     if (c.req.method !== 'GET') {
-      const type = c.req.header('Content-Type') ?? ''
-      const length = Number(c.req.header('Content-Length') ?? '0')
+      const body = await readSignedObject(c.req.raw, MAX_BODY, channel.bodyHash)
 
-      if (!type.startsWith('application/json') || !Number.isFinite(length) || length > MAX_BODY)
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      const body = await readLimited(c.req.raw, MAX_BODY)
-
-      if (!body || !bodyMatches(body, channel.bodyHash))
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      try {
-        const value: unknown = JSON.parse(new TextDecoder().decode(body))
-
-        if (!value || typeof value !== 'object' || Array.isArray(value))
-          throw new TypeError('not an object')
-        parsed = value as Record<string, unknown>
-      } catch {
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      }
+      if (!body) return c.json({ error: { code: 'bad_request' } }, 400)
+      parsed = body
     }
     const at = now()
 
@@ -220,7 +215,12 @@ export function createGestaoApp(deps: Deps) {
     }
     if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
     const base = { action: operation.action }
-    const decision = await authorize(channel.session, at)
+    // The page refreshing by itself is not the operator at work: it must not hold off the idle end.
+    const auto = parsed.auto === true && parsed.cursor === undefined
+    const decision = await authorize(channel.session, at, {
+      clientIp: channel.clientIp,
+      ...(auto ? { touchSession: () => Promise.resolve() } : {}),
+    })
 
     if (!decision.ok)
       return refuse(
@@ -236,29 +236,33 @@ export function createGestaoApp(deps: Deps) {
     const limited =
       general.hit(decision.operator.id, at.getTime()) ||
       (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime())) ||
+      (operation.limit === 'browse' &&
+        (auto ? refreshes : browses).hit(decision.operator.id, at.getTime())) ||
       (operation.limit === 'read' && reads.hit(decision.operator.id, at.getTime()))
 
     if (limited) return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
     const correlationId = c.get('correlationId')
-    const allowed = async (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
-      try {
-        // Only what the read found: no empty fields in the record.
-        const found = {
-          ...(extra.target ? { target: extra.target } : {}),
-          ...(extra.termHmac ? { termHmac: extra.termHmac } : {}),
-        }
-
-        await record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' })
-
-        return true
-      } catch (error) {
-        logError('gestao.audit.unavailable', error)
-
-        return false
+    const allowed = (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
+      // Only what the read found: no empty fields in the record.
+      const found = {
+        ...(extra.target ? { target: extra.target } : {}),
+        ...(extra.termHmac ? { termHmac: extra.termHmac } : {}),
       }
+
+      return wasRecorded(
+        record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' }),
+      )
     }
     const unavailable = () => c.json({ error: { code: 'audit_unavailable' } }, 503)
-    const input = { decision, token: channel.session ?? '', body: parsed, now: at }
+    const input: Parameters<Operation['run']>[0] = {
+      decision,
+      token: channel.session ?? '',
+      body: parsed,
+      now: at,
+      clientIp: channel.clientIp,
+      origin: settings!.origin,
+      record: (entry) => wasRecorded(record({ ...who, ...entry, at, correlationId })),
+    }
 
     // A change is recorded before it runs; a read runs first, so the record can say what it was
     // about, and nothing it found leaves before the record is written.
@@ -270,11 +274,22 @@ export function createGestaoApp(deps: Deps) {
 
       return c.json(result.body, 400)
     }
+    if (result.status === 409 || result.status === 503) {
+      const about = { ...base, ...who, ...(result.target ? { target: result.target } : {}) }
+      const reason = (result.body as { error?: { code?: string } }).error?.code ?? 'refused'
+
+      await refuse(c, result.status, { ...about, reason }, '')
+
+      return c.json(result.body, result.status)
+    }
     if (
       !operation.recordFirst &&
       !(await allowed({ target: result.target, termHmac: result.termHmac }))
     )
-      return unavailable()
+      // A change that ran is never answered as if nothing had: its own line was written before it.
+      return result.changed
+        ? c.json({ ...(result.body as object), recordIncomplete: true })
+        : unavailable()
 
     return c.json(result.body)
   })

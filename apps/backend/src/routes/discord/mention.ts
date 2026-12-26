@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { logError } from '@/lib/observability'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import { defaultDependencies } from './message-dependencies'
 import { ingestDiscordAttachments } from './attachments'
@@ -131,7 +132,7 @@ export async function handleDiscordMention(
       ? await getTeamMembership(userMapping.nuphosUserId, installation.teamId)
       : null
 
-    if (!userMapping || !membership) {
+    if (!userMapping || !membership || (await anyAccountBlocked([userMapping.nuphosUserId]))) {
       await sendDiscordMessage(
         event.channel_id,
         'Link your Discord account first: in Nuphos, open Connectors → Add connector → Discord.',
