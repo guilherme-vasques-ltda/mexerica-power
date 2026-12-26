@@ -10,6 +10,7 @@ import { expectedDraft, messageItems } from './step-draft.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { MessageProbe } from './step-draft.ts'
+import type { WorkStep } from './work-step.ts'
 
 const MAX_CONTROLS = 150
 const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
@@ -28,6 +29,7 @@ export type Sight = {
   window: StepWindow
   content: string
   pageContent: string | null
+  scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
   /** The content that typing leaves as it is: no fields, and no buttons, which often follow them. */
   around: string
@@ -136,6 +138,29 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
   })
 
   return {
+    scrollTo({ selector, step, ends }: WorkStep) {
+      if (!snapshot.site || !selector?.redactedLabel || !snapshot.frontmost) return
+      if (step?.action !== 'type_text' && !(step?.action === 'click' && ends === 'send')) return
+      const matches = snapshot.nodes.filter(
+        ({ role, title, label, description }) =>
+          role === selector.role && [title, label, description].includes(selector.redactedLabel),
+      )
+      const [target] = matches
+
+      if (
+        matches.length !== 1 ||
+        !target?.frame ||
+        !area.has(target.index) ||
+        target.enabled === false
+      )
+        return
+      const { y, height } = snapshot.windowFrame
+      const field = target.frame
+
+      if (field.height > height) return
+      if (field.y < y) return 'up' as const
+      if (field.y + field.height > y + height) return 'down' as const
+    },
     pageContent: nodes.some(({ role }) => FIELDS.has(role))
       ? contentOf({ ...snapshot, nodes })
       : null,
