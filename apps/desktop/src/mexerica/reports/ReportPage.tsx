@@ -1,9 +1,8 @@
 import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, Download } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { ArtifactFrame } from '../../components/agent/artifacts/ArtifactFrame'
-import { PdfFrame } from '../../components/agent/panel/MediaPreview'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -17,6 +16,8 @@ import { snapshotOf } from './snapshot'
 
 import type { ArtifactVersion } from '../../components/agent/artifacts/artifactPayload'
 import type { ReportMode } from './useReportMode'
+
+const ReportPdfPreview = lazy(() => import('./ReportPdfPreview'))
 
 type Props = {
   teamId: string
@@ -130,17 +131,9 @@ function PrintPreview({
       </div>
       {printed ? (
         <div className="min-h-0 flex-1">
-          <PdfFrame
-            name={filename}
-            source={{
-              fitWidth: true,
-              teamId,
-              groupId: '',
-              fileId: '',
-              bytes: printed.bytes,
-              size: printed.file.size,
-            }}
-          />
+          <Suspense fallback={<p role="status">{t('Preparing…')}</p>}>
+            <ReportPdfPreview bytes={printed.bytes} />
+          </Suspense>
         </div>
       ) : (
         <div

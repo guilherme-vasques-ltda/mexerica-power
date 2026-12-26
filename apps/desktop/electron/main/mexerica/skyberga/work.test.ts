@@ -79,7 +79,10 @@ test('a running session goes on at once with the same screen', async () => {
   const r = await rig()
   const grant = r.controller.grant()!
 
-  assert.deepEqual(await r.work.checkpoint(grant, live), { grant, lookAgain: false })
+  assert.deepEqual(await r.work.checkpoint(grant, live), {
+    grant,
+    lookAgain: false,
+  })
 })
 
 test('no step starts after a pause, and the next one waits for Continue and looks again', async () => {
@@ -237,7 +240,10 @@ test('what only a lost connection paused goes on by itself, as with Continue', a
     await back
     assert.equal(await answer, true)
     assert.equal(r.work.paused(), false)
-    assert.equal((await next)?.lookAgain, true)
+    const go = await next
+
+    assert.equal(go?.lookAgain, true)
+    assert.equal(go?.dropped, true)
   }
   assert.equal(r.controller.grant()?.mode, grant.mode)
 })
@@ -246,6 +252,8 @@ test('a pause the person made before or during a lost connection waits for Conti
   for (const when of ['before', 'during', 'panel'] as const) {
     let reason: PauseReason | null = null
     const r = await rig({ blockingReason: () => reason })
+
+    const next = r.work.checkpoint(r.controller.grant()!, live)
 
     if (when === 'before') r.work.pause()
     reason = 'disconnected'
@@ -263,6 +271,7 @@ test('a pause the person made before or during a lost connection waits for Conti
     assert.equal(r.work.paused(), true, when)
     assert.equal(await r.work.returned(1), true, when)
     assert.equal(await r.work.resume(), true, when)
+    assert.ok(await next)
   }
 })
 

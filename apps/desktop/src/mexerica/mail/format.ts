@@ -30,7 +30,7 @@ export function longDate(value: string): string {
 }
 
 const ROLE_NAMES: Record<Exclude<FolderRole, 'other'>, () => string> = {
-  inbox: () => t('Inbox'),
+  inbox: () => t('Received|mail'),
   sent: () => t('Sent|mail'),
   drafts: () => t('Provider drafts'),
   archive: () => t('Archive|mail folder'),

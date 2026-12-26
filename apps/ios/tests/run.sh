@@ -17,6 +17,10 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 # The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/VaultCard/MexericaVaultCard.swift tests/MexericaVaultCardTests.swift -o "$test_dir/mexerica-vault-card-tests"
 "$test_dir/mexerica-vault-card-tests"
+python3 -B tests/turn_latency_test.py
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift \
+  nuphos-ios/Mexerica/TurnLatency.swift tests/TurnLatencyTests.swift -o "$test_dir/turn-latency-tests"
+"$test_dir/turn-latency-tests"
 # Messages kept without a connection: the queue on disk, one delivery each, accounts and teams apart, files in parts (MEP-725).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfflineSend/OfflineOutbox.swift \
   nuphos-ios/Mexerica/OfflineSend/OfflineSender.swift nuphos-ios/Mexerica/OfflineSend/ResumableUpload.swift tests/MexericaOfflineSendTests.swift -o "$test_dir/mexerica-offline-send-tests"
@@ -417,6 +421,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift \
   nuphos-ios/Services/AgentStore.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
+  nuphos-ios/Services/UIEventLog.swift nuphos-ios/Mexerica/TurnLatency.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \
   nuphos-ios/Mexerica/NextPrompt/NextPromptAPI.swift \
   nuphos-ios/Mexerica/PlanStatus/PlanStatus.swift nuphos-ios/Mexerica/PlanStatus/PlanStatusAPI.swift \

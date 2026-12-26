@@ -101,7 +101,7 @@ export async function readsFireStands(
   )
 }
 
-/** The run claim for a delivery that stands, or null: it never waits in the shared queue. */
+/** Only a valid fire can lose its turn to a busy destination. Neither drop is queued. */
 export async function claimReadsDelivery(
   message: PendingUserMessage,
   triggerId: string | undefined,
@@ -109,8 +109,10 @@ export async function claimReadsDelivery(
   sessionId: string,
   claim: () => Promise<(() => void) | null>,
   stands?: Stands,
-): Promise<(() => void) | null> {
-  if (!(await readsFireStands(message, triggerId, target, sessionId, stands))) return null
+): Promise<{ release: () => void } | { reason: 'check_not_standing' | 'target_busy' }> {
+  if (!(await readsFireStands(message, triggerId, target, sessionId, stands)))
+    return { reason: 'check_not_standing' }
+  const release = await claim()
 
-  return await claim()
+  return release ? { release } : { reason: 'target_busy' }
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../api'
@@ -51,6 +52,16 @@ export function ThemeProvider({
 }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(readStored)
   const [systemIsLight, setSystemIsLight] = useState<boolean>(systemPrefersLight)
+
+  useEffect(() => {
+    if (isolated) return
+    const syncFirstTheme = () => setPreferenceState(readStored())
+
+    window.addEventListener('mexerica:first-theme', syncFirstTheme)
+    syncFirstTheme()
+
+    return () => window.removeEventListener('mexerica:first-theme', syncFirstTheme)
+  }, [isolated])
 
   const resolved: 'light' | 'dark' =
     preference === 'system' ? (systemIsLight ? 'light' : 'dark') : preference

@@ -139,7 +139,7 @@ export function createStepWork(deps: Deps) {
         if (go.lookAgain) cleared.clear()
         current.grant = go.grant
         const paused = go.lookAgain && !step.keepsGoing
-        const still = lost ? 'changed' : await place.check(index, paused, retrying)
+        const still = lost ? 'changed' : await place.check(index, paused, retrying, go.dropped)
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)

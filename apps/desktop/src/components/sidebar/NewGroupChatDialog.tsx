@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Loader2 } from 'lucide-react'
+import { Loader2, Users } from 'lucide-react'
 import { useState } from 'react'
 
 import { api } from '../../api'
@@ -9,6 +9,8 @@ import { externalMention, useExternalBots } from '../../mexerica/bot-bridge/useE
 import { useInviteRoster } from '../../mexerica/groups/useInviteRoster'
 import { GuestNotice } from '../../mexerica/guest-bot/GuestNotice'
 import { addableAgents, teammateBots } from '../agent/channelPeople'
+import { PersonFace } from '../agent/PersonFace'
+import type { Pickable } from '../agent/PersonFace'
 import { TeammatePicker } from '../agent/TeammatePicker'
 import { useTeamDirectory } from '../agent/useTeamDirectory'
 import { inviteGroup, missingInvites } from '../../mexerica/groups/groupInvites'
@@ -16,8 +18,6 @@ import { markChannel } from '../channels/channelKind'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
 import { toast } from '../ui/toast'
-
-import type { Pickable } from '../agent/PersonFace'
 
 /**
  * "New Group Chat": a name and who is in it, and nothing exists until Create.
@@ -56,6 +56,16 @@ export function NewGroupChatDialog({
   ]
   const [created, setCreated] = useState<string>()
   const [missing, setMissing] = useState<Pickable[]>()
+
+  const groupNotice = picked.some(
+    (member) => member.agent && !member.guest && !member.externalLinkId,
+  )
+    ? t(
+        'Adding your Bot lets everyone here talk to it. Anything that needs approval still waits for you in its own chat.',
+      )
+    : t(
+        'Everyone here sees each message and decides for themselves whether to reply, as in any group chat.',
+      )
 
   const toggle = (member: Pickable) =>
     setPicked((current) =>
@@ -134,20 +144,36 @@ export function NewGroupChatDialog({
           if (!busy) void create()
         }}
       >
-        <input
-          aria-label={t('Group chat name')}
-          placeholder={t('Name (optional)')}
-          autoFocus
-          maxLength={200}
-          value={name}
-          disabled={busy || !!created}
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') event.stopPropagation()
-            if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
-          }}
-          className="min-w-0 rounded-md border border-main bg-main px-3 py-2 text-[13px] text-main outline-none focus:border-line-focus"
-        />
+        <div className="flex items-center gap-3">
+          <div aria-hidden className="flex shrink-0 items-center">
+            {!picked.length && <Users className="mx-1 size-6 text-tertiary" />}
+            {picked.slice(0, 3).map((person) => (
+              <PersonFace
+                key={person.id}
+                person={person}
+                size={32}
+                className="rounded-full ring-2 ring-surface-sheet not-first:-ms-2"
+              />
+            ))}
+            {picked.length > 3 && (
+              <span className="ms-1 text-[12px] text-secondary">+{picked.length - 3}</span>
+            )}
+          </div>
+          <input
+            aria-label={t('Group chat name')}
+            placeholder={t('Name (optional)')}
+            autoFocus
+            maxLength={200}
+            value={name}
+            disabled={busy || !!created}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape') event.stopPropagation()
+              if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
+            }}
+            className="min-w-0 flex-1 rounded-md border border-main bg-main px-3 py-2 text-[13px] text-main outline-none focus:border-line-focus"
+          />
+        </div>
         {created ? (
           <p
             role="status"
@@ -172,6 +198,11 @@ export function NewGroupChatDialog({
             disabled={busy}
             onToggle={toggle}
           />
+        )}
+        {!created && picked.length > 0 && (
+          <p aria-live="polite" className="text-[13px] leading-relaxed text-secondary">
+            {groupNotice}
+          </p>
         )}
         {picked.some((member) => member.guest) && <GuestNotice />}
         <div className="flex justify-end gap-2">
