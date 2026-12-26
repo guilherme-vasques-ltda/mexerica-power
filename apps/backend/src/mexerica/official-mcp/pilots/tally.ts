@@ -25,6 +25,13 @@ export const tally: OfficialMcpProvider = {
 
   scopes: ['mcp'],
   readTools,
+  writeTools: new Set([
+    'create_new_form',
+    'set_form_title',
+    'create_blocks',
+    'configure_blocks',
+    'update_text',
+  ]),
 
   pilot: { granted: (_name, scopes) => scopes.includes('mcp') },
 }
