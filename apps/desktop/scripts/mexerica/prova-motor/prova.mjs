@@ -84,6 +84,7 @@ if (!exe) {
   else { execFileSync('ditto', ['-x', '-k', pkg, '/Applications']); exe = '/Applications/Mexerica.app/Contents/MacOS/Mexerica'; const sp = spawnSync('spctl', ['-a', '-vv', '/Applications/Mexerica.app'], { encoding: 'utf8' }); say('gatekeeper', String(sp.status), (sp.stderr ?? '').replace(/\s+/g, ' ').slice(0, 160)) }
 }
 const built = path.join(srv, 'apps/desktop')
+if (spawnSync('go', ['version']).status !== 0) run('brew', ['install', 'go'])
 run('npm', ['install', '--global', 'pnpm@12.11.2'])
 run('pnpm', ['install', '--frozen-lockfile'], built)
 run('node', ['local-runtime/prepare.mjs', '--targets', 'darwin-arm64', '--openab', '/Applications/Mexerica.app/Contents/Resources/local-runtime/openab', '--require'], built)
