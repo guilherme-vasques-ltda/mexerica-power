@@ -8,6 +8,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3
 const field = { role: 'AXTextField', title: 'City', value: 'Recife' }
 const target = { appPid: 3, windowId: 4 }
 const grant = { sessionId: 's', mode: 'act' } as SkybergaGrant
+
 async function read(elements: object[], readFields = true, browser = false) {
   const snapshot = await createDriverWindowObserver(
     async () => ({
