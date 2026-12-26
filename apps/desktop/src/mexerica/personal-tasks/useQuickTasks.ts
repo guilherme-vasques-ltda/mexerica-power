@@ -5,7 +5,7 @@ import type { usePersonalTasks } from './usePersonalTasks'
 
 export type ItemCreate = Extract<Command, { kind: 'item.create' }>
 /** A text for the field; `refused` is the date the person took off it, `id` the change that failed. */
-type Draft = { text: string; refused?: string; id?: string }
+type Draft = { text: string; listId?: string; refused?: string; id?: string }
 type Drafts = { field: Draft; queue: readonly Draft[] }
 type Typed = { command: ItemCreate; draft: Draft }
 
@@ -25,7 +25,7 @@ function takeNext([field = EMPTY, ...queue]: readonly Draft[]): Drafts {
  */
 export function useQuickTasks(
   { submit, turn }: Pick<ReturnType<typeof usePersonalTasks>, 'submit' | 'turn'>,
-  onSaved: () => void,
+  onSaved: (listId: string) => void,
 ) {
   const [{ field }, setDrafts] = useState<Drafts>({ field: EMPTY, queue: [] })
   const [waiting, setWaiting] = useState(false)
@@ -41,7 +41,7 @@ export function useQuickTasks(
 
       if ((await turn()) && (await submit(command))) {
         line.current.shift()
-        onSaved()
+        onSaved(command.fields.listId)
       } else {
         const [first, ...others] = line.current.splice(0).map((typed) => typed.draft)
         const unsaved = [{ ...first, id: command.id }, ...others]
@@ -69,11 +69,11 @@ export function useQuickTasks(
 
   /** Brings the next text that waits to an empty field. */
   function next() {
-    setDrafts((now) => (now.field.text.trim() ? now : takeNext(now.queue)))
+    setDrafts((now) => (now.field.text.trim() || !now.queue.length ? now : takeNext(now.queue)))
   }
 
   function send(command: ItemCreate) {
-    line.current.push({ command, draft: field })
+    line.current.push({ command, draft: { ...field, listId: command.fields.listId } })
     setDrafts((now) => takeNext(waitingIn(now)))
     setReturned(undefined)
     setWaiting(true)
@@ -95,11 +95,13 @@ export function useQuickTasks(
 
   return {
     text: field.text,
+    listId: field.listId,
+    chooseList: (listId: string) => change({ ...field, listId }),
     refused: field.refused,
     waiting,
     returned: returned !== undefined,
-    edit: (text: string) => change(text ? { text, refused: field.refused } : EMPTY),
-    refuse: (refused: string) => change({ text: field.text, refused }),
+    edit: (text: string) => change(text ? { ...field, text } : { text, listId: field.listId }),
+    refuse: (refused: string) => change({ ...field, refused }),
     next,
     send,
     confirm,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import ai.nuphos.android.model.Words
@@ -63,6 +64,10 @@ class WorkspaceApi internal constructor(private val token: String, private val c
                     Http.json.parseToJsonElement(text).jsonObject["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull
                 }.getOrNull()
                 throw NuphosApi.Failure.Http(response.code, message)
+            }
+            if (response.code == 200 && method == "POST" && path.endsWith("/join")) {
+                val existing = Http.json.parseToJsonElement(text).jsonObject["alreadyMember"]?.jsonPrimitive?.booleanOrNull
+                if (existing == true) throw WorkspaceAlreadyMember()
             }
             if (response.code != expected) throw NuphosApi.Failure.InvalidResponse
             try { Http.json.parseToJsonElement(text).jsonObject }

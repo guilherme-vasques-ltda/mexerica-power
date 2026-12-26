@@ -19,7 +19,10 @@ test("BERGA's row stays with the Bots and leaves Tasks and the Inbox", () => {
   const bots = top(0)
 
   assert.ok(bots.includes('data-berga-row'))
-  assert.ok(bots.indexOf('data-area-title') < bots.indexOf('data-berga-row'), 'title first')
+  assert.ok(
+    bots.indexOf('data-berga-row') < bots.indexOf('data-area-title'),
+    'Berga above the Bots list',
+  )
   assert.ok(!top(1).includes('data-berga-row'))
   assert.ok(!top(2).includes('data-berga-row'))
 })

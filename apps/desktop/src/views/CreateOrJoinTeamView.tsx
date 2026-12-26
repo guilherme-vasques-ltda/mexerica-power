@@ -11,11 +11,14 @@ import { toast } from '../components/ui/toast'
 import { UiIcon } from '../components/ui/ui-icon'
 import { t } from '../i18n'
 
-import type { DiscoverableTeam, UserInfo } from '../types'
+import { roleLabel } from './members/memberRows'
+
+import type { DiscoverableTeam, TeamInvitation, UserInfo } from '../types'
 import type { FormEvent } from 'react'
 
 type Props = {
   /** Signed-in user, shown in the sidebar preview's footer. */
+  pendingInvitations?: TeamInvitation[]
   user: UserInfo
   onClose: () => void
   /** Joins the team and refreshes the app's team list. */
@@ -31,7 +34,13 @@ type Props = {
  * dismissals, so a dismissed workspace can always be joined later — followed
  * by the create-a-team form. With no discoverable teams, only the form shows.
  */
-export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props) {
+export function CreateOrJoinTeamView({
+  user,
+  pendingInvitations,
+  onClose,
+  onJoin,
+  onCreate,
+}: Props) {
   const [discoverable, setDiscoverable] = useState<DiscoverableTeam[] | null>(null)
   const [joiningId, setJoiningId] = useState<string | null>(null)
   const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set())
@@ -71,7 +80,6 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
     try {
       await onJoin(team.id)
       setJoinedIds((prev) => new Set(prev).add(team.id))
-      toast.success(t('Joined {name}', { name: team.name }))
     } catch (err) {
       toast.apiError(t('Could not join {name}', { name: team.name }), err, {
         fallback: t('Check your connection and try again.'),
@@ -122,6 +130,7 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
                 <h1 className="text-[20px] font-semibold text-main">{t('Join a team')}</h1>
                 <div className="mt-6 rounded-lg border border-line-control/70 bg-surface divide-y divide-line-control/60">
                   {discoverable!.map((team) => {
+                    const invitation = pendingInvitations?.find((item) => item.teamId === team.id)
                     const joined = joinedIds.has(team.id)
                     const joining = joiningId === team.id
                     const extraMembers = team.memberCount - team.memberPreviews.length
@@ -139,10 +148,17 @@ export function CreateOrJoinTeamView({ user, onClose, onJoin, onCreate }: Props)
                             {team.name}
                           </div>
                           <div className="text-[12px] text-tertiary">
-                            {team.memberCount === 1
-                              ? t('1 member')
-                              : t('{count} members', { count: String(team.memberCount) })}
+                            {invitation
+                              ? t('Invitation for {email}', { email: invitation.inviteeEmail })
+                              : team.memberCount === 1
+                                ? t('1 member')
+                                : t('{count} members', { count: String(team.memberCount) })}
                           </div>
+                          {!joined && (
+                            <div className="text-[12px] text-secondary">
+                              {t('Role: {role}', { role: roleLabel(invitation?.role ?? 'EDITOR') })}
+                            </div>
+                          )}
                         </div>
                         <div className="flex items-center flex-shrink-0">
                           {team.memberPreviews.map((member, index) => (

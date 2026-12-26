@@ -1,17 +1,21 @@
+import { MonitorSmartphone, PanelLeft, Plug, Puzzle, Store } from 'lucide-react'
 import { useRef, useState } from 'react'
 
+import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 import { DeviceAppsPage } from '../device-apps/DeviceAppsPage'
 import { DEVICE_APPS_PAGE } from '../device-apps/page'
 import { MarketplacePage } from '../marketplace/MarketplacePage'
 import { PluginsPage } from '../plugins/PluginsPage'
 
+import { CategorySlot } from './category-slot'
 import { CATALOG_TABS } from './tabs'
 import './catalog-hub.css'
 
 import type { CatalogTab } from './tabs'
 import type { KeyboardEvent, ReactNode } from 'react'
 
+const icons = [Plug, Puzzle, MonitorSmartphone, Store]
 const label = (tab: CatalogTab) =>
   tab === 'team.integrations'
     ? t('Connectors')
@@ -51,6 +55,8 @@ export function CatalogHub({
   onManageSkills: () => void
 }) {
   const [visited, setVisited] = useState<readonly CatalogTab[]>([active])
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  const [collapsed, setCollapsed] = useState(false)
   const buttons = useRef(new Map<CatalogTab, HTMLButtonElement>())
 
   if (!visited.includes(active)) setVisited([...visited, active])
@@ -58,7 +64,9 @@ export function CatalogHub({
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const at = CATALOG_TABS.indexOf(active)
     const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
-    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key]
+    const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[
+      event.key
+    ]
     const next =
       event.key === 'Home'
         ? CATALOG_TABS[0]
@@ -73,7 +81,7 @@ export function CatalogHub({
   }
   const page = (tab: CatalogTab) =>
     tab === 'team.integrations' ? (
-      connectors
+      <CategorySlot.Provider value={slot}>{connectors}</CategorySlot.Provider>
     ) : tab === 'team.plugins' ? (
       <PluginsPage teamId={teamId} userId={userId} onSelectPage={onSelectPage} />
     ) : tab === DEVICE_APPS_PAGE ? (
@@ -93,33 +101,53 @@ export function CatalogHub({
 
   return (
     <div className="catalog-hub">
-      <div
-        className="catalog-hub-tabs"
-        role="tablist"
-        aria-label={t('Catalog')}
-        onKeyDown={onKeyDown}
-      >
-        {CATALOG_TABS.map((tab) => (
-          <button
-            key={tab}
-            ref={(node) => {
-              if (node) buttons.current.set(tab, node)
-              else buttons.current.delete(tab)
-            }}
-            type="button"
-            role="tab"
-            id={tabId(tab)}
-            aria-controls={visited.includes(tab) ? panelId(tab) : undefined}
-            aria-selected={active === tab}
-            tabIndex={active === tab ? 0 : -1}
-            onClick={() => {
-              if (tab !== active) onSelect(tab)
-            }}
+      <aside className="catalog-nav" data-collapsed={collapsed}>
+        <div className="flex items-center justify-between gap-1">
+          {!collapsed && <h2 className="ps-3 text-[18px] font-semibold">{t('Catalog')}</h2>}
+          <IconButton
+            icon={<PanelLeft aria-hidden className="rtl:-scale-x-100" />}
+            label={collapsed ? t('Show sidebar') : t('Hide sidebar')}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(!collapsed)}
+          />
+        </div>
+        <div hidden={collapsed}>
+          <div
+            className="catalog-hub-tabs"
+            aria-orientation="vertical"
+            role="tablist"
+            aria-label={t('Catalog')}
+            onKeyDown={onKeyDown}
           >
-            {label(tab)}
-          </button>
-        ))}
-      </div>
+            {CATALOG_TABS.map((tab, index) => {
+              const Icon = icons[index]
+
+              return (
+                <button
+                  key={tab}
+                  ref={(node) => {
+                    if (node) buttons.current.set(tab, node)
+                    else buttons.current.delete(tab)
+                  }}
+                  type="button"
+                  role="tab"
+                  id={tabId(tab)}
+                  aria-controls={visited.includes(tab) ? panelId(tab) : undefined}
+                  aria-selected={active === tab}
+                  tabIndex={active === tab ? 0 : -1}
+                  onClick={() => {
+                    if (tab !== active) onSelect(tab)
+                  }}
+                >
+                  <Icon aria-hidden size={17} className="shrink-0" />
+                  {label(tab)}
+                </button>
+              )
+            })}
+          </div>
+          <div ref={setSlot} hidden={active !== 'team.integrations'} />
+        </div>
+      </aside>
       {CATALOG_TABS.filter((tab) => visited.includes(tab)).map((tab) => (
         <div
           key={tab}

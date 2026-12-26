@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import kotlinx.coroutines.test.runTest
@@ -33,8 +34,9 @@ class TeamMembersApiTest {
 
     @Test fun writesUseTheTeamScopedPaths() = runTest {
         val a = api()
-        a.resend("i1"); a.cancel("i1"); a.setRole("m1", "EDITOR"); a.remove("m1"); a.leave()
+        a.transfer("m1"); a.resend("i1"); a.cancel("i1"); a.setRole("m1", "EDITOR"); a.remove("m1"); a.leave()
         assertEquals(listOf(
+            "POST teams/t1/transfer-ownership {\"userId\":\"m1\"}",
             "POST teams/t1/invitations/i1/resend",
             "DELETE teams/t1/invitations/i1",
             "PATCH teams/t1/members/m1 {\"role\":\"EDITOR\"}",

@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">Цю адресу вже запрошено.</string>
     <string name="members_err_resend_too_soon">Це запрошення надіслано щойно. Спробуйте за кілька хвилин.</string>
     <string name="members_err_forbidden">Це можуть робити лише адміністратори команди.</string>
+    <string name="mex_team_joined">Вступ підтверджено</string>
+    <string name="mex_team_missing">Не додано</string>
+    <string name="mex_team_reserved">Зарезервований бот не може бути в групі з іншими ботами.</string>
+    <string name="mex_team_transfer">Передати право власності</string>
+    <string name="mex_team_transfer_confirm">%1$s стане власником і адміністратором команди. Ви залишитеся адміністратором і зможете вийти пізніше.</string>
+    <string name="mex_team_member">Уже в команді</string>
+    <string name="mex_team_photo">Зміни фото зберігаються одразу.</string>
+    <string name="mex_team_inactive">Неактивний · Приватний</string>
+    <string name="mex_team_cite">Цитувати</string>
+    <string name="mex_team_call">Викликати</string>
+    <string name="mex_team_local_language">Мову збережено лише на цьому пристрої.</string>
+    <string name="mex_team_admin_rule">Лише чинний адміністратор може надавати права адміністратора.</string>
 </resources>

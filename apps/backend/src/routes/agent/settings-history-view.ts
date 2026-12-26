@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 
 import { recordSentence, settingsTimelineLines, withProviders } from './settings-lines'
@@ -7,24 +8,36 @@ import type { SettingsLookup as Lookup } from './settings-lines'
 import type { SettingsChange } from '@/lib/agent/db/settings-history'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
-/**
- * When each message stored after the first settings change was, so lines know
- * which changes came between which messages, whatever page of them a client loaded.
- */
+/** Messages can only separate settings edits in the interval (earlier, later]. */
 export async function settingsMessageTimes(
   conversation: Pick<AgentConversation, 'sessionId' | 'userId' | 'settingsHistory'>,
 ) {
-  const first = conversation.settingsHistory?.find((change) => change.via !== 'placement')
+  const history = conversation.settingsHistory ?? []
+  const first = history.find(({ via }) => via !== 'placement')
+  const edits = history.filter(({ via }) => via !== 'placement' && via !== 'new_chat')
+  const initial = edits[0]
 
-  if (!first) return []
+  if (!first || !initial || edits.length < 2) return []
+  // Preserve the original lower bound even when clocks disagree across servers.
+  let earliest = initial.at
+  let latest = initial.at
+
+  for (const { at } of edits) {
+    if (at < earliest) earliest = at
+    if (at > latest) latest = at
+  }
+  const from = first.at > earliest ? first.at : earliest
+
+  if (from >= latest) return []
+  // One match settles a single gap. Longer histories may have several distinct gaps.
   const docs = await agentMessages()
     .find(
       {
         sessionId: conversation.sessionId,
         userId: conversation.userId,
-        createdAt: { $gt: first.at },
+        createdAt: { $gt: from, $lte: latest },
       },
-      { projection: { createdAt: 1 } },
+      { projection: { _id: 0, createdAt: 1 }, limit: edits.length === 2 ? 1 : 0 },
     )
     .toArray()
 

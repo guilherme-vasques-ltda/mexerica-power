@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.*
@@ -27,6 +28,7 @@ class TeamMembersStoreTest {
         override suspend fun resend(invitationId: String): Boolean { write("resend:$invitationId"); return emailSent }
         override suspend fun cancel(invitationId: String) = write("cancel:$invitationId")
         override suspend fun setRole(memberId: String, role: String) = write("role:$memberId:$role")
+        override suspend fun transfer(memberId: String) = write("transfer:$memberId")
         override suspend fun remove(memberId: String) = write("remove:$memberId")
         override suspend fun leave() = write("leave")
     }
@@ -38,6 +40,20 @@ class TeamMembersStoreTest {
         selfId: String = "me", ownerId: String? = "owner", expired: () -> Unit = {}, onLeft: suspend () -> Unit = {},
         current: () -> Boolean = { true }, leaveScope: kotlinx.coroutines.CoroutineScope = scope,
     ) = TeamMembersStore(api, scope, selfId, ownerId, canManage, current, expired, onLeft, leaveScope = leaveScope)
+
+    @Test fun onlyAnOwnerTransfersThenTheyCanLeave() = runTest {
+        val api = Fake(listOf(me, editor))
+        val owner = store(this, api, ownerId = "me")
+        owner.transfer(me)
+        store(this, api).transfer(editor)
+        assertTrue(api.writes.isEmpty())
+        owner.transfer(editor)
+        advanceUntilIdle()
+        assertEquals(listOf("transfer:" + editor.id), api.writes)
+        assertTrue(owner.canLeave)
+        assertTrue(owner.isOwner(editor))
+        assertFalse(owner.canChange(editor))
+    }
 
     @Test fun refreshLoadsMembersAndInvitations() = runTest {
         val s = store(this, Fake(listOf(owner, me, editor), listOf(sent)))
