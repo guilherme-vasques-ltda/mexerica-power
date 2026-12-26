@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
+import type { SessionMode } from '../../../../../../packages/skyberga/src/v1.2.ts'
+import type { WindowAddress } from './safety-gate.ts'
 
 type Pipe = {
   stdin: Writable
@@ -15,6 +17,10 @@ type Options<T> = {
 }
 
 const LIMIT_MS = 500
+
+/** On the Mac only the window in front is asked this way. On Windows the window of a background step too. */
+export const isProbed = (mode: SessionMode) =>
+  mode === 'act' || (mode === 'background' && process.platform === 'win32')
 
 export function createSurfaceProbe<T>({
   launch,
@@ -64,7 +70,7 @@ export function createSurfaceProbe<T>({
     return own
   }
 
-  function read(signal?: AbortSignal): Promise<T | null> {
+  function read(signal?: AbortSignal, target?: WindowAddress): Promise<T | null> {
     if (signal?.aborted || pending.size >= 8) return Promise.resolve(null)
     clearTimeout(idle)
     const id = ++serial
@@ -89,7 +95,7 @@ export function createSurfaceProbe<T>({
       try {
         const process = child ?? start()
 
-        process.stdin.write(`${id}\n`)
+        process.stdin.write(target ? `${id} ${target.appPid} ${target.windowId}\n` : `${id}\n`)
       } catch {
         close()
       }

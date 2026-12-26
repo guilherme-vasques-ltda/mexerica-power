@@ -37,6 +37,7 @@ struct AssistantMarkdown: View {
     var chips: [EntityRef: ResolvedEntity]?
     /// A Bot's reply: each `mexerica-ui` fence draws as its block (MEP-1106). Elsewhere it stays code.
     var drawsBlocks = false
+    var onTextAppear: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -90,12 +91,14 @@ struct AssistantMarkdown: View {
         let parts = drawsBlocks ? MexericaUIBlocks.segments(of: text) : [.markdown(text)]
         if parts.count == 1, case .markdown(let plain) = parts[0] {
             markdownWithCallouts(plain, selectionRequest: selectionRequest)
+                .onAppear(perform: onTextAppear)
         } else {
             VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                     switch part {
                     case .markdown(let chunk):
                         markdownWithCallouts(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
+                            .onAppear(perform: onTextAppear)
                     case .block(let block):
                         UIBlockView(block: block, onLink: onLink)
                     }

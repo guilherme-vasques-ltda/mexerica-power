@@ -10,6 +10,7 @@ const SLOW_MS = 600
 
 export type PlatformState =
   | { status: 'hidden' }
+  | { status: 'pending' }
   | { status: 'loading' }
   | { status: 'error'; retry: () => void }
   | { status: 'ready'; cards: Card[]; empty: boolean }
@@ -32,15 +33,15 @@ function useAfter(on: boolean, ms: number) {
 }
 
 /**
- * The platform catalog for the Plugins page. Anything but a server that announced it
- * (older server, flag off, no answer yet) is `hidden`, and the page stays as it was.
+ * Only a confirmed older server or disabled catalog is hidden. Pending reads also
+ * withhold totals during the short delay before showing a loading message.
  */
 export function usePlatformCards(teamId: string): PlatformState {
   const query = usePluginCatalog(teamId)
   const slow = useAfter(query.isPending, SLOW_MS)
 
   if (query.isError) return { status: 'error', retry: () => void query.refetch() }
-  if (query.isPending) return slow ? { status: 'loading' } : { status: 'hidden' }
+  if (query.isPending) return { status: slow ? 'loading' : 'pending' }
   if (!query.data?.available) return { status: 'hidden' }
 
   return {

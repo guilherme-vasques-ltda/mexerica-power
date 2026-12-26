@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { releaseGateSlot, tryAcquireGateSlot } from '../concurrency'
 import { shouldRunScheduledTrigger } from '../trigger-hook'
 import { parseScheduledGate } from '../validate'
 
@@ -389,6 +390,21 @@ describe('a run of the gate', () => {
     t.advance(10)
     t.fx.messages = 3
     expect((await t.run()).decision).toBe('pass')
+  })
+
+  test('the global limit skips before reading or advancing a reference', async () => {
+    const t = setup()
+    let held = 0
+
+    try {
+      while (tryAcquireGateSlot(16)) held += 1
+      expect(await t.run()).toMatchObject({ decision: 'skip', reason: 'busy' })
+      expect(t.reads.messages).toBe(0)
+      expect(t.calls.saveClean).toBe(0)
+      expect(t.calls.recordError).toBe(0)
+    } finally {
+      for (let i = 0; i < held; i++) releaseGateSlot()
+    }
   })
 
   test('a task step matches when its status changed, and to the chosen status only', async () => {

@@ -62,6 +62,8 @@ export type TriggerRunAnomaly = {
   firedAt?: Date
   /** Absent only on entries whose cause was not known when recorded. */
   reason?: TriggerRunAnomalyReason
+  /** A reads fire deliberately discarded before a turn. Never a retry or outage. */
+  readsDrop?: 'check_not_standing' | 'target_busy'
 }
 
 export type AgentTrigger = {

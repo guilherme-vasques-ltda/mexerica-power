@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { clsx } from 'clsx'
-import { Monitor, Pencil, X } from 'lucide-react'
+import { BriefcaseBusiness, Monitor, Pencil, X } from 'lucide-react'
 
 import { api } from '../../api'
 import { openSessionDesktop } from '../../app/workspace/openSessionDesktop'
@@ -9,8 +8,7 @@ import { InterviewButton } from '../../mexerica/bot-interview/InterviewEntry'
 import { openBotEditor } from '../../mexerica/bot-settings/openBotEditor'
 import { showDesktopOpenError } from '../../mexerica/desktop-permission-toast'
 import { AgentAvatar } from '../agent/AgentAvatar'
-import { AgentProviderIcon } from '../agent/panel/icons'
-import { sectionClass } from '../agent/summary/ChatSummaryRows'
+import { PresenceTag } from '../agent/PresenceTag'
 import { Button } from '../ui/button'
 import { IconButton } from '../ui/icon-button'
 
@@ -39,46 +37,63 @@ export function BotDetailsCard({
   /** Hides the details; the chat's heading opens them again. */
   onClose?: () => void
 }) {
-  if (loading)
-    return (
-      <section
-        aria-busy="true"
-        className={clsx(sectionClass, 'flex flex-col items-center gap-3 pt-5')}
-      >
-        <span className="size-14 rounded-full bg-state-hover" />
-        <span className="h-4 w-24 rounded bg-state-hover" />
-      </section>
-    )
-
   return (
     <section
-      aria-label={title}
-      className={clsx(sectionClass, 'relative flex flex-col items-center pt-5 text-center')}
+      aria-label={title || t('Bot details')}
+      aria-busy={loading}
+      className="min-w-0 px-1 py-2"
     >
-      {(owned || onClose) && (
-        <div className="absolute top-2 right-2 flex items-center gap-0.5">
-          {owned && (
-            <IconButton
-              label={t('Edit Bot')}
-              icon={<Pencil />}
-              onClick={() => openBotEditor(bot)}
+      <div className="flex items-center gap-2">
+        {loading ? (
+          <>
+            <span className="size-14 shrink-0 rounded-full bg-state-hover" />
+            <span className="me-auto h-4 w-24 rounded bg-state-hover" />
+          </>
+        ) : (
+          <>
+            <AgentAvatar
+              agentId={bot}
+              avatar={agent?.avatar}
+              avatarBackground={agent?.avatarBackground}
+              provider={agent?.provider}
+              size={56}
             />
-          )}
-          {onClose && (
-            <IconButton label={t('Close')} shortcut="mod+i" icon={<X />} onClick={onClose} />
-          )}
-        </div>
-      )}
-      <AgentAvatar agentId={bot} avatar={agent?.avatar} provider={agent?.provider} size={56} />
-      <p className="mt-2.5 max-w-full truncate px-16 text-[15px] font-semibold text-main">
-        {title}
-      </p>
-      {(owned || onOpenTask !== undefined || canOpenDesktop) && (
-        <div className="mt-3 flex flex-wrap justify-center gap-2 empty:hidden">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[18px] font-semibold text-main [overflow-wrap:anywhere]">
+                <bdi>{title}</bdi>
+              </h2>
+              <div className="flex flex-wrap items-center text-[12px] text-secondary">
+                {agent?.presence && <PresenceTag presence={agent.presence} />}
+                {owned && (
+                  <button
+                    type="button"
+                    className="rounded px-1.5 py-1 text-link hover:underline focus-visible:ring-1 focus-visible:ring-line-focus"
+                    onClick={() => openBotEditor(bot, 'instructions')}
+                  >
+                    {t('Instructions')}
+                  </button>
+                )}
+              </div>
+            </div>
+            {owned && (
+              <IconButton
+                label={t('Edit Bot')}
+                icon={<Pencil />}
+                onClick={() => openBotEditor(bot)}
+              />
+            )}
+          </>
+        )}
+        {onClose && (
+          <IconButton label={t('Close')} shortcut="mod+i" icon={<X />} onClick={onClose} />
+        )}
+      </div>
+      {!loading && (owned || onOpenTask !== undefined || canOpenDesktop) && (
+        <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden [&>button]:grow">
           {owned && <InterviewButton teamId={teamId} sessionId={bot} name={title} />}
           {onOpenTask && (
             <Button variant="secondary" size="sm" title={t('Open session')} onClick={onOpenTask}>
-              <AgentProviderIcon provider={agent?.provider} className="size-3.5" />
+              <BriefcaseBusiness aria-hidden className="size-3.5" />
               {t('Task')}
             </Button>
           )}

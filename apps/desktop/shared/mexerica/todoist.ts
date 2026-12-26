@@ -29,7 +29,13 @@ export type TodoistAccount = {
   projectIds: string[]
 }
 
-export type TodoistProject = { id: string; name: string; shared: boolean; inbox: boolean }
+export type TodoistProject = {
+  parentId?: string
+  id: string
+  name: string
+  shared: boolean
+  inbox: boolean
+}
 export type TodoistProjectChoice = { allProjects: boolean; projectIds: string[] }
 
 export const TODOIST_FIELDS = ['title', 'notes', 'priority', 'due'] as const
@@ -92,6 +98,7 @@ export type TodoistState = {
   available: boolean
   /** The server takes which Bots use a new account with the sign-in. */
   botAccess?: true
+  openTasks?: true
   bots: TodoistAccount | null
   sync: {
     /** My tasks is on for this person here. */

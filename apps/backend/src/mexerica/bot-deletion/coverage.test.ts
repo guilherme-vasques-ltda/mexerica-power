@@ -32,6 +32,7 @@ const OWN_STEP = [
   'mexerica_storage_files',
   'mexerica_todoist_connections',
   'mexerica_whatsapp_contacts',
+  'mexerica_whatsapp_drafts',
   'mexerica_whatsapp_inboxes',
   'mexerica_whatsapp_messages',
 ]

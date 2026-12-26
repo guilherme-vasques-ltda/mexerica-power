@@ -10,7 +10,7 @@ import { t } from '../../i18n'
 import { teamMembersQuery } from '../../lib/query/team'
 import { trackSearch } from '../../lib/searchAnalytics'
 import { ASK_BERGA_ID } from '../../mexerica/search/askBergaCommand'
-import { nextStop, shownFilters } from '../../mexerica/search/searchFilter'
+import { focusMessageRetry, nextStop, shownFilters } from '../../mexerica/search/searchFilter'
 import { SearchFilterChips } from '../../mexerica/search/SearchFilterChips'
 import { SearchInFilesOption } from '../../mexerica/search/SearchInFilesOption'
 import { openSource } from '../../mexerica/search/sources/openSource'
@@ -171,7 +171,8 @@ export function SessionSearchDialog({
               if (event.key === 'Tab' && !event.nativeEvent.isComposing) {
                 event.preventDefault()
                 event.stopPropagation()
-                onTab(event.shiftKey)
+                if (!focusMessageRetry(event.currentTarget, inputRef.current, event.shiftKey))
+                  onTab(event.shiftKey)
 
                 return
               }

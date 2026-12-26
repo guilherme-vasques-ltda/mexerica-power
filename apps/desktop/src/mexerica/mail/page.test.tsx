@@ -903,7 +903,7 @@ test('the short list keeps the folder being read and leads back to it', async ()
   const before = reads()
 
   await click(await button('Show fewer folders'))
-  for (const name of ['Inbox', 'Sent', 'Spam']) assert.ok(listed(name), name)
+  for (const name of ['Received', 'Sent', 'Spam']) assert.ok(listed(name), name)
   for (const name of ['Drafts', 'Trash', 'Projects']) assert.equal(listed(name), undefined, name)
   assert.equal(listed('Projects/2026/Receipts')?.getAttribute('aria-current'), 'page')
   assert.ok(listed('New email') && listed('Accounts') && listed('ana@example.com'))

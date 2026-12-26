@@ -12,6 +12,9 @@ import type { watcherCanRead } from './watchers'
 import type { OpenAbProvider } from '../claude-code-preview/runtime-provider.ts'
 
 export type PushConversation = Parameters<typeof watcherCanRead>[0] & {
+  activitySeq?: number
+  readSeq?: number
+  archivedAt?: Date
   sessionId?: string
   kind?: 'channel'
   /** The managing conversation: for a Bot's Task, the Bot. */
