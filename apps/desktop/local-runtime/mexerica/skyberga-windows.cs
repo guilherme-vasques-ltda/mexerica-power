@@ -1115,10 +1115,16 @@ static class Skyberga {
       }
       return;
     }
+    // Each line is a number to answer with, and then the process and the window when it is not the one in front.
     string line;
-    int id;
-    while ((line = Console.In.ReadLine()) != null && int.TryParse(line, out id) && id > 0)
-      Tools.Print(new Fields { { "at", id }, { "surface", Windows.Surface(0, 0, pageApps) } });
+    while ((line = Console.In.ReadLine()) != null) {
+      var parts = line.Split(' ');
+      int id, pid = 0;
+      long window = 0;
+      if (!int.TryParse(parts[0], out id) || id <= 0) return;
+      if (parts.Length != 1 && (parts.Length != 3 || !int.TryParse(parts[1], out pid) || !long.TryParse(parts[2], out window) || pid <= 1 || window <= 0)) return;
+      Tools.Print(new Fields { { "at", id }, { "surface", Windows.Surface(pid, window, pageApps) } });
+    }
   }
   static int Execute() {
     // Loads what the first look needs before the clock starts.

@@ -13,7 +13,13 @@ import {
   windowSelector,
 } from './driver-window.ts'
 import { driverRecord } from './browser-attachment.ts'
-import { lookAtSurface, probeSurface, sharedLook, watchSurface } from './surface-look.ts'
+import {
+  lookAtSurface,
+  probeSurface,
+  sharedLook,
+  stepWindow,
+  watchSurface,
+} from './surface-look.ts'
 import type { Sample } from './surface-look.ts'
 import { createBrowserHost } from './browser-host.ts'
 import {
@@ -107,12 +113,9 @@ export function desktopDriver(
       scale: display.scaleFactor,
     }
   }
-  const metadata = (target: WindowAddress, background = false) =>
-    describe(target, surface(background ? target : undefined))
+  const metadata = (target: WindowAddress) => describe(target, surface())
   const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
-    intent.grant.mode === 'act'
-      ? describe(intent.target, await probe.read(signal))
-      : metadata(intent.target, intent.grant.mode === 'background'),
+    describe(intent.target, await stepWindow(intent, probe, surface, signal)),
   )
   const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
   const prepare: Runner['prepare'] = async (
@@ -133,10 +136,7 @@ export function desktopDriver(
     )
       return null
     const { target } = intent
-    const sample =
-      intent.grant.mode === 'act'
-        ? await probe.read(signal)
-        : surface(intent.grant.mode === 'background' ? target : undefined)
+    const sample = await stepWindow(intent, probe, surface, signal)
 
     if (
       !sample ||
