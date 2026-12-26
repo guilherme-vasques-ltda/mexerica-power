@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">Halaman saya</string>
+    <string name="mexerica_pages_description">Halaman buatan Bot Anda yang Anda terbitkan di web.</string>
+    <string name="mexerica_pages_load_failed">Tidak dapat memuat halaman Anda.</string>
+    <string name="mexerica_pages_empty">Belum ada yang diterbitkan. Di Mexerica pada komputer Anda, minta sebuah halaman kepada Bot, lalu pilih Terbitkan di kartunya.</string>
+    <string name="mexerica_pages_search">Cari halaman</string>
+    <string name="mexerica_pages_no_match">Tidak ada yang cocok.</string>
+    <string name="mexerica_pages_usage">%1$s dari %2$s halaman baru bulan ini</string>
+    <string name="mexerica_pages_renews">Diperpanjang %1$s</string>
+    <string name="mexerica_pages_usage_help">Memperbarui halaman mempertahankan alamatnya dan tidak dihitung. Menghapus tidak mengembalikan jatah.</string>
+    <string name="mexerica_pages_outdated">Drive memiliki versi yang lebih baru. Perbarui di Mexerica pada komputer Anda, lewat kartu di chat.</string>
+    <string name="mexerica_pages_access">Siapa yang bisa membukanya</string>
+    <string name="mexerica_pages_private">Hanya Anda</string>
+    <string name="mexerica_pages_private_help">Dibuka dari Mexerica, dengan akun Anda.</string>
+    <string name="mexerica_pages_link">Siapa saja yang memiliki tautan</string>
+    <string name="mexerica_pages_link_help">Dibuka tanpa masuk. Tautan dapat diteruskan.</string>
+    <string name="mexerica_pages_access_failed">Tidak dapat mengubah siapa yang bisa membuka halaman</string>
+    <string name="mexerica_pages_rename_failed">Tidak dapat mengganti nama</string>
+    <string name="mexerica_pages_open_failed">Tidak dapat membuka di browser</string>
+    <string name="mexerica_pages_try_again">Coba lagi.</string>
+    <string name="mexerica_pages_delete">Hapus halaman</string>
+    <string name="mexerica_pages_delete_title">Hapus halaman ini dari web?</string>
+    <string name="mexerica_pages_delete_body">Alamatnya berhenti berfungsi untuk semua orang dan tidak dapat dipakai lagi.</string>
+    <string name="mexerica_pages_delete_keeps_file">Filenya tetap ada di Drive Bot.</string>
+    <string name="mexerica_pages_changed">Halaman ini berubah sementara itu. Periksa lalu coba lagi.</string>
+    <string name="mexerica_pages_monthly_limit">Anda telah memakai semua halaman bulan ini.</string>
+    <string name="mexerica_pages_size">Halaman ini terlalu besar untuk diterbitkan</string>
+    <string name="mexerica_pages_slow_down">Terlalu banyak percobaan. Tunggu beberapa menit.</string>
+    <string name="mexerica_pages_storage_limit">Halaman yang Anda terbitkan telah memakai semua ruangnya.</string>
+    <string name="mexerica_pages_suspended">Penerbitan ditangguhkan untuk akun Anda.</string>
+    <string name="mexerica_pages_unavailable">Halaman ini tidak lagi ada di web.</string>
+    <string name="mexerica_pages_unreachable">Halaman yang diterbitkan sedang tidak tersedia. Coba lagi.</string>
+</resources>

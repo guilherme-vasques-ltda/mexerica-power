@@ -191,6 +191,7 @@ enum MexericaToolLabels {
         case "todoist_move_task": String(localized: "Move a Todoist task")
         case "todoist_delete_task": String(localized: "Delete a Todoist task")
         case "confluence_confirm": String(localized: "Confirm an action in Confluence")
+        case "googlesheets_confirm": String(localized: "Confirm an action in Google Sheets")
         case "treg_call": String(localized: "Use a paid Treg tool")
         case "treg_answer": String(localized: "Get a Treg result")
         default: nil

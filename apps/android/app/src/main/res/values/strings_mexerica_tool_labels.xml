@@ -44,6 +44,7 @@
     <string name="mexerica_tool_todoist_move_task">Move a Todoist task</string>
     <string name="mexerica_tool_todoist_delete_task">Delete a Todoist task</string>
     <string name="mexerica_tool_confluence_confirm">Confirm an action in Confluence</string>
+    <string name="mexerica_tool_googlesheets_confirm">Confirm an action in Google Sheets</string>
     <string name="mexerica_tool_treg_call">Use a paid Treg tool</string>
     <string name="mexerica_tool_treg_answer">Get a Treg result</string>
 </resources>

@@ -13,6 +13,7 @@ enum class SettingsPage(val icon: Int, val title: Int, val tag: String) {
     Conversation(R.drawable.share_lucide_message_circle, R.string.mexerica_files_folder_conversations, "settings-conversation"),
     Connectors(R.drawable.account_connectors, R.string.account_connectors, "settings-connectors"),
     Vault(R.drawable.composer_lucide_key_round, R.string.vault_title, "settings-vault"),
+    Pages(R.drawable.dock_lucide_globe, R.string.mexerica_pages_title, "settings-pages"),
     Computers(R.drawable.bot_access_laptop, R.string.composer_computers, "settings-computers"),
     Team(R.drawable.home_lucide_users, R.string.profile_workspace, "settings-team"),
     Security(R.drawable.chat_lucide_shield, R.string.mexerica_look_security, "settings-security"),
@@ -23,7 +24,7 @@ enum class SettingsPage(val icon: Int, val title: Int, val tag: String) {
     companion object {
         val groups = listOf(
             listOf(Appearance, Notifications, Voice, Conversation),
-            listOf(Connectors, Vault, Computers, Team),
+            listOf(Connectors, Vault, Pages, Computers, Team),
             listOf(Security, Privacy, About),
             listOf(Deletion),
         )

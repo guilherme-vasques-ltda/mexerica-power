@@ -259,6 +259,7 @@ test('a service where Bots also write leaves out that nothing is changed', async
     'cal',
     'tally',
     'beehiiv',
+    'googlesheets',
   ] as const) {
     const name = officialMcpName(id)
     const account = { ...connection, provider: id, id: 'a1', name }

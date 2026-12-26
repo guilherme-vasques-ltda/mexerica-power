@@ -206,7 +206,7 @@ export async function markConversationRead(
     target > 0 &&
     conversationReadState(updated, userId).readSeq >= target
   )
-    pushSignals.read({ userId, teamId, sessionId, seq: target })
+    void pushSignals.read({ userId, teamId, sessionId, seq: target })
 
   await clearSeenMention(sessionId, current.userId, updated ?? current, userId)
 

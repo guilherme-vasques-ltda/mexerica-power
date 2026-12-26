@@ -11,6 +11,27 @@ import { verifyStorageTicket } from './ticket'
 
 import type { BotStorageRouteDeps } from './space-routes'
 
+/** Stored bytes as a download, never opened in the browser unless `headers` say how. */
+export const attachment = (
+  name: string,
+  body: ReadableStream<Uint8Array> | Uint8Array<ArrayBuffer>,
+  size: number,
+  headers: Record<string, string> = {},
+) =>
+  new Response(body, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(size),
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name.toWellFormed())}`,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'private, no-store',
+      'Referrer-Policy': 'no-referrer',
+      'X-Robots-Tag': 'noindex, nofollow',
+      ...headers,
+    },
+  })
+
 let slots: Semaphore | undefined
 
 /** With group and team spaces turned off, a ticket already given for one opens nothing. */
@@ -75,17 +96,7 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
 
     if (!file || !stored) throw new AppError(404, 'not_found', 'File not found')
 
-    return new Response(stored.body, {
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Content-Length': String(stored.size),
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; sandbox",
-        'Cache-Control': 'private, no-store',
-        ...(view ? pageHeaders : {}),
-      },
-    })
+    return attachment(file.name, stored.body, stored.size, view ? pageHeaders : {})
   })
 
   return app

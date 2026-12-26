@@ -34,6 +34,20 @@ test('Skyberga defaults on on Mac and Windows only and honors the override', (t)
       assert.equal(skybergaEnabled(platform, flag), false)
   }
 })
+test('only an explicit local X11 session can opt into Linux controls', () => {
+  const x11 = { DISPLAY: ':0.0', XDG_SESSION_TYPE: 'x11', MEXERICA_SKYBERGA_X11: '1' }
+
+  assert.equal(skybergaEnabled('linux', '1', x11), true)
+  assert.equal(skybergaEnabled('linux', '0', x11), false)
+  for (const override of [
+    { DISPLAY: '' },
+    { DISPLAY: 'remote:0' },
+    { XDG_SESSION_TYPE: 'wayland' },
+    { WAYLAND_DISPLAY: 'wayland-0' },
+    { MEXERICA_SKYBERGA_X11: '' },
+  ])
+    assert.equal(skybergaEnabled('linux', '1', { ...x11, ...override }), false)
+})
 test('legacy streams pass through, a paused owner keeps its lock and disposal detaches all hooks', async () => {
   const call = withSkyberga(async () => 42)
   const lock = { method: 'skyberga', op: 'locked' }

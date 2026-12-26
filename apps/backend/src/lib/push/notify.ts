@@ -167,7 +167,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
               'sound' in aps &&
               directReply(reply, conversation, userId, teamId, sessionId)
             )
-              observeReply(deps, deps.trial, reply, targets, reachable)
+              void observeReply(deps, deps.trial, reply, targets, reachable).catch(() => {})
             await alertUser(userId, targets, { ...push, sessionId, aps }, conversation)
           }
         }

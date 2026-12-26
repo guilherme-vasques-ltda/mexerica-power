@@ -2,7 +2,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 
 import { Switch } from '../../components/ui/Switch'
-import { isWindows } from '../../lib/platform'
+import { pcPanel } from './pc.ts'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
@@ -65,7 +65,7 @@ function Header() {
         <h1 className="text-[17px] font-bold text-main">{sky('Skyberga')}</h1>
         <p className="mt-0.5 text-[12.5px] text-secondary">
           {sky(
-            isWindows
+            pcPanel
               ? 'Acts for you on this Mac, in the app in front or in the background. You are always in control.'
               : 'Shows on your screen where to click and, if you allow it, acts for you on this Mac. You are always in control.',
           )}
@@ -162,12 +162,12 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
         {TOGGLES.filter(
           ({ key }) =>
             key === 'enabled' ||
-            (!isWindows && (!installed || (key === 'allowAct' && desktopFeatures.act))),
+            (!pcPanel && (!installed || (key === 'allowAct' && desktopFeatures.act))),
         ).map(({ key, label, description }) => (
           <SettingsRow
             key={key}
             label={sky(label)}
-            description={isWindows ? undefined : sky(description)}
+            description={pcPanel ? undefined : sky(description)}
             muted={off && key !== 'enabled'}
             control={
               <Switch
@@ -183,7 +183,7 @@ export function SkybergaSettings({ bridge, initial }: SettingsProps) {
       {bridge.engine && <EngineCard engine={bridge.engine} />}
       <Shortcuts settings={settings} off={off} save={save} />
       {/* What needs the Mac for now: on Windows none of it would do anything. */}
-      {!isWindows && (
+      {!pcPanel && (
         <>
           <div id="skyberga-protectedApps" />
           <SettingsCard

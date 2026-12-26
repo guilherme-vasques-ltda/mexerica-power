@@ -32,6 +32,8 @@ data class StorageCapabilities(
     val folders: Boolean = false,
     /** The personal and team Drive, with its documents (MEP-1833). */
     val drive: Boolean = false,
+    /** The person may keep the pages their Bots make online (MEP-2205). */
+    val pages: Boolean = false,
 ) {
     companion object {
         val NONE = StorageCapabilities(botStorage = false, shared = false, quota = false)
@@ -45,7 +47,8 @@ data class StorageCapabilities(
                 device = root.isTrue("botStorageDevice"),
                 s3 = root.isTrue("botStorageS3"),
                 folders = root.isTrue("driveFolders"),
-                drive = root.isTrue("botStorageShared") && root.isTrue("botStorageDocuments"))
+                drive = root.isTrue("botStorageShared") && root.isTrue("botStorageDocuments"),
+                pages = root.isTrue("botPages"))
         }
     }
 }

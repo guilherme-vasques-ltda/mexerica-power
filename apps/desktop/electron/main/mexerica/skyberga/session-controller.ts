@@ -57,7 +57,7 @@ import { AX_GEOMETRY_TTL_MS, isFreshGeometry } from './geometry.ts'
 import { redactAxLabel } from './decision-client.ts'
 import type { DecisionFailure } from './decision-client.ts'
 import { withinPointWindow } from './point-capture.ts'
-import type { CapturePointing, Crop, Recipient } from './point-capture.ts'
+import type { CapturePointing, ConfirmCrop, Crop, Recipient } from './point-capture.ts'
 import type { PointBounds, PointOverlayGeometry, PointPinCapture } from './point-capture.ts'
 import { pointReplyFailure } from './point-reply.ts'
 import type { PointReplyActions, PointWindow } from './point-reply.ts'
@@ -153,16 +153,8 @@ export type SessionDependencies = {
   recover?: (signal: AbortSignal) => Promise<boolean>
   generationChanged?: (grant: SkybergaGrant | null) => void
   capturePointing: CapturePointing
-  confirmCrop: (
-    recipient: Recipient,
-    bytes: Uint8Array,
-    delivery: {
-      grant: SkybergaGrant
-      selectionId: string
-      signal: AbortSignal
-      expiresAt: number
-    },
-  ) => void | Promise<void>
+  previewLost?: () => void
+  confirmCrop: ConfirmCrop
   pointPinCapture?: PointPinCapture
   pointReplyActions?: PointReplyActions
   decisionSettings?: () => DecisionConfig
@@ -808,7 +800,11 @@ export class SkybergaSessionController {
       !sameSurface(surface, crop.surface) ||
       this.now() >= crop.selection.createdAt + CROP_TTL_MS
     ) {
-      this.pause('pointingEnded')
+      const blocker = this.reason()
+
+      if (blocker) this.pause(blocker)
+      else this.leavePointing()
+      this.deps.previewLost?.()
 
       return null
     }

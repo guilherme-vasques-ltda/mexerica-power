@@ -118,8 +118,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task under a Bot has no unread
     await markConversationRead(sessionId, userId, teamId, 1)
     const reply = { userId, teamId, sessionId, seq: 1 }
 
-    expect(pushSignals.readAt(reply)).toBeNumber()
-    expect(pushSignals.readAt({ ...reply, seq: 2 })).toBeUndefined()
+    expect(await pushSignals.readAt(reply)).toBeNumber()
+    expect(await pushSignals.readAt({ ...reply, seq: 2 })).toBeUndefined()
     expect(await state('direct')).toEqual({ activitySeq: 2, readSeq: 1, unread: true })
   })
 })
