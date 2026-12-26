@@ -119,7 +119,7 @@ export const WorkspaceTabPane = memo(
     }, [tab.scope, tabId, updateTab])
     const detailSetters = useTabDetailSetters(tabId, updateTab)
     const pageHref = pageLocationForTab(tab).href
-    const viewSetters = useTabViewSetters(tabId, updateTab)
+    const viewSetters = useTabViewSetters(tabId, updateTab, tab.scope.teamId)
     const connectorActions = useTabConnectorActions({ tabId, tab, enterScopeInTab })
     const clusterPickers = useTabClusterPickers({
       tabId,
