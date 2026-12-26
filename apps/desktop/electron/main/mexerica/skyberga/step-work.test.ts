@@ -203,6 +203,39 @@ test('a system menu settling after a refused first field does not change the Saf
   assert.equal(mac.acted.filter((what) => what === 'Safari:type_text:Name').length, 1)
 })
 
+test('a web field or send button outside the window is brought into view only on the same page', async () => {
+  for (const trial of ['field', 'button', 'clipped', 'stuck', 'changed', 'site', 'twice']) {
+    const { all, mac } = await rig()
+    const safari = mac.windows.Safari!
+    const [name, email, submit] = safari.controls
+    const target = trial === 'field' ? name! : submit!
+
+    safari.controls.unshift({ role: 'AXWebArea', label: 'Test site' })
+    for (const control of safari.controls.slice(1)) control.inside = 0
+    submit!.press = () => mac.sent.push(`form:${name!.value}:${email!.value}`)
+    target.frame = { x: 10, y: trial === 'clipped' ? 585 : 670, width: 200, height: 20 }
+    if (trial === 'twice') safari.controls.push({ ...target })
+    safari.key = (_, key) => {
+      assert.equal(key, 'scroll')
+      if (trial !== 'stuck') target.frame!.y = 450
+      if (trial === 'changed')
+        safari.controls.push({ role: 'AXHeading', label: 'Other', inside: 0 })
+      if (trial === 'site') safari.site = 'https://other.test'
+    }
+    await all(form)
+    assert.equal(
+      mac.acted.filter((what) => what === 'Safari:scroll').length,
+      trial === 'twice' ? 0 : 1,
+      trial,
+    )
+    assert.deepEqual(
+      mac.sent,
+      ['field', 'button', 'clipped'].includes(trial) ? ['form:Ana:ana at lab'] : [],
+      trial,
+    )
+  }
+})
+
 test('a late Safari menu update while waiting for a refused field is not a different form', async () => {
   for (const change of ['menu', 'button', 'field', 'heading', 'sheet', 'site', 'window']) {
     const { all, mac, steps } = await rig()

@@ -113,7 +113,7 @@ export function createStepPlace({
       paused: boolean,
       retrying = false,
       dropped = false,
-    ): Promise<'here' | 'changed' | 'unreadable' | 'recipient'> {
+    ): Promise<'here' | 'changed' | 'unreadable' | 'recipient' | 'up' | 'down'> {
       const step = steps[index]!
 
       if (opens(step)) {
@@ -244,7 +244,7 @@ export function createStepPlace({
       place.content = sight.content
       around ??= sight.around
 
-      return 'here'
+      return sight.scrollTo?.(step) ?? 'here'
     },
     /** The only place where this step may land. */
     of(index: number, bind = false): Place | null {
