@@ -19,7 +19,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -210,7 +212,8 @@ class PagesFixtureDeviceTest {
     }
 
     private fun myPages(tag: String, name: String) {
-        show { MyPages(PagesApi(token), publishes = true) {} }
+        // The account sheet it opens in is already under the status bar.
+        show { Box(Modifier.statusBarsPadding()) { MyPages(PagesApi(token), publishes = true) {} } }
         waitFor(tag)
         capture(name)
     }
