@@ -241,6 +241,12 @@ try {
   await page.evaluate(() => (window as unknown as { mexericaSkyberga: { settings: { update: (p: object) => Promise<unknown> } } }).mexericaSkyberga.settings.update({ enabled: true }))
   await calma(45000)
   await vigia(page)
+  abreSite(site('clima'))
+  await dorme(12000)
+  spawnSync('open',['-a','TextEdit'])
+  await dorme(12000)
+  for(const name of ['TextEdit','Safari']) spawnSync('pkill',['-x',name])
+  await dorme(4000)
   await openSkyberga(page)
   const panel = await openPanel(cdp)
 
@@ -370,11 +376,19 @@ try {
     await mark('trace',{n,events:trace(t),state:changes.slice(-10).map(e=>[e[0],e[1],e[2],e[4]])})
     await mark('result',{...data,load:load(),iosFinished:iosFinished(),tunnel:timed().slice(-5),snapshot:await snapshot(),restarts:restartCount()-started})
     if(fim<0) throw new Error('unanswered')
-    if(n>=7||Date.now()-start>630000) break
+    if(t-start>=hour) break
     await dorme(1000)
   } while (Date.now()-began<4400000)
   const summary={start,end:Date.now(),ms:Date.now()-start,n,completed,errors,dispatch,forms:emit('escola'),tickets:emit('chamados'),messages:emit('conversas'),deliveries:emit('loja'),files:added().length,matched:codes.length,events:seen.ledger.length,uniqueTickets:new Set(seen.tickets).size,uniqueMessages:new Set(seen.messages.map(m=>m.to+':'+m.text)).size,uniqueForms:new Set(seen.forms.map(f=>f.email)).size,uniqueIssues:new Set(seen.issues).size,uniqueDeliveries:new Set(seen.deliveries.map(d=>d.endereco)).size,engine:engine(),tunnel:timed(),restarts:restartCount()-started}
-  await mark('short',summary)
+  await mark('hour',summary)
+  const formsBefore=seen.forms.length
+  const finalAt=await pede(panel,`Preenche e envia em ${site('escola','/final')}: Teste Final, final@exemplo.test, Recife, observações: Lote final.`)
+  const finalPost=await espera(145000,()=>seen.forms.length>formsBefore)
+  if(finalPost>=0){
+    const killed=spawnSync('pkill',['-KILL','-f',executable]).status===0
+    await dorme(15000)
+    await mark('after-hour',{at:finalAt,postMs:finalPost,killed,alive:spawnSync('pgrep',['-f',executable]).status===0,received:seen.forms.length-formsBefore})
+  } else await mark('after-hour',{postMs:finalPost,killed:false,received:seen.forms.length-formsBefore})
   await post({op:'mark',name:'end',data:{}})
 } catch(error) {
   failed=true
