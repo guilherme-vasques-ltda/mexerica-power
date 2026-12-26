@@ -656,28 +656,32 @@ private func menuItem(_ app: AXUIElement, _ path: String) -> AXUIElement? {
 /// Keys, menus and window scrolling act on the admitted front window itself, never on a located control.
 private func performFrontWindow(_ request: Request) -> Evidence {
     let refused = Evidence(verified: false, via: nil, observedSummary: nil)
+    func why(_ line: Int) -> Evidence {
+        FileHandle.standardError.write(Data("[tab] refused at \(line) late=\((UInt64(request.deadlineNs) ?? 0) < DispatchTime.now().uptimeNanoseconds)\n".utf8))
+        return refused
+    }
     guard request.mode == "act" || request.mode == "background", request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
           allowedProcess(request), let window = windowFrame(request), near(window, request.bounds.rect),
-          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return refused }
+          NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid else { return why(#line) }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     guard let focusedWindow = element(attr(app, kAXFocusedWindowAttribute)),
-          let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return refused }
-    if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return refused }
+          let focusedFrame = frame(focusedWindow), near(focusedFrame, window) else { return why(#line) }
+    if let focused = element(attr(app, kAXFocusedUIElementAttribute)), secure(focused) { return why(#line) }
     guard allowedProcess(request), windowFrame(request) == window,
           NSWorkspace.shared.frontmostApplication?.processIdentifier == request.pid,
           request.draft?.matches(app, focusedWindow, request) ?? true,
-          DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
+          DispatchTime.now().uptimeNanoseconds < deadline else { return why(#line) }
     if request.action == "menu" {
         guard let item = menuItem(app, request.menu ?? ""), allowedProcess(request),
-              DispatchTime.now().uptimeNanoseconds < deadline else { return refused }
+              DispatchTime.now().uptimeNanoseconds < deadline else { return why(#line) }
         // An item that opens a dialog may not answer until it closes, so only the window tells.
         _ = AXUIElementPerformAction(item, kAXPressAction as CFString)
         return Evidence(verified: false, via: "ax-press", observedSummary: "unconfirmed")
     }
     let sheet = attr(focusedWindow, kAXRoleAttribute) as? String == "AXSheet"
-    guard frontWindowEvents(request, window, sheet: sheet) else { return refused }
+    guard frontWindowEvents(request, window, sheet: sheet) else { return why(#line) }
     // Let posted events drain before main disarms the watchdog for this tag.
     Thread.sleep(forTimeInterval: 0.08)
     let mouse = request.action == "window_scroll" && request.mode == "act"

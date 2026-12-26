@@ -156,6 +156,7 @@ async function click(
         snapshot.surfaceIdentity === window.identity &&
         (snapshot.site ?? null) === (window.site ?? null),
     )
+    console.error('[tab] click', Date.now(), result.status, result.error)
     const outcome = actionOutcome(result)
 
     // It was sent, and nothing was seen to change: that is told on the bar.

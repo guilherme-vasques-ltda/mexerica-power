@@ -488,6 +488,9 @@ export function createSkybergaRuntime(options: Options) {
         : checkCapture(grant)
       ).kind === 'allowed'
 
+    const t0 = Date.now()
+    const log = (...args: unknown[]) => { if (input.keys === 'cmd+w') console.error('[tab] runtime', Date.now()-t0, ...args) }
+    log('start', !!activeExecutor, controller.sharedInput.active(), controller.snapshot(grant)?.state)
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
     // The caller waits before it reads the locks: a wait in here would outlast them.
@@ -496,6 +499,7 @@ export function createSkybergaRuntime(options: Options) {
     const keys = keyOf(input)
     const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
     const pending = await options.prepareQuickInput(input, target, signal)
+    log('prepared', !!pending)
 
     if (!pending) return 'refused'
     const eventTag = pending.eventTag
@@ -515,7 +519,9 @@ export function createSkybergaRuntime(options: Options) {
     }
 
     armed = await watchdog.arm(grant, pending.child, eventTag, true, target)
-    if (!armed || !allowed() || controller.sharedInput.active() || pending.canWrite?.() === false) {
+    const checked = armed && allowed()
+    log('armed', armed, checked, controller.sharedInput.active(), pending.canWrite?.())
+    if (!checked || controller.sharedInput.active() || pending.canWrite?.() === false) {
       await release()
 
       return 'refused'
@@ -524,6 +530,7 @@ export function createSkybergaRuntime(options: Options) {
 
     try {
       result = await pending.send()
+      log('sent', typeof result==='string'?result:result.evidence.via)
     } catch (error) {
       record(false)
       throw error

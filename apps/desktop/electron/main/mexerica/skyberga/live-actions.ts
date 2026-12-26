@@ -84,13 +84,13 @@ export function createLiveDirect(deps: Deps) {
   function lockedPlace(surface: Surface, bundleId: string) {
     const place = { appName: surface.appName, bundleId, windowTitle: surface.windowTitle }
 
-    if (confirmReason(place)) return true
+    if (confirmReason(place)) return (console.error('[tab] direct at 87',Date.now()), true)
     const page = deps.page(surface)
 
-    if (page && (!page.url || confirmReason({ url: page.url }))) return true
+    if (page && (!page.url || confirmReason({ url: page.url }))) return (console.error('[tab] direct at 90',Date.now()), true)
     const focus = deps.focus(surface)
 
-    return !focus || Boolean(axLock(focus, place))
+    return (console.error('[tab] direct at 93',Date.now()), !focus || Boolean(axLock(focus, place)))
   }
 
   async function frontWindow(
@@ -100,15 +100,15 @@ export function createLiveDirect(deps: Deps) {
     there?: StillThere,
   ): Promise<LiveDirectResult> {
     // This key was chosen before the person was done, so the model looks again first.
-    if (await deps.waited(signal)) return signal.aborted ? 'live_paused' : 'person_busy'
+    if (await deps.waited(signal)) return (console.error('[tab] direct at 103',Date.now()), signal.aborted ? 'live_paused' : 'person_busy')
     const admitted = deps.checkCapture(grant)
 
-    if (admitted.kind !== 'allowed') return refusal(admitted.kind)
+    if (admitted.kind !== 'allowed') return (console.error('[tab] direct at 106',Date.now()), refusal(admitted.kind))
     const surface = deps.surface()
 
-    if (!surface || !sameSurface(surface, admitted.surface)) return 'target_changed'
+    if (!surface || !sameSurface(surface, admitted.surface)) return (console.error('[tab] direct at 109',Date.now()), 'target_changed')
     if (isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName }))
-      return 'protected_app'
+      return (console.error('[tab] direct at 111',Date.now()), 'protected_app')
     const target = {
       appPid: surface.appPid,
       windowId: surface.windowId,
@@ -124,37 +124,37 @@ export function createLiveDirect(deps: Deps) {
     const saving = input.action === 'live_keys' && savesWith(input.keys)
     const onDisk = saving ? await deps.written(surface, signal) : null
 
-    if (there && !(await there(surface))) return 'target_changed'
+    if (there && !(await there(surface))) return (console.error('[tab] direct at 127',Date.now()), 'target_changed')
     // A window that has just opened takes a moment to say where the cursor is, and no answer locks.
     await watchFor(() => deps.focus(surface), signal, { watchMs: 1500, pollMs: 100 })
     // The page and the focus may change during that reading, so every lock is read after it.
-    if (!ready(grant, signal)) return 'live_paused'
+    if (!ready(grant, signal)) return (console.error('[tab] direct at 131',Date.now()), 'live_paused')
     const again = deps.checkCapture(grant)
 
-    if (again.kind !== 'allowed') return refusal(again.kind)
+    if (again.kind !== 'allowed') return (console.error('[tab] direct at 134',Date.now()), refusal(again.kind))
     const now = deps.surface()
 
     if (!now || !sameSurface(now, again.surface) || !sameSurface(now, surface))
-      return 'target_changed'
-    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId)) return 'locked'
+      return (console.error('[tab] direct at 138',Date.now()), 'target_changed')
+    if (lockedPlace(now, again.surface.bundleId ?? now.bundleId)) return (console.error('[tab] direct at 139',Date.now()), 'locked')
     if (
       input.action === 'menu' &&
       confirmReason({ label: menuPath(input.menu), role: 'AXMenuItem' })
     )
-      return 'locked'
+      return (console.error('[tab] direct at 144',Date.now()), 'locked')
     const keys = keyOf(input)
 
     if (keys) {
       const key = deps.checkKey(grant, keys, target)
 
-      if (key.kind !== 'allowed') return refusal(key.kind)
+      if (key.kind !== 'allowed') return (console.error('[tab] direct at 150',Date.now()), refusal(key.kind))
     }
     const sameWindow = (front: Surface) =>
       front.appPid === now.appPid && front.windowId === now.windowId
     const outcome = await deps.sendWindow(grant, input, target, signal)
 
-    if (outcome === 'refused') return input.action === 'menu' ? 'not_found' : 'target_changed'
-    if (outcome === 'unknown') return 'failed'
+    if (outcome === 'refused') return (console.error('[tab] direct at 156',Date.now()), input.action === 'menu' ? 'not_found' : 'target_changed')
+    if (outcome === 'unknown') return (console.error('[tab] direct at 157',Date.now()), 'failed')
     const seen = await watchFor(async () => {
       const front = deps.surface()
 

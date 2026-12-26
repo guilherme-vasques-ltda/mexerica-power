@@ -315,16 +315,16 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       const inspected = deps.inspectSurface()
 
       if (inspected.kind === 'locked')
-        return fail(intent.kind, grant.mode, start, 'computer_screen_locked')
+        return (console.error('[tab] runner at 318',Date.now()), fail(intent.kind, grant.mode, start, 'computer_screen_locked'))
       if (inspected.kind === 'protected' || inspected.kind === 'own_hud')
-        return fail(intent.kind, grant.mode, start, 'quick_protected_app')
+        return (console.error('[tab] runner at 320',Date.now()), fail(intent.kind, grant.mode, start, 'quick_protected_app'))
       if (inspected.kind !== 'allowed')
-        return fail(intent.kind, grant.mode, start, 'quick_target_missing')
+        return (console.error('[tab] runner at 322',Date.now()), fail(intent.kind, grant.mode, start, 'quick_target_missing'))
 
       const gateErr = gateError(deps.safetyCheck(intent, grant, inspected.surface))
 
-      if (gateErr) return fail(intent.kind, grant.mode, start, gateErr)
-      if (signal.aborted) return fail(intent.kind, grant.mode, start, 'quick_paused')
+      if (gateErr) return (console.error('[tab] runner at 326',Date.now()), fail(intent.kind, grant.mode, start, gateErr))
+      if (signal.aborted) return (console.error('[tab] runner at 327',Date.now()), fail(intent.kind, grant.mode, start, 'quick_paused'))
 
       // Elsewhere the same keys may close a whole document: that is for the Bot to look at.
       if (intent.kind === 'tab' && intent.action === 'close' && !inBrowser(inspected.surface))
@@ -340,7 +340,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
             : null
           : { key, direction: intent.direction, unit: intent.unit, amount: intent.amount }
 
-        if (!resolved) return fail(intent.kind, grant.mode, start, 'quick_unknown')
+        if (!resolved) return (console.error('[tab] runner at 343',Date.now()), fail(intent.kind, grant.mode, start, 'quick_unknown'))
         cache.invalidate()
         const res = await deps.scroll({
           direction: resolved.direction,
@@ -352,7 +352,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
           signal,
         })
 
-        if (!res.ok) return fail(intent.kind, grant.mode, start, res.error ?? 'quick_unsupported')
+        if (!res.ok) return (console.error('[tab] runner at 355',Date.now()), fail(intent.kind, grant.mode, start, res.error ?? 'quick_unsupported'))
         lastScroll = resolved
         emit(intent.kind, grant.mode, start, true)
 
@@ -367,7 +367,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
           signal,
         })
 
-        if (!res.ok) return fail(intent.kind, grant.mode, start, res.error ?? 'quick_unsupported')
+        if (!res.ok) return (console.error('[tab] runner at 370',Date.now()), fail(intent.kind, grant.mode, start, res.error ?? 'quick_unsupported'))
         emit(intent.kind, grant.mode, start, true)
 
         return { handled: true, ok: true, intent: intent.kind }

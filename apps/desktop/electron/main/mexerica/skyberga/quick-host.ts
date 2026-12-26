@@ -248,6 +248,7 @@ export function createQuickHostHooks(
     if (again && !before?.text) return NOT_REPEATED
     const text = (again && before?.text) || said
     const mine = ++turn
+    console.error('[tab] ask', Date.now(), mine, text === 'fecha a aba' ? 'close' : text === 'clica nisso' ? 'click' : 'other')
 
     if (!scrolling.gives(text)) {
       last = null
@@ -260,6 +261,7 @@ export function createQuickHostHooks(
       ? { handled: true, ok: true, intent: 'point' }
       : ((await clickHere(core, text, undefined, () => mine === turn)) ?? (await runner.run(text)))
 
+    console.error('[tab] end', Date.now(), mine, result.handled && !result.ok ? result.error : 'ok')
     if (mine === turn) {
       const sessionId = result.handled ? session() : undefined
 

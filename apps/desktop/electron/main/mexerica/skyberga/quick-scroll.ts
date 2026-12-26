@@ -31,6 +31,7 @@ export function createQuickScroll(
   }
   const done = (outcome: ToolOutcome): { ok: boolean; error?: QuickRunError } => {
     // It was sent. Nothing left to scroll, or two tabs that look the same, is no failure.
+    console.error('[tab] direct', Date.now(), outcome.ok ? 'ok' : outcome.reason)
     if (outcome.ok || outcome.reason === 'unconfirmed') return { ok: true }
 
     return {
