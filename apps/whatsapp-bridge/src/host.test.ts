@@ -74,6 +74,61 @@ function host(socket: FakeSocket) {
 }
 
 describe('host bridge', () => {
+  test('a draft survives a restart only for its chat, attempt and lifetime', async () => {
+    const socket = new FakeSocket()
+    const { inbox, root, feed, frames, answered } = host(socket)
+    const account = 'bot_1'
+    const generation = 1
+    const chat = 'group@g.us'
+    const { chatKey } = await inbox.keep({
+      account,
+      generation,
+      chat,
+      id: 'A',
+      group: true,
+      sender: 'participant',
+      fromMe: false,
+      timestamp: Date.now() / 1000,
+      kind: 'text',
+      text: 'question',
+    })
+    const id = 'f'.repeat(24)
+    const expiresAt = Date.now() + 60_000
+    const p = { account, generation, id, chatKey, expiresAt }
+
+    feed(
+      bytes(
+        encodeFrame({
+          t: 'req',
+          id: 1,
+          m: 'inbox.draft',
+          p: { ...p, action: 'write', text: 'answer' },
+        }),
+      ),
+    )
+    await answered(1)
+    expect(frames().find((frame) => frame.t === 'res')).toMatchObject({ ok: true })
+    expect(socket.sent).toEqual([])
+    const store = fileSessionStore(join(root, 'inbox'))
+    const recovered = new LocalInbox(store, NOTICE_KEY)
+    const read = { ...p, action: 'read' }
+
+    await recovered.drafts.restore(account, generation)
+    expect(await recovered.drafts.access(account, generation, read)).toBe('answer')
+    expect(await recovered.drafts.access(account, 2, read)).toBeUndefined()
+    expect(
+      await recovered.drafts.access(account, generation, { ...read, chatKey: '0'.repeat(64) }),
+    ).toBeUndefined()
+    await recovered.drafts.access(account, generation, { ...p, action: 'delete' })
+    expect(await inbox.drafts.access(account, generation, read)).toBeUndefined()
+    const expired = `draft:${chatKey}:${id}:${Date.now() - 1}`
+
+    await store.write(account, generation, { [expired]: JSON.stringify({ text: 'old' }) })
+    await new LocalInbox(store, NOTICE_KEY).drafts.restore(account, generation)
+    expect(await store.list(account, generation)).not.toContain(expired)
+    await inbox.clear(account, generation)
+  })
+
   test('a command answers and a received message is an event, with no hello', async () => {
     const socket = new FakeSocket()
     const { feed, frames, answered } = host(socket)
