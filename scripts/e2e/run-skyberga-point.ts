@@ -465,11 +465,20 @@ try {
     const { x, y } = alvo('Safari')
     say(`mouse em ${x + 100} ${y + 70}`)
     await faz(`mover ${x + 100} ${y + 70}`); await dorme(1_200)
-    const antes = clicou
-    await escreve('clica nisso')
-    const ms = await espera(8_000, () => clicou > antes)
-    await dorme(1_500); await foto('clicar')
-    nota('clicar aqui: uma vez, no que esta embaixo do mouse', ms >= 0 && clicou === antes + 1, { ms, cliques: clicou - antes, painel: await avisos(), estado: (await estado(page))?.state })
+    for (const vez of [1, 2, 3]) {
+      const antes = clicou
+      await escreve('clica nisso')
+      const ms = await espera(8_000, () => clicou > antes)
+      await dorme(1_500); await foto(`clicar-${vez}`)
+      nota(`clicar aqui, vez ${vez}`, ms >= 0 && clicou === antes + 1, { ms, cliques: clicou - antes, painel: (await avisos()).slice(-90), estado: (await estado(page))?.state })
+    }
+    for (const texto of ['clica com o botao direito aqui', 'clica duas vezes nisso']) {
+      const antes = clicou
+      await escreve(texto)
+      await dorme(4_000); await foto(texto)
+      say(`${texto}: ${clicou - antes} cliques; ${(await avisos()).slice(-90)}`)
+      await faz('esc'); await dorme(1_500)
+    }
   })
   await parte('fechar aba', async () => {
     const antes = { a: passou('a'), b: vivo('b') }

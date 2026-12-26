@@ -247,8 +247,10 @@ export class SafetyGate {
       if (
         (!backgroundTarget && !surface.focused) ||
         !canCapture({ ...this.restricted(surface), secureInput, tapActive })
-      )
+      ) {
+        console.error('[clicar] negada', JSON.stringify({ ...surface, restrito: this.restricted(surface), pagina: this.deps.browserPage?.(surface) ?? null }))
         return DENIED
+      }
 
       return { kind: 'allowed', surface }
     } catch {
