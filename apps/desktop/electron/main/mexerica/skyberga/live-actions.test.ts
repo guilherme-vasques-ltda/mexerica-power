@@ -81,7 +81,7 @@ function rig(
     key?: CuaGateResult
     executor?: 'sent' | 'refused' | 'unknown'
     running?: string[]
-    focus?: AxFacts | null
+    focus?: AxFacts | null | (() => AxFacts | null)
     /** What was asked for never shows on the screen. */
     nothingSeen?: boolean
     page?: () => { url: string }
@@ -116,7 +116,11 @@ function rig(
     checkKey: () => options.key ?? { kind: 'allowed' },
     surface: () => surface,
     focus: () =>
-      options.focus === undefined ? { role: 'AXTextArea', title: 'Note' } : options.focus,
+      typeof options.focus === 'function'
+        ? options.focus()
+        : options.focus === undefined
+          ? { role: 'AXTextArea', title: 'Note' }
+          : options.focus,
     page: () => options.page?.() ?? null,
     waited: async () => options.waited === true,
     trace: async (_grant, _target, signal) => {
@@ -395,6 +399,16 @@ test('the guard focus answer decides the lock: an AX error or a strange answer s
     results: ['done', 'done'],
     sent: 2,
   })
+})
+
+test('a window that has just opened may take a moment to say where the cursor is', async () => {
+  let asked = 0
+  const r = rig({
+    focus: () => (++asked > 5 ? { role: 'AXWindow', title: 'Untitled' } : null),
+  })
+
+  assert.equal(await r.run({ action: 'keys', keys: 'cmd+n' }), 'done')
+  assert.equal(r.sent.length, 1)
 })
 
 test('a key the typed-text rules refuse is never sent; scrolling does not depend on them', async () => {
