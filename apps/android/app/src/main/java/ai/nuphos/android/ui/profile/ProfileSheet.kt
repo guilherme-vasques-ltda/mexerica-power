@@ -466,6 +466,7 @@ private fun ThemeRows() {
 private fun LanguageRow() {
     val context = LocalContext.current
     val current = OnboardingLanguage.code(LocalConfiguration.current.locales[0])
+    val auth = LocalAuthSession.current
     var open by remember { mutableStateOf(false) }
     Box {
         ProfileAction(stringResource(R.string.mexerica_look_language), subtitle = AppLanguage.options.first { it.first == current }.second,
@@ -473,8 +474,13 @@ private fun LanguageRow() {
         DropdownMenu(open, onDismissRequest = { open = false }) {
             AppLanguage.options.forEach { (code, name, tag) ->
                 DropdownMenuItem(text = { Text(name) }, trailingIcon = { if (code == current) Icon(painterResource(R.drawable.team_lucide_check), null, Modifier.size(18.dp)) },
-                    onClick = { open = false; AppLanguage.choose(context, tag) })
+                    onClick = { open = false; auth.saveLanguage(code); AppLanguage.choose(context, tag) })
             }
+        }
+    }
+    if (auth.languageSyncFailed) {
+        TextButton(onClick = { auth.saveLanguage(current) }) {
+            Text(stringResource(R.string.mex_team_local_language) + " · " + stringResource(R.string.chats_members_retry))
         }
     }
 }

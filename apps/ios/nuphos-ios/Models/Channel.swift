@@ -13,6 +13,39 @@ struct ChannelAgent: Decodable, Equatable, Identifiable, Sendable {
     var avatarBackground: String? = nil
     /// Whether it can reply now, as the server works it out; nil from a server without it.
     var presence: BotPresence? = nil
+    var inactiveGuest: Bool? = nil
+    var mentionModes: Bool? = nil
+    var ownerName: String? = nil
+    var externalLinkId: String? = nil
+    var supportsMentions: Bool { mentionModes == true && externalLinkId == nil }
+    var mentionOwner: String {
+        if let ownerName, !ownerName.isEmpty { return ownerName }
+        return String((ownerId.isEmpty ? sessionId : ownerId).suffix(6))
+    }
+
+    struct Mention: Sendable, Equatable {
+        let id: String
+        let mode: String
+    }
+
+    /// The two labels survive a text-only draft, including two Bots with the same name and owner.
+    func mentionLabel(reference: Bool) -> String {
+        let identity = (title.isEmpty ? sessionId : title) + " (" + mentionOwner + " · " + String(sessionId.suffix(6)) + ")"
+        return reference ? "“\(identity)”" : "@\(identity)"
+    }
+
+    static func mentions(in text: String, agents: [ChannelAgent], picks: [String: Mention]) -> [String: Mention] {
+        var selected = picks.filter { text.contains($0.key) }
+        for bot in agents where bot.supportsMentions {
+            for reference in [true, false] {
+                let label = bot.mentionLabel(reference: reference)
+                if selected[label] == nil, text.contains(label) {
+                    selected[label] = Mention(id: bot.sessionId, mode: reference ? "reference" : "wake")
+                }
+            }
+        }
+        return selected
+    }
     var id: String { sessionId }
 }
 

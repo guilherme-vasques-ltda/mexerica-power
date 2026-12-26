@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 private func check(_ condition: Bool, _ message: String) {
@@ -17,9 +18,11 @@ private final class InvitationsBackend: URLProtocol, @unchecked Sendable {
         requests.append("\(request.httpMethod ?? "GET") \(url.path)")
         var status = 200
         var body = #"{"invitation":{"id":"i1"}}"#
-        if request.httpMethod == "GET" {
+        if request.httpMethod == "GET", url.query?.contains("cursor=second") == true {
+            body = #"{"invitations":[{"id":"i1","teamId":"t1","team":{"name":"Pied Piper"}},{"id":"i5","teamId":"t5","team":{"name":"Later"}}]}"#
+        } else if request.httpMethod == "GET", url.query?.contains("pending=true") == true {
             body = #"""
-                {"invitations":[
+                {"nextCursor":"second","invitations":[
                   {"id":"i1","teamId":"t1","team":{"id":"t1","name":"Pied Piper","avatarUrl":null},"role":"EDITOR","invitedAt":"2026-12-01T09:00:00.000Z"},
                   {"id":"i2","teamId":"t2","team":{"id":"t2","name":"Hooli"},"role":"VIEWER","acceptedAt":"2026-12-02T09:00:00.000Z"},
                   {"id":"i3","teamId":"t3","role":"EDITOR","rejectedAt":"2026-12-03T09:00:00.000Z"},
@@ -43,16 +46,23 @@ private final class InvitationsBackend: URLProtocol, @unchecked Sendable {
 enum TeamInvitationTests {
     @MainActor
     static func main() async {
+        check(NuphosUser.validDisplayName(" Ana Cláudia "), "Accent in display name")
+        check(NuphosUser.validDisplayName(String(repeating: "😀", count: 50)), "Name at limit")
+        check(!NuphosUser.validDisplayName(String(repeating: "a", count: 101)), "Name over limit")
+        check(NuphosUser.validUsername(" ana_silva "), "Trimmed username")
+        check(!NuphosUser.validUsername("ana.silva") && !NuphosUser.validUsername("ânã"), "Unsupported characters")
+        check(NuphosUser.validUsername(String(repeating: "u", count: 40)), "Username at limit")
+        check(!NuphosUser.validUsername(String(repeating: "u", count: 41)), "Username over limit")
         URLProtocol.registerClass(InvitationsBackend.self)
         do {
             let pending = try await NuphosAPI.pendingInvitations(token: "token")
-            check(pending.map(\.id) == ["i1"], "Only the unanswered invitation to a team that exists is pending: \(pending.map(\.id))")
+            check(pending.map(\.id) == ["i1", "i5"], "Expected deduplicated pending teams from both pages: \(pending.map(\.id))")
             check(pending.first?.teamName == "Pied Piper" && pending.first?.asTeam.id == "t1", "The team's name and id come with it")
             check(pending.first?.asTeam.avatarUrl == nil, "A null avatar stays none")
 
             try await NuphosAPI.answerInvitation(token: "token", id: "i1", accept: true)
             try await NuphosAPI.answerInvitation(token: "token", id: "i1", accept: false)
-            check(requests == ["GET /invitations", "POST /invitations/i1/accept", "POST /invitations/i1/reject"], "Requests: \(requests)")
+            check(requests == ["GET /invitations", "GET /invitations", "POST /invitations/i1/accept", "POST /invitations/i1/reject"], "Requests: \(requests)")
 
             do {
                 try await NuphosAPI.answerInvitation(token: "token", id: "gone", accept: true)
