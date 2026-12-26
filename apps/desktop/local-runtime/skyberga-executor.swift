@@ -22,17 +22,24 @@ private struct ControlIdentity: Decodable {
         return (true, text.isEmpty ? nil : fingerprint(text))
     }
 
+    /// The driver names a field with no title by the words beside it, as in "Save As:".
+    private func captioned(_ item: AXUIElement) -> Bool {
+        guard let title, let caption = element(attr(item, kAXTitleUIElementAttribute)) else { return false }
+        return title == digest(caption, kAXValueAttribute).hash || title == digest(caption, kAXTitleAttribute).hash
+    }
+
     func matches(_ item: AXUIElement) -> Bool {
         guard identifier != nil || title != nil || description != nil || label != nil else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
         guard currentID.read, currentTitle.read, currentDescription.read,
-              currentID.hash == identifier, currentTitle.hash == title,
+              currentID.hash == identifier,
+              currentTitle.hash == title || (currentTitle.hash == nil && captioned(item)),
               currentDescription.hash == description else { return false }
         // The driver names a text view by what is written in it, which its identifier outlives.
         guard let label, identifier == nil else { return true }
-        return label == currentTitle.hash || label == currentDescription.hash ||
+        return label == title || label == currentDescription.hash ||
             label == digest(item, kAXValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
