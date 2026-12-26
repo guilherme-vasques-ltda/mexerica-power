@@ -2,10 +2,16 @@
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${GITHUB_REF_NAME:-}" = capy/mep-1923-hour-mac ] && [ "${IOS_ALONE:-}" != 1 ]; then
-  IOS_ALONE=1 bash "$0" "$@" &
-  ios=$!
   out="$RUNNER_TEMP/skyberga-hour"
   mkdir -p "$out"
+  export HOUR_BUILD_START=$(date +%s)
+  (
+    code=0
+    IOS_ALONE=1 taskpolicy -b bash "$0" "$@" || code=$?
+    echo "$code" > "$out/ios-ended"
+    exit "$code"
+  ) &
+  ios=$!
   status=0
   bash scripts/e2e/skyberga-live-mac.sh "$out" > "$out/desktop.log" 2>&1 || status=$?
   grep -E '^(== [0-9:]+ |HOUR )' "$out/desktop.log" || true

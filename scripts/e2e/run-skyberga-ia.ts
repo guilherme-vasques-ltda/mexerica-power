@@ -239,8 +239,14 @@ try {
   await macSeen(stack)
   await createBot(page)
   await page.evaluate(() => (window as unknown as { mexericaSkyberga: { settings: { update: (p: object) => Promise<unknown> } } }).mexericaSkyberga.settings.update({ enabled: true }))
-  await calma(45000)
+  await calma(60000)
   await vigia(page)
+  abreSite(site('clima'))
+  await dorme(12000)
+  spawnSync('open',['-a','TextEdit'])
+  await dorme(10000)
+  for (const name of ['TextEdit','Safari']) spawnSync('pkill',['-x',name])
+  await dorme(4000)
   await openSkyberga(page)
   const panel = await openPanel(cdp)
 
@@ -266,7 +272,9 @@ try {
   const initialFiles = new Set(arquivos(mesa))
   const added = () => arquivos(mesa).filter(f=>!initialFiles.has(f))
   const began = Date.now()
-  await mark('panel',{began})
+  const load = () => Number(carga().split(' ')[1])
+  const iosFinished = () => existsSync(join(artifacts,'ios-ended'))
+  await mark('panel',{began,load:load(),iosFinished:iosFinished()})
   do {
     n++
     const number = String(base+n)
@@ -284,12 +292,26 @@ try {
       ? `Abre um chamado em ${ticket} dizendo que a impressora ${key} parou, manda o número do chamado para a Bia em ${chat} e guarda o número em um novo documento de texto na Mesa chamado ${filename}.`
       : form ? `Em ${enrollment} preenche e envia a inscrição: Teste ${number}, teste${number}@exemplo.test, Recife, e nas observações escreve ${key}.`
         : `Guarda o endereço ${address} na página de entrega ${addr} e manda só o número da casa para Caio em ${chat}.`
+    const snapshot = async () => page.evaluate(async () => {
+      const s=await (window as any).mexericaSkyberga.session.getSnapshot()
+      return s ? [s.state,s.pauseReason,s.canResume] : []
+    })
+    const paused=await snapshot()
+    if(paused[0]==='paused_human'||!paused.length){
+      await mark('pause',{at:Date.now(),state:paused,load:load(),tunnel:timed()})
+      await espera(65000,async()=>{await dorme(1000);const s=await snapshot();return s.length&&s[0]!=='paused_human'})
+      const after=await snapshot()
+      if(!after.length||after[0]==='paused_human'){
+        await mark('halt',{at:Date.now(),state:after,load:load(),tunnel:timed(),engine:engine(),iosFinished:iosFinished()})
+        throw new Error('session did not resume')
+      }
+    }
     const elapsed = start ? Date.now()-start : 0
     const planned = n===2 ? 'tunnel' : (!safari && elapsed>1200000) ? 'safari' : (!motor && elapsed>2100000) ? 'engine' : ''
     const from = {forms:seen.forms.length,tickets:seen.tickets.length,messages:seen.messages.length,deliveries:seen.deliveries.length,ledger:seen.ledger.length}
     const before = added()
     const state = (await estados(page)).length
-    await mark('setup',{n,kind:chain?'chain':form?'form':'delivery',planned,at:Date.now()})
+    await mark('setup',{n,kind:chain?'chain':form?'form':'delivery',planned,at:Date.now(),load:load(),iosFinished:iosFinished()})
     if (planned==='safari') {
       const alive = vivo('Safari')
       const result=spawnSync('pkill',['-KILL','-x','Safari'])
@@ -344,13 +366,13 @@ try {
     const deliveryOK=deliveries.length===1&&conta(deliveries[0].endereco??'').includes(conta(address))
     const ok=!!(fim>=0&&answer?.text&&ledger.length===(form?1:2)&&(chain?issueOK&&fileOK&&messageOK:form?fieldsOK:deliveryOK&&messageOK))
     const duplicates=ledger.filter((e,i)=>ledger.findIndex(x=>x.host===e.host)!==i).length
-    const states=changes.filter(e=>e[1]==='paused_human'||e[1]==='stopped').map(e=>e.slice(0,2))
+    const states=changes.filter(e=>e[1]==='paused_human'||e[1]==='stopped').map(e=>[e[0],e[1],e[2],e[4]])
     const passed=lista.filter(l=>l.event==='ia-call'&&l.args?.steps?.some((s:any)=>s.ends==='send')).length
     dispatch+=passed
     if(ok)completed++
     else errors.push(n)
     const data={n,nome:(chain?'chain':form?'form':'delivery')+n,certo:ok,at:t,end:Date.now(),totalMs:fim,ateIaMs:loaded?loaded.at-t:null,primeiraAcaoMs:first?first.at-t:null,noMacMs:results.reduce((a,l)=>a+(l.ms??0),0),chamadas:calls.length,terminou:!!answer,pausas:states,planned,priors:ledger.map(e=>[e.host,e.at-t]),duplicates,passed,fileOK,files:files.length,issueOK,messageOK,fieldsOK,deliveryOK,steps:calls.reduce((a,l)=>a+(l.args?.steps?.length??0),0),empty:calls.filter(l=>l.args?.steps?.length===0).length,unknown:results.filter(l=>l.result?.structuredContent?.status==='uncertain').length,bancada:restartCount()!==started,engine:engine(),safari:vivo('Safari'),last:changes.at(-1)?.[1]}
-    await mark('result',data)
+    await mark('result',{...data,load:load(),iosFinished:iosFinished(),tunnel:timed().slice(-5),snapshot:await snapshot(),restarts:restartCount()-started})
     if(fim<0) throw new Error('unanswered')
     if(Date.now()-start>=hour&&t-start>=hour) break
     await dorme(1000)

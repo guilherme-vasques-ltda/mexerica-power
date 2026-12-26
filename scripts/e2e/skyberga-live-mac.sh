@@ -50,4 +50,7 @@ for service in kTCCServiceAccessibility kTCCServiceScreenCapture kTCCServiceList
 done
 sudo killall tccd || true
 cd "$repo"
+step ready
+while [ ! -e "$out/ios-ended" ] && [ "$(($(date +%s) - HOUR_BUILD_START))" -lt 960 ]; do sleep 4; done
+step panel
 node --experimental-strip-types scripts/e2e/run-skyberga-ia.ts "$app"
