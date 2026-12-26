@@ -11,6 +11,7 @@ import { requireAuth } from '@/middleware/auth'
 
 import { prototypes } from '../prototypes/store'
 
+import { renewsAt } from './publish'
 import { createPagesRoutes } from './routes'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -24,6 +25,7 @@ let caller = OWNER
 let signedIn: string | undefined
 let published: Record<string, unknown>[] = []
 let sent: Record<string, unknown>[] = []
+let askedBy: unknown[] = []
 
 useIdentity({ authenticateToken: async () => ({ user: { id: caller }, sessionId: signedIn }) })
 useAgentDb({
@@ -37,8 +39,13 @@ const gateway = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
   async fetch(request) {
-    const body = (await request.json()) as { offset: number; input: Record<string, unknown> }
+    const body = (await request.json()) as {
+      owner: string
+      offset: number
+      input: Record<string, unknown>
+    }
 
+    askedBy.push(body.owner)
     if (request.url.endsWith('/list'))
       return Response.json({
         result: {
@@ -70,6 +77,15 @@ const live = (version: number, source: string = LINE) => ({
   source,
   visibility: 'private',
   version,
+  updated: 1_798_200_000,
+})
+
+test('the month starts over at midnight in São Paulo', () => {
+  const next = (now: string) => renewsAt(new Date(now)).toISOString()
+
+  expect(next('2026-12-25T12:00:00Z')).toBe('2027-01-01T03:00:00.000Z')
+  expect(next('2027-01-01T02:59:00Z')).toBe('2027-01-01T03:00:00.000Z')
+  expect(next('2027-01-01T03:00:00Z')).toBe('2027-02-01T03:00:00.000Z')
 })
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () => {
@@ -103,6 +119,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
     signedIn = 'signed-in-app'
     published = []
     sent = []
+    askedBy = []
   })
   afterAll(async () => {
     await prototypes().deleteMany({ teamId: TEAM })
@@ -138,6 +155,39 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
     })
     published = [live(3)]
     expect(await (await call()).json()).toMatchObject({ page: { shows: null } })
+  })
+
+  test('the list has every page of who signed in, with where each came from', async () => {
+    const list = async () =>
+      (
+        await app.request('/agent/mexerica-pages?owner=other', {
+          headers: { Authorization: 'Bearer test-token' },
+        })
+      ).json() as Promise<{ pages: { id: string }[] }>
+    const others = Array.from({ length: 50 }, () => ({
+      ...live(1, crypto.randomUUID()),
+      id: crypto.randomUUID(),
+    }))
+
+    await prototypes().updateOne(
+      { _id: LINE },
+      { $set: { online: { pageId: PAGE, pageVersion: 4, version: 1 } } },
+    )
+    published = [...others, live(4)]
+    const answer = await list()
+
+    expect(new Set(askedBy)).toEqual(new Set([OWNER]))
+    expect(answer).toMatchObject({ used: 3, limit: 10 })
+    expect(answer.pages).toHaveLength(51)
+    expect(answer.pages[0]).toMatchObject({ shows: null, origin: null })
+    expect(answer.pages[50]).toMatchObject({
+      url: 'https://painel-1.mexerica.page/',
+      shows: 1,
+      updatedAt: new Date(1_798_200_000_000).toISOString(),
+      origin: { teamId: TEAM, botId: BOT, artifactId: 'painel', latest: 2, fileId: 'f1' },
+    })
+    caller = '64b5f1c2e4b0a1d2c3e4f5ff'
+    expect((await list()).pages[50]).toMatchObject({ shows: null, origin: null })
   })
 
   test('only the Bot’s owner, signed in to the app, publishes a version that exists', async () => {

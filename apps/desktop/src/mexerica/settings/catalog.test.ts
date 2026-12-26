@@ -26,6 +26,7 @@ import {
   FILES_SECTION,
   HELP_SECTION,
   NOTICES_SECTION,
+  PAGES_SECTION,
   PROJECTS_SECTION,
   resolveSection,
   unifiedSettingsGroups,
@@ -334,4 +335,14 @@ test('the Team Wiki belongs to Team when enabled, separately from Bot settings',
   assert.equal(groups.find((g) => g.items.some((i) => i.key === WIKI_SECTION))?.title, 'Team')
   assert.ok(keysOf(filterSettingsNavGroups(groups, 'published pages')).includes(WIKI_SECTION))
   assert.ok(!keysOf(groups).includes('bots.instructions'))
+})
+
+test('My pages is under You only on a server that publishes pages, and search finds it', () => {
+  const groups = (pages: boolean) =>
+    unifiedSettingsGroups(everything(), { berga: false, files: false, pages })
+  const you = groups(true).find((group) => group.title === 'You')
+
+  assert.ok(!keysOf(groups(false)).includes(PAGES_SECTION))
+  assert.ok(you?.items.some((item) => item.key === PAGES_SECTION))
+  assert.ok(keysOf(filterSettingsNavGroups(groups(true), 'mexerica.page')).includes(PAGES_SECTION))
 })

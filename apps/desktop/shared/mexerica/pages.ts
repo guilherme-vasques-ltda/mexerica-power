@@ -19,6 +19,15 @@ export type OnlinePage = {
 
 export type Publication = { used: number; limit: number; page: OnlinePage | null }
 
+/** A page in the person's list, with the Bot's page it came from while that exists. */
+export type ListedPage = OnlinePage & {
+  updatedAt: string
+  /** `latest` is the newest version in the Drive; `fileId`, the file of the one online. */
+  origin: (PageOrigin & { latest: number; fileId: string }) | null
+}
+
+export type Publications = { used: number; limit: number; renewsAt: string; pages: ListedPage[] }
+
 export type PublishInput = {
   version: number
   html: string
@@ -32,13 +41,18 @@ export type PagesOp =
   | ({ kind: 'publish' } & PageOrigin & PublishInput)
   | { kind: 'visibility'; id: string; version: number; visibility: PageVisibility }
   | { kind: 'open'; id: string; slug: string }
+  | { kind: 'list' }
+  | { kind: 'rename'; id: string; version: number; title: string }
+  | { kind: 'delete'; id: string; version: number }
 
 /** `null` for a publication says this server does not publish pages. */
 export type PagesResult<K extends PagesOp['kind']> = K extends 'publication'
   ? Publication | null
   : K extends 'open'
     ? string
-    : null
+    : K extends 'list'
+      ? Publications
+      : null
 
 export type PagesRequest = (method: string, path: string, body?: unknown) => Promise<unknown>
 
@@ -48,6 +62,15 @@ const OPENER = /^\/mexerica-pages\/open#[a-z0-9-]{1,63}\.[\w-]{1,200}$/u
 const originPath = ({ teamId, botId, artifactId }: PageOrigin) =>
   `/agent/mexerica-pages/bots/${encodeURIComponent(safeId(botId))}/prototypes/` +
   `${encodeURIComponent(safeId(artifactId))}?teamId=${encodeURIComponent(teamId)}`
+
+function parsePublications(raw: unknown): Publications {
+  const { used, limit, renewsAt, pages } = raw as Publications
+
+  if (typeof used !== 'number' || typeof limit !== 'number' || !Array.isArray(pages))
+    throw new Error('Invalid answer')
+
+  return { used, limit, renewsAt, pages: pages.filter((page) => PAGE_URL.test(page.url)) }
+}
 
 export function parsePublication(raw: unknown): Publication {
   const { used, limit, page } = raw as Publication
@@ -90,6 +113,22 @@ export async function runPages<Op extends PagesOp>(
 
         return null
       }
+      case 'list':
+        return parsePublications(await request('GET', '/agent/mexerica-pages'))
+      case 'rename': {
+        const { version, title } = op
+
+        await request('PATCH', `/agent/mexerica-pages/${safeId(op.id)}`, { version, title })
+
+        return null
+      }
+      case 'delete':
+        await request(
+          'DELETE',
+          `/agent/mexerica-pages/${safeId(op.id)}?version=${String(op.version)}`,
+        )
+
+        return null
       case 'visibility': {
         const { version, visibility } = op
 

@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
             setIntent(Intent(intent).also { it.data = null })
         }
         (application as NuphosApplication).conversationLinks.restore(savedInstanceState?.getString("conversation_link"))
+        (application as NuphosApplication).driveLinks.restore(savedInstanceState?.getString("drive_link"))
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
                 .components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()) }
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
         outState.putBoolean("handled_incoming_share", handledShare)
         outState.putString("handled_conversation_url", handledConversationUrl)
         outState.putString("conversation_link", (application as NuphosApplication).conversationLinks.value.value?.destination?.url)
+        outState.putString("drive_link", (application as NuphosApplication).driveLinks.value.value?.url)
         super.onSaveInstanceState(outState)
     }
 
@@ -189,6 +191,12 @@ class MainActivity : ComponentActivity() {
                 handledConversationUrl = data.toString()
                 (application as NuphosApplication).conversationLinks.offer(destination)
                 setIntent(Intent(intent).also { it.data = null })
+                return
+            }
+            ai.nuphos.android.mexerica.files.DriveLink.parseIncoming(data.toString())?.let {
+                handledConversationUrl = data.toString()
+                (application as NuphosApplication).driveLinks.offer(it)
+                setIntent(Intent(intent).also { copy -> copy.data = null })
                 return
             }
         }

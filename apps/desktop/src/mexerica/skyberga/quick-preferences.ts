@@ -13,6 +13,8 @@ export type SkybergaQuickSettings = {
   /** Turns the sound of the Mac down while the person talks. */
   quietMusic: boolean
   wakeWord: string
+  /** Names and words the person says often, for the voice on this Mac to expect. */
+  words: readonly string[]
   verify: boolean
   verifyRetryOnce: boolean
   flow: boolean
@@ -32,6 +34,7 @@ const DISABLED_QUICK_SETTINGS: Readonly<SkybergaQuickSettings> = Object.freeze({
   voiceContinuous: false,
   quietMusic: false,
   wakeWord: DEFAULT_WAKE_WORD,
+  words: Object.freeze([]),
   verify: false,
   verifyRetryOnce: false,
   flow: false,
@@ -61,7 +64,25 @@ export const QUICK_CHILD_BOOLEAN_FIELDS = [
 
 export const QUICK_BOOLEAN_FIELDS = ['enabled', ...QUICK_CHILD_BOOLEAN_FIELDS] as const
 
-export const QUICK_FIELDS = [...QUICK_BOOLEAN_FIELDS, 'wakeWord'] as const
+export const QUICK_FIELDS = [...QUICK_BOOLEAN_FIELDS, 'wakeWord', 'words'] as const
+
+const MAX_WORDS = 50
+const WORD_PATTERN = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._+'’&/-]{0,39}$/u
+
+/** The list as the person types it, with commas or new lines. What is no word is left out. */
+export function wordsOf(text: string): string[] {
+  const words = text
+    .normalize('NFC')
+    .split(/[,;\n،、，]/u)
+    .map((word) => word.trim().replace(/\s+/gu, ' '))
+
+  return [...new Set(words.filter((word) => WORD_PATTERN.test(word)))].slice(0, MAX_WORDS)
+}
+
+const areWords = (value: unknown) =>
+  Array.isArray(value) &&
+  value.length <= MAX_WORDS &&
+  value.every((word) => typeof word === 'string' && WORD_PATTERN.test(word))
 
 const WAKE_WORD_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} -]{0,30}[\p{L}\p{N}]$/u
 
@@ -105,6 +126,7 @@ export function isQuickPatch(value: unknown): value is SkybergaQuickPatch {
     if (Object.hasOwn(value, field) && typeof value[field] !== 'boolean') return false
   }
   if (Object.hasOwn(value, 'wakeWord') && !isWakeWord(value.wakeWord)) return false
+  if (Object.hasOwn(value, 'words') && !areWords(value.words)) return false
 
   return true
 }
@@ -134,7 +156,7 @@ export function effectiveQuickSettings(state: {
   const raw = state.quick ?? DEFAULT_QUICK_SETTINGS
 
   if (!state.enabled || !raw.enabled) {
-    return { ...DISABLED_QUICK_SETTINGS, wakeWord: raw.wakeWord }
+    return { ...DISABLED_QUICK_SETTINGS, wakeWord: raw.wakeWord, words: raw.words }
   }
 
   return {
@@ -147,6 +169,7 @@ export function effectiveQuickSettings(state: {
     voiceContinuous: raw.voiceLocal && raw.voiceContinuous,
     quietMusic: raw.voiceLocal && raw.quietMusic,
     wakeWord: raw.wakeWord,
+    words: raw.words,
     verify: raw.verify,
     verifyRetryOnce: raw.verify && raw.verifyRetryOnce,
     flow: raw.flow,

@@ -39,6 +39,7 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
       voiceContinuous: false,
       quietMusic: true,
       wakeWord: 'skyberga',
+      words: [] as string[],
     },
     granted: over.granted ?? true,
     open: false,
@@ -705,5 +706,25 @@ test('a password field closes the wake word for a moment; a refusal closes it un
   f.voice.changed()
   await settle()
   assert.equal(f.starts.length, tried + 1)
+  f.voice.dispose()
+})
+
+test('the words the person chose go after the name, and a change reaches the open microphone', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.state.quick.words = ['Mexerica', 'Zé do Pão']
+  f.voice.changed()
+  await settle()
+  assert.deepEqual(
+    f.starts.map(({ hints }) => hints),
+    [['Skyberga'], ['Skyberga', 'Mexerica', 'Zé do Pão']],
+  )
+  assert.equal(f.state.open, true)
+  f.voice.changed()
+  await settle()
+  assert.equal(f.starts.length, 2)
   f.voice.dispose()
 })

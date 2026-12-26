@@ -4,13 +4,16 @@ import { AppError } from '@/lib/errors'
 
 import { prototypes } from '../prototypes/store'
 
-import { callPages, findPage, pageUrl } from './gateway'
+import { allPages, callPages, findPage, pageUrl } from './gateway'
 
 import type { StorageSpace } from '../bot-storage/types'
 import type { Prototype } from '../prototypes/store'
+import type { PublishedPage } from './gateway'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 
 type Settings = NonNullable<MexericaPagesSettings>
+
+const SAO_PAULO_MS = 3 * 60 * 60 * 1000
 
 export type Publication = {
   /** The version of the Bot's Drive the person confirmed. */
@@ -45,26 +48,69 @@ export function slugFor(title: string, requestId: string): string {
   return [words, suffix].filter(Boolean).join('-').replace(/-{2,}/gu, '-')
 }
 
+/** The Drive version a live page shows, when this server published it. */
+function shownVersion(line: Prototype | undefined, page: PublishedPage) {
+  const online = line?.online
+
+  return online?.pageId === page.id && online.pageVersion === page.version ? online.version : null
+}
+
+const answered = (page: PublishedPage, line: Prototype | undefined) => ({
+  id: page.id,
+  slug: page.slug,
+  url: pageUrl(page.slug),
+  title: page.title,
+  visibility: page.visibility,
+  version: page.version,
+  shows: shownVersion(line, page),
+})
+
 /** What the card says: the live page, which version of the Drive it shows and the month's usage. */
 export async function publicationOf(settings: Settings, owner: string, line: Prototype) {
-  const { stats, page } = await findPage(settings, owner, line._id)
-  const { online } = line
-  const known = online?.pageId === page?.id && online?.pageVersion === page?.version
+  const { page, ...usage } = await findPage(settings, owner, line._id)
+
+  return { ...usage, page: page ? answered(page, line) : null }
+}
+
+/** When the month's pages start over: midnight in São Paulo, like the pages service counts. */
+export function renewsAt(now = new Date()): Date {
+  const local = new Date(now.getTime() - SAO_PAULO_MS)
+
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 1) + SAO_PAULO_MS)
+}
+
+/** Everything the person has online, each with the Bot's page it came from while that exists. */
+export async function publicationsOf(settings: Settings, owner: string) {
+  const { pages, ...usage } = await allPages(settings, owner)
+  const lines = await prototypes()
+    .find({ _id: { $in: pages.map((page) => page.source) }, userId: owner })
+    .toArray()
+  const byId = new Map(lines.map((line) => [line._id, line]))
 
   return {
-    used: stats.used,
-    limit: stats.limit,
-    page: page
-      ? {
-          id: page.id,
-          slug: page.slug,
-          url: pageUrl(page.slug),
-          title: page.title,
-          visibility: page.visibility,
-          version: page.version,
-          shows: known ? (online?.version ?? null) : null,
-        }
-      : null,
+    ...usage,
+    renewsAt: renewsAt().toISOString(),
+    pages: pages.map((page) => {
+      const line = byId.get(page.source)
+      const shown = answered(page, line)
+      const latest = line?.versions.at(-1)
+      const kept = line?.versions.find((item) => item.version === shown.shows) ?? latest
+
+      return {
+        ...shown,
+        updatedAt: new Date(page.updated * 1000).toISOString(),
+        origin:
+          line && latest && kept
+            ? {
+                teamId: line.teamId,
+                botId: line.botId,
+                artifactId: line.artifactId,
+                latest: latest.version,
+                fileId: kept.fileId,
+              }
+            : null,
+      }
+    }),
   }
 }
 
