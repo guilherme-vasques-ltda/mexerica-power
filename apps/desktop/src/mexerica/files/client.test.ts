@@ -273,7 +273,7 @@ test('the versions of a page keep only what can be read', async () => {
 
   assert.deepEqual(
     await runBotStorage(request, 't', 'bot', { kind: 'pageVersions', artifactId: 'painel' }),
-    [{ version: 1, sha256: 'a' }],
+    [{ version: 1, sha256: 'a', fileId: 'f', canComment: false }],
   )
 })
 

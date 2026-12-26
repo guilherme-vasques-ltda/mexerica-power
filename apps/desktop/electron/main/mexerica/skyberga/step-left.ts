@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a work that stopped still has to do, from its own record and not from what the Bot remembers.
 import { textFingerprint } from './step-draft.ts'
+import { norm } from './named-alike.ts'
 import { saves } from './work-step.ts'
 
 import type { Place } from './step-place.ts'
@@ -33,9 +34,25 @@ type Block =
   | { status: 'cancelled'; reason?: 'notice_unavailable' }
   | { status: 'uncertain'; reason: 'already_handled' | 'unconfirmed' }
 
+const action = ({ step, direct, selector }: WorkStep) =>
+  selector
+    ? [selector.role, norm(selector.redactedLabel), step]
+    : direct.action === 'keys'
+      ? ['keys', direct.keys]
+      : direct
+
 export function effectRecord(typed: Map<string, string>) {
   const attempts = new Map<string, Block>()
+  const interrupted = new Set<string>()
   const windowKey = ({ window }: Place) => `${window.appPid}:${window.windowId}`
+  const at = (steps: readonly WorkStep[], place: Place | null) => {
+    const first = steps[0]!
+    const opens = appOf(first) || first.direct?.action === 'open_url'
+
+    return textFingerprint(
+      JSON.stringify([!opens && place ? windowKey(place) : null, steps.map(action)]),
+    )
+  }
   const textAt = (place: Place | null) => (place ? (typed.get(windowKey(place)) ?? '') : '')
   const saveAt = (place: Place) => `save:${windowKey(place)}:${textAt(place)}`
   const terminal = (step: WorkStep) => step.ends || saves(step)
@@ -50,6 +67,13 @@ export function effectRecord(typed: Map<string, string>) {
 
   return {
     textAt,
+    interrupted(steps: readonly WorkStep[], index: number, place: Place | null) {
+      const step = steps[index]!
+
+      if (terminal(step)) return
+      interrupted.add(at([step], place))
+      if (index > 0) interrupted.add(at(steps, place))
+    },
     add(step: WorkStep, place: Place | null, cancelled?: 'cancelled' | 'notice_unavailable') {
       if (!cancelled && place && step.step?.action === 'type_text')
         typed.set(windowKey(place), textFingerprint(step.step.args.text))
@@ -72,6 +96,12 @@ export function effectRecord(typed: Map<string, string>) {
     ): Block | undefined {
       const current = steps[index]!
 
+      if (
+        interrupted.size &&
+        (interrupted.has(at([current], place)) ||
+          (index === 0 && steps.length > 1 && interrupted.has(at(steps, place))))
+      )
+        return { status: 'uncertain', reason: 'already_handled' }
       if (textInDoubt && terminal(current)) return { status: 'uncertain', reason: 'unconfirmed' }
       if (!attempts.size) return
       const saved = place && saves(current) && attempts.get(saveAt(place))

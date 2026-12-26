@@ -1,16 +1,15 @@
 import { MessageCircle } from 'lucide-react'
 import { useState } from 'react'
 
-import { openBotChannel } from '../../components/channels/botChannel'
-import { seedChannelComposer } from '../../components/channels/channelSeed'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
-import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
 
 import { OtherBotDialog } from './OtherBotDialog'
+import { preparePageChat } from './preparePageChat'
 import { refreshPages } from './refreshPages'
 
 import type { PageOrigin } from '../../../shared/mexerica/pages'
@@ -42,35 +41,22 @@ export function TalkToBot({
   const [choosing, setChoosing] = useState(false)
   const { teamId, botId, artifactId } = origin
   const listed = useAgentSessions(teamId).data !== undefined
+  const user = useCurrentUser()
   const bots = useOwnBots(teamId)
   const bot = bots.find((row) => row.sessionId === botId)
 
-  if (!bot && !(canHand && listed && bots.length)) return null
+  if (!user || (!bot && !(canHand && listed && bots.length))) return null
   const attach = async (toBot: string, page: { artifactId: string; fileId: string }) => {
     const bytes = await window.api.mexericaBotStorageBytes(teamId, toBot, page.fileId)
 
     if (!bytes) throw new Error('The file is not in the Drive')
-    const filePaths = await window.api.savePastedAttachments({
-      files: [
-        {
-          name: `${page.artifactId}.html`,
-          type: 'text/html',
-          bytes: new Uint8Array(bytes).buffer,
-        },
-      ],
-    })
-
-    openBotChannel(teamId, toBot, (key) => {
-      const chatId = key.replace(/^agent-session:/u, '')
-
-      seedChannelComposer(
-        chatId,
-        t('About the page “{title}” ({id}): ', { title, id: page.artifactId }),
-        { append: true, filePaths },
-      )
-      setSidebarMode(teamId, 0)
-      onOpenConversation(chatId, teamId)
-    })
+    await preparePageChat(
+      { teamId, botId: toBot, artifactId: page.artifactId },
+      title,
+      bytes,
+      onOpenConversation,
+      user.id,
+    )
   }
   const run = async (work: () => Promise<void>) => {
     setOpening(true)

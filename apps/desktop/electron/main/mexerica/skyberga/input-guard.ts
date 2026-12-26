@@ -311,7 +311,7 @@ export function startSkybergaInputGuard(
   releaseHelper: string,
   options: InputGuardOptions,
 ): InputGuard {
-  if (process.platform === 'linux' || !isAbsolute(executable) || !isAbsolute(releaseHelper))
+  if (!isAbsolute(executable) || !isAbsolute(releaseHelper))
     throw new Error('Skyberga guard needs bundled native helpers')
 
   return new InputGuard(spawn(executable, [releaseHelper], { stdio: 'pipe' }), options)

@@ -28,9 +28,10 @@ const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
 const BOT = `bot-${crypto.randomUUID()}`
 const ARCHIVED = `archived-${crypto.randomUUID()}`
 const PAGE = '<h1>Oi</h1><script>document.title="ok"</script>'
+let archived = false
 let root = ''
 let caller = OWNER
-let archived = true
+let retired = true
 let signedIn: string | undefined = 'signed-in-app'
 
 useIdentity({
@@ -45,7 +46,7 @@ useAgentDb({
           userId: OWNER,
           teamId: TEAM,
           avatar: 'a',
-          ...(sessionId === ARCHIVED && archived ? { archivedAt: new Date() } : {}),
+          archivedAt: (sessionId === ARCHIVED ? retired : archived) ? new Date() : undefined,
         } as AgentConversation)
       : null,
 })
@@ -108,6 +109,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the pages of a Bot, over HTTP', 
     expect(policy).toContain("connect-src 'none'")
   })
 
+  test('only an active Bot offers comments on the exact file', async () => {
+    const versions = async () =>
+      (await (await call('/painel')).json()) as {
+        versions: { canComment: boolean; fileId: string }[]
+      }
+    const file = (await versions()).versions[0]!
+
+    expect(file.canComment).toBe(true)
+    archived = true
+    try {
+      expect((await versions()).versions[0]).toMatchObject({
+        fileId: file.fileId,
+        canComment: false,
+      })
+    } finally {
+      archived = false
+    }
+  })
+
   test('a download link of the same file still never renders', async () => {
     const line = await prototypes().findOne({ teamId: TEAM, artifactId: 'painel' })
     const { ticket } = signStorageTicket(line!.versions[0]!.fileId, 'get')
@@ -139,9 +159,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the pages of a Bot, over HTTP', 
     signedIn = undefined
     expect((await hand(BOT)).status).toBe(403)
     signedIn = 'signed-in-app'
-    archived = false
+    retired = false
     expect((await hand(BOT)).status).toBe(409)
-    archived = true
+    retired = true
     expect((await hand(BOT)).status).toBe(200)
     expect((await call('/plano/versions/1/link')).status).toBe(200)
   })

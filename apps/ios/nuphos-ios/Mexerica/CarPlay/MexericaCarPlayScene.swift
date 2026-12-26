@@ -3,8 +3,11 @@ import CarPlay
 import UIKit
 
 /// Mexerica in the car: three tabs, the person's Bots by their faces with Berga first, what waits for
-/// an answer and what is at work, and the system's voice screen while one of them is on a call. A
-/// request that waits is read out in the call, and only then may it be approved. Built from the
+/// an answer and what is at work, and the system's voice screen while one of them is on a call. From
+/// iOS 27 that screen lies over the tabs, covers their bar and has a button to For you; before it, it
+/// takes the whole display. Putting it away for the tabs keeps the call with the microphone paused,
+/// since Apple allows recording only with that screen.
+/// A request that waits is read out in the call, and only then may it be approved. Built from the
 /// system's templates only. The screen never shows what was said, a conversation's title or a card's
 /// text: faces, names, counts, times and state, and the rest is spoken.
 @available(iOS 26.4, *)
@@ -12,15 +15,30 @@ import UIKit
 @objc(MexericaCarPlayScene)
 final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, CPInterfaceControllerDelegate, CPTabBarTemplateDelegate {
     private var interface: CPInterfaceController?
+    private weak var scene: CPTemplateApplicationScene?
+    private let card = CarPlayCallCard()
     private lazy var bots = Self.tab(CarPlayWords.botsSection, "bubble.left.and.bubble.right.fill")
     private lazy var waiting = Self.tab(CarPlayWords.forYou, "bell.fill")
     private lazy var jobs = Self.tab(CarPlayWords.jobs, "hammer.fill")
     private lazy var tabs = CPTabBarTemplate(templates: [bots, waiting, jobs])
     private var account: CarPlayAccount?
     private var call: CarPlayCall?
+    /// The row of the call under way, and the one of what waits while it is read inside that call.
+    private var talking: CarPlayRow?
+    private var asked: CarPlayRow?
+    /// The voice screen now shown. Its `userInfo` is the row it is about.
     private var voice: CPVoiceControlTemplate?
+    /// false while the person is on the tabs with the voice screen away.
+    private var wantsVoice = true
+    private var settling: Task<Void, Never>?
+    private var leaving: Task<Void, Never>?
     /// The state on the voice screen, so one already there is not shown again.
     private var screen: CarPlayScreen?
+    /// Whether what waits opens inside the call under way.
+    private var reads = false
+    private var board = CarPlayBoard()
+    private var missing: String?
+    private var noBots: String?
     private var loads = 0
     private var readAt = Date.distantPast
     /// The version of the calls that read what waits, nil where the server has none.
@@ -29,6 +47,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController) {
         interface = interfaceController
+        scene = templateApplicationScene
         interfaceController.delegate = self
         tabs.delegate = self
         interfaceController.setRootTemplate(tabs, animated: false, completion: nil)
@@ -38,22 +57,45 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         hangUp(.disconnected)
+        voice = nil
         interface = nil
+    }
+
+    /// Back from another app in the car, by the call's card too: at the call.
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        Task { await comeBack() }
     }
 
     /// The lists are read again each time the person comes back to them, never on a timer while driving.
     func templateDidAppear(_ aTemplate: CPTemplate, animated: Bool) {
-        if [tabs, bots, waiting, jobs].contains(where: { $0 === aTemplate }), call == nil { Task { await reload() } }
+        if [tabs, bots, waiting, jobs].contains(where: { $0 === aTemplate }), talking == nil || stale { Task { await reload() } }
+        if let voice, aTemplate === voice { leaving?.cancel() }
+        // A voice screen the system had put away is back.
+        if talking != nil, voice == nil, let back = aTemplate as? CPVoiceControlTemplate {
+            voice = back
+            Task { await comeBack() }
+        }
     }
 
     func tabBarTemplate(_ tabBarTemplate: CPTabBarTemplate, didSelect selectedTemplate: CPTemplate) {
         // Going from tab to tab shows what was just read.
-        if call == nil, Date.now.timeIntervalSince(readAt) > 10 { Task { await reload() } }
+        if stale { Task { await reload() } }
     }
 
-    /// The voice screen closed, by the system's own button too: the call ends with it.
+    private var stale: Bool { Date.now.timeIntervalSince(readAt) > 10 }
+
+    /// The voice screen went away on its own: the call goes on without the microphone, and the tabs say so.
+    /// Another app opened in the car is not that: the screen is still up in this one, and the call goes on whole.
     func templateDidDisappear(_ aTemplate: CPTemplate, animated: Bool) {
-        if let voice, aTemplate === voice { hangUp() }
+        guard let voice, aTemplate === voice else { return }
+        leaving?.cancel()
+        leaving = Task {
+            // The scene says that it left only after its screen did.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, self.voice === voice, scene?.activationState == .foregroundActive else { return }
+            self.voice = nil
+            putAway()
+        }
     }
 
     // MARK: The tabs
@@ -97,22 +139,42 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
 
     /// `empty` replaces what each empty tab says; `unread` is a server that did not answer, which is never "nothing".
     private func show(_ board: CarPlayBoard, empty: String? = nil, unread: Bool = false) {
-        let missing = empty ?? (unread ? CarPlayFailure.offline.words : nil)
-        bots.emptyViewTitleVariants = [empty ?? String(localized: "No Bots yet")]
+        self.board = board
+        noBots = empty
+        missing = empty ?? (unread ? CarPlayFailure.offline.words : nil)
+        draw()
+    }
+
+    /// The card on the car's Dashboard: who, for how long and how many things wait.
+    private func tell() {
+        guard let talking else { return }
+        let live = switch screen {
+        case nil, .voice(.connecting), .ask(.connecting): false
+        default: true
+        }
+        card.show(talking.title, live: live, waiting: board.waitingCount)
+    }
+
+    private func draw() {
+        tell()
+        bots.emptyViewTitleVariants = [noBots ?? String(localized: "No Bots yet")]
         waiting.emptyViewTitleVariants = [missing ?? CarPlayWords.nothingWaits]
         jobs.emptyViewTitleVariants = [missing ?? CarPlayWords.nothingRuns]
 
+        // The way back to a call whose voice screen is away leads every tab.
+        let back = wantsVoice ? [] : talking.map { [CPListSection(items: [returning($0)], header: nil, sectionIndexTitle: nil)] } ?? []
+        let room = limit - back.count
         let quick = board.bots.quick
-        bots.updateSections([
+        bots.updateSections(back + [
             CPListSection(items: quick.isEmpty ? [] : [faces(quick)], header: nil, sectionIndexTitle: nil),
-            CPListSection(items: board.bots.bots.prefix(limit - 1).map(item), header: CarPlayWords.yourBots, sectionIndexTitle: nil),
+            CPListSection(items: board.bots.bots.prefix(room - 1).map(item), header: CarPlayWords.yourBots, sectionIndexTitle: nil),
         ].filter { !$0.items.isEmpty })
-        waiting.updateSections(board.waiting.isEmpty ? [] : [
-            CPListSection(items: board.waiting.map(item), header: CarPlayWords.waiting(board.waitingCount), sectionIndexTitle: nil),
-        ])
-        jobs.updateSections(board.jobs.isEmpty ? [] : [
-            CPListSection(items: board.jobs.map(item), header: CarPlayWords.workingNow(board.jobsCount), sectionIndexTitle: nil),
-        ])
+        waiting.updateSections(back + (board.waiting.isEmpty ? [] : [
+            CPListSection(items: board.waiting.prefix(room).map(item), header: CarPlayWords.waiting(board.waitingCount), sectionIndexTitle: nil),
+        ]))
+        jobs.updateSections(back + (board.jobs.isEmpty ? [] : [
+            CPListSection(items: board.jobs.prefix(room).map(item), header: CarPlayWords.workingNow(board.jobsCount), sectionIndexTitle: nil),
+        ]))
         waiting.showsTabBadge = !board.waiting.isEmpty
     }
 
@@ -131,6 +193,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         let item = CPListImageRowItem(text: CarPlayWords.tapToTalk, elements: rows.map {
             CPListImageRowItemRowElement(image: CarPlayFaces.image($0.face, mark: $0.mark, side: side, scale: scale), title: $0.title, subtitle: nil)
         }, allowsMultipleLines: false)
+        item.isEnabled = talking == nil
         item.listImageRowHandler = { [weak self] _, index, done in
             Task { @MainActor in if rows.indices.contains(index) { self?.start(rows[index]) } }
             done()
@@ -141,10 +204,20 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     private func item(_ row: CarPlayRow) -> CPListItem {
         let side = CPListItem.maximumImageSize.height
         let item = CPListItem(text: row.title, detailText: row.detail, image: CarPlayFaces.image(row.face, mark: row.mark, side: side, scale: scale))
-        item.isEnabled = CarPlayGate.opens(row, cards: cards)
+        item.isEnabled = talking == nil ? CarPlayGate.opens(row, cards: cards) : CarPlayGate.opensInCall(row, reads: reads)
         guard item.isEnabled else { return item }
         item.handler = { [weak self] _, done in
-            Task { @MainActor in self?.start(row) }
+            Task { @MainActor in if self?.talking == nil { self?.start(row) } else { self?.join(row) } }
+            done()
+        }
+        return item
+    }
+
+    private func returning(_ row: CarPlayRow) -> CPListItem {
+        let side = CPListItem.maximumImageSize.height
+        let item = CPListItem(text: row.title, detailText: CarPlayWords.inCall, image: CarPlayFaces.image(row.face, side: side, scale: scale))
+        item.handler = { [weak self] _, done in
+            Task { @MainActor in await self?.comeBack() }
             done()
         }
         return item
@@ -153,7 +226,7 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     // MARK: The call
 
     private func start(_ row: CarPlayRow) {
-        guard call == nil, voice == nil, let interface else { return }
+        guard talking == nil, voice == nil, let interface else { return }
         #if DEBUG
         let preview = CarPlayPreview.on
         #else
@@ -169,29 +242,29 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
             Task { await reload() }
             return
         }
-        let voice = CPVoiceControlTemplate(voiceControlStates: states(for: row))
-        voice.leadingNavigationBarButtons = [CPBarButton(title: CarPlayWords.back) { [weak self] _ in
-            Task { @MainActor in await self?.close() }
-        }]
-        self.voice = voice
+        talking = row
         screen = nil
+        draw()
         #if DEBUG
         if CarPlayPreview.on {
-            Task { _ = try? await interface.presentTemplate(voice, animated: true) }
+            Task { await settle() }
             return CarPlayPreview.play(row) { [weak self] state in self?.changed(state, nil) }
         }
         #endif
-        guard let account, let attempt else { return }
+        guard let account, let attempt else { return hangUp() }
         let call = CarPlayCall(account: account, row: row, attempt: attempt) { [weak self] state, failure in self?.changed(state, failure) }
+        call.waitingChanged = { [weak self] in Task { await self?.reload() } }
         self.call = call
         call.prepare()
         Task {
             // No call without the screen that ends it: the microphone opens only once it is shown.
-            let presented = try? await interface.presentTemplate(voice, animated: true)
-            guard CarPlayGate.mayOpenAudio(presented: presented, connected: self.interface === interface,
-                                           sameCall: self.call === call && self.voice === voice) else {
+            await settle()
+            let presented = voice?.userInfo as? CarPlayRow == row
+            guard CarPlayGate.mayOpenAudio(presented: presented, connected: self.interface === interface, sameCall: self.call === call) else {
                 if self.call === call {
-                    hangUp(presented == true ? .hangUp : .screenUnavailable)
+                    hangUp(presented ? .hangUp : .screenUnavailable)
+                    await settle()
+                    draw()
                 }
                 return
             }
@@ -199,34 +272,169 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
         }
     }
 
+    /// Reads what waits inside the call under way.
+    private func join(_ row: CarPlayRow) {
+        guard asked == nil, CarPlayGate.opensInCall(row, reads: reads) else { return }
+        #if DEBUG
+        if CarPlayPreview.on {
+            CarPlayPreview.play(row, then: .voice(.listening)) { [weak self] state in self?.changed(state, nil) }
+        } else if call?.open(row) != true { return }
+        #else
+        guard call?.open(row) == true else { return }
+        #endif
+        asked = row
+        screen = .ask(.connecting)
+        draw()
+        Task { await comeBack() }
+    }
+
+    /// Leaves what is read inside the call for later; the call goes on.
+    private func leave() {
+        #if DEBUG
+        if CarPlayPreview.on {
+            CarPlayPreview.playing?.cancel()
+            return changed(.voice(.listening), nil)
+        }
+        #endif
+        call?.leave()
+    }
+
+    // MARK: The voice screen
+
+    private static var overlays: Bool { if #available(iOS 27.0, *) { true } else { false } }
+
+    /// Brings the voice screen to what the call is at now, one change at a time.
+    private func settle() async {
+        let before = settling
+        let next = Task {
+            await before?.value
+            await bring()
+        }
+        settling = next
+        await next.value
+    }
+
+    private func bring() async {
+        let row = wantsVoice ? asked ?? talking : nil
+        guard let interface, voice?.userInfo as? CarPlayRow != row else { return }
+        if voice != nil {
+            voice = nil
+            if #available(iOS 27.0, *) {
+                _ = try? await interface.hideOverlayTemplate(animated: true)
+            } else {
+                _ = try? await interface.dismissTemplate(animated: true)
+            }
+        }
+        guard let row else { return }
+        let next = CPVoiceControlTemplate(voiceControlStates: states(for: row))
+        next.userInfo = row
+        next.leadingNavigationBarButtons = leading(row)
+        voice = next
+        let shown = if #available(iOS 27.0, *) {
+            try? await interface.showOverlayTemplate(next, animated: true)
+        } else {
+            try? await interface.presentTemplate(next, animated: true)
+        }
+        guard shown == true else {
+            if voice === next { voice = nil }
+            if call?.started == true { away() }
+            return
+        }
+        activate()
+    }
+
+    private func activate() {
+        guard let voice, let screen, voice.voiceControlStates.contains(where: { $0.identifier == screen.id }) else { return }
+        voice.activateVoiceControlState(withIdentifier: screen.id)
+    }
+
+    /// The way out of the full voice screen, without ending an ordinary call. Over the tabs the system
+    /// shows its own X in place of these (`putAway`).
+    private func leading(_ row: CarPlayRow) -> [CPBarButton] {
+        if asked != nil { return [bar(CarPlayWords.back) { $0.leave() }] }
+        if case .waiting = row.target { return [bar(CarPlayWords.back) { await $0.close() }] }
+        return [bar(CarPlayWords.forYou) { await $0.toForYou() }]
+    }
+
+    /// The person closed the voice screen over the tabs with its X: what is read stays for later, and an
+    /// ordinary call goes on without the microphone.
+    private func putAway() {
+        guard Self.overlays, let talking else { return away() }
+        if asked != nil { return leave() }
+        if case .waiting = talking.target { Task { await close() } } else { away() }
+    }
+
+    private func bar(_ title: String, _ act: @escaping @MainActor (MexericaCarPlayScene) async -> Void) -> CPBarButton {
+        CPBarButton(title: title) { [weak self] _ in
+            Task { @MainActor in if let self { await act(self) } }
+        }
+    }
+
+    private func toForYou() async {
+        guard talking != nil else { return }
+        away()
+        tabs.select(waiting)
+        await settle()
+    }
+
+    /// The call goes on with the voice screen away: the microphone waits and the tabs lead back to it.
+    private func away() {
+        wantsVoice = false
+        call?.hold(true)
+        draw()
+    }
+
+    private func comeBack() async {
+        guard talking != nil else { return }
+        wantsVoice = true
+        await settle()
+        if voice != nil { call?.hold(false) }
+        draw()
+    }
+
     /// The screen of an ordinary call says who is talking; the one of a request says how far it was read.
     /// The Bot's face is on every state.
     private func states(for row: CarPlayRow) -> [CPVoiceControlState] {
         let face = CarPlayFaces.image(row.face, side: 150, scale: scale)
-        func state(_ id: String, _ title: String, _ buttons: [CarPlayAsk.Button]) -> CPVoiceControlState {
+        func state(_ id: String, _ title: String, _ buttons: [CPButton]) -> CPVoiceControlState {
             let shown = CPVoiceControlState(identifier: id, titleVariants: [title], image: face, repeats: false)
-            shown.actionButtons = buttons.map(button)
+            shown.actionButtons = buttons
             return shown
         }
         guard case .waiting(_, _, let kind) = row.target else {
-            return CarPlayVoiceState.allCases.map { state($0.rawValue, $0.title, [.end]) }
+            return CarPlayVoiceState.allCases.map { state($0.rawValue, $0.title, (Self.overlays ? [forYou()] : []) + [button(.end)]) }
         }
+        let inCall = asked != nil
         return CarPlayAsk.states(kind).map {
-            state($0.rawValue, CarPlayWords.title($0, kind, name: row.title), CarPlayAsk.buttons($0, kind))
+            state($0.rawValue, CarPlayWords.title($0, kind, name: row.title), CarPlayAsk.buttons($0, kind, inCall: inCall).map(button))
         }
+    }
+
+    /// For you under the voice screen; the call and its microphone go on.
+    private func forYou() -> CPButton {
+        let shown = CPButton(image: Self.symbol("bell.fill")) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.tabs.select(self.waiting)
+                if self.stale { await self.reload() }
+            }
+        }
+        shown.title = CarPlayWords.forYou
+        return shown
     }
 
     private func button(_ button: CarPlayAsk.Button) -> CPButton {
         let (symbol, title) = switch button {
         case .refuse: ("xmark", CarPlayWords.refuse)
         case .approve: ("checkmark", CarPlayWords.approve)
-        case .later: ("phone.down.fill", CarPlayWords.later)
+        case .later: (asked == nil ? "phone.down.fill" : "clock.fill", CarPlayWords.later)
         case .end: ("phone.down.fill", CarPlayWords.end)
         }
         let shown = CPButton(image: Self.symbol(symbol)) { [weak self] _ in
             Task { @MainActor in
                 switch button {
                 case .refuse, .approve: self?.call?.press(button)
+                case .later where self?.asked != nil: self?.leave()
                 case .later, .end: await self?.close()
                 }
             }
@@ -236,23 +444,47 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     }
 
     private func changed(_ screen: CarPlayScreen, _ failure: CarPlayFailure?) {
-        guard let voice, screen != self.screen else { return }
+        guard talking != nil, screen != self.screen else { return }
         self.screen = screen
+        tell()
         // A screen that reads requests has no state for the end: it only closes.
-        if screen != .over { voice.activateVoiceControlState(withIdentifier: screen.id) }
-        guard screen == .over else { return }
-        Task {
-            await close()
-            if let failure { await alert(failure) }
+        guard screen != .over else {
+            Task {
+                await close()
+                if let failure { await alert(failure) }
+            }
+            return
         }
+        let reads = opensOthers
+        if case .voice = screen, asked != nil {
+            // What was read inside the call is done with: the call's own screen is back.
+            asked = nil
+            self.reads = reads
+            Task {
+                await settle()
+                await reload()
+            }
+            return
+        }
+        activate()
+        if reads != self.reads {
+            self.reads = reads
+            draw()
+        }
+    }
+
+    private var opensOthers: Bool {
+        #if DEBUG
+        if CarPlayPreview.on { return true }
+        #endif
+        return call?.opensOthers == true
     }
 
     /// Ends the call and takes the voice screen away; the microphone is released with the call.
     private func close() async {
-        let shown = voice != nil
         hangUp()
-        guard shown, let interface else { return }
-        _ = try? await interface.dismissTemplate(animated: true)
+        await settle()
+        await reload()
     }
 
     /// One short sentence and a way out, never a request to pick up the iPhone.
@@ -267,8 +499,16 @@ final class MexericaCarPlayScene: NSObject, CPTemplateApplicationSceneDelegate, 
     private func hangUp(_ exit: CarPlayCall.Exit = .hangUp) {
         call?.end(exit)
         call = nil
-        voice = nil
+        talking = nil
+        leaving?.cancel()
+        card.end()
+        asked = nil
         screen = nil
+        wantsVoice = true
+        reads = false
+        #if DEBUG
+        CarPlayPreview.playing?.cancel()
+        #endif
     }
 
     private static func symbol(_ name: String) -> UIImage {
@@ -295,14 +535,18 @@ enum CarPlayPreview {
         ], jobs: [CarPlayJob(teamId: "preview", talksTo: "finance", who: who(finance), since: .now.addingTimeInterval(-250))], now: .now)
     }
 
-    static func play(_ row: CarPlayRow, _ show: @escaping (CarPlayScreen) -> Void) {
+    static var playing: Task<Void, Never>?
+
+    static func play(_ row: CarPlayRow, then end: CarPlayScreen? = nil, _ show: @escaping (CarPlayScreen) -> Void) {
+        playing?.cancel()
         let states: [CarPlayScreen] = switch row.target {
         case .waiting(_, _, .approval): [.ask(.connecting), .ask(.reading), .ask(.deciding), .ask(.approved)]
         case .waiting(_, _, .question): [.ask(.connecting), .ask(.reading), .ask(.asking), .ask(.answered)]
         case .berga, .bot: [.voice(.connecting), .voice(.listening), .voice(.working), .voice(.speaking), .voice(.listening)]
         }
-        Task {
-            for state in states {
+        playing = Task {
+            for state in states + (end.map { [$0] } ?? []) {
+                guard !Task.isCancelled else { return }
                 show(state)
                 try? await Task.sleep(for: .seconds(4))
             }

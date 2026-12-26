@@ -571,6 +571,11 @@ export async function prepare({
     }
     if (target.startsWith('win32') || target.startsWith('linux')) stageCuaDriver(out, target)
     if (target.startsWith('win32')) stageSkybergaWindows(out, require)
+    if (target.startsWith('linux')) {
+      for (const file of ['skyberga-x11.py', 'x11_surface.py'])
+        cpSync(join(desktopDir, 'local-runtime', 'mexerica', file), join(out, file))
+      chmodSync(join(out, 'skyberga-x11.py'), 0o755)
+    }
     const binary = skipOpenab ? null : (openab ?? buildOpenab(target, revision))
 
     if (binary) {

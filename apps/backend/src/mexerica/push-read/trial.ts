@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 import { pushSignals } from './signals'
 
 import type { Reply } from './signals'
@@ -14,12 +16,14 @@ type Sample = {
   window_ms: number
   outcome: Outcome
   eligible: number
+  covered: number
   avoidable: number
   projected_delay_ms: number
   confirmed_read_ms?: number
 }
 export type Trial = {
   member: (userId: string, teamId: string) => Promise<unknown>
+  admitted?: () => void
   report: (sample: Sample) => void
   signals?: typeof pushSignals
 }
@@ -46,14 +50,19 @@ export function directReply(
   )
 }
 
-// Recheck only original ringing destinations. Never call admit or a sender here.
+const destination = ({ deviceId, token, platform }: PushDevice) =>
+  createHash('sha256')
+    .update(JSON.stringify([deviceId, token, platform]))
+    .digest('hex')
+
 async function evaluate(
   deps: Scope,
   trial: Trial,
   reply: Reply,
-  targets: PushDevice[],
+  targets: Set<string>,
   reachable: (id: string) => Promise<PushDevice[]>,
-  confirmed: boolean,
+  receipt: number | undefined | null,
+  deadline: number,
 ): Promise<Outcome> {
   const { userId, teamId, sessionId, seq } = reply
   const current = await deps.conversation(sessionId)
@@ -77,37 +86,43 @@ async function evaluate(
         d.userId === userId &&
         d.notifyOnCompletion !== false &&
         !(d.platform === 'ios' && card?.has(d.deviceId)) &&
-        targets.some(
-          (t) => t.deviceId === d.deviceId && t.token === d.token && t.platform === d.platform,
-        ),
+        targets.has(destination(d)),
     )
   )
     return 'ineligible'
 
   const { activitySeq, readSeq } = current
 
-  if (!activitySeq || !Number.isSafeInteger(activitySeq) || activitySeq < seq) return 'unknown'
+  if (
+    !activitySeq ||
+    !Number.isSafeInteger(activitySeq) ||
+    activitySeq < seq ||
+    readSeq === undefined ||
+    !Number.isSafeInteger(readSeq) ||
+    readSeq < 0 ||
+    readSeq > activitySeq ||
+    receipt === null
+  )
+    return 'unknown'
+  if (receipt === undefined) return readSeq >= seq ? 'unknown' : 'send'
+  if (receipt > deadline) return 'send'
 
-  return confirmed &&
-    readSeq !== undefined &&
-    Number.isSafeInteger(readSeq) &&
-    readSeq >= seq &&
-    readSeq <= activitySeq
-    ? 'read'
-    : 'send'
+  return readSeq >= seq ? 'read' : 'unknown'
 }
 
 /** One observation per admitted audible account alert, including the no-focus baseline. */
-export function observeReply(
+export async function observeReply(
   deps: Scope,
   trial: Trial,
   reply: Reply,
-  targets: PushDevice[],
+  devices: PushDevice[],
   reachable: (id: string) => Promise<PushDevice[]>,
 ) {
   const signals = trial.signals ?? pushSignals
-  const start = deps.now()
-  const active = signals.active(reply)
+
+  trial.admitted?.()
+  const targets = new Set(devices.map(destination))
+  const start = await signals.start(reply)
 
   for (const windowMs of [15_000, 30_000, 45_000]) {
     const report = (outcome: Outcome, at?: number) => {
@@ -116,26 +131,38 @@ export function observeReply(
           window_ms: windowMs,
           outcome,
           eligible: 1,
+          covered: Number(outcome === 'send' || outcome === 'read'),
           avoidable: Number(outcome === 'read'),
-          projected_delay_ms: outcome === 'send' || outcome === 'unknown' ? windowMs : 0,
-          ...(at === undefined ? {} : { confirmed_read_ms: Math.max(0, at - start) }),
+          projected_delay_ms:
+            start?.active && (outcome === 'send' || outcome === 'unknown') ? windowMs : 0,
+          ...(outcome === 'read' && at !== undefined && start
+            ? { confirmed_read_ms: Math.max(0, at - start.at) }
+            : {}),
         })
       } catch {
         // Losing an observation must never affect delivery.
       }
     }
 
-    if (!active) {
-      queueMicrotask(() => report('immediate'))
+    if (!start?.active) {
+      report(start ? 'immediate' : 'unknown')
       continue
     }
     deps.schedule(() => {
-      const read = signals.readAt(reply)
-      const at = read !== undefined && read <= start + windowMs ? read : undefined
+      void (async () => {
+        const at = await signals.readAt(reply)
+        const outcome = await evaluate(
+          deps,
+          trial,
+          reply,
+          targets,
+          reachable,
+          at,
+          start.at + windowMs,
+        )
 
-      void evaluate(deps, trial, reply, targets, reachable, at !== undefined)
-        .catch(() => 'unknown' as const)
-        .then((outcome) => report(outcome, at))
+        report(outcome, at ?? undefined)
+      })().catch(() => report('unknown'))
     }, windowMs)
   }
 }

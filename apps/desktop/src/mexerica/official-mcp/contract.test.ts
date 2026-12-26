@@ -109,6 +109,7 @@ test('the cards, ids and categories match the server contract', () => {
       'cal',
       'tally',
       'beehiiv',
+      'googlesheets',
     ],
   )
   assert.deepEqual(OFFICIAL_MCP_IDS.map(officialMcpCategory), [
@@ -138,6 +139,7 @@ test('the cards, ids and categories match the server contract', () => {
     'meetings',
     'document',
     'sales',
+    'document',
   ])
 })
 

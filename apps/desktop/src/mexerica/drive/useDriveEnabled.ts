@@ -10,6 +10,7 @@ import {
   driveFoldersEnabled,
   driveMoveEnabled,
   driveOwnPlace,
+  drivePublicLinksEnabled,
 } from './client'
 
 /** The rail and restored tabs share a single check. Old servers show no Drive controls. */
@@ -53,6 +54,9 @@ export const useDriveFolders = () => useDriveFlag('folders', driveFoldersEnabled
 
 /** An older server cannot copy a file, so only documents are duplicated there. */
 export const useDriveCopy = () => useDriveFlag('copy', driveCopyEnabled)
+
+/** An older server, or one whose operator turned them off, has no public links. */
+export const useDrivePublicLinks = () => useDriveFlag('public-links', drivePublicLinksEnabled)
 
 /** Whether to say where documents are kept and to offer a computer; an old server never says. */
 export const useDriveOwnPlace = () => useDriveFlag('own-place', driveOwnPlace)

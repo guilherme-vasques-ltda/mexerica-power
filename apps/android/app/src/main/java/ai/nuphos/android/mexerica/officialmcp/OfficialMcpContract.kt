@@ -68,6 +68,7 @@ object OfficialMcpContract {
         Known("cal", "Cal.com", "meetings", R.string.mexerica_official_mcp_text_cal, "cal.svg", "mcp.cal.com"),
         Known("tally", "Tally", "document", R.string.mexerica_official_mcp_text_tally, "tally.svg", "api.tally.so"),
         Known("beehiiv", "beehiiv", "sales", R.string.mexerica_official_mcp_text_beehiiv, "beehiiv.svg", "mcp.beehiiv.com"),
+        Known("googlesheets", "Google Sheets", "document", R.string.mexerica_official_mcp_text_googlesheets, "googlesheets.svg", "accounts.google.com"),
     )
 
     fun known(id: String): Known? = KNOWN.firstOrNull { it.id == id }

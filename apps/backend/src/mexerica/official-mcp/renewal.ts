@@ -43,7 +43,7 @@ export async function renewSameAccount(
   const provider = officialMcpProvider(before.provider)
   const old = before.grant
 
-  if (provider && old) {
+  if (provider && old && provider.id !== 'googlesheets') {
     await revokeSealed(
       provider,
       before.clientId,
