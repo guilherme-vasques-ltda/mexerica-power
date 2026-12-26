@@ -15,7 +15,7 @@ import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/qui
 const WAKE_RETRY_MS = 2000
 
 type Mode = 'hold' | 'point' | 'wake'
-type Take = { mode: Mode; session: string; ending: boolean }
+type Take = { mode: Mode; session: string; ending: boolean; words: string }
 /** `early`: the button was still held, so the recognizer finished before the person did. */
 type Speaker = Take & { early: boolean }
 
@@ -81,6 +81,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
       voiceLocalOnly: true,
       voiceContinuous: take?.mode === 'wake',
       wakeWord: settings().quick.wakeWord,
+      words: settings().quick.words,
     }),
     isLiveActive: options.liveOn,
     // Each request is one step here: there is no queue to pause or to correct yet.
@@ -181,7 +182,8 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     close()
     clearTimeout(retry)
     retry = undefined
-    const next: Take = { mode, session: session.id, ending: false }
+    const words = String(settings().quick.words)
+    const next: Take = { mode, session: session.id, ending: false, words }
 
     take = next
     const heard =
@@ -243,6 +245,8 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     /** The person changed a setting: what could not work before may work now. */
     changed() {
       wakeless = null
+      // The microphone waiting for the name opens again, to learn the words the person changed.
+      if (take?.mode === 'wake' && take.words !== String(settings().quick.words)) close()
       refresh()
     },
     /** The panel's microphone button. False hands it to the voice of the conversation. */
