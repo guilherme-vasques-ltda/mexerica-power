@@ -51,7 +51,7 @@ export const personalCredentialScenarios: Scenario[] = [
     name: 'a Google Personal Credential follows the connector rule: default, unticked, and no list',
     // Selection is checked before the local stack's disabled direct Google OAuth.
     expected:
-      /"event":"http\.request",[^}]*"method":"GET","path":"\/teams\/[a-f0-9]{24}\/personal-credentials\/google-calendar\/token","status":(?:403,"error_code":"personal_credential_not_selected"|409,"error_code":"google_direct_oauth_disabled")"/,
+      /"event":"http\.request",[^}]*"method":"GET","path":"\/teams\/[a-f0-9]{24}\/personal-credentials\/google-calendar\/token","status":(?:403,"error_code":"personal_credential_not_selected"|409,"error_code":"google_direct_oauth_disabled")/,
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
       const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
