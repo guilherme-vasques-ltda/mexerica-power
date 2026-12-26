@@ -30,6 +30,8 @@ Na tela do Todoist a pessoa pode escolher só leitura. A conexão dos Bots aceit
 
 Uma conexão nova pergunta, antes do login, quais Bots usam a conta ("Todos os Bots" já vem marcado) e só libera depois da confirmação. Ela sempre começa sem projeto escolhido. Um app antigo, que não pergunta, começa sem Bot liberado.
 
+No Desktop, **Ver tarefas abertas** prepara um pedido na conversa privada do Bot. Se houver mais de uma opção, escolha o Bot e o projeto. O pedido fica no fim do rascunho, sem enviar, agendar ou ligar a sincronização. Se você mudar de equipe ou o Bot perder acesso durante a abertura, o pedido não entra no rascunho. Uma conversa arquivada não é reaberta. Revise antes de enviar: a consulta pode usar sua cota e traz até 50 tarefas do projeto por página.
+
 | Permissão | Ações                                                              |
 | --------- | ------------------------------------------------------------------ |
 | Ler       | Ver projetos, seções, tarefas abertas e tarefas concluídas         |
