@@ -76,6 +76,46 @@ test('only a confirmed named write on the Desktop reports its destination', asyn
   }
 })
 
+test('a slow first save waits for the original document without clicking again', async (t) => {
+  let elapsed = 0
+
+  t.mock.method(performance, 'now', () => elapsed)
+  for (const trial of ['late', 'other', 'never']) {
+    elapsed = 0
+    let sends = 0
+    let reads = 0
+    const result = await finishSave(
+      file.to,
+      sheet.window,
+      async () => {
+        sends++
+
+        return { sent: true, outcome: refused('unconfirmed') }
+      },
+      () => {
+        const other = trial === 'other' && reads === 1
+        const surface = sends ? { ...sheet.window, windowId: other ? 25 : 24 } : sheet.window
+
+        return { kind: 'allowed', surface }
+      },
+      async (target) => {
+        if (target.windowId === 23) return '24'
+        assert.equal(target.windowId, 24)
+        reads++
+        elapsed += 18_000
+
+        return reads > 1 && trial !== 'never' ? 'file:mark:desktop' : null
+      },
+      new AbortController().signal,
+    )
+
+    assert.equal(sends, 1)
+    assert.equal(result.outcome.ok, trial === 'late', trial)
+    assert.equal(result.savedOnDesktop, trial === 'late' ? true : undefined)
+    assert.equal(reads, trial === 'other' ? 1 : 2, trial)
+  }
+})
+
 test('a save needs the name on the sheet, its parent document and a fresh write', async () => {
   for (const mode of ['saved', 'wrong name', 'another document', 'no write', 'interrupted']) {
     const abort = new AbortController()
