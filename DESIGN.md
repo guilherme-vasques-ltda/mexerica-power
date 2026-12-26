@@ -10,7 +10,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Cor fora da tabela, fonte, espaço, raio, sombra, movimento, ícone: [design/tokens.md](design/tokens.md)
 - Texto e tradução: [design/textos.md](design/textos.md)
 - Acessibilidade, claro e escuro, arte, anti slop completo, exceções: [design/regras.md](design/regras.md)
-- Conversa e resposta do Bot: [design/chat.md](design/chat.md)
+- Conversa, resposta do Bot e relatórios em PDF: [design/chat.md](design/chat.md)
 - Caixa de mensagem, envio, anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)

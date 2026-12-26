@@ -1,13 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
 
 import { failed } from './cua-host.ts'
 import { fitFrame } from './cua-stream.ts'
 import { LocalStream } from './local-stream.ts'
 
+import type { BrowserStep } from '../../mexerica/browser-actions/steps.ts'
 import type { CuaToolResult } from './cua-host.ts'
 
 export type BrowserCall = {
   action:
+    | 'status'
+    | 'look'
+    | 'act'
+    | 'verify'
+    | 'handoff'
+    | 'stop'
     | 'tabs'
     | 'open'
     | 'dock'
@@ -22,6 +30,14 @@ export type BrowserCall = {
     | 'record_start'
     | 'record_stop'
   team: string
+  /** Resolved server-side. A page or tool argument cannot choose a Bot identity. */
+  botId?: string
+  turn?: string
+  signal?: AbortSignal
+  revision?: string
+  since?: string
+  expected?: string
+  steps?: BrowserStep[]
   /** The conversation calling; it sees and drives only the tabs it opened. */
   session: string
   /** For `open`: the chat that woke the turn, a Bot's chat, whose dock takes the tab. */
@@ -48,6 +64,7 @@ export type BrowserCall = {
  */
 export class LocalBrowserStream extends LocalStream {
   private started = false
+  private readonly abort = new AbortController()
   private readonly run: (call: BrowserCall) => Promise<CuaToolResult>
 
   constructor(run: (call: BrowserCall) => Promise<CuaToolResult>) {
@@ -55,9 +72,17 @@ export class LocalBrowserStream extends LocalStream {
     this.run = run
   }
 
+  get browserSignal() {
+    return this.abort.signal
+  }
+
+  protected override release() {
+    this.abort.abort()
+  }
+
   send(data: string): void {
     if (this.readyState !== 1 || this.started) return
-    let message: { t?: string } & BrowserCall
+    let message: { t?: string; structuredTab?: number } & BrowserCall
 
     try {
       message = JSON.parse(data) as typeof message
@@ -66,6 +91,9 @@ export class LocalBrowserStream extends LocalStream {
     }
     if (message.t !== 'call') return
     this.started = true
+    // Older apps treat an unknown action with a tab id as a screenshot.
+    if (message.structuredTab !== undefined) message.tab = message.structuredTab
+    message.signal = this.abort.signal
     void (
       skybergaLocked()
         ? Promise.resolve(failed('Device reserved for assisted use.'))

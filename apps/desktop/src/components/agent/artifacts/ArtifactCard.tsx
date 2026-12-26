@@ -6,6 +6,7 @@ import { useEffect } from 'react'
 import { useWorkspacePane } from '../../../app/workspace/WorkspacePaneContext'
 import { t } from '../../../i18n'
 import { artifactPagePath, pickArtifactVersion } from '../../../lib/sessionArtifacts'
+import { OpenPdfButton } from '../../../mexerica/reports/OpenPdfButton'
 import { SaveArtifact } from '../../../mexerica/drive/SaveArtifact'
 import { PageActions } from '../../../mexerica/pages/PageActions'
 import { usePublication } from '../../../mexerica/pages/usePublication'
@@ -86,9 +87,9 @@ function ArtifactCard({
   const latest = version === total
   const canOpen = Boolean(teamId && onOpen && call)
 
-  const open = (follow: boolean) => {
+  const open = (follow: boolean, pdf = false) => {
     if (!teamId || !onOpen || !call) return
-    pickArtifactVersion(call.sessionId, call.artifactId, follow ? null : version)
+    pickArtifactVersion(call.sessionId, call.artifactId, follow ? null : version, pdf)
     onOpen(artifactPagePath(teamId, call.artifactId), false)
   }
 
@@ -97,7 +98,7 @@ function ArtifactCard({
     call && done && latest && canOpen
       ? `${call.sessionId}:${call.artifactId}:${String(version)}`
       : null,
-    () => open(true),
+    () => open(true, payload.openAsPdf),
   )
   const botId = done && payload.kind === 'html' ? prototypeBot(part.output) : null
   const kept = usePrototype(teamId, botId, part.toolCallId, payload, onOpen)
@@ -164,6 +165,9 @@ function ArtifactCard({
             title={payload.title}
             content={payload.content}
           />
+        )}
+        {done && payload.kind === 'html' && (
+          <OpenPdfButton disabled={!canOpen} onClick={() => open(latest, true)} />
         )}
         {botId ? (
           <span className="relative z-10 flex flex-wrap gap-2">

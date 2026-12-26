@@ -20,6 +20,7 @@ import {
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
+import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
@@ -597,6 +598,9 @@ export function ChannelPane({
                       </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
+                )}
+                {visible && bot && botOwned && detail && !detail.readOnly && (
+                  <BrowserLive team={teamId} session={channelId} name={title} />
                 )}
                 {pluginPlans.pinned}
               </ChatColumn>

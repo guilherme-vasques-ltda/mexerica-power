@@ -640,6 +640,40 @@ describe('the pause of Skyberga in Chrome', () => {
     ])
   })
 
+  test('only a call still going on, of who asks, gets a countdown', async () => {
+    const counted: unknown[] = []
+    const app = new Hono().onError(errorHandler).route(
+      '/mexerica-chrome',
+      createChromeExtensionRoutes(undefined, (call, sends) => {
+        counted.push([call.sessionId, sends])
+
+        return Promise.resolve(true)
+      }),
+    )
+    let callId = ''
+
+    connect((event) => {
+      if (event.type === 'call') callId = event.callId
+    })
+    const ask = async (token = 'token-a') => {
+      const response = await app.request(`/mexerica-chrome/links/${LINK_1}/countdown/${callId}`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ what: 'form', to: 'site.test' }),
+      })
+
+      return response.json()
+    }
+
+    void act()
+    await goneOut()
+    expect(await ask()).toEqual({ go: true })
+    expect(await ask('token-b')).toEqual({ go: false })
+    resolveExtensionCallResult(USER_A, LINK_1, callId, { ok: true })
+    expect(await ask()).toEqual({ go: false })
+    expect(counted).toEqual([['sess-1', { what: 'form', to: 'site.test' }]])
+  })
+
   test('a Continue that lands late never lifts a newer pause', async () => {
     const kept: string[] = []
     const database = { answer: Promise.resolve() }

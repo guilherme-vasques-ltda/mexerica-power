@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { guardPermissions } from '../mexerica/browser-profiles/permissions.ts'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -58,40 +59,16 @@ function openExternally(url: string) {
   })
 }
 
-/** What `navigator.clipboard.writeText` asks for; Chrome grants it without a prompt. */
-const CLIPBOARD_WRITE = 'clipboard-sanitized-write'
-
 const isExtensionPage = (url: string) => url.startsWith('chrome-extension://')
+const guarded = new WeakMap<Electron.Session, (contents: Electron.WebContents) => void>()
 
-/**
- * Browser guests use one isolated persistent session, shared by the user's tabs
- * and the ones agents open. The reader stays restricted.
- */
-export function initWebviewGuard() {
-  const browserSession = session.fromPartition('persist:browser')
-
-  ipcMain.on(BROWSER_POPUP_AUDIO_CHANNEL, (event, guestId: unknown, muted: unknown) => {
-    if (
-      event.senderFrame !== event.sender.mainFrame ||
-      typeof guestId !== 'number' ||
-      !Number.isSafeInteger(guestId)
-    )
-      return
-    setBrowserPopupAudio(event.sender, webContents.fromId(guestId) ?? undefined, muted)
-  })
-
-  // Remote pages cannot gain device, clipboard-read, or other permissions implicitly.
-  // Keep both paths denied until the browser has an explicit permission UI. The one
-  // exception is writing to the clipboard, which Chrome grants every page so a
-  // "Copy" button works: it needs a click and never reveals what is on the clipboard.
-  browserSession.setPermissionCheckHandler(
-    (_contents, permission) => permission === CLIPBOARD_WRITE,
-  )
-  browserSession.setPermissionRequestHandler((_contents, permission, callback) =>
-    callback(permission === CLIPBOARD_WRITE),
-  )
-  browserSession.setDevicePermissionHandler(() => false)
-  const trackDownloads = guardBrowserDownloads(browserSession, saveAgentDownload)
+export function protectBrowser(
+  browserSession: Electron.Session,
+  allow?: Parameters<typeof guardBrowserDownloads>[2],
+) {
+  if (guarded.has(browserSession)) return
+  guardPermissions(browserSession)
+  const trackDownloads = guardBrowserDownloads(browserSession, saveAgentDownload, allow)
 
   // Sites that remember a trusted browser (Apple ID) bind it to the user agent, so drop the
   // app and Electron tokens that change with every release and present plain Chrome.
@@ -111,10 +88,35 @@ export function initWebviewGuard() {
     matches: ['http://*/*', 'https://*/*'],
   })
 
+  guarded.set(browserSession, trackDownloads)
+}
+
+export function initWebviewGuard(
+  resolve?: (host: Electron.WebContents, partition: string) => Electron.Session | undefined,
+) {
+  const legacy = session.fromPartition('persist:browser')
+
+  protectBrowser(legacy)
+  ipcMain.on(BROWSER_POPUP_AUDIO_CHANNEL, (event, guestId: unknown, muted: unknown) => {
+    if (
+      event.senderFrame !== event.sender.mainFrame ||
+      typeof guestId !== 'number' ||
+      !Number.isSafeInteger(guestId)
+    )
+      return
+    setBrowserPopupAudio(event.sender, webContents.fromId(guestId) ?? undefined, muted)
+  })
+
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event, webPreferences, params) => {
-      const allowed =
-        params.partition === 'persist:browser' ? isHttp(params.src) : isChangelogPage(params.src)
+      const browserSession = resolve
+        ? resolve(contents, params.partition)
+        : params.partition === 'persist:browser'
+          ? legacy
+          : undefined
+      const allowed = browserSession
+        ? guarded.has(browserSession) && isHttp(params.src)
+        : !params.partition && isChangelogPage(params.src)
 
       if (!allowed) {
         event.preventDefault()
@@ -128,12 +130,13 @@ export function initWebviewGuard() {
       webPreferences.sandbox = true
       webPreferences.webSecurity = true
       Reflect.deleteProperty(webPreferences, BROWSER_TAB_MUTED_PREF)
-      if (params.partition === 'persist:browser')
+      if (browserSession)
         prepareBrowserGuestAudio(app, contents, browserSession, event, params.webpreferences)
     })
 
     // Session identity remains stable during redirects and failed navigation.
-    const browser = contents.session === browserSession
+    const trackDownloads = guarded.get(contents.session)
+    const browser = !!trackDownloads
 
     if (browser) trackDownloads(contents)
     if (browser && contents.getType() === 'webview') {
@@ -145,7 +148,7 @@ export function initWebviewGuard() {
     }
     // Extension popups and pages are windows of their own in the user's session; Dock tabs never
     // show extension pages.
-    const extensionHost = contents.session === browserSession && contents.getType() !== 'webview'
+    const extensionHost = browser && contents.getType() !== 'webview'
 
     // Browser popups are windows in the browser session and get the same guard.
     if (contents.getType() !== 'webview' && !browser) return

@@ -26,6 +26,8 @@ export type PreviewToolContext = {
   callerTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): the active turn is a person's own, not a delegation or automation. */
   turnHuman?: boolean
+  /** Set from the verified Bot conversation, never from tool arguments. */
+  browserBotId?: string
   botTopicAnswerOnly?: true
   locale: string
   /** The agent the conversation runs on (`antigravity`, `codex`, …), when pinned. */

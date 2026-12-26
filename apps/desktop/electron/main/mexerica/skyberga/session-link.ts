@@ -16,6 +16,8 @@ import type { SessionOwner } from './session-controller.ts'
 import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
 import type { ShowResult } from './result-delivery.ts'
+import { chromeCountdown } from './chrome-countdown.ts'
+import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 
 export type Binding = SessionOwner & { teamId: string }
@@ -43,6 +45,7 @@ type Options = {
   current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
+  hold?: Pick<SkybergaHold, 'wait'>
   showResult?: ShowResult
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   voiceVault?: (
@@ -112,6 +115,7 @@ export function desktopRequest(options: Options) {
           // `recipients`: a message only goes to who the Bot named. The server asks for both.
           // `pointer`: double_click, drag and menu are understood here.
           ...(options.steps && { steps: true, recipients: true, pointer: true }),
+          ...(options.hold && { countdown: true }),
           ...(options.steps && options.showResult && { stepResult: 1 }),
           ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
         }
@@ -176,6 +180,10 @@ export function desktopRequest(options: Options) {
         })
 
         return true
+      case 'countdown':
+        return options.hold && isSkybergaGrant(body.grant) && sameGrant(grant, body.grant)
+          ? chromeCountdown(options.hold, grant, runtime.controller.signalFor(grant), body)
+          : null
       case 'ink-frame':
       case 'ink':
         if (

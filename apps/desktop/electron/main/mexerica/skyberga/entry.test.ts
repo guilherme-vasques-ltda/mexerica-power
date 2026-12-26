@@ -114,6 +114,54 @@ test('desktop rechecks team, account, conversation and generation on the exact a
   assert.equal(await request(run), null)
   assert.equal(submitted, 1)
 })
+test('a send in Chrome goes only after the countdown of this session', async () => {
+  const owner = { userId: 'u', conversationId: 'c', deviceId: 'mac' }
+  const grant = { ...owner, sessionId: 's', generation: 1, mode: 'act' as const }
+  const session = new AbortController()
+  const held: unknown[] = []
+  let outcome: unknown = { grant, lookAgain: false }
+  const request = desktopRequest({
+    runtime: {
+      controller: { grant: () => grant, signalFor: () => session.signal },
+    } as unknown as ReturnType<typeof createSkybergaRuntime>,
+    binding: () => ({ ...owner, teamId: 't' }),
+    current: () => true,
+    hold: {
+      wait: async (_grant, what, signal) => {
+        held.push(what)
+
+        return (signal.aborted ? null : outcome) as null
+      },
+    },
+    cloudConsent: () => false,
+    browserAllowed: () => false,
+  })
+  const base = { teamId: 't', owner }
+  const ask = { ...base, op: 'countdown', grant, what: 'form', to: 'site.test' }
+
+  assert.deepEqual(await request({ ...base, op: 'status' }), {
+    grant,
+    cloudConsent: false,
+    countdown: true,
+  })
+  assert.equal(await request(ask), 'go')
+  assert.deepEqual(held, [{ kind: 'send', count: 1, what: 'form', to: 'site.test' }])
+  for (const refused of ['cancelled', 'interrupted', 'notice_unavailable', null]) {
+    outcome = refused
+    assert.equal(await request(ask), refused)
+  }
+  outcome = { grant, lookAgain: false }
+  for (const wrong of [
+    { grant: { ...grant, generation: 2 } },
+    { owner: { ...owner, conversationId: 'other' } },
+    { what: 'anything' },
+    { to: 'two\nlines' },
+  ])
+    assert.equal(await request({ ...ask, ...wrong }), null)
+  assert.equal(held.length, 5)
+  session.abort()
+  assert.equal(await request(ask), null)
+})
 test('a request that comes while the connection is returning waits, and is never refused for it', async () => {
   const owner = { userId: 'owner', conversationId: 'chat', deviceId: 'mac' }
   const grant = { ...owner, sessionId: 'session', generation: 3, mode: 'act' as const }
