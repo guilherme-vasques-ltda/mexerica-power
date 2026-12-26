@@ -425,9 +425,16 @@ try {
   { const { x, y } = alvo('TextEdit'); await faz(`mover ${x} ${y}`) }
   say(`estado inicial ${JSON.stringify(await estado(page)).slice(0, 400)}`)
   await foto('antes-de-rolar')
+  await parte('rolagem comum', async () => {
+    await escreve('rola pra baixo')
+    const foi = await espera(5_000, () => rolagens() > 0)
+    await foto('comum'); await dorme(2_000)
+    nota('rola uma vez', foi >= 0, { foi })
+  })
   await parte('rolar ate falar pare', async () => {
     await escreve('continua rolando até eu falar pare')
-    const comecou = await espera(10_000, () => rolagens() > 0)
+    const antes = rolagens()
+    const comecou = await espera(10_000, () => rolagens() > antes)
     const normal = await ritmo(8_000)
     await foto('rolando')
     nota('rola sozinho', comecou >= 0 && normal > 2, { comecou, em8s: normal, barra: await barra(), estado: (await estado(page))?.state })

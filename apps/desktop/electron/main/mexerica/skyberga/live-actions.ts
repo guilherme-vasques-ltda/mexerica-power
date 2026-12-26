@@ -285,7 +285,10 @@ export function liveDirectTool(deps: Deps) {
     signal: AbortSignal,
     there?: StillThere,
   ) => {
+    const t0 = performance.now()
     const result = await direct(step, grant, signal, there)
+
+    console.error('[rolar] direto', step.action, result, Math.round(performance.now() - t0), 'ms')
 
     return result === 'done' ? toolDone : refused(result)
   }
@@ -302,7 +305,14 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
     checkOpen: core.runtime.checkOpen,
     checkKey: core.runtime.checkKey,
     surface: () => driver.surface(),
-    focus: (surface) => driver.focus(surface),
+    focus: (surface) => {
+      const t0 = performance.now()
+      const facts = driver.focus(surface)
+
+      console.error('[rolar] foco', facts?.role ?? null, Math.round(performance.now() - t0), 'ms')
+
+      return facts
+    },
     page: (surface) =>
       driver.browser.runs(surface.appPid)
         ? { url: driver.browser.pageOf(surface.appPid, surface.windowId) }

@@ -262,6 +262,8 @@ export function createQuickHostHooks(
       ? { handled: true, ok: true, intent: 'point' }
       : await runner.run(text)
 
+    console.error('[rolar] pedido', JSON.stringify(result), JSON.stringify(core.runtime.guard?.health() ?? null))
+
     if (mine === turn) {
       const sessionId = result.handled ? session() : undefined
 
