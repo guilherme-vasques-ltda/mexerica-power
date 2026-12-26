@@ -146,6 +146,13 @@ useSlackApi({
     return { ok: true, ts: '30.1' } as never
   },
   slackApiGet: async (_token: string, method: string, params: Record<string, unknown>) => {
+    if (method === 'files.info')
+      return params.file === 'FCONNECT'
+        ? {
+            ok: true,
+            file: { url_private: 'https://files.slack.com/files-pri/T2-FCONNECT/shot.png' },
+          }
+        : { ok: false, error: 'access_denied' }
     const user = slackUsers[String(params.user)]
 
     if (method !== 'users.info' || !user) return { ok: false, error: 'user_not_found' }
@@ -416,6 +423,17 @@ describe('files posted in an external chat', () => {
       { type: 'text', text: 'Why does this fail?' },
       expect.objectContaining({ type: 'transfer-upload', groupId: 'g1' }),
     ])
+  })
+
+  test('a Slack Connect file stub is fetched through files.info', async () => {
+    const stub = { id: 'FCONNECT', name: 'shot.png', file_access: 'check_file_info' }
+
+    await routeSlackToExternalChat(shared({ files: [stub] as never }))
+
+    expect((await stored()).parts).toEqual([
+      expect.objectContaining({ type: 'transfer-upload', groupId: 'g1' }),
+    ])
+    expect(downloads).toEqual(['xoxb-1 https://files.slack.com/files-pri/T2-FCONNECT/shot.png'])
   })
 
   test('a file Slack did not share with the app still posts, saying why', async () => {

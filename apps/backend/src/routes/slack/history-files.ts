@@ -3,6 +3,7 @@ import { downloadSlackFile } from '@/lib/slack/api'
 import {
   MAX_HISTORY_FILE_BYTES,
   MAX_SLACK_ATTACHMENT_BYTES,
+  slackFileDetails,
   slackFileName,
 } from '@/routes/slack/attachments'
 
@@ -88,18 +89,21 @@ export async function placeSlackHistoryFiles(
     const refs = Array.isArray(message.files) ? (message.files as SlackFileRef[]) : []
     const entries: (typeof slots)[number] = []
 
-    for (const ref of refs) {
-      const entry: (typeof entries)[number] = { id: ref.id, name: slackFileName(ref) }
+    for (const original of refs) {
+      const entry: (typeof entries)[number] = { id: original.id, name: slackFileName(original) }
 
       entries.push(entry)
-      if (!ref.url_private) {
-        entry.error = 'Slack did not share this file with the Mexerica app.'
-        continue
-      }
       if (fetched.length >= MAX_HISTORY_FILES || bytesLeft <= 0) {
         entry.error = 'Not fetched: this call reached its file limit. Read a narrower page.'
         continue
       }
+      const ref = await slackFileDetails(token, original)
+
+      if (!ref.url_private) {
+        entry.error = 'Slack did not share this file with the Mexerica app.'
+        continue
+      }
+      entry.name = slackFileName(ref)
       const file = await downloadSlackFile({
         token,
         urlPrivate: ref.url_private,

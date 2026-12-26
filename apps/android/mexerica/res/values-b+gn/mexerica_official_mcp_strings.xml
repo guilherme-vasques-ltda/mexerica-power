@@ -41,6 +41,15 @@
     <string name="mexerica_official_mcp_error_neon">Neon nomoneĩri jeike peteĩ proyecto-pe añoite, upévare mba’eve noñembojoajúi. Eha’ã jey ha eiporavo “One project”.</string>
     <string name="mexerica_official_mcp_text_trello">Umi tablero, lista ha tarjeta oĩva Trello rembiapo rendápe eiporavóva. Ne Bot-kuéra ikatu omoheñói ha omoambue.</string>
     <string name="mexerica_official_mcp_text_treg">Tembipuru ojehepyme’ẽva ojepuru javeve, Treg-pe. Bots ohecha hepykue ha oporandu ndéve oñecobra mboyve.</string>
+    <string name="mexerica_official_mcp_text_basecamp">Ehecha umi apopyrã ha embopyahu tembiaporã.</string>
+    <string name="mexerica_official_mcp_text_bitbucket">Ehecha umi pull request ha emoĩve tembiaporã jehechajeyrã.</string>
+    <string name="mexerica_official_mcp_text_mailchimp">Ehecha marandu ha embosako’i ñemoherakuã emondo’ỹre.</string>
+    <string name="mexerica_official_mcp_text_monday">Ehecha umi tablero ha emoheñói mba’e pyahu.</string>
+    <string name="mexerica_official_mcp_text_granola">Eheka aty jehaipy. Emoambue hag̃ua reikotevẽ plan repagáva.</string>
+    <string name="mexerica_official_mcp_text_cal">Ehecha aravo nandi ha emohenda aty.</string>
+    <string name="mexerica_official_mcp_text_tally">Ehecha ha emoambue umi formulario.</string>
+    <string name="mexerica_official_mcp_text_beehiiv">Ehecha kuatia oñeguenohẽva ha embosako’i jehaipy emondo’ỹre.</string>
+    <string name="mexerica_official_mcp_disconnect_local">Umi Bot ndaikatuvéima oike ko’ápe. Eipe’a avei jeike ñemoneĩ %1$s-pe.</string>
     <string name="mexerica_official_mcp_off">Noñemboguapýi gueteri</string>
     <string name="mexerica_official_mcp_ask">Pe oñangarekóva ko servidor rehe omyandy vaʼerã gueteri %1$s. Ekopia pe mba’ejerure ha emondo chupe. Upéi reike ko’ápe nde cuenta tee reheve.</string>
     <string name="mexerica_official_mcp_request">Ikatúpa remyandy %1$s ñande servidor Mexerica-pe, aike hag̃ua che cuenta reheve.</string>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Who a person's channel post wakes: a reply to a Bot's post, or an @Name naming a Bot of the
 // channel, wakes only the Bots it addresses. Any other post, a post that is not a person's (a
 // trigger's, say) or a failed lookup wakes every Bot, as before, unless
@@ -6,6 +7,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { logError } from '@/lib/observability'
 
+import { botContextOnly, namedRecipients } from './channel-mentions'
 import { jevPick } from './channel-router-jev'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -13,20 +15,39 @@ import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
 type Addressing = { text: string; metadata: MessageMetadata }
 
+/**
+ * Save the reply recipient with explicit calls before persistence. On reconnect, a quoted
+ * person, a removed Bot, or a later change to the original post cannot cause a broadcast.
+ */
+export async function withReplyRecipient(
+  channel: AgentConversation,
+  metadata: MessageMetadata,
+): Promise<MessageMetadata> {
+  if (!metadata.botMentions || !metadata.replyTo?.id) return metadata
+  const [id] = await repliedAgent(channel, metadata)
+
+  if (!id || !channel.agentSessionIds?.includes(id) || !botContextOnly(metadata, id))
+    return metadata
+
+  return { ...metadata, botMentions: [{ id, mode: 'wake' }, ...metadata.botMentions] }
+}
+
 export async function addressedAgents(
   channel: Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>,
   recipients: string[],
   post: Addressing | undefined,
 ): Promise<string[]> {
-  if (!post || post.metadata.sender.type !== 'user' || recipients.length < 2) return recipients
+  if (!post || post.metadata.sender.type !== 'user') return recipients
+  if (post.metadata.botMentions)
+    return recipients.filter((id) => !botContextOnly(post.metadata, id))
+  if (recipients.length < 2) return recipients
   try {
-    const addressed = new Set([
-      ...(await repliedAgent(channel, post.metadata)),
-      ...(await namedAgents(recipients, post.text)),
-    ])
+    const replied = await repliedAgent(channel, post.metadata)
+    const named = await namedAgents(recipients, post.text)
+    const addressed = new Set([...replied, ...named.ids])
     const picked = recipients.filter((id) => addressed.has(id))
 
-    if (picked.length > 0) return picked
+    if (picked.length || named.matched) return picked
 
     return (await jevPick(channel, recipients, post)) ?? recipients
   } catch (error) {
@@ -53,31 +74,14 @@ async function repliedAgent(
 }
 
 /** The longest name wins where one Bot's name starts another's ("@Ana Maria" is not "@Ana"). */
-async function namedAgents(recipients: string[], text: string): Promise<string[]> {
-  if (!text.includes('@')) return []
+async function namedAgents(recipients: string[], text: string) {
+  if (!text.includes('@')) return { ids: [], matched: false }
   const bots = await agentConversations()
     .find({ sessionId: { $in: recipients } }, { projection: { sessionId: 1, title: 1 } })
     .toArray()
-  const named = bots
-    .flatMap(({ sessionId, title }) => (title.trim() ? [{ sessionId, name: title.trim() }] : []))
-    .sort((a, b) => b.name.length - a.name.length)
-  let rest = text.toLocaleLowerCase()
-  const found: string[] = []
 
-  for (const { sessionId, name } of named) {
-    const pattern = new RegExp(
-      `${WORD_START}@${escapeRegExp(name.toLocaleLowerCase())}${WORD_END}`,
-      'u',
-    )
-
-    if (!pattern.test(rest)) continue
-    found.push(sessionId)
-    rest = rest.replace(new RegExp(pattern.source, 'gu'), ' ')
-  }
-
-  return found
+  return namedRecipients(
+    text,
+    bots.map(({ sessionId, title }) => ({ id: sessionId, name: title })),
+  )
 }
-
-const WORD_START = String.raw`(?<![\p{L}\p{N}_.+-])`
-const WORD_END = String.raw`(?![\p{L}\p{N}_])`
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

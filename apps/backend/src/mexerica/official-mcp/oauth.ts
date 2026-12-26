@@ -135,7 +135,7 @@ export function authorizeUrl(
   url.searchParams.set('code_challenge', challengeOf(input.verifier))
   url.searchParams.set('code_challenge_method', 'S256')
   url.searchParams.set('resource', provider.resource)
-  url.searchParams.set('scope', provider.scopes.join(' '))
+  if (provider.scopes.length) url.searchParams.set('scope', provider.scopes.join(' '))
 
   return url.href
 }

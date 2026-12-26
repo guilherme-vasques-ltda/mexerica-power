@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">そのメールアドレスはすでに招待されています。</string>
     <string name="members_err_resend_too_soon">この招待は先ほど送信されました。数分後にもう一度お試しください。</string>
     <string name="members_err_forbidden">チーム管理者のみ実行できます。</string>
+    <string name="mex_team_joined">参加済み</string>
+    <string name="mex_team_missing">未参加のメンバー</string>
+    <string name="mex_team_reserved">専用の Bot は他の Bot と同じグループに参加できません。</string>
+    <string name="mex_team_transfer">所有権を譲渡</string>
+    <string name="mex_team_transfer_confirm">%1$s がチームの所有者兼管理者になります。あなたは管理者のままで、後で退出できます。</string>
+    <string name="mex_team_member">すでにメンバーです</string>
+    <string name="mex_team_photo">写真の変更はすぐに保存されます。</string>
+    <string name="mex_team_inactive">無効 · 非公開</string>
+    <string name="mex_team_cite">引用</string>
+    <string name="mex_team_call">呼び出す</string>
+    <string name="mex_team_local_language">言語はこの端末にのみ保存されました。</string>
+    <string name="mex_team_admin_rule">管理者権限を付与できるのは現任の管理者のみです。</string>
 </resources>

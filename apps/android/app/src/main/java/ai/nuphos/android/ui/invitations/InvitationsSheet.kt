@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.invitations
 
 import android.text.format.DateUtils
@@ -58,6 +59,21 @@ fun InvitationsBanner(store: InvitationsStore, onOpen: () -> Unit) {
         }
         return
     }
+    store.state.declined?.let { name ->
+        TextButton(onClick = store::clearJoined) {
+            Text(stringResource(R.string.shell_status_rejected) + " · " + name)
+        }
+    }
+    store.state.joined?.let { team ->
+        val before = store.state.proposedRole
+        val change = if (!store.state.alreadyMember && before != null && before != team.role) teamRoleName(before) + " → " else ""
+        val adjusted = !store.state.alreadyMember && before == "ADMINISTRATOR" && team.role == "EDITOR"
+        val reason = if (adjusted) " · " + stringResource(R.string.mex_team_admin_rule) else ""
+        TextButton(onClick = store::clearJoined) {
+            Text(stringResource(if (store.state.alreadyMember) R.string.mex_team_member else R.string.mex_team_joined) +
+                " · " + team.name + " · " + change + teamRoleName(team.role) + reason)
+        }
+    }
     val invitations = store.state.invitations
     if (invitations.isEmpty()) return
     Surface(
@@ -91,10 +107,11 @@ fun InvitationRows(store: InvitationsStore, enabled: Boolean = true) {
     // A message for an invitation that has left the list (answered, then the read back failed) has no card to sit on.
     val listError = state.error?.takeIf { state.errorId == null || state.invitations.none { it.id == state.errorId } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        state.joining?.let { Text(stringResource(if (state.alreadyMember) R.string.mex_team_member else R.string.mex_team_joined) + " · " + it.teamName) }
         listError?.let { message ->
             Row(Modifier.fillMaxWidth().testTag("invitations-error"), verticalAlignment = Alignment.CenterVertically) {
                 Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                TextButton(enabled = enabled && !state.refreshing, onClick = { store.retry(null) }) { Text(stringResource(R.string.invitations_retry)) }
+                TextButton(enabled = enabled && !state.refreshing, onClick = { store.retry(null) }) { Text(stringResource(if (state.joining == null) R.string.invitations_retry else R.string.shell_refresh_workspaces)) }
             }
         }
         if (state.refreshing && !state.loaded) {

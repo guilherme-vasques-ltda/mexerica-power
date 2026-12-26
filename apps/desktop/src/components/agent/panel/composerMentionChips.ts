@@ -1,4 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { botChip } from '../../../../shared/mexerica/channel-mentions'
+import type { MentionMode } from '../../../../shared/mexerica/channel-mentions'
+import { t } from '../../../i18n'
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 import { externalMention } from '../../../mexerica/bot-bridge/useExternalBots'
 import { modelChip } from '../../../mexerica/mention/modelHint'
@@ -45,7 +48,7 @@ export type ComposerSend = (
 export type MentionOption =
   | { kind: 'member'; member: TeamMember }
   | { kind: 'device'; device: AgentCredentialOptions['devices'][number] }
-  | { kind: 'session'; session: MentionSession }
+  | { kind: 'session'; session: MentionSession; mode?: MentionMode; detail?: string }
   /** Mexerica: `@dev`, a report to the Mexerica team. */
   | { kind: 'dev' }
   /** Mexerica (MEP-1380): a model for the subtasks of this request. */
@@ -59,7 +62,11 @@ export function nameChip(name: string, userId?: string): HTMLElement {
 
   chip.contentEditable = 'false'
   if (userId) chip.setAttribute(MENTION_ATTR, userId)
+  if (userId?.startsWith('agent:reference:')) chip.title = t('Mention only')
+  if (userId?.startsWith('agent:wake:')) chip.title = t('Call Bot')
   chip.className = 'rounded px-0.5 font-medium text-primary bg-state-selected'
+  if (userId?.startsWith('agent:reference:'))
+    chip.className = 'rounded px-0.5 font-medium text-secondary bg-state-hover'
   chip.textContent = `@${name}`
 
   return chip
@@ -167,7 +174,7 @@ export function optionKey(option: MentionOption): string {
     case 'device':
       return option.device.deviceId
     case 'session':
-      return option.session.sessionId
+      return option.mode ? botChip(option.session.sessionId, option.mode) : option.session.sessionId
     case 'dev':
       return 'mexerica:dev'
     case 'model':
@@ -194,7 +201,10 @@ export function optionChip(
       return option.session.externalLinkId && chatAgentIds.includes(option.session.sessionId)
         ? nameChip(option.session.title, externalMention(option.session.externalLinkId))
         : chatAgentIds.includes(option.session.sessionId)
-          ? nameChip(option.session.title || option.session.sessionId)
+          ? nameChip(
+              option.session.title || option.session.sessionId,
+              option.mode ? botChip(option.session.sessionId, option.mode) : undefined,
+            )
           : renderMentionChip(sessionMentionUrl(teamId, option.session.sessionId))
     case 'dev':
       return nameChip(DEV_MENTION)

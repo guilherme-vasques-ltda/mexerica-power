@@ -74,7 +74,7 @@ class PageCardTest {
 
     private fun open() = compose.setContent {
         NuphosTheme {
-            ToolCardView(ToolCard.Artifact("c1", "Loja", "html", html)) {
+            ToolCardView(ToolCard.Artifact("c1", "Loja", "html", html), onLink = {}) {
                 PageActions(PagesApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}"), page)
             }
         }

@@ -19,12 +19,17 @@ struct TeamMembersSheet: View {
     @State private var notice: String?
     @State private var inviting = false
     @State private var removing: TeamMember?
+    @State private var transfer: TeamMember?
     @State private var changingRole: RoleChange?
     @State private var cancelling: SentInvitation?
     @State private var leaving = false
 
     private var isAdmin: Bool { team.isAdministrator }
     private var me: String? { session.user?.id }
+
+    private func ownsTeam(_ member: TeamMember) -> Bool {
+        member.isOwner ?? (team.ownerID == member.id || (team.isOwner == true && me == member.id))
+    }
 
     var body: some View {
         NavigationStack {
@@ -93,6 +98,16 @@ struct TeamMembersSheet: View {
             } message: { change in
                 if let summary = TeamRoleCapability.summary(change.role.rawValue) { Text(summary) }
             }
+            .confirmationDialog("Transfer ownership", isPresented: Binding(get: { transfer != nil }, set: { if !$0 { transfer = nil } }), titleVisibility: .visible, presenting: transfer) { target in
+                Button("Transfer ownership") {
+                    run {
+                        try await NuphosAPI.transferOwnership(token: store.token, teamId: team.id, memberId: target.id)
+                        dismiss()
+                    }
+                }
+            } message: { target in
+                Text("\(target.displayName) will own and administer the team. You stay an administrator and can leave later.")
+            }
             .confirmationDialog("Remove this member?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { member in
                 Button("Remove \(member.displayName)", role: .destructive) { run { try await remove(member) } }
             } message: { member in
@@ -129,13 +144,19 @@ struct TeamMembersSheet: View {
                 }
             }
             Spacer(minLength: 8)
-            if isAdmin, member.id != me {
+            if ownsTeam(member) {
+                Text("Owner").font(.callout).foregroundStyle(Theme.muted)
+                    .accessibilityHint("The owner can't be removed from the team.")
+            } else if isAdmin, member.id != me {
                 Menu {
                     ForEach(TeamRole.allCases) { role in
                         // A menu cuts a role's summary short, so the confirmation says it in full (#6839).
                         Button { if role != TeamRole.named(member.role) { changingRole = RoleChange(member: member, role: role) } } label: {
                             if role == TeamRole.named(member.role) { Label(role.title, systemImage: "checkmark") } else { Text(role.title) }
                         }
+                    }
+                    if team.isOwner == true {
+                        Button("Transfer ownership") { transfer = member }
                     }
                     Divider()
                     Button("Remove from team", role: .destructive) { removing = member }
@@ -155,7 +176,7 @@ struct TeamMembersSheet: View {
         }
         .frame(minHeight: 44)
         .swipeActions {
-            if isAdmin, member.id != me {
+            if isAdmin, member.id != me, !ownsTeam(member) {
                 Button("Remove", role: .destructive) { removing = member }.tint(.red)
             }
         }

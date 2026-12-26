@@ -6,6 +6,7 @@ import {
   command,
   COMPLETED_DAYS,
   completedTasks,
+  getProject,
   listProjects,
   listSections,
   openTask,
@@ -91,11 +92,46 @@ export const tasksFor = (caller: BotCaller, query: TaskQuery, deps: TodoistDeps)
   asBot(caller, 'read', deps, async (api, row) => {
     if (query.projectId && !reaches(row, query.projectId)) throw outside()
     if (!query.projectId && !row.allProjects) throw projectNeeded()
+    if (query.projectId) {
+      const project = await getProject(api, query.projectId).catch((error: unknown) => {
+        if (error instanceof TodoistError && error.status === 404) return null
+        throw error
+      })
+
+      if (
+        !project ||
+        project.id !== query.projectId ||
+        project.is_archived ||
+        project.is_deleted ||
+        project.is_frozen
+      ) {
+        throw new AppError(404, 'todoist_project_missing', 'This Todoist project is unavailable.')
+      }
+    }
     const page = await taskPage(api, query)
+    // A page may have been in flight when the person switched accounts or withdrew access.
+    const current = await connected(caller.owner, 'bots')
+
+    if (
+      !current._id.equals(row._id) ||
+      current.subject !== row.subject ||
+      current.status !== 'active' ||
+      !allows(current, caller.botId, 'read')
+    )
+      throw refused()
+    if (query.projectId ? !reaches(current, query.projectId) : !current.allProjects) throw outside()
 
     // Todoist narrows by project; checked again here, so nothing else ever comes back.
     return {
-      tasks: page.tasks.filter((task) => reaches(row, task.project_id)).map(taskView),
+      tasks: page.tasks
+        .filter(
+          (task) =>
+            !task.checked &&
+            !task.is_deleted &&
+            !task.completed_at &&
+            (!query.projectId || task.project_id === query.projectId),
+        )
+        .map(taskView),
       nextCursor: page.cursor,
     }
   })
