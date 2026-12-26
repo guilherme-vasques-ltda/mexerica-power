@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { api } from '../../../api'
@@ -89,7 +90,12 @@ export function useRuntimeModelConfig(
         () => setRevision((previous) => previous + 1),
       )
     },
-    select: ({ configId, value }) => onPick({ ...pick, [configId]: value }),
+    select: ({ configId, value }, nextEffort) =>
+      onPick({
+        ...pick,
+        [configId]: value,
+        ...(nextEffort && { [nextEffort.configId]: nextEffort.value }),
+      }),
     refresh: () => setRevision((previous) => previous + 1),
   }
 }

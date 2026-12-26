@@ -27,6 +27,7 @@ export function useCardView<S extends { slug: string; name: string; category: st
   /** The categories the grid has a section for; the other services go to "More services". */
   placed: ReadonlySet<string | null>
 }) {
+  const [list, setList] = useState(false)
   const [sort, setSort] = useState<CardSort>('default')
   const flags = (slug: string) => ({
     connected: [...connections, ...team].some(({ toolkit }) => toolkit === slug),
@@ -41,6 +42,8 @@ export function useCardView<S extends { slug: string; name: string; category: st
   return {
     view,
     setView,
+    list,
+    setList,
     sort,
     setSort,
     flags,

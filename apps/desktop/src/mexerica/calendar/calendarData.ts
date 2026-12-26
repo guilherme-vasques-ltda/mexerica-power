@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { queryOptions } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
@@ -9,6 +10,7 @@ import { triggerAnomalyLabel } from '../trigger-editor/anomalyLabel.ts'
 
 import { ottoTitle } from './calendarOtto.ts'
 
+import type { CalendarSource } from './calendarSources.ts'
 import type { AgentTrigger, AgentTriggerRunAnomaly } from '../../api/agent-trigger-types.ts'
 import type { GoogleOccurrence } from './calendarGoogle.ts'
 import type { LoopOccurrence } from './calendarLoops.ts'
@@ -224,4 +226,11 @@ export function dayLabel(date: Date, count: number) {
   const day = dayFormat.format(date)
 
   return count ? `${day} · ${t('Occurrences: {count}', { count })}` : day
+}
+
+export function sourceName(source: CalendarSource) {
+  if (source.kind === 'other') return t('Unknown destination')
+  if (source.kind === 'personal') return t('My tasks')
+
+  return source.name || t('Untitled')
 }

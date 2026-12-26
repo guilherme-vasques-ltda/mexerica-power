@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback } from 'react'
 
 import { api } from '../../api'
 import { sidebarBackTarget } from '../../app/sidebarBackTarget'
+import { refreshTeamResources } from '../../mexerica/connectors/team-resources'
 
 import { attachSshSession } from './openSshTab'
 import { selectActiveTab } from './store/workspaceState'
@@ -82,7 +84,10 @@ export function useWorkspaceRefresh(a: WorkspaceRefreshArgs) {
     // namespace picks don't pay for it.
     const tab = selectActiveTab(workspaceStore.getState())
 
-    if (tab) invalidateNamespaces(tab.id)
+    if (tab) {
+      invalidateNamespaces(tab.id)
+      void refreshTeamResources(tab.scope.teamId)
+    }
     updateActiveTab((cur) => ({ ...cur, refreshKey: cur.refreshKey + 1 }))
   }, [updateActiveTab, sshTerminal, reloadActiveSsh, invalidateNamespaces, workspaceStore])
 
