@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">La publication est suspendue pour votre compte.</string>
     <string name="mexerica_pages_unavailable">Cette page n’est plus en ligne.</string>
     <string name="mexerica_pages_unreachable">Les pages publiées ne sont pas disponibles pour le moment. Réessayez.</string>
+    <string name="mexerica_pages_publish">Publier</string>
+    <string name="mexerica_pages_update">Mettre à jour la page</string>
+    <string name="mexerica_pages_publish_title">Publier cette page ?</string>
+    <string name="mexerica_pages_update_title">Mettre à jour la page publiée ?</string>
+    <string name="mexerica_pages_publish_body">Elle reçoit sa propre adresse sur le web. Vous seul pouvez l’ouvrir tant que vous ne la partagez pas.</string>
+    <string name="mexerica_pages_update_link">L’adresse reste la même. Toute personne ayant le lien verra cette version.</string>
+    <string name="mexerica_pages_update_private">L’adresse reste la même. Vous seul pouvez l’ouvrir.</string>
+    <string name="mexerica_pages_update_free">La mise à jour n’utilise pas vos pages du mois.</string>
+    <string name="mexerica_pages_will_use">Vous utiliserez %1$s pages sur %2$s ce mois-ci.</string>
+    <string name="mexerica_pages_missing">Certaines parties peuvent ne pas fonctionner en ligne : %1$s</string>
+    <string name="mexerica_pages_missing_live">données en direct que la page charge depuis le web</string>
+    <string name="mexerica_pages_missing_module">un script de module qui importe depuis le web</string>
+    <string name="mexerica_pages_missing_imports">%1$s (importe d’autres modules depuis le web)</string>
+    <string name="mexerica_pages_published">Publiée sur le web</string>
+    <string name="mexerica_pages_publish_failed">Impossible de publier la page</string>
+    <string name="mexerica_pages_empty_card">Rien de publié pour l’instant. Demandez une page à un Bot, puis choisissez Publier sur sa carte.</string>
+    <string name="mexerica_pages_outdated_card">Le Drive contient une version plus récente. Mettez la page à jour depuis sa carte dans le chat.</string>
 </resources>

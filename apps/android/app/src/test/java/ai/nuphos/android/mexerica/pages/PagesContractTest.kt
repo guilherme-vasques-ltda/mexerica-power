@@ -52,13 +52,19 @@ class PagesContractTest {
             """{"botPages":true}""", "{}", "", null).forEach { assertFalse(it, StorageCapabilities.parse(it).pages) }
     }
 
+    @Test fun publishingIsOfferedOnlyWhereTheServerBuildsTheFile() {
+        assertTrue(StorageCapabilities.parse("""{"botStorage":true,"botPages":true,"botPagesAssemble":true}""").pagesPublish)
+        listOf("""{"botStorage":true,"botPages":true}""", """{"botStorage":true,"botPagesAssemble":true}""",
+            """{"botStorage":true,"botPages":true,"botPagesAssemble":"true"}""", "{}").forEach { assertFalse(it, StorageCapabilities.parse(it).pagesPublish) }
+    }
+
     @Test fun theListIsRead() {
         val read = Publications.parse(list(page()))
         assertEquals(3, read.used)
         assertEquals(10, read.limit)
         assertEquals(Instant.parse("2027-01-01T03:00:00Z"), read.renewsAt)
         assertEquals(OnlinePage("p1", "loja", "https://loja.mexerica.page/", "Loja", PageVisibility.PRIVATE, 4,
-            Instant.parse("2026-12-20T10:00:00Z"), inDrive = true, outdated = true), read.pages.single())
+            Instant.parse("2026-12-20T10:00:00Z"), inDrive = true, outdated = true, shows = 2), read.pages.single())
         assertFalse(Publications.parse(list(page(shows = "3"))).pages.single().outdated)
         assertFalse(Publications.parse(list(page(shows = "null"))).pages.single().outdated)
         assertFalse(Publications.parse(list(page(origin = "null"))).pages.single().inDrive)

@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">আপনার অ্যাকাউন্টের জন্য প্রকাশনা স্থগিত আছে।</string>
     <string name="mexerica_pages_unavailable">এই পেজটি আর ওয়েবে নেই।</string>
     <string name="mexerica_pages_unreachable">প্রকাশিত পেজগুলো এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।</string>
+    <string name="mexerica_pages_publish">প্রকাশ করুন</string>
+    <string name="mexerica_pages_update">পেজ আপডেট করুন</string>
+    <string name="mexerica_pages_publish_title">এই পেজটি প্রকাশ করবেন?</string>
+    <string name="mexerica_pages_update_title">প্রকাশিত পেজটি আপডেট করবেন?</string>
+    <string name="mexerica_pages_publish_body">এটি ওয়েবে নিজস্ব ঠিকানা পাবে। শেয়ার না করা পর্যন্ত শুধু আপনি এটি খুলতে পারবেন।</string>
+    <string name="mexerica_pages_update_link">ঠিকানা একই থাকবে। লিংক আছে এমন যে কেউ এই সংস্করণটি দেখবে।</string>
+    <string name="mexerica_pages_update_private">ঠিকানা একই থাকবে। শুধু আপনি এটি খুলতে পারবেন।</string>
+    <string name="mexerica_pages_update_free">আপডেট করলে আপনার মাসের পেজ খরচ হয় না।</string>
+    <string name="mexerica_pages_will_use">আপনি এই মাসে %2$sটির মধ্যে %1$sটি পেজ ব্যবহার করবেন।</string>
+    <string name="mexerica_pages_missing">কিছু অংশ ওয়েবে কাজ নাও করতে পারে: %1$s</string>
+    <string name="mexerica_pages_missing_live">ওয়েব থেকে পৃষ্ঠা লোড করা লাইভ ডেটা</string>
+    <string name="mexerica_pages_missing_module">একটি মডিউল স্ক্রিপ্ট যা ওয়েব থেকে আমদানি করে</string>
+    <string name="mexerica_pages_missing_imports">%1$s (ওয়েব থেকে আরো মডিউল আমদানি করে)</string>
+    <string name="mexerica_pages_published">ওয়েবে প্রকাশিত</string>
+    <string name="mexerica_pages_publish_failed">পেজটি প্রকাশ করা যায়নি</string>
+    <string name="mexerica_pages_empty_card">এখনও কিছু প্রকাশ করা হয়নি। কোনো Bot-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
+    <string name="mexerica_pages_outdated_card">Drive-এ আরও নতুন সংস্করণ আছে। চ্যাটের কার্ড থেকে আপডেট করুন।</string>
 </resources>

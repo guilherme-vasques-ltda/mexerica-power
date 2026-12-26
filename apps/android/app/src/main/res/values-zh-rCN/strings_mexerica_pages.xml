@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">你的账号已被暂停发布。</string>
     <string name="mexerica_pages_unavailable">此页面已不在网上。</string>
     <string name="mexerica_pages_unreachable">已发布的页面目前不可用。请重试。</string>
+    <string name="mexerica_pages_publish">发布</string>
+    <string name="mexerica_pages_update">更新页面</string>
+    <string name="mexerica_pages_publish_title">要发布此页面吗？</string>
+    <string name="mexerica_pages_update_title">要更新已发布的页面吗？</string>
+    <string name="mexerica_pages_publish_body">它会有自己的网址。在你分享之前，只有你可以打开。</string>
+    <string name="mexerica_pages_update_link">网址保持不变。任何知道链接的人都会看到此版本。</string>
+    <string name="mexerica_pages_update_private">网址保持不变。只有你可以打开。</string>
+    <string name="mexerica_pages_update_free">更新不会占用你本月的页面数量。</string>
+    <string name="mexerica_pages_will_use">本月你将使用 %2$s 个页面中的 %1$s 个。</string>
+    <string name="mexerica_pages_missing">部分内容在网上可能无法正常使用：%1$s</string>
+    <string name="mexerica_pages_missing_live">页面从网络加载的实时数据</string>
+    <string name="mexerica_pages_missing_module">从网络导入的模块脚本</string>
+    <string name="mexerica_pages_missing_imports">%1$s（会从网络导入更多模块）</string>
+    <string name="mexerica_pages_published">已发布到网上</string>
+    <string name="mexerica_pages_publish_failed">无法发布页面</string>
+    <string name="mexerica_pages_empty_card">还没有发布任何内容。请让 Bot 制作一个页面，然后在其卡片上选择“发布”。</string>
+    <string name="mexerica_pages_outdated_card">Drive 中有更新的版本。请在聊天中的卡片上更新。</string>
 </resources>

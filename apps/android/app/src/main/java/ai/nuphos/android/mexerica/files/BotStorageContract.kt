@@ -34,6 +34,8 @@ data class StorageCapabilities(
     val drive: Boolean = false,
     /** The person may keep the pages their Bots make online (MEP-2205). */
     val pages: Boolean = false,
+    /** The server builds the file of a page, so the phone may publish and update one (MEP-2213). */
+    val pagesPublish: Boolean = false,
 ) {
     companion object {
         val NONE = StorageCapabilities(botStorage = false, shared = false, quota = false)
@@ -48,7 +50,8 @@ data class StorageCapabilities(
                 s3 = root.isTrue("botStorageS3"),
                 folders = root.isTrue("driveFolders"),
                 drive = root.isTrue("botStorageShared") && root.isTrue("botStorageDocuments"),
-                pages = root.isTrue("botPages"))
+                pages = root.isTrue("botPages"),
+                pagesPublish = root.isTrue("botPages") && root.isTrue("botPagesAssemble"))
         }
     }
 }

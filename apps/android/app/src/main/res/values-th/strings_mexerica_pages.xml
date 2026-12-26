@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">บัญชีของคุณถูกระงับการเผยแพร่</string>
     <string name="mexerica_pages_unavailable">หน้านี้ไม่อยู่บนเว็บแล้ว</string>
     <string name="mexerica_pages_unreachable">หน้าที่เผยแพร่ใช้งานไม่ได้ในขณะนี้ ลองอีกครั้ง</string>
+    <string name="mexerica_pages_publish">เผยแพร่</string>
+    <string name="mexerica_pages_update">อัปเดตหน้า</string>
+    <string name="mexerica_pages_publish_title">เผยแพร่หน้านี้ไหม</string>
+    <string name="mexerica_pages_update_title">อัปเดตหน้าที่เผยแพร่อยู่ไหม</string>
+    <string name="mexerica_pages_publish_body">หน้านี้จะมีที่อยู่ของตัวเองบนเว็บ มีเพียงคุณที่เปิดได้จนกว่าคุณจะแชร์</string>
+    <string name="mexerica_pages_update_link">ที่อยู่ยังคงเดิม ทุกคนที่มีลิงก์จะเห็นเวอร์ชันนี้</string>
+    <string name="mexerica_pages_update_private">ที่อยู่ยังคงเดิม มีเพียงคุณที่เปิดได้</string>
+    <string name="mexerica_pages_update_free">การอัปเดตไม่ใช้โควตาหน้าของเดือนนี้</string>
+    <string name="mexerica_pages_will_use">คุณจะใช้ %1$s จาก %2$s หน้าในเดือนนี้</string>
+    <string name="mexerica_pages_missing">บางส่วนอาจใช้งานบนเว็บไม่ได้: %1$s</string>
+    <string name="mexerica_pages_missing_live">ข้อมูลสดที่หน้าเว็บโหลดจากเว็บ</string>
+    <string name="mexerica_pages_missing_module">สคริปต์โมดูลที่นำเข้าจากเว็บ</string>
+    <string name="mexerica_pages_missing_imports">%1$s (นำเข้าโมดูลเพิ่มเติมจากเว็บ)</string>
+    <string name="mexerica_pages_published">เผยแพร่บนเว็บแล้ว</string>
+    <string name="mexerica_pages_publish_failed">เผยแพร่หน้าไม่สำเร็จ</string>
+    <string name="mexerica_pages_empty_card">ยังไม่มีหน้าที่เผยแพร่ ขอให้ Bot สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
+    <string name="mexerica_pages_outdated_card">ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้จากการ์ดในแชต</string>
 </resources>

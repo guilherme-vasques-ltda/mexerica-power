@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">Penerbitan ditangguhkan untuk akun Anda.</string>
     <string name="mexerica_pages_unavailable">Halaman ini tidak lagi ada di web.</string>
     <string name="mexerica_pages_unreachable">Halaman yang diterbitkan sedang tidak tersedia. Coba lagi.</string>
+    <string name="mexerica_pages_publish">Terbitkan</string>
+    <string name="mexerica_pages_update">Perbarui halaman</string>
+    <string name="mexerica_pages_publish_title">Terbitkan halaman ini?</string>
+    <string name="mexerica_pages_update_title">Perbarui halaman yang diterbitkan?</string>
+    <string name="mexerica_pages_publish_body">Halaman ini mendapat alamat sendiri di web. Hanya Anda yang bisa membukanya sampai Anda membagikannya.</string>
+    <string name="mexerica_pages_update_link">Alamatnya tetap sama. Siapa saja yang memiliki tautan akan melihat versi ini.</string>
+    <string name="mexerica_pages_update_private">Alamatnya tetap sama. Hanya Anda yang bisa membukanya.</string>
+    <string name="mexerica_pages_update_free">Memperbarui tidak memakai jatah halaman Anda bulan ini.</string>
+    <string name="mexerica_pages_will_use">Anda akan memakai %1$s dari %2$s halaman bulan ini.</string>
+    <string name="mexerica_pages_missing">Beberapa bagian mungkin tidak berfungsi di web: %1$s</string>
+    <string name="mexerica_pages_missing_live">data live yang dimuat halaman dari web</string>
+    <string name="mexerica_pages_missing_module">skrip modul yang mengimpor dari web</string>
+    <string name="mexerica_pages_missing_imports">%1$s (mengimpor modul lain dari web)</string>
+    <string name="mexerica_pages_published">Diterbitkan di web</string>
+    <string name="mexerica_pages_publish_failed">Tidak dapat menerbitkan halaman</string>
+    <string name="mexerica_pages_empty_card">Belum ada yang diterbitkan. Minta sebuah halaman kepada Bot, lalu pilih Terbitkan di kartunya.</string>
+    <string name="mexerica_pages_outdated_card">Drive memiliki versi yang lebih baru. Perbarui lewat kartu di chat.</string>
 </resources>
