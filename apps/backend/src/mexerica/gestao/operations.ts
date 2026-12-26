@@ -9,6 +9,7 @@ import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
+import { pageOperations } from './page-operations'
 import { peopleOperations } from './people-operations'
 import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
@@ -112,6 +113,7 @@ export function createOperations(deps: {
   return {
     ...peopleOperations(deps.termHmac, deps.people),
     ...personActionOperations(deps.personActions),
+    ...pageOperations(deps.termHmac),
     'GET /v1/me': {
       action: 'me.read',
       capability: 'self.read',

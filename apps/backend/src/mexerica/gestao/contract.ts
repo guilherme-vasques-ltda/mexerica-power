@@ -15,6 +15,7 @@ export const GESTAO_CAPABILITIES = [
   'audit.read',
   'people.read',
   'people.act',
+  'pages.read',
   'connectors.read',
 ] as const
 
@@ -27,7 +28,7 @@ export type GestaoRole = (typeof GESTAO_ROLES)[number]
 const ROLE_CAPABILITIES: Record<GestaoRole, readonly GestaoCapability[]> = {
   owner: GESTAO_CAPABILITIES,
   // Masked lookups only: no access record of other operators, no connector report, and nobody's name
-  // or address in full.
+  // or address in full, and nothing about published pages.
   viewer: [
     'self.read',
     'overview.read',

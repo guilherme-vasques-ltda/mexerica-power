@@ -7,6 +7,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { users } from '@/lib/identity/shared'
 
 import { blockAccount, unblockAccount } from '../account-block'
+import { callPages } from '../pages/gateway'
 
 import { removalEffects, removalState, removeAccount } from './account-removal'
 import { askConfirmation, PERSON_ACTIONS, takeConfirmation } from './confirmations'
@@ -31,7 +32,12 @@ async function protectedFrom(operatorUserId: string, targetId: string, now: Date
 }
 
 async function apply(action: PersonAction, targetId: string, now: Date): Promise<OperationResult> {
-  if (action === 'delete') {
+  if (action === 'suspend-pages' || action === 'restore-pages') {
+    if (!config.mexericaPages) return refused(409, 'pages_off')
+    await callPages(config.mexericaPages, 'suspend', targetId, {
+      suspended: action === 'suspend-pages',
+    })
+  } else if (action === 'delete') {
     const result = await removeAccount(targetId, now)
 
     if (result !== 'started') return refused(409, result)
