@@ -61,4 +61,8 @@ sudo killall tccd || true
 
 step scenario
 cd "$repo"
-node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app"
+node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app" || {
+  grep -Eio 'tapLost|watchdog|signal 9|killed|ESRCH|EACCES|denied|not permitted|driver_error|timed out|timeout|abnormal termination|executor|termination reason' "$E2E_ARTIFACTS"/app*.log | cut -d: -f2 | sort | uniq -c || true
+  find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name '*.ips' -exec basename {} \; | cut -d- -f1 | sort | uniq -c
+  exit 1
+}

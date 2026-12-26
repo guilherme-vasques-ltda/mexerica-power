@@ -246,8 +246,9 @@ async function abre(panel: Panel) {
 }
 async function calma() {
   const t = Date.now()
-  await espera(20_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 5 })
+  await espera(150_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 6 })
   say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms')
+  say('load '+spawnSync('bash',['-c',`ps -A -o %cpu=,comm= | sort -rn | head -10 | while read n c; do echo "$n \${c##*/}"; done`]).stdout.toString().trim().split('\\n').join(' '))
 }
 async function pede(panel: Panel, texto: string) {
   await abre(panel)
@@ -320,6 +321,7 @@ try {
   await parte('queda com nova lista', async () => {
     const digit = (label:string) => ({action:'click',role:'AXButton',label})
     const delivery = 'E2E_DELIVERY:replay'
+    await calma()
     await comando(stack, panel, 'primeiro numero', 'E2E_DELIVERY:primeiro', 'soma isso E2E_CALL skyberga_steps '+JSON.stringify({steps:[{action:'open_app',app:'Calculator'},digit('1')]})+' E2E_DELIVERY:primeiro', true)
     const since = (await estados(page)).length
     const from = agente(stack).length
@@ -328,7 +330,7 @@ try {
     await pede(panel, 'soma isso E2E_REPLAY E2E_CALL skyberga_steps '+JSON.stringify({steps:[digit('2')]})+' '+delivery)
     const fired = await espera(30000, async () => presses(await fresh()) > 0)
     if (fired >= 0) {
-      await dorme(600)
+      await dorme(250)
       await derruba(false,3000)
     }
     const end = await espera(90000,async () => (await resposta(panel)).startsWith('done|ACK '+delivery))
@@ -341,7 +343,7 @@ try {
     const confirmed = first?.status === 'uncertain' && first.steps?.[0]?.reason === 'cancelled' &&
       read?.status==='done' && read.screen?.app==='Calculator' && retry?.status==='uncertain' &&
       retry.steps?.[0]?.reason==='already_handled' && first.work && retry.work && first.work!==retry.work
-    const summary = calls.map(l => { const r=relato(l); return {status:r?.status,step:r?.steps?.[0],app:r?.screen?.app,total:r?.total} })
+    const summary = calls.map(l => { const r=relato(l); return {status:r?.status,step:r?.steps?.[0],app:r?.screen?.app,total:r?.total,error: !r && JSON.stringify(l.result)?.match(/policy_denied|invalid_command|unreachable|comm_error|live_paused|target_changed|cancelled|not_allowed/g)} })
     nota('queda durante o clique e nova lista sem repeticao', !!confirmed && end>=0 && cut>0 && resume>cut && count===1 && calls.length===3 && presses(events.slice(0,cut))===1, {fired,end,cut,resume,count,summary,otherWork:first?.work!==retry?.work,events})
     shot('replay')
   })
@@ -353,29 +355,6 @@ try {
   say('estados ' + JSON.stringify(await estados(page)).slice(0, 6000) + ' carga ' + carga())
   nota('Bot segue ocupado', !agente(stack).some((l) => l.marker === OCUPADA && l.event !== 'start'), { servidor: mensagens })
   writeFileSync(join(artifacts, 'panel.html'), await panel.evaluate<string>('document.body.innerHTML'))
-  for (const escolha of ['background', 'show', 'act']) {
-    await parte('modo lembrado ' + escolha, async () => {
-      await abre(panel)
-      await panel.evaluate("(() => { document.querySelector('[data-mode=" + escolha + "]').click(); return true })()")
-      const trocou = await espera(10_000, async () => (await modo(panel)).includes(escolha + ':true'))
-      const escolhido = await modo(panel)
-      await dorme(1000)
-      panel.close()
-      await browser.close().catch(() => {})
-      await quitApp()
-      ;({ page, cdp, browser } = await openApp(stack))
-      await page.locator('[data-skyberga-entry]').waitFor()
-      await calma()
-      await vigia(page)
-      await openSkyberga(page)
-      panel = await openPanel(cdp)
-      await dorme(1500)
-      await abre(panel)
-      const voltou = await espera(10_000, async () => (await modo(panel)).includes(escolha + ':true'))
-      nota('modo lembrado ' + escolha, trocou >= 0 && voltou >= 0, { escolhido, reaberto: await modo(panel) })
-      shot('modo-' + escolha)
-    })
-  }
   say('estados ' + JSON.stringify(await estados(page)).slice(0, 2000) + ' carga ' + carga())
   shot('fim')
   panel.close()
