@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">Minhas páginas</string>
+    <string name="mexerica_pages_description">Páginas que seus Bots fizeram e você publicou na web.</string>
+    <string name="mexerica_pages_load_failed">Não foi possível carregar suas páginas.</string>
+    <string name="mexerica_pages_empty">Nada publicado ainda. No Mexerica do computador, peça uma página a um Bot e escolha Publicar no cartão dela.</string>
+    <string name="mexerica_pages_search">Buscar páginas</string>
+    <string name="mexerica_pages_no_match">Nada encontrado.</string>
+    <string name="mexerica_pages_usage">%1$s de %2$s páginas novas neste mês</string>
+    <string name="mexerica_pages_renews">Renova em %1$s</string>
+    <string name="mexerica_pages_usage_help">Atualizar uma página mantém o endereço e não conta. Excluir não devolve uma página ao mês.</string>
+    <string name="mexerica_pages_outdated">O Drive tem uma versão mais nova. Atualize no Mexerica do computador, pelo cartão no chat.</string>
+    <string name="mexerica_pages_access">Quem pode abrir</string>
+    <string name="mexerica_pages_private">Só você</string>
+    <string name="mexerica_pages_private_help">Abre pelo Mexerica, com a sua conta.</string>
+    <string name="mexerica_pages_link">Qualquer pessoa com o link</string>
+    <string name="mexerica_pages_link_help">Abre sem entrar em uma conta. O link pode ser repassado.</string>
+    <string name="mexerica_pages_access_failed">Não foi possível mudar quem pode abrir a página</string>
+    <string name="mexerica_pages_rename_failed">Não foi possível renomear</string>
+    <string name="mexerica_pages_open_failed">Não foi possível abrir no navegador</string>
+    <string name="mexerica_pages_try_again">Tente novamente.</string>
+    <string name="mexerica_pages_delete">Excluir página</string>
+    <string name="mexerica_pages_delete_title">Excluir esta página da web?</string>
+    <string name="mexerica_pages_delete_body">O endereço deixa de funcionar para todos e não pode ser usado de novo.</string>
+    <string name="mexerica_pages_delete_keeps_file">O arquivo continua no Drive do Bot.</string>
+    <string name="mexerica_pages_changed">Esta página mudou nesse meio-tempo. Confira e tente de novo.</string>
+    <string name="mexerica_pages_monthly_limit">Você já usou todas as suas páginas deste mês.</string>
+    <string name="mexerica_pages_size">Esta página é grande demais para publicar</string>
+    <string name="mexerica_pages_slow_down">Muitas tentativas. Aguarde alguns minutos.</string>
+    <string name="mexerica_pages_storage_limit">Suas páginas publicadas já ocuparam todo o espaço.</string>
+    <string name="mexerica_pages_suspended">A publicação está suspensa para a sua conta.</string>
+    <string name="mexerica_pages_unavailable">Esta página não está mais na web.</string>
+    <string name="mexerica_pages_unreachable">As páginas publicadas não estão disponíveis agora. Tente de novo.</string>
+</resources>

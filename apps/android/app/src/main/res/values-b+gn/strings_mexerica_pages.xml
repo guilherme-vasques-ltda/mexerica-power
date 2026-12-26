@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_pages_title">Che páginakuéra</string>
+    <string name="mexerica_pages_description">Umi página nde Bot-kuéra ojapova’ekue ha nde remoherakuãva web-pe.</string>
+    <string name="mexerica_pages_load_failed">Ndaikatúi oñemyenyhẽ nde páginakuéra.</string>
+    <string name="mexerica_pages_empty">Ne’ĩra eremoherakuã mba’eve. Mexerica-pe ne computadora-pe, ejerure peteĩ Bot-pe página ha eiporavo Omoherakuã itarhétape.</string>
+    <string name="mexerica_pages_search">Eheka página</string>
+    <string name="mexerica_pages_no_match">Mba’eve ndojoajúi.</string>
+    <string name="mexerica_pages_usage">%1$s página pyahu %2$s-gui ko jasýpe</string>
+    <string name="mexerica_pages_renews">Ombopyahu %1$s.</string>
+    <string name="mexerica_pages_usage_help">Rembopyahúramo página, hendaite opyta ha ndojepapái. Rembogue ramo, ndojevýi ndéve.</string>
+    <string name="mexerica_pages_outdated">Drive-pe oĩ versión ipyahuvéva. Embopyahu Mexerica-pe ne computadora-pe, itarhéta rupive chat-pe.</string>
+    <string name="mexerica_pages_access">Máva ikatu oipe’a</string>
+    <string name="mexerica_pages_private">Nde añoite</string>
+    <string name="mexerica_pages_private_help">Ojepe’a Mexerica guive, nde cuenta ndive.</string>
+    <string name="mexerica_pages_link">Oimeraẽ oguerekóva pe enlace</string>
+    <string name="mexerica_pages_link_help">Ojepe’a eike’ỹre cuenta-pe. Ikatu reñembohasa pe enlace.</string>
+    <string name="mexerica_pages_access_failed">Ndaikatúi oñemoambue máva ikatu oipe’a pe página</string>
+    <string name="mexerica_pages_rename_failed">Ndaikatúi ombohéra jey</string>
+    <string name="mexerica_pages_open_failed">Ndaikatúi ojepe’a kundahárape</string>
+    <string name="mexerica_pages_try_again">Eñeha’ã jey.</string>
+    <string name="mexerica_pages_delete">Ombogue páhina</string>
+    <string name="mexerica_pages_delete_title">¿Embogue ko página web-gui?</string>
+    <string name="mexerica_pages_delete_body">Pe dirección nomba’apovéima avavépe g̃uarã ha ndaikatumo’ãi ojeporu jey.</string>
+    <string name="mexerica_pages_delete_keeps_file">Pe archivo opyta Bot Drive-pe.</string>
+    <string name="mexerica_pages_changed">Ko página iñambue upe aja. Ehecha ha eha’ã jey.</string>
+    <string name="mexerica_pages_monthly_limit">Reiporupáma ne página ko jasygua.</string>
+    <string name="mexerica_pages_size">Ko página tuichaiterei oñemoherakuã hag̃ua</string>
+    <string name="mexerica_pages_slow_down">Hetaiterei ñeha’ã; eha’arõ mbovymi minuto</string>
+    <string name="mexerica_pages_storage_limit">Umi página remoherakuãva oiporupáma pe tenda.</string>
+    <string name="mexerica_pages_suspended">Ne cuenta ndaikatúi ko’ág̃a omoherakuã página.</string>
+    <string name="mexerica_pages_unavailable">Ko página ndaipóri véima web-pe.</string>
+    <string name="mexerica_pages_unreachable">Umi página oñemoherakuãva ndaikatúi ojeporu ko’ág̃a. Eha’ã jey.</string>
+</resources>
