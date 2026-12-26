@@ -15,6 +15,15 @@ export function parsePageVersions(raw: unknown): PageVersion[] {
   })
 }
 
+/** A page now in another Bot's Drive, under a name that is free there. */
+export type HandedPage = { artifactId: string; fileId: string }
+
+export function parseHandedPage(raw: unknown): HandedPage {
+  const { artifactId, fileId } = (raw ?? {}) as Record<string, unknown>
+
+  return { artifactId: safeId(artifactId), fileId: safeId(fileId) }
+}
+
 /** The link the server signs to show one version of a page in a browser. */
 export function pageLinkPath(
   sessionId: string,

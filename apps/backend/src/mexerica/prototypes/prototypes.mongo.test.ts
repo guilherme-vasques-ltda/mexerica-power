@@ -11,6 +11,7 @@ import { LocalDiskProvider } from '../bot-storage/providers/local'
 import { storageFiles, storageSpaces, storageUsage } from '../bot-storage/store'
 import { trashFile } from '../bot-storage/trash'
 
+import { handPrototype } from './hand'
 import { keepPrototype, openFiles, savePrototype } from './save'
 import { prototypes } from './store'
 
@@ -91,6 +92,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('prototypes in the Bot’s Drive'
     await trashFile(storage, file!)
     expect((await openFiles([version])).size).toBe(0)
     expect((await savePrototype(storage, bot, page(1, 'trash'))).version).toBe(2)
+  })
+
+  test('another Bot goes on with the newest version, and the line keeps its id and what is online', async () => {
+    const other = { ...bot, sessionId: `other-${crypto.randomUUID()}` }
+    const online = { pageId: 'p1', pageVersion: 3, version: 1 }
+
+    await savePrototype(storage, bot, page(1, 'hand'))
+    const newest = await savePrototype(storage, bot, page(2, 'hand'))
+
+    await savePrototype(storage, other, page(9, 'hand'))
+    const before = await prototypes().findOneAndUpdate(
+      { botId: BOT, artifactId: 'hand' },
+      { $set: { online } },
+    )
+    const handed = await handPrototype(storage, bot, other, 'hand')
+    const line = await prototypes().findOne({ _id: before!._id })
+    const copy = await storageFiles().findOne({ _id: handed.fileId })
+    const space = await storageSpaces().findOne({ ref: other.sessionId })
+
+    expect(handed.artifactId).toBe('hand-2')
+    expect(line).toMatchObject({ botId: other.sessionId, artifactId: 'hand-2', online, last: 2 })
+    expect(line?.versions.map((v) => [v.version, v.fileId])).toEqual([[2, handed.fileId]])
+    expect(copy).toMatchObject({ spaceId: space!._id, sha256: newest.sha256, folder: line!.folder })
+    expect((await openFiles([newest])).size).toBe(1)
+    expect((await savePrototype(storage, other, page(3, 'hand-2'))).version).toBe(3)
+    await expect(handPrototype(storage, bot, other, 'hand')).rejects.toThrow('File not found')
   })
 
   test('only a turn of the Bot’s owner saves, and a failure is said without breaking the turn', async () => {

@@ -1,6 +1,6 @@
 // A Bot's page in the chat with made-up data: vite --config vite.prototype-card-preview.config.mjs
 // ?theme=dark, ?lang=en, ?state=saved|missing|other, ?web=off|new|private|link|old|full.
-// ?screen=pages shows Settings › My pages, with ?list=empty|error|full. Nothing leaves this page.
+// ?screen=pages shows Settings › My pages, with ?list=empty|error|full and ?bot=archived. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -43,6 +43,8 @@ let page: OnlinePage | null = ['private', 'link', 'old'].includes(web)
   ? online(web === 'old' ? 0 : 1, 1, web === 'private' ? 'private' : 'link')
   : null
 
+const active =
+  params.get('bot') === 'archived' ? { id: 'b2', title: 'Nina' } : { id: 'b1', title: 'Lia' }
 const list = params.get('list')
 const listed = (title: string, slug: string, days: number, latest: number): ListedPage => ({
   ...online(1, 1, days % 2 ? 'link' : 'private'),
@@ -75,6 +77,11 @@ const known: Record<string, (...args: never[]) => unknown> = {
   mexericaBotStorage: async (_team: string, _bot: string, op: BotStorageOp) => {
     calls.push(op.kind)
     if (op.kind === 'savePage') versions = [{ version: 1, sha256 }]
+    if (op.kind === 'handPage') {
+      calls.push(op)
+
+      return { artifactId: op.artifactId, fileId: 'f2' }
+    }
 
     return versions
   },
@@ -111,14 +118,14 @@ const known: Record<string, (...args: never[]) => unknown> = {
   mexericaBotStorageBytes: async () => new TextEncoder().encode(content),
   agentListConversations: async () => ({
     conversations: [
-      { sessionId: 'b1', title: 'Lia', teamId: 't1', isOwner: true, avatar: 'a' },
+      { sessionId: active.id, title: active.title, teamId: 't1', isOwner: true, avatar: 'a' },
       {
         sessionId: 'c1',
         kind: 'channel',
-        title: 'Lia',
+        title: active.title,
         teamId: 't1',
         isOwner: true,
-        faces: [{ id: 'b1', agent: true }],
+        faces: [{ id: active.id, agent: true }],
       },
     ],
     nextCursor: null,

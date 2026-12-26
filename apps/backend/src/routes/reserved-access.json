@@ -132,6 +132,7 @@
     "POST /agent/bots/:sessionId/mexerica-storage/deletions/:requestId/confirm",
     "GET /agent/bots/:sessionId/mexerica-storage/prototypes/:id/versions/:version/link",
     "POST /agent/bots/:sessionId/mexerica-storage/prototypes",
+    "POST /agent/bots/:sessionId/mexerica-storage/prototypes/:id/hand",
     "GET /agent/mexerica-pages/bots/:sessionId/prototypes/:id",
     "POST /agent/mexerica-pages/bots/:sessionId/prototypes/:id",
     "DELETE /agent/bots/:sessionId/mexerica-storage/files/:fileId",
