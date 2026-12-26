@@ -405,6 +405,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Bot that starts a conversation
     expect(await stored()).toMatchObject({ asksToday: 1, decisions: [{ result: 'failed' }] })
   })
 
+  test('a finished job survives an unavailable model and is announced only once after recovery', async () => {
+    await allow()
+    await finish()
+    answer = async () => {
+      throw new Error('offline')
+    }
+    await sweepInitiatives(deps())
+
+    expect(await posts()).toEqual([])
+    expect(await outreachOn(OWNER, DAY)).toBe(0)
+    expect((await stored()).asksToday).toBe(1)
+    answer = async () => ({ speak: true, message: 'Planilha pronta.', reason: 'Pronta.' })
+    await sweepInitiatives(deps(at(0.49)))
+    expect(prompts).toHaveLength(1)
+    await Promise.all([sweepInitiatives(deps(at(0.5))), sweepInitiatives(deps(at(0.5)))])
+    expect(prompts).toHaveLength(2)
+    expect(prompts[1]).toContain('Planilha pronta.')
+    expect(await posts()).toHaveLength(1)
+    expect(await outreachOn(OWNER, DAY)).toBe(1)
+    expect(await stored()).toMatchObject({
+      asksToday: 2,
+      spokenToday: 1,
+      decisions: [{ result: 'failed' }, { result: 'spoke' }],
+    })
+    await sweepInitiatives(deps(at(25)))
+    expect(prompts).toHaveLength(2)
+    expect(await posts()).toHaveLength(1)
+  })
+
+  test('a prolonged outage respects the daily check limit and quiet hours before recovery', async () => {
+    await allow()
+    await finish()
+    answer = async () => {
+      throw new Error('offline')
+    }
+    for (let i = 0; i <= MAX_ASKS_PER_BOT; i++) await sweepInitiatives(deps(at(i / 2)))
+
+    expect(prompts).toHaveLength(MAX_ASKS_PER_BOT)
+    expect(await posts()).toEqual([])
+    answer = async () => ({ speak: false, reason: 'Pode esperar.' })
+    await sweepInitiatives(deps(at(12)))
+    expect(prompts).toHaveLength(MAX_ASKS_PER_BOT)
+    await sweepInitiatives(deps(at(18)))
+    await sweepInitiatives(deps(at(19)))
+    expect(prompts).toHaveLength(MAX_ASKS_PER_BOT + 1)
+    expect((await stored()).asksToday).toBe(1)
+    expect((await stored()).decisions?.at(-1)?.result).toBe('quiet')
+    expect(await posts()).toEqual([])
+  })
+
+  test('a result already posted by the job during an outage is not retried', async () => {
+    await allow()
+    await finish()
+    answer = async () => {
+      throw new Error('offline')
+    }
+    await sweepInitiatives(deps())
+    await chatPost(JOB, 0.25)
+    answer = async () => SPEAK
+    await sweepInitiatives(deps(at(0.5)))
+    expect(prompts).toHaveLength(1)
+    expect((await posts()).map((post) => post.messageId)).toEqual(['m'])
+  })
+
   test('two servers at once look once', async () => {
     await allow()
     await waiting(['q1'])
