@@ -2,7 +2,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { parsePageVersions } from './contract.ts'
-import { choices, mark, savedRevision, readPreviewFile, sha256 } from './reference.ts'
+import {
+  choices,
+  mark,
+  savedRevision,
+  readPreviewFile,
+  sha256,
+  previewLink,
+  previewFor,
+} from './reference.ts'
 
 const first = { version: 1, fileId: 'one', sha256: 'A', canComment: true }
 const second = { version: 2, fileId: 'two', sha256: 'B', canComment: true }
@@ -87,6 +95,36 @@ test('published v1 versus newest v2: fetch only the selected file, fail on lost 
       calls,
       ['one', 'two', 'one', 'one'].map((file) => ['team', 'bot', file]),
     )
+  } finally {
+    Reflect.deleteProperty(globalThis, 'window')
+  }
+})
+
+test('a tab keeps the original reference without a ticket and another team cannot claim it', async (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] })
+  const ticket = 'https://example.test/mexerica-storage/objects/temporary'
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      api: {
+        mexericaBotPageLink: async (...args: unknown[]) => {
+          assert.deepEqual(args, ['team', 'bot', 'report', 1])
+
+          return ticket
+        },
+      },
+    },
+  })
+  try {
+    const url = await previewLink(ref, first)
+    const opened = previewFor('team', url)
+
+    assert.deepEqual(opened, ref)
+    assert.equal(previewFor('elsewhere', url), null)
+    context.mock.timers.tick(600_001)
+    assert.equal(previewFor('team', url), null)
+    assert.equal(choices(opened!, [first, second], 1)?.online?.fileId, opened!.fileId)
+    assert.equal(JSON.stringify(opened).includes(ticket), false)
   } finally {
     Reflect.deleteProperty(globalThis, 'window')
   }
