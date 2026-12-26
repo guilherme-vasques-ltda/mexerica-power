@@ -22,6 +22,50 @@ const HOST_STOPPED =
 // A resume that lost the race with a finished stream, which Desktop starts afresh from (#3684).
 const NOT_RESUMABLE = /code":"stream_not_resumable"/
 
+const OPTIONAL_READ_REFUSALS = [
+  [/^\/agent\/teams\/[a-f0-9]{24}\/drive\/browser$/, 404, 'mexerica_storage_disabled'],
+  [
+    /^\/mexerica-(?:voice|images|research|outside-check)\/capabilities$/,
+    403,
+    'ai_consent_required',
+  ],
+  [/^\/agent\/mexerica-transcription\/capabilities$/, 403, 'ai_consent_required'],
+  [/^\/mexerica-mail\/v1\/[a-f0-9]{24}\/state$/, 404, 'not_found'],
+  [/^\/mexerica-calendly\/notices$/, 404, 'calendly_unavailable'],
+  [/^\/mexerica-whatsapp\/capabilities$/, 404, 'not_found'],
+  [
+    /^\/personal-credentials\/gmail-accounts\/[a-f0-9]{24}\/bots\/[a-f0-9-]{36}$/,
+    404,
+    'gmail_accounts_disabled',
+  ],
+  [/^\/agent\/conversations\/[a-f0-9-]{36}\/guest-chats$/, 403, 'public_bots_disabled'],
+] as const
+
+function optionalReadRefusal(line: string): boolean {
+  try {
+    const entry = JSON.parse(line) as {
+      level?: string
+      event?: string
+      method?: string
+      path?: string
+      status?: number
+      error_code?: string
+    }
+
+    return (
+      entry.level === 'info' &&
+      entry.event === 'http.request' &&
+      entry.method === 'GET' &&
+      OPTIONAL_READ_REFUSALS.some(
+        ([path, status, code]) =>
+          status === entry.status && code === entry.error_code && path.test(entry.path ?? ''),
+      )
+    )
+  } catch {
+    return false
+  }
+}
+
 // A computer card's desktop stream that a card may ask for before the computer reports the
 // screen it just opened (404), or that its view leaves before the stream opens as a scenario
 // moves on, which the backend answers 499 client_closed (#5879). Any other 499 there counts.
@@ -46,6 +90,7 @@ export function backendFailures(from: number, expected?: RegExp): string[] {
       !TOO_LONG.test(line) &&
       !HOST_STOPPED.test(line) &&
       !NOT_RESUMABLE.test(line) &&
+      !optionalReadRefusal(line) &&
       !expected?.test(line),
   )
 }

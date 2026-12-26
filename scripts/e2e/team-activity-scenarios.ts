@@ -11,6 +11,8 @@ import { artifacts, until } from './processes.ts'
 import type { Page } from 'playwright-core'
 
 import type { Stack } from './stack.ts'
+import { openStats } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 
 const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
@@ -160,7 +162,7 @@ export const teamActivityScenarios: Scenario[] = [
       await page.getByRole('menuitem', { name: 'Switch team' }).click()
       await page.getByRole('menuitem', { name: TEAM_NAME }).click()
       try {
-        await page.getByRole('button', { name: 'Stats', exact: true }).click()
+        await openStats(page, stack.email)
         await page
           .getByText('Team activity', { exact: true })
           .filter({ visible: true })
@@ -182,7 +184,6 @@ export const teamActivityScenarios: Scenario[] = [
           'team-activity-member-teammate-cell.png',
         )
         await page.mouse.move(0, 0)
-        await page.getByRole('button', { name: 'Stats', exact: true }).click()
       } finally {
         await switcher(page).click()
         await page.getByRole('menuitem', { name: 'Switch team' }).click()

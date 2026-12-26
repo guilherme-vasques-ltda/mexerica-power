@@ -2,7 +2,7 @@
 import { join } from 'node:path'
 
 import { artifacts, until } from './processes.ts'
-import { newTask, send, setBotDetails } from './ui.ts'
+import { closeEditBot, newTask, openEditBot, send, setBotDetails } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
@@ -49,19 +49,14 @@ export const botTriggerRowScenarios: Scenario[] = [
       await setBotDetails(page, true)
       const details = page.getByRole('complementary', { name: 'Bot details' })
 
-      // Bot details no longer lists Triggers: its owner finds them in Edit Bot's Advanced page.
+      // Bot details no longer lists Triggers: its owner finds them in Edit Bot > Automations.
       if ((await details.getByText('Daily digest').count()) > 0)
         throw new Error('Bot details still lists Triggers')
-      const panel = page.getByRole('dialog', { name: 'Edit Bot' })
-      const openAdvanced = async () => {
-        await details.getByRole('button', { name: 'Edit Bot' }).click()
-        await panel.getByRole('tab', { name: 'Advanced' }).click()
-      }
+      const panel = await openEditBot(page, 'Automations')
       const row = panel.getByRole('button', { name: /Daily digest/ })
       const rowIs = (open: boolean) =>
         panel.locator(`button[aria-expanded="${String(open)}"]`, { hasText: 'Daily digest' })
 
-      await openAdvanced()
       await rowIs(false).waitFor()
       // Captures for the PR are in the light theme.
       await page.evaluate(() => document.documentElement.classList.replace('dark', 'light'))
@@ -74,14 +69,14 @@ export const botTriggerRowScenarios: Scenario[] = [
       await page.screenshot({ path: join(artifacts, 'bot-trigger-row-open.png') })
       // Edit closes Edit Bot and starts a message to the Bot about this Trigger.
       await panel.getByRole('button', { name: 'Edit', exact: true }).click()
-      await panel.waitFor({ state: 'detached' })
+      await panel.waitFor({ state: 'hidden' })
       const composer = page.locator('[aria-placeholder="Message Digest Bot"]')
 
       await until('Edit to fill the composer', async () =>
         (await composer.innerText()).includes('Edit your trigger “Daily digest”'),
       )
       await page.screenshot({ path: join(artifacts, 'bot-trigger-row-edit.png') })
-      await openAdvanced()
+      await openEditBot(page, 'Automations')
       // A webhook Trigger has no next runs to list: its row opens to what it sends.
       await panel.getByRole('button', { name: /Deploy alerts/ }).click()
       await panel.getByText('Check the deploy {{payload.id}}').waitFor()
@@ -100,8 +95,7 @@ export const botTriggerRowScenarios: Scenario[] = [
         return !saved.enabled
       })
       if ((await rowIs(true).count()) > 0) throw new Error('The switch opened the row')
-      await panel.getByRole('button', { name: 'Cancel' }).click()
-      await panel.waitFor({ state: 'detached' })
+      await closeEditBot(page)
       await setBotDetails(page, false)
     },
   },
@@ -126,8 +120,8 @@ export const botTriggerRowScenarios: Scenario[] = [
         cronExpression: '0 9 * * 1',
         messageTemplate: 'Write the weekly report',
       })
-      const toggle = page.getByRole('button', { name: /task summary$/ }).first()
-      const summary = page.getByLabel('Task summary', { exact: true })
+      const toggle = page.getByRole('button', { name: /job summary$/ }).first()
+      const summary = page.getByLabel('Job summary', { exact: true })
 
       if (await summary.isVisible()) await toggle.click()
       await toggle.click()

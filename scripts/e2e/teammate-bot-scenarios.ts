@@ -9,6 +9,8 @@ import { rest } from './leave-helpers.ts'
 import { artifacts } from './processes.ts'
 import { startMemberComputer } from './second-computer.ts'
 
+import { openBots } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 
 export const teammateBotScenarios: Scenario[] = [
@@ -43,7 +45,7 @@ export const teammateBotScenarios: Scenario[] = [
       await call(stack.token, `/agent/conversations/${chat.sessionId}/channel-messages`, {
         text: 'My own message E2E_BUBBLE:own',
       })
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await openBots(page)
       const row = page.locator('aside [data-sidebar-row]', { hasText: 'Scribe room' }).first()
 
       // #3428: the cluster's rings are cut out, so they match the row at rest, hovered and selected.
@@ -105,7 +107,7 @@ export const teammateBotScenarios: Scenario[] = [
       await page.screenshot({ path: `${artifacts}/group-mention-menu-6253.png` })
       await page
         .getByRole('listbox')
-        .getByText('Scribe', { exact: true })
+        .getByRole('option', { name: /^Scribe Mention only\b/ })
         .waitFor({ timeout: 5_000 })
       await page.keyboard.press('Escape')
       await page.keyboard.press('ControlOrMeta+A')

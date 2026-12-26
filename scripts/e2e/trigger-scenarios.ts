@@ -5,6 +5,7 @@ import { agentEvents, agentLog } from './agent-log.ts'
 import { inDatabase } from './database.ts'
 import { rest } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
+import { stopTurn } from './turn-controls.ts'
 import { newTask, send } from './ui.ts'
 
 import type { Stack } from './stack.ts'
@@ -59,6 +60,26 @@ export async function createTrigger(
   })
 }
 
+export async function runTriggeredTurn(
+  stack: Stack,
+  sessionId: string,
+  message: string,
+  marker: string,
+) {
+  const trigger = await createTrigger(stack, sessionId, `E2E ${marker}`, message)
+  const api = rest(stack, stack.token)
+  const route = `/agent/triggers/${trigger.id}`
+
+  try {
+    await api('POST', `${route}/test-fire?teamId=${stack.teamId}`)
+    await until(`the triggered turn ${marker} to finish`, async () =>
+      agentEvents(stack).includes(`finish E2E_DELIVERY:${marker}`),
+    )
+  } finally {
+    await api('DELETE', `${route}?teamId=${stack.teamId}`)
+  }
+}
+
 export type Hook = Trigger & { webhookSecret: string }
 
 export async function createWebhook(stack: Stack, sessionId: string, name: string, extra = {}) {
@@ -67,17 +88,21 @@ export async function createWebhook(stack: Stack, sessionId: string, name: strin
     targetSessionId: sessionId,
     name,
     triggerType: 'webhook',
-    messageTemplate: 'Alert {{payload.state}} {{payload.hold}} E2E_DELIVERY:{{payload.id}}',
+    messageTemplate: 'Alert {{payload.state}} {{payload.hold}} {{payload.marker}}',
     ...extra,
   })
 }
 
 /** One delivery as a sender makes it, signed with the Trigger's secret. */
-export async function deliver(stack: Stack, hook: Hook, payload: Record<string, string>) {
+export async function deliver(
+  stack: Stack,
+  hook: Hook,
+  payload: { id: string; [key: string]: string },
+) {
   const response = await fetch(`${stack.apiUrl}/webhooks/${hook.id}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'X-Webhook-Secret': hook.webhookSecret },
-    body: JSON.stringify({ hold: '', ...payload }),
+    body: JSON.stringify({ hold: '', ...payload, marker: `E2E_DELIVERY:${payload.id}` }),
   })
 
   return {
@@ -118,8 +143,8 @@ export const triggerScenarios: Scenario[] = [
 
       // Its owner reads why, in plain words, in the Task's own Triggers.
       // Opened after the pause, so its list is read fresh.
-      const toggle = page.getByRole('button', { name: /task summary$/ }).first()
-      const summary = page.getByLabel('Task summary', { exact: true })
+      const toggle = page.getByRole('button', { name: /job summary$/ }).first()
+      const summary = page.getByLabel('Job summary', { exact: true })
 
       if (await summary.isVisible()) await toggle.click()
       await toggle.click()
@@ -158,6 +183,8 @@ export const triggerScenarios: Scenario[] = [
         id: 'hook-firing',
       })
 
+      if (firing.status !== 200 || !firing.body.ok)
+        throw new Error(`The first delivery was not accepted: ${JSON.stringify(firing)}`)
       await until('the agent to start the first alert', async () =>
         agentEvents(stack).includes('start E2E_DELIVERY:hook-firing'),
       )
@@ -170,12 +197,12 @@ export const triggerScenarios: Scenario[] = [
       })
 
       console.log(`Deliveries: ${JSON.stringify([firing, resolved, again])}`)
-      for (const answer of [firing, resolved, again])
+      for (const answer of [resolved, again])
         if (answer.status !== 200 || !answer.body.ok)
           throw new Error(`A delivery was not accepted: ${JSON.stringify(answer)}`)
       // Stopped without a reply, the first alert's turn still ends (#4944): the next turn
       // carries only the later alerts, and the last one holds it so it can be stopped too.
-      await page.locator('button[title="Stop"]:visible').click()
+      await stopTurn(page)
       await until('the later alerts to start', async () =>
         agentEvents(stack).includes('start E2E_DELIVERY:hook-again'),
       )
@@ -191,11 +218,12 @@ export const triggerScenarios: Scenario[] = [
       if (
         after.length !== 1 ||
         after[0]!.includes('E2E_DELIVERY:hook-firing') ||
+        !after[0]!.includes('E2E_DELIVERY:hook-again') ||
         after[0]!.indexOf('E2E_DELIVERY:hook-resolved') >
           after[0]!.indexOf('E2E_DELIVERY:hook-again')
       )
         throw new Error(`The later alerts did not run together, in order: ${JSON.stringify(turns)}`)
-      await page.locator('button[title="Stop"]:visible').click()
+      await stopTurn(page)
       await until('the later alerts to stop', async () =>
         agentEvents(stack).includes('cancelled E2E_DELIVERY:hook-again'),
       )
@@ -218,7 +246,7 @@ export const triggerScenarios: Scenario[] = [
       await until('the accepted one to start', async () =>
         agentEvents(stack).includes('start E2E_DELIVERY:hook-limited'),
       )
-      await page.locator('button[title="Stop"]:visible').click()
+      await stopTurn(page)
     },
   },
   {

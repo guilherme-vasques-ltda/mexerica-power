@@ -35,7 +35,7 @@ import { teammateBotScenarios } from '../teammate-bot-scenarios.ts'
 import { triggerHistoryScenarios } from '../trigger-history-scenarios.ts'
 import { triggerScenarios } from '../trigger-scenarios.ts'
 import { turnScenarios } from '../turn-scenarios.ts'
-import { newTask, send } from '../ui.ts'
+import { newTask, openBots, pickCatalogConnector, send } from '../ui.ts'
 import { usageScenarios } from '../usage-scenarios.ts'
 import { voiceScenarios } from '../voice-scenarios.ts'
 import { webhookSecretScenarios } from '../webhook-secret-scenarios.ts'
@@ -49,15 +49,19 @@ chain('1', [
     // The connector's CLI (`aws`) has to be on the PATH for the dialog to offer the agent.
     name: 'set up a cloud connector with the agent from the Bots page, and the setup turn runs',
     run: async (page, stack) => {
-      await page.getByRole('button', { name: 'Connectors', exact: true }).click()
-      await page.getByRole('button', { name: 'Add AWS' }).click()
-      await page.getByRole('button', { name: /Set up in a task/ }).click()
-      await page.getByText('ACK E2E_DELIVERY:missing').waitFor()
-      await until('the setup prompt to reach the agent', async () =>
-        agentEvents(stack).includes('finish E2E_DELIVERY:missing'),
-      )
-      // Back where a new team starts, for the scenarios that follow.
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      const before = agentEvents(stack).length
+
+      try {
+        await pickCatalogConnector(page, 'AWS', 'Team connector')
+        await page.getByRole('button', { name: /Set up in a job/ }).click()
+        await page.getByText('ACK E2E_DELIVERY:missing').waitFor()
+        await until('the setup prompt to reach the agent', async () =>
+          agentEvents(stack).slice(before).includes('finish E2E_DELIVERY:missing'),
+        )
+      } finally {
+        await page.keyboard.press('Escape')
+        await openBots(page)
+      }
     },
   },
   createBotScenario,

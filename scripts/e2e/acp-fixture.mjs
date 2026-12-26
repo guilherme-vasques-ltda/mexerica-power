@@ -28,6 +28,7 @@ import {
   subtask,
 } from './fixture-mcp.mjs'
 import {
+  BOT_SETUP_INSTRUCTIONS,
   applySetting,
   currentModel,
   heldDefaults,
@@ -147,15 +148,14 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
   if (text.includes('E2E_ONBOARDING_COMPLETE')) {
     const result = await call(sessionId, 'update_self', {
       label: 'Save confirmed responsibilities',
-      instructions:
-        'Review release notes for the project and prepare a weekly summary. Ask before publishing.',
+      instructions: BOT_SETUP_INSTRUCTIONS,
       onboardingComplete: true,
     })
 
     log({
       sessionId,
       event: 'onboarding-complete',
-      isError: refused(result),
+      isError: refused(result) || Boolean(result.result?.structuredContent?.error),
       detail: JSON.stringify(result.result),
     })
   }

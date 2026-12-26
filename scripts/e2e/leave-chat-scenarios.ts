@@ -3,6 +3,8 @@ import { joinTeam } from './dashboard-scenarios.ts'
 import { bothMenus, listed, rest, rowOf, stillGoneAfterReload } from './leave-helpers.ts'
 import { until } from './processes.ts'
 
+import { openBots } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 
 const GROUP = 'E2E group chat to leave'
@@ -28,7 +30,7 @@ export const leaveChatScenarios: Scenario[] = [
         userIds: [me.user?.id ?? me.id ?? ''],
       })
       await page.reload()
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await openBots(page)
       const row = rowOf(page, GROUP)
 
       await row.waitFor({ timeout: 30_000 })

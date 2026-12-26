@@ -195,7 +195,7 @@ export const decisionTitleScenarios: Scenario[] = [
 
       await hidden.waitFor({ state: 'attached' })
       must(!(await hidden.isVisible()), 'the card to arrive while its conversation is hidden')
-      await page.getByRole('tab', { name: 'Tasks' }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
       // Its own title: an earlier task still waiting on a question sorts above it (#4394).
       await page
         .locator('[data-sidebar-row]')

@@ -1,5 +1,6 @@
 // Signing in to a fresh Desktop, the first thing every run does.
 import { artifacts, until } from './processes.ts'
+import { dismissApprovalNotice } from './turn-controls.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -30,6 +31,8 @@ export const signInScenarios: Scenario[] = [
   },
   {
     name: 'sign in with an email code and land in the team',
+    expected:
+      /"level":"info","event":"http\.request",.*"method":"GET","path":"\/agent\/devices","status":403,"error_code":"legal_consent_required"/,
     run: async (page, stack) => {
       await page.locator('input[type=email]').fill(stack.email)
       await page.getByRole('button', { name: 'Continue with email' }).click()
@@ -47,7 +50,9 @@ export const signInScenarios: Scenario[] = [
         return accept.isEnabled()
       })
       await accept.click()
-      await page.getByText('Start with your first Bot').waitFor()
+      await page.getByRole('button', { name: stack.email, exact: true }).waitFor()
+      await page.getByRole('tab', { name: 'Bots', selected: true }).waitFor()
+      await dismissApprovalNotice(page)
     },
   },
 ]

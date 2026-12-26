@@ -69,7 +69,7 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
     if (!(await editor.isVisible())) throw new Error('Composer is not visible without a warning')
     await cancel.click()
     await cancel.waitFor({ state: 'hidden' })
-    await (await settingButton(page, /^Runtime:/)).click()
+    await (await settingButton(page, /^AI:/)).click()
     await pickInRow(page, LAPTOP, /Claude Code/)
     switched = true
     await warning.waitFor({ timeout: 60_000 })
@@ -115,7 +115,7 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
     await cdp.send('Emulation.clearDeviceMetricsOverride')
     await cdp.detach()
     if (switched) {
-      await (await settingButton(page, /^Runtime:/)).click()
+      await (await settingButton(page, /^AI:/)).click()
       await page.getByRole('menu').getByText('E2E fixture agent').first().click()
       await pickInSubmenu(page, page.getByRole('menuitem', { name: /^Claude Code/ }).last())
     }

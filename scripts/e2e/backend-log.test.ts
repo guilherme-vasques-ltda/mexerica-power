@@ -39,6 +39,52 @@ test('any other refused request still is', () => {
   assert.equal(backendFailures(0).length, 1)
 })
 
+test('an optional Drive probe excuses only the disabled-feature GET', () => {
+  const probe = {
+    level: 'info',
+    event: 'http.request',
+    method: 'GET',
+    path: '/agent/teams/123456789012345678901234/drive/browser',
+    status: 404,
+    error_code: 'mexerica_storage_disabled',
+  }
+  const unexpected = [
+    { ...probe, status: 503 },
+    { ...probe, method: 'POST' },
+    { ...probe, error_code: 'not_found' },
+    { ...probe, level: 'error' },
+    { ...probe, path: `${probe.path}/other` },
+  ]
+
+  log([probe, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
+test('AI consent may refuse optional offers but not writes or unrelated endpoints', () => {
+  const http = {
+    level: 'info',
+    event: 'http.request',
+    method: 'GET',
+    status: 403,
+    error_code: 'ai_consent_required',
+  }
+  const path = '/agent/mexerica-transcription/capabilities'
+  const unexpected = [
+    { ...http, path, method: 'POST' },
+    { ...http, path, error_code: 'forbidden' },
+    { ...http, path: '/agent/chat' },
+  ]
+
+  log([{ ...http, path }, { ...http, path: '/mexerica-outside-check/capabilities' }, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
 // #5879: a 499 the client left is excused only where a scenario expects it (the computer card's
 // desktop stream), so one on any other route, such as a hang the client gave up on, still counts.
 test('a request the client left is still a backend failure', () => {

@@ -6,7 +6,8 @@ import { agentEvents, agentLog } from './agent-log.ts'
 import { client } from './binding-access-scenarios.ts'
 import { checkDecisionOutline } from './chat-presentation.ts'
 import { artifacts, until } from './processes.ts'
-import { createWebhook, deliver } from './trigger-scenarios.ts'
+import { createWebhook, deliver, runTriggeredTurn, taskWith } from './trigger-scenarios.ts'
+import { stopTurn } from './turn-controls.ts'
 import { newTask, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
@@ -23,7 +24,7 @@ export const turnScenarios: Scenario[] = [
       )
       await send(page, 'Then this E2E_DELIVERY:queued')
       await page.getByText('Queued messages').waitFor()
-      await page.locator('button[title="Stop"]:visible').click()
+      await stopTurn(page)
       await page.getByText('Turn stopped').filter({ visible: true }).waitFor()
       await page.getByText('ACK E2E_DELIVERY:queued').waitFor()
       const events = agentEvents(stack)
@@ -42,7 +43,8 @@ export const turnScenarios: Scenario[] = [
     name: 'Tasks and a webhook alert that arrive while their parent works are answered in one turn',
     run: async (page, stack) => {
       const names = ['a', 'b', 'c']
-      const log = () => agentLog(stack)
+      const from = agentLog(stack).length
+      const log = () => agentLog(stack).slice(from)
       const release = join(artifacts, 'release')
 
       await newTask(page)
@@ -55,9 +57,11 @@ export const turnScenarios: Scenario[] = [
         `/agent/conversations?teamId=${stack.teamId}&search=${encodeURIComponent('Collect reports')}`,
       )
       // The Nuphos session, which send_message_to_thread names; the agent's own differs.
-      const parent = (found.body as { conversations: { sessionId: string }[] }).conversations[0]!
-        .sessionId
-      const acpParent = log().find((entry) => entry.marker === 'E2E_DELIVERY:collect')!.sessionId
+      const parent = (found.body as { conversations: { sessionId: string }[] }).conversations[0]
+        ?.sessionId
+      const acpParent = log().find((entry) => entry.marker === 'E2E_DELIVERY:collect')?.sessionId
+
+      if (!parent || !acpParent) throw new Error('The reporting Job did not start on the agent')
       const report = (name: string) =>
         JSON.stringify({
           label: 'Report',
@@ -163,7 +167,7 @@ export const turnScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'Stopped before it starts E2E_DELIVERY:stopped')
         await until('the agent to be asked for a session', async () => openings() > before)
-        await page.locator('button[title="Stop"]:visible').click()
+        await stopTurn(page)
         // The Stop has to reach the agent host while the session is still opening.
         await page.waitForTimeout(2_000)
       } finally {
@@ -203,11 +207,14 @@ export const turnScenarios: Scenario[] = [
     // The flow #2844 was reported in. Reverting its fix does not fail this, so its trigger is not covered.
     name: 'a link in an Inbox question keeps the question, which is then answered from the Inbox',
     run: async (page, stack) => {
-      await send(page, 'Ask again E2E_ASK E2E_DELIVERY:again')
+      await newTask(page)
+      await send(page, 'Ask again E2E_DELIVERY:inbox-link-home')
+      await page.getByText('ACK E2E_DELIVERY:inbox-link-home').waitFor()
+      await send(page, 'Ask me E2E_ASK E2E_DELIVERY:again')
       await page.getByText('ACK E2E_DELIVERY:again').waitFor()
-      // #2972: what the composer sends meanwhile is an ordinary message; the question stays open.
-      await send(page, 'A note while it waits E2E_DELIVERY:note')
-      await page.getByText('ACK E2E_DELIVERY:note').waitFor()
+      const task = await taskWith(stack, 'E2E_DELIVERY:inbox-link-home')
+
+      await runTriggeredTurn(stack, task, 'A note while it waits E2E_DELIVERY:note', 'note')
       await page.getByRole('tab', { name: 'Inbox' }).click()
       await page.getByRole('link', { name: /\/health\/ready$/ }).click()
       // The link opens in the dock; give a wrong navigation the time to happen.

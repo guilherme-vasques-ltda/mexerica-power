@@ -3,12 +3,13 @@
 // The teammates set things up and speak through the API; the signed-in person archives in the app.
 import { randomUUID } from 'node:crypto'
 
-import { showArchived } from './archive-popover-scenarios.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
 import { laptopOnline } from './laptop-fixture.ts'
 import { listed, rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
 import { invite, myId, onLaptop, say, sharedTask } from './shared-task-helpers.ts'
+
+import { openFromSearch, openJobs } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -50,14 +51,14 @@ export const archiveSharedTaskScenarios: Scenario[] = [
         // Offline from here, so the owner's messages wait for the computer rather than running.
         goOffline()
         await page.reload()
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await openJobs(page)
         const row = rowOf(page, TASK)
 
         await row.waitFor({ timeout: 30_000 })
         // The row's two menus are one (leave-task-scenarios.ts checks); a right-click skips the
         // hover that scrolls a clipped title under the More button.
         await row.click({ button: 'right' })
-        const archive = page.getByRole('menuitem', { name: 'Archive Task' })
+        const archive = page.getByRole('menuitem', { name: 'Archive Job' })
 
         await archive.waitFor()
         await page.screenshot({ path: `${artifacts}/archive-shared-task-menu.png` })
@@ -78,13 +79,11 @@ export const archiveSharedTaskScenarios: Scenario[] = [
         await post('Status update E2E_DELIVERY:archive-owner')
         await page.waitForTimeout(3000)
         if (await mine()) throw new Error("The owner's message brought back a Task I archived")
-        // My Archived, in the rail's Settings menu, lists it with my own, to restore.
-        const archived = await showArchived(page)
-
-        await archived.getByText(TASK, { exact: true }).waitFor({ timeout: 15_000 })
+        // My Archive lists it with my own, to restore.
+        await openFromSearch(page, 'Archive')
+        await page.getByText(TASK, { exact: true }).waitFor({ timeout: 15_000 })
         await page.screenshot({ path: `${artifacts}/archive-shared-task-archived.png` })
-        await page.keyboard.press('Escape')
-        await archived.waitFor({ state: 'detached' })
+        await openJobs(page)
         // Being mentioned in it is.
         await post('Can you take a look? E2E_DELIVERY:archive-mention', [me])
         await until('the mention to bring the Task back to my list', mine)

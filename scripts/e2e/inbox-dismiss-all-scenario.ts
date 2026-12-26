@@ -35,7 +35,7 @@ async function openDismissAll(page: Page, title: string, shot?: string) {
   const dialog = page.getByRole('alertdialog')
 
   await dialog.getByText(title, { exact: true }).waitFor()
-  await dialog.getByText("Each Bot or Task that asked is told you won't answer.").waitFor()
+  await dialog.getByText("Each Bot or Job that asked is told you won't answer.").waitFor()
   if (shot) await page.screenshot({ path: `${artifacts}/${shot}` })
 
   return dialog

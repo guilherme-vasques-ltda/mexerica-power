@@ -3,6 +3,8 @@
 // Runs in the Task the scenario before opened and answered.
 import { artifacts } from './processes.ts'
 
+import { openConnectors, openFromSearch, openJobs, openStats } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
@@ -21,14 +23,7 @@ export const agentWordScenarios: Scenario[] = [
     name: 'a Task and the shortcuts list never say Agent',
     run: async (page) => {
       await noAgentLabel(page, 'agent-words-task')
-      // Help is a section of Settings, which the rail's gear opens.
-      await page.getByRole('button', { name: 'Settings', exact: true }).click()
-      await page.getByRole('button', { name: 'Help', exact: true }).click()
-      await page
-        .getByRole('main')
-        .getByRole('button', { name: 'Open', exact: true })
-        .first()
-        .click()
+      await openFromSearch(page, 'Keyboard shortcuts')
       await page.getByText('Send message', { exact: true }).waitFor()
       await noAgentLabel(page, 'agent-words-shortcuts')
       await page.keyboard.press('Escape')
@@ -36,11 +31,10 @@ export const agentWordScenarios: Scenario[] = [
   },
   {
     name: 'the home cards on offer never say agent',
-    run: async (page) => {
-      const stats = page.getByRole('button', { name: 'Stats', exact: true })
+    run: async (page, stack) => {
       const gallery = page.getByRole('dialog')
 
-      await stats.click()
+      await openStats(page, stack.email)
       await page.getByRole('button', { name: 'Add card', exact: true }).click()
       await gallery.getByText('Add cards', { exact: true }).waitFor()
       // The dialog fades in; shoot it once it has settled.
@@ -52,7 +46,7 @@ export const agentWordScenarios: Scenario[] = [
 
       if (said.length > 0) throw new Error(`The home cards say agent: ${said.join(' | ')}`)
       await page.keyboard.press('Escape')
-      await stats.click()
+      await openJobs(page)
     },
   },
   {
@@ -69,12 +63,7 @@ export const agentWordScenarios: Scenario[] = [
         ['Team settings', 'Memories', 'agent-words-team-memories'],
         ['Team settings', 'Audit log', 'agent-words-team-audit'],
       ]) {
-        await page
-          .getByRole('button', { name: /^Search/ })
-          .first()
-          .click()
-        await page.keyboard.type(settings!)
-        await page.getByRole('option', { name: settings }).first().click()
+        await openFromSearch(page, settings!)
         await page.getByRole('searchbox', { name: 'Search settings' }).fill(section!)
         await page.keyboard.press('Enter')
         // Skills shows its name in a toolbar, not a heading.
@@ -102,20 +91,25 @@ export const agentWordScenarios: Scenario[] = [
   {
     name: 'the Connectors list never says agent',
     run: async (page) => {
-      await page.getByRole('button', { name: 'Connectors', exact: true }).click()
-      const aws = page.getByRole('button', { name: 'Add AWS' })
-      const slack = page.getByRole('button', { name: 'Add Slack' })
-      // The smallest part of the page that holds both rows: the list itself, not the sidebar.
-      const list = aws.locator('xpath=ancestor::*[.//button[@aria-label="Add Slack"]][1]')
+      const catalog = await openConnectors(page)
+      const search = catalog.getByRole('combobox', { name: 'Search connectors' })
+      const said: string[] = []
 
-      await aws.waitFor()
-      await slack.scrollIntoViewIfNeeded()
-      await page.waitForTimeout(1_000)
-      await page.screenshot({ path: `${artifacts}/agent-words-connectors.png` })
-      const said = (await list.innerText()).split('\n').filter((line) => /\bagents?\b/i.test(line))
+      for (const provider of ['AWS', 'Slack']) {
+        await search.fill(provider)
+        await search.press('Escape')
+        await catalog
+          .getByRole('button', { name: new RegExp(`^Open ${provider}(?: ·|$)`) })
+          .first()
+          .waitFor()
+        await page.screenshot({ path: `${artifacts}/agent-words-connectors-${provider}.png` })
+        const lines = (await catalog.innerText()).split('\n')
+
+        said.push(...lines.filter((line) => /\bagents?\b/i.test(line)))
+      }
 
       if (said.length > 0) throw new Error(`The Connectors list says agent: ${said.join(' | ')}`)
-      await page.keyboard.press('Escape')
+      await openJobs(page)
     },
   },
 ]
