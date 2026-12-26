@@ -9,7 +9,7 @@ import {
 } from '@/lib/agent/inbound-files'
 import { listSessionDownloadsSince } from '@/lib/file-transfer/service'
 import { logError, logEvent } from '@/lib/observability'
-import { downloadSlackFile } from '@/lib/slack/api'
+import { downloadSlackFile, slackApiGet } from '@/lib/slack/api'
 import { shareTransferGroupsToSlackThread } from '@/lib/slack/files'
 
 import type { InboundFile } from '@/lib/agent/inbound-files'
@@ -27,6 +27,17 @@ export function slackFileName(ref: SlackFileRef): string {
   return ref.name || ref.title || `${ref.id ?? 'attachment'}.${ref.filetype ?? 'bin'}`
 }
 
+export async function slackFileDetails(token: string, ref: SlackFileRef): Promise<SlackFileRef> {
+  if (ref.url_private || !ref.id) return ref
+  try {
+    const { file } = await slackApiGet(token, 'files.info', { file: ref.id })
+
+    return file ? { ...ref, ...file } : ref
+  } catch {
+    return ref
+  }
+}
+
 /**
  * Fetches a Slack message's files with the bot token. Never throws: a file
  * Slack did not share (no url_private, when the token lacks files:read or the
@@ -39,19 +50,27 @@ export async function downloadSlackFiles(
   channel?: string,
 ): Promise<{ files: InboundFile[]; unshared: number; failed: number }> {
   const files: InboundFile[] = []
+  let unshared = 0
   let failed = 0
   let bytesLeft = MAX_HISTORY_FILE_BYTES
 
-  for (const ref of refs) {
-    if (!ref.url_private) continue
+  for (const original of refs) {
+    if (bytesLeft <= 0) {
+      failed++
+      continue
+    }
+    const ref = await slackFileDetails(token, original)
+
+    if (!ref.url_private) {
+      unshared++
+      continue
+    }
     try {
-      const file =
-        bytesLeft > 0 &&
-        (await downloadSlackFile({
-          token,
-          urlPrivate: ref.url_private,
-          maxBytes: Math.min(MAX_SLACK_ATTACHMENT_BYTES, bytesLeft),
-        }))
+      const file = await downloadSlackFile({
+        token,
+        urlPrivate: ref.url_private,
+        maxBytes: Math.min(MAX_SLACK_ATTACHMENT_BYTES, bytesLeft),
+      })
 
       if (!file) {
         failed++
@@ -72,7 +91,7 @@ export async function downloadSlackFiles(
     }
   }
 
-  return { files, unshared: refs.filter((ref) => !ref.url_private).length, failed }
+  return { files, unshared, failed }
 }
 
 /** Says why a Slack message's files are missing, or nothing when none are. Never a token. */

@@ -26,6 +26,23 @@ export const beehiiv: OfficialMcpProvider = {
 
   scopes: ['read', 'write'],
   readTools,
+  writeTools: new Set(['save_post', 'edit_post_content']),
 
-  pilot: { granted: (name, scopes) => scopes.includes(readTools.has(name) ? 'read' : 'write') },
+  pilot: {
+    accepts: (name, args) => {
+      if (name === 'save_post')
+        return Object.keys(args).every((key) =>
+          ['publication_id', 'title', 'subtitle', 'html_content'].includes(key),
+        )
+      if (name === 'edit_post_content')
+        return Object.keys(args).every(
+          (key) =>
+            ['publication_id', 'post_id', 'operations', 'include_images'].includes(key) ||
+            (key === 'publish' && args.publish === false),
+        )
+
+      return true
+    },
+    granted: (name, scopes) => scopes.includes(readTools.has(name) ? 'read' : 'write'),
+  },
 }

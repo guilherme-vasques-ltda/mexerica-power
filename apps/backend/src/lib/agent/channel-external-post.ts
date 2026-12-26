@@ -17,6 +17,7 @@ export async function externalPost(
   quote: MessageMetadata['replyTo'],
   /** Open a thread under the message answered when it is in the channel itself. */
   inThread = false,
+  sourceSessionId = agent.sessionId,
 ): Promise<{ id: string; telegramThreadId?: number }> {
   if (text.includes('mexerica-ui'))
     text = blocksToText(text, CHANNEL_BLOCK_MAX_CHARS, await savedLanguage(channel.userId))
@@ -32,8 +33,7 @@ export async function externalPost(
       channel.agentReadIndex?.[agent.sessionId],
     )
   }
-  if (files.length > 0) throw new Error('Files cannot be posted to a Slack channel yet.')
   const { postToSlack } = await import('@/lib/slack/external-chat-post')
 
-  return { id: await postToSlack(channel, agent, text, quote, inThread) }
+  return { id: await postToSlack(channel, agent, text, quote, inThread, files, sourceSessionId) }
 }

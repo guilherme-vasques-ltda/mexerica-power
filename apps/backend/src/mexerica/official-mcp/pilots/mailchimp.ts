@@ -13,6 +13,9 @@ const readTools = new Set([
 ])
 
 function mailchimpScope(name: string) {
+  if (name === 'mailchimp_post_campaigns') return 'campaigns:create'
+  if (name === 'mailchimp_patch_campaigns_id' || name === 'mailchimp_put_campaigns_id_content')
+    return 'campaigns:update'
   if (name.includes('reports')) return 'reports:read'
   if (name.includes('segments')) return 'segments:read'
   if (name === 'mailchimp_get_lists') return 'audiences:read'
@@ -44,6 +47,11 @@ export const mailchimp: OfficialMcpProvider = {
     'reports:read',
   ],
   readTools,
+  writeTools: new Set([
+    'mailchimp_post_campaigns',
+    'mailchimp_patch_campaigns_id',
+    'mailchimp_put_campaigns_id_content',
+  ]),
 
   pilot: { granted: (name, scopes) => scopes.includes(mailchimpScope(name)) },
 }

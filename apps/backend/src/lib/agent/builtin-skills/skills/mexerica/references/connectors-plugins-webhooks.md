@@ -72,6 +72,12 @@ When separate authorization for Google Calendar is enabled on the server, a Bot 
 
 When your server offers Google Sheets in Mexerica Native, open **Connectors → Google Sheets**, sign in with Google and choose the Bots that can use your account. Google grants access to all your spreadsheets, not just one. Use a separate Google account if you need to limit access. Give the Bot a spreadsheet link and ask it to read `Sales!A1:B5` or append a row. Check the file, range and values on the approval card. If the result is unclear, read back before trying again. Native does not overwrite cells, run formulas or create triggers. Existing Mexerica Plugins accounts stay on the card, with their other actions and existing automations. Do not disconnect them to switch.
 
+### Files in Slack channels
+
+In a connected Slack channel, ask the Bot to attach a file it made in that conversation. Look in the thread under its message, or in the same thread if it was replying there. Everyone who can read that thread can see the file. Channel uploads are on by default; a server administrator can turn them off. A file that cannot be prepared stops the post. If Slack refuses the upload after the text was sent, check the thread before asking the Bot to try again.
+
+In Slack Connect channels shared between organizations, the Bot can read files Slack allows the app to open. If access is missing, ask the Slack administrator to check the app's file permissions. Limits: 25 MB per incoming file, 50 MB per incoming message and 100 MB per outgoing file. Storage limits can be lower.
+
 ### E-mail (Desktop, iPhone and Android)
 
 It is on by default on servers that can store passwords encrypted. If there is no **Email** item in the sidebar or on the phone, the server is an older version, has no encryption key set up, or its administrator turned this off. A server that only failed to answer does not hide it: **Email** stays where it was and its page says it didn't load, with **Try again**. If the server then answers that it has no Email, the page says **This server doesn't have Email.** It is available in the Desktop app, on iPhone and on Android. The CLI does not have it yet.
@@ -132,6 +138,10 @@ This is the opposite direction of a custom MCP server: an app outside Mexerica t
 - **See and end:** the same screen lists each connected app with where its access goes, the team, the Bots, until when and the last read. **Revoke access** ends it right away; what the app already received may stay with it. There is a browser version of the list for people without the Desktop app, with **Sign out** for a shared computer.
 - **It also ends** when the time is up, when you leave the team, change your password, or ask to delete the account. After that request, the account cannot connect new apps. Signing out your other devices does not end it: use **Revoke access**. An archived Bot, or one that is no longer yours, stops appearing.
 - Connecting the same app again in the same team replaces the earlier connection. Which apps work depends on the app: it must support remote MCP servers with sign-in.
+
+### Tool failures in connected apps
+
+When a tool fails, a compatible app can tell whether the service is temporarily unavailable, a limit was reached, the request needs fixing or an item was not found. Mexerica does not automatically repeat the call. Before trying again, check whether the first attempt already made the change.
 
 ### The legacy MCP connection from another app
 

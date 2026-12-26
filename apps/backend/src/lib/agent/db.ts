@@ -22,7 +22,7 @@ export {
   releaseConversationHandoffAdoption,
 } from '@/mexerica/handoff-turn-fence'
 export {
-  archivedConversations,
+  releasableConversations,
   clearConversationPreviewLocalTools,
   clearConversationPreviewTurn,
   consumeConversationRetracted,

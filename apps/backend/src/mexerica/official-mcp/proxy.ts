@@ -12,6 +12,7 @@ import { providerAvailable } from './availability'
 import { confluenceGate, confluenceTools } from './confluence'
 import { neonReply } from './neon'
 import { neonEffects } from './neon-tools'
+import { approveDraft } from './pilots/mailchimp-card'
 import { checkBody } from './policy'
 import { officialMcpProvider } from './providers'
 import { rankAgentsReply } from './rankagents'
@@ -118,7 +119,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
     )
       return refused(JSON.parse(new TextDecoder().decode(body)).id)
     if (provider.id === 'confluence' && body) {
-      const { userId, scopes } = usable.connection
+      const { userId } = usable.connection
       const stopped = await (deps.confluenceGate ?? confluenceGate)(
         { userId, sessionId: c.get('agent').sessionId },
         body,
@@ -126,6 +127,12 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
       )
 
       if (stopped) return stopped
+    }
+    if (provider.id === 'mailchimp' && body && check?.allowed && check.writes) {
+      const who = { userId: usable.connection.userId, sessionId: c.get('agent').sessionId }
+
+      if (!(await approveDraft(who, body)))
+        throw new AppError(403, 'forbidden', 'Mailchimp draft change not approved. Do not retry.')
     }
     // The Bot's packs are read last, after the address is resolved, so a drop or `off` made meanwhile wins.
     const send = catalogFetch(upstream, undefined, async () => {
@@ -242,7 +249,7 @@ export function createOfficialMcpProxyHandler(deps: OfficialProxyDeps = {}) {
         body,
         scopes,
         (name, current) =>
-          (provider.readTools.has(name) || !!provider.writeTools?.has(name)) &&
+          (provider.readTools.has(name) || Boolean(provider.writeTools?.has(name))) &&
           granted(name, current),
       )
     }
