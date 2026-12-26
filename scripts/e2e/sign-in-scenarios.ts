@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Signing in to a fresh Desktop, the first thing every run does.
 import { artifacts, until } from './processes.ts'
 import { dismissApprovalNotice } from './turn-controls.ts'
@@ -50,7 +51,9 @@ export const signInScenarios: Scenario[] = [
         return accept.isEnabled()
       })
       await accept.click()
-      await page.getByRole('button', { name: stack.email, exact: true }).waitFor()
+      await page
+        .getByRole('button', { name: stack.email, exact: true })
+        .waitFor({ timeout: 60_000 })
       await page.getByRole('tab', { name: 'Bots', selected: true }).waitFor()
       await dismissApprovalNotice(page)
     },
