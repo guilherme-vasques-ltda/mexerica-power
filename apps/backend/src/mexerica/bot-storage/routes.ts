@@ -69,7 +69,8 @@ export function botStorageCapabilities(
     ...(settings.device ? { botStorageDevice: true } : {}),
     ...(settings.botDeletion ? { botDeletion: true } : {}),
     // The person may publish the pages their Bots make (MEP-2205).
-    ...(settings.pages ? { botPages: true } : {}),
+    // `botPagesAssemble`: the server builds the file, so an app that cannot may publish too.
+    ...(settings.pages ? { botPages: true, botPagesAssemble: true } : {}),
   }
 }
 

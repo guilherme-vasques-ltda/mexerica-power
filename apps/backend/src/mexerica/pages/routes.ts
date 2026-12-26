@@ -5,13 +5,18 @@ import { z } from 'zod'
 import { config } from '@/config'
 
 import { botAccess } from '../bot-storage/access'
-import { json, parsed, personOnly, unavailable } from '../bot-storage/http'
+import { storageContext } from '../bot-storage/context'
+import { failed, json, parsed, personOnly, unavailable } from '../bot-storage/http'
 
+import { assembleVersion, confirmedVersion } from './assemble'
+import { cdnFiles } from './cdn-files'
 import { callPages } from './gateway'
 import { openerUrl } from './opener'
 import { prototypeOf, publicationOf, publicationsOf, publish } from './publish'
 
+import type { FetchAsset } from '../../../../../packages/page-export/src/assemble.ts'
 import type { AuthedEnv } from '../bot-storage/access'
+import type { BotStorageContext } from '../bot-storage/files'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 import type { Context } from 'hono'
 
@@ -24,7 +29,10 @@ const MAX_HTML = 2_000_000
 const publication = z
   .object({
     version,
-    html: z.string().min(1).max(MAX_HTML),
+    // Absent when the app cannot build the file itself (the phones): the server builds it.
+    html: z.string().min(1).max(MAX_HTML).optional(),
+    /** What the check said may not work online, as the person confirmed it. */
+    missing: z.array(z.string()).optional(),
     requestId: z.uuid(),
     replaces: z.object({ id: pageId, version }).strict().optional(),
   })
@@ -34,6 +42,11 @@ const change = z.union([
   z.object({ version, visibility: z.enum(['private', 'link']) }).strict(),
 ])
 
+type AssembleDeps = { storage: () => BotStorageContext; files: () => FetchAsset }
+
+const liveStorage = () =>
+  config.mexericaBotStorage.enabled ? storageContext(config.mexericaBotStorage) : unavailable()
+
 /**
  * The pages a person published, for that person alone, signed in to the app: an agent's token is
  * refused, since what is on the web changes only with the person's confirmation. The owner is
@@ -41,6 +54,7 @@ const change = z.union([
  */
 export function createPagesRoutes(
   settings: () => MexericaPagesSettings = () => config.mexericaPages,
+  { storage = liveStorage, files = () => cdnFiles() }: Partial<AssembleDeps> = {},
 ) {
   const app = new Hono<AuthedEnv>()
   const ready = (c: Context<AuthedEnv>) => {
@@ -81,8 +95,22 @@ export function createPagesRoutes(
   app.post(ofPrototype, bodyLimit({ maxSize: 6 * MAX_HTML + 4096 }), async (c) => {
     const { current, owner } = ready(c)
     const line = await lineFor(c)
+    const { missing, ...body } = parsed(publication, await json(c))
+    const html =
+      body.html ??
+      (await confirmedVersion(storage(), line, { ...body, missing }, files()).catch(failed))
 
-    return c.json(await publish(current, owner, line, parsed(publication, await json(c))), 201)
+    return c.json(await publish(current, owner, line, { ...body, html }), 201)
+  })
+
+  // Read before the person confirms: what may not work online, and whether it fits.
+  app.get(`${ofPrototype}/versions/:version/check`, async (c) => {
+    ready(c)
+    const line = await lineFor(c)
+    const at = parsed(z.coerce.number().pipe(version), c.req.param('version'))
+    const file = await assembleVersion(storage(), line, at, files()).catch(failed)
+
+    return c.json({ missing: file?.missing ?? [], tooLarge: file === null })
   })
 
   app.patch('/mexerica-pages/:id', async (c) => {
