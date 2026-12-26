@@ -49,7 +49,12 @@ function launch(executable: string) {
     lines.once('line', (line) => {
       const match = /^ready (\d{1,20})$/.exec(line)
 
-      resolve(match ? { uptime: BigInt(match[1]!), receivedAt: performance.now() } : null)
+      // The line of a spare executor may wait here while the app is busy, which would age its sample.
+      // Node and the Windows helper read the same clock, so there the sample is taken now.
+      const uptime =
+        match && (process.platform === 'win32' ? process.hrtime.bigint() : BigInt(match[1]!))
+
+      resolve(uptime ? { uptime, receivedAt: performance.now() } : null)
     })
   })
   const discard = () => {

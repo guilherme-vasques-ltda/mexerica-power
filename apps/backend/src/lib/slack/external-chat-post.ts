@@ -1,16 +1,54 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
 import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { speakingBot } from '@/lib/agent/db/bot-membership'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
+import { resolveDownloads } from '@/lib/file-transfer/service'
 import { getSlackChannelMapping, getSlackChannelMappingByExternalChat } from '@/lib/slack/agent-bot'
 import { postAgentSlackMessage } from '@/lib/slack/agent-message'
+import { shareTransferGroupsToSlackThread } from '@/lib/slack/files'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
+import { accountLanguage } from '@/mexerica/push-copy'
+import fileNotice from '@/mexerica/slack-channel-files.json'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
 /** A Slack message's id in the record: Slack's own, so a redelivery is the same post. */
 export const slackPostId = (slackChannelId: string, ts: string) => `slack:${slackChannelId}:${ts}`
+
+async function attachments(teamId: string, sessionId: string, files: object[]) {
+  if (!files.length) return []
+  if (!config.slack.channelFiles) throw new Error('Files cannot be posted to a Slack channel yet.')
+  const source = await getConversationBySessionId(sessionId)
+
+  if (!source || source.teamId !== teamId)
+    throw new AppError(404, 'not_found', 'Attachment not found')
+  const scope = { teamId: new ObjectId(teamId), userId: source.userId, sessionId }
+
+  return Promise.all(
+    files.map(async (part) => {
+      const { type, groupId } = part as { type?: string; groupId?: string }
+
+      if (type !== 'transfer-download' || !groupId)
+        throw new AppError(400, 'invalid_request', 'Invalid attachment')
+      const group = await resolveDownloads(scope, groupId)
+
+      if (
+        group.direction !== 'download' ||
+        group.status !== 'ready' ||
+        !group.files.length ||
+        group.files.some((file) => !file.downloadUrl || file.status !== 'ready')
+      )
+        throw new AppError(400, 'invalid_request', 'Attachment not ready')
+
+      return group
+    }),
+  )
+}
 
 /**
  * A Bot's post in a Slack channel's external chat (#3702) is a message in that
@@ -25,21 +63,34 @@ export async function postToSlack(
   text: string,
   replyTo: MessageMetadata['replyTo'],
   inThread = false,
+  files: object[] = [],
+  sourceSessionId = bot.sessionId,
 ): Promise<string> {
   const mapping = await getSlackChannelMappingByExternalChat(record.sessionId)
   const installed = mapping && (await resolveSlackBotForWorkspace(mapping.slackWorkspaceId))
 
   if (!mapping || !installed)
     throw new AppError(409, 'slack_channel_unavailable', 'This chat is no longer in Slack.')
+  const groups = await attachments(mapping.teamId, sourceSessionId, files)
+  const threadTs = await threadRoot(record, mapping.slackChannelId, replyTo?.id, inThread)
   const { ts } = await postAgentSlackMessage({
     token: installed.botToken,
     channel: mapping.slackChannelId,
     text,
-    threadTs: await threadRoot(record, mapping.slackChannelId, replyTo?.id, inThread),
+    threadTs,
     from: { sessionId: bot.sessionId, slackWorkspaceId: mapping.slackWorkspaceId },
   })
 
   if (!ts) throw new AppError(502, 'slack_api_error', 'Slack returned no message id')
+
+  if (groups.length)
+    await shareTransferGroupsToSlackThread({
+      token: installed.botToken,
+      channel: mapping.slackChannelId,
+      threadTs: threadTs ?? ts,
+      groups,
+      failureText: async () => fileNotice[await accountLanguage(record.userId)],
+    })
 
   return slackPostId(mapping.slackChannelId, ts)
 }
