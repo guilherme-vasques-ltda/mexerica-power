@@ -114,7 +114,7 @@ struct MyPagesView: View {
 
     @ViewBuilder private func pages(_ pages: [OnlinePage]) -> some View {
         if pages.isEmpty {
-            Text("Nothing published yet. Ask a Bot for a page and choose Publish on its card.")
+            Text("Nothing published yet. In Mexerica on your computer, ask a Bot for a page and choose Publish on its card.")
                 .foregroundStyle(Theme.muted).listRowBackground(Color.clear)
                 .accessibilityIdentifier("mexerica-pages-empty")
         } else {
@@ -144,7 +144,7 @@ struct MyPagesView: View {
                             LucideIcon(page.visibility.icon, size: 13)
                             Text(verbatim: [page.visibility.label, page.updatedAt.map { HistoryTime.stamp($0) }].compactMap { $0 }.joined(separator: " · "))
                         }
-                        if page.outdated { Text("The Drive has a newer version. Update it on the card in the chat.") }
+                        if page.outdated { Text("The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat.") }
                     }
                     .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
                 }

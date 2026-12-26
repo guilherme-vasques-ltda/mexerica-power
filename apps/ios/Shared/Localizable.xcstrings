@@ -462933,126 +462933,126 @@
         }
       }
     },
-    "Nothing published yet. Ask a Bot for a page and choose Publish on its card." : {
+    "Nothing published yet. In Mexerica on your computer, ask a Bot for a page and choose Publish on its card." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এখনও কিছু প্রকাশ করা হয়নি। কোনো Bot-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।"
+            "value" : "এখনও কিছু প্রকাশ করা হয়নি। আপনার কম্পিউটারে Mexerica-এ কোনো Bot-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch nichts veröffentlicht. Bitte einen Bot um eine Seite und wähle auf ihrer Karte „Veröffentlichen“."
+            "value" : "Noch nichts veröffentlicht. Bitte in Mexerica auf deinem Computer einen Bot um eine Seite und wähle auf ihrer Karte „Veröffentlichen“."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no has publicado nada. Pide una página a un Bot y elige Publicar en su tarjeta."
+            "value" : "Aún no has publicado nada. En Mexerica en tu ordenador, pide una página a un Bot y elige Publicar en su tarjeta."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todavía no publicaste nada. Pedile una página a un Bot y elegí Publicar en su tarjeta."
+            "value" : "Todavía no publicaste nada. En Mexerica en tu computadora, pedile una página a un Bot y elegí Publicar en su tarjeta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rien de publié pour l’instant. Demandez une page à un Bot, puis choisissez Publier sur sa carte."
+            "value" : "Rien de publié pour l’instant. Dans Mexerica sur votre ordinateur, demandez une page à un Bot, puis choisissez Publier sur sa carte."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne’ĩra eremoherakuã mba’eve. Ejerure peteĩ Bot-pe página ha eiporavo Omoherakuã itarhétape."
+            "value" : "Ne’ĩra eremoherakuã mba’eve. Mexerica-pe ne computadora-pe, ejerure peteĩ Bot-pe página ha eiporavo Omoherakuã itarhétape."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अभी कुछ प्रकाशित नहीं है। किसी Bot से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।"
+            "value" : "अभी कुछ प्रकाशित नहीं है। अपने कंप्यूटर पर Mexerica में किसी Bot से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Belum ada yang diterbitkan. Minta sebuah halaman kepada Bot, lalu pilih Terbitkan di kartunya."
+            "value" : "Belum ada yang diterbitkan. Di Mexerica pada komputer Anda, minta sebuah halaman kepada Bot, lalu pilih Terbitkan di kartunya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ancora niente di pubblicato. Chiedi una pagina a un Bot e scegli Pubblica sulla sua scheda."
+            "value" : "Ancora niente di pubblicato. In Mexerica sul tuo computer, chiedi una pagina a un Bot e scegli Pubblica sulla sua scheda."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まだ公開したページはありません。Botにページを頼み、そのカードで「公開」を選んでください。"
+            "value" : "まだ公開したページはありません。コンピューターのMexericaでBotにページを頼み、そのカードで「公開」を選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아직 게시한 페이지가 없습니다. Bot에게 페이지를 요청한 뒤 카드에서 게시를 선택하세요."
+            "value" : "아직 게시한 페이지가 없습니다. 컴퓨터의 Mexerica에서 Bot에게 페이지를 요청한 뒤 카드에서 게시를 선택하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nic jeszcze nie opublikowano. Poproś Bota o stronę i wybierz Publikuj na jej karcie."
+            "value" : "Nic jeszcze nie opublikowano. W Mexerica na swoim komputerze poproś Bota o stronę i wybierz Publikuj na jej karcie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nada publicado ainda. Peça uma página a um Bot e escolha Publicar no cartão dela."
+            "value" : "Nada publicado ainda. No Mexerica do computador, peça uma página a um Bot e escolha Publicar no cartão dela."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ainda nada publicado. Peça uma página a um Bot e escolha Publicar no cartão dela."
+            "value" : "Ainda nada publicado. No Mexerica do computador, peça uma página a um Bot e escolha Publicar no cartão dela."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пока ничего не опубликовано. Попросите Бота сделать страницу и нажмите «Опубликовать» на её карточке."
+            "value" : "Пока ничего не опубликовано. В Mexerica на компьютере попросите Бота сделать страницу и нажмите «Опубликовать» на её карточке."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ยังไม่มีหน้าที่เผยแพร่ ขอให้ Bot สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น"
+            "value" : "ยังไม่มีหน้าที่เผยแพร่ ใน Mexerica บนคอมพิวเตอร์ ขอให้ Bot สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Поки нічого не опубліковано. Попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці."
+            "value" : "Поки нічого не опубліковано. У Mexerica на комп’ютері попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ابھی کچھ شائع نہیں ہوا۔ کسی Bot سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔"
+            "value" : "ابھی کچھ شائع نہیں ہوا۔ اپنے کمپیوٹر پر Mexerica میں کسی Bot سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还没有发布任何内容。请让 Bot 制作一个页面，然后在其卡片上选择“发布”。"
+            "value" : "还没有发布任何内容。请在电脑上的 Mexerica 中让 Bot 制作一个页面，然后在其卡片上选择“发布”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未發布任何內容。請讓 Bot 製作一個頁面，然後在其卡片上選擇「發布」。"
+            "value" : "尚未發布任何內容。請在電腦上的 Mexerica 中讓 Bot 製作一個頁面，然後在其卡片上選擇「發布」。"
           }
         }
       }
@@ -463677,126 +463677,126 @@
         }
       }
     },
-    "The Drive has a newer version. Update it on the card in the chat." : {
+    "The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive-এ আরও নতুন সংস্করণ আছে। চ্যাটের কার্ড থেকে আপডেট করুন।"
+            "value" : "Drive-এ আরও নতুন সংস্করণ আছে। আপনার কম্পিউটারে Mexerica-এ চ্যাটের কার্ড থেকে আপডেট করুন।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Im Drive liegt eine neuere Version. Aktualisiere die Seite auf der Karte im Chat."
+            "value" : "Im Drive liegt eine neuere Version. Aktualisiere die Seite in Mexerica auf deinem Computer, auf der Karte im Chat."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Drive tiene una versión más nueva. Actualízala en la tarjeta del chat."
+            "value" : "El Drive tiene una versión más nueva. Actualízala en Mexerica en tu ordenador, en la tarjeta del chat."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El Drive tiene una versión más nueva. Actualizala en la tarjeta del chat."
+            "value" : "El Drive tiene una versión más nueva. Actualizala en Mexerica en tu computadora, en la tarjeta del chat."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le Drive contient une version plus récente. Mettez la page à jour depuis sa carte dans le chat."
+            "value" : "Le Drive contient une version plus récente. Mettez la page à jour dans Mexerica sur votre ordinateur, depuis sa carte dans le chat."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive-pe oĩ versión ipyahuvéva. Embopyahu itarhéta rupive chat-pe."
+            "value" : "Drive-pe oĩ versión ipyahuvéva. Embopyahu Mexerica-pe ne computadora-pe, itarhéta rupive chat-pe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive में नया वर्शन है। चैट के कार्ड से इसे अपडेट करें।"
+            "value" : "Drive में नया वर्शन है। अपने कंप्यूटर पर Mexerica में चैट के कार्ड से इसे अपडेट करें।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive memiliki versi yang lebih baru. Perbarui lewat kartu di chat."
+            "value" : "Drive memiliki versi yang lebih baru. Perbarui di Mexerica pada komputer Anda, lewat kartu di chat."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nel Drive c’è una versione più recente. Aggiornala dalla scheda nella chat."
+            "value" : "Nel Drive c’è una versione più recente. Aggiornala in Mexerica sul tuo computer, dalla scheda nella chat."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Driveに新しいバージョンがあります。チャットのカードから更新してください。"
+            "value" : "Driveに新しいバージョンがあります。コンピューターのMexericaで、チャットのカードから更新してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive에 더 새로운 버전이 있습니다. 채팅의 카드에서 업데이트하세요."
+            "value" : "Drive에 더 새로운 버전이 있습니다. 컴퓨터의 Mexerica에서 채팅의 카드로 업데이트하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na Drive jest nowsza wersja. Zaktualizuj stronę na karcie w czacie."
+            "value" : "Na Drive jest nowsza wersja. Zaktualizuj stronę w Mexerica na swoim komputerze, na karcie w czacie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Drive tem uma versão mais nova. Atualize pelo cartão no chat."
+            "value" : "O Drive tem uma versão mais nova. Atualize no Mexerica do computador, pelo cartão no chat."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Drive tem uma versão mais recente. Atualize no cartão da conversa."
+            "value" : "O Drive tem uma versão mais recente. Atualize no Mexerica do computador, no cartão da conversa."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На Drive есть более новая версия. Обновите страницу на карточке в чате."
+            "value" : "На Drive есть более новая версия. Обновите страницу в Mexerica на компьютере, на карточке в чате."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้จากการ์ดในแชต"
+            "value" : "ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้ใน Mexerica บนคอมพิวเตอร์ จากการ์ดในแชต"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "На Drive є новіша версія. Оновіть сторінку на картці в чаті."
+            "value" : "На Drive є новіша версія. Оновіть сторінку в Mexerica на комп’ютері, на картці в чаті."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive میں نیا ورژن موجود ہے۔ اسے چیٹ کے کارڈ سے اپ ڈیٹ کریں۔"
+            "value" : "Drive میں نیا ورژن موجود ہے۔ اسے اپنے کمپیوٹر پر Mexerica میں چیٹ کے کارڈ سے اپ ڈیٹ کریں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive 中有更新的版本。请在聊天中的卡片上更新。"
+            "value" : "Drive 中有更新的版本。请在电脑上的 Mexerica 中，通过聊天中的卡片更新。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drive 中有較新的版本。請在聊天中的卡片上更新。"
+            "value" : "Drive 中有較新的版本。請在電腦上的 Mexerica 中，透過聊天中的卡片更新。"
           }
         }
       }
