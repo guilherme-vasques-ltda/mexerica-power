@@ -25,6 +25,8 @@ Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plata
 
 ## Minhas páginas (Configurações → Você)
 
+**iPhone e iPad:** `Mexerica/Pages/MyPagesView.swift`, uma `List` aberta por uma linha própria em Configurações, só quando o servidor publica páginas. Mesmos uso do mês, busca e estados do Desktop, sem miniatura nem filtro de quem abre. A linha tem o nome, o endereço, quem abre e quando mudou; tocar nela abre a página no navegador. O menu da linha tem **Abrir**, **Compartilhar**, **Renomear** (alerta com um campo) e **Excluir página** (destrutivo, sempre confirma). **Compartilhar** é uma folha com o endereço, quem pode abrir, **Compartilhar link** (folha do sistema), **Copiar link** e **Abrir**. Uma recusa vira alerta e a lista é lida de novo. O Desktop está abaixo.
+
 `mexerica/pages/MyPages.tsx`, só no Desktop e só quando o servidor publica páginas. No topo, o uso do mês em palavras, a data em que renova e uma barra de 6 px (`action.primary`; no limite, `warning`), seguidos da frase que diz que atualizar não conta e excluir não devolve. Abaixo, busca por nome ou endereço e o filtro de quem abre (`AppSelect`). Cada linha tem a miniatura da versão que está na web, o nome, quem abre e quando mudou; se o Drive tem versão mais nova, uma frase manda atualizar pelo cartão no chat. À direita: **Compartilhar** (`secondary` `sm`, o mesmo diálogo do cartão), **Abrir** (só ícone, no navegador da pessoa) e o menu com **Renomear**, que edita no lugar, e **Excluir página**, que sempre confirma e só diz que o arquivo continua no Drive quando ele existe. Página cujo Bot foi apagado continua na lista, com a miniatura vazia. Estados: carregando, falha com **Tentar de novo**, nada publicado e nada encontrado.
 
 ## 5.19 Formato da hora
