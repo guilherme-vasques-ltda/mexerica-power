@@ -162,10 +162,8 @@ export function createStepWork(deps: Deps) {
 
         if (still === 'up' || still === 'down') {
           if (scrolled || paused || current.grant.mode !== 'act') return fail('target_changed')
-          const scroll = readWorkSteps([
-            { action: 'window_scroll', direction: still, amount: 6 },
-          ])![0]!
-          const { outcome } = await run(scroll)
+          const scroll = { action: 'window_scroll', direction: still, amount: 6 }
+          const { outcome } = await run(readWorkSteps([scroll])![0]!)
 
           if (!outcome.ok && outcome.reason !== 'unconfirmed') return fail('target_changed')
           scrolled = true
