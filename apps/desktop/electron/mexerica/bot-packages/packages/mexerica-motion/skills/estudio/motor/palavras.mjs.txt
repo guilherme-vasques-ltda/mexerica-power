@@ -1,0 +1,91 @@
+// O alinhamento da voz traz um tempo por caractere. O Scribe já separa as palavras.
+// Uma indicação como [short pause] pode ocupar vários itens em ambos os formatos.
+function separar(itens, porCaractere) {
+  const words = [];
+  let tag = false, text = '', start = 0, end = 0;
+  function concluir() {
+    if (text) words.push({text, start, end, type: 'word'});
+    text = '';
+  }
+  for (const item of itens) {
+    if (item?.type && !['word', 'punctuation'].includes(item.type)) continue;
+    if (typeof item?.text !== 'string') throw Error('Texto inválido na transcrição.');
+    for (const c of item.text) {
+      if (tag) {
+        if (c === ']') tag = false;
+        continue;
+      }
+      if (c === '[' || /[\s\x00-\x1f]/u.test(c)) {
+        concluir();
+        tag = c === '[';
+        continue;
+      }
+      if (!Number.isFinite(item.start) || !Number.isFinite(item.end) || item.start < 0 || item.end < item.start)
+        throw Error('Tempos inválidos na transcrição. Use segundos.');
+      if (!text) start = item.start;
+      end = text ? Math.max(end, item.end) : item.end;
+      text += c;
+    }
+    if (!porCaractere) concluir();
+  }
+  concluir();
+  return words;
+}
+
+export function transcrever(alinhamento) {
+  const {characters, character_start_times_seconds: inicios, character_end_times_seconds: fins} = alinhamento ?? {};
+  if (![characters, inicios, fins].every(Array.isArray) ||
+      characters.length !== inicios.length || characters.length !== fins.length)
+    throw Error('Alinhamento de caracteres incompleto.');
+  const itens = characters.map((text, i) => ({text, start: inicios[i], end: fins[i]}));
+  return {fonte: 'elevenlabs with-timestamps', words: separar(itens, true)};
+}
+
+// Só uma palavra individual acima do limite do plano precisa ser dividida.
+function dividir(palavra) {
+  const {text, start, end} = palavra;
+  const letras = [...text];
+  if (letras.length <= 56) return [palavra];
+  const n = Math.ceil(letras.length / 36);
+  return Array.from({length: n}, (_, i) => ({
+    text: letras.slice(Math.floor(i * letras.length / n), Math.floor((i + 1) * letras.length / n)).join(''),
+    start: start + (end - start) * i / n,
+    end: start + (end - start) * (i + 1) / n,
+  }));
+}
+
+export function legendasDePalavras(transcricao, inicio, duracao) {
+  const itens = Array.isArray(transcricao) ? transcricao : transcricao?.words;
+  if (!Array.isArray(itens)) throw Error('Esperada uma transcrição com a lista words.');
+  if (!Number.isFinite(inicio) || inicio < 0 || !Number.isFinite(duracao) || duracao <= 0)
+    throw Error('Início ou duração inválidos para as legendas.');
+  const palavras = separar(itens, false).flatMap(dividir).sort((a, b) => a.start - b.start);
+  const linhas = [];
+  let atual;
+  function concluir() {
+    if (atual && atual.fim > atual.inicio) linhas.push(atual);
+    atual = undefined;
+  }
+  for (const p of palavras) {
+    const de = p.start + inicio, ate = Math.min(duracao, p.end + inicio);
+    if (de >= duracao) break;
+    if (atual) {
+      const colar = /^[,.;:!?…%)]/u.test(p.text) || /[(“]$/u.test(atual.texto);
+      const frase = atual.texto + (colar ? '' : ' ') + p.text;
+      const tamanho = [...frase].length;
+      const pausa = de - atual.fim >= 0.5 || /[.!?…][”"]?$/u.test(atual.texto);
+      const nova = tamanho > 56 || (!colar && (pausa || tamanho > 36 || ate - atual.inicio > 3.5));
+      if (!nova || (tamanho <= 56 && de <= atual.inicio)) {
+        atual.texto = frase;
+        atual.fim = Math.max(atual.fim, ate);
+        continue;
+      }
+      if (de > atual.inicio) atual.fim = Math.min(atual.fim, de);
+      concluir();
+    }
+    atual = {texto: p.text, inicio: Math.max(de, linhas.at(-1)?.fim ?? 0), fim: ate};
+  }
+  concluir();
+  if (linhas.length > 100) throw Error('Há mais de 100 legendas. Divida a fala em vídeos menores.');
+  return linhas;
+}

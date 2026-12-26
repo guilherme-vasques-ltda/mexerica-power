@@ -74,8 +74,8 @@ function useInstalled(teamId: string, enabled: boolean) {
   return data
 }
 
-export const useInstalledBots = (teamId: string, packageId: string) =>
-  useInstalled(teamId, true).filter((bot) => bot.packageId === packageId)
+export const useInstalledBots = (teamId: string, packageId: string, enabled = true) =>
+  useInstalled(teamId, enabled).filter((bot) => bot.packageId === packageId)
 
 const NONE: PackageItem[] = []
 
