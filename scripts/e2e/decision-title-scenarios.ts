@@ -4,7 +4,7 @@
 import { must } from './binding-access-scenarios.ts'
 import { calledTool } from './computer-scenarios.ts'
 import { artifacts } from './processes.ts'
-import { newTask, send } from './ui.ts'
+import { newTask, send, waitForDecisionClickHold } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Locator } from 'playwright-core'
@@ -79,8 +79,6 @@ const settled = async (card: Locator) => {
   }
 }
 
-const waitForDecisionClickHold = (card: Locator) => card.page().waitForTimeout(1_000)
-
 export const decisionTitleScenarios: Scenario[] = [
   {
     name: 'a question over the title limit is refused, and its card and the Inbox draw one line',
@@ -150,7 +148,7 @@ export const decisionTitleScenarios: Scenario[] = [
         await card.getByRole('button', { name: 'Yes' }).waitFor()
         const shot = `${artifacts}/decision-body-${String(index)}`
 
-        await waitForDecisionClickHold(card)
+        await waitForDecisionClickHold(page)
         await settled(card)
         await card.screenshot({ path: `${shot}-collapsed.png` })
         const collapsed = await clippedLines(card)
@@ -208,7 +206,7 @@ export const decisionTitleScenarios: Scenario[] = [
       const card = page.locator(`[data-decision-question="${question}"]:visible`).last()
 
       await card.getByRole('button', { name: 'Yes' }).waitFor()
-      await waitForDecisionClickHold(card)
+      await waitForDecisionClickHold(page)
       await settled(card)
       await card.screenshot({ path: `${artifacts}/decision-body-hidden-collapsed.png` })
       const more = card.getByRole('button', { name: 'Show more' })
