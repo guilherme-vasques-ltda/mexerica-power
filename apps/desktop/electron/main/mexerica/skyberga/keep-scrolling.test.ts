@@ -169,6 +169,31 @@ test('"mais rápido" and "mais devagar" change the pace, only while it scrolls',
   assert.equal(f.state.step, null)
 })
 
+test('one scroll the Mac missed does not end it, and several in a row do', async () => {
+  let asked = 0
+  const slow = rig(() => (++asked % 2 ? refused('target_changed') : toolDone))
+
+  assert.deepEqual(await slow.hooks.onQuickText('keep scrolling until I say stop'), {
+    handled: true,
+    ok: true,
+    intent: 'scroll',
+  })
+  assert.equal(asked, 2)
+  assert.notEqual(slow.state.step, null)
+  await slow.hooks.onQuickText('stop')
+  const lost = rig(() => refused('target_changed'))
+
+  assert.deepEqual(await lost.hooks.onQuickText('keep scrolling until I say stop'), {
+    handled: true,
+    ok: false,
+    intent: 'scroll',
+    error: 'quick_stale_target',
+  })
+  assert.equal(lost.amounts.length, 3)
+  await settle()
+  assert.equal(lost.state.step, null)
+})
+
 test('it ends by itself at the end of the page, in another window and when a step takes over', async () => {
   const end = rig(() => refused('unconfirmed'))
 
