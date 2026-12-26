@@ -133,6 +133,8 @@ This is the opposite direction of a custom MCP server: an app outside Mexerica t
 
 The legacy MCP connection introduces Bots and Jobs to compatible AI apps. An admitted app can find a Bot in a team it can access, start a Job under that Bot, and check progress, results, or a request that needs input. Infrastructure work is still available when the existing permissions allow it. This introduction does not grant access to any team or Bot.
 
+When a tool takes more than 20 seconds, Mexerica sends a space every 20 seconds to keep the connection open. Wait for the complete JSON response. The other app can still set its own time limit.
+
 ### MCP calls in the Audit log
 
 On by default; a server administrator can turn it off. **Audit log → MCP calls** (Desktop) lists each call a Bot makes to one of Mexerica's own built-in MCP tools. Calls to your own external MCP servers are **not** recorded in this version. Each row shows the server (named in your language as Mexerica's own tools), the tool's name in your language (a generic label when the tool has none), the status (**OK**, **Tool error** or **Failed**), a short reason class such as _Internal error_ when it failed, and when it started. No duration is recorded. Use the server filter and **Failures only** to narrow the list.
