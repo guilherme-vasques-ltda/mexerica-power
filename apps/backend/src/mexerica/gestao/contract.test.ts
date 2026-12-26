@@ -9,10 +9,10 @@ import {
 } from './contract'
 
 describe('contract v1', () => {
-  test('every capability only reads', () => {
-    expect(GESTAO_CAPABILITIES.every((capability) => /\.(read|search)$/.test(capability))).toBe(
-      true,
-    )
+  test('every capability only reads, except the change to the machine stock', () => {
+    expect(
+      GESTAO_CAPABILITIES.filter((capability) => !/\.(read|search)$/.test(capability)),
+    ).toEqual(['stock.write'])
   })
 
   test('the owner gets every capability; a viewer does not read the access record', () => {
@@ -20,6 +20,8 @@ describe('contract v1', () => {
     expect(capabilitiesFor('viewer')).not.toContain('connectors.read')
     expect(capabilitiesFor('viewer')).not.toContain('audit.read')
     expect(capabilitiesFor('viewer')).not.toContain('sessions.read')
+    expect(capabilitiesFor('viewer')).not.toContain('stock.read')
+    expect(capabilitiesFor('viewer')).not.toContain('stock.write')
   })
 
   test('a role the server does not know grants nothing', () => {
