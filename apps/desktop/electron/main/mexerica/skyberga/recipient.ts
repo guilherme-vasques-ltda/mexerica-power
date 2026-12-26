@@ -69,6 +69,23 @@ function titleNames(snapshot: AxSnapshot): string[] {
   return page ? [first] : [first, plain(title)]
 }
 
+/**
+ * Among several headings, as the name of the site and the one of the conversation, the one that the
+ * place to write says too: "Message Ana". Its label is left out, as it may be what is typed there.
+ */
+function addressed(nodes: AxSnapshot['nodes'], headings: ReadonlySet<string>): string[] {
+  const places = nodes
+    .filter(({ role }) => FIELDS.has(role))
+    .flatMap(({ title, description }) => [title, description])
+    .map((name) => plain(name ?? ''))
+    .filter((name) => !SEARCH.test(name))
+  const named = [...headings].filter((name) =>
+    places.some((place) => place.endsWith(' ' + name) || place.endsWith(' @' + name)),
+  )
+
+  return named.length === 1 ? named : []
+}
+
 /** The names this window gives to what is open in it. Two answers that do not agree give none. */
 export function openNames(snapshot: AxSnapshot): string[] {
   const { appName, nodes } = snapshot
@@ -94,7 +111,7 @@ export function openNames(snapshot: AxSnapshot): string[] {
   )
   const titled = titleNames(snapshot)
 
-  if (!titled.length) return headings.size === 1 ? [...headings] : []
+  if (!titled.length) return headings.size === 1 ? [...headings] : addressed(nodes, headings)
 
   return headings.size === 0 || titled.some((name) => headings.has(name)) ? titled : []
 }
