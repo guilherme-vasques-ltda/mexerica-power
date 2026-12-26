@@ -29,7 +29,7 @@ const say = (t: string) => { appendFileSync(file, t + '\n'); console.log(t) }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 let falhas = 0
 const check = (nome: string, ok: boolean, e: string) => { if (!ok) falhas++; say((ok ? 'OK     ' : 'FALHA  ') + nome + ' -> ' + e) }
-process.on('unhandledRejection', (e) => say('ERRO ' + String((e as Error)?.stack ?? e).slice(0, 900)))
+process.on('unhandledRejection', (e) => { say('ERRO ' + String((e as Error)?.stack ?? e).slice(0, 900)); app.exit(1) })
 app.on('window-all-closed', () => {})
 
 const cpu=()=>cpus().reduce(({total,idle},{times})=>({total:total+Object.values(times).reduce((s,v)=>s+v,0),idle:idle+times.idle}),{total:0,idle:0})
@@ -86,7 +86,7 @@ void app.whenReady().then(async () => {
   say('guarda ' + JSON.stringify(runtime.guard?.health?.() ?? null))
   let n = 0
   async function pede(nome: string, passos: object[]) {
-    erros = []; estados = new Set(); recebidos.length = 0
+    erros = []; estados = new Set()
     const lidos = readWorkSteps(passos)
     if (!lidos) return check(nome, false, 'passos invalidos')
     const t = Date.now(); let primeira = 0
@@ -95,7 +95,7 @@ void app.whenReady().then(async () => {
     steps.start(live, 'turn' + n, id, lidos)
     const r: any = await steps.wait(id, 90000)
     off?.()
-    return { r, resumo: JSON.stringify({ status: r?.status, passos: r?.steps.map((s: any) => [s.status, s.reason ?? null, s.ms]), primeira, total: Date.now() - t, errosNoPainel: erros, estados: [...estados], pedidosAoSite: recebidos, janela: r?.screen?.title }) }
+    return { r }
   }
   execFileSync('open',['-a','Calculator'])
   await wait(3000)

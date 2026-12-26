@@ -25,4 +25,4 @@ const r = spawnSync(path.join(desktop, 'node_modules/electron/dist/Electron.app/
 const f = path.join(out, 'passos.txt')
 console.log('PROVA commit ' + execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() + ' macOS ' + execFileSync('sw_vers', ['-productVersion'], { encoding: 'utf8' }).trim() + ' exit ' + r.status)
 console.log(existsSync(f) ? readFileSync(f, 'utf8') : 'sem arquivo'); console.log((r.stderr ?? '').slice(-2500))
-process.exit(r.status === 0 ? 0 : 1)
+process.exit(r.status === 0 && existsSync(f) && readFileSync(f, 'utf8').split('SAMPLE ').length===6 ? 0 : 1)
