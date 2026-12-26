@@ -162,6 +162,47 @@ test('a send in Chrome goes only after the countdown of this session', async () 
   session.abort()
   assert.equal(await request(ask), null)
 })
+test('a download opens only for this session, while it may act', async () => {
+  const owner = { userId: 'u', conversationId: 'c', deviceId: 'mac' }
+  const grant = { ...owner, sessionId: 's', generation: 1, mode: 'act' as 'act' | 'show' }
+  const session = new AbortController()
+  const file = { name: 'a.pdf', bytes: 3, path: null }
+  const opened: unknown[] = []
+  let access = 'allowed'
+  const request = desktopRequest({
+    runtime: {
+      controller: { grant: () => grant, signalFor: () => session.signal },
+      checkOpen: () => ({ kind: access }),
+    } as unknown as ReturnType<typeof createSkybergaRuntime>,
+    binding: () => ({ ...owner, teamId: 't' }),
+    current: () => true,
+    openDownload: async (which) => {
+      opened.push(which)
+
+      return 'opened'
+    },
+    cloudConsent: () => false,
+    browserAllowed: () => false,
+  })
+  const base = { teamId: 't', owner }
+  const ask = { ...base, op: 'open-download', grant, file }
+
+  assert.deepEqual(await request({ ...base, op: 'status' }), {
+    grant,
+    cloudConsent: false,
+    openDownload: true,
+  })
+  assert.equal(await request(ask), 'opened')
+  assert.equal(await request({ ...ask, grant: { ...grant, generation: 2 } }), null)
+  assert.equal(await request({ ...ask, file: { ...file, name: '../a.pdf' } }), null)
+  access = 'policy_denied'
+  assert.equal(await request(ask), null)
+  access = 'allowed'
+  grant.mode = 'show'
+  assert.equal(await request(ask), null)
+  assert.deepEqual(opened, [file])
+})
+
 test('a request that comes while the connection is returning waits, and is never refused for it', async () => {
   const owner = { userId: 'owner', conversationId: 'chat', deviceId: 'mac' }
   const grant = { ...owner, sessionId: 'session', generation: 3, mode: 'act' as const }

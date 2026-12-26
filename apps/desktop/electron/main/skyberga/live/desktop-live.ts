@@ -15,6 +15,7 @@ import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
+import { downloadOpener } from '../../mexerica/skyberga/open-download.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
 import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
@@ -60,6 +61,7 @@ export function registerDesktopLive(
     current: core.current,
     ink: core.ink,
     hold: core.hold,
+    openDownload: downloadOpener(electron),
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }
