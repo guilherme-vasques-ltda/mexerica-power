@@ -235,6 +235,35 @@ test("the working line's face cycles its working frames", () => {
   assert.ok(avatars.every((props) => !props.looping))
 })
 
+test("a member without the Bot's session sees activity only in the listed chat", () => {
+  states.clear()
+  const listed = (channelId: string) =>
+    renderToStaticMarkup(
+      createElement(Typing, {
+        agents: [
+          {
+            sessionId: 'bot',
+            title: 'Atlas',
+            ownerId: 'owner',
+            runtimeState: {
+              state: 'active',
+              schemaVersion: 2,
+              phase: 'working',
+              channelIds: ['chat'],
+            },
+          },
+        ],
+        channelId,
+      }),
+    )
+
+  assert.ok(listed('chat').includes('Thinking…'))
+  assert.ok(!listed('elsewhere').includes('data-open="true"'))
+  states.set('bot', { state: 'idle' })
+  assert.ok(!listed('chat').includes('data-open="true"'))
+  states.clear()
+})
+
 test('fallbackBot reuses the Thinking… row when no live turn is typing and yields to live work', () => {
   states.set('bot', { state: 'idle' })
   const fallbackMarkup = renderToStaticMarkup(

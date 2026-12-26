@@ -243,8 +243,7 @@ struct ChannelView: View {
     /// question or a tool approval shows none: its card answers it.
     private var inTurn: [ChannelAgent] {
         channel.agents.filter { agent in
-            guard let observation = store.observations.value(team: channel.teamId, session: agent.sessionId) else { return false }
-            return observation.typing(in: channel.channelId) && !observation.holdsRequest
+            agent.typing(in: channel.channelId, own: store.observations.value(team: channel.teamId, session: agent.sessionId))
         }
     }
 

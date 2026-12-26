@@ -19,6 +19,11 @@ export const cal: OfficialMcpProvider = {
   endpoint: 'https://mcp.cal.com/mcp?toolsets=bookings,availability',
   scopes: [],
   readTools,
+  writeTools: new Set(['create_booking', 'reschedule_booking']),
 
-  pilot: { granted: () => true },
+  pilot: {
+    accepts: (name, args) =>
+      readTools.has(name) || !Object.keys(args).some((key) => /guest/i.test(key)),
+    granted: () => true,
+  },
 }

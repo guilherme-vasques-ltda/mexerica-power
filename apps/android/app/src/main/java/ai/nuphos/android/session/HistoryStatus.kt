@@ -4,7 +4,7 @@ package ai.nuphos.android.session
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.R
 import ai.nuphos.android.model.AgentConversation
-import ai.nuphos.android.model.Words
+import androidx.annotation.StringRes
 
 object HistoryStatus {
     fun sequence(value: JsonValue?): Long? = value?.numberValue?.takeIf {
@@ -14,7 +14,13 @@ object HistoryStatus {
     data class Observation(val runtime: RuntimeObservation, val activeRun: Boolean) {
         fun accepts(next: Observation) = runtime.accepts(next.runtime)
         /** What the row shows, before any language: comparisons use this, never the translated label. */
-        enum class Kind { RUNNING, PAUSED, BACKGROUND_TOOLS }
+        enum class Kind(@StringRes val label: Int?, val urgency: Int) {
+            WAITING(R.string.agent_needs_your_input, 5),
+            RUNNING(R.string.convtext_status_running, 4),
+            PAUSED(R.string.convtext_status_paused, 3),
+            BACKGROUND_TOOLS(R.string.convtext_status_background_tools, 2),
+            UNREAD(null, 1),
+        }
         fun kind(now: Double): Kind? {
             if (!runtime.fresh(now) || runtime.snapshot["schemaVersion"]?.numberValue != 2.0) return null
             val state = runtime.snapshot["state"]?.stringValue
@@ -25,12 +31,6 @@ object HistoryStatus {
                 runtime.phase == "background_tools" -> Kind.BACKGROUND_TOOLS
                 else -> null
             }
-        }
-        fun label(now: Double): String? = when (kind(now)) {
-            Kind.RUNNING -> Words(R.string.convtext_status_running)
-            Kind.PAUSED -> Words(R.string.convtext_status_paused)
-            Kind.BACKGROUND_TOOLS -> Words(R.string.convtext_status_background_tools)
-            null -> null
         }
     }
     fun observe(row: AgentConversation, at: Double) = Observation(

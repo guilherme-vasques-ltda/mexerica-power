@@ -21,6 +21,7 @@ export const bitbucket: OfficialMcpProvider = {
 
   scopes: ['read:bitbucket:agent-interface', 'write:bitbucket:agent-interface', 'offline_access'],
   readTools,
+  writeTools: new Set(['createBitbucketRepoPullRequest', 'createBitbucketRepoPullRequestTask']),
   pilot: {
     granted: (name, scopes) =>
       scopes.includes(

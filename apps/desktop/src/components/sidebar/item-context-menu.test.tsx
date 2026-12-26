@@ -70,6 +70,17 @@ function menuFor(row: Partial<AgentConversation>): MenuItem[] {
 }
 const labels = (row: Partial<AgentConversation>) => menuFor(row).map((item) => item.label)
 
+test('a watched group can be unwatched, except for external or older listings', () => {
+  const group = { kind: 'channel' as const, group: true as const }
+
+  assert.ok(labels({ ...group, watching: true }).includes('Unwatch chat'))
+  assert.ok(labels({ ...group, watching: false }).includes('Watch chat'))
+  assert.ok(!menuFor(group).some((item) => item.key === 'watch'))
+  assert.ok(
+    !menuFor({ ...group, watching: true, external: 'slack' }).some((item) => item.key === 'watch'),
+  )
+})
+
 test('a group chat asks for confirmation from its menu, by a member and by its owner', () => {
   for (const isOwner of [false, true]) {
     const items = menuFor({ kind: 'channel', isOwner })
