@@ -10,4 +10,10 @@
     <string name="mexerica_replies_hint">Saran ditulis oleh AI yang Anda hubungkan dengan kunci Anda dan dihitung dalam pemakaiannya. Memilih satu saran hanya mengisi kotak pesan.</string>
     <string name="mexerica_replies_unsupported">Saran belum memakai paket langganan. Di Mexerica di komputer Anda, hubungkan AI dengan kunci.</string>
     <string name="mexerica_replies_missing">Belum ada AI yang terhubung di komputer Anda. Hubungkan di Mexerica di komputer Anda.</string>
+    <string name="mexerica_replies_invalid_instructions">Hapus kata sandi, kunci, dan alamat email dari petunjuk Anda.</string>
+    <string name="mexerica_replies_space_hint">Tekan spasi saat kolom pesan kosong untuk menerima saran.</string>
+    <string name="mexerica_replies_default">Kosongkan untuk menggunakan instruksi bawaan.</string>
+    <string name="mexerica_replies_style">Ikuti gaya tulisan saya</string>
+    <string name="mexerica_replies_style_hint">Gunakan pola tulisan dari obrolan pribadi saya lainnya dengan Bot di tim ini tanpa membagikan teksnya.</string>
+    <string name="mexerica_replies_model_missing">Model yang dipilih tidak tersedia</string>
 </resources>

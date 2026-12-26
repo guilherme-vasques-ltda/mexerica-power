@@ -5,6 +5,7 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { postText } from '@/lib/agent/db/channels'
 import { agentMessages, liveAttachment } from '@/lib/agent/db/shared'
+import { isActiveTeamMember } from '@/lib/agent/devices/team-membership'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import {
   listOwnLocalRuntimes,
@@ -12,18 +13,18 @@ import {
 } from '@/lib/claude-code-preview/local-runtime-catalog'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { logEvent } from '@/lib/observability'
-import { ENGINE } from '@/mexerica/engine/report'
 import { oneToOneChat } from '@/mexerica/one-to-one-chat'
 import { ownAiAnswer } from '@/mexerica/own-ai-answer'
 import { keyCheckLeft, reserveKeyCheck } from '@/mexerica/voice/key-store'
 
 import { usableReplies } from './filter'
-import { REPLY_CONTEXT_MESSAGES, REPLY_SYSTEM_PROMPT, replyPrompt } from './prompt'
-import { replySuggestionsOn } from './store'
+import { eligible, supports } from './models'
+import { REPLY_CONTEXT_MESSAGES, replyInstructions, replyPrompt } from './prompt'
+import { readPreferences, replySuggestionsOn } from './store'
+import { replyStyle } from './style'
 
 import type { ReplyLine } from './prompt'
 import type { AgentConversation } from '@/lib/agent/db'
-import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runtime-catalog'
 
 /** The most one person's own AI is asked in a day (UTC). */
 export const REPLY_SUGGESTIONS_PER_DAY = 200
@@ -34,7 +35,6 @@ const TIMEOUT_MS = 20_000
 const ANSWER_CHARS = 2000
 const OWN_BUTTON = ':codex-followup['
 
-export type ReplyAi = 'ready' | 'unsupported' | 'missing'
 type Ask = { userId: string; channelId: string; messageId: string }
 type Bot = AgentConversation & { teamId: string }
 type Newest = {
@@ -42,28 +42,6 @@ type Newest = {
   from: ReplyLine['from'] | undefined
   sentAt?: string
   lines: ReplyLine[]
-}
-
-/** The AI the person connected with a key on their own computer; a plan, or one a teammate lends or Mexerica pays for is not. */
-const ownAi = ({ local, provider }: LocalRuntimeInstance, userId: string) =>
-  local.ownerUserId === userId &&
-  !local.shared &&
-  local.engine?.kind !== 'managed' &&
-  provider === ENGINE
-
-/** Whether any AI the person connected can write suggestions, for the switch's own note. */
-export async function replyAi(
-  teamId: string,
-  userId: string,
-  list: typeof listOwnLocalRuntimes = listOwnLocalRuntimes,
-): Promise<ReplyAi> {
-  const connected = (await list(teamId, userId)).filter(
-    ({ local }) => local.ownerUserId === userId && !local.shared && local.signedIn !== false,
-  )
-
-  if (connected.length === 0) return 'missing'
-
-  return connected.some((instance) => ownAi(instance, userId)) ? 'ready' : 'unsupported'
 }
 
 /**
@@ -83,7 +61,8 @@ async function waitingBot({ userId, channelId }: Ask): Promise<Bot | undefined> 
     !bot.teamId ||
     bot.teamId !== chat.teamId ||
     bot.archivedAt ||
-    bot.inputRequests?.some(({ status }) => status === 'open')
+    bot.inputRequests?.some(({ status }) => status === 'open') ||
+    !(await isActiveTeamMember(userId, bot.teamId))
   )
     return
 
@@ -127,6 +106,8 @@ const budget = (userId: string) =>
 /** What the service runs on; tests replace the computer and the AI. */
 export const replySuggestionDeps = {
   on: replySuggestionsOn,
+  settings: readPreferences,
+  style: replyStyle,
   bot: waitingBot,
   newest: newestOf,
   runtimes: listOwnLocalRuntimes,
@@ -143,43 +124,56 @@ const settling = (sentAt?: string) =>
   sentAt ? Math.min(SETTLE_MS, Math.max(0, Date.parse(sentAt) + SETTLE_MS - Date.now())) : 0
 
 /** The suggestions, or nothing when the AI was not asked: then a later request may still ask. */
-async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | undefined> {
+async function write(
+  ask: Ask,
+  deps: ReplySuggestionDeps,
+  bot: Bot,
+  settings: Awaited<ReturnType<typeof readPreferences>>,
+): Promise<string[] | undefined> {
   const { userId, messageId } = ask
-  const bot = await deps.bot(ask)
-  const newest = bot && (await deps.newest(ask))
+  const { preferences, revision } = settings
+  const current = async () =>
+    (await deps.on(userId)) &&
+    (await deps.bot(ask))?.teamId === bot.teamId &&
+    (await deps.settings(userId, bot.teamId)).revision === revision &&
+    (await deps.newest(ask))?.id === messageId
+  const newest = await deps.newest(ask)
 
-  if (!bot || newest?.id !== messageId || newest.from !== 'bot' || newest.lines.length === 0) return
+  if (newest?.id !== messageId || newest.from !== 'bot' || newest.lines.length === 0) return
   // Buttons the Bot put in its own message are the replies it offers.
   if (newest.lines.at(-1)?.text.includes(OWN_BUTTON)) return
   const able = (await deps.runtimes(bot.teamId, userId)).filter(
-    (one) => ownAi(one, userId) && one.local.online && one.local.signedIn !== false,
+    (one) => eligible(one, userId) && one.local.online,
   )
   const botAi = able.find(({ id }) => id === bot.runtimeId)
-  const instance = botAi ?? able[0]
+  // Never spend a different key if an explicitly selected model is unavailable.
+  const instance = preferences.selection
+    ? able.find((one) => supports(one, preferences.selection))
+    : (botAi ?? able[0])
 
   // With the day spent, not even a session opens on the person's computer.
   if (!instance || !(await deps.left(userId))) return
   const endpoint = await deps.endpoint(bot.teamId, instance.id, userId, 'transport')
 
+  const style = preferences.personalize
+    ? await deps.style(userId, bot.teamId, ask.channelId).catch(() => '')
+    : ''
   let sent = false
   const answer = await deps.answer({
     provider: instance.provider,
     endpoint,
-    system: REPLY_SYSTEM_PROMPT,
+    system: replyInstructions(preferences.prompt, style),
     text: replyPrompt(newest.lines),
     model:
-      botAi &&
-      (storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model),
+      preferences.selection?.model ??
+      (botAi &&
+        (storedPick(liveAttachment(bot) ?? undefined).model ?? bot.initialSessionConfig?.model)),
     scope: { teamId: bot.teamId, sessionId: bot.sessionId },
     // The session opens during the wait; the AI is only asked after it, when all still holds.
     // Last, so only a request that goes to the AI counts toward the day.
     ready: async () => {
       await Bun.sleep(settling(newest.sentAt))
-      sent =
-        (await deps.newest(ask))?.id === messageId &&
-        (await deps.on(userId)) &&
-        Boolean(await deps.bot(ask)) &&
-        (await deps.reserve(userId))
+      sent = (await current()) && (await deps.reserve(userId))
 
       return sent
     },
@@ -195,9 +189,7 @@ async function write(ask: Ask, deps: ReplySuggestionDeps): Promise<string[] | un
   )
 
   // The chat may have moved on, or the switch turned off, while the AI wrote.
-  if (replies.length === 0 || !(await deps.on(userId)) || !(await deps.bot(ask))) return []
-
-  return (await deps.newest(ask))?.id === messageId ? replies : []
+  return replies.length && (await current()) ? replies : []
 }
 
 const KEPT = 200
@@ -212,11 +204,21 @@ export async function suggestReplies(
   deps: ReplySuggestionDeps = replySuggestionDeps,
 ): Promise<string[]> {
   if (!(await deps.on(ask.userId))) return []
-  const key = JSON.stringify([ask.userId, ask.channelId, ask.messageId])
+  const bot = await deps.bot(ask)
+
+  if (!bot) return []
+  const settings = await deps.settings(ask.userId, bot.teamId)
+  const key = JSON.stringify([
+    ask.userId,
+    bot.teamId,
+    ask.channelId,
+    ask.messageId,
+    settings.revision,
+  ])
   let answer = asked.get(key)
 
   if (!answer) {
-    answer = write(ask, deps).catch((error: unknown) => {
+    answer = write(ask, deps, bot, settings).catch((error: unknown) => {
       logEvent('info', 'mexerica.reply_suggestions.failed', {
         channel_id: ask.channelId,
         message: error instanceof Error ? error.name : 'unknown',
@@ -231,7 +233,7 @@ export async function suggestReplies(
     const oldest = asked.keys().next().value
 
     if (asked.size > KEPT && oldest) asked.delete(oldest)
-  }
+  } else if ((await deps.newest(ask))?.id !== ask.messageId) return []
 
   return (await answer) ?? []
 }

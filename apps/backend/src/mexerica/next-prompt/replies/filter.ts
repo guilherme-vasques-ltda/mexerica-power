@@ -59,6 +59,7 @@ const BOT_VOICE = [
   [
     'how can i help',
     'quer que eu',
+    'você gostaria de',
     'gostaria que eu',
     'posso ajudar',
     'me avise se',
@@ -147,8 +148,16 @@ function decides(text: string, folded: string): boolean {
   const loose = looseFold(text)
 
   return (
-    words.some((word) => DECIDES.some((start) => word.startsWith(start))) ||
-    DECIDES_ANYWHERE.some((part) => loose.includes(looseFold(part)))
+    words.some((word, i) => {
+      // Common Portuguese nouns and adjectives share a prefix with comprar, publicar or excluir.
+      if (
+        /^(?:comprovantes?|exclusiv[ao]s?)$/u.test(word) ||
+        (word === 'publico' && words[i + 1] === 'alvo')
+      )
+        return false
+
+      return DECIDES.some((start) => word.startsWith(start))
+    }) || DECIDES_ANYWHERE.some((part) => loose.includes(looseFold(part)))
   )
 }
 

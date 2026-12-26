@@ -3,10 +3,13 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { isActiveTeamMember } from '@/lib/agent/devices/team-membership'
 import { AppError } from '@/lib/errors'
 
-import { replyAi, suggestReplies } from './service'
-import { replySuggestionsOn, setReplySuggestions } from './store'
+import { replyCatalog } from './models'
+import { preferencesSchema, validInstructions } from './preferences'
+import { suggestReplies } from './service'
+import { readPreferences, replySuggestionsOn, savePreferences, setReplySuggestions } from './store'
 
 import type { MiddlewareHandler } from 'hono'
 
@@ -16,6 +19,10 @@ type Env = {
 }
 
 const switchBody = z.object({ enabled: z.boolean() }).strict()
+const preferenceBody = z.strictObject({
+  teamId: z.string().regex(/^[0-9a-f]{24}$/u),
+  preferences: preferencesSchema,
+})
 const askBody = z
   .object({ channelId: z.string().min(1).max(200), messageId: z.string().min(1).max(200) })
   .strict()
@@ -23,7 +30,7 @@ const askBody = z
 const live = {
   read: replySuggestionsOn,
   save: setReplySuggestions,
-  ai: replyAi,
+  catalog: replyCatalog,
   suggest: suggestReplies,
 }
 
@@ -48,20 +55,52 @@ export function createReplySuggestionRoutes<E extends Env>(
     const userId = c.get('userId')
     const teamId = c.req.query('teamId')
 
-    return c.json({
-      version: 1,
-      enabled: await deps.read(userId),
-      ...(teamId ? { ai: await deps.ai(teamId, userId) } : {}),
-    })
+    const enabled = await deps.read(userId)
+
+    if (!teamId) return c.json({ version: 1, enabled })
+    if (!(await isActiveTeamMember(userId, teamId)))
+      throw new AppError(404, 'not_found', 'Not found')
+    const [catalog, settings] = await Promise.all([
+      deps.catalog(teamId, userId),
+      readPreferences(userId, teamId),
+    ])
+
+    return c.json({ version: 1, enabled, ...catalog, ...settings })
   })
   app.put('/', async (c) => {
-    const parsed = switchBody.safeParse(await c.req.json().catch(() => null))
+    const parsed = z
+      .union([switchBody, preferenceBody])
+      .safeParse(await c.req.json().catch(() => null))
 
     if (!parsed.success) throw invalid()
-    if (!(await deps.save(c.get('userId'), parsed.data.enabled)))
-      throw new AppError(404, 'not_found', 'Not found')
+    const userId = c.get('userId')
 
-    return c.json({ version: 1, enabled: parsed.data.enabled })
+    if ('enabled' in parsed.data) {
+      if (!(await deps.save(userId, parsed.data.enabled)))
+        throw new AppError(404, 'not_found', 'Not found')
+
+      return c.json({ version: 1, enabled: parsed.data.enabled })
+    }
+    const { teamId, preferences } = parsed.data
+
+    if (!(await isActiveTeamMember(userId, teamId)))
+      throw new AppError(404, 'not_found', 'Not found')
+    if (!validInstructions(preferences.prompt))
+      throw new AppError(
+        400,
+        'invalid_reply_instructions',
+        'Remove passwords, keys and email addresses from your instructions.',
+      )
+    const catalog = await deps.catalog(teamId, userId)
+    const pick = preferences.selection
+
+    const unavailable =
+      pick && !catalog.models.some((m) => m.runtimeId === pick.runtimeId && m.model === pick.model)
+    const saved = await savePreferences(userId, teamId, preferences, Boolean(unavailable))
+
+    if (!saved) throw new AppError(404, 'not_found', 'Not found')
+
+    return c.json({ version: 1, enabled: await deps.read(userId), ...catalog, ...saved })
   })
   app.post('/', async (c) => {
     const parsed = askBody.safeParse(await c.req.json().catch(() => null))

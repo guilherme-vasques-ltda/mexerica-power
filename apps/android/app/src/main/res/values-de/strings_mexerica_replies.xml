@@ -10,4 +10,10 @@
     <string name="mexerica_replies_hint">Die Vorschläge schreibt die KI, die du mit deinem Schlüssel verbunden hast. Sie zählen zu deren Nutzung. Eine Auswahl füllt nur das Nachrichtenfeld.</string>
     <string name="mexerica_replies_unsupported">Vorschläge nutzen noch keine Abos. Verbinde in Mexerica auf deinem Computer eine KI mit Schlüssel.</string>
     <string name="mexerica_replies_missing">Auf deinem Computer ist noch keine KI verbunden. Verbinde eine in Mexerica auf deinem Computer.</string>
+    <string name="mexerica_replies_invalid_instructions">Entferne Passwörter, Schlüssel und E-Mail-Adressen aus deinen Anweisungen.</string>
+    <string name="mexerica_replies_space_hint">Drücke im leeren Nachrichtenfeld die Leertaste, um einen Vorschlag zu übernehmen.</string>
+    <string name="mexerica_replies_default">Leer lassen, um die Standardanweisungen zu verwenden.</string>
+    <string name="mexerica_replies_style">Meinen Schreibstil übernehmen</string>
+    <string name="mexerica_replies_style_hint">Schreibmuster aus meinen anderen privaten Chats mit Bots in diesem Team verwenden, ohne die Texte zu teilen.</string>
+    <string name="mexerica_replies_model_missing">Ausgewähltes Modell nicht verfügbar</string>
 </resources>

@@ -90,6 +90,7 @@ test('a stale button can neither accept nor dismiss after a switch or replacemen
     expect(choice!(other, insert)).toBe(false)
     draft = ''
     expect(choice!(other, insert)).toBe(true)
+    expect(dom.document.querySelector('[role=status]')?.textContent).toBe('Suggestion inserted.')
     draft = ''
     expect(choice!(other, insert)).toBe(false)
     expect(insert.mock.calls).toEqual([['Review tests']])
@@ -98,7 +99,7 @@ test('a stale button can neither accept nor dismiss after a switch or replacemen
   }
 })
 
-test('only unmodified Tab or Esc is consumed, never while composing', () => {
+test('only plain Tab, right arrow and Esc are consumed and never while composing', () => {
   const type = (key: string, flags = {}) => {
     const submit = mock(() => {})
     const next = mock((_insert: boolean) => true)
@@ -131,6 +132,13 @@ test('only unmodified Tab or Esc is consumed, never while composing', () => {
   }
 
   expect(type('Tab')).toEqual([[true]])
+  expect(type('ArrowRight')).toEqual([[true]])
+  expect(type('ArrowRight', { repeat: true })).toEqual([])
+  expect(type('ArrowRight', { shiftKey: true })).toEqual([])
+  expect(type('ArrowRight', { nativeEvent: { isComposing: true } })).toEqual([])
+  expect(type('ArrowRight', { defaultPrevented: true })).toEqual([])
+  expect(type('ArrowLeft')).toEqual([])
+  expect(type(' ')).toEqual([])
   expect(type('Escape')).toEqual([[false]])
   expect(type('Tab', { shiftKey: true })).toEqual([])
   expect(type('Tab', { ctrlKey: true })).toEqual([])

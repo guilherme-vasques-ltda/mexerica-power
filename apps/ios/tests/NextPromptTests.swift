@@ -29,6 +29,13 @@ import Foundation
         precondition(!NextPromptOffer.canInsert(draft: "", attachments: 1, blocked: false, composing: false))
         precondition(!NextPromptOffer.canInsert(draft: "", attachments: 0, blocked: true, composing: false))
         precondition(!NextPromptOffer.canInsert(draft: "", attachments: 0, blocked: false, composing: true))
+        precondition(NextPromptOffer.acceptsSpace(draft: "", edit: " ", focused: true, composing: false))
+        precondition(!NextPromptOffer.acceptsSpace(draft: "", edit: " ", focused: false, composing: false))
+        precondition(!NextPromptOffer.acceptsSpace(draft: "", edit: " ", focused: true, composing: true))
+        precondition(!NextPromptOffer.acceptsSpace(draft: "draft", edit: " ", focused: true, composing: false))
+        for other in ["", "  ", "\u{00a0}", "\n", "a", "hello world"] {
+            precondition(!NextPromptOffer.acceptsSpace(draft: "", edit: other, focused: true, composing: false))
+        }
         precondition(NextPromptOffer.select(scope: "task", legacyId: nil, text: String(repeating: "😀", count: 1000), capability: nil) != nil)
         precondition(NextPromptOffer.select(scope: "task", legacyId: nil, text: String(repeating: "😀", count: 1001), capability: nil) == nil)
         let suite = "next-prompt-tests-\(UUID().uuidString)"

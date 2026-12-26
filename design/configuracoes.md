@@ -85,3 +85,7 @@ O convite prevalece quando a mesma equipe também aceita entrada pelo domínio. 
 Em **Membros**, o proprietário tem um selo. Só ele pode transferir a equipe a outro membro ativo. A confirmação identifica o novo proprietário e informa que ele também será administrador. O titular anterior permanece na equipe. A saída da última equipe mostra o caminho para criar ou entrar em outra.
 
 Em **Perfil**, exiba o exemplo `ana_silva` junto à regra de 1 a 40 caracteres. Ao mudar o idioma, grave apenas a preferência e indique quando ela ficou só no aparelho.
+
+## Respostas sugeridas
+
+Em **Aparência** no Desktop e **Conversas** no celular, o interruptor de respostas sugeridas vale para a conta. **Modelo**, **Usar meu jeito de escrever** e **Instruções** valem para a pessoa na equipe atual. O seletor lista **Automático** e os modelos das conexões próprias por chave. Uma escolha indisponível fica visível até a pessoa escolher outra. A descrição do interruptor de estilo explica quais conversas são usadas. O campo multilinha mostra o limite de 2.000 caracteres. Limpar e salvar restaura as instruções padrão. Um servidor antigo mantém o interruptor original. O modelo e o estilo são salvos na hora, sem descartar instruções em edição. A indisponibilidade do modelo não impede a edição dos demais campos. Senhas, chaves e endereços de e-mail geram um aviso no campo de instruções.

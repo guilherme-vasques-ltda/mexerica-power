@@ -10,4 +10,10 @@
     <string name="mexerica_replies_hint">প্রস্তাবগুলো আপনার কী দিয়ে সংযুক্ত AI লেখে, এবং তা তার ব্যবহারে গণনা হয়। একটি বেছে নিলে শুধু বার্তার ঘরটি পূরণ হয়।</string>
     <string name="mexerica_replies_unsupported">প্রস্তাবগুলো এখনও সাবস্ক্রিপশন প্ল্যান ব্যবহার করে না। আপনার কম্পিউটারে Mexerica-তে কী দিয়ে একটি AI সংযুক্ত করুন।</string>
     <string name="mexerica_replies_missing">আপনার কম্পিউটারে এখনও কোনো AI সংযুক্ত নেই। আপনার কম্পিউটারে Mexerica-তে একটি সংযুক্ত করুন।</string>
+    <string name="mexerica_replies_invalid_instructions">আপনার নির্দেশনা থেকে পাসওয়ার্ড, কী এবং ইমেল ঠিকানা সরান।</string>
+    <string name="mexerica_replies_space_hint">বার্তার ঘর ফাঁকা থাকলে পরামর্শটি নিতে স্পেস চাপুন।</string>
+    <string name="mexerica_replies_default">ডিফল্ট নির্দেশনা ব্যবহার করতে ফাঁকা রাখুন।</string>
+    <string name="mexerica_replies_style">আমার লেখার ধরন অনুসরণ করুন</string>
+    <string name="mexerica_replies_style_hint">এই টিমে Bot-এর সঙ্গে আমার অন্য ব্যক্তিগত চ্যাটের লেখা শেয়ার না করে সেগুলোতে আমার লেখার ধরন ব্যবহার করুন।</string>
+    <string name="mexerica_replies_model_missing">নির্বাচিত মডেলটি পাওয়া যাচ্ছে না</string>
 </resources>

@@ -10,4 +10,10 @@
     <string name="mexerica_replies_hint">Suggestions are written by the AI you connected with your key, and count toward its use. Choosing one only fills the message box.</string>
     <string name="mexerica_replies_unsupported">Suggestions do not use subscription plans yet. In Mexerica on your computer, connect an AI with a key.</string>
     <string name="mexerica_replies_missing">No AI is connected on your computer yet. Connect one in Mexerica on your computer.</string>
+    <string name="mexerica_replies_invalid_instructions">Remove passwords, keys and email addresses from your instructions.</string>
+    <string name="mexerica_replies_space_hint">Press Space to accept a suggestion in the empty message box.</string>
+    <string name="mexerica_replies_default">Leave blank to use the default instructions.</string>
+    <string name="mexerica_replies_style">Match my writing style</string>
+    <string name="mexerica_replies_style_hint">Use writing patterns from my other private Bot chats in this team without sharing their text.</string>
+    <string name="mexerica_replies_model_missing">Selected model unavailable</string>
 </resources>

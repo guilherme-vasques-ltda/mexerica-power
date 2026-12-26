@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_next_prompt_use">Использование</string>
+    <string name="mexerica_next_prompt_use">Использовать</string>
     <string name="mexerica_next_prompt_dismiss">Уволить</string>
     <string name="mexerica_next_prompt_options">Параметры подсказки</string>
     <string name="mexerica_next_prompt_show_here">Показывать на этом устройстве</string>

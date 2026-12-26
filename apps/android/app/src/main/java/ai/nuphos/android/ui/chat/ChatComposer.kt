@@ -9,6 +9,7 @@ import ai.nuphos.android.mexerica.nextprompt.NextPrompt
 import ai.nuphos.android.mexerica.nextprompt.NextPromptControls
 import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
 import ai.nuphos.android.mexerica.nextprompt.NextPromptPreference
+import ai.nuphos.android.mexerica.nextprompt.acceptSpace
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
@@ -730,9 +731,9 @@ fun ChatComposer(
         (draft == null || draft.key.accountId == voiceAccount)
     fun canFillPrompt() = NextPrompt.canInsert(
         fieldState.text, attachments.size + recalledFiles.size,
-        !effectiveDraftingEnabled || !latestSendAllowed || isStreaming || runtimeTurnActive ||
+        !effectiveDraftingEnabled || !latestSendAllowed || isStreaming || runtimeTurnActive || externalText.isNotEmpty() ||
             savingSend || picking || voice.active || voice.pendingText != null || voice.error != null ||
-            rejectedSubmission != null || sharedSubmission != null || storageError != null ||
+            rejectedSubmission != null || sharedSubmission != null || incomingShare != null || storageError != null ||
             pickerError != null || !ownsPromptDraft() || !NextPromptPreference.shows(context, voiceAccount),
         fieldState.composition != null,
     )
@@ -765,8 +766,11 @@ fun ChatComposer(
     val showExpandedChrome = expanded && (!taskComposer || !voice.active)
     Column(modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(if (taskComposer) 6.dp else 8.dp)) {
-    NextPromptControls(suggestion, nextPromptCapability(), canFillPrompt(), ::actOnNextPrompt, setNextPromptGeneration)
-    if (replies != null && suggestion == null && canFillPrompt()) replies(::fillPrompt)
+    if (replies == null) {
+        NextPromptControls(suggestion, nextPromptCapability(), canFillPrompt(), ::actOnNextPrompt, setNextPromptGeneration)
+    } else if (suggestion != null) {
+        replies { value -> liveOffer() == suggestion && fillPrompt(value) }
+    }
     // iOS `ChatComposerBar` (ChatComposerBar.swift:158-162, Theme.swift:16, 42): 24pt continuous card on raised surface with hairline ring.
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("chat-composer-surface")
@@ -951,12 +955,14 @@ fun ChatComposer(
                     inputTransformation = InputTransformation {
                         if (!effectiveDraftingEnabled || savingSend) revertAllChanges()
                         else {
+                            val accepted = acceptSpace(suggestion) { if (canFillPrompt()) liveOffer() else null }
                             val value = asCharSequence().toString()
                             if (SessionMention.query(value) == null) dismissedAt = -1
                             if (SlashCommands.query(value) == null) slashDismissedAt = -1
                             try {
                                 draft?.key?.let { incomingShares.writeText(it, value) }
                                 if (draft != null) draft.write(value) else localText = value
+                                if (accepted != null) dismissNextPrompt(accepted)
                             } catch (_: Exception) {
                                 revertAllChanges()
                                 pickerError = resources.getString(R.string.composer_draft_save_failed)
@@ -975,8 +981,8 @@ fun ChatComposer(
                             val hardware = native.device?.isVirtual == false
                             if (hardware && event.type == KeyEventType.KeyDown &&
                                 native.repeatCount == 0 && native.hasNoModifiers() &&
-                                (event.key == Key.Tab || event.key == Key.Escape) &&
-                                liveOffer()?.let { actOnNextPrompt(it, insert = event.key == Key.Tab) } == true
+                                (event.key == Key.Tab || event.key == Key.DirectionRight || event.key == Key.Escape) &&
+                                suggestion?.let { actOnNextPrompt(it, insert = event.key != Key.Escape) } == true
                             ) return@onPreviewKeyEvent true
                             if (!composerReturnSends(event.key, event.isShiftPressed, hardware,
                                     fieldState.composition != null || voice.pendingText != null,
@@ -1010,12 +1016,12 @@ fun ChatComposer(
                     ),
                     onKeyboardAction = KeyboardActionHandler { send() },
                     decorator = { inner ->
-                        Box(contentAlignment = Alignment.CenterStart) {
+                        Box(contentAlignment = if (suggestion == null) Alignment.CenterStart else Alignment.TopStart) {
                             if (text.isEmpty()) {
                                 Text(
-                                    if (prompt == ComposerPrompt.Ask) placeholder ?: stringResource(prompt.hint) else stringResource(prompt.hint),
+                                    suggestion?.text ?: if (prompt == ComposerPrompt.Ask) placeholder ?: stringResource(prompt.hint) else stringResource(prompt.hint),
                                     style = IosText.body,
-                                    maxLines = 1,
+                                    maxLines = if (suggestion != null && expanded) 4 else 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = muted,
                                 )

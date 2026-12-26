@@ -3,27 +3,30 @@ package ai.nuphos.android.mexerica.nextprompt
 import ai.nuphos.android.R
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.theme.IosText
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,7 +40,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -46,6 +48,7 @@ import kotlinx.coroutines.launch
 @Suppress("DEPRECATION")
 @Composable
 fun ReplyControls(offer: ReplyOffer, onUse: (String) -> Boolean, onDismiss: () -> Unit, setEnabled: suspend (Boolean) -> Boolean) {
+    val first = offer.options.firstOrNull() ?: return
     val colors = MaterialTheme.colorScheme
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -54,7 +57,6 @@ fun ReplyControls(offer: ReplyOffer, onUse: (String) -> Boolean, onDismiss: () -
     var failed by remember { mutableStateOf(false) }
     val dismissed = stringResource(R.string.mexerica_next_prompt_dismissed)
     val off = stringResource(R.string.mexerica_replies_off)
-    val use = stringResource(R.string.mexerica_next_prompt_use)
 
     fun turnOff() {
         if (saving) return
@@ -69,18 +71,30 @@ fun ReplyControls(offer: ReplyOffer, onUse: (String) -> Boolean, onDismiss: () -
     }
 
     Column(Modifier.fillMaxWidth().testTag("reply-suggestions"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.mexerica_replies_title), style = IosText.footnote, color = colors.secondary,
-                    modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.mexerica_replies_own_ai), style = IosText.caption, color = colors.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            UseSuggestion(first, "reply-option-0") { onUse(first) }
+            // Only the alternatives scroll. Keep Use, dismiss and settings reachable on small screens.
+            key(offer.messageId, offer.revision) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                    for (index in 1 until offer.options.size) {
+                        val text = offer.options[index]
+                        TextButton(
+                            onClick = { onUse(text) },
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("reply-option-$index"),
+                        ) {
+                            Text(text, style = IosText.footnote, color = colors.onSurfaceVariant, maxLines = 1)
+                        }
+                    }
+                }
             }
-            IconButton(onClick = { onDismiss(); view.announceForAccessibility(dismissed) }, modifier = Modifier.testTag("reply-dismiss")) {
+            IconButton(onClick = { onDismiss(); view.announceForAccessibility(dismissed) },
+                modifier = Modifier.size(48.dp).testTag("reply-dismiss")) {
                 Icon(painterResource(R.drawable.dock_lucide_x), stringResource(R.string.mexerica_next_prompt_dismiss),
                     Modifier.size(16.dp), tint = colors.secondary)
             }
             Box {
-                IconButton(onClick = { open = true }, modifier = Modifier.testTag("reply-options")) {
+                IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp).testTag("reply-options")) {
                     Icon(painterResource(R.drawable.bot_access_sliders), stringResource(R.string.mexerica_next_prompt_options),
                         Modifier.size(16.dp), tint = colors.secondary)
                 }
@@ -97,32 +111,33 @@ fun ReplyControls(offer: ReplyOffer, onUse: (String) -> Boolean, onDismiss: () -
                 }
             }
         }
-        offer.options.forEachIndexed { index, text ->
-            Surface(
-                onClick = { onUse(text) },
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surfaceContainerHigh,
-                modifier = Modifier.heightIn(min = 36.dp).testTag("reply-option-$index")
-                    .semantics { onClick(label = use) { onUse(text) } },
-            ) {
-                Text(text, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = IosText.footnote, color = colors.onSurface)
-            }
-        }
         if (failed) Text(stringResource(R.string.mexerica_replies_failed), style = IosText.footnote, color = colors.error,
             modifier = Modifier.testTag("reply-error"))
     }
 }
 
-/** Settings -> Appearance: suggested replies in the person's Bot chats. Hidden on an older server. */
+/** Settings -> Conversations: hide the extra options until the server supports them. */
 @Composable
-fun ReplySuggestionsSetting(teamId: String?) {
+fun ReplySuggestionsSetting(teamId: String?, teamName: String? = null) {
+    if (teamId == null) return
     val auth = LocalAuthSession.current
     val account = auth.user?.id ?: return
     val token = auth.token ?: return
     val api = remember(token) { ReplySuggestionsApi(token) }
-    LaunchedEffect(account, teamId, api) { if (teamId != null) ReplySuggestions.load(account, teamId, api) }
-    val current = ReplySuggestions.of(account) ?: return
-    ReplySuggestionsRow(current, NextPromptPreference.shows(LocalContext.current, account)) { ReplySuggestions.set(account, it, api) }
+    LaunchedEffect(account, teamId, api) { ReplySuggestions.load(account, teamId, api) }
+    val current = ReplySuggestions.of(account, teamId) ?: return
+    key(account, teamId) {
+        ReplySuggestionsRow(current, NextPromptPreference.shows(LocalContext.current, account)) { ReplySuggestions.set(account, it, api) }
+        if (current.enabled && current.preferences != null) {
+            val team = if (teamName.isNullOrBlank()) stringResource(R.string.profile_workspace_current)
+                else stringResource(R.string.chat_memory_team_label, teamName)
+            Text(team, style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() })
+            ReplyPreferencesEditor(current.preferences, current.models) {
+                ReplySuggestions.configure(account, teamId, it, api)
+            }
+        }
+    }
 }
 
 @Composable

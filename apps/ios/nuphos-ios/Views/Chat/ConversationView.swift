@@ -1374,34 +1374,6 @@ struct ResourceStrip: View {
     }
 }
 
-/// The runtime's guess at the next message. Tapping it fills the composer,
-/// where it can be edited or sent: Desktop's Tab-to-accept, for a phone.
-struct SuggestionChip: View {
-    let text: String
-    var onUse: () -> Void
-
-    var body: some View {
-        HStack {
-            Button(action: onUse) {
-                HStack(spacing: 6) {
-                    LucideIcon("sparkles").font(Theme.Text.micro)
-                    Text(text).lineLimit(1).font(Theme.Text.label)
-                }
-                .foregroundStyle(Theme.body)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Theme.sunken, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Use suggestion: \(text)")
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 6)
-        .transition(.opacity)
-    }
-}
-
 /// This person's messages waiting in the session queue, in the order they
 /// run, as on Desktop: each can go into the running turn, come back to the
 /// composer to edit (tap), or be taken back. A usage hold on turns from

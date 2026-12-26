@@ -3,18 +3,40 @@ import { useId } from 'react'
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
+import { LoadFailed } from '../../views/settings/shared'
 import { requestSettingsSection } from '../settings-link/openSettings'
 
 import { useShowsNextPrompt } from './preference'
 import { useReplySwitch } from './replies'
+import { ReplySettings } from './ReplySettings'
 
 /** Appearance group: suggested replies in the person's Bot chats. On until they turn it off. */
-export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefined }) {
+export function ReplySuggestionsPreference({
+  teamId,
+  teamName,
+}: {
+  teamId: string | undefined
+  teamName?: string
+}) {
   const hintId = useId()
   const shows = useShowsNextPrompt()
-  const { value, saving, set } = useReplySwitch(teamId)
+  const { userId, query, value, saving, set } = useReplySwitch(teamId)
   const description = t('Suggest up to three replies after a Bot writes to you.')
 
+  if (!userId || !teamId) return null
+  if (!value && query.isError)
+    return (
+      <LoadFailed
+        message={t('Could not load this setting.')}
+        onRetry={() => void query.refetch()}
+      />
+    )
+  if (query.isPending)
+    return (
+      <p role="status" className="mt-8 text-xs text-secondary">
+        {t('Loading…')}
+      </p>
+    )
   if (!value) return null
 
   return (
@@ -52,6 +74,22 @@ export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefi
           >
             {t('Connect an AI')}
           </Button>
+        </div>
+      )}
+      {value.enabled && value.preferences && (
+        <div className="mt-4 border-t border-line-control pt-4">
+          {teamName && (
+            <p className="break-words text-[12.5px] font-medium text-secondary">
+              {t('Team')} · <bdi>{teamName}</bdi>
+            </p>
+          )}
+          <ReplySettings
+            key={JSON.stringify([teamId, userId])}
+            saved={value.preferences}
+            models={value.models ?? []}
+            saving={saving}
+            onSave={set}
+          />
         </div>
       )}
       {value.enabled && !shows && (

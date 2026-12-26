@@ -12,6 +12,44 @@ final class ReplySuggestionsUITests: XCTestCase {
     func testChoosingAReplyOnlyFillsTheBox() throws { try choose(dark: false) }
     func testChoosingAReplyOnlyFillsTheBoxDark() throws { try choose(dark: true) }
 
+    func testSpaceInAnEmptyEditorInsertsTheInlineReply() throws {
+        try openChat(ai: "ready")
+        let first = app.buttons["replies.option.0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let editor = app.textViews.firstMatch
+        editor.tap()
+        XCTAssertNotEqual(editor.value as? String, reply)
+        XCTAssertTrue(first.isHittable)
+        shot("replies-keyboard", false)
+        editor.typeText(" ")
+        let filled = app.textViews.matching(NSPredicate(format: "value == %@", reply)).firstMatch
+        XCTAssertTrue(filled.waitForExistence(timeout: 5))
+        XCTAssertFalse(first.exists)
+        editor.typeText(" Also")
+        XCTAssertEqual(editor.value as? String, reply + " Also")
+    }
+
+    func testChoosingAnAlternativeOnlyFillsTheBox() throws {
+        try openChat(ai: "ready")
+        let alternative = app.buttons["replies.option.1"]
+        XCTAssertTrue(alternative.waitForExistence(timeout: 15))
+        alternative.tap()
+        let box = app.textViews.matching(NSPredicate(format: "value == %@", "Make it shorter, please.")).firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["replies.option.0"].exists)
+    }
+
+    func testTypingKeepsSpacesAndNeverAcceptsTheReply() throws {
+        try openChat(ai: "ready")
+        let first = app.buttons["replies.option.0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let editor = app.textViews.firstMatch
+        editor.tap()
+        editor.typeText("My answer")
+        XCTAssertEqual(editor.value as? String, "My answer")
+        XCTAssertFalse(first.exists)
+    }
+
     func testAnOlderServerShowsNone() throws {
         try openChat(ai: nil)
         XCTAssertFalse(app.buttons["replies.option.0"].waitForExistence(timeout: 5))
@@ -45,11 +83,69 @@ final class ReplySuggestionsUITests: XCTestCase {
     func testSettingsExplainAPlanIsNotUsed() throws { try settings(dark: false) }
     func testSettingsExplainAPlanIsNotUsedDark() throws { try settings(dark: true) }
 
+    func testInstructionsCanBeSavedWithAnUnavailableModelAndExplainPrivateData() throws {
+        var responses = try fixture("channel-responses.json")
+        let saved: [String: Any] = [
+            "selection": ["runtimeId": "old", "model": "removed"], "prompt": "", "personalize": true,
+        ]
+        responses["GET \(route)"] = ["status": 200, "body": [
+            "version": 1, "enabled": true, "ai": "missing", "preferences": saved, "models": [],
+        ]]
+        responses["PUT \(route)"] = ["status": 400, "body": [
+            "error": ["code": "invalid_reply_instructions", "message": "Invalid instructions"],
+        ]]
+        let sent = FileManager.default.temporaryDirectory.appending(path: "replies-\(UUID().uuidString).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: sent) }
+        try launch(responses, page: "agent", dark: false, sent: sent)
+        app.openSettings("conversation")
+        let field = app.textFields["replies.prompt"]
+        let save = app.buttons["replies.save"]
+        // Put the whole row above the keyboard before editing. A full swipe with the
+        // keyboard open can leave Save behind the navigation bar, yet still hittable.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.72))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.56))
+        for _ in 0..<8 {
+            if save.exists, save.frame.maxY <= app.frame.midY, field.isHittable { break }
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertTrue(field.isHittable)
+        field.tap()
+        field.typeText("ana@example.com")
+        XCTAssertGreaterThan(save.frame.minY, app.navigationBars["Conversations"].frame.maxY)
+        XCTAssertTrue(save.isHittable)
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        let reason = app.staticTexts["replies.invalidPrompt"]
+        let explained = reason.waitForExistence(timeout: 5)
+        let log = (try? String(contentsOf: sent, encoding: .utf8)) ?? ""
+        let requests = log.split(separator: "\n").compactMap { line in
+            try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+        }.filter { $0["request"] as? String == "PUT \(route)" }
+        XCTAssertEqual(requests.count, 1, "Save must submit the instructions exactly once")
+        let body = try XCTUnwrap(requests.first?["body"] as? [String: Any])
+        let submitted = try XCTUnwrap(body["preferences"] as? [String: Any])
+        XCTAssertEqual(submitted["prompt"] as? String, "ana@example.com")
+        XCTAssertEqual((submitted["selection"] as? [String: Any])?["model"] as? String, "removed")
+        XCTAssertTrue(explained, "The instructions were refused but the field does not explain why")
+        XCTAssertFalse(save.isEnabled)
+        XCTAssertTrue((field.value as? String)?.contains("@") == true)
+        shot("replies-instructions", false)
+        app.buttons["replies.cancel"].tap()
+        XCTAssertFalse(reason.exists)
+        XCTAssertFalse(save.isEnabled)
+    }
+
     private func choose(dark: Bool) throws {
         try openChat(ai: "ready", dark: dark)
         let first = app.buttons["replies.option.0"]
         XCTAssertTrue(first.waitForExistence(timeout: 15), "The server suggests replies, yet none is shown")
-        XCTAssertTrue(app.buttons["replies.option.1"].exists)
+        for id in ["replies.option.0", "replies.option.1", "replies.dismiss", "replies.options"] {
+            let control = app.buttons[id]
+            XCTAssertTrue(control.exists, id)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44, id)
+            XCTAssertGreaterThanOrEqual(control.frame.width, 44, id)
+            XCTAssertEqual(control.frame.midY, first.frame.midY, accuracy: 1, id)
+        }
         shot("replies", dark)
         first.tap()
         let box = app.textViews.matching(NSPredicate(format: "value == %@", reply)).firstMatch
@@ -69,6 +165,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         XCTAssertTrue(setting.exists, "The server offers suggested replies, yet their switch is missing")
         let plan = app.staticTexts["Suggestions do not use subscription plans yet. In Mexerica on your computer, connect an AI with a key."]
         XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["replies.personalize"].exists, "An old server has no style settings")
         shot("replies-settings", dark)
     }
 
@@ -114,7 +211,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
     }
 
-    private func launch(_ responses: [String: Any], page: String, dark: Bool) throws {
+    private func launch(_ responses: [String: Any], page: String, dark: Bool, sent: URL? = nil) throws {
         let live = FileManager.default.temporaryDirectory.appending(path: "replies-\(UUID().uuidString).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
@@ -122,6 +219,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push", "-page", page]
             + (dark ? ["-AppleInterfaceStyle", "Dark"] : [])
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        if let sent { app.launchEnvironment["NUPHOS_PREVIEW_REQUESTS"] = sent.path }
         app.launch()
     }
 

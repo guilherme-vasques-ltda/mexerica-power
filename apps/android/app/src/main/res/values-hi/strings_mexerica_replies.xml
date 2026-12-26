@@ -10,4 +10,10 @@
     <string name="mexerica_replies_hint">सुझाव वह AI लिखता है जिसे आपने अपनी कुंजी से जोड़ा है, और वे उसके उपयोग में गिने जाते हैं। कोई सुझाव चुनने पर वह सिर्फ़ संदेश बॉक्स में आता है।</string>
     <string name="mexerica_replies_unsupported">सुझाव अभी सब्सक्रिप्शन प्लान का उपयोग नहीं करते। अपने कंप्यूटर पर Mexerica में कुंजी वाला AI जोड़ें।</string>
     <string name="mexerica_replies_missing">आपके कंप्यूटर पर अभी कोई AI जुड़ा नहीं है। अपने कंप्यूटर पर Mexerica में एक जोड़ें।</string>
+    <string name="mexerica_replies_invalid_instructions">अपने निर्देशों से पासवर्ड, कुंजियाँ और ईमेल पते हटाएँ।</string>
+    <string name="mexerica_replies_space_hint">संदेश का बॉक्स खाली होने पर सुझाव स्वीकार करने के लिए स्पेस दबाएँ।</string>
+    <string name="mexerica_replies_default">डिफ़ॉल्ट निर्देशों के लिए इसे खाली छोड़ें।</string>
+    <string name="mexerica_replies_style">मेरी लेखन शैली अपनाएँ</string>
+    <string name="mexerica_replies_style_hint">इस टीम में Bot के साथ मेरी अन्य निजी चैट का पाठ साझा किए बिना उनमें मेरे लिखने के तरीके का इस्तेमाल करें।</string>
+    <string name="mexerica_replies_model_missing">चुना हुआ मॉडल उपलब्ध नहीं है</string>
 </resources>

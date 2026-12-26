@@ -158,7 +158,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 conversationSettings = {
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
                     ai.nuphos.android.mexerica.nextprompt.NextPromptSetting()
-                    ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsSetting(teamId)
+                    ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsSetting(teamId, workspaceName)
                     ai.nuphos.android.mexerica.compose.ComposerSendKeySetting()
                 },
                 swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },

@@ -52,6 +52,7 @@ export type SectionContext = {
   visit?: number
   onClose?: () => void
   teamId: string | undefined
+  teamName?: string
   userId: string
   onSelect: (section: string) => void
   onOpenConversation?: (sessionId: string, teamId?: string) => void
@@ -220,6 +221,7 @@ export function MexericaSettingsSection({
     return (
       <AppearanceWithParts
         teamId={teamId}
+        teamName={context.teamName}
         userId={context.userId}
         anchor={context.anchor}
         appearance={fallback}

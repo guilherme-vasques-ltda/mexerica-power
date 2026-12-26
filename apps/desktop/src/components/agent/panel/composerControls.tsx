@@ -37,6 +37,7 @@ export function ComposerEditor({
   streaming,
   hasEditorContent,
   canCompleteSuggestion,
+  hasNextPrompt,
   displayedPlaceholder,
   placeholderRef,
   editorRef,
@@ -51,6 +52,7 @@ export function ComposerEditor({
   streaming: boolean
   hasEditorContent: boolean
   canCompleteSuggestion: boolean
+  hasNextPrompt: boolean
   displayedPlaceholder: string
   placeholderRef: RefObject<HTMLSpanElement | null>
   editorRef: RefObject<HTMLDivElement | null>
@@ -66,7 +68,8 @@ export function ComposerEditor({
   return (
     <div
       className={clsx(
-        'relative min-w-0 flex-[1_1_5rem] self-center',
+        'relative min-w-0 flex-[1_1_5rem]',
+        hasNextPrompt ? 'self-stretch' : 'self-center',
         hero ? 'text-[16px]' : 'text-[14.5px]',
       )}
     >
@@ -74,8 +77,8 @@ export function ComposerEditor({
       <span id={labelId} hidden>
         {conversationLabel ? t('Message {name}', { name: conversationLabel }) : t('Message')}
       </span>
-      {!hasEditorContent && (
-        <div className="pointer-events-none absolute left-0 top-0 z-0 flex max-w-full items-baseline gap-2">
+      {!hasEditorContent && !hasNextPrompt && (
+        <div className="pointer-events-none absolute start-0 top-0 z-0 flex max-w-full items-baseline gap-2">
           <span
             ref={placeholderRef}
             aria-hidden
@@ -116,11 +119,13 @@ export function ComposerEditor({
         aria-multiline="true"
         aria-label="Message"
         aria-labelledby={labelId}
+        aria-keyshortcuts={hasNextPrompt ? 'Tab ArrowRight Escape' : undefined}
         aria-placeholder={streaming ? AGENT_QUEUE_PLACEHOLDER : displayedPlaceholder}
         data-placeholder=""
         className={clsx(
           'atlas-composer relative z-10 w-full bg-transparent outline-none text-main max-h-48 overflow-auto leading-relaxed scrollbar-thin',
           'min-h-[1.625em]',
+          hasNextPrompt && 'h-full',
         )}
       />
     </div>

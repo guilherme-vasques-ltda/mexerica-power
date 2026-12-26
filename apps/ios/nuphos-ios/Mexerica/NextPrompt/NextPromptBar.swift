@@ -1,5 +1,24 @@
 import SwiftUI
 
+/// The first option is already visible inside the empty editor.
+struct AcceptSuggestionButton: View {
+    let text: String
+    var onUse: () -> Void
+
+    var body: some View {
+        Button(action: onUse) {
+            Text("Use")
+                .font(Theme.Text.label.weight(.medium)).foregroundStyle(Theme.body)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Theme.sunken, in: Capsule())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Use suggestion: \(text)")
+    }
+}
+
 /// The suggested next message above the composer: Use, Dismiss and the options menu. Hiding is per device;
 /// generation changes only after the server confirms, and only for whoever manages it.
 struct NextPromptBar: View {
@@ -18,17 +37,18 @@ struct NextPromptBar: View {
         VStack(alignment: .leading, spacing: 4) {
             if let offer {
                 HStack(spacing: 0) {
-                    SuggestionChip(text: offer.text) { _ = onAct(offer, true) }
+                    AcceptSuggestionButton(text: offer.text) { _ = onAct(offer, true) }
+                        .padding(.leading, 16)
+                    Spacer(minLength: 8)
                     Button {
                         if onAct(offer, false) { announce("Suggestion dismissed.") }
                     } label: {
                         LucideIcon("x").font(Theme.Text.micro.weight(.bold)).foregroundStyle(Theme.muted)
-                            .frame(width: 32, height: 32).contentShape(Rectangle())
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Dismiss")
-                    .padding(.bottom, 6)
-                    menu.padding(.bottom, 6).padding(.trailing, 12)
+                    menu.padding(.trailing, 8)
                 }
             } else if manages, capability?.generationEnabled == false, idle {
                 HStack {
@@ -64,8 +84,8 @@ struct NextPromptBar: View {
                 if manages { Text("Turning off generation stops new suggestions for everyone in this Task.") }
             }
         } label: {
-            LucideIcon("slider.horizontal.3").font(Theme.Text.label).foregroundStyle(Theme.muted)
-                .frame(width: 32, height: 32).contentShape(Rectangle())
+            LucideIcon("sliders-horizontal").foregroundStyle(Theme.muted)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Suggestion options")
     }
@@ -87,7 +107,7 @@ struct NextPromptBar: View {
     }
 }
 
-/// Settings -> Appearance: show or hide the suggestion on this device, for the signed-in account.
+/// Settings -> Conversations: show or hide the suggestion on this device, for the signed-in account.
 struct NextPromptSetting: View {
     let account: String?
 
@@ -101,7 +121,10 @@ struct NextPromptSetting: View {
             } header: {
                 Text("Suggested next message")
             } footer: {
-                Text("Hiding only affects you on this device. It does not change what others see or reduce AI use.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Press Space to accept a suggestion in the empty message box.")
+                    Text("Hiding only affects you on this device. It does not change what others see or reduce AI use.")
+                }
             }
             .listRowBackground(Theme.surface)
         }

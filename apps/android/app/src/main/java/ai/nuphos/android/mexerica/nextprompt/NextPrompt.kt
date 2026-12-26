@@ -1,5 +1,7 @@
 package ai.nuphos.android.mexerica.nextprompt
 
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.ui.text.TextRange
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -28,4 +30,16 @@ object NextPrompt {
 
     fun canInsert(text: CharSequence, attachments: Int, blocked: Boolean, composing: Boolean) =
         text.isEmpty() && attachments == 0 && !blocked && !composing
+}
+
+/** Soft keyboards commit a space without sending a key event. Edit the same buffer, never submit. */
+internal fun TextFieldBuffer.acceptSpace(
+    shown: NextPromptOffer?,
+    current: () -> NextPromptOffer?,
+): NextPromptOffer? {
+    if (shown == null || originalText.isNotEmpty() || length != 1 || asCharSequence()[0] != ' ' ||
+        selection != TextRange(1) || current() != shown) return null
+    replace(0, length, shown.text)
+    selection = TextRange(length)
+    return shown
 }

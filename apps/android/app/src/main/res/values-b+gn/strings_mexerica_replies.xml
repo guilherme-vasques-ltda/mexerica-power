@@ -10,4 +10,10 @@
     <string name="mexerica_replies_hint">Umi ñeikuave’ẽ ohai pe IA rembojoajuva’ekue nde clave rupive, ha ojepapa ijeporúpe. Reiporavóramo peteĩ, omyenyhẽnte pe marandu ryru.</string>
     <string name="mexerica_replies_unsupported">Umi ñeikuave’ẽ ndoipurúi gueteri plan de suscripción. Mexerica-pe nde computadora-pe, embojoaju peteĩ IA clave reheve.</string>
     <string name="mexerica_replies_missing">Ndaipóri gueteri IA oñembojoajúva nde mohendahápe. Embojoaju peteĩ Mexerica-pe, nde computadora-pe.</string>
+    <string name="mexerica_replies_invalid_instructions">Eipe’a ne ñe’ẽmondógui ñe’ẽñemi, clave ha ñanduti veve kundaharape.</string>
+    <string name="mexerica_replies_space_hint">Pe ñe’ẽmondo renda inandi jave, eikutu espásio reipuru hag̃ua pe ñe’ẽ oñekuave’ẽva.</string>
+    <string name="mexerica_replies_default">Eheja nandi eiporu hag̃ua ñe’ẽmondo ypykue.</string>
+    <string name="mexerica_replies_style">Eiporu che ahaícha</string>
+    <string name="mexerica_replies_style_hint">Eiporu che ahaícha ambue che ñomongeta ñemíme Bot-kuéra ndive ko atýpe, emoherakuã’ỹre umi jehaipyre.</string>
+    <string name="mexerica_replies_model_missing">Pe modelo ojeporavóva ndojeporukuaái</string>
 </resources>

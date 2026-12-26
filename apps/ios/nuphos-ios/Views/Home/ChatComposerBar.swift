@@ -56,6 +56,7 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var preparingSubmission = false
     @State private var importingAttachments = 0
     @State private var activeNextPromptScope: String?
+    @State private var replyAsks = ReplyAsks()
     /// Counts sends; each one taps the phone once.
     @State private var sends = 0
     @State private var photoItems: [PhotosPickerItem] = []
@@ -118,10 +119,7 @@ struct ChatComposerBar<Controls: View>: View {
                 )
             }
             if let replies {
-                ReplySuggestionsBar(chat: replies, idle: takesSuggestion) {
-                    text = $0
-                    focused = true
-                }
+                ReplySuggestionsBar(chat: replies, offer: availableReply, asks: $replyAsks, onAct: actOnReply)
             }
             CompactNotice(chat: compactChat)
             composerSurface
@@ -134,6 +132,11 @@ struct ChatComposerBar<Controls: View>: View {
     private var availableNextPrompt: NextPromptOffer? {
         guard nextPromptIdle, let scope = nextPromptScope, let offer = nextPrompt?(), offer.scope == scope else { return nil }
         return offer
+    }
+
+    private var availableReply: ReplyOffer? {
+        guard let replies, takesSuggestion, let scope = replies.scope(for: auth) else { return nil }
+        return replyAsks.offer(for: replies.newest, working: replies.working, scope: scope)
     }
 
     private var nextPromptIdle: Bool {
@@ -153,11 +156,49 @@ struct ChatComposerBar<Controls: View>: View {
 
     private func actOnNextPrompt(_ offer: NextPromptOffer, insert: Bool) -> Bool {
         guard availableNextPrompt == offer, dismissNextPrompt?(offer) == true else { return false }
-        if insert {
-            text = offer.text
-            focused = true
-        }
+        if insert { insertSuggestion(offer.text) }
         return true
+    }
+
+    private func actOnReply(_ expected: ReplyOffer, choice: String?) -> Bool {
+        guard availableReply == expected else { return false }
+        if let choice {
+            guard expected.options.contains(choice) else { return false }
+            insertSuggestion(choice)
+        }
+        replyAsks.dismiss(expected.messageId)
+        return true
+    }
+
+    private func actOnSuggestion(insert: Bool) -> Bool {
+        if let offer = availableNextPrompt { return actOnNextPrompt(offer, insert: insert) }
+        guard let reply = availableReply else { return false }
+        return actOnReply(reply, choice: insert ? reply.options.first : nil)
+    }
+
+    private func insertSuggestion(_ suggestion: String) {
+        text = suggestion
+        focused = true
+        #if canImport(UIKit)
+        // After replacing one typed space, the text view can leave the caret at offset 1.
+        // Move it only while the editor still shows this exact draft.
+        if let input = pasteHandler.textView, input.isFirstResponder {
+            DispatchQueue.main.async { [weak input] in
+                guard let input, input.isFirstResponder, input.markedTextRange == nil, input.text == suggestion else { return }
+                input.selectedRange = NSRange(location: suggestion.utf16.count, length: 0)
+            }
+        }
+        #endif
+    }
+
+    // Only the editor's own edits can accept a suggestion. A recovered draft,
+    // a dictation or an attachment updates the original binding directly.
+    private var editorText: Binding<String> {
+        Binding(get: { text }, set: { changed in
+            if NextPromptOffer.acceptsSpace(draft: text, edit: changed, focused: focused, composing: composing),
+               actOnSuggestion(insert: true) { return }
+            text = changed
+        })
     }
 
     private var composerSurface: some View {
@@ -237,7 +278,7 @@ struct ChatComposerBar<Controls: View>: View {
         .onTapGesture { if dictation == nil { focused = true } }
         .gesture(pullDown)
         .accessibilityAction(.escape) {
-            if let offer = availableNextPrompt, actOnNextPrompt(offer, insert: false) { return }
+            if actOnSuggestion(insert: false) { return }
             focused = false
         }
         .glass(interactive: true, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -366,22 +407,22 @@ struct ChatComposerBar<Controls: View>: View {
     /// and animates it, and a paste or a cleared draft grows or shrinks the
     /// composer instead of jumping.
     private var field: some View {
-        ZStack(alignment: .topLeading) {
+        let suggestion = availableNextPrompt?.text ?? availableReply?.options.first
+        return ZStack(alignment: .topLeading) {
             if text.isEmpty {
-                Text(prompt)
-                    .lineLimit(1)
-                    .foregroundStyle(.tertiary)
+                (suggestion.map { Text(verbatim: $0) } ?? Text(prompt))
+                    .lineLimit(expanded && suggestion != nil ? 8 : 1)
+                    .foregroundStyle(Theme.muted)
                     .padding(Self.textInset)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            TextEditor(text: $text)
+            TextEditor(text: suggestion == nil ? $text : editorText)
                 .scrollContentBackground(.hidden)
                 .focused($focused)
                 .accessibilityLabel(Text(prompt))
-                .onKeyPress(keys: [.tab, .escape], phases: .down) { press in
-                    guard press.modifiers.isEmpty, let offer = availableNextPrompt,
-                          actOnNextPrompt(offer, insert: press.key == .tab) else { return .ignored }
+                .onKeyPress(keys: [.tab, .rightArrow, .escape], phases: .down) { press in
+                    guard press.modifiers.isEmpty, actOnSuggestion(insert: press.key != .escape) else { return .ignored }
                     return .handled
                 }
                 // The numeric keypad's Enter may arrive as its own key.
@@ -397,7 +438,7 @@ struct ChatComposerBar<Controls: View>: View {
         // One line until the hidden text has been measured.
         .frame(height: fieldHeight ?? Self.textInset.top + Self.textInset.bottom + 22)
         .background(alignment: .top) {
-            Text(text + " ")
+            Text((expanded ? suggestion ?? text : text) + " ")
                 .lineLimit(1...8)
                 .padding(Self.textInset)
                 .frame(maxWidth: .infinity, alignment: .leading)

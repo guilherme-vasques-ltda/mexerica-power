@@ -33,6 +33,19 @@ const LOOKS_LIKE_GROUP = [
   }),
 ]
 
+// Callers also check conversationParticipantIds after the query.
+export function privateChatFilter(owner: string) {
+  return {
+    userId: owner,
+    kind: 'channel' as const,
+    group: { $ne: true as const },
+    generalAccess: 'none' as const,
+    external: { $exists: false },
+    archivedAt: { $exists: false },
+    $nor: LOOKS_LIKE_GROUP,
+  }
+}
+
 /**
  * The owner's one private chat with this Bot, and only that: a private channel whose only members
  * are the two, that was not started as a group and shows no sign of ever having been one. A group
@@ -44,14 +57,8 @@ export async function oneToOneChat(botId: string, owner: string): Promise<string
     await agentConversations()
       .find(
         {
-          userId: owner,
-          kind: 'channel',
-          group: { $ne: true },
+          ...privateChatFilter(owner),
           agentSessionIds: [botId],
-          generalAccess: 'none',
-          external: { $exists: false },
-          archivedAt: { $exists: false },
-          $nor: LOOKS_LIKE_GROUP,
         },
         { projection: { sessionId: 1, userId: 1, participantIds: 1 } },
       )

@@ -10,4 +10,10 @@
     <string name="mexerica_replies_hint">تجاویز وہ AI لکھتا ہے جسے آپ نے اپنی کلید سے منسلک کیا ہے، اور یہ اس کے استعمال میں شمار ہوتی ہیں۔ کوئی تجویز چننے سے صرف پیغام کا خانہ بھرتا ہے۔</string>
     <string name="mexerica_replies_unsupported">تجاویز ابھی سبسکرپشن پلان استعمال نہیں کرتیں۔ اپنے کمپیوٹر پر Mexerica میں کلید والا AI منسلک کریں۔</string>
     <string name="mexerica_replies_missing">آپ کے کمپیوٹر پر ابھی کوئی AI منسلک نہیں ہے۔ اپنے کمپیوٹر پر Mexerica میں ایک منسلک کریں۔</string>
+    <string name="mexerica_replies_invalid_instructions">اپنی ہدایات سے پاس ورڈ، کلیدیں اور ای میل پتے ہٹا دیں۔</string>
+    <string name="mexerica_replies_space_hint">پیغام کا خانہ خالی ہو تو تجویز قبول کرنے کے لیے اسپیس دبائیں۔</string>
+    <string name="mexerica_replies_default">طے شدہ ہدایات کے لیے یہ خانہ خالی چھوڑ دیں۔</string>
+    <string name="mexerica_replies_style">میرا اندازِ تحریر اپنائیں</string>
+    <string name="mexerica_replies_style_hint">اس ٹیم میں Bot کے ساتھ میری دوسری نجی گفتگو کا متن شیئر کیے بغیر اس میں میرے لکھنے کا انداز استعمال کریں۔</string>
+    <string name="mexerica_replies_model_missing">منتخب ماڈل دستیاب نہیں ہے</string>
 </resources>

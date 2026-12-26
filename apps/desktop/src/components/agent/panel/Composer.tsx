@@ -146,18 +146,21 @@ export function Composer(props: ComposerProps) {
               onReplaceImage={state.replaceImageAttachment}
             />
           )}
-          {!readOnly && !hero && (
-            <NextPromptBar
-              offer={canCompleteSuggestion ? state.nextPrompt : null}
-              replies={replies}
-              capability={nextPrompt}
-              session={modelSession}
-              idle={!streaming && !state.hasEditorContent && !hasFiles}
-              editorRef={state.ref}
-              onAct={actions.actOnNextPrompt}
-            />
-          )}
           <ComposerCard
+            suggestion={
+              !readOnly &&
+              !hero && (
+                <NextPromptBar
+                  offer={canCompleteSuggestion ? state.nextPrompt : null}
+                  replies={replies}
+                  capability={nextPrompt}
+                  session={modelSession}
+                  idle={!streaming && !state.hasEditorContent && !hasFiles}
+                  editorRef={state.ref}
+                  onAct={actions.actOnNextPrompt}
+                />
+              )
+            }
             editor={
               readOnly ? (
                 <ReadOnlyConversationNotice
@@ -173,9 +176,9 @@ export function Composer(props: ComposerProps) {
                   streaming={streaming}
                   hasEditorContent={state.hasEditorContent}
                   canCompleteSuggestion={canCompleteSuggestion && !state.nextPrompt}
+                  hasNextPrompt={canCompleteSuggestion && Boolean(state.nextPrompt)}
                   displayedPlaceholder={
-                    (canCompleteSuggestion && !replies && state.nextPrompt?.text) ||
-                    state.displayedPlaceholder
+                    (canCompleteSuggestion && state.nextPrompt?.text) || state.displayedPlaceholder
                   }
                   placeholderRef={state.placeholderRef}
                   editorRef={state.ref}
