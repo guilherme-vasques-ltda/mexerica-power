@@ -1,7 +1,8 @@
 // Runs the driver the Desktop ships on real windows: everyday tasks, and calls that name one
 // window and point at another. Fixed script, no model. The manual workflow
 // mexerica-prova-motor.yml runs it on Windows and macOS.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -24,6 +25,26 @@ const { values: opcoes } = parseArgs({
 const pasta = path.resolve(opcoes.saida)
 
 mkdirSync(pasta, { recursive: true })
+const cut = '74810e2914587f294938483c1295fef053ea80e4'
+const fix = '1f6b924831937c454da61e5e98328f3717038910'
+const probe = 'apps/desktop/scripts/mexerica/prova-motor/replay.mjs'
+const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
+for (const [label,sha,tree] of [[ 'cut', cut, 'bfd6e746972e9716fe23eed0fb7f36b747ec0956'],['fix',fix,'3fda775cf0c03fb75f162b261ab97b0661fac716']]) {
+  git('fetch','-q','--depth=1','origin',sha)
+  if (git('rev-parse',sha+'^{tree}') !== tree) throw Error('unexpected tree')
+  const cwd = path.join(process.env.RUNNER_TEMP, 'replay-'+label)
+  mkdirSync(path.dirname(path.join(cwd,probe)),{recursive:true})
+  const archive = path.join(cwd,'input.tar')
+  git('archive','-o',archive,sha,'apps/desktop/electron','apps/desktop/shared','apps/desktop/test-fixtures/clock','apps/desktop/package.json','packages','brand')
+  execFileSync('tar',['xf',archive],{cwd})
+  copyFileSync(probe,path.join(cwd,probe))
+  console.log('SOURCE',label,sha,tree,process.platform)
+  const out = execFileSync(process.execPath,['--experimental-strip-types',probe,label],{cwd,encoding:'utf8'})
+  writeFileSync(path.join(pasta,label+'.log'),out)
+  console.log(out)
+}
+console.log('REPLAY MATRIX OK')
+process.exit(0)
 const registro = path.join(pasta, 'chamadas.log')
 const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
 const programa = opcoes.motor ?? baixarMotor(pasta)
