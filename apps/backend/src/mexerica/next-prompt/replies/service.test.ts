@@ -477,17 +477,15 @@ test('a decision cannot become a text call if the profile changes before opening
     preferences: { ...defaults, decision: gate },
     revision: 'gate',
   })
-  deps.runtimes
-    .mockResolvedValueOnce([computer(ENGINE)])
-    .mockResolvedValue([
-      computer(ENGINE, {
-        engine: {
-          ...engine,
-          decisionModels: [],
-          models: ['chosen', 'classifier'],
-        } as Local['engine'],
-      }),
-    ])
+  deps.runtimes.mockResolvedValueOnce([computer(ENGINE)]).mockResolvedValue([
+    computer(ENGINE, {
+      engine: {
+        ...engine,
+        decisionModels: [],
+        models: ['chosen', 'classifier'],
+      } as Local['engine'],
+    }),
+  ])
   expect(await suggestReplies(one, deps.all)).toEqual([])
   expect(deps.answer).not.toHaveBeenCalled()
   expect(deps.reserve).not.toHaveBeenCalled()
