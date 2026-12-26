@@ -95,6 +95,12 @@ nonisolated struct BotStorageAPI: Sendable {
 
     func list(_ folder: String) async throws -> FileListing { FileListing.parse(try await call("GET", "files", [("folder", folder)])) }
     func trashList() async throws -> FileListing { FileListing.parse(try await call("GET", "files", [("trash", "true")])) }
+    /// One file by its id, wherever it is now.
+    func file(_ fileId: String) async throws -> StoredFile {
+        let data = try await call("GET", try BotStoragePaths.file(fileId))
+        guard let file = BotStorageJSON.object(data).flatMap(BotStorageJSON.file) else { throw URLError(.cannotParseResponse) }
+        return file
+    }
     func usage() async throws -> SpaceUsage { SpaceUsage.parse(try await call("GET", "usage")) }
     func deletions() async throws -> [DeletionRequest] { DeletionRequest.parseList(try await call("GET", "deletions")) }
     func trash(_ fileId: String) async throws { _ = try await call("POST", try BotStoragePaths.file(fileId) + "/trash") }
