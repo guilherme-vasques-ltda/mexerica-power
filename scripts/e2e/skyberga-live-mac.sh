@@ -4,7 +4,9 @@ set -euo pipefail
 
 out=$1
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-work=$(mktemp -d)
+work="$(mktemp -d /tmp/mx.XXXXXX)/panel.noindex"
+mkdir -p "$work"
+export TMPDIR="$work"
 mkdir -p "$out"
 export E2E_ARTIFACTS="$work/results"
 mkdir -p "$E2E_ARTIFACTS"
@@ -20,14 +22,15 @@ unzip -q "$work/rustfs.zip" -d "$work/rustfs"
 export RUSTFS="$(find "$work/rustfs" -type f -name rustfs | head -1)"
 chmod +x "$RUSTFS"
 step dependencies
-cd "$repo"
+git worktree add --quiet --detach "$work/tree" HEAD
+cd "$work/tree"
 bun install --frozen-lockfile
 (cd apps/backend && bun install --frozen-lockfile)
 cd apps/desktop
 pnpm install --frozen-lockfile
 
 step signed-package
-app=/Applications/Mexerica.app
+app="$work/Mexerica.app"
 cd "$repo"
 git fetch -q --depth=1 origin 938c5e299189f62b46953bda2933c35393863c22
 node --input-type=module - "$work/app.zip" <<'JS'
@@ -38,15 +41,16 @@ const download = spawnSync('curl',['--silent','--fail','--location','--retry','2
 if(download.status!==0) throw Error('Package download failed')
 JS
 echo "5f531621dc1ac5ffcf785b723fc2f257ba56f48d0c45f510be9f4f60f36b3df1  $work/app.zip" | shasum -a 256 -c -
-ditto -x -k "$work/app.zip" /Applications
+ditto -x -k "$work/app.zip" "$work"
 codesign --verify --deep --strict "$app"
 spctl --assess -t execute "$app"
 echo 'PACKAGE hash, signature and Gatekeeper OK'
+test "$(git rev-parse HEAD:apps/backend)" = 4ce842b877744cb1f2d85300c5d0d53251c7c51d
+echo "SERVER 1f6b924831937c454da61e5e98328f3717038910 (tree verified)"
+cd "$work/tree"
 mkdir -p apps/desktop/build/local-runtime
 ditto "$app/Contents/Resources/local-runtime" apps/desktop/build/local-runtime/darwin-arm64
 test -f apps/desktop/build/local-runtime/darwin-arm64/manifest.json
-test "$(git rev-parse HEAD:apps/backend)" = 4ce842b877744cb1f2d85300c5d0d53251c7c51d
-echo "SERVER 1f6b924831937c454da61e5e98328f3717038910 (tree verified)"
 step permissions
 codesign -dr - "$app" 2>&1 | grep '^designated => ' | cut -c15- | csreq -r- -b "$work/req.bin"
 req=$(xxd -p "$work/req.bin" | tr -d '\n')
@@ -60,7 +64,7 @@ done
 sudo killall tccd || true
 
 step scenario
-cd "$repo"
+cd "$work/tree"
 node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app" || {
   grep -Eio 'tapLost|watchdog|signal 9|killed|ESRCH|EACCES|denied|not permitted|driver_error|timed out|timeout|abnormal termination|executor|termination reason' "$E2E_ARTIFACTS"/app*.log | cut -d: -f2 | sort | uniq -c || true
   find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name '*.ips' -exec basename {} \; | cut -d- -f1 | sort | uniq -c

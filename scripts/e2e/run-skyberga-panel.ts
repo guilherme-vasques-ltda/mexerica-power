@@ -246,9 +246,9 @@ async function abre(panel: Panel) {
 }
 async function calma() {
   const t = Date.now()
-  await espera(150_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 6 })
+  await espera(120_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 6 })
   say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms')
-  say('load '+spawnSync('bash',['-c',`ps -A -o %cpu=,comm= | sort -rn | head -10 | while read n c; do echo "$n \${c##*/}"; done`]).stdout.toString().trim().split('\\n').join(' '))
+  say('load '+spawnSync('bash',['-c',`ps -A -o %cpu=,comm= | sort -rn | head -10 | while read n c; do echo "$n \${c##*/}"; done`]).stdout.toString().trim().split('\n').join(' '))
 }
 async function pede(panel: Panel, texto: string) {
   await abre(panel)
