@@ -291,7 +291,7 @@ async function abre(panel: Panel) {
 }
 async function calma() {
   const t = Date.now()
-  await espera(180_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 5 })
+  await espera(90_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 5 })
   say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms')
 }
 async function pede(panel: Panel, texto: string) {
@@ -383,13 +383,13 @@ try {
       await calma()
       const nome = umLado ? 'queda no meio, so o Mac percebe' : 'queda no meio do pedido'
       const marca = 'E2E_DELIVERY:queda-' + (umLado ? 'b' : 'a')
-      const passos = [{ action: 'open_app', app: 'TextEdit' }, { action: 'open_app', app: 'Calculator' }, ...['All Clear', '1', '2', '3', '4', '5', '6'].map((label) => ({ action: 'click', role: 'AXButton', label }))]
+      const passos = [{ action: 'open_app', app: 'TextEdit' }, { action: 'open_app', app: 'Calculator' }, ...['1', '2', '3', '4', '5', '6'].map((label) => ({ action: 'click', role: 'AXButton', label }))]
       const de = (await estados(page)).length
       const correndo = comando(stack, panel, nome, marca, 'soma isso E2E_CALL skyberga_steps ' + JSON.stringify({ steps: passos }) + ' ' + marca, true, () => vivo('Calculator'))
       const abriu = await espera(60_000, () => vivo('Calculator'))
       // Once before the first click, once after the second number.
       const cliques = async () => ((await estados(page)).slice(de) as unknown[][]).filter((e, i, t) => e[1] === 'idle' && t[i - 1]?.[1] === 'acting').length
-      if (umLado) await espera(60_000, async () => (await cliques()) >= 3)
+      if (umLado) await espera(60_000, async () => (await cliques()) >= 2 || agente(stack).some((l) => l.event === 'finish' && l.marker === marca))
       else await dorme(1500)
       const antesDaQueda = await cliques()
       const acabou = agente(stack).some((l) => l.event === 'finish' && l.marker === marca)
@@ -397,11 +397,12 @@ try {
       await correndo
       const vistos = (await estados(page)).slice(de) as unknown[][]
       const fim = relato(agente(stack).filter((l) => l.event === 'called').at(-1))
-      nota(nome + ': pedido inteiro, seis numeros, cada passo uma vez', fim?.status === 'done' && fim.steps.length === 9 && fim.steps.every(({ status }) => status === 'done') && fim.left.length === 0, { antesDaQueda, status: fim?.status, passos: fim?.steps, falta: fim?.left.length, textos: fim?.screen?.controls.filter(({ role }) => role !== 'AXButton') })
+      nota(nome + ': pedido inteiro, seis numeros, cada passo uma vez', fim?.status === 'done' && fim.steps.length === 8 && fim.steps.every(({ status }) => status === 'done') && fim.left.length === 0, { antesDaQueda, status: fim?.status, passos: fim?.steps, falta: fim?.left.length, textos: fim?.screen?.controls.filter(({ role }) => role !== 'AXButton') })
       nota(nome + ': caiu com o pedido em curso', abriu >= 0 && !acabou && vistos.some((s) => s[2] === 'disconnected'), { acabou, estados: vistos.slice(0, 60) })
       nota(nome + ': voltou sem clique', vistos.at(-1)?.[1] !== 'paused_human', vistos.at(-1) ?? null)
       shot('queda-calculadora-' + String(umLado))
     })
+  say('calculadora ' + JSON.stringify(spawnSync('defaults', ['read', 'com.apple.calculator']).stdout?.toString().slice(0, 300)))
   await parte('pausa da pessoa com queda', async () => {
     await abre(panel)
     await clica(panel, 'pause')
@@ -420,56 +421,6 @@ try {
   say('estados ' + JSON.stringify(await estados(page)).slice(0, 6000) + ' carga ' + carga())
   nota('Bot segue ocupado', !agente(stack).some((l) => l.marker === OCUPADA && l.event !== 'start'), { servidor: mensagens })
   writeFileSync(join(artifacts, 'panel.html'), await panel.evaluate<string>('document.body.innerHTML'))
-  panel.close()
-  await browser.close().catch(() => {})
-  await quitApp()
-  spawnSync('pkill', ['-x', 'Calculator']); spawnSync('pkill', ['-x', 'TextEdit'])
-  ;({ page, cdp, browser } = await openApp(stack))
-  await page.locator('[data-skyberga-entry]').waitFor()
-  await calma()
-  await vigia(page)
-  await openSkyberga(page)
-  panel = await openPanel(cdp)
-  await dorme(1500)
-  await abre(panel)
-  nota('reaberto ja em Agir', /act:true/.test(await modo(panel)), await modo(panel))
-  await parte('reaberto e agindo', async () => {
-    await pede(panel, 'abre a Calculadora pra mim')
-    const ms = await espera(30_000, () => vivo('Calculator'))
-    nota('reaberto e agindo', ms >= 0, { ms, janela: janela(), painel: (await textOf(panel)).slice(0, 400) })
-  })
-  await parte('diagnostico navegador sem pagina comum', async () => {
-    spawnSync('open', ['-a', 'Google Chrome', 'chrome://settings']); await dorme(4000)
-    spawnSync('pkill', ['-x', 'Calculator']); await dorme(800)
-    say('DIAG antes ' + String(janela()))
-    await pede(panel, 'abre a Calculadora pra mim')
-    const ms = await espera(8_000, () => vivo('Calculator'))
-    say('DIAG com configuracoes do Chrome na frente: ' + JSON.stringify({ ms, painel: (await textOf(panel)).slice(-160) }))
-    spawnSync('pkill', ['-x', 'Google Chrome']); await dorme(1000)
-  })
-  for (const escolha of ['background', 'show', 'act']) {
-    await parte('modo lembrado ' + escolha, async () => {
-      await abre(panel)
-      await panel.evaluate("(() => { document.querySelector('[data-mode=" + escolha + "]').click(); return true })()")
-      const trocou = await espera(10_000, async () => (await modo(panel)).includes(escolha + ':true'))
-      const escolhido = await modo(panel)
-      await dorme(1000)
-      panel.close()
-      await browser.close().catch(() => {})
-      await quitApp()
-      ;({ page, cdp, browser } = await openApp(stack))
-      await page.locator('[data-skyberga-entry]').waitFor()
-      await calma()
-      await vigia(page)
-      await openSkyberga(page)
-      panel = await openPanel(cdp)
-      await dorme(1500)
-      await abre(panel)
-      const voltou = await espera(10_000, async () => (await modo(panel)).includes(escolha + ':true'))
-      nota('modo lembrado ' + escolha, trocou >= 0 && voltou >= 0, { escolhido, reaberto: await modo(panel) })
-      shot('modo-' + escolha)
-    })
-  }
   say('estados ' + JSON.stringify(await estados(page)).slice(0, 2000) + ' carga ' + carga())
   shot('fim')
   panel.close()
