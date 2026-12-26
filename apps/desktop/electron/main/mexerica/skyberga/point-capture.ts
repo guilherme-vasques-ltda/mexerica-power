@@ -105,6 +105,7 @@ export function createSingleCapture(options: {
     const grant = options.currentGrant()
 
     if (!grant || grant.conversationId !== recipient.id) return null
+    if ('picked' in aim && aim.picked !== expected.identity) return null
     const target = await options.locate(grant, expected, undefined, signal, aim)
     const metadata = options.metadata(expected)
 

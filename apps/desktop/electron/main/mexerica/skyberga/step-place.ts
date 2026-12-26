@@ -180,7 +180,7 @@ export function createStepPlace({
       if (!place?.content && step.selector) await appears(step)
       const isOpen = (sight: Sight) =>
         !recipient ||
-        (recipient.form && sight.page) ||
+        (recipient.form && sight.page && (!recipient.pair || recipient.pair === sight.pair)) ||
         (recipient.name !== null && sight.names.includes(recipient.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 

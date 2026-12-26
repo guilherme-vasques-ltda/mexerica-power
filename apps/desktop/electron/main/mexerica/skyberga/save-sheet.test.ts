@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { refused, toolDone } from '../../skyberga/live/live-transport.ts'
 import { finishSave } from './save-sheet.ts'
-import { effectRecord } from './step-left.ts'
+import { effectRecord, stepReport } from './step-left.ts'
 import { readWorkSteps, saves, shortcutAt } from './work-step.ts'
 
 const sheet = {
@@ -43,6 +43,37 @@ test('an uncertain click cannot be repeated as Return on the same save sheet', (
 
   record.add(click, sheet)
   assert.equal(record.block([key], 0, sheet, false)?.reason, 'already_handled')
+})
+
+test('only a confirmed named write on the Desktop reports its destination', async () => {
+  const step = parse({ ...button, ...file })
+
+  for (const desktop of [true, false]) {
+    let surface = sheet.window
+    const result = await finishSave(
+      file.to,
+      sheet.window,
+      async () => {
+        surface = { ...sheet.window, windowId: 24 }
+
+        return { sent: true, outcome: toolDone }
+      },
+      () => ({ kind: 'allowed', surface }),
+      async (target) =>
+        target.windowId === 23 ? '24' : desktop ? 'file:mark:desktop' : 'file:mark',
+      new AbortController().signal,
+    )
+    const proof = { sentItem: false, savedOnDesktop: result.savedOnDesktop }
+    const report = stepReport(step, 0, performance.now(), 'done', undefined, proof)
+
+    assert.equal(report.saved, true)
+    assert.equal(report.savedOnDesktop, desktop ? true : undefined)
+    assert.equal(stepReport(step, 0, 0, 'uncertain', undefined, proof).savedOnDesktop, undefined)
+    assert.equal(
+      stepReport(parse(button), 0, 0, 'done', undefined, proof).savedOnDesktop,
+      undefined,
+    )
+  }
 })
 
 test('a save needs the name on the sheet, its parent document and a fresh write', async () => {

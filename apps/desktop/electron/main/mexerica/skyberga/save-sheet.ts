@@ -9,7 +9,7 @@ import type { CaptureAdmission, WindowAddress } from './safety-gate.ts'
 import type { StepWindow } from './window-view.ts'
 
 type Save = { name: string; since?: number }
-type Result = { sent: boolean; outcome: ToolOutcome }
+type Result = { sent: boolean; outcome: ToolOutcome; savedOnDesktop?: true }
 
 export function fileMark(executor: string) {
   return (target: WindowAddress, signal: AbortSignal, save?: Save) =>
@@ -18,7 +18,8 @@ export function fileMark(executor: string) {
 
       if (save) args.push(textFingerprint(save.name.normalize('NFC')))
       if (save?.since !== undefined) args.push(String(save.since))
-      const valid = save && save.since === undefined ? /^[1-9]\d*$/ : /^[\da-f]{64}:[\da-f]{64}$/
+      const valid =
+        save && save.since === undefined ? /^[1-9]\d*$/ : /^[\da-f]{64}:[\da-f]{64}(?::desktop)?$/
 
       execFile(
         executor,
@@ -67,5 +68,9 @@ export async function finishSave(
     return written(now.surface, signal, { name, since })
   }, signal)
 
-  return { sent: true, outcome: proof ? toolDone : refused('unconfirmed') }
+  return {
+    sent: true,
+    outcome: proof ? toolDone : refused('unconfirmed'),
+    ...(proof?.endsWith(':desktop') && { savedOnDesktop: true }),
+  }
 }

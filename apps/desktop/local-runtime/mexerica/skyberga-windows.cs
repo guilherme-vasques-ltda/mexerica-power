@@ -484,10 +484,19 @@ sealed class Guard {
   long humanUntil, lastHeartbeat = Tools.Now(), lastEscape = -10000, sharedUntil, nextDesk;
   bool escapeDown;
   long hud;
+  sealed class Pick {
+    public long Hud, Until;
+    public Native.Point From;
+    public IntPtr Window;
+    public bool Done;
+  }
+  volatile Pick pick;
+  Pick pressed;
   Armed armed, shared;
   Program stopping;
 
   void Event(string type, string source, string reason = null) {
+    pick = null;
     StopExecutor();
     var message = new Fields {
       { "kind", "event" },
@@ -524,6 +533,7 @@ sealed class Guard {
   }
   void Tick() {
     var now = Tools.Now();
+    if (pick != null && (now - lastHeartbeat > 750 || now >= pick.Until)) FinishPick(pick, null);
     if (now >= nextDesk) {
       nextDesk = now + 100;
       var away = Away();
@@ -616,6 +626,7 @@ sealed class Guard {
         if (next == null || at < generation) return;
         if (!here) { StopExecutor(); hadHuman = false; session = next; generation = at; }
         phase = Tools.Get(value, "phase", "idle");
+        if (!here || phase != "pointing") pick = null;
         personStarted = Tools.Get(value, "personStarted", false);
         break;
       case "arm": Ack(id, here && Arm(value)); break;
@@ -636,11 +647,21 @@ sealed class Guard {
         else if (stopping != null) waiting.Add(id);
         else Ack(id, true);
         break;
-      case "hud": hud = Tools.Get(Tools.Get<Fields>(value, "hud", null), "windowId", 0L); break;
+      case "hud":
+        hud = Tools.Get(Tools.Get<Fields>(value, "hud", null), "windowId", 0L);
+        if (pick != null && hud != pick.Hud) FinishPick(pick, null);
+        break;
       case "hudAt":
         Ack(id, here && hooked && !secure && HudAt(new Native.Point { X = (int)Tools.Get(value, "x", -1e6), Y = (int)Tools.Get(value, "y", -1e6) }));
         break;
-      case "aim": Ack(id, false); break;
+      case "aim":
+        if (!here || phase != "pointing" || !hooked || secure || hud == 0 || armed != null || pick != null) {
+          Ack(id, false);
+          break;
+        }
+        pick = new Pick { Hud = hud, Until = Tools.Now() + 30000 };
+        Ack(id, true);
+        break;
       case "chord": break;
       default: Close(); break;
     }
@@ -661,13 +682,64 @@ sealed class Guard {
   void Close() { if (shutdown) return; shutdown = true; StopExecutor(); }
 
   volatile bool keysOn;
-  /** Its thread only copies each event, so Windows never drops the hooks for being slow. */
+  void FinishPick(Pick attempt, Native.Point? to) {
+    if (attempt != pick) return;
+    pick = null;
+    if (phase != "pointing" || !hooked || secure || shutdown) return;
+    var now = Tools.Now();
+    if (now >= attempt.Until || now - lastHeartbeat > 750) to = null;
+    var message = new Fields { { "kind", "gesture" }, { "sessionId", session }, { "generation", generation }, { "gesture", "cancel" } };
+    var surface = to != null && attempt.Window != IntPtr.Zero &&
+      Windows.At(to.Value.X, to.Value.Y) == attempt.Window
+      ? Windows.Surface(0, attempt.Window.ToInt64(), null) : null;
+    if (surface != null && Tools.Get(surface, "focused", false) && Tools.Get(surface, "appPid", 0) != Tools.Owner) {
+      var from = attempt.From;
+      int width = Math.Abs(to.Value.X - from.X), height = Math.Abs(to.Value.Y - from.Y);
+      message["gesture"] = "pick";
+      message["picked"] = surface["identity"];
+      if (width >= 16 && height >= 16)
+        message["region"] = new Fields { { "x", Math.Min(from.X, to.Value.X) }, { "y", Math.Min(from.Y, to.Value.Y) }, { "width", width }, { "height", height } };
+      else message["at"] = new Fields { { "x", from.X }, { "y", from.Y } };
+    }
+    Tools.Print(message);
+  }
+
+  bool Select(Seen seen) {
+    if (seen.Injected) return false;
+    var attempt = pick;
+    if (seen.Keyboard) {
+      if (attempt == null || attempt.Done || seen.Key != 0x1b || !seen.Down) return false;
+      attempt.Done = true;
+      work.Add(() => FinishPick(attempt, null));
+      return true;
+    }
+    if (seen.Key != 1) return false;
+    if (!seen.Down) {
+      var down = pressed;
+      if (down == null) return false;
+      pressed = null;
+      if (down.Done) return true;
+      down.Done = true;
+      work.Add(() => FinishPick(down, seen.At));
+      return true;
+    }
+    if (attempt == null || attempt.Done || Tools.Now() >= attempt.Until) return false;
+    var window = Windows.At(seen.At.X, seen.At.Y);
+    if (window.ToInt64() == attempt.Hud) return false;
+    attempt.From = seen.At;
+    attempt.Window = window;
+    pressed = attempt;
+    return true;
+  }
+
   void Listen(ManualResetEvent ready) {
     keys = (code, kind, data) => {
       if (code >= 0) {
         var one = (Native.KeyHook)Marshal.PtrToStructure(data, typeof(Native.KeyHook));
         var seen = new Seen { Keyboard = true, Key = one.Key, Down = (one.Flags & 0x80) == 0, Injected = (one.Flags & 0x10) != 0, Alt = (one.Flags & 0x20) != 0, Extra = one.Extra };
+        var cancel = Select(seen);
         work.Add(() => Input(seen));
+        if (cancel) return new IntPtr(1);
       }
       return Native.CallNextHookEx(IntPtr.Zero, code, kind, data);
     };
@@ -677,6 +749,7 @@ sealed class Guard {
         var what = kind.ToInt32();
         var button = what == 0x201 || what == 0x202 ? 1u : what == 0x204 || what == 0x205 ? 2u : what == 0x207 || what == 0x208 ? 4u : 0u;
         var seen = new Seen { Key = button, Down = what == 0x201 || what == 0x204 || what == 0x207, Move = what == 0x200, Injected = (one.Flags & 1) != 0, Extra = one.Extra, At = one.At };
+        if (Select(seen)) return new IntPtr(1);
         work.Add(() => Input(seen));
       }
       return Native.CallNextHookEx(IntPtr.Zero, code, kind, data);

@@ -168,6 +168,7 @@ export function Composer(props: ComposerProps) {
                 />
               ) : (
                 <ComposerEditor
+                  conversationLabel={conversationLabel}
                   hero={hero}
                   streaming={streaming}
                   hasEditorContent={state.hasEditorContent}
