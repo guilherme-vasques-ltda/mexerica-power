@@ -7,7 +7,7 @@ import { isActiveTeamMember } from '@/lib/agent/devices/team-membership'
 import { AppError } from '@/lib/errors'
 
 import { replyCatalog } from './models'
-import { preferencesSchema } from './preferences'
+import { preferencesSchema, validInstructions } from './preferences'
 import { suggestReplies } from './service'
 import { readPreferences, replySuggestionsOn, savePreferences, setReplySuggestions } from './store'
 
@@ -85,15 +85,18 @@ export function createReplySuggestionRoutes<E extends Env>(
 
     if (!(await isActiveTeamMember(userId, teamId)))
       throw new AppError(404, 'not_found', 'Not found')
+    if (!validInstructions(preferences.prompt))
+      throw new AppError(
+        400,
+        'invalid_reply_instructions',
+        'Remove passwords, keys and email addresses from your instructions.',
+      )
     const catalog = await deps.catalog(teamId, userId)
     const pick = preferences.selection
 
-    if (
-      pick &&
-      !catalog.models.some((m) => m.runtimeId === pick.runtimeId && m.model === pick.model)
-    )
-      throw invalid()
-    const saved = await savePreferences(userId, teamId, preferences)
+    const unavailable =
+      pick && !catalog.models.some((m) => m.runtimeId === pick.runtimeId && m.model === pick.model)
+    const saved = await savePreferences(userId, teamId, preferences, Boolean(unavailable))
 
     if (!saved) throw new AppError(404, 'not_found', 'Not found')
 

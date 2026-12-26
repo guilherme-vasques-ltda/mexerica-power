@@ -98,7 +98,7 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
       return { status: response.status, json: (await response.json()) as Record<string, unknown> }
     }
 
-    return { app, call, suggest }
+    return { app, call, suggest, catalog }
   }
 
   test('starts on, and each person turns off only their own', async () => {
@@ -162,6 +162,42 @@ describe.skipIf(!hasMongo)('reply suggestions with real sessions and MongoDB', (
     await save(preferences)
     await REPLY_SUGGESTIONS_DATA.eraseTeam!(team)
     expect((await read()).json.preferences).toEqual(defaults)
+  })
+
+  test('keywords work and private instructions explain why they could not be saved', async () => {
+    const mine = await signIn(ana)
+    const save = (prompt: string) =>
+      mine.call('PUT', { teamId: team, preferences: { ...defaults, prompt } })
+
+    for (const text of ['Palavras-chave: objetivo, direto', 'A palavra-chave é clareza']) {
+      expect((await save(text)).status).toBe(200)
+    }
+    for (const text of [
+      'A palavra-chave é clareza. Minha chave é 1234',
+      'Assine como ana@example.com',
+      'API key: abc123',
+    ]) {
+      const result = await save(text)
+
+      expect(result.status).toBe(400)
+      expect(result.json).toMatchObject({ error: { code: 'invalid_reply_instructions' } })
+    }
+    expect((await readPreferences(me, team)).preferences.prompt).toBe('A palavra-chave é clareza')
+    await save('')
+  })
+
+  test('a missing model can be kept but cannot be selected again', async () => {
+    const mine = await signIn(ana)
+    const preferences = { ...defaults, selection: { runtimeId: 'mine', model: 'compact' } }
+    const save = (value: object) => mine.call('PUT', { teamId: team, preferences: value })
+
+    expect((await save(preferences)).status).toBe(200)
+    mine.catalog.mockResolvedValue({ ai: 'ready', models: [] })
+    const next = { ...preferences, personalize: false, prompt: 'Pergunte pelos testes.' }
+
+    expect((await save(next)).json.preferences).toEqual(next)
+    expect((await save(defaults)).status).toBe(200)
+    expect((await save(next)).status).toBe(400)
   })
 
   test('refuses malformed requests and anyone without a session', async () => {

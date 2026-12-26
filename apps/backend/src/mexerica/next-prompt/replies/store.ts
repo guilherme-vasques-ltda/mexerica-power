@@ -3,6 +3,7 @@
 import { ObjectId } from 'mongodb'
 
 import { db, withTransaction } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { fenceRow } from '@/mexerica/team-data/fence'
 
@@ -72,6 +73,7 @@ export async function savePreferences(
   userId: string,
   teamId: string,
   preferences: ReplyPreferences,
+  requireSameModel: boolean,
 ) {
   const owner = new ObjectId(userId)
   const revision = crypto.randomUUID()
@@ -91,8 +93,22 @@ export async function savePreferences(
     )
       return
 
+    const _id = teamId + ':' + userId
+
+    // A disconnected model can stay selected while the person edits the other settings.
+    if (requireSameModel) {
+      const prior = (await preferencesCollection().findOne({ _id }, { session }))?.preferences
+        .selection
+
+      if (
+        !prior ||
+        prior.runtimeId !== preferences.selection?.runtimeId ||
+        prior.model !== preferences.selection.model
+      )
+        throw new AppError(400, 'invalid_request', 'Unavailable reply model.')
+    }
     await preferencesCollection().updateOne(
-      { _id: teamId + ':' + userId },
+      { _id },
       { $set: { teamId, userId, preferences, revision } },
       { upsert: true, session },
     )

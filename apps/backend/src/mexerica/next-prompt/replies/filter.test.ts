@@ -49,6 +49,22 @@ test('drops the assistant’s own voice', () => {
   ).toEqual([])
 })
 
+test('allows concrete follow-ups without reversing roles or deciding for the person', () => {
+  const good = ['Me mostre o comprovante', 'Qual é o público-alvo?', 'Essa versão é exclusiva?']
+
+  expect(from(...good)).toEqual(good)
+  expect(
+    from(
+      'Qual das correções você gostaria de implementar primeiro?',
+      'Publique para o público-alvo',
+      'Compre e envie o comprovante',
+    ),
+  ).toEqual([])
+  const request = 'Implemente as 3 melhorias e rode os testes'
+
+  expect(usableReplies(JSON.stringify([request]), ['Encontrei 3 melhorias.'])).toEqual([request])
+})
+
 test('never offers to approve, pay, delete or publish', () => {
   expect(
     from(
