@@ -296,6 +296,15 @@ function handleBgMessage(msg: BgToPanelMessage): void {
 
     return
   }
+  if (msg.type === 'countdown-needed') {
+    const { callId, of, what, to } = msg
+
+    void bridge.countdown(of, { what, to }).then((go) => {
+      postBg({ type: 'countdown-reply', callId, go })
+    })
+
+    return
+  }
   if (msg.type === 'working-state') {
     workingLabel = msg.working ? (msg.label ?? t('working')) : ''
     updateWorkingBanner()

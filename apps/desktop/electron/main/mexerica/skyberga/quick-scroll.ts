@@ -29,14 +29,14 @@ export function createQuickScroll(
 
     return made(...step)
   }
-  const done = ({ ok, reason }: ToolOutcome): { ok: boolean; error?: QuickRunError } => {
+  const done = (outcome: ToolOutcome): { ok: boolean; error?: QuickRunError } => {
     // It was sent. Nothing left to scroll, or two tabs that look the same, is no failure.
-    if (ok || reason === 'unconfirmed') return { ok: true }
+    if (outcome.ok || outcome.reason === 'unconfirmed') return { ok: true }
 
     return {
       ok: false,
       error:
-        reason === 'protected_app' || reason === 'locked'
+        outcome.reason === 'protected_app' || outcome.reason === 'locked'
           ? 'quick_protected_app'
           : 'quick_stale_target',
     }

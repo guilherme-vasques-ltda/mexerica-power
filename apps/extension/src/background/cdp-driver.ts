@@ -17,6 +17,8 @@ import {
   lookUnseen,
   needsFacts,
   sameMoney,
+  sendingOf,
+  sendsByKeys,
 } from './action-lock'
 import { finalTotal, namesTotal } from './pay-total'
 import { onDownloadEvent, reportDownloads, startedDownloads } from './downloads'
@@ -355,6 +357,16 @@ export async function lockForAction(
   tabId: number,
   action: BrowserAction,
 ): Promise<FoundLock | null> {
+  if (sendsByKeys(action)) {
+    const { url } = await chrome.tabs.get(tabId)
+
+    return {
+      kind: 'send',
+      label: '',
+      amounts: [],
+      sends: { what: 'message', to: new URL(url ?? '').hostname },
+    }
+  }
   if (!needsFacts(action)) return null
   await ensureWatched(tabId)
   const facts = await evalInIsolated<ActionFacts>(tabId, readFactsScript(action))
@@ -362,7 +374,11 @@ export async function lockForAction(
   checkedTabs.set(tabId, {})
   const kind = actionLock(action, facts)
 
-  if (!kind) return null
+  if (!kind) {
+    const sends = sendingOf(action, facts)
+
+    return sends && { kind: 'send', label: facts.sentBy || facts.label, amounts: [], sends }
+  }
   if (kind === 'unseen') {
     const { pays, label } = await lookThere(tabId, action)
 

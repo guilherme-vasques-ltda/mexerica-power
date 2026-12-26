@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Toggle } from '@base-ui/react/toggle'
 import { ToggleGroup } from '@base-ui/react/toggle-group'
 import {
@@ -23,6 +24,7 @@ import { artifactFileName, artifactKindLabel } from './artifactPayload'
 import { ArtifactShareButton } from './ArtifactShareButton'
 import { MoreMenu, VersionStepper } from './ArtifactToolbarParts'
 
+import type { ReportMode } from '../../../mexerica/reports/useReportMode'
 import type { ArtifactVersion } from './artifactPayload'
 import type { ToolbarDensity } from './toolbarDensity'
 
@@ -32,6 +34,7 @@ const SEGMENT =
   'inline-flex h-[26px] w-8 items-center justify-center text-secondary outline-none transition-colors hover:text-main focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus data-[pressed]:bg-state-selected data-[pressed]:text-main'
 
 export type ArtifactToolbarProps = {
+  report?: ReportMode | null
   active: boolean
   density: ToolbarDensity
   line: readonly ArtifactVersion[]
@@ -80,6 +83,7 @@ export function ArtifactToolbar(props: ArtifactToolbarProps) {
           leftSlot,
         )}
       {rightSlot &&
+        !props.report?.pdf &&
         createPortal(
           <div className="flex shrink-0 items-center gap-1">
             {density !== 'tiny' && errors.length > 0 && (
@@ -102,6 +106,17 @@ export function ArtifactToolbar(props: ArtifactToolbarProps) {
                   />
                 </Button>
               </Tooltip>
+            )}
+            {props.report && (
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-label={t('Open PDF')}
+                title={t('Open PDF')}
+                onClick={() => props.report?.show(true)}
+              >
+                PDF
+              </Button>
             )}
             {density !== 'tiny' && current.kind !== 'code' && (
               <ViewToggle view={props.view} onView={props.onView} />
