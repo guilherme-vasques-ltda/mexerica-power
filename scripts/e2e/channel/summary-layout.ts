@@ -9,7 +9,8 @@ import type { Scenario } from '../ui.ts'
 import type { Page } from 'playwright-core'
 
 const SUBTASKS = 11
-const summary = (page: Page) => page.getByRole('complementary', { name: 'Job summary', exact: true })
+const summary = (page: Page) =>
+  page.getByRole('complementary', { name: 'Job summary', exact: true })
 const summaryToggle = (page: Page) =>
   page.getByRole('button', { name: 'Toggle job summary', exact: true })
 const helperJobs = 'Helper jobs'
