@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -89,6 +89,50 @@ test('an executor that does not say how it acted wrote nothing, and any other od
     assert.equal(await job.send(), expected, answer)
     job.discard()
   }
+})
+
+test('on Windows the deadline does not age with the ready line of a waiting executor', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'executor-'))
+  const executable = join(folder, 'executor')
+  const seen = join(folder, 'request')
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+
+  t.after(() => {
+    Object.defineProperty(process, 'platform', platform)
+    rmSync(folder, { recursive: true })
+  })
+  writeFileSync(
+    executable,
+    `#!/bin/sh\necho 'ready 1'\nread -r request\necho "$request" > '${seen}'\necho '{"verified":false}'\nread end\n`,
+    { mode: 0o700 },
+  )
+  const starting = prepareNativeExecution(
+    executable,
+    {
+      pid: 2,
+      startTime: '1:1',
+      windowId: 3,
+      mode: 'act',
+      action: 'click',
+      role: 'AXButton',
+      bounds: { x: 0, y: 0, width: 10, height: 10 },
+      button: 'left',
+    },
+    performance.now() + 900,
+    new AbortController().signal,
+  )
+
+  // Only after the start: Node itself starts programs differently on Windows.
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+  const job = await starting
+
+  assert.ok(job)
+  await job.send()
+  job.discard()
+  const { deadlineNs } = JSON.parse(readFileSync(seen, 'utf8')) as { deadlineNs: string }
+  const left = Number(BigInt(deadlineNs) - process.hrtime.bigint()) / 1e6
+
+  assert.ok(left > 0 && left <= 900, String(left))
 })
 
 test('B2 an independent color change cannot verify an unconfirmed AX press', () => {

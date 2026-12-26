@@ -1,0 +1,61 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+.berga-workspace {
+  container: berga-workspace / inline-size;
+}
+[data-berga-companion] {
+  margin-inline: 8px var(--sheet-inset);
+  max-width: min(49%, 510px);
+  margin-block: var(--sheet-inset);
+  animation: berga-enter 180ms ease-out;
+}
+[data-berga-companion] [data-berga-views] button {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  color: rgb(var(--color-text-secondary));
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+[data-berga-companion] [data-berga-views] button:is(:hover, [aria-pressed='true']) {
+  color: rgb(var(--color-text-primary));
+  background: var(--sidebar-overlay-hover);
+}
+[data-berga-companion] [data-berga-views] button:focus-visible {
+  outline: 2px solid rgb(var(--color-line-focus));
+}
+[data-berga-companion] [data-berga-welcome] {
+  padding-top: 4px;
+  padding-bottom: 12px;
+}
+[data-berga-companion] [data-berga-welcome] > img {
+  display: none;
+}
+@container berga-workspace (max-width: 780px) {
+  [data-berga-companion] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    max-width: 100%;
+    z-index: 30;
+    box-shadow: var(--surface-shadow-raised);
+  }
+}
+@keyframes berga-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-berga-companion] {
+    animation: none;
+  }
+  [data-berga-companion] [data-berga-views] button {
+    transition: none;
+  }
+}

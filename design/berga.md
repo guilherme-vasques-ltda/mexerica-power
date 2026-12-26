@@ -2,6 +2,16 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Berga no Desktop
+
+- Sem especialistas, a página de Bots apresenta o Berga no centro. Conversar abre o chat principal. Criar um Bot é opcional. Se faltar um computador, a pessoa pode conectá-lo ou acompanhar pedidos na Torre.
+- Na lista, o Berga fica acima da busca. O rosto em cores dá lugar a uma linha compacta em cinza enquanto ele está aberto. A contagem de pedidos continua disponível. Com a lista fechada, use o atalho da barra superior.
+- Em outra conversa ou app, o painel reúne Conversa e Torre de controle. Fixar mantém o painel ao navegar no mesmo espaço, pessoa e equipe. Recolher encerra a fixação. Expandir leva a conversa para o centro. Só um editor por sessão recebe o rascunho. Modelo, esforço e contexto ficam com o campo. A tela em uso não é anexada automaticamente.
+- O painel começa com 394 px, ajustável de 344 a 510 px e limitado à largura disponível. Até 780 px de área de trabalho, fica sobre o conteúdo. Detalhes, Incógnito, Resumo e ferramentas têm prioridade quando abertos. O Berga pode voltar ao fechá-los.
+- F6 percorre as áreas. Esc respeita menus, edição e a interrupção de uma resposta antes de recolher o painel. A abertura leva 180 ms e dispensa animação com movimento reduzido.
+
+![Conversa com a Ana e painel do Berga lado a lado no tema claro, com dados de exemplo](desktop-berga.png)
+
 ## Berga no chat e na Torre de controle
 
 - **Perguntar ao Berga no ⌘K** (`mexerica/search/AskBergaRow.tsx`): com 2 caracteres ou mais, a primeira linha da busca traz o rosto do Berga, "Perguntar ao Berga" (14 px `text.main`) e o texto digitado ao lado em 13 px `text.secondary`, cortado com reticências. A linha abre a conversa do Berga com o texto no campo de mensagem, sem enviar e sem apagar o rascunho que já existia. O Enter continua no primeiro resultado; a linha só vem selecionada sozinha quando a busca terminou sem mais nada. Enquanto abre, mostra "Abrindo…" e a busca fica aberta; sem computador, "O Berga precisa de um computador" em `status.attention` e a ação vira "Conectar um computador"; em erro, um toast, e o texto continua no campo. Some no modo Pessoas, com filtro de pessoa e em servidor sem Berga.

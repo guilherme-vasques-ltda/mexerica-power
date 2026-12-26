@@ -1,5 +1,5 @@
 // Another engine's models and effort, read from the computer it runs on before the chat moves.
-// Picking a model is what moves the chat there, with the effort picked here going along.
+// Applying the selection moves the chat there, with the effort picked here going along.
 import { useEffect, useState } from 'react'
 
 import { modelHint, splitProvider } from '../../components/agent/panel/modelSelectorParts'
@@ -7,6 +7,7 @@ import { useRuntimeModelConfig } from '../../components/agent/panel/useRuntimeMo
 import { t } from '../../i18n'
 import { modelChoiceLabel } from '../../lib/configLabels'
 
+import { ApplyModel } from './ApplyModel'
 import { ChatEffortColumn } from './ChatEffortColumn'
 import { ChatEnginePlaces } from './ChatEnginePlaces'
 import { firstPlace } from './chatEngines'
@@ -41,6 +42,7 @@ export function ChatEnginePreview({
   const model = live.data?.options.find((option) => option.kind === 'model')
   const effort = live.data?.options.find((option) => option.kind === 'effort')
   const picked = model?.options.find((choice) => choice.value === model.currentValue)
+  const level = effort?.options.find((choice) => choice.value === pick.effort)
   const note = live.loading
     ? t('Getting model settings…')
     : (live.error ??
@@ -53,45 +55,66 @@ export function ChatEnginePreview({
   }, [placeId])
 
   return (
-    <>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <ChatModelChoices
-          model={model ?? NO_MODELS}
-          blocked={disabled || !placeId}
-          onSelect={(value) => {
-            const level = effort ? pick[effort.id as keyof SessionConfigPick] : undefined
-
-            if (placeId) onMove(placeId, { model: value, ...(level ? { effort: level } : {}) })
-          }}
-          runtimeId={placeId}
-          teamId={teamId}
-          searchRef={searchRef}
-          modelEngine={{ key: engine.key, label: engine.label }}
-          onEngine={onEngine}
-        />
-        {note && (
-          <p role="status" className="shrink-0 px-3 pb-1 text-xs text-tertiary">
-            {note}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col @[540px]/picker:flex-row">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <ChatModelChoices
+            model={model ?? NO_MODELS}
+            blocked={disabled || !placeId}
+            onSelect={(value) => setPick({ ...pick, model: value })}
+            runtimeId={placeId}
+            teamId={teamId}
+            searchRef={searchRef}
+            modelEngine={{ key: engine.key, label: engine.label }}
+            onEngine={onEngine}
+          />
+          {note && (
+            <p role="status" className="shrink-0 px-3 pb-1 text-xs text-tertiary">
+              {note}
+            </p>
+          )}
+          <p className="shrink-0 px-3 pb-1 text-xs text-tertiary">
+            {t(
+              'Switching the engine moves this chat to it. If anything changes, you confirm first.',
+            )}
           </p>
-        )}
-        <p className="shrink-0 px-3 pb-1 text-xs text-tertiary">
-          {t('Switching the engine moves this chat to it. If anything changes, you confirm first.')}
-        </p>
-        <ChatEnginePlaces
-          engine={engine}
-          placeId={placeId}
-          onPlace={(id) => {
-            setPick({})
-            setPlaceId(id)
-          }}
+          <ChatEnginePlaces
+            engine={engine}
+            placeId={placeId}
+            onPlace={(id) => {
+              setPick({})
+              setPlaceId(id)
+            }}
+          />
+        </div>
+        <ChatEffortColumn
+          effort={effort}
+          modelName={picked ? splitProvider(modelChoiceLabel(picked))[1] : undefined}
+          disabled={disabled || live.saving}
+          onSelect={(configId, value) => setPick({ ...pick, [configId]: value })}
         />
       </div>
-      <ChatEffortColumn
-        effort={effort}
-        modelName={picked ? splitProvider(modelChoiceLabel(picked))[1] : undefined}
-        disabled={disabled || live.saving}
-        onSelect={(configId, value) => setPick({ ...pick, [configId]: value })}
+      <ApplyModel
+        model={picked}
+        effort={level}
+        disabled={
+          disabled ||
+          !placeId ||
+          live.saving ||
+          !picked ||
+          Boolean(live.error) ||
+          live.data?.status === 'offline' ||
+          Boolean(pick.effort && !level) ||
+          Boolean(pick.model && pick.model !== picked.value)
+        }
+        onApply={() => {
+          if (placeId && picked)
+            onMove(placeId, {
+              model: picked.value,
+              ...(level ? { effort: level.value } : {}),
+            })
+        }}
       />
-    </>
+    </div>
   )
 }

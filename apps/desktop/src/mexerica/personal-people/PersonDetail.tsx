@@ -70,7 +70,7 @@ export function PersonDetail({
       className="personal-area-detail"
       aria-label={t('Details of {name}', { name: person.name })}
     >
-      <header className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center gap-3">
         <i
           className="personal-area-avatar"
           style={{ inlineSize: '3rem', blockSize: '3rem', fontSize: '1rem' }}
@@ -78,8 +78,10 @@ export function PersonDetail({
         >
           {initials}
         </i>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[22px] font-bold tracking-tight">{person.name}</h2>
+        <div className="min-w-0 flex-1 basis-48">
+          <h2 className="[overflow-wrap:anywhere] text-[22px] font-bold tracking-tight">
+            {person.name}
+          </h2>
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-secondary">
             <AppSelect
               size="sm"
@@ -97,7 +99,7 @@ export function PersonDetail({
             {person.contact && <span className="[overflow-wrap:anywhere]">{person.contact}</span>}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {onEnrich && (
             <Button variant="secondary" size="sm" disabled={enriching} onClick={onEnrich}>
               <SearchCheck className="size-3.5" aria-hidden />
@@ -125,7 +127,7 @@ export function PersonDetail({
             <StickyNote className="size-4" aria-hidden />
             {t('Notes')}
           </h3>
-          <p className="whitespace-pre-line text-[13px] leading-relaxed [overflow-wrap:anywhere]">
+          <p className="whitespace-pre-line text-[15px] leading-relaxed [overflow-wrap:anywhere]">
             {person.notes}
           </p>
         </section>

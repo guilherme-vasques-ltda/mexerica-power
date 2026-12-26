@@ -4,16 +4,17 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { api } from '../../api'
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { toast } from '../../components/ui/toast'
-import { PromptLinkDraftPromptHost } from '../../mexerica/prompt-link/draftPrompt'
 import { t } from '../../i18n'
+import { refreshTeamResources } from '../../mexerica/connectors/team-resources'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { PromptLinkDraftPromptHost } from '../../mexerica/prompt-link/draftPrompt'
 import { isAddIntegrationKey } from '../../views/addIntegrationCatalog'
 import { TeamHomeBindFlow } from '../../views/cloud/team-home-bind-flow'
 import { announcePersonalCredential } from '../../views/settings/personalCredentials'
 
-import type { WorkspaceController } from './useWorkspaceController'
 import type { AddIntegrationKey } from '../../views/addIntegrationCatalog'
 import type { TeamHomeBindFlowHandle } from '../../views/cloud/team-home-bind-flow'
+import type { WorkspaceController } from './useWorkspaceController'
 
 const BotTemplateDialog = lazy(() =>
   import('../../components/channels/BotTemplateDialog').then((m) => ({
@@ -131,6 +132,7 @@ export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
             onDialogsClosed={closeRetry}
             onChanged={() => {
               if (!closeRetry()) return
+              void refreshTeamResources(retry.teamId)
               ws.updateActiveTab((tab) => ({ ...tab, refreshKey: tab.refreshKey + 1 }))
             }}
           />
@@ -178,6 +180,7 @@ export function WorkspaceBindDialogs({ ws }: { ws: WorkspaceController }) {
                   onClose={() => setTarget(null)}
                   onBound={() => {
                     setTarget(null)
+                    void refreshTeamResources(target.teamId)
                     updateTab(target.tabId, (tab) => ({
                       ...tab,
                       refreshKey: tab.refreshKey + 1,
