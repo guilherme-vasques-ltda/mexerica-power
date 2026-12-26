@@ -146,7 +146,21 @@ export function OfficialMcpDetail({
   const views = useAccountViews(state, provider, accounts, connecting?.target, setLeaving, bots)
   const asks = several && provider.botAccess === true
   const shown = provider.available || accounts.length > 0
-  const writes = provider.privateMedia || ['confluence', 'neon', 'trello'].includes(provider.id)
+  const writes =
+    provider.privateMedia ||
+    [
+      'confluence',
+      'neon',
+      'trello',
+      'basecamp',
+      'bitbucket',
+      'mailchimp',
+      'monday',
+      'granola',
+      'cal',
+      'tally',
+      'beehiiv',
+    ].includes(provider.id)
   const step = officialMcpStep(provider.id)
   const withStep = (text: string) => (step ? `${text} ${step}` : text)
 
@@ -228,10 +242,14 @@ export function OfficialMcpDetail({
             ? t(
                 'Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings.',
               )
-            : t(
-                'Bots lose access to this account right away. Your other {service} accounts stay connected.',
-                { service: provider.name },
-              )
+            : provider.id === 'tally' || provider.id === 'beehiiv'
+              ? t('Bots lose access here. Revoke access in {service} too.', {
+                  service: provider.name,
+                })
+              : t(
+                  'Bots lose access to this account right away. Your other {service} accounts stay connected.',
+                  { service: provider.name },
+                )
         }
         confirmLabel={t('Disconnect')}
         destructive

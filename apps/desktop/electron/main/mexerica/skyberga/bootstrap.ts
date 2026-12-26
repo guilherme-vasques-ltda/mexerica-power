@@ -53,7 +53,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   let activation = 0
   let accelerator: string | undefined
   const idle = createIdleStop(stop)
-  const bar = createBarHost(core.dir, state)
+  const bar = createBarHost(core, state)
 
   function trusted(sender: WebContents): TrustedFrame | undefined {
     const win = BrowserWindow.fromWebContents(sender)
@@ -260,7 +260,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
     )
       runtime.guard.setChord(chord.map((key) => keys[key]))
     const shortcut = values()
-      .shortcuts.focusHud.replace('mod', 'Command')
+      .shortcuts.focusHud.replace('mod', 'CommandOrControl')
       .replace('ctrl', 'Control')
 
     try {

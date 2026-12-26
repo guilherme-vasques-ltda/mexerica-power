@@ -1,5 +1,6 @@
 import { config } from '@/config'
 
+import { pilots } from './pilots'
 import { blingProviders } from './providers-bling'
 import { clerkProviders } from './providers-clerk'
 import { confluenceProviders } from './providers-confluence'
@@ -273,6 +274,7 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
     ...tregProviders,
     ...contyHimetricaDinzoProviders,
     ...trelloProviders,
+    ...pilots,
   }
 
 export const OFFICIAL_MCP_PROVIDER_IDS = Object.keys(

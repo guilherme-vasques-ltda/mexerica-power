@@ -1,30 +1,8 @@
-/* eslint-disable max-lines -- the file was at the limit; the Bots chosen at connection add their lines */
-/**
- * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
- * lists them. The app never sees a provider's token, only the connection and its allowed Bots.
- */
-export const OFFICIAL_MCP_IDS = [
-  'titanos',
-  'otto',
-  'visor',
-  'higgsfield',
-  'helium10',
-  'junglescout',
-  'conty',
-  'himetrica',
-  'dinzo',
-  'keepa',
-  'confluence',
-  'rankagents',
-  'bling',
-  'monid',
-  'clerk',
-  'neon',
-  'trello',
-  'treg',
-] as const
+import { OFFICIAL_MCP_IDS } from './official-mcp-catalog.ts'
 
-export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
+import type { OfficialMcpId } from './official-mcp-catalog.ts'
+
+export * from './official-mcp-catalog.ts'
 
 /** One account of the person. `id` and `name` come only from a server with several accounts. */
 export type OfficialMcpConnection = {
@@ -58,64 +36,6 @@ export type OfficialMcpProvider = {
 export type OfficialMcpReturn =
   | { teamId: string; provider: OfficialMcpId; connection: OfficialMcpConnection }
   | { teamId?: string; provider?: OfficialMcpId; error: string }
-
-const NAMES: Record<OfficialMcpId, string> = {
-  titanos: 'Titanos',
-  otto: 'Otto Doti',
-  visor: 'Visor Finance',
-  higgsfield: 'Higgsfield',
-  helium10: 'Helium 10',
-  junglescout: 'Jungle Scout',
-  conty: 'Conty',
-  himetrica: 'Himetrica',
-  dinzo: 'Dinzo',
-  keepa: 'Keepa',
-  confluence: 'Confluence',
-  rankagents: 'Rank Agents',
-  bling: 'Bling',
-  monid: 'Monid',
-  clerk: 'Clerk',
-  neon: 'Neon',
-  trello: 'Trello',
-  treg: 'Treg',
-}
-
-/** The provider's own name, the same in every language. */
-export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
-
-/** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
-export type OfficialMcpCategory =
-  | 'sales'
-  | 'social'
-  | 'finance'
-  | 'media'
-  | 'research'
-  | 'document'
-  | 'infrastructure'
-  | 'project-management'
-
-const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
-  titanos: 'sales',
-  otto: 'social',
-  visor: 'finance',
-  higgsfield: 'media',
-  helium10: 'sales',
-  junglescout: 'sales',
-  conty: 'social',
-  himetrica: 'research',
-  dinzo: 'finance',
-  keepa: 'research',
-  confluence: 'document',
-  rankagents: 'research',
-  bling: 'sales',
-  monid: 'research',
-  clerk: 'infrastructure',
-  neon: 'infrastructure',
-  trello: 'project-management',
-  treg: 'research',
-}
-
-export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -253,6 +173,14 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   neon: 'mcp.neon.tech',
   trello: 'auth.atlassian.com',
   treg: 'treg.to',
+  basecamp: 'app.basecamp.com',
+  bitbucket: 'auth.atlassian.com',
+  mailchimp: 'oauth.mailchimp.com',
+  monday: 'auth.monday.com',
+  granola: 'mcp-auth.granola.ai',
+  cal: 'mcp.cal.com',
+  tally: 'api.tally.so',
+  beehiiv: 'mcp.beehiiv.com',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */

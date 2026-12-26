@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.inbox
 
 import ai.nuphos.android.R
@@ -91,6 +92,7 @@ internal fun InboxQuestionDetail(
     onConnect: () -> Unit,
     onDismiss: (String?) -> Unit,
     onSnooze: (Instant) -> Unit,
+    onLink: (String) -> Unit,
     modifier: Modifier = Modifier,
     /** Mexerica: the Inbox's list, which asks for the question in other words (MEP-1740). */
     questions: ai.nuphos.android.session.OpenQuestions? = null,
@@ -122,7 +124,7 @@ internal fun InboxQuestionDetail(
             .padding(start = DetailMetrics.margin, end = DetailMetrics.margin, bottom = DetailMetrics.bottom)) {
             Row(verticalAlignment = Alignment.CenterVertically) { QuestionSourceRow(question, onOpen, prominent = false) }
             if (secret == null) DetailTitle(question)
-            question.ownBody?.let { QuestionBodyFull(it, Modifier.padding(top = DetailMetrics.bodyTop)) }
+            question.ownBody?.let { QuestionBodyFull(it, onLink, Modifier.padding(top = DetailMetrics.bodyTop)) }
             ai.nuphos.android.mexerica.questionexplain.QuestionExplain(question, questions, allowed, Modifier.padding(top = 8.dp))
             QuestionFiles(question, Modifier.padding(top = DetailMetrics.bodyTop))
             DetailComputer(question)

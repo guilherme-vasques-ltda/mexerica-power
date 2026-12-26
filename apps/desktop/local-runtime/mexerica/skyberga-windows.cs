@@ -183,8 +183,11 @@ static class Windows {
   public static IntPtr Front() {
     var front = Native.GetForegroundWindow();
     if (front == IntPtr.Zero) return front;
-    if (!Bar(front)) return Shell(front) ? IntPtr.Zero : front;
-    for (var next = Native.GetWindow(front, 2); next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
+    return Bar(front) ? First(Native.GetWindow(front, 2)) : Shell(front) ? IntPtr.Zero : front;
+  }
+  /** The first ordinary window from this one down. */
+  static IntPtr First(IntPtr from) {
+    for (var next = from; next != IntPtr.Zero; next = Native.GetWindow(next, 2)) {
       if ((Native.GetWindowLong(next, -20) & (Topmost | ToolWindow)) != 0 || Cloaked(next) ||
           Frame(next) == null) continue;
       return Shell(next) ? IntPtr.Zero : next;
@@ -198,6 +201,13 @@ static class Windows {
     Native.SetForegroundWindow(window);
     for (var i = 0; i < 15 && Native.GetForegroundWindow() != window; i++) Thread.Sleep(10);
     return Native.GetForegroundWindow() == window;
+  }
+  /** The keyboard goes back to the app under the bar, unless the person already took it somewhere else. */
+  public static bool GiveBack() {
+    var front = Native.GetForegroundWindow();
+    if (front != IntPtr.Zero && !Shell(front) && !Bar(front)) return true;
+    var under = First(Native.GetTopWindow(IntPtr.Zero));
+    return under == IntPtr.Zero || Raise(under);
   }
   static string NameOf(string path) {
     try {
@@ -259,6 +269,15 @@ static class Windows {
     }
   }
 
+  static List<IntPtr> Inside(IntPtr window, string kind) {
+    var found = new List<IntPtr>();
+    for (var next = Native.FindWindowEx(window, IntPtr.Zero, null, null); next != IntPtr.Zero; next = Native.FindWindowEx(window, next, null, null)) {
+      if (!Native.IsWindowVisible(next)) continue;
+      if (Kind(next) == kind) found.Add(next);
+      found.AddRange(Inside(next, kind));
+    }
+    return found;
+  }
   /** The pages of a browser window as origins only: never a path, a query, a title or page text. */
   static string[] Pages(IntPtr window, out bool late) {
     late = false;
@@ -269,18 +288,28 @@ static class Windows {
       cache.Add(AutomationElement.ControlTypeProperty);
       cache.Add(ValuePattern.Pattern);
       cache.Add(ValuePattern.ValueProperty);
-      var queue = new Queue<AutomationElement>();
-      queue.Enqueue(AutomationElement.FromHandle(window));
+      cache.Add(AutomationElement.BoundingRectangleProperty);
+      Func<AutomationElement, bool> read = item => {
+        object pattern;
+        if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return false;
+        var page = Origin(((ValuePattern)pattern).Cached.Value);
+        return page != null && (found.Add(page) || true);
+      };
       using (cache.Activate()) {
+        // Chrome, Edge and the like draw each page in a window of its own, much faster to ask than to look for.
+        // They count only when they fill most of the browser, so a side panel never speaks for the page.
+        var pages = Inside(window, "Chrome_RenderWidgetHostHWND").Select(AutomationElement.FromHandle).ToList();
+        var whole = Frame(window) ?? Rect.Empty;
+        if (!whole.IsEmpty && pages.All(item => item.Cached.ControlType == ControlType.Document && !item.Cached.BoundingRectangle.IsEmpty) &&
+            pages.Sum(item => item.Cached.BoundingRectangle.Width * item.Cached.BoundingRectangle.Height) > whole.Width * whole.Height / 2)
+          return pages.All(read) ? found.ToArray() : null;
+        var queue = new Queue<AutomationElement>();
+        queue.Enqueue(AutomationElement.FromHandle(window));
         while (queue.Count > 0) {
           if (Tools.Now() > until) { late = true; return null; }
           foreach (AutomationElement item in queue.Dequeue().FindAll(TreeScope.Children, Condition.TrueCondition)) {
             if (item.Cached.ControlType != ControlType.Document) { queue.Enqueue(item); continue; }
-            object pattern;
-            if (!item.TryGetCachedPattern(ValuePattern.Pattern, out pattern)) return null;
-            var page = Origin(((ValuePattern)pattern).Cached.Value);
-            if (page == null) return null;
-            found.Add(page);
+            if (!read(item)) return null;
           }
         }
       }
@@ -334,7 +363,11 @@ static class Control {
     var label = Tools.Text(identity, "label");
     if (id == null && label == null) return false;
     if (Tools.Hash(item.Current.AutomationId) != id) return false;
-    var name = Tools.Hash(item.Current.Name);
+    var shown = item.Current.Name;
+    // `MEMORY` in windows-ax.ts takes the same reading out of the name of a browser tab.
+    if (item.Current.ControlType == ControlType.TabItem && shown != null)
+      shown = Regex.Replace(shown, @"\s[-–—]\s[^-–—]{1,60}[-–—:]\s*\d[\d.,\s]*\p{L}{1,3}$", "");
+    var name = Tools.Hash(shown);
     return label == name || (name == null && id != null);
   }
   public static T As<T>(AutomationElement item, AutomationPattern kind) where T : class {
@@ -1082,10 +1115,16 @@ static class Skyberga {
       }
       return;
     }
+    // Each line is a number to answer with, and then the process and the window when it is not the one in front.
     string line;
-    int id;
-    while ((line = Console.In.ReadLine()) != null && int.TryParse(line, out id) && id > 0)
-      Tools.Print(new Fields { { "at", id }, { "surface", Windows.Surface(0, 0, pageApps) } });
+    while ((line = Console.In.ReadLine()) != null) {
+      var parts = line.Split(' ');
+      int id, pid = 0;
+      long window = 0;
+      if (!int.TryParse(parts[0], out id) || id <= 0) return;
+      if (parts.Length != 1 && (parts.Length != 3 || !int.TryParse(parts[1], out pid) || !long.TryParse(parts[2], out window) || pid <= 1 || window <= 0)) return;
+      Tools.Print(new Fields { { "at", id }, { "surface", Windows.Surface(pid, window, pageApps) } });
+    }
   }
   static int Execute() {
     // Loads what the first look needs before the clock starts.
@@ -1171,6 +1210,7 @@ static class Skyberga {
       case "--probe-surface": Follow(pageApps, true); return 0;
       case "--release-input": return Send.Clean(new uint[0]) ? 0 : 1;
       case "--written": return 0;
+      case "--give-back": return Windows.GiveBack() ? 0 : 1;
       case "--apps": return Done(Shell(Apps));
       case "--open": return args.Length == 4 ? Shell(() => Open(args[1], args[2], args[3])) : 1;
       case "--running": return args.Length == 3 && Windows.Of(args[1], args[2]) != IntPtr.Zero ? 0 : 1;
