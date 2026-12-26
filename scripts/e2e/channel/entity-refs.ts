@@ -1,6 +1,5 @@
-// #6602: the Nuphos objects a Bot's post names show live, as cards under it and chips in its
-// text, read through resolve; one the viewer cannot see says so. A chip that wraps starts its
-// line flush, with no gap before it.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// #6602: live objects in Bot posts, including unavailable items and flush-wrapped chips.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
@@ -111,14 +110,14 @@ export default {
     }
     const inline = post('e2e-refs-inline')
 
-    // Each link is a chip with the object's title as it is now.
+    // Each link is a chip that announces the object's current title and state.
     for (const name of [
-      'Launch notes',
-      'Review wording',
-      'Send the beta invite list',
-      'Clean up launch analytics',
+      /^Launch notes, Done · /,
+      /^Review wording, (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), /,
+      /^Send the beta invite list, Overdue · /,
+      /^Clean up launch analytics, Waiting for you$/,
     ])
-      await inline.getByRole('button', { name, exact: true }).waitFor()
+      await inline.getByRole('button', { name }).waitFor()
     // The narrowest width at which a chip starts a line: it starts where the text does.
     const gap = await inline
       .locator('p')
@@ -157,29 +156,29 @@ export default {
       .waitFor()
     await shoot('e2e-refs-task', 'task')
 
-    // Three show; a row opens the rest.
     const more = post('e2e-refs-more')
+    const expand = more.getByRole('button', { name: 'Show 2 more items', exact: true })
+    const pending = more.getByRole('button', { name: /Drop the unused launch events\?/ })
+    const schedule = more.getByRole('button', { name: /Nightly metrics export/ })
+    const botRow = more.getByRole('button', { name: /^E2E Bot/ })
 
-    await more.getByRole('button', { name: '+2 more' }).waitFor()
-    await more.getByRole('button', { name: /Nightly metrics export/ }).waitFor()
-    assert.equal(
-      await more.getByRole('button', { name: /Drop the unused launch events/ }).count(),
-      0,
-    )
+    await expand.waitFor()
+    await pending.waitFor()
+    await more.getByRole('button', { name: /Send the beta invite list/ }).waitFor()
+    await more.getByRole('button', { name: /Launch notes/ }).waitFor()
+    await schedule.waitFor({ state: 'hidden' })
+    await botRow.waitFor({ state: 'hidden' })
     await shoot('e2e-refs-more', 'more')
-    await more.getByRole('button', { name: '+2 more' }).click()
-    const list = page.getByRole('dialog')
-
-    await list.getByRole('button', { name: /E2E Bot/ }).waitFor()
-    // Past its opening fade.
-    await page.waitForTimeout(500)
-    assert.equal(
-      await list.getByRole('button', { name: /Drop the unused launch events\?/ }).count(),
-      1,
-    )
-    await inBoth('more-list', (path) => page.screenshot({ path }))
-    await page.keyboard.press('Escape')
-    await list.waitFor({ state: 'hidden' })
+    await expand.click()
+    await schedule.waitFor()
+    await botRow.waitFor()
+    await pending.waitFor()
+    await shoot('e2e-refs-more', 'more-list')
+    await more.getByRole('button', { name: 'Show less', exact: true }).click()
+    await expand.waitFor()
+    await schedule.waitFor({ state: 'hidden' })
+    await botRow.waitFor({ state: 'hidden' })
+    await pending.waitFor()
 
     // One the viewer cannot see names nothing about it.
     await post('e2e-refs-gone').getByText('Item unavailable').waitFor()
