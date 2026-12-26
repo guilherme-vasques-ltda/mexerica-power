@@ -61,6 +61,7 @@ export const HOST_FEATURES = [
   'inbox.transcript',
   'message.fileStaged',
   'inbox.forget',
+  'inbox.draft',
 ] as const
 
 export type IncomingMessage = {

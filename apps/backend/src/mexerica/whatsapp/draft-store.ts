@@ -17,12 +17,12 @@ export type Draft = Owner & {
   revision: number
   state: 'pending' | 'sending'
   sealed?: SealedValue
+  host?: { generation: number; chatKey: string }
 }
 
 export const drafts = () => db().collection<Draft>('mexerica_whatsapp_drafts')
 export const day = 86_400_000
-// Host mode never writes content to the database. A restart loses the proposal,
-// never the send lock. Bound the memory a stream of proposals can occupy.
+// Compatibility for computers predating sealed local drafts.
 const temporary = new Map<
   string,
   Pick<Draft, 'botId' | 'teamId' | 'userId'> & {
