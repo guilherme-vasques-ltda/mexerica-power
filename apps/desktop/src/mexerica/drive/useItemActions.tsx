@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api } from '../../api'
@@ -8,13 +9,15 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { changeDrive, readDocument } from './client'
+import { duplicateItem, TooManyFiles } from './duplicate'
 import { exportName } from './EditorDraft'
+import { toastFailed } from './failedToast'
 import { ItemDialogs } from './ItemDialogs'
 import { ItemMenu } from './ItemMenu'
-import { itemErrorOf } from './items'
+import { itemErrorOf, itemName } from './items'
 import { driveLinkFilter } from './links'
 import { canHoldFolders } from './library'
-import { useDriveFolders } from './useDriveEnabled'
+import { useDriveCopy, useDriveFolders } from './useDriveEnabled'
 
 import type { StoredFile } from '../files/contract'
 import type { DriveEntry } from './contract'
@@ -54,6 +57,7 @@ export function useItemActions({
   const { target, folder } = location
   const [dialog, setDialog] = useState<ItemDialog>()
   const serverFolders = useDriveFolders()
+  const copies = useDriveCopy() && canWrite
   const changesFolders = serverFolders && canWrite && canHoldFolders(location)
 
   function refresh() {
@@ -62,6 +66,27 @@ export function useItemActions({
         queryKey: [...queryKeys.team(teamId), 'drive', userId, list],
       })
   }
+  const duplicating = useMutation(
+    {
+      // One at a time: each looks for a free name beside its original.
+      scope: { id: 'drive-duplicate' },
+      mutationFn: (item: DriveItem) => duplicateItem(teamId, userId, item),
+      onSuccess: (failed, item) => {
+        if (failed.length) toastFailed(failed)
+        else toast.success(t('Done'), itemName(item))
+      },
+      onError: (error) =>
+        toast.apiError(t('Could not duplicate'), error, {
+          fallback:
+            error instanceof TooManyFiles
+              ? t('A folder with 1,000 files or more cannot be duplicated.')
+              : itemErrorOf(error),
+        }),
+      onSettled: refresh,
+    },
+    queryClient,
+  )
+  const duplicate = (item: DriveItem) => () => duplicating.mutate(item)
   const ask = (action: 'rename' | 'move' | 'remove', item: DriveItem) => () =>
     setDialog({ action, item })
 
@@ -87,6 +112,7 @@ export function useItemActions({
 
   return {
     refresh,
+    duplicating: duplicating.isPending,
     onNewFolder:
       changesFolders && target ? () => setDialog({ action: 'create', target, folder }) : undefined,
     rows: {
@@ -103,6 +129,9 @@ export function useItemActions({
             onOpen={() => onFolder(name)}
             onRename={edit ? ask('rename', item) : undefined}
             onMove={edit ? ask('move', item) : undefined}
+            onDuplicate={
+              copies && changesFolders && target.scope !== 'bot' ? duplicate(item) : undefined
+            }
             onRemove={edit ? ask('remove', item) : undefined}
           />
         )
@@ -125,6 +154,7 @@ export function useItemActions({
             onDownload={() => void exportDocument(doc)}
             onRename={doc.canEdit ? ask('rename', item) : undefined}
             onMove={doc.canEdit && own ? ask('move', item) : undefined}
+            onDuplicate={doc.canEdit && own && !doc.archived ? duplicate(item) : undefined}
             onShare={
               doc.canManage && scope === 'personal' && !doc.archived
                 ? () => onShare(doc.id)
@@ -153,6 +183,7 @@ export function useItemActions({
             onDownload={onDownload && file.state === 'ready' ? () => onDownload(file) : undefined}
             onRename={edit ? ask('rename', item) : undefined}
             onMove={edit ? ask('move', item) : undefined}
+            onDuplicate={copies && file.state === 'ready' ? duplicate(item) : undefined}
             onRemove={edit ? ask('remove', item) : undefined}
           />
         )

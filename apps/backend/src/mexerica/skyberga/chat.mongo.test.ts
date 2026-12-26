@@ -9,9 +9,13 @@ import { getConversations } from '@/lib/agent/db/conversations-list'
 import { claimBotAvatar } from '@/lib/agent/db/maintenance'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { config } from '@/config'
+import { mongoStore } from '@/mexerica/plugins/store'
+import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 
 import { openSkybergaChat, setupSkybergaChatIndex } from './chat'
 import { skybergaChatOf } from './chat-marker'
+import { screenAfterRead } from './session-permission'
 
 const runtime = {
   resolveRuntime: async () => ({ agentRuntime: 'claude-code' as const, runtimeId: 'mine' }),
@@ -63,5 +67,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Skyberga chat on a real database
     ])
     expect(await claimBotAvatar(conversationId, 'face', mac.userId, true)).toBe(false)
     expect(await skybergaChatOf('ordinary-' + mac.userId)).toBeNull()
+  })
+
+  test('after a look at the screen it goes on there, and no other tool or chat does', async () => {
+    const mac = scope()
+    const { conversationId } = await openSkybergaChat(mac, 'en', runtime)
+    const key = config.byos.linear.encryptionKey
+    const call = async (sessionId: string, name: string, mode: string | null = 'act') => {
+      const [guarded] = guardProjectReads(
+        [{ definitions: [], handlers: () => ({ [name]: async () => ({ content: [] }) }) }],
+        { ...mac, sessionId, turnKey: 'turn', locale: 'en' },
+        mongoStore,
+        (tool, id) => screenAfterRead(tool, id, { chat: skybergaChatOf, mode: async () => mode }),
+      )
+      const answer = (await guarded!.handlers({} as never)[name]!({})) as { isError?: boolean }
+
+      return answer.isError !== true
+    }
+
+    config.byos.linear.encryptionKey = 'aa'.repeat(32)
+    try {
+      await mongoStore.markRead(mac, 'turn', [conversationId])
+      expect(await call(conversationId, 'skyberga_steps')).toBe(true)
+      expect(await call(conversationId, 'create_thread')).toBe(false)
+      expect(await call(conversationId, 'skyberga_steps', 'show')).toBe(false)
+      expect(await call(conversationId, 'skyberga_show', 'show')).toBe(true)
+      expect(await call(conversationId, 'skyberga_steps', null)).toBe(false)
+      expect(await call('ordinary-' + mac.userId, 'skyberga_steps')).toBe(false)
+    } finally {
+      config.byos.linear.encryptionKey = key
+    }
   })
 })

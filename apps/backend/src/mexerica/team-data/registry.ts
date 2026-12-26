@@ -57,6 +57,7 @@ import { PLUGIN_PLATFORM_DATA } from './plugin-platform-data'
 import { OPENAI_ASYNC_TEAM_DATA } from './openai-async-data'
 import { OTTO_TEAM_DATA } from './otto-data'
 import { PERSONAL_WORK_TEAM_DATA } from './personal-work-data'
+import { PROTOTYPES_TEAM_DATA } from './prototypes-data'
 import { OUTSIDE_CHECK_DATA } from './outside-check-data'
 import { RESEARCH_TEAM_DATA } from './research-data'
 import { REWIND_TEAM_DATA } from './rewind-data'
@@ -100,6 +101,7 @@ export const identityGone = async (userId: string) =>
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...PERSONAL_WORK_TEAM_DATA,
+  PROTOTYPES_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,

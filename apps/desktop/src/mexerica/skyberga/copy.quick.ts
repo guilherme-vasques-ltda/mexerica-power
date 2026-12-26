@@ -18,6 +18,9 @@ export const QUICK_PT_BR = {
   'Navigation in Show me': 'Navegação no Mostre-me',
   'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
     'Permite comandos leves de navegação (rolar, abas, zoom, buscar, voltar, avançar e recarregar) mesmo no modo Mostre-me. Cliques, desfazer e abrir apps ou endereços continuam exigindo o modo Agir.',
+  'Lower the sound while I talk': 'Baixar o som enquanto eu falo',
+  'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+    'Músicas e vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo depois.',
   'Block Live mode': 'Bloquear Modo Live',
   'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
     'Encerra qualquer sessão Live do Skyberga e impede que outra comece. A Voz neste Mac continua funcionando.',
@@ -119,6 +122,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Muéstrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos ligeros de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Muéstrame. Clics, deshacer y abrir apps o direcciones siguen requiriendo modo Actuar.',
+    'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La música y los videos se oyen más bajo mientras Skyberga escucha tu petición y vuelven justo después.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Finaliza cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en este Mac sigue funcionando.',
@@ -215,6 +221,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation en mode Montrer',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Autorise la navigation légère (défilement, onglets, zoom, recherche, retour, suivant et actualiser) en mode Montrer. Les clics, l’annulation et l’ouverture d’apps ou d’adresses exigent toujours le mode Agir.',
+    'Lower the sound while I talk': 'Baisser le son pendant que je parle',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La musique et les vidéos baissent pendant que Skyberga écoute votre demande, puis reviennent juste après.',
     'Block Live mode': 'Bloquer le mode Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Met fin à toute session Skyberga Live et empêche le démarrage d’une autre. La Voix sur ce Mac continue de fonctionner.',
@@ -311,6 +320,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigasi di mode Tunjukkan',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Mengizinkan navigasi ringan (gulir, tab, zoom, cari, kembali, maju, muat ulang) saat mode Tunjukkan. Klik, urungkan, dan membuka aplikasi atau alamat tetap memerlukan mode Bertindak.',
+    'Lower the sound while I talk': 'Kecilkan suara saat saya bicara',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musik dan video menjadi lebih pelan saat Skyberga mendengarkan permintaan Anda, lalu kembali seperti semula.',
     'Block Live mode': 'Blokir mode Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Akhiri sesi Skyberga Live yang aktif dan cegah sesi baru. Suara di Mac ini tetap berfungsi.',
@@ -406,6 +418,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'ガイド中のナビゲーション',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'ガイドモード中でも軽いナビゲーション（スクロール、タブ、拡大縮小、検索、戻る、進む、再読み込み）を使えるようにします。クリック・元に戻す・アプリやURLを開く操作は引き続き実行モードが必要です。',
+    'Lower the sound while I talk': '話している間は音量を下げる',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga が依頼を聞いている間は音楽や動画の音量が下がり、終わるとすぐ元に戻ります。',
     'Block Live mode': 'Live モードをブロック',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Skyberga Live の実行中のセッションを終了し、新しいセッションを開始できないようにします。「この Mac での音声」は引き続き使えます。',
@@ -502,6 +517,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '안내 모드에서 탐색 허용',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '안내 모드에서도 가벼운 탐색 명령(스크롤, 탭, 확대/축소, 찾기, 뒤로, 앞으로, 새로고침)을 실행할 수 있습니다. 클릭, 실행 취소, 앱·주소 열기는 여전히 실행 모드가 필요합니다.',
+    'Lower the sound while I talk': '내가 말하는 동안 소리 줄이기',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga가 요청을 듣는 동안 음악과 동영상 소리가 작아지고, 끝나면 바로 돌아옵니다.',
     'Block Live mode': 'Live 모드 차단',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '진행 중인 Skyberga Live 세션을 종료하고 새 세션을 차단합니다. 이 Mac에서 음성 사용은 계속 작동합니다.',
@@ -597,6 +615,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'นำทางในโหมดแสดงให้ดู',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'อนุญาตคำสั่งนำทางเบาๆ (เลื่อน แท็บ ซูม ค้นหา ย้อนกลับ ไปข้างหน้า โหลดใหม่) ในโหมดแสดงให้ดู การคลิก ย้อนกลับการแก้ไข และเปิดแอปหรือที่อยู่ยังต้องใช้โหมดลงมือทำ',
+    'Lower the sound while I talk': 'ลดเสียงขณะที่ฉันพูด',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'เพลงและวิดีโอจะเบาลงขณะที่ Skyberga ฟังคำขอของคุณ แล้วกลับมาดังเท่าเดิมทันทีหลังจากนั้น',
     'Block Live mode': 'บล็อกโหมด Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'จบเซสชัน Skyberga Live ที่กำลังทำงานและป้องกันการเริ่มเซสชันใหม่ เสียงบน Mac เครื่องนี้ยังใช้งานได้',
@@ -690,6 +711,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '指引模式下允许导航',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允许在指引模式下执行轻量导航指令（滚动、标签页、缩放、查找、后退、前进和刷新）。点击、撤销以及打开应用或网址仍需执行模式。',
+    'Lower the sound while I talk': '我说话时调低声音',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga 听你的请求时，音乐和视频的声音会变小，听完马上恢复。',
     'Block Live mode': '阻止 Live 模式',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '结束正在运行的 Skyberga Live 会话并阻止新会话。“在这台 Mac 上使用语音”仍可使用。',
@@ -779,6 +803,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': '引導模式下允許導覽',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       '允許在引導模式下執行輕量導覽指令（捲動、分頁、縮放、尋找、上一頁、下一頁與重新整理）。點擊、復原及開啟應用程式或網址仍需執行模式。',
+    'Lower the sound while I talk': '我說話時調低聲音',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga 聽你的要求時，音樂和影片的聲音會變小，聽完馬上恢復。',
     'Block Live mode': '封鎖 Live 模式',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       '結束執行中的 Skyberga Live 工作階段並阻止新工作階段。「在這台 Mac 上使用語音」仍可使用。',
@@ -868,6 +895,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegación en Mostrame',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos livianos de navegación (desplazar, pestañas, zoom, buscar, atrás, adelante y recargar) en modo Mostrame. Clics, deshacer y abrir apps o direcciones siguen necesitando el modo Actuar.',
+    'Lower the sound while I talk': 'Bajar el sonido mientras hablo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'La música y los videos se escuchan más bajo mientras Skyberga escucha tu pedido y vuelven enseguida.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina cualquier sesión Live de Skyberga e impide iniciar otra. La Voz en esta Mac sigue funcionando.',
@@ -964,6 +994,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navegação em Mostrar-me',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Permite comandos leves de navegação (deslocar, separadores, zoom, procurar, retroceder, avançar e recarregar) no modo Mostrar-me. Cliques, anular e abrir apps ou endereços continuam a exigir o modo Agir.',
+    'Lower the sound while I talk': 'Baixar o som enquanto falo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'A música e os vídeos ficam mais baixos enquanto o Skyberga ouve o seu pedido e voltam logo a seguir.',
     'Block Live mode': 'Bloquear modo Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina qualquer sessão Live ativa do Skyberga e impede o início de outra. A Voz neste Mac continua a funcionar.',
@@ -1060,6 +1093,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'दिखाएँ मोड में नेविगेशन',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'दिखाएँ मोड में हल्के नेविगेशन कमांड (स्क्रॉल, टैब, ज़ूम, खोजें, पीछे, आगे और रीलोड) चलने देता है। क्लिक, पूर्ववत और ऐप या पते खोलने के लिए अभी भी काम करें मोड चाहिए।',
+    'Lower the sound while I talk': 'मेरे बोलते समय आवाज़ कम करें',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'जब Skyberga आपका अनुरोध सुनता है, तब संगीत और वीडियो की आवाज़ कम हो जाती है और तुरंत बाद वापस आ जाती है।',
     'Block Live mode': 'Live मोड ब्लॉक करें',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'किसी भी सक्रिय Skyberga Live सत्र को समाप्त करता है और नया शुरू होने से रोकता है। “इस Mac पर आवाज” काम करती रहती है।',
@@ -1154,6 +1190,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigazione in Mostrami',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Consente comandi leggeri di navigazione (scorrimento, schede, zoom, trova, indietro, avanti e ricarica) in modalità Mostrami. Clic, annulla e apertura di app o indirizzi richiedono ancora la modalità Agisci.',
+    'Lower the sound while I talk': 'Abbassa l’audio mentre parlo',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musica e video si abbassano mentre Skyberga ascolta la tua richiesta e tornano come prima subito dopo.',
     'Block Live mode': 'Blocca modalità Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Termina qualsiasi sessione Live attiva di Skyberga e impedisce di avviarne un’altra. La Voce su questo Mac continua a funzionare.',
@@ -1251,6 +1290,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'আমাকে দেখান মোডে নেভিগেশন',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'আমাকে দেখান মোডে হালকা নেভিগেশন কমান্ড (স্ক্রল, ট্যাব, জুম, খোঁজা, পিছনে, সামনে ও রিলোড) চালাতে দেয়। ক্লিক, আনডু এবং অ্যাপ বা ঠিকানা খুলতে এখনো কাজ করুন মোড লাগে।',
+    'Lower the sound while I talk': 'আমি কথা বলার সময় শব্দ কমাও',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Skyberga আপনার অনুরোধ শোনার সময় গান ও ভিডিওর শব্দ কমে যায় এবং ঠিক পরেই আগের মতো হয়।',
     'Block Live mode': 'Live মোড ব্লক করুন',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'চলমান যেকোনো Skyberga Live সেশন শেষ করে এবং নতুনটি শুরু হতে দেয় না। “এই Mac-এ ভয়েস” কাজ করতে থাকে।',
@@ -1346,6 +1388,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навигация в режиме «Покажи мне»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Разрешает лёгкие команды навигации (прокрутка, вкладки, масштаб, поиск, назад, вперёд и обновление) в режиме «Покажи мне». Клики, отмена и открытие приложений или адресов по-прежнему требуют режим «Действовать».',
+    'Lower the sound while I talk': 'Убавлять звук, пока я говорю',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Музыка и видео становятся тише, пока Skyberga слушает вашу просьбу, а сразу после громкость возвращается.',
     'Block Live mode': 'Заблокировать режим Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Завершает любую активную сессию Skyberga Live и запрещает запускать новую. «Голос на этом Mac» продолжает работать.',
@@ -1442,6 +1487,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'دکھائیں موڈ میں نیویگیشن',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'دکھائیں موڈ میں ہلکی نیویگیشن کمانڈز (اسکرول، ٹیب، زوم، تلاش، پیچھے، آگے اور ریلوڈ) چلنے دیتا ہے۔ کلکس، انڈو اور ایپس یا پتے کھولنے کے لیے عمل کریں موڈ درکار ہے۔',
+    'Lower the sound while I talk': 'جب میں بولوں تو آواز کم کریں',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'جب Skyberga آپ کی درخواست سنتا ہے تو موسیقی اور ویڈیو کی آواز کم ہو جاتی ہے، اور فوراً بعد واپس آ جاتی ہے۔',
     'Block Live mode': 'Live موڈ بلاک کریں',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'کسی بھی فعال Skyberga Live سیشن کو ختم کرتا ہے اور نیا شروع ہونے سے روکتا ہے۔ “اس Mac پر آواز” کام کرتی رہتی ہے۔',
@@ -1536,6 +1584,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Jeguata Ehechauka módope',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Oheja jeguata jerure (scroll, tab, zoom, jeheka) Ehechauka módope. Klik ha app jeipe’a oikotevẽ Ejapo módo.',
+    'Lower the sound while I talk': 'Emboguejy pe mba’epu añe’ẽ aja',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Umi purahéi ha vidéo iñe’ẽmbeguevéta Skyberga ohendu aja ne mba’ejerure, ha upéi ojevy jey.',
     'Block Live mode': 'Ejoko Live módo',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Ombopaha Skyberga Live ha ndohejavéi oñepyrũ ambue. Ñe’ẽ ko Mac-pe omba’apo gueteri.',
@@ -1630,6 +1681,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Navigation in Zeig mir',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Erlaubt einfache Navigationsbefehle (Scrollen, Tabs, Zoom, Suchen, Zurück, Vorwärts und Neu laden) im Modus Zeig mir. Klicks, Rückgängig und das Öffnen von Apps oder Adressen erfordern weiter Handeln.',
+    'Lower the sound while I talk': 'Ton leiser stellen, während ich spreche',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Musik und Videos werden leiser, während Skyberga deine Bitte hört, und danach sofort wieder lauter.',
     'Block Live mode': 'Live-Modus blockieren',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Beendet jede aktive Skyberga-Live-Sitzung und verhindert den Start einer neuen. „Stimme auf diesem Mac“ funktioniert weiter.',
@@ -1727,6 +1781,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Nawigacja w trybie Pokaż mi',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Pozwala na lekkie polecenia nawigacji (przewijanie, karty, zoom, szukanie, wstecz, dalej i odśwież) w trybie Pokaż mi. Kliknięcia, cofanie i otwieranie aplikacji nadal wymagają trybu Działaj.',
+    'Lower the sound while I talk': 'Ścisz dźwięk, gdy mówię',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Muzyka i filmy są cichsze, gdy Skyberga słucha Twojej prośby, a zaraz potem głośność wraca.',
     'Block Live mode': 'Zablokuj tryb Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Kończy każdą aktywną sesję Skyberga Live i zapobiega uruchamianiu kolejnej. „Głos na tym Macu” nadal działa.',
@@ -1823,6 +1880,9 @@ export const QUICK_LOCALES: Record<Exclude<Locale, 'en'>, Record<QuickKey, strin
     'Navigation in Show me': 'Навігація в режимі «Покажи мені»',
     'Lets light navigation commands (scroll, tabs, zoom, find, back, forward and reload) run while in Show me mode. Clicks, undo and opening apps or addresses still require Act mode.':
       'Дозволяє легкі команди навігації (прокручування, вкладки, масштаб, пошук, назад, уперед і оновлення) у режимі «Покажи мені». Кліки, скасування й відкриття застосунків потребують режиму «Діяти».',
+    'Lower the sound while I talk': 'Стишувати звук, поки я говорю',
+    'Music and videos get quieter while Skyberga listens to your request, and go back right after.':
+      'Музика й відео стають тихішими, поки Skyberga слухає ваше прохання, а одразу після цього гучність повертається.',
     'Block Live mode': 'Заблокувати режим Live',
     'Ends any active Skyberga Live session and prevents another from starting. Voice on this Mac keeps working.':
       'Завершує будь-яку активну сесію Skyberga Live і не дає почати нову. «Голос на цьому Mac» працює далі.',

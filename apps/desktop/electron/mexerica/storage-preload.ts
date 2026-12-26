@@ -5,6 +5,7 @@ import type { BotDataOp } from './bot-data/contract'
 import type { DriveOperation } from '../../src/mexerica/drive/contract'
 import type { BotStorageOp } from '../../src/mexerica/files/contract'
 import type { StoragePlaceOp } from '../../src/mexerica/files/places'
+import type { PagesOp } from '../../shared/mexerica/pages'
 
 export const storagePreloadApi = {
   mexericaDrive: (teamId: string, op: DriveOperation) =>
@@ -22,6 +23,9 @@ export const storagePreloadApi = {
     ipcRenderer.invoke('mexerica:botStorageDownload', ...args),
   mexericaBotStorageUpload: (teamId: string | undefined, sessionId: string, folder: string) =>
     ipcRenderer.invoke('mexerica:botStorageUpload', teamId, sessionId, folder),
+  mexericaBotPageLink: (...args: [string | undefined, string, string, number]) =>
+    ipcRenderer.invoke('mexerica:botPageLink', ...args),
+  mexericaPages: (op: PagesOp) => ipcRenderer.invoke('mexerica:pages', op),
   mexericaBotStorageBytes: (...args: [string | undefined, string, string]) =>
     ipcRenderer.invoke('mexerica:botStorageBytes', ...args),
 }

@@ -16,6 +16,7 @@ import { aimedArea } from './point-capture.ts'
 import { createPointing } from './pointing.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 
+import type { SessionCommand } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { PointAim } from './pointing-wire.ts'
 
 const owner = { deviceId: 'desk', userId: 'person', conversationId: 'chat' }
@@ -45,6 +46,7 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
   })
   const set = {
     taken,
+    sends: true,
     accessibility: true,
     screen: true,
     own: false,
@@ -63,7 +65,9 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     dispatch: async () => 'not_dispatched',
     interrupt: async () => true,
     startMode: () => mode,
-    confirmCrop() {},
+    confirmCrop() {
+      if (!set.sends) throw new Error('offline')
+    },
     capturePointing: async (to, _signal, _surface, aim) => {
       aims.push(aim)
       const createdAt = Date.now()
@@ -122,6 +126,7 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     dir,
     pointing,
     now: () => controller.snapshot(owner)!,
+    command: (command: SessionCommand) => controller.command(owner, command),
     answer(confirmed: boolean) {
       const { sessionId, generation, selection } = controller.snapshot(owner)!
 
@@ -182,6 +187,29 @@ test('after the crop is answered it goes on in the mode it was, with nothing to 
     assert.equal(r.now().state, 'idle')
     assert.equal(r.now().mode, 'act')
   }
+})
+
+test('a crop that could not be sent says so, and leaves the session in the mode it was', async (t) => {
+  const r = await rig(t)
+
+  r.set.sends = false
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  assert.deepEqual(await r.answer(true), { ok: false, error: 'comm_error' })
+  assert.equal(r.now().state, 'idle')
+  assert.equal(r.now().mode, 'act')
+})
+
+test('pointing while paused stays paused, in the mode it was', async (t) => {
+  const r = await rig(t)
+  const { sessionId, generation } = r.now()
+
+  await r.command({ type: 'pause', sessionId, generation })
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  await r.answer(false)
+  assert.equal(r.now().state, 'paused_human')
+  assert.equal(r.now().mode, 'act')
 })
 
 test('the button points with no key, and Esc goes back to the mode it was in', async (t) => {

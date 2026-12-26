@@ -6,14 +6,10 @@ import { createQuickVoiceController } from './quick-voice.ts'
 
 import { parseLocalVoiceControl } from './voice/control.ts'
 import { withoutFillers } from './voice/fillers.ts'
+import { paceOf } from './scroll-words.ts'
 
+import type { PanelVoiceOptions } from './panel-voice-types.ts'
 import type { VoiceErrorCode } from '../../../../../../packages/skyberga/src/quick.ts'
-import type { PanelVoiceUpdate } from './host-wire.ts'
-import type { QuickRunResult } from './quick-runner-types.ts'
-import type { SkybergaQuickSettings } from '../../../../src/mexerica/skyberga/quick-preferences.ts'
-import type { AsrEngine } from './voice/asr.ts'
-import type { LocalVoiceControlAction } from './voice/control.ts'
-import type { SkybergaWork } from './work.ts'
 
 /** After macOS closes the microphone for a password field, the wake word waits this long. */
 const WAKE_RETRY_MS = 2000
@@ -22,29 +18,6 @@ type Mode = 'hold' | 'point' | 'wake'
 type Take = { mode: Mode; session: string; ending: boolean }
 /** `early`: the button was still held, so the recognizer finished before the person did. */
 type Speaker = Take & { early: boolean }
-
-export type PanelVoiceOptions = {
-  asr: AsrEngine
-  settings: () => {
-    quick: Pick<SkybergaQuickSettings, 'enabled' | 'voiceLocal' | 'voiceContinuous' | 'wakeWord'>
-    listenWhilePointing: boolean
-  }
-  session: () => { id: string; pointing: boolean } | null
-  /** Live has the microphone while it is on. */
-  liveOn: () => boolean
-  microphone: { granted: () => boolean; ask: () => Promise<boolean> }
-  control: (action: LocalVoiceControlAction) => Promise<boolean | void> | boolean | void
-  instant: (text: string) => Promise<QuickRunResult> | QuickRunResult
-  /** Sends what was said after the wake word, or with the button held, to the conversation. */
-  send: (text: string) => void
-  show: (update: PanelVoiceUpdate) => void
-  used: () => void
-  work: Pick<SkybergaWork, 'activity' | 'onActivity' | 'paused'>
-  /** `hearsStop` changed. */
-  onHearsStop?: () => void
-  locale: () => string
-  wakeRetryMs?: number
-}
 
 export function createPanelVoice(options: PanelVoiceOptions) {
   let take: Take | null = null
@@ -61,11 +34,16 @@ export function createPanelVoice(options: PanelVoiceOptions) {
 
   const settings = () => options.settings()
   const allowed = () => settings().quick.enabled && settings().quick.voiceLocal
+  const quiet = (on: boolean) => options.quiet?.(on && settings().quick.quietMusic)
   const here = (of: Take | null) => of !== null && options.session()?.id === of.session
 
   const offSpeaker = options.asr.onEvent((event) => {
     if (event.type === 'final')
       speaker = take && { ...take, early: take.mode === 'hold' && !take.ending }
+    // Waiting for the name, only a request turns the sound down, not any voice nearby.
+    if (take?.mode !== 'wake') return
+    if (event.type === 'final') quiet(false)
+    else if (event.type === 'partial' && voice.called(event.text)) quiet(true)
   })
 
   /** Nothing acts on half of a request: it fills the box, for the person to check and send. */
@@ -143,7 +121,10 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     onMissed: () => {
       if (here(take)) options.show({ type: 'notice', code: 'request_missed' })
     },
-    alone: (text) => hearsStop() && parseLocalVoiceControl(withoutFillers(text)) === 'pause',
+    alone: (text) =>
+      hearsStop() &&
+      (parseLocalVoiceControl(withoutFillers(text)) === 'pause' ||
+        (options.work.activity().hold && paceOf(text) !== null)),
     onCut: review,
     onPhase: () => tell(),
     onNotice: (notice) => {
@@ -160,6 +141,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
 
     if (next !== phase) options.show({ type: 'phase', phase: next })
     phase = next
+    if (!wake) quiet(next === 'recording')
     if (wake !== waiting) options.show({ type: 'wake', on: wake })
     waiting = wake
     tellStop()
@@ -282,6 +264,7 @@ export function createPanelVoice(options: PanelVoiceOptions) {
     },
     dispose() {
       disposed = true
+      quiet(false)
       clearTimeout(retry)
       take = null
       voice.dispose()

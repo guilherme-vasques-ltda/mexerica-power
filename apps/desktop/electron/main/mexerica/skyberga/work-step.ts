@@ -36,6 +36,8 @@ export type WorkStep = (
   marked: boolean
   /** For the person to read. Null for a step on the way. */
   mark: WorkMark | null
+  /** The step as it was asked, when `ends` was only supposed from a Return after a text. */
+  asked?: WorkStep
   /** A Return that only searches or starts a new line. */
   stays?: true
   /** Scrolls on until the person pauses it or the page ends. */
@@ -181,7 +183,7 @@ const WRITING_APPS = new Set(
   (
     'com.apple.notes|com.apple.textedit|com.apple.iwork.pages|com.microsoft.word|notes|notas|note|' +
     'notizen|catatan|заметки|нотатки|notatki|メモ|메모|备忘录|備忘錄|โน้ต|textedit|editor de texto|' +
-    'edición de texto|pages|word|microsoft word'
+    'edición de texto|pages|word|microsoft word|notepad|wordpad|winword'
   ).split('|'),
 )
 
@@ -194,20 +196,29 @@ export function sendsOnReturn(steps: readonly WorkStep[], drafts: Drafts, app = 
   let front = app
   let searching = false
 
-  return steps.map((said) => {
+  return steps.map((given) => {
+    const said = given.asked ?? given
+
     if (said.step?.action === 'type_text') searching = !isDraft(said)
     else if (!returns(said.direct)) searching = false
     if (said.direct?.action === 'open_url') front = ''
     if (said.direct?.action === 'open_app' || said.direct?.action === 'switch_app')
       front = said.direct.app.trim()
-    const plainReturn = said.direct && !said.ends && returns(said.direct)
+    // A model often marks the Return of a search as sending a form. With an addressee it is not one.
+    const search =
+      searching &&
+      said.direct?.action === 'keys' &&
+      /^(?:return|enter)$/i.test(said.direct.keys) &&
+      said.mark?.what === 'form' &&
+      !said.recipient
+    const plainReturn = said.direct && (!said.ends || search) && returns(said.direct)
     const stays = plainReturn && (searching || WRITING_APPS.has(front.toLowerCase()))
     const sends = plainReturn && !stays && hasDraft(now)
     const mark: WorkMark = { what: 'other', to: said.recipient, ...said.mark, ends: 'send' }
     const step: WorkStep = sends
-      ? { ...said, ends: 'send', mark }
+      ? { ...said, ends: 'send', mark, asked: said }
       : stays
-        ? { ...said, stays }
+        ? { ...said, ends: null, marked: false, mark: said.ends ? null : said.mark, stays }
         : said
 
     now = afterStep(now, step)

@@ -8,7 +8,7 @@
 import { isOwnApp } from '../../../mexerica/own-desktop.ts'
 
 import { axLock, confirmReason } from './confirm-policy.ts'
-import { createQuickApps } from './quick-app.ts'
+import { desktopApps } from './windows-apps.ts'
 import { validateInstantUrl } from './instant.ts'
 import { isLiveShortcut, isMenuPath, keyOf, menuPath } from './live-keys.ts'
 import { sameSurface } from './safety-gate.ts'
@@ -88,7 +88,8 @@ export function createLiveDirect(deps: Deps) {
     const page = deps.page(surface)
 
     if (page && (!page.url || confirmReason({ url: page.url }))) return true
-    const focus = deps.focus(surface)
+    // A slow Mac may not answer the first time, and no answer locks.
+    const focus = deps.focus(surface) ?? deps.focus(surface)
 
     return !focus || Boolean(axLock(focus, place))
   }
@@ -179,7 +180,9 @@ export function createLiveDirect(deps: Deps) {
     mustRun: boolean,
     signal: AbortSignal,
   ): Promise<LiveDirectResult> {
-    if (deps.platform !== 'darwin') return 'failed'
+    const { platform } = deps
+
+    if (platform !== 'darwin' && platform !== 'win32') return 'failed'
     const admitted = deps.checkOpen(grant)
 
     if (admitted.kind !== 'allowed') return refusal(admitted.kind)
@@ -199,7 +202,13 @@ export function createLiveDirect(deps: Deps) {
     try {
       await deps.apps.open(resolved)
       const front = await watchFor(
-        () => (deps.surface()?.bundleId === resolved.bundleId ? true : null),
+        () => {
+          const front = deps.surface()
+          // The Start menu does not say which file a Store app runs.
+          const named = platform === 'win32' && front?.appName === resolved.name
+
+          return front && (named || front.bundleId === resolved.bundleId) ? true : null
+        },
         signal,
         OPEN_WATCH,
       )
@@ -314,9 +323,7 @@ export function liveDirectFor(core: NonNullable<ReturnType<typeof createDesktopS
     written: (surface, signal) => driver.written(surface, signal),
     waited: (signal) => core.controller.sharedInput.waited(signal),
     sendWindow: core.runtime.quickInput,
-    apps: createQuickApps({
-      protectedApps: () => core.values().userApps.map(({ bundleId }) => bundleId),
-    }),
+    apps: desktopApps(core.root, () => core.values().userApps.map(({ bundleId }) => bundleId)),
     openExternal: async (url) => (await import('electron')).shell.openExternal(url),
   })
 }

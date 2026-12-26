@@ -136,6 +136,10 @@ export function runsInSkybergaChat(session: ChatSession, { name, id }: AskedCall
   return session === 'acts' && !/vault/iu.test(name ?? id ?? '')
 }
 
-/** The same for a command a runtime does not ask about: null runs it, else what the agent is told. */
+/** Whether a tool goes on after a reading of the screen: the ones that work on it, there alone. */
+export const screenAfterRead = async (name: string, sessionId: string, deps?: ChatDeps) =>
+  COVERED.has(name) && runsInSkybergaChat(await skybergaChatSession(sessionId, deps), { name })
+
+/** For a command a runtime does not ask about: null runs it, else what the agent is told. */
 export const commandInSkybergaChat = (session: ChatSession, mayRun: boolean) =>
   session === 'acts' && mayRun ? null : NOT_IN_SKYBERGA

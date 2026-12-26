@@ -2,8 +2,11 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 import { config } from '@/config'
 
-/** A short signed ticket that lets one request put or get one file's bytes, for minutes. */
-export type StorageTicket = { f: string; o: 'put' | 'get'; e: number; n: string }
+/**
+ * A short signed ticket that lets one request put or get one file's bytes, for minutes. `view`
+ * shows an interactive page a Bot made in a browser, instead of downloading it.
+ */
+export type StorageTicket = { f: string; o: 'put' | 'get' | 'view'; e: number; n: string }
 
 export const TICKET_TTL_MS = 10 * 60 * 1000
 
@@ -54,9 +57,12 @@ export function verifyStorageTicket(
   }
 }
 
-/** The public link a ticket opens: this server's object route. */
-export function objectUrl(ticket: string): string {
+/** A path of this server, as anyone outside it reaches it. */
+export function publicUrl(path: string): string {
   const base = config.agent.publicBackendUrl ?? config.auth.publicBaseUrl
 
-  return `${base.replace(/\/$/u, '')}/mexerica-storage/objects/${ticket}`
+  return `${base.replace(/\/$/u, '')}${path}`
 }
+
+/** The public link a ticket opens: this server's object route. */
+export const objectUrl = (ticket: string) => publicUrl(`/mexerica-storage/objects/${ticket}`)

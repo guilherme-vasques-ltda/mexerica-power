@@ -17,16 +17,11 @@ import {
   LEADING_QUESTION_WORDS,
   FOR_ME,
   OPEN_VERBS,
-  PAGE_DOWN_PHRASES,
-  PAGE_UP_PHRASES,
-  REPEAT_SCROLL_PHRASES,
-  SCROLL_A_LITTLE,
-  SCROLL_DIRECTION_MAP,
-  SCROLL_FILLERS,
   TAB_PHRASES,
   VOLUME_PHRASES,
   ZOOM_PHRASES,
 } from './instant-tables.ts'
+import { parseScroll } from './scroll-words.ts'
 import { parseLocalVoiceControl } from './voice/control.ts'
 
 import type { VolumeAction } from './volume.ts'
@@ -42,6 +37,8 @@ export type InstantIntent =
       unit: 'notches' | 'page'
       amount: number
       repeat?: true
+      /** Goes on until the person stops it or the page ends. */
+      keep?: true
     }
   | { kind: 'tab'; action: 'next' | 'prev' | 'new' }
   | { kind: 'zoom'; action: 'in' | 'out' | 'reset' }
@@ -230,58 +227,6 @@ function parseExact(folded: string): InstantIntent | null {
     return { kind: 'history', action: HISTORY_PHRASES[folded]! }
 
   return null
-}
-
-function parseScroll(folded: string): InstantIntent | null {
-  if (REPEAT_SCROLL_PHRASES.has(folded)) {
-    return {
-      kind: 'scroll',
-      direction: 'down',
-      unit: 'notches',
-      amount: QUICK_LIMITS.defaultScrollNotches,
-      repeat: true,
-    }
-  }
-  if (PAGE_DOWN_PHRASES.has(folded))
-    return { kind: 'scroll', direction: 'down', unit: 'page', amount: 1 }
-  if (PAGE_UP_PHRASES.has(folded))
-    return { kind: 'scroll', direction: 'up', unit: 'page', amount: 1 }
-
-  const little = SCROLL_A_LITTLE.find((phrase) => folded.includes(phrase))
-  const tokens = (little ? folded.replace(little, '') : folded).split(' ')
-  const first = tokens[0]
-
-  if (
-    first !== 'rola' &&
-    first !== 'rolar' &&
-    first !== 'desce' &&
-    first !== 'descer' &&
-    first !== 'sobe' &&
-    first !== 'subir' &&
-    first !== 'scroll'
-  )
-    return null
-  let dir: ScrollDirection | undefined = SCROLL_DIRECTION_MAP[first]
-  let amount: number = little ? 1 : QUICK_LIMITS.defaultScrollNotches
-  let countSeen = false
-
-  for (const tok of tokens.slice(1)) {
-    if (SCROLL_FILLERS.has(tok)) continue
-    if (Object.hasOwn(SCROLL_DIRECTION_MAP, tok) && !dir) {
-      dir = SCROLL_DIRECTION_MAP[tok]
-      continue
-    }
-    if (/^\d{1,3}$/.test(tok) && !countSeen) {
-      amount = Number(tok)
-      countSeen = true
-      continue
-    }
-
-    return null
-  }
-  if (!dir || amount < 1 || amount > QUICK_LIMITS.maxScrollNotches) return null
-
-  return { kind: 'scroll', direction: dir, unit: 'notches', amount }
 }
 
 function stripLeadingPrefix(raw: string, prefixes: readonly string[]): string | null {

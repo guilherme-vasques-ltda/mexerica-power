@@ -343,6 +343,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
           direction: resolved.direction,
           unit: resolved.unit,
           amount: resolved.amount,
+          ...(intent.keep && { keep: true }),
           surface: inspected.surface,
           grant,
           signal,

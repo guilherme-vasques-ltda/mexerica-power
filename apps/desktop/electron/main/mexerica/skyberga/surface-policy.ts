@@ -48,6 +48,13 @@ export const systemApps = Object.freeze([
   'privacy & security',
   'privacidade e seguranca',
   'internet banking',
+  // Windows: Settings, Windows Security and the prompts for a password or for permission.
+  'systemsettings',
+  'sechealthui',
+  'credentialuibroker',
+  'credwiz',
+  'consent',
+  'logonui',
 ])
 const terminals = Object.freeze([
   'terminal',
@@ -101,6 +108,12 @@ const shellHosts = Object.freeze([
   'windowsterminal',
   'windows terminal',
   'powershell',
+  'powershell_ise',
+  'pwsh',
+  'conhost',
+  'openconsole',
+  'wsl',
+  'mintty',
   'cmd',
   'wezterm',
   'com.github.wez.wezterm',

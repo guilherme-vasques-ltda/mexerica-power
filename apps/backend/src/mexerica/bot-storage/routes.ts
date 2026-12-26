@@ -8,6 +8,7 @@ import { config } from '@/config'
 
 import { registerBotDeletionRoutes } from '../bot-deletion/routes'
 import { registerDrive } from '../drive/routes'
+import { registerPrototypeRoutes } from '../prototypes/routes'
 
 import { botAccess, groupAccess, teamAccess } from './access'
 import { registerBackupRoutes } from './backup-routes'
@@ -53,6 +54,8 @@ export function botStorageCapabilities(
           driveMove: true,
           // Folders are made, renamed and deleted on their own (MEP-1805).
           driveFolders: true,
+          // The server copies a file, beside the original or into another folder of its space.
+          driveCopy: true,
         }
       : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
@@ -111,6 +114,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
   registerDrive(app, shared, requireShared)
+  registerPrototypeRoutes(app, ready)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {
     if (!settings().botDeletion) unavailable()
