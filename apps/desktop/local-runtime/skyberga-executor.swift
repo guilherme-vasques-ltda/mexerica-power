@@ -1054,6 +1054,7 @@ if CommandLine.arguments.dropFirst() == ["--self-test"] {
     if CommandLine.arguments.dropFirst() == ["--warm"] {
         _ = NSRunningApplication.current.bundleIdentifier
         _ = prepareKeys(" ")
+        guard readLine() == "clock" else { exit(1) }
     }
     FileHandle.standardOutput.write(Data("ready \(DispatchTime.now().uptimeNanoseconds)\n".utf8))
     guard let input = readLine(), input.utf8.count <= 48_000 else { exit(1) }
