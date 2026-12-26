@@ -7,6 +7,7 @@ import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 
+import { endPreviousInstall } from '../cloud-binding/reinstall'
 import { renewGeneration } from '../cloud-stock/machines'
 
 import { ENROLLMENT_CODE_PREFIX, ENROLLMENT_TTL_MS } from './contract'
@@ -36,12 +37,14 @@ export async function renewMachine(machineId: string, now = new Date()): Promise
         codeExpiresAt: '',
         publicKey: '',
         lastSentAt: '',
+        lastClaimAt: '',
         egressHash: '',
         quarantine: '',
       },
     },
     { upsert: true },
   )
+  await endPreviousInstall(machineId)
 
   return generation
 }

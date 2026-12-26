@@ -3,6 +3,8 @@
 
 import { createPublicKey, verify } from 'node:crypto'
 
+import { z } from 'zod'
+
 import { AppError } from '@/lib/errors'
 
 import { receiveSignal } from '../cloud-stock/machines'
@@ -21,17 +23,49 @@ export type SignedSignal = { publicKey: string; signature: string; body: string 
 const unknown = () =>
   new AppError(401, 'unknown_machine', 'This machine identity is not valid; enroll it again')
 
-function signedBy({ publicKey, signature, body }: SignedSignal): boolean {
+function signedBy({ publicKey, signature, body }: SignedSignal, domain: string): boolean {
   try {
     const key = createPublicKey({
       key: { kty: 'OKP', crv: 'Ed25519', x: publicKey },
       format: 'jwk',
     })
 
-    return verify(null, Buffer.from(SIGNAL_DOMAIN + body), key, Buffer.from(signature, 'base64url'))
+    return verify(null, Buffer.from(domain + body), key, Buffer.from(signature, 'base64url'))
   } catch {
     return false
   }
+}
+
+/** The current install behind a signed request, or a refusal. */
+async function signer(signed: SignedSignal, domain: string) {
+  const machine = await agentMachines().findOne({ publicKey: signed.publicKey })
+
+  if (!machine || !signedBy(signed, domain)) throw unknown()
+  if ((await stockGeneration(machine._id)) !== machine.generation) throw unknown()
+
+  return machine
+}
+
+function onTime(sentAt: number, now: Date) {
+  if (Math.abs(now.getTime() - sentAt) > SIGNAL_MAX_SKEW_MS)
+    throw new AppError(409, 'clock_skew', 'The machine clock is off')
+}
+
+const requestSchema = z.strictObject({ sentAt: z.number().int().nonnegative() })
+
+/** A request that carries nothing but its time; the caller refuses a repeated one. */
+export async function verifyMachineRequest(signed: SignedSignal, domain: string, now: Date) {
+  const machine = await signer(signed, domain)
+  let sentAt: number
+
+  try {
+    sentAt = requestSchema.parse(JSON.parse(signed.body)).sentAt
+  } catch {
+    throw new AppError(400, 'bad_request', 'The request is not in a known form')
+  }
+  onTime(sentAt, now)
+
+  return { machine, sentAt }
 }
 
 function read(body: string): Signal {
@@ -59,14 +93,10 @@ export async function acceptSignal(
   observedAddress: string | undefined,
   now = new Date(),
 ): Promise<{ healthy: boolean; problems: string[] }> {
-  const machine = await agentMachines().findOne({ publicKey: signed.publicKey })
-
-  if (!machine || !signedBy(signed)) throw unknown()
-  if ((await stockGeneration(machine._id)) !== machine.generation) throw unknown()
+  const machine = await signer(signed, SIGNAL_DOMAIN)
   const signal = read(signed.body)
 
-  if (Math.abs(now.getTime() - signal.sentAt) > SIGNAL_MAX_SKEW_MS)
-    throw new AppError(409, 'clock_skew', 'The machine clock is off')
+  onTime(signal.sentAt, now)
 
   const egressHash = observedAddress ? sha256(observedAddress) : undefined
   const found = egressHash ? await egressProblem(machine, egressHash) : undefined

@@ -58,6 +58,8 @@ export type StockOrder = {
   /** When the sale side means the reservation to lapse. Kept only: it never frees the machine. */
   expiresAt?: Date
   linkedAt?: Date
+  /** The last renewal action applied to the linked computer, and whether its use is suspended. */
+  access?: { revision: number; suspendedAt?: Date }
 }
 
 export const stockMachines = () => db().collection<StockMachine>(STOCK_MACHINES)
