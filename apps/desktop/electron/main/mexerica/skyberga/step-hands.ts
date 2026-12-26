@@ -27,7 +27,7 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
-type StepResult = { outcome: ToolOutcome; sent: boolean }
+type StepResult = Awaited<ReturnType<typeof finishSave>>
 type Deps = {
   allowAct: () => boolean
   appsAllowed: () => boolean

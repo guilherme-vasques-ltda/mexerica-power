@@ -966,7 +966,12 @@ private func writtenMark(_ pid: pid_t, _ windowId: CGWindowID, save: [String]) -
               }) else { return nil }
     }
     let mark = "\(date.timeIntervalSince1970)|\(file[.size] ?? 0)|\(file[.systemFileNumber] ?? 0)"
-    return fingerprint(url.path) + ":" + fingerprint(mark)
+    let proof = fingerprint(url.path) + ":" + fingerprint(mark)
+    if !save.isEmpty, let desktop = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first,
+       url.deletingLastPathComponent().standardizedFileURL == desktop.standardizedFileURL {
+        return proof + ":desktop"
+    }
+    return proof
 }
 
 if CommandLine.arguments.dropFirst() == ["--check-draft"] {

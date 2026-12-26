@@ -14,6 +14,7 @@ export type StepReport = {
   status: 'done' | 'unconfirmed' | 'failed' | 'uncertain' | 'cancelled'
   reason?: ToolRefusal | 'recipient_unknown' | 'notice_unavailable'
   saved?: true
+  savedOnDesktop?: true
   sentItem?: true
   ms: number
 }
@@ -137,14 +138,15 @@ export function stepReport(
   began: number,
   status: StepReport['status'],
   reason?: StepReport['reason'],
-  sentItem = false,
+  proof?: { sentItem: boolean; savedOnDesktop?: true },
 ): StepReport {
   return {
     index,
     status,
     ...(reason && { reason }),
     ...(status === 'done' && saves(step) && { saved: true }),
-    ...(sentItem && { sentItem }),
+    ...(status === 'done' && step.saveAs && proof?.savedOnDesktop && { savedOnDesktop: true }),
+    ...(proof?.sentItem && { sentItem: true }),
     ms: Math.round(performance.now() - began),
   }
 }
