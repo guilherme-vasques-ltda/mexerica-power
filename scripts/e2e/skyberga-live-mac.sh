@@ -65,6 +65,12 @@ sudo killall tccd || true
 
 step scenario
 cd "$work/tree"
+for attempt in {1..60}; do
+  load=$(sysctl -n vm.loadavg | cut -d' ' -f2)
+  if [ "${load%%.*}" -lt 6 ]; then break; fi
+  if [ $((attempt % 6)) = 1 ]; then echo "== $(date +%T) staging load $load"; fi
+  sleep 10
+done
 node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app" || {
   grep -Eio 'tapLost|watchdog|signal 9|killed|ESRCH|EACCES|denied|not permitted|driver_error|timed out|timeout|abnormal termination|executor|termination reason' "$E2E_ARTIFACTS"/app*.log | cut -d: -f2 | sort | uniq -c || true
   find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name '*.ips' -exec basename {} \; | cut -d- -f1 | sort | uniq -c

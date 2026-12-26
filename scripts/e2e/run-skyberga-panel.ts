@@ -246,7 +246,7 @@ async function abre(panel: Panel) {
 }
 async function calma() {
   const t = Date.now()
-  await espera(120_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 6 })
+  await espera(360_000, async () => { await dorme(3000); return Number(carga().split(' ')[1]) < 6 })
   say('carga ' + carga() + ' depois de ' + String(Date.now() - t) + ' ms')
   say('load '+spawnSync('bash',['-c',`ps -A -o %cpu=,comm= | sort -rn | head -10 | while read n c; do echo "$n \${c##*/}"; done`]).stdout.toString().trim().split('\n').join(' '))
 }
@@ -302,7 +302,6 @@ try {
   await until('the Bot to be busy', async () => agente(stack).some((l) => l.event === 'start' && l.marker === OCUPADA), 90_000)
   say('Bot ocupado')
   const antes = await page.evaluate(() => document.body.innerText)
-  await calma()
   await vigia(page)
   await openSkyberga(page)
   let panel = await openPanel(cdp)
@@ -322,6 +321,19 @@ try {
     const digit = (label:string) => ({action:'click',role:'AXButton',label})
     const delivery = 'E2E_DELIVERY:replay'
     await calma()
+    await page.evaluate(() => {
+      const w=window as any
+      w.slow=[]
+      const check = async () => {
+        const start=performance.now()
+        const at=new Date().toISOString().slice(11,23)
+        const snapshot=await w.mexericaSkyberga.session.getSnapshot()
+        const ms=Math.round(performance.now()-start)
+        if(ms>=150) w.slow.push([at,ms,snapshot?.activity])
+        setTimeout(check,175)
+      }
+      void check()
+    })
     await comando(stack, panel, 'primeiro numero', 'E2E_DELIVERY:primeiro', 'soma isso E2E_CALL skyberga_steps '+JSON.stringify({steps:[{action:'open_app',app:'Calculator'},digit('1')]})+' E2E_DELIVERY:primeiro', true)
     const since = (await estados(page)).length
     const from = agente(stack).length
@@ -348,6 +360,7 @@ try {
     shot('replay')
   })
   const cards = (await estados(page) as unknown[][]).filter(e=>e[1]==='awaiting_approval')
+  say('slow reads '+JSON.stringify(await page.evaluate(()=> (window as any).slow)).slice(-1200))
   nota('nenhum cartao durante os pedidos', !cards.length && !/Aprovar|Permitir/.test(await textOf(panel)), {cards:cards.length})
   const depois = await page.evaluate(() => document.body.innerText)
   nota('nada do painel na conversa do Bot', !/Calculadora pra mim|nesta tela|E2E_REPLAY|E2E_CALL|soma isso|E2E_DELIVERY:(tela|dois-apps|queda-a|queda-b)/.test(depois), depois.replace(antes, '(igual) ').slice(-500))
