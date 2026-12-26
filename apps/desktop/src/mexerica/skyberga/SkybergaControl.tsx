@@ -54,6 +54,7 @@ function Control({ teamId, bridge }: { bridge: DesktopBridge; teamId: string }) 
       case 'holdHidden':
       case 'clearInk':
       case 'context':
+      case 'takeFocus':
       case 'releaseFocus':
       case 'close':
       case 'send':
