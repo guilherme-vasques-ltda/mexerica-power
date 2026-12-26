@@ -43,6 +43,7 @@ export function backendEnv(port: number, apiUrl: string, mongoUri: string) {
     GITLAB_TOKEN_ENCRYPTION_KEY: 'bG9jYWwtZTJlLWdpdGxhYi1rZXktbm90LXByb2R1Y3Q=',
     OUTBOUND_ALLOW_PRIVATE_HOSTS: 'true',
     // Seals two-factor secrets (sealers.mfa).
+    LINEAR_TOKEN_ENCRYPTION_KEY: 'bG9jYWwtZTJlLWxpbmVhci1rZXktbm90LXByb2R1Y3Q=',
     LINODE_BYOK_ENCRYPTION_KEY: 'bG9jYWwtZTJlLWxpbm9kZS1rZXktbm90LXByb2R1Y3Q=',
     SONARQUBE_BYOK_ENCRYPTION_KEY: 'bG9jYWwtZTJlLXNvbmFycXViZS1rZXktbm90LXByb2Q=',
     // Where the agent reaches the backend's tools, as a runtime on this computer would.

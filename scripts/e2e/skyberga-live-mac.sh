@@ -75,4 +75,6 @@ sudo killall tccd || true
 
 step scenario
 cd "$repo"
-node --experimental-strip-types scripts/e2e/run-skyberga-live.ts "$app"
+sudo xattr -dr com.apple.quarantine '/Applications/Google Chrome.app' || true
+mkdir -p "$HOME/Library/Application Support/Google/Chrome" && touch "$HOME/Library/Application Support/Google/Chrome/First Run"
+node --experimental-strip-types scripts/e2e/run-skyberga-panel.ts "$app"

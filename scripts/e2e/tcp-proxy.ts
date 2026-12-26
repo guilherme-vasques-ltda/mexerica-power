@@ -42,6 +42,10 @@ export async function proxyTo(port: number) {
     resetOpenConnections: () => {
       for (const pair of pairs) pair.client.removeAllListeners('close').destroy()
     },
+    /** Both sides hear that the connection is gone. */
+    cutOpenConnections: () => {
+      for (const pair of [...pairs]) pair.upstream.destroy()
+    },
     /** New connections wait until the returned release is called. */
     holdNewConnections: () => {
       const { promise, resolve } = Promise.withResolvers<void>()
