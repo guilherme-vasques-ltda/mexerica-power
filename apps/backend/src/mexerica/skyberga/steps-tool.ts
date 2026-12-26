@@ -177,6 +177,11 @@ type Params = {
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const missingReport = () =>
+  toolError(
+    'policy_denied: the result is unavailable. The steps may have run. Never restart them or call another tool. ' +
+      'Tell the person in their language what is unconfirmed and stop.',
+  )
 const reportOf = (value: unknown) =>
   value !== null && typeof value === 'object' && 'status' in value && 'steps' in value
     ? (value as Record<string, unknown>)
@@ -225,7 +230,7 @@ export async function handleSkybergaSteps(params: Params) {
     })
     let lost = false
 
-    if (!link) return toolError('policy_denied')
+    if (!link) return work ? missingReport() : toolError('policy_denied')
     if (!link.steps)
       return toolError('This computer needs a newer Mexerica to do several steps at once.')
     if (!link.pointer && steps.some((step) => NEWER_ACTIONS.has(step?.action)))
@@ -258,7 +263,7 @@ export async function handleSkybergaSteps(params: Params) {
       const report = reportOf(await again(() => link.request('steps-wait', { work: id })))
 
       if (!report && lost) throw new Error('Nobody knows whether the steps started')
-      if (!report) return toolError('policy_denied')
+      if (!report) return work || steps.length ? missingReport() : toolError('policy_denied')
       if (report.status !== 'running' || now() >= deadline) return toolResult(report)
     }
   } catch {
