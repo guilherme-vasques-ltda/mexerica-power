@@ -5,11 +5,9 @@
 // screen has no such lock, so it is turned down without a card and sent to Skyberga's tool.
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-import { isSkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
-
 import { skybergaChatOf } from './chat-marker'
 import { skybergaEnabled } from './legacy'
-import { sameOwner } from './session-grant'
+import { stepActions } from './steps-tool'
 
 const COVERED = new Set([
   'skyberga_steps',
@@ -26,11 +24,6 @@ const OPENS_APP = /^\s*open\s+(?:-[ab]\s|["']?https?:)/u
 export const USE_SKYBERGA =
   'Not run: Skyberga is open on this computer and the person already allowed apps and Chrome ' +
   'through it. Do it now with the skyberga_steps tool, without asking for access.'
-
-const SKYBERGA_OPEN =
-  'Skyberga is open on the person’s computer and they already allowed apps and Chrome through it. ' +
-  'For anything on that screen use skyberga_steps right away. Do not ask for access to an app, and ' +
-  'do not use another computer or browser control tool.'
 
 const acts = (mode: unknown) => mode === 'act' || mode === 'background'
 
@@ -53,17 +46,20 @@ type Turn = Pick<
 >
 type Deps = { enabled: () => boolean; mode: (turn: Turn) => Promise<unknown> }
 
-/** The mode of the session this conversation has open on its owner's computer. */
-async function openMode(turn: Turn, device?: string) {
-  const { connect } = await import('./wiring')
+async function openSession(turn: Turn, device?: string) {
+  const { connect, status } = await import('./wiring')
   const link = await connect({ ...turn, locale: 'en' }, device)
-  const reply = (await link?.request('status')) as { grant?: unknown } | null | undefined
-  const grant = reply?.grant
 
-  return link && isSkybergaGrant(grant) && sameOwner(link.owner, grant) ? grant.mode : null
+  return link && status(link)
+}
+
+async function openMode(turn: Turn, device?: string) {
+  return (await openSession(turn, device))?.grant.mode ?? null
 }
 
 const defaults: Deps = { enabled: skybergaEnabled, mode: openMode }
+
+type StepSession = { grant: { mode: string }; steps: boolean; pointer: boolean }
 
 /** Tells the agent that Skyberga is open, so it starts with its tool and asks for no access. */
 export async function skybergaTurnLine(
@@ -71,7 +67,10 @@ export async function skybergaTurnLine(
     sessionId?: string
     humanTurn?: boolean
   },
-  deps: Deps = defaults,
+  deps: { enabled: () => boolean; status: (turn: Turn) => Promise<StepSession | null> } = {
+    enabled: skybergaEnabled,
+    status: openSession,
+  },
   waitMs = 1500,
 ): Promise<string | null> {
   const { userId, teamId, sessionId, humanTurn } = turn
@@ -82,11 +81,19 @@ export async function skybergaTurnLine(
   const late = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), waitMs)
   })
-  const mode = await Promise.race([deps.mode({ userId, teamId, sessionId }), late])
+  const live = await Promise.race([deps.status({ userId, teamId, sessionId }), late])
     .catch(() => null)
     .finally(() => clearTimeout(timer))
 
-  return acts(mode) ? SKYBERGA_OPEN : null
+  if (!live || !acts(live.grant.mode)) return null
+  if (!live.steps)
+    return 'Skyberga is open but cannot run step lists here. Do not switch to another computer or browser control tool.'
+
+  return (
+    'Skyberga is open. For this screen use skyberga_steps now. Apps and Chrome are already allowed through it. ' +
+    'Do not ask again or use another computer or browser control tool. ' +
+    `Only these actions: ${stepActions(live.pointer).join(', ')}.`
+  )
 }
 
 /** What the open session answers for this call; null leaves it to the usual rules. */

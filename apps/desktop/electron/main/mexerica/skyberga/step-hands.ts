@@ -215,6 +215,13 @@ export function createStepHands(deps: Deps) {
         return state !== null && placeOf(state) === place.content
       })
 
+      if (
+        either.aborted &&
+        !outcome.ok &&
+        outcome.reason === 'unconfirmed' &&
+        (action.action === 'keys' || action.action === 'menu' || action.action === 'window_scroll')
+      )
+        return { outcome: refused('cancelled'), sent: true }
       if (step.direct.action === 'open_url' && (outcome.ok || outcome.reason === 'unconfirmed')) {
         const wanted = new URL(step.direct.url).origin
         const opened = await watchFor(

@@ -13,6 +13,7 @@ import { actorFor, choices } from './access'
 import { registerDriveBrowser } from './browser'
 import { listFor, recoveryFor, searchFor } from './catalog'
 import { confirmMoveFor, moveFor } from './move'
+import { registerPublicLinks } from './public-links'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
 import type { BotStorageContext } from '../bot-storage/files'
@@ -25,6 +26,7 @@ export function registerDrive(
   app: Hono<Env>,
   ready: () => BotStorageContext,
   requireShared: () => void,
+  linksOn: () => void,
 ) {
   const base = '/teams/:teamId/drive'
   const authorize = (c: Context<Env>) => {
@@ -61,24 +63,17 @@ export function registerDrive(
     return actor
   })
 
-  registerSpaceRoutes(
-    app,
-    '/teams/:teamId/personal',
-    async (c) => {
-      const {
-        actor: { teamId, userId },
-      } = await enter(c)
-      const space = await ensureSpace({
-        teamId,
-        kind: 'personal',
-        ref: userId,
-        payerUserId: userId,
-      })
+  const personal = async (c: Context<Env>) => {
+    const {
+      actor: { teamId, userId },
+    } = await enter(c)
+    const space = await ensureSpace({ teamId, kind: 'personal', ref: userId, payerUserId: userId })
 
-      return { userId, space, write: true, purge: true, folder: sharedFolder, top: '' }
-    },
-    ready,
-  )
+    return { userId, space, write: true, purge: true, folder: sharedFolder, top: '' }
+  }
+
+  registerSpaceRoutes(app, '/teams/:teamId/personal', personal, ready)
+  registerPublicLinks(app, '/teams/:teamId/personal', personal, linksOn)
   app.get(`${base}/choices`, async (c) => {
     const { actor } = await enter(c)
 

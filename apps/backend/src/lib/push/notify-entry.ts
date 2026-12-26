@@ -45,6 +45,7 @@ function defaultNotifier() {
     mayRing,
     trial: {
       member: getTeamMembership,
+      admitted: () => logEvent('info', 'push.reply_admitted', { eligible: 1 }),
       report: (sample) => logEvent('info', 'push.reply_window', sample),
     },
   })

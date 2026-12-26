@@ -2,6 +2,7 @@ import { AppError } from '@/lib/errors'
 
 import { OfficialMcpOAuthError, clientKnown, registerClient } from './oauth'
 import { officialMcpClients } from './store'
+import { sheetsClient } from './providers-sheets'
 
 import type { OAuthFetch } from './oauth'
 import type { OfficialMcpProvider } from './providers'
@@ -43,6 +44,11 @@ export function clientFor(
   redirectUri: string,
   fetchImpl?: OAuthFetch,
 ): Promise<string> {
+  if (provider.id === 'googlesheets') {
+    const client = sheetsClient()
+
+    return client ? Promise.resolve(client.clientId) : Promise.reject(metadataFailure())
+  }
   // The port differs in each sign-in, so this client would never be found again.
   if (provider.loopback) return registered(provider, redirectUri, fetchImpl)
   const id = `${provider.id}:${redirectUri}`

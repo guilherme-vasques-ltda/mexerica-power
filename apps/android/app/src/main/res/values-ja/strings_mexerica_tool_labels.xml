@@ -44,6 +44,7 @@
     <string name="mexerica_tool_todoist_move_task">Todoist のタスクを移動</string>
     <string name="mexerica_tool_todoist_delete_task">Todoist のタスクを削除</string>
     <string name="mexerica_tool_confluence_confirm">Confluence での操作を確認</string>
+    <string name="mexerica_tool_googlesheets_confirm">Google Sheets での操作を確認</string>
     <string name="mexerica_tool_treg_call">Treg の有料ツールを使用</string>
     <string name="mexerica_tool_treg_answer">Treg の結果を取得</string>
 </resources>

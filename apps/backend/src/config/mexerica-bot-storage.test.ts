@@ -24,6 +24,7 @@ const keys = [
   'MEXERICA_BOT_STORAGE_DEVICE',
   'MEXERICA_PAGE_COMMENTS',
   'MEXERICA_BOT_DELETION',
+  'MEXERICA_DRIVE_PUBLIC_LINKS',
 ] as const
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 const MiB = 1024 * 1024
@@ -51,6 +52,7 @@ test('bot storage is off and has no folder of its own unless the operator sets o
     driveServerDisk: false,
     pageComments: false,
     botDeletion: false,
+    publicLinks: false,
     s3Endpoints: [],
     encryptionKeyId: 'v1',
     managed: null,
@@ -97,6 +99,7 @@ test('the operator turns it on, points it at a folder and sets the limits', () =
     driveServerDisk: false,
     pageComments: true,
     botDeletion: true,
+    publicLinks: true,
     s3Endpoints: ['https://minio.example.test', 'http://10.0.0.5:9000'],
     encryptionKeyId: 'k2',
     managed: null,
@@ -113,6 +116,16 @@ test('deleting an archived Bot comes with the storage, and only false turns it o
   expect(mexericaBotStorageConfig().botDeletion).toBe(true)
   process.env.MEXERICA_BOT_DELETION = 'false'
   expect(mexericaBotStorageConfig().botDeletion).toBe(false)
+})
+
+test('public links come with the storage, and only false turns them off', () => {
+  for (const key of keys) delete process.env[key]
+
+  expect(mexericaBotStorageConfig().publicLinks).toBe(false)
+  process.env.MEXERICA_BOT_STORAGE = 'true'
+  expect(mexericaBotStorageConfig().publicLinks).toBe(true)
+  process.env.MEXERICA_DRIVE_PUBLIC_LINKS = 'false'
+  expect(mexericaBotStorageConfig().publicLinks).toBe(false)
 })
 
 test('a bucket of their own needs the storage itself on and a key to seal the keys', () => {

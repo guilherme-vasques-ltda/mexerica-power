@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
-import { expect, test } from 'bun:test'
+import { expect, mock, test } from 'bun:test'
 
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 
 import { USE_SKYBERGA, skybergaAnswer, skybergaTurnLine } from './session-permission'
+import { stepsToolDefinition } from './steps-tool'
 
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
 
@@ -122,12 +123,32 @@ test('without a session that acts, or for anyone but its owner, every call asks 
 
 test('the agent hears that Skyberga is open only in its owner’s own turn', async () => {
   const own = { userId: 'owner', teamId: 'team', sessionId: 'chat', humanTurn: true }
+  const session = (mode: string) => ({
+    enabled: () => true,
+    status: async () => ({ grant: { mode }, steps: true, pointer: true }),
+  })
 
   expect(await skybergaTurnLine(own, session('act'))).toContain('skyberga_steps')
   expect(await skybergaTurnLine(own, session('show'))).toBeNull()
   expect(await skybergaTurnLine({ ...own, humanTurn: false }, session('act'))).toBeNull()
   expect(await skybergaTurnLine({ ...own, actorUserId: 'guest' }, session('act'))).toBeNull()
-  const silent = { enabled: () => true, mode: () => new Promise(() => undefined) }
+  const silent = { enabled: () => true, status: () => new Promise<never>(() => undefined) }
 
   expect(await skybergaTurnLine(own, silent, 5)).toBeNull()
+})
+
+test('the turn lists only the actions understood by this computer, with one status read', async () => {
+  const actions = stepsToolDefinition.inputSchema.properties.steps.items.properties.action.enum
+  const own = { ...turn, humanTurn: true }
+  const status = { grant: { mode: 'background' }, steps: true, pointer: false }
+  const read = mock(async () => ({ ...status }))
+  const deps = { enabled: () => true, status: read }
+  const basic = actions.filter((action) => !['double_click', 'drag', 'menu'].includes(action))
+
+  expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${basic.join(', ')}.`)
+  status.pointer = true
+  expect(await skybergaTurnLine(own, deps)).toContain(`actions: ${actions.join(', ')}.`)
+  status.steps = false
+  expect(await skybergaTurnLine(own, deps)).not.toContain('actions:')
+  expect(read).toHaveBeenCalledTimes(3)
 })
