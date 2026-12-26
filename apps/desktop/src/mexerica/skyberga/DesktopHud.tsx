@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ThemeProvider } from '../../hooks/ThemeProvider'
+import { isWindows } from '../../lib/platform'
 import { pcPanel } from './pc.ts'
 
 import { NO_ACTIVITY } from './bar-view.ts'
@@ -78,7 +79,7 @@ const usePanelDictation: UseSkybergaDictation = ({ onText }) => {
   }
 }
 
-// Pointing, Live and the voice of this computer have no helper on Windows or X11 yet.
+// Voice input is not available on Windows or X11.
 const useDictation = pcPanel ? useNoDictation : usePanelDictation
 
 export function DesktopHud() {
@@ -111,9 +112,10 @@ export function DesktopHud() {
       update,
       onProof,
       onMove: (move: BarMove) => bridge?.host.request({ type: 'bar', move }),
-      onPoint: pcPanel
-        ? undefined
-        : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
+      onPoint:
+        pcPanel && !(isWindows && update.point)
+          ? undefined
+          : (act: PointAct) => bridge?.host.request({ type: 'point', act }),
     }),
     [bridge, update, onProof],
   )

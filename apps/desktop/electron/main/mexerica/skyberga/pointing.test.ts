@@ -12,8 +12,9 @@ import { POINT_PROBLEMS } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import { isBarUpdate, isPanelRequest } from './host-wire.ts'
 import { InputGuard } from './input-guard.ts'
-import { aimedArea } from './point-capture.ts'
+import { aimedArea, createSingleCapture } from './point-capture.ts'
 import { createPointing } from './pointing.ts'
+import { readPointing } from './pointing-wire.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 
 import type { SessionCommand } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -36,6 +37,34 @@ const bar = {
   home: true,
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+test('a Windows pick belongs to its own generation and cannot move to a different window', async () => {
+  const scope = { sessionId: 's', generation: 2 }
+  const message = { ...scope, gesture: 'pick', at: { x: 600, y: 300 }, picked: 'old' }
+  const pick = readPointing(message, scope)
+
+  assert.equal(pick?.current, true)
+  assert.equal(readPointing(message, { ...scope, generation: 3 })?.current, false)
+  assert.equal(readPointing({ ...message, picked: '' }, scope), null)
+  const capture = createSingleCapture({
+    currentGrant: () => ({ ...scope, ...owner, mode: 'show' }),
+    cursor: () => assert.fail('no fallback'),
+    metadata: () => assert.fail('no metadata'),
+    locate: () => assert.fail('no search in a replacement window'),
+    checkCapture: () => assert.fail('no capture'),
+    capture: () => assert.fail('no pixels'),
+  })
+
+  assert.equal(
+    await capture(
+      { id: 'chat', name: 'Skyberga' },
+      new AbortController().signal,
+      surface,
+      pick?.aim,
+    ),
+    null,
+  )
+})
 
 /** The real controller and the real reader of the helper, with the helper's own frames. */
 async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show' } = {}) {

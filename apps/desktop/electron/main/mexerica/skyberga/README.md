@@ -52,8 +52,12 @@ The Windows app starts with the panel available. A session starts only on reques
 - For an authorized picture, `--capture` asks only the front window to paint itself. It checks
   the process, focus, visible frame and overlapping windows again before returning the crop.
   It never falls back to reading pixels from the desktop.
-- Not there yet: pointing, drawing on the screen, reading text in pictures, the voice on
-  this computer, a complete Live call, volume and choosing a protected app.
+- `MEXERICA_SKYBERGA_POINT=1` enables a preview of the Point button, not the Mac shortcut.
+  One click or drag selects part of the focused window. Esc cancels; the button waits up
+  to 30 seconds. The person checks the crop before sending it. The guard reports physical
+  pixels and the window identity; a different window or generation cannot take its place.
+- Not in the Windows panel: drawing on the screen, reading text in pictures, local voice,
+  Live, volume and choosing a protected app.
 
 ## Desktop host integration for contract 1.2
 
