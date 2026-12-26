@@ -128,6 +128,7 @@ export function registerDesktopLive(
       appsAllowed,
       checkCapture: runtime.checkCapture,
       checkDraft: driver.checkDraft,
+      written: driver.written,
       knownWindow: driver.surface,
       metadata: driver.metadata,
       snapshot: driver.snapshot,
