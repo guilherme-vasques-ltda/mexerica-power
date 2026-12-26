@@ -2,6 +2,7 @@
 // A conversation's dock as the iPhone mirrors it: every tab with its page, the
 // one in front, and New Tab's Recent, read from each window's workspace store;
 // and the phone's changes to it (show a tab here, close one, open a page).
+import { profileSessions } from '../../mexerica/browser-profiles/bridge.ts'
 import { BrowserWindow } from 'electron'
 
 import { brandText } from '../../../src/mexerica/brand.ts'
@@ -58,7 +59,10 @@ export async function ask<T>(
 // A browser popup and an extension's page are windows on the browser session; only the app's own answer.
 const windows = () =>
   BrowserWindow.getAllWindows().filter(
-    (window) => !window.isDestroyed() && window.webContents.session !== browserSession(),
+    (window) =>
+      !window.isDestroyed() &&
+      !profileSessions.has(window.webContents.session) &&
+      window.webContents.session !== browserSession(),
   )
 
 /** Each window's view of the conversation's dock, with the window it came from. */
