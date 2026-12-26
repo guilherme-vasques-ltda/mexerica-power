@@ -43,12 +43,12 @@ async function release(orderId: string, phase: CheckoutRecord['phase'], now: Dat
 
 /** Keeps the first session and cycle confirmed; a different one later is never adopted. */
 async function pin(record: CheckoutRecord, found: ProviderCheckout) {
-  const { sessionId, url, stripeCustomerId, openedAt, expiresAt } = found
-  const session = record.session ?? { sessionId, url, stripeCustomerId, openedAt, expiresAt }
+  const { checkoutId, url, stripeCustomerId, openedAt, expiresAt } = found
+  const session = record.session ?? { checkoutId, url, stripeCustomerId, openedAt, expiresAt }
   const cycle = record.cycle ?? found.cycle ?? undefined
 
   if (
-    session.sessionId !== sessionId ||
+    session.checkoutId !== checkoutId ||
     session.stripeCustomerId !== stripeCustomerId ||
     (found.cycle && !isDeepStrictEqual(cycle, found.cycle))
   )

@@ -84,7 +84,7 @@ function saleSide() {
   const sessions = new Map<string, ProviderCheckout>()
   const failure = { attach: null as 'before' | 'after' | null, find: false }
   const open = (orderId: string, teamId: string): ProviderCheckout => ({
-    sessionId: `session-${orderId}`,
+    checkoutId: `session-${orderId}`,
     url: 'https://checkout.invalid/session',
     stripeCustomerId: `customer-${teamId}`,
     openedAt: at(1),

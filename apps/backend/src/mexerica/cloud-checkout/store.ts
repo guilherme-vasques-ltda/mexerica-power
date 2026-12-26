@@ -17,7 +17,7 @@ export type BillingCycle = {
 }
 
 export type CheckoutSession = {
-  sessionId: string
+  checkoutId: string
   url: string
   stripeCustomerId: string
   openedAt: Date
