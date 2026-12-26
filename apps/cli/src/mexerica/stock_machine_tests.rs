@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn only_https_or_this_computer() {
-    assert_eq!(base("https://example.test/").unwrap(), "https://example.test/agent/cloud-machines");
+    assert_eq!(base("https://example.test/").unwrap(), "https://example.test/cloud-machines");
     assert!(base("http://127.0.0.1:8080").is_ok());
     assert!(base("http://example.test").is_err());
     assert!(base("https://user:pass@example.test").is_err());

@@ -21,7 +21,7 @@ use crate::mexerica::hex;
 const DEFAULT_DIR: &str = "/var/lib/mexerica-machine";
 const PROTOCOL: u32 = 1;
 const DOMAIN: &str = "mexerica-machine-signal:v1\n";
-const PATH: &str = "/agent/cloud-machines";
+const PATH: &str = "/cloud-machines";
 /// The service does not start again after this exit: the identity is over.
 const REVOKED: i32 = 78;
 
