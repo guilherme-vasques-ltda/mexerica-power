@@ -126,6 +126,11 @@ test('among several headings, the one the message field says too is who is open'
   assert.deepEqual(page({ title: 'Message @Bia' }), ['bia'])
   assert.deepEqual(page({ description: 'Write a message' }), [])
   assert.deepEqual(page({ description: 'Write to Ana Bia' }, 'Chats', 'Ana Bia'), [])
+  assert.deepEqual(page({ description: 'Write to Ana Bia' }), [])
+  assert.deepEqual(page({ description: 'Reply to Caio about Bia' }), [])
+  assert.deepEqual(page({ description: 'Write to Bia', title: 'Message Caio' }), [])
+  assert.deepEqual(page({ description: 'Escreva para Bia' }), ['bia'])
+  assert.deepEqual(page({ description: 'Write to Bia' }, 'Chats', 'Caio'), [])
   assert.deepEqual(page({ description: 'Write to Caio' }), [])
   // What is typed in the field, and a search box, name nobody.
   assert.deepEqual(page({ label: 'Say hi to Bia' }), [])
