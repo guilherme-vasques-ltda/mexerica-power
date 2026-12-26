@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { artifacts, until } from './processes.ts'
 import { slackPosts } from './slack-stub.ts'
 import { openConnectors } from './ui.ts'
@@ -13,9 +14,12 @@ export async function shootSettings(page: Page, file: string, bot: string) {
   })
   const catalog = await openConnectors(page)
 
+  await catalog.getByRole('button', { name: 'Manage connections', exact: true }).click()
+  await catalog.getByRole('button', { name: 'Shared with the team', exact: true }).click()
   await catalog
-    .getByRole('button', { name: /^Open Slack(?: ·|$)/ })
-    .first()
+    .getByRole('button')
+    .filter({ has: page.getByText('Slack', { exact: true }) })
+    .filter({ has: page.getByText('Manage', { exact: true }) })
     .click()
   const channels = page.getByText('Connected channels').first()
 

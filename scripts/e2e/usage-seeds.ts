@@ -55,10 +55,11 @@ export function privateConversation(stack: Stack, sessionId: string, owner: stri
   const script = `
     const [, teamId, sessionId, owner, add] = process.argv.slice(1)
     const conversations = db.collection('agent_conversations')
+    const now = new Date()
     if (add === 'true')
       await conversations.insertOne({
         sessionId, teamId, userId: owner, title: 'Private plan', generalAccess: 'none',
-        createdAt: new Date(), updatedAt: new Date(),
+        createdAt: now, updatedAt: now, lastActiveAt: now,
       })
     else await conversations.deleteOne({ teamId, sessionId })`
 
@@ -94,10 +95,11 @@ export function seedCaptureExtras(
     const [, teamId, member, owner, ownerSession] = process.argv.slice(1)
     const device = await db.collection('agent_devices').findOne({ userId: owner })
     const sessionId = 'e2e-member-private'
+    const now = new Date()
     await db.collection('agent_conversations').updateOne(
       { sessionId },
       { $set: { sessionId, teamId, userId: member, title: 'Member plan', generalAccess: 'none',
-        createdAt: new Date(), updatedAt: new Date() } },
+        createdAt: now, updatedAt: now, lastActiveAt: now } },
       { upsert: true },
     )
     const row = (sessionId, userId, kind, tokens, extra) => ({
