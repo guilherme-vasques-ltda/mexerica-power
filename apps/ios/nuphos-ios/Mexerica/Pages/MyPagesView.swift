@@ -1,0 +1,289 @@
+import SwiftUI
+
+private struct PageProblem {
+    let title: String
+    var message: String?
+}
+
+private extension View {
+    func pageProblem(_ problem: Binding<PageProblem?>, active: Bool) -> some View {
+        alert(problem.wrappedValue?.title ?? "", isPresented: Binding(get: { active && problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if let message = problem.wrappedValue?.message { Text(message) }
+        }
+    }
+}
+
+private extension PageVisibility {
+    var icon: String { self == .link ? "link" : "lock" }
+    var label: String { self == .link ? String(localized: "Anyone with the link") : String(localized: "Only you") }
+    var help: String {
+        self == .link ? String(localized: "Opens without signing in. The link can be passed on.") : String(localized: "Opens from Mexerica, with your account.")
+    }
+}
+
+/// Settings › My pages: what the person has online, who opens it and the month's usage.
+struct MyPagesView: View {
+    let api: PagesAPI
+    @Environment(\.openURL) private var openURL
+    @State private var list: Publications?
+    @State private var loadFailed = false
+    @State private var query = ""
+    @State private var busy = false
+    @State private var sharing: String?
+    @State private var renaming: OnlinePage?
+    @State private var draft = ""
+    @State private var deleting: OnlinePage?
+    @State private var problem: PageProblem?
+
+    private var shared: OnlinePage? { list?.pages.first { $0.id == sharing } }
+
+    var body: some View {
+        List {
+            Section {
+                Text("Pages your Bots made and you published on the web.")
+                    .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                    .listRowBackground(Color.clear)
+            }
+            if loadFailed {
+                Section {
+                    HStack {
+                        Text("Could not load your pages.").foregroundStyle(Theme.body)
+                        Spacer()
+                        Button("Try again") { Task { await load() } }
+                    }
+                }
+                .listRowBackground(Theme.surface)
+            }
+            if let list {
+                Section { usage(list) }.listRowBackground(Theme.surface)
+                pages(list.pages)
+            } else if !loadFailed {
+                ProgressView().accessibilityLabel("Loading…").frame(maxWidth: .infinity).listRowBackground(Color.clear)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.canvas)
+        .navigationTitle("My pages")
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("mexerica-pages")
+        .task { await load() }
+        .refreshable { await load() }
+        .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { sharing = nil } })) {
+            if let shared {
+                SharePageSheet(page: shared, busy: busy, problem: $problem, onOpen: { open(shared) }) { visibility in
+                    change(String(localized: "Could not change who can open the page")) { try await api.share(shared, with: visibility) }
+                }
+            }
+        }
+        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { page in
+            TextField("Name", text: $draft)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { rename(page) }
+        }
+        .alert("Delete this page from the web?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { page in
+            Button("Delete page", role: .destructive) { change(nil) { try await api.delete(page) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { page in
+            Text(verbatim: page.title + "\n" + deletion(page))
+        }
+        .pageProblem($problem, active: shared == nil)
+    }
+
+    @ViewBuilder private func usage(_ list: Publications) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(String(list.used)) of \(String(list.limit)) new pages this month").foregroundStyle(Theme.heading)
+            ProgressView(value: list.limit > 0 ? min(1, Double(list.used) / Double(list.limit)) : 1)
+                .tint(list.used >= list.limit ? Theme.warning : Theme.actionPrimary)
+                .accessibilityHidden(true)
+            Group {
+                if let renewsAt = list.renewsAt { Text("Renews \(renewalDay(renewsAt))") }
+                Text("Updating a page keeps its address and does not count. Deleting does not give one back.")
+            }
+            .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+        }
+        .padding(.vertical, 4)
+    }
+
+    /// The server counts the month in São Paulo, so the day is that one wherever the person is.
+    private func renewalDay(_ date: Date) -> String {
+        Date.FormatStyle(locale: HistoryTime.appLanguage, timeZone: TimeZone(identifier: "America/Sao_Paulo") ?? .current)
+            .day().month(.wide).format(date)
+    }
+
+    @ViewBuilder private func pages(_ pages: [OnlinePage]) -> some View {
+        if pages.isEmpty {
+            Text("Nothing published yet. In Mexerica on your computer, ask a Bot for a page and choose Publish on its card.")
+                .foregroundStyle(Theme.muted).listRowBackground(Color.clear)
+                .accessibilityIdentifier("mexerica-pages-empty")
+        } else {
+            let shown = matchingPages(pages, query)
+            Section {
+                HStack(spacing: 10) {
+                    LucideIcon("search", size: 18).foregroundStyle(Theme.muted)
+                    TextField("Search pages", text: $query)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("mexerica-pages-search")
+                }
+                ForEach(shown) { page in row(page) }
+                if shown.isEmpty { Text("Nothing matches.").foregroundStyle(Theme.muted) }
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    private func row(_ page: OnlinePage) -> some View {
+        HStack(spacing: Theme.Space.small) {
+            Button { open(page) } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: page.title).foregroundStyle(Theme.heading)
+                    Group {
+                        Text(verbatim: page.url.host() ?? "")
+                        HStack(spacing: 6) {
+                            LucideIcon(page.visibility.icon, size: 13)
+                            Text(verbatim: [page.visibility.label, page.updatedAt.map { HistoryTime.stamp($0) }].compactMap { $0 }.joined(separator: " · "))
+                        }
+                        if page.outdated { Text("The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat.") }
+                    }
+                    .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .accessibilityHint("Open")
+            .accessibilityIdentifier("mexerica-page-\(page.id)")
+            Menu {
+                Button("Open") { open(page) }
+                Button("Share") { sharing = page.id }
+                Button("Rename") {
+                    draft = page.title
+                    renaming = page
+                }
+                Button("Delete page", role: .destructive) { deleting = page }
+            } label: {
+                LucideIcon("ellipsis", size: 18).foregroundStyle(Theme.muted).frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel("Actions for \(page.title)")
+            .accessibilityIdentifier("mexerica-page-menu-\(page.id)")
+        }
+        .buttonStyle(.borderless)
+        .disabled(busy)
+    }
+
+    private func deletion(_ page: OnlinePage) -> String {
+        let address = String(localized: "The address stops working for everyone and cannot be used again.")
+        return page.inDrive ? address + " " + String(localized: "The file stays in the Bot’s Drive.") : address
+    }
+
+    private func load() async {
+        loadFailed = false
+        do {
+            list = try await api.list()
+        } catch {
+            if !Task.isCancelled { loadFailed = true }
+        }
+    }
+
+    private func run(_ failed: String?, _ action: @escaping () async throws -> Void) {
+        guard !busy else { return }
+        busy = true
+        Task {
+            do {
+                try await action()
+            } catch {
+                let reason = pagesRefusal((error as? BotStorageAPI.Failed)?.code) ?? BotStorageAPI.message(error) ?? String(localized: "Try again.")
+                problem = failed.map { PageProblem(title: $0, message: reason) } ?? PageProblem(title: reason)
+            }
+            busy = false
+        }
+    }
+
+    private func change(_ failed: String?, _ action: @escaping () async throws -> Void) {
+        run(failed) {
+            let result: Result<Void, Error>
+            do { result = .success(try await action()) } catch { result = .failure(error) }
+            await load()
+            try result.get()
+        }
+    }
+
+    private func rename(_ page: OnlinePage) {
+        let title = String(draft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120))
+        guard !title.isEmpty, title != page.title else { return }
+        change(String(localized: "Could not rename")) { try await api.rename(page, to: title) }
+    }
+
+    private func open(_ page: OnlinePage) {
+        let failed = String(localized: "Could not open in browser")
+        run(failed) {
+            openURL(try await api.link(page)) { accepted in
+                if !accepted { problem = PageProblem(title: failed) }
+            }
+        }
+    }
+}
+
+/// Who opens the page, its address, and the ways to pass it on.
+private struct SharePageSheet: View {
+    let page: OnlinePage
+    let busy: Bool
+    @Binding var problem: PageProblem?
+    let onOpen: () -> Void
+    let onVisibility: (PageVisibility) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: page.title).foregroundStyle(Theme.heading)
+                        Text(verbatim: page.url.absoluteString).font(Theme.Text.secondary).foregroundStyle(Theme.muted).textSelection(.enabled)
+                    }
+                }
+                Section("Who can open it") {
+                    ForEach(PageVisibility.allCases, id: \.self) { option in choice(option) }
+                }
+                Section {
+                    ShareLink(item: page.url) { Text("Share link") }
+                    Button(copied ? "Link copied" : "Copy link") {
+                        UIPasteboard.general.string = page.url.absoluteString
+                        copied = true
+                    }
+                    .accessibilityIdentifier("mexerica-pages-copy-link")
+                    Button("Open", action: onOpen).disabled(busy)
+                }
+            }
+            .listRowBackground(Theme.surface)
+            .scrollContentBackground(.hidden)
+            .background(Theme.canvas)
+            .navigationTitle("Share")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .pageProblem($problem, active: true)
+    }
+
+    private func choice(_ option: PageVisibility) -> some View {
+        Button {
+            if option != page.visibility { onVisibility(option) }
+        } label: {
+            HStack(spacing: Theme.Space.medium) {
+                LucideIcon(option.icon, size: 18).foregroundStyle(Theme.muted)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: option.label).foregroundStyle(Theme.heading)
+                    Text(verbatim: option.help).font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                }
+                Spacer()
+                if option == page.visibility { LucideIcon("check", size: 18).foregroundStyle(Theme.heading) }
+            }
+            .contentShape(.rect)
+        }
+        .disabled(busy)
+        .accessibilityAddTraits(option == page.visibility ? .isSelected : [])
+        .accessibilityIdentifier("mexerica-pages-access-\(option.rawValue)")
+    }
+}
