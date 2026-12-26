@@ -101,14 +101,17 @@ function ArtifactCard({
     () => open(true, payload.openAsPdf),
   )
   const botId = done && payload.kind === 'html' ? prototypeBot(part.output) : null
-  const kept = usePrototype(teamId, botId, part.toolCallId, payload, onOpen)
+  const kept = usePrototype(teamId, botId, part.toolCallId, payload, onOpen, part.output)
   const online = usePublication(
     latest && teamId && botId ? { teamId, botId, artifactId: payload.artifactId } : null,
     kept.version,
     { ...payload, toolCallId: part.toolCallId, version },
   )
   const page = latest ? online.publication?.page : null
-  const meta = versionMeta(artifactKindLabel(payload), version, total)
+  const kind = artifactKindLabel(payload)
+  const meta = kept.version
+    ? t('{kind} · Version {version}', { kind, version: String(kept.version) })
+    : versionMeta(kind, version, total)
 
   return (
     <div className={CARD}>

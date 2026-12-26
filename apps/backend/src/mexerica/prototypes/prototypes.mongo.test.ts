@@ -84,6 +84,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('prototypes in the Bot’s Drive'
     expect(line?.folder).toBe('artifacts/Prioridades trimestre (2)')
   })
 
+  test('A/A/B/A keeps two distinct files for A and no duplicate for the immediate repeat', async () => {
+    const save = (n: number) => savePrototype(storage, bot, page(n, 'repeat'))
+    const first = await save(1)
+    const duplicate = await save(1)
+    const changed = await save(2)
+    const returned = await save(1)
+
+    expect([first.version, duplicate.version, changed.version, returned.version]).toEqual([
+      1, 1, 2, 3,
+    ])
+    expect(duplicate.fileId).toBe(first.fileId)
+    expect(returned.fileId).not.toBe(first.fileId)
+    expect(returned.sha256).toBe(first.sha256)
+  })
+
   test('a version in the trash is not open, and saving the page again brings a new one', async () => {
     const version = await savePrototype(storage, bot, page(1, 'trash'))
     const file = await storageFiles().findOne({ _id: version.fileId })
@@ -99,6 +114,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('prototypes in the Bot’s Drive'
     const full = () => ({ ...storage, maxFileBytes: 1 })
 
     expect((await keep(BOT, OWNER, full))?.result).toContain('could not be saved')
-    expect(await keep(BOT)).toEqual({ botId: BOT, result: 'Saved in your Drive as version 2.' })
+    expect(await keep(BOT)).toEqual({
+      botId: BOT,
+      version: 2,
+      fileId: expect.any(String),
+      result: 'Saved in your Drive as version 2.',
+    })
   })
 })
