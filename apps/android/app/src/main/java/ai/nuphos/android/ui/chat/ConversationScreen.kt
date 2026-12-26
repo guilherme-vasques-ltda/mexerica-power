@@ -720,7 +720,9 @@ internal fun ChatRowView(
             else if (uiBlock != null) ai.nuphos.android.mexerica.chatui.UiBlockView(uiBlock, onLink)
             else if (row.part.secretRequest != null) SecretCard(row.part, session.reply(after = row.messageId), session)
             else if (row.part.isIntegrationRequest && !isAnswered(session.shownMessages, row.part)) IntegrationCard(row.part, session, onOpenConnectors)
-            else if (card != null) ToolCardView(card, onLink)
+            else if (card != null) ToolCardView(card, onLink) {
+                ai.nuphos.android.mexerica.pages.PageOnCard(ai.nuphos.android.mexerica.pages.BotPage.of(card.id, session.shownMessages, session.teamId))
+            }
             else if (reference == null) ToolCallRow(row.part, row.canDecide, session, onOpenTool)
             else {
                 val target = LocalAgentStore.current.conversations.firstOrNull { it.sessionId == reference.id }

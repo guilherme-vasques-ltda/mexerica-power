@@ -72,7 +72,7 @@ object ActAloneContract {
     }
 
     /** The tool's own payload, whether it arrived structured, as its one text block or bare. */
-    private fun payloadOf(output: JsonValue?): JsonValue? {
+    internal fun payloadOf(output: JsonValue?): JsonValue? {
         val outer = objectOf(output)
         val block = objectOf(outer?.get("content")?.arrayValue?.singleOrNull())
         return objectOf(outer?.get("structuredContent"))

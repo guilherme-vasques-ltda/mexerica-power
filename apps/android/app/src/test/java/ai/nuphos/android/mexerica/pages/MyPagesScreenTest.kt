@@ -75,11 +75,11 @@ class MyPagesScreenTest {
         }.orEmpty()}]}"""
     }
 
-    private fun open() {
+    private fun open(publishes: Boolean = false) {
         compose.setContent {
             NuphosTheme {
                 CompositionLocalProvider(LocalUriHandler provides object : UriHandler { override fun openUri(uri: String) { opened += uri } }) {
-                    MyPages(PagesApi("token", OkHttpClient(), origin)) {}
+                    MyPages(PagesApi("token", OkHttpClient(), origin), publishes) {}
                 }
             }
         }
@@ -137,6 +137,15 @@ class MyPagesScreenTest {
         compose.onNodeWithTag("mexerica-pages-confirm").performClick()
         waitForText("Nada publicado ainda. No Mexerica do computador, peça uma página a um Bot e escolha Publicar no cartão dela.")
         assertEquals(listOf("GET /agent/mexerica-pages", "DELETE /agent/mexerica-pages/p1?version=1", "GET /agent/mexerica-pages"), asked.toList())
+    }
+
+    @Test fun whereThePhonePublishesTheTextsPointToTheCard() {
+        open(publishes = true)
+        waitForText("O Drive tem uma versão mais nova. Atualize pelo cartão no chat.")
+        menu("Excluir página")
+        waitForText("Excluir esta página da web?")
+        compose.onNodeWithTag("mexerica-pages-confirm").performClick()
+        waitForText("Nada publicado ainda. Peça uma página a um Bot e escolha Publicar no cartão dela.")
     }
 
     @Test fun aFailureOffersToTryAgain() {

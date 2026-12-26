@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">你的帳號已被暫停發布。</string>
     <string name="mexerica_pages_unavailable">此頁面已不在網路上。</string>
     <string name="mexerica_pages_unreachable">已發布的頁面目前無法使用。請再試一次。</string>
+    <string name="mexerica_pages_publish">發布</string>
+    <string name="mexerica_pages_update">更新頁面</string>
+    <string name="mexerica_pages_publish_title">要發布此頁面嗎？</string>
+    <string name="mexerica_pages_update_title">要更新已發布的頁面嗎？</string>
+    <string name="mexerica_pages_publish_body">它會有自己的網址。在你分享之前，只有你可以開啟。</string>
+    <string name="mexerica_pages_update_link">網址維持不變。任何知道連結的人都會看到此版本。</string>
+    <string name="mexerica_pages_update_private">網址維持不變。只有你可以開啟。</string>
+    <string name="mexerica_pages_update_free">更新不會占用你本月的頁面數量。</string>
+    <string name="mexerica_pages_will_use">本月你將使用 %2$s 個頁面中的 %1$s 個。</string>
+    <string name="mexerica_pages_missing">部分內容在網路上可能無法正常使用：%1$s</string>
+    <string name="mexerica_pages_missing_live">頁面從網路載入的即時資料</string>
+    <string name="mexerica_pages_missing_module">從網路匯入的模組指令碼</string>
+    <string name="mexerica_pages_missing_imports">%1$s（會從網路匯入更多模組）</string>
+    <string name="mexerica_pages_published">已發布到網路上</string>
+    <string name="mexerica_pages_publish_failed">無法發布頁面</string>
+    <string name="mexerica_pages_empty_card">尚未發布任何內容。請讓 Bot 製作一個頁面，然後在其卡片上選擇「發布」。</string>
+    <string name="mexerica_pages_outdated_card">Drive 中有較新的版本。請在聊天中的卡片上更新。</string>
 </resources>

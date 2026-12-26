@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">Публікацію призупинено для вашого облікового запису.</string>
     <string name="mexerica_pages_unavailable">Цієї сторінки більше немає в інтернеті.</string>
     <string name="mexerica_pages_unreachable">Опубліковані сторінки зараз недоступні. Спробуйте ще раз.</string>
+    <string name="mexerica_pages_publish">Опублікувати</string>
+    <string name="mexerica_pages_update">Оновити сторінку</string>
+    <string name="mexerica_pages_publish_title">Опублікувати цю сторінку?</string>
+    <string name="mexerica_pages_update_title">Оновити опубліковану сторінку?</string>
+    <string name="mexerica_pages_publish_body">Вона отримає власну адресу в інтернеті. Відкрити її зможете лише ви, доки не поділитеся.</string>
+    <string name="mexerica_pages_update_link">Адреса залишиться тією самою. Усі, хто має посилання, побачать цю версію.</string>
+    <string name="mexerica_pages_update_private">Адреса залишиться тією самою. Відкрити її можете лише ви.</string>
+    <string name="mexerica_pages_update_free">Оновлення не витрачає ваші сторінки за місяць.</string>
+    <string name="mexerica_pages_will_use">Ви використаєте %1$s із %2$s сторінок цього місяця.</string>
+    <string name="mexerica_pages_missing">Деякі частини можуть не працювати в інтернеті: %1$s</string>
+    <string name="mexerica_pages_missing_live">живі дані, які сторінка завантажує з Інтернету</string>
+    <string name="mexerica_pages_missing_module">сценарій модуля, який імпортує з Інтернету</string>
+    <string name="mexerica_pages_missing_imports">%1$s (імпортує більше модулів з Інтернету)</string>
+    <string name="mexerica_pages_published">Опубліковано в інтернеті</string>
+    <string name="mexerica_pages_publish_failed">Не вдалося опублікувати сторінку</string>
+    <string name="mexerica_pages_empty_card">Поки нічого не опубліковано. Попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці.</string>
+    <string name="mexerica_pages_outdated_card">На Drive є новіша версія. Оновіть сторінку на картці в чаті.</string>
 </resources>

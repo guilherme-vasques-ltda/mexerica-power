@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">あなたのアカウントでは公開が停止されています。</string>
     <string name="mexerica_pages_unavailable">このページはもう公開されていません。</string>
     <string name="mexerica_pages_unreachable">公開ページは現在利用できません。もう一度お試しください。</string>
+    <string name="mexerica_pages_publish">公開</string>
+    <string name="mexerica_pages_update">ページを更新</string>
+    <string name="mexerica_pages_publish_title">このページを公開しますか？</string>
+    <string name="mexerica_pages_update_title">公開中のページを更新しますか？</string>
+    <string name="mexerica_pages_publish_body">Web上に専用のアドレスができます。共有するまで、開けるのはあなただけです。</string>
+    <string name="mexerica_pages_update_link">アドレスは変わりません。リンクを知っている全員にこのバージョンが表示されます。</string>
+    <string name="mexerica_pages_update_private">アドレスは変わりません。開けるのはあなただけです。</string>
+    <string name="mexerica_pages_update_free">更新しても今月のページ数は減りません。</string>
+    <string name="mexerica_pages_will_use">今月は%2$sページ中%1$sページを使うことになります。</string>
+    <string name="mexerica_pages_missing">Web上で動かない部分があるかもしれません：%1$s</string>
+    <string name="mexerica_pages_missing_live">ページが Web から読み込むライブデータ</string>
+    <string name="mexerica_pages_missing_module">Web からインポートするモジュールスクリプト</string>
+    <string name="mexerica_pages_missing_imports">%1$s（Web からさらにモジュールをインポート）</string>
+    <string name="mexerica_pages_published">Webで公開中</string>
+    <string name="mexerica_pages_publish_failed">ページを公開できませんでした</string>
+    <string name="mexerica_pages_empty_card">まだ公開したページはありません。Botにページを頼み、そのカードで「公開」を選んでください。</string>
+    <string name="mexerica_pages_outdated_card">Driveに新しいバージョンがあります。チャットのカードから更新してください。</string>
 </resources>

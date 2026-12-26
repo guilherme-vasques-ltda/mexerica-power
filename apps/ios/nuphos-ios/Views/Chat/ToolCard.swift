@@ -5,9 +5,22 @@ import WebKit
 
 struct ToolCardView: View {
     let card: ToolCard
+    var page: BotPage?
+    var onPage: (PageCardModel) -> Void = { _ in }
     let onOpen: () -> Void
 
     var body: some View {
+        VStack(spacing: 0) {
+            openButton
+            if let page { PageOnCard(page: page, onSheet: onPage) }
+        }
+        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.outline))
+        .frame(maxWidth: 520, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var openButton: some View {
         Button(action: onOpen) {
             Group {
             switch card {
@@ -38,13 +51,9 @@ struct ToolCardView: View {
                 .padding(16)
             }
             }
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.outline))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: 520, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier(card.isChart ? "chart.card" : "artifact.card")
     }
 

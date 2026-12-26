@@ -31,4 +31,21 @@
     <string name="mexerica_pages_suspended">Публикация приостановлена для вашей учётной записи.</string>
     <string name="mexerica_pages_unavailable">Этой страницы больше нет в интернете.</string>
     <string name="mexerica_pages_unreachable">Опубликованные страницы сейчас недоступны. Попробуйте снова.</string>
+    <string name="mexerica_pages_publish">Опубликовать</string>
+    <string name="mexerica_pages_update">Обновить страницу</string>
+    <string name="mexerica_pages_publish_title">Опубликовать эту страницу?</string>
+    <string name="mexerica_pages_update_title">Обновить опубликованную страницу?</string>
+    <string name="mexerica_pages_publish_body">У неё будет собственный адрес в интернете. Открыть её сможете только вы, пока не поделитесь.</string>
+    <string name="mexerica_pages_update_link">Адрес останется прежним. Все, у кого есть ссылка, увидят эту версию.</string>
+    <string name="mexerica_pages_update_private">Адрес останется прежним. Открыть её можете только вы.</string>
+    <string name="mexerica_pages_update_free">Обновление не расходует ваши страницы за месяц.</string>
+    <string name="mexerica_pages_will_use">Вы используете %1$s из %2$s страниц в этом месяце.</string>
+    <string name="mexerica_pages_missing">Некоторые части могут не работать в интернете: %1$s</string>
+    <string name="mexerica_pages_missing_live">живые данные, страница загружается из Интернета</string>
+    <string name="mexerica_pages_missing_module">скрипт модуля, который импортирует из Интернета</string>
+    <string name="mexerica_pages_missing_imports">%1$s (импортирует больше модулей из Интернета)</string>
+    <string name="mexerica_pages_published">Опубликована в интернете</string>
+    <string name="mexerica_pages_publish_failed">Не удалось опубликовать страницу</string>
+    <string name="mexerica_pages_empty_card">Пока ничего не опубликовано. Попросите Бота сделать страницу и нажмите «Опубликовать» на её карточке.</string>
+    <string name="mexerica_pages_outdated_card">На Drive есть более новая версия. Обновите страницу на карточке в чате.</string>
 </resources>
