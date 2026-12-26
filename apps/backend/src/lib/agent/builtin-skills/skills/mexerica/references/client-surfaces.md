@@ -94,6 +94,10 @@ In **Settings › Appearance › Notices and focus**, the first line, **Do not d
 - **It follows your account:** the choice is the same in every team, on every computer and on every phone you are signed in to: pausing in one place pauses all. Without a connection, the computer uses the last choice it read and still ends it on time.
 - It does not change Berga's Focus or Quiet hours, which keep their own settings. On the phone, the number on the app icon keeps updating while paused, and on iPhone no new Live Activity card starts (one already showing keeps updating). Older self-hosted servers without this feature do not show it.
 
+### Bot posts on Desktop
+
+Desktop also notifies you when a Bot posts a new reply in a chat you watch, including a group. Clicking opens that chat. Old posts, chats already in view and chats linked to Slack do not raise these alerts. Several posts close together count as one. Stop watching the chat to turn these alerts off, or use **Do not disturb** to pause them.
+
 ### Clicking a notification
 
 On the computer, clicking a Mexerica notification opens exactly what it was about and briefly outlines it: a mention opens the channel at that message; a Bot waiting for your approval or answer opens its card in the Inbox; a finished or failed job opens the conversation at its last reply or at the error. The click only works in the account and the team that are already open in the window that showed the notification: it never switches account or team, and it needs you to still have access to that conversation, which the app checks with the server before showing anything; if you change account or team while it is opening, it stops there. Otherwise nothing opens (the app tells you so when the team is not the open one). If the approval or question was already answered or expired, the app only tells you so, and the message that is gone is reported the same way. The click works while the app has a window open: with the app closed, it is not kept for later. When you click several notifications, the last click wins.
