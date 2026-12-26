@@ -279,6 +279,7 @@ export function createStepHands(deps: Deps) {
     },
     async run(...args: Parameters<typeof perform>): Promise<StepResult> {
       const [step, grant, , signal, place] = args
+
       if (grant.mode === 'show') return { outcome: refused('show_mode'), sent: false }
       if (!deps.allowAct()) return { outcome: refused('actions_disabled'), sent: false }
       if (!deps.appsAllowed()) return { outcome: refused('apps_off'), sent: false }

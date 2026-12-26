@@ -111,7 +111,7 @@ export function shortcutAt(step: WorkStep, bind: () => Place | null): WorkStep {
     (mark?.what === 'file' || mark?.what === 'note') &&
     ((direct?.action === 'keys' && /^(?:return|enter)$/u.test(direct.keys)) ||
       (step.step?.action === 'click' &&
-        step.selector.role === 'AXButton' &&
+        step.selector?.role === 'AXButton' &&
         /^(?:save|salvar|guardar|enregistrer|salva|speichern)$/iu.test(
           step.selector.redactedLabel,
         ))) &&
