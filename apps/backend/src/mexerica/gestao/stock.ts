@@ -47,12 +47,16 @@ function attentionOf(order: StockOrder, machine: StockMachine | undefined, now: 
   if (order.status !== 'reserved') return null
   const ready =
     machine &&
+    machine.generation === order.generation &&
     machine.verified &&
     !machine.blocked &&
     machine.healthy &&
     signalOf(machine, now) === 'recent'
 
   if (!ready) return 'machine'
+
+  // The sale side's own deadline, when it gave one. It never frees the machine by itself.
+  if (order.expiresAt) return order.expiresAt <= now ? 'expired' : null
 
   return now.getTime() - order.createdAt.getTime() > STALLED_RESERVATION_MS ? 'stalled' : null
 }
@@ -92,9 +96,11 @@ export function stockView(
     orders: stock.orders.map((order) => ({
       id: order._id,
       machineId: order.machineId,
-      offerId: order.offerId,
+      // Only which offer: the price and billing country of the quote are the buyer's.
+      offerId: order.quote.offerId,
       status: order.status,
       createdAt: order.createdAt.toISOString(),
+      expiresAt: order.expiresAt?.toISOString() ?? null,
       linkedAt: order.linkedAt?.toISOString() ?? null,
       // No order keeps whether it was paid, so the panel is told that nobody knows.
       payment: 'unknown' as const,

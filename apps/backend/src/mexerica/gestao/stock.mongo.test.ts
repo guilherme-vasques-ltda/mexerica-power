@@ -80,7 +80,21 @@ describe.skipIf(!mongoEnabled)('machine stock entry with its database', () => {
       .collection('teams')
       .insertOne({ _id: teamId, members: [{ userId, role: 'ADMINISTRATOR' }] })
     await reserveMachine(
-      { teamId: teamId.toHexString(), userId: userId.toHexString(), attemptKey: 'attempt-1' },
+      {
+        teamId: teamId.toHexString(),
+        userId: userId.toHexString(),
+        attemptKey: 'attempt-1',
+        quote: {
+          offerId: 'box-4x8-v1',
+          version: 1,
+          billingCountry: 'ZZ',
+          currency: 'USD',
+          amountMinor: 1,
+          interval: 'month',
+          planId: 'plan-test',
+          priceId: 'price-test',
+        },
+      },
       NOW,
     )
     const fresh = await read()
