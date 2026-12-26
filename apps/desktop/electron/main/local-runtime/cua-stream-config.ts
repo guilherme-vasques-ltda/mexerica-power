@@ -74,6 +74,7 @@ export function cuaDriverConfig(
       // The bundle pins its version, and nothing leaves this computer on the driver's behalf.
       CUA_DRIVER_RS_TELEMETRY_ENABLED: '0',
       CUA_DRIVER_RS_UPDATE_CHECK: '0',
+      ...(platform === 'linux' && { CUA_DRIVER_WINDOW_CHANGE_TIMEOUT_MS: '150' }),
     },
     ...(platform === 'darwin'
       ? { releaseInputOnInterrupt: () => releaseMacInput(bundleRoot) }

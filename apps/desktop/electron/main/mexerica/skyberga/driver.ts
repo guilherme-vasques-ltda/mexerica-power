@@ -31,6 +31,7 @@ import type { WindowInput } from './live-keys.ts'
 import type { createActionRunner } from './action-runner.ts'
 import { toElectron } from './windows-places.ts'
 import { namedAsMac } from './windows-ax.ts'
+import { x11Action, x11Ax } from './x11-driver.ts'
 
 type Runner = Parameters<typeof createActionRunner>[0]
 
@@ -92,7 +93,9 @@ export function desktopDriver(
       () => current(live),
     )
 
-    return namedAsMac(driverRecord(reply))
+    return process.platform === 'linux'
+      ? x11Ax(driverRecord(reply))
+      : namedAsMac(driverRecord(reply))
   }
   const describe = (target: WindowAddress, live: Sample | null) => {
     if (!live || live.windowId !== target.windowId || live.appPid !== target.appPid) return null
@@ -115,15 +118,9 @@ export function desktopDriver(
       : metadata(intent.target, intent.grant.mode === 'background'),
   )
   const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
-  const prepare: Runner['prepare'] = async (
-    intent,
-    _call,
-    signal,
-    expiresAt,
-    controlIdentity,
-    draft,
-    drop,
-  ) => {
+  const prepare: Runner['prepare'] = async (...args) => {
+    const [intent, call, signal, expiresAt, controlIdentity, draft, drop] = args
+
     if (
       intent.browser ||
       signal.aborted ||
@@ -146,6 +143,8 @@ export function desktopDriver(
       sample.windowId !== target.windowId
     )
       return null
+    if (process.platform === 'linux')
+      return draft || drop ? null : x11Action(host, call, signal, expiresAt)
     const job = await prepareNativeExecution(
       executorPath,
       {
