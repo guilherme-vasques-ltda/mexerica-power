@@ -10,4 +10,9 @@
     <string name="mexerica_replies_hint">Варианты пишет ИИ, подключённый с вашим ключом, и они учитываются в его использовании. Выбор варианта только заполняет поле сообщения.</string>
     <string name="mexerica_replies_unsupported">Подсказки пока не работают по подписке. В Mexerica на компьютере подключите ИИ с ключом.</string>
     <string name="mexerica_replies_missing">На вашем компьютере ещё не подключён ИИ. Подключите его в Mexerica на компьютере.</string>
+    <string name="mexerica_replies_space">Пробел для вставки</string>
+    <string name="mexerica_replies_default">Оставьте поле пустым, чтобы использовать стандартные инструкции.</string>
+    <string name="mexerica_replies_style">Использовать мой стиль письма</string>
+    <string name="mexerica_replies_style_hint">Учитывать, как я пишу в других личных чатах с Bot в этой команде, не передавая текст этих чатов.</string>
+    <string name="mexerica_replies_model_missing">Выбранная модель недоступна</string>
 </resources>

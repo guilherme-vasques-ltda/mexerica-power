@@ -10,4 +10,9 @@
     <string name="mexerica_replies_hint">As sugestões são escritas pela IA que você conectou com a sua chave e contam no uso dela. Escolher uma só preenche a caixa de mensagem.</string>
     <string name="mexerica_replies_unsupported">As sugestões ainda não usam plano de assinatura. No Mexerica do computador, conecte uma IA com chave.</string>
     <string name="mexerica_replies_missing">Ainda não há nenhuma IA conectada no seu computador. Conecte uma no Mexerica do computador.</string>
+    <string name="mexerica_replies_space">Espaço para usar</string>
+    <string name="mexerica_replies_default">Deixe em branco para usar as instruções padrão.</string>
+    <string name="mexerica_replies_style">Usar meu jeito de escrever</string>
+    <string name="mexerica_replies_style_hint">Usar padrões de escrita das minhas outras conversas privadas com Bots desta equipe sem compartilhar o texto delas.</string>
+    <string name="mexerica_replies_model_missing">Modelo selecionado indisponível</string>
 </resources>

@@ -10,4 +10,9 @@
     <string name="mexerica_replies_hint">คำแนะนำเขียนโดย AI ที่คุณเชื่อมต่อด้วยคีย์ของคุณ และนับรวมในการใช้งานของ AI นั้น การเลือกคำแนะนำเพียงเติมข้อความลงในช่องข้อความ</string>
     <string name="mexerica_replies_unsupported">คำแนะนำยังไม่ใช้แพ็กเกจสมาชิก ใน Mexerica บนคอมพิวเตอร์ ให้เชื่อมต่อ AI ด้วยคีย์</string>
     <string name="mexerica_replies_missing">ยังไม่มี AI ที่เชื่อมต่อบนคอมพิวเตอร์ของคุณ เชื่อมต่อได้ใน Mexerica บนคอมพิวเตอร์ของคุณ</string>
+    <string name="mexerica_replies_space">กดเว้นวรรคเพื่อใช้</string>
+    <string name="mexerica_replies_default">เว้นว่างไว้เพื่อใช้คำสั่งเริ่มต้น</string>
+    <string name="mexerica_replies_style">ใช้สไตล์การเขียนของฉัน</string>
+    <string name="mexerica_replies_style_hint">ใช้รูปแบบการเขียนจากแชทส่วนตัวอื่นของฉันกับ Bot ในทีมนี้โดยไม่แชร์ข้อความในแชท</string>
+    <string name="mexerica_replies_model_missing">ไม่สามารถใช้โมเดลที่เลือกได้</string>
 </resources>

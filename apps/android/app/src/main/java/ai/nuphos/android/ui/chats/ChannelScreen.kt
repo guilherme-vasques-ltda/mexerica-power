@@ -3,6 +3,8 @@ package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.mexerica.engineDescription
+import ai.nuphos.android.mexerica.nextprompt.NextPrompt
+import ai.nuphos.android.mexerica.nextprompt.ReplySuggestions
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -1476,7 +1478,13 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
     val repliesApi = remember(token) { ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsApi(token) }
     val replyOffer = ai.nuphos.android.mexerica.nextprompt.rememberReplyOffer(account, session.teamId, session.channelId, session.posts,
         repliesFree && ai.nuphos.android.mexerica.nextprompt.NextPromptPreference.shows(context, account) && token.isNotEmpty() && auth.aiAllowed && store.selectedTeam?.id == session.teamId, botWorking, repliesApi)
-    var dismissedReplies by remember(session) { mutableStateOf<String?>(null) }
+    var dismissedReplies by remember(account, session, ReplySuggestions.of(account, session.teamId)?.revision) { mutableStateOf<String?>(null) }
+    val shown by rememberUpdatedState(replyOffer?.takeUnless { it.messageId == dismissedReplies })
+    fun liveReply() = shown?.takeIf { offer ->
+        val current = ReplySuggestions.of(account, session.teamId)
+        offer.messageId != dismissedReplies && offer.messageId == ReplySuggestions.answerable(session.posts) &&
+            current?.enabled == true && current.revision == offer.revision
+    }?.let { NextPrompt.offer(session.channelId, it.messageId, it.options.firstOrNull(), null) }
     session.sendError?.let { message ->
         AlertDialog(onDismissRequest = { session.sendError = null }, title = { Text(stringResource(R.string.chats_send_failed_title)) },
             text = { Text(message) }, confirmButton = { TextButton(onClick = { session.sendError = null }) { Text(stringResource(R.string.chats_ok)) } })
@@ -1525,7 +1533,11 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         placeholder = stringResource(R.string.chats_message_placeholder, session.title),
         // Choosing to reply raises the keyboard.
         focusRequest = session.replyRequests,
-        replies = replyOffer?.takeIf { it.messageId != dismissedReplies }?.let { offer ->
+        nextPromptOffer = ::liveReply,
+        dismissNextPrompt = { expected ->
+            (liveReply() == expected).also { if (it) dismissedReplies = expected.id }
+        },
+        replies = shown?.let { offer ->
             { fill ->
                 ai.nuphos.android.mexerica.nextprompt.ReplyControls(offer,
                     onUse = { text -> fill(text).also { if (it) dismissedReplies = offer.messageId } },

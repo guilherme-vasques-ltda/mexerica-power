@@ -19,10 +19,22 @@ import java.time.Instant
 /** Whether an AI the person connected can write suggestions. */
 enum class ReplyAi { Ready, Unsupported, Missing }
 
-data class ReplySwitch(val enabled: Boolean, val ai: ReplyAi)
+data class ReplySwitch(
+    val enabled: Boolean,
+    val ai: ReplyAi,
+    val preferences: ReplyPreferences? = null,
+    val models: List<ReplyModel> = emptyList(),
+    val revision: String? = null,
+)
+
+data class ReplySelection(val runtimeId: String, val model: String)
+data class ReplyModel(val selection: ReplySelection, val label: String)
+data class ReplyPreferences(val selection: ReplySelection?, val prompt: String, val personalize: Boolean) {
+    companion object { const val MAX_PROMPT_LENGTH = 2000 }
+}
 
 /** What the person may answer to the Bot's newest message (MEP-1770). */
-data class ReplyOffer(val messageId: String, val options: List<String>)
+data class ReplyOffer(val messageId: String, val options: List<String>, val revision: String? = null)
 
 internal typealias ReplyRequest = suspend (method: String, query: List<Pair<String, String>>, body: JsonValue?) -> String
 
@@ -40,6 +52,16 @@ class ReplySuggestionsApi(private val request: ReplyRequest) {
             if (failure.code == 404) return null
             throw failure
         }
+        return settings(reply)
+    }
+
+    private fun selection(item: JsonValue): ReplySelection? {
+        val runtimeId = item["runtimeId"]?.stringValue?.takeIf(String::isNotBlank) ?: return null
+        val model = item["model"]?.stringValue?.takeIf(String::isNotBlank) ?: return null
+        return ReplySelection(runtimeId, model)
+    }
+
+    private fun settings(reply: JsonValue?): ReplySwitch? {
         if (reply?.get("version")?.numberValue != 1.0) return null
         val ai = when (reply["ai"]?.stringValue) {
             "ready" -> ReplyAi.Ready
@@ -47,7 +69,28 @@ class ReplySuggestionsApi(private val request: ReplyRequest) {
             "missing" -> ReplyAi.Missing
             else -> return null
         }
-        return ReplySwitch(reply["enabled"]?.boolValue ?: return null, ai)
+        val preferences = reply["preferences"]?.takeUnless { it.isNull }?.let { prefs ->
+            val selected = prefs["selection"]?.takeUnless { it.isNull }?.let { selection(it) ?: return null }
+            ReplyPreferences(selected, prefs["prompt"]?.stringValue ?: return null, prefs["personalize"]?.boolValue ?: return null)
+        }
+        val models = reply["models"]?.arrayValue.orEmpty().mapNotNull {
+            ReplyModel(selection(it) ?: return@mapNotNull null, it["label"]?.stringValue?.takeIf(String::isNotBlank) ?: return@mapNotNull null)
+        }
+        return ReplySwitch(reply["enabled"]?.boolValue ?: return null, ai, preferences, models, reply["revision"]?.stringValue)
+    }
+
+    suspend fun savePreferences(teamId: String, value: ReplyPreferences): ReplySwitch {
+        require(value.prompt.length <= ReplyPreferences.MAX_PROMPT_LENGTH)
+        val preferences = JsonValue.obj(
+            "selection" to (value.selection?.let {
+                JsonValue.obj("runtimeId" to JsonValue.Str(it.runtimeId), "model" to JsonValue.Str(it.model))
+            } ?: JsonValue.Null),
+            "prompt" to JsonValue.Str(value.prompt),
+            "personalize" to JsonValue.Bool(value.personalize),
+        )
+        val body = JsonValue.obj("teamId" to JsonValue.Str(teamId), "preferences" to preferences)
+        return settings(JsonValue.parse(request("PUT", emptyList(), body)))?.takeIf { it.preferences == value }
+            ?: throw NuphosApi.Failure.InvalidResponse
     }
 
     suspend fun save(enabled: Boolean) {
@@ -69,13 +112,15 @@ object ReplySuggestions {
     /** Opening an old chat asks for nothing. */
     private val FRESH: Duration = Duration.ofHours(24)
 
-    /** Each account's switch, so the chat and Settings always agree. */
-    private val switches = mutableStateMapOf<String, ReplySwitch>()
+    /** The switch follows the account. Connected models and writing preferences belong to a team. */
+    private val switches = mutableStateMapOf<Pair<String, String>, ReplySwitch>()
 
-    fun of(account: String?): ReplySwitch? = account?.let(switches::get)
+    fun of(account: String?, teamId: String): ReplySwitch? = account?.let { switches[it to teamId] }
 
     /** Reads it again; one that can't be read keeps what was last known. */
     suspend fun load(account: String, teamId: String, api: ReplySuggestionsApi) {
+        val key = account to teamId
+        val before = switches[key]
         val read = try {
             api.read(teamId)
         } catch (failure: CancellationException) {
@@ -83,13 +128,25 @@ object ReplySuggestions {
         } catch (_: Exception) {
             return
         }
-        if (read == null) switches.remove(account) else switches[account] = read
+        if (switches[key] !== before) return
+        if (read == null) switches.remove(key) else switches[key] = read
+    }
+
+    suspend fun configure(account: String, teamId: String, value: ReplyPreferences, api: ReplySuggestionsApi): Boolean = try {
+        switches[account to teamId] = api.savePreferences(teamId, value)
+        true
+    } catch (failure: CancellationException) {
+        throw failure
+    } catch (_: Exception) {
+        false
     }
 
     /** Changes only once the server confirms; false otherwise. */
     suspend fun set(account: String, enabled: Boolean, api: ReplySuggestionsApi): Boolean = try {
         api.save(enabled)
-        switches[account]?.let { switches[account] = it.copy(enabled = enabled) }
+        switches.keys.filter { it.first == account }.forEach { key ->
+            switches[key]?.let { switches[key] = it.copy(enabled = enabled) }
+        }
         true
     } catch (failure: CancellationException) {
         throw failure
@@ -114,17 +171,17 @@ object ReplySuggestions {
 fun rememberReplyOffer(
     account: String?, teamId: String, channelId: String, posts: List<ChannelPost>, free: Boolean, working: Boolean, api: ReplySuggestionsApi,
 ): ReplyOffer? {
-    val answers = remember(account, channelId) { mutableStateMapOf<String, List<String>>() }
-    var settled by remember(account, channelId) { mutableStateOf<String?>(null) }
-    var opened by remember(account, channelId) { mutableStateOf(false) }
+    val switch = ReplySuggestions.of(account, teamId)
+    val answers = remember(account, teamId, channelId, switch?.revision, switch?.preferences) { mutableStateMapOf<String, List<String>>() }
+    var settled by remember(account, teamId, channelId) { mutableStateOf<String?>(null) }
+    var opened by remember(account, teamId, channelId) { mutableStateOf(false) }
     val loaded = posts.isNotEmpty()
     LaunchedEffect(account, teamId, free) {
         if (free && account != null) ReplySuggestions.load(account, teamId, api)
     }
-    val switch = ReplySuggestions.of(account)
     val newest = ReplySuggestions.answerable(posts)
     val id = if (free && switch?.enabled == true && switch.ai == ReplyAi.Ready) newest else null
-    LaunchedEffect(account, channelId, loaded, newest) {
+    LaunchedEffect(account, teamId, channelId, loaded, newest) {
         if (!loaded) return@LaunchedEffect
         val arrived = opened
         opened = true
@@ -132,7 +189,7 @@ fun rememberReplyOffer(
         if (!arrived) delay(ReplySuggestions.SETTLE_MS)
         settled = newest
     }
-    LaunchedEffect(account, channelId, id, settled) {
+    LaunchedEffect(account, teamId, channelId, switch?.revision, switch?.preferences, id, settled) {
         if (id == null || settled != id || id in answers) return@LaunchedEffect
         answers[id] = try {
             api.suggest(channelId, id)
@@ -142,5 +199,5 @@ fun rememberReplyOffer(
             emptyList()
         }
     }
-    return id?.takeUnless { working }?.let(answers::get)?.takeIf { it.isNotEmpty() }?.let { ReplyOffer(id, it) }
+    return id?.takeUnless { working }?.let(answers::get)?.takeIf { it.isNotEmpty() }?.let { ReplyOffer(id, it, switch?.revision) }
 }

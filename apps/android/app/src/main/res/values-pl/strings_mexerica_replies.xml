@@ -10,4 +10,9 @@
     <string name="mexerica_replies_hint">Sugestie pisze AI połączona Twoim kluczem i wliczają się one do jej użycia. Wybranie sugestii tylko wypełnia pole wiadomości.</string>
     <string name="mexerica_replies_unsupported">Sugestie nie korzystają jeszcze z planów subskrypcji. W Mexerica na komputerze połącz AI z kluczem.</string>
     <string name="mexerica_replies_missing">Na Twoim komputerze nie połączono jeszcze żadnej AI. Połącz ją w Mexerica na komputerze.</string>
+    <string name="mexerica_replies_space">Spacja, aby wstawić</string>
+    <string name="mexerica_replies_default">Pozostaw puste, aby użyć domyślnych instrukcji.</string>
+    <string name="mexerica_replies_style">Dopasuj do mojego stylu pisania</string>
+    <string name="mexerica_replies_style_hint">Uwzględniaj mój sposób pisania z innych prywatnych rozmów z Botami w tym zespole bez udostępniania ich treści.</string>
+    <string name="mexerica_replies_model_missing">Wybrany model jest niedostępny</string>
 </resources>

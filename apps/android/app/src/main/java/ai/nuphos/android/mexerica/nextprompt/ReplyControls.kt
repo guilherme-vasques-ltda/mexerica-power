@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,15 +98,21 @@ fun ReplyControls(offer: ReplyOffer, onUse: (String) -> Boolean, onDismiss: () -
                 }
             }
         }
-        offer.options.forEachIndexed { index, text ->
+        // The first reply is already visible in the empty editor. Keep its touch shortcut beside it.
+        offer.options.indices.sortedBy { it == 0 }.forEach { index ->
+            val text = offer.options[index]
             Surface(
                 onClick = { onUse(text) },
                 shape = RoundedCornerShape(18.dp),
                 color = colors.surfaceContainerHigh,
                 modifier = Modifier.heightIn(min = 36.dp).testTag("reply-option-$index")
-                    .semantics { onClick(label = use) { onUse(text) } },
+                    .semantics {
+                        if (index == 0) contentDescription = text
+                        onClick(label = use) { onUse(text) }
+                    },
             ) {
-                Text(text, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = IosText.footnote, color = colors.onSurface)
+                Text(if (index == 0) stringResource(R.string.mexerica_replies_space) else text,
+                    Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = IosText.footnote, color = colors.onSurface)
             }
         }
         if (failed) Text(stringResource(R.string.mexerica_replies_failed), style = IosText.footnote, color = colors.error,
@@ -113,16 +120,24 @@ fun ReplyControls(offer: ReplyOffer, onUse: (String) -> Boolean, onDismiss: () -
     }
 }
 
-/** Settings -> Appearance: suggested replies in the person's Bot chats. Hidden on an older server. */
+/** Settings -> Conversations: hide the extra options until the server supports them. */
 @Composable
 fun ReplySuggestionsSetting(teamId: String?) {
+    if (teamId == null) return
     val auth = LocalAuthSession.current
     val account = auth.user?.id ?: return
     val token = auth.token ?: return
     val api = remember(token) { ReplySuggestionsApi(token) }
-    LaunchedEffect(account, teamId, api) { if (teamId != null) ReplySuggestions.load(account, teamId, api) }
-    val current = ReplySuggestions.of(account) ?: return
-    ReplySuggestionsRow(current, NextPromptPreference.shows(LocalContext.current, account)) { ReplySuggestions.set(account, it, api) }
+    LaunchedEffect(account, teamId, api) { ReplySuggestions.load(account, teamId, api) }
+    val current = ReplySuggestions.of(account, teamId) ?: return
+    key(account, teamId) {
+        ReplySuggestionsRow(current, NextPromptPreference.shows(LocalContext.current, account)) { ReplySuggestions.set(account, it, api) }
+        if (current.enabled && current.preferences != null) {
+            ReplyPreferencesEditor(current.preferences, current.models) {
+                ReplySuggestions.configure(account, teamId, it, api)
+            }
+        }
+    }
 }
 
 @Composable

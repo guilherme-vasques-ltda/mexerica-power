@@ -10,4 +10,9 @@
     <string name="mexerica_replies_hint">建議由你用金鑰連接的 AI 撰寫，並計入其用量。選擇建議只會填入訊息框。</string>
     <string name="mexerica_replies_unsupported">建議目前不使用訂閱方案。請在電腦上的 Mexerica 中用金鑰連接一個 AI。</string>
     <string name="mexerica_replies_missing">你的電腦尚未連接任何 AI。請在電腦上的 Mexerica 中連接。</string>
+    <string name="mexerica_replies_space">按空白鍵採用</string>
+    <string name="mexerica_replies_default">留空即可使用預設指示。</string>
+    <string name="mexerica_replies_style">使用我的寫作風格</string>
+    <string name="mexerica_replies_style_hint">參考我在此團隊中與 Bot 的其他私人對話中的寫作習慣，不分享對話原文。</string>
+    <string name="mexerica_replies_model_missing">所選模型無法使用</string>
 </resources>

@@ -98,13 +98,8 @@ fun NextPromptControls(
                             onClick(label = use) { onAct(offer, true) }
                         },
                 ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(painterResource(R.drawable.composer_lucide_sparkles), contentDescription = null,
-                            modifier = Modifier.size(12.dp), tint = colors.secondary)
-                        Text(offer.text, style = IosText.footnote, color = colors.secondary, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                    }
+                    Text(stringResource(R.string.mexerica_replies_space), Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        style = IosText.footnote, color = colors.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { if (onAct(offer, false)) view.announceForAccessibility(dismissed) },
                     modifier = Modifier.size(32.dp).testTag("next-prompt-dismiss")) {
