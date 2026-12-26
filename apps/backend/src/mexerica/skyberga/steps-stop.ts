@@ -24,6 +24,10 @@ const live: Deps = {
       .map(({ deviceId }) => deviceId)
   },
   stop: async (ctx, deviceId, stop) => {
+    const { runtimePresenceStore } = await import('@/lib/agent/devices/local-runtime/presence')
+    const presence = await runtimePresenceStore().get(ctx.userId, deviceId)
+
+    if (!presence?.status?.skyberga) return
     const { connect } = await import('./wiring')
 
     return (await connect(ctx, deviceId))?.request('steps-stop', stop)

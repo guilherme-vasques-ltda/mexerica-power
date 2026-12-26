@@ -48,9 +48,8 @@ export const botSubtaskModelScenarios: Scenario[] = [
         await page
           .getByText('Reply E2E_WAIT_RELEASE E2E_DELIVERY:unlisted-kid', { exact: true })
           .waitFor()
-        await until(
-          "the running sub-Task's chip to name the model it opened on",
-          async () => (await chip.getAttribute('aria-label')) === 'Model settings: fixture',
+        await until("the running sub-Task's chip to name the model it opened on", async () =>
+          /^Model settings: fixture(?: Low)?$/.test((await chip.getAttribute('aria-label')) ?? ''),
         )
         writeFileSync(behind, 'fixture-unlisted')
         // #3789: while it still runs, its chip names the model its session reports, not the

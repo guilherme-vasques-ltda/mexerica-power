@@ -25,6 +25,12 @@ const NOT_RESUMABLE = /code":"stream_not_resumable"/
 const OPTIONAL_READ_REFUSALS = [
   [/^\/agent\/teams\/[a-f0-9]{24}\/drive\/browser$/, 404, 'mexerica_storage_disabled'],
   [
+    /^\/teams\/[a-f0-9]{24}\/github-installations\/install-url$/,
+    503,
+    'github_app_not_configured',
+    true,
+  ],
+  [
     /^\/mexerica-(?:voice|images|research|outside-check)\/capabilities$/,
     403,
     'ai_consent_required',
@@ -54,12 +60,14 @@ function optionalReadRefusal(line: string): boolean {
     }
 
     return (
-      entry.level === 'info' &&
-      entry.event === 'http.request' &&
       entry.method === 'GET' &&
       OPTIONAL_READ_REFUSALS.some(
-        ([path, status, code]) =>
-          status === entry.status && code === entry.error_code && path.test(entry.path ?? ''),
+        ([path, status, code, includeWarning]) =>
+          status === entry.status &&
+          code === entry.error_code &&
+          path.test(entry.path ?? '') &&
+          ((entry.level === 'info' && entry.event === 'http.request') ||
+            (includeWarning && entry.level === 'warn' && entry.event === 'http.request.error')),
       )
     )
   } catch {

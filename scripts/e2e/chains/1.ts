@@ -1,4 +1,7 @@
 // Chain 1 (#5893): one CI runner, on one stack and one Desktop app, in this order.
+import { rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { agentEvents } from '../agent-log.ts'
 import { agentWordScenarios } from '../agent-word-scenarios.ts'
 import { archivePopoverScenarios } from '../archive-popover-scenarios.ts'
@@ -23,7 +26,7 @@ import { newGroupChatScenarios } from '../new-group-chat-scenarios.ts'
 import { personalAccountScenarios } from '../personal-accounts-scenarios.ts'
 import { personalConnectScenarios } from '../personal-connect-scenarios.ts'
 import { personalCredentialScenarios } from '../personal-credential-scenarios.ts'
-import { until } from '../processes.ts'
+import { bin, until } from '../processes.ts'
 import { questionScenarios } from '../question-scenarios.ts'
 import { reloadScenarios } from '../reload-scenarios.ts'
 import { replyFileScenarios } from '../reply-file-scenarios.ts'
@@ -35,7 +38,7 @@ import { teammateBotScenarios } from '../teammate-bot-scenarios.ts'
 import { triggerHistoryScenarios } from '../trigger-history-scenarios.ts'
 import { triggerScenarios } from '../trigger-scenarios.ts'
 import { turnScenarios } from '../turn-scenarios.ts'
-import { newTask, openBots, pickCatalogConnector, send } from '../ui.ts'
+import { connectorsPage, newTask, openBots, pickCatalogConnector, send } from '../ui.ts'
 import { usageScenarios } from '../usage-scenarios.ts'
 import { voiceScenarios } from '../voice-scenarios.ts'
 import { webhookSecretScenarios } from '../webhook-secret-scenarios.ts'
@@ -46,19 +49,22 @@ chain('1', [
   ...reloadScenarios,
   {
     // The flow #3012 was reported in: the sidebar is on Bots, the page a new team opens on.
-    // The connector's CLI (`aws`) has to be on the PATH for the dialog to offer the agent.
     name: 'set up a cloud connector with the agent from the Bots page, and the setup turn runs',
     run: async (page, stack) => {
       const before = agentEvents(stack).length
+      const cli = join(bin, 'az')
 
+      writeFileSync(cli, '#!/bin/sh\nexit 1\n', { mode: 0o755, flag: 'wx' })
       try {
-        await pickCatalogConnector(page, 'AWS', 'Team connector')
+        await pickCatalogConnector(page, 'Microsoft Azure', 'Team connector')
+        await connectorsPage(page).getByRole('button', { name: 'Connect', exact: true }).click()
         await page.getByRole('button', { name: /Set up in a job/ }).click()
         await page.getByText('ACK E2E_DELIVERY:missing').waitFor()
         await until('the setup prompt to reach the agent', async () =>
           agentEvents(stack).slice(before).includes('finish E2E_DELIVERY:missing'),
         )
       } finally {
+        rmSync(cli, { force: true })
         await page.keyboard.press('Escape')
         await openBots(page)
       }

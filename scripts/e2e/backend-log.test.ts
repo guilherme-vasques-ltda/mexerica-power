@@ -106,6 +106,32 @@ test('a Bot can lack a package, but a missing Bot or failed package write still 
   )
 })
 
+test('an unconfigured GitHub App can fail the Catalog readiness read only', () => {
+  const probe = {
+    level: 'info',
+    event: 'http.request',
+    method: 'GET',
+    path: '/teams/123456789012345678901234/github-installations/install-url',
+    status: 503,
+    error_code: 'github_app_not_configured',
+  }
+  const warning = { ...probe, level: 'warn', event: 'http.request.error' }
+  const unexpected = [
+    { ...probe, method: 'POST' },
+    { ...probe, path: '/github-app/install' },
+    { ...probe, error_code: 'provider_unavailable' },
+    { ...probe, status: 500 },
+    { ...warning, level: 'error' },
+    { ...warning, status: 502 },
+  ]
+
+  log([probe, warning, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
 // #5879: a 499 the client left is excused only where a scenario expects it (the computer card's
 // desktop stream), so one on any other route, such as a hang the client gave up on, still counts.
 test('a request the client left is still a backend failure', () => {
