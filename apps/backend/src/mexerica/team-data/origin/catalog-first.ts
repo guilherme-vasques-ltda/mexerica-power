@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The first half of ORIGIN_CATALOG, split for length (MEP-183).
 import { by, parent, pending, expires, kept, none, external } from './fates'
 
@@ -21,7 +22,7 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('Imports a person started'),
   ],
   agent_conversations: [
-    pending('Inventory the conversations (C) and erase them after their children'),
+    by('team-chats'),
     pending('Personal conversations without a team, and the person’s roles in living teams'),
   ],
   agent_device_access_audit: [
@@ -56,7 +57,7 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('signIns[] and pendingResets[] inside forgotten computers'),
     pending('The person’s forgotten computers'),
   ],
-  agent_events: [pending('D(conversationId in C)'), pending('D(conversationId in C)')],
+  agent_events: [by('team-chats'), pending('D(conversationId in C)')],
   agent_instructions: [by('team-content'), by('account-personal')],
   agent_journal: [
     pending('WORM: no physical removal without an approved retention rule'),
@@ -67,15 +68,12 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('Seal per conversation'),
   ],
   agent_memories: [by('team-content'), by('account-personal')],
-  agent_messages: [pending('D(sessionId in C)'), pending('D(sessionId in C)')],
+  agent_messages: [by('team-chats'), pending('D(sessionId in C)')],
   agent_reminders: [
     pending('Stop the firing first, then D'),
     pending('Stop the firing first, then D'),
   ],
-  agent_resource_links: [
-    pending('D(T/C) with the conversations they link'),
-    pending('Links of the person’s conversations'),
-  ],
+  agent_resource_links: [by('team-chats'), pending('Links of the person’s conversations')],
   agent_runtime_deletions: [by('team-runtimes'), none('A runtime is a team’s')],
   agent_runtime_metric_samples: [
     by('team-runtimes'),

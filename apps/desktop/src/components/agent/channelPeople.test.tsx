@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, test } from 'bun:test'
 
 const calls: string[] = []
@@ -44,4 +45,27 @@ test('a teammate’s public Bot is offered with its owner, and a private one nev
     ['sre', 'sre · Yuanlin'],
   ])
   expect(teammateBots(undefined, 'me', [])).toEqual([])
+})
+
+test('a private guest never appears online or available to call', async () => {
+  const { agentPeople } = await import('./channelPeople')
+  const { botOptions } = await import('../../mexerica/groups/botOptions')
+  const bot = {
+    sessionId: 'guest',
+    title: 'Support',
+    ownerId: 'owner',
+    ownerName: 'Sam',
+    inactiveGuest: true as const,
+    mentionModes: true as const,
+    presence: { state: 'online' as const },
+  }
+  const [participant] = agentPeople([bot], 'me', 'me')
+
+  expect(participant?.agent?.inactiveGuest).toBe(true)
+  expect(participant?.agent?.presence).toBeUndefined()
+  const options = botOptions(bot, [bot])
+
+  expect(options).toHaveLength(1)
+  expect(options[0]).toMatchObject({ mode: 'reference' })
+  expect(options[0]).toHaveProperty('detail', expect.stringContaining('Sam'))
 })

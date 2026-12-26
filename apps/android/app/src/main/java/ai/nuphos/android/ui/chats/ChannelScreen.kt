@@ -1510,7 +1510,7 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
         mentions = if (store.selectedTeam?.id != session.teamId) null
         else session.agents.map { it.copy(presence = null) }.let { agents ->
             remember(store, session.teamId, session.botId, agents) {
-                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }) {
+                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }, agents) {
                     ai.nuphos.android.ui.chat.SessionMention.chatFirst(agents, store.mentionableSessions(session.teamId))
                 }
             }

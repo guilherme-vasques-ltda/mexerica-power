@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">Ko correo oñehenóima.</string>
     <string name="members_err_resend_too_soon">Ko ñehenói oñemondo ko’ág̃aite. Eha’ã jey sapy’ami rire.</string>
     <string name="members_err_forbidden">Aty administradores añónte ikatu ojapo kóva.</string>
+    <string name="mex_team_joined">Oike</string>
+    <string name="mex_team_missing">Oĩ’ỹva</string>
+    <string name="mex_team_reserved">Peteĩ Bot ñeñongatupyre ndaikatúi oĩ ambue Bot ndive peteĩ atýpe.</string>
+    <string name="mex_team_transfer">Embohasa jára reko</string>
+    <string name="mex_team_transfer_confirm">%1$s ha’éta aty jára ha ñangarekohára. Nde repytáta ñangarekoháraramo ha ikatu resẽ upe rire.</string>
+    <string name="mex_team_member">Oĩma atýpe</string>
+    <string name="mex_team_photo">Ta’ãnga ñemoambue oñeñongatu sapy’aitépe.</string>
+    <string name="mex_team_inactive">Hendy’ỹ · Ñemigua</string>
+    <string name="mex_team_cite">Emombe’u</string>
+    <string name="mex_team_call">Ehenói</string>
+    <string name="mex_team_local_language">Ñe’ẽ oñeñongatu ko tembiporúpe añoite.</string>
+    <string name="mex_team_admin_rule">Ko’ag̃agua ñangarekohára añoite ikatu ome’ẽ ñangarekohára pokatu.</string>
 </resources>

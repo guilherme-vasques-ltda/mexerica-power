@@ -320,6 +320,7 @@ final class ChatSession {
     /// The stream only follows a run already going, so nothing is lost by closing it.
     private var following = false
     private var currentStreamId: String?
+    @ObservationIgnored private(set) var turnLatency: TurnLatency?
     private var transcriptSyncTask: Task<Void, Never>?
     private var lastSyncedSignature = 0
     /// The last message of the last full read, so the idle poll can tell
@@ -577,6 +578,10 @@ final class ChatSession {
     /// Sends text plus attachments. Every attachment goes through the transfer
     /// store, so the chat request stays small.
     func send(_ submission: ComposerSubmission) {
+        send(submission, action: .send)
+    }
+
+    private func send(_ submission: ComposerSubmission, action: TurnLatency.Action) {
         let trimmed = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = submission.attachments
         guard !trimmed.isEmpty || !attachments.isEmpty, !readOnly else { return }
@@ -608,6 +613,8 @@ final class ChatSession {
         // Mexerica (MEP-725): on disk before it goes, under the id every try uses.
         var message = ChatMessage(role: .user, parts: parts)
         let kept = keepCopy(message, submission)
+        let streamId = kept ? message.id : newId()
+        let timing = UIEventLog.turnLatency(sessionId: sessionId, streamId: streamId, action: action)
         sending?.task = Task {
             do {
                 if !uploads.isEmpty {
@@ -618,9 +625,10 @@ final class ChatSession {
                 sending = nil
                 message.parts = parts
                 await dispatch(message, title: trimmed.isEmpty ? (attachments.first?.name ?? "Attachment") : trimmed,
-                               submission: submission)
+                               submission: submission, streamId: streamId, timing: timing)
             } catch {
                 sending = nil
+                timing.finish(Task.isCancelled ? .cancelled : .failed)
                 if kept, !Task.isCancelled, keepsAfter(error) { return MexericaOfflineSend.shared.sender.release(message.id) }
                 MexericaOfflineSend.shared.sender.discard(message.id)
                 if !Task.isCancelled { self.error = error.localizedDescription }
@@ -639,7 +647,7 @@ final class ChatSession {
         failedSubmission = nil
         guard canSubmit else { failedSubmission = submission; return }
         error = nil
-        send(submission)
+        send(submission, action: .retry)
     }
 
     /// The signed-in person's id: whose prompts a failed turn's Retry may resend.
@@ -661,7 +669,7 @@ final class ChatSession {
     /// Sends the failed turn's prompt again, as the composer would.
     func retryFailedTurn() {
         guard let prompt = failedTurn?.prompt else { return }
-        send(prompt)
+        send(ComposerSubmission(text: prompt, attachments: []), action: .retry)
     }
 
     /// Moves the unsent message back into the composer.
@@ -917,8 +925,9 @@ final class ChatSession {
     private func dispatch(_ text: String) async {
         let message = ChatMessage.user(text)
         let submission = ComposerSubmission(text: text, attachments: [])
-        keepCopy(message, submission)
-        await dispatch(message, title: text, submission: submission)
+        let streamId = keepCopy(message, submission) ? message.id : newId()
+        let timing = UIEventLog.turnLatency(sessionId: sessionId, streamId: streamId, action: .send)
+        await dispatch(message, title: text, submission: submission, streamId: streamId, timing: timing)
     }
 
     /// Who is signed in, shown on what they send until the server's own
@@ -926,12 +935,13 @@ final class ChatSession {
     var me: ChatMessage.Sender? { didSet { updateReactionViewer() } }
     private(set) var sentHere: Set<String> = []
 
-    private func dispatch(_ message: ChatMessage, title text: String, submission: ComposerSubmission? = nil) async {
+    private func dispatch(_ message: ChatMessage, title text: String, submission: ComposerSubmission,
+                          streamId: String, timing: TurnLatency) async {
         sentHere.insert(message.id)
         let wasEmpty = messages.isEmpty
         // Send intent, matching Desktop; this is not a successful agent outcome.
         Analytics.shared.track("agent_message_sent", teamID: teamId, properties: [
-            "attachment_count": submission?.attachments.count ?? 0,
+            "attachment_count": submission.attachments.count,
             "mode": "send",
         ])
         if wasEmpty { Analytics.shared.track("agent_chat_started", teamID: teamId) }
@@ -947,20 +957,23 @@ final class ChatSession {
         error = nil
         stoppedByUser = false
 
-        if wasEmpty, !(await confirmedFirstMode(message.id, submission)) { return }
+        if wasEmpty, !(await confirmedFirstMode(message.id, submission, timing: timing)) {
+            timing.finish(.cancelled)
+            return
+        }
 
         // The chat endpoint persists the user message after admission. Avoid
         // writing an optimistic row that a size check or proxy can reject.
         startTurn(TurnOptions(
             // Mexerica (MEP-725): sent again, a kept message attaches to the turn it already started.
-            streamId: isKept(message.id) ? message.id : newId(),
-            submission: submission.map { (message.id, $0) },
+            streamId: streamId,
+            submission: (message.id, submission),
             permissionMode: wasEmpty ? permissionMode.rawValue : nil,
             agentRuntime: wasEmpty ? runtime?.provider.rawValue : nil,
             runtimeId: wasEmpty ? runtime?.id : nil,
             initialSessionConfig: wasEmpty ? initialSessionConfig : nil,
             mexericaProjectId: wasEmpty ? mexericaProjectId : nil
-        ))
+        ), timing: timing)
     }
 
     // MARK: - Approvals
@@ -1038,10 +1051,12 @@ final class ChatSession {
     // MARK: - Stop
 
     /// Mexerica (MEP-1429): the first turn's mode, asked again; false when Stop came meanwhile, and the turn does not go out.
-    private func confirmedFirstMode(_ id: String, _ submission: ComposerSubmission?) async -> Bool {
+    private func confirmedFirstMode(_ id: String, _ submission: ComposerSubmission?, timing: TurnLatency) async -> Bool {
         guard permissionMode == .bypass, let confirm = confirmFirstMode else { return true }
         firstTurn.start(id: id, submission: submission)
+        timing.runtime(awaitsPerson: true, hasPlan: false, modelEvent: false)
         let mode = await confirm()
+        timing.runtime(awaitsPerson: false, hasPlan: false, modelEvent: false)
         guard firstTurn.finish(id: id) else { return false }
         permissionMode = mode
         confirmedOffline(id, mode)
@@ -1099,6 +1114,7 @@ final class ChatSession {
     /// The pre-runtime stop: close the reply here and persist it ourselves.
     private func forceLocalStop() {
         guard transportStreaming else { isStopping = false; return }
+        turnLatency?.finish(.cancelled)
         streamTask?.cancel()
         streamTask = nil
         cancelBacklogFlush()
@@ -1155,6 +1171,7 @@ final class ChatSession {
     /// replays the run. A turn this device started keeps its stream until it ends.
     func leave() {
         guard following else { return }
+        turnLatency?.finish(.detached)
         streamTask?.cancel()
         streamTask = nil
         // Not attached any more: if this view comes back, its idle poll follows the run again.
@@ -1162,7 +1179,11 @@ final class ChatSession {
         currentStreamId = nil
     }
 
-    private func startTurn(_ options: TurnOptions) {
+    private func startTurn(_ options: TurnOptions, timing: TurnLatency? = nil) {
+        turnLatency?.finish(.replaced)
+        let measurement = timing ?? UIEventLog.turnLatency(
+            sessionId: sessionId, streamId: options.streamId, action: options.explicitResume ? .follow : .decision)
+        turnLatency = measurement
         streamTask?.cancel()
         following = options.explicitResume
         cancelBacklogFlush()
@@ -1176,7 +1197,9 @@ final class ChatSession {
             guard let self else { return }
             var options = options
             while true {
-                let result = await runTurn(options)
+                let result = await TurnLatency.$current.withValue(measurement) {
+                    await runTurn(options)
+                }
                 if Task.isCancelled, let id = options.submission?.id {
                     if stoppedByUser { MexericaOfflineSend.shared.sender.discard(id) } else { handOver(id) }
                 }
@@ -1185,7 +1208,7 @@ final class ChatSession {
                 switch result {
                 case .aborted:
                     // A cancelled URL request without task cancellation is only a lost subscription.
-                    finishTurn(error: nil)
+                    finishTurn(error: nil, outcome: .detached)
                     return
                 case .queued:
                     // No reply comes on this stream; the queued turn's own does.
@@ -1198,7 +1221,7 @@ final class ChatSession {
                         showQueued(.init(id: pending.id, mine: true, text: pending.submission.text))
                         mexericaQueue.noteQueued(pending.id, attachments: !pending.submission.attachments.isEmpty)
                     }
-                    finishTurn(error: nil)
+                    finishTurn(error: nil, outcome: .queued)
                     return
                 case .kept:
                     let next = queued
@@ -1208,7 +1231,7 @@ final class ChatSession {
                         handOver(id)
                     }
                     for text in next { keepForLater(ComposerSubmission(text: text, attachments: [])) }
-                    finishTurn(error: nil)
+                    finishTurn(error: nil, outcome: .offline)
                     return
                 case .failed(let message):
                     finishTurn(error: message)
@@ -1218,7 +1241,7 @@ final class ChatSession {
                     return
                 case .completed(let sawTurnComplete, let paused):
                     if stoppedByUser || paused?.reason == "stopped-by-user" {
-                        finishTurn(error: nil)
+                        finishTurn(error: nil, outcome: .cancelled)
                         return
                     }
                     if !isNativeRuntime, !sawTurnComplete, paused == nil || paused!.autoResumable, autoResumeAttempts < 10 {
@@ -1239,7 +1262,7 @@ final class ChatSession {
         }
     }
 
-    private func finishTurn(error message: String?) {
+    private func finishTurn(error message: String?, outcome: TurnLatency.End = .completed) {
         awaitingAdmission = false
         if !isNativeRuntime { finalizeOrphans() }
         if let i = messages.lastIndex(where: { $0.role == .assistant }) {
@@ -1259,6 +1282,8 @@ final class ChatSession {
             scheduleTranscriptSync(after: .milliseconds(250))
         }
 
+        let result: TurnLatency.End = outcome == .completed && error != nil ? .failed : outcome
+        turnLatency?.finish(wasStopped ? .cancelled : result)
         Task { await turnPause.read() }
         Task {
             if message == nil || wasStopped { await reloadFromServer() }
@@ -1497,16 +1522,14 @@ final class ChatSession {
                 defer { applyFrames(backlog.flush()) }
                 try Task.checkCancellation()
                 let request = try AgentChatAPI.chatRequest(token: token, body: body)
-                debugLog("POST /agent/chat stream=\(options.streamId.prefix(8)) resume=\(shouldResume) from=\(resumeFrom) msgs=\(window.messages.count) base=\(window.baseIndex)")
+                TurnLatency.current?.request(resume: shouldResume || options.continueAfterInterruption)
                 for try await event in SSEClient.events(for: request) {
                     if Task.isCancelled { return .aborted }
                     guard event.data != "[DONE]", let frame = JSONValue.parse(event.data),
                           let type = frame["type"]?.stringValue else { continue }
                     if !accepted, let id = options.submission?.id { MexericaOfflineSend.shared.sender.accepted(id) }
                     accepted = true
-                    if type.hasPrefix("tool-") || type == "authorization-decision" || type == "error" || type == "atlas-turn-paused" {
-                        debugLog("  \(frame.compact.prefix(600))")
-                    }
+                    TurnLatency.current?.receive(frame, type: type)
 
                     resumeFrom += 1
                     if type == "error" {
@@ -1564,7 +1587,7 @@ final class ChatSession {
                     if !accepted && !shouldResume && reconnects == 0 { rejectUnadmittedSubmission(options.submission) }
                     return .failed(ChatPayload.tooLargeMessage)
                 }
-                debugLog("HTTP \(status): \(bodyText ?? "")")
+                debugLog("HTTP \(status)")
                 NuphosAPI.noteLegalConsent(status: status, data: Data((bodyText ?? "").utf8), token: token)
                 if keeps(), status == 429 || status >= 500, case .other = AgentChatAPI.conflict(status: status, body: bodyText) { return .kept }
                 if fallback.sendsFresh(status: status, body: bodyText, resumed: shouldResume, framesReceived: resumeFrom, explicit: options.explicitResume, nativeRuntime: isNativeRuntime) {
@@ -1641,7 +1664,7 @@ final class ChatSession {
                 continue
             } catch {
                 if Task.isCancelled { return .aborted }
-                debugLog("stream error: \(error)")
+                debugLog("stream error")
                 if keeps() { return .kept }
                 reconnects += 1
                 phaseLabel = String(localized: "Reconnecting…")
@@ -1691,6 +1714,9 @@ final class ChatSession {
             awaitingAdmission = false
             let age = max(0, Date.now.timeIntervalSince1970 - (frame["emittedAt"]?.numberValue ?? 0) / 1000)
             receiveRuntime(frame["snapshot"], observedAt: ProcessInfo.processInfo.systemUptime - age)
+            if let state = runtimeObservation, state.snapshot == frame["snapshot"], !state.unavailable {
+                TurnLatency.current?.runtime(awaitsPerson: state.awaitsPerson, hasPlan: state.phase == "plan" && state.ownWords != nil)
+            }
             return
         case "data-steering":
             if let id = frame["data"]?["id"]?.stringValue, let text = frame["data"]?["text"]?.stringValue {
@@ -1808,6 +1834,7 @@ final class ChatSession {
         updated.createdAt = messages[i].createdAt ?? .now
         updated.turnOrigin = messages[i].turnOrigin
         messages[i] = updated
+        if type == "text-delta" { TurnLatency.current?.bindText(messageId: updated.id) }
         if case .error(let text) = outcome { error = MexericaReplyFailure.noModelText(text) ?? text }
         // The server persists the turn itself; no PUT while streaming.
     }
@@ -1907,7 +1934,7 @@ final class ChatSession {
             }
         } catch {
             // Best effort; the backend syncs its own copy at turn end.
-            debugLog("transcript sync failed: \(error)")
+            debugLog("transcript sync failed")
         }
     }
 

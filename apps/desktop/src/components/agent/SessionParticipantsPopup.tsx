@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { X } from 'lucide-react'
@@ -47,6 +48,7 @@ export function SessionParticipantsPopup({
   participants,
   canPick,
   members,
+  retryMembers,
   invitable,
   picked,
   togglePicked,
@@ -72,6 +74,7 @@ export function SessionParticipantsPopup({
   agents: ChannelAgent[]
   participants: AgentConversationParticipant[]
   canPick: boolean
+  retryMembers?: () => void
   members: TeamMember[] | null
   invitable: Pickable[]
   picked: Pickable[]
@@ -145,6 +148,7 @@ export function SessionParticipantsPopup({
                 {canPick ? (
                   <InviteSection
                     members={members}
+                    retryMembers={retryMembers}
                     invitable={invitable}
                     picked={picked}
                     onToggle={togglePicked}

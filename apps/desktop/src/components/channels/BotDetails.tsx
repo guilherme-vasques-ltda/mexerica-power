@@ -6,6 +6,7 @@ import { usePaneId, useWorkspacePane } from '../../app/workspace/WorkspacePaneCo
 import { t } from '../../i18n'
 import {
   dismissBotDetails,
+  releaseBotDetails,
   setBotDetailsNarrow,
   setBotDetailsOpen,
   useBotDetailsOpen,
@@ -80,13 +81,15 @@ function BotDetailsToggle({
         aria-expanded={open}
         aria-label={t('Bot details')}
         onClick={() => setBotDetailsOpen(bot, !open)}
-        className="group titlebar-no-drag flex h-7 min-w-0 shrink items-center gap-1.5 rounded-lg pr-1.5 pl-1 text-main outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus aria-expanded:bg-state-selected"
+        className="group titlebar-no-drag flex h-9 min-w-0 shrink items-center gap-2 rounded-lg ps-1 pe-1.5 text-start text-[15px] font-semibold text-main outline-none hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus aria-expanded:bg-state-selected"
       >
         <ChatHeaderIcon faces={faces} title={title} loading={false} />
-        <span className="ml-0.5 min-w-0 truncate">{title}</span>
+        <span dir="auto" className="min-w-0 truncate">
+          {title}
+        </span>
         <ChevronRight
           aria-hidden
-          className="size-3.5 shrink-0 text-tertiary transition-transform group-hover:text-secondary group-aria-expanded:rotate-180 group-aria-expanded:text-secondary motion-reduce:transition-none"
+          className="size-3.5 shrink-0 text-tertiary transition-transform group-hover:text-secondary group-aria-expanded:rotate-180 group-aria-expanded:text-secondary rtl:-scale-x-100 motion-reduce:transition-none"
         />
       </button>
     </Tooltip>
@@ -131,7 +134,7 @@ export function ChannelHeading({
           loading={!chat}
         />
       )}
-      <span className="flex min-w-0 text-main">
+      <span className="flex min-w-0 text-[15px] font-semibold text-main [&_button]:text-start [&_button_svg]:opacity-100">
         <EditableConversationTitle
           sessionId={chat?.sessionId ?? null}
           teamId={teamId}
@@ -187,6 +190,7 @@ export function BotDetailsPanel({
   const listed = useAgentSessions(teamId).data?.find((row) => row.sessionId === bot)
   const agent = agents.find((face) => face.sessionId === bot) ?? {
     avatar: listed?.avatar,
+    avatarBackground: listed?.avatarBackground,
     provider: listed?.agentRuntime,
   }
 
@@ -208,7 +212,7 @@ export function BotDetailsPanel({
       })
     }
   }, [bot, narrow, asked])
-  useEffect(() => () => setBotDetailsNarrow(bot, false), [bot])
+  useEffect(() => () => releaseBotDetails(bot), [bot])
 
   return (
     <>
@@ -263,6 +267,7 @@ export function BotDetailsPanel({
               onClose={() => setBotDetailsOpen(bot, false)}
             />
             <BotSettingsSections
+              key={bot}
               teamId={teamId}
               bot={bot}
               runtime={runtime}

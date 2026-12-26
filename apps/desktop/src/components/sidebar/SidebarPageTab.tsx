@@ -40,6 +40,7 @@ export function SidebarPageTab({
   label,
   shortcut,
   shortcutHint,
+  caption,
   tooltipSide,
   count,
   active,
@@ -55,6 +56,7 @@ export function SidebarPageTab({
   label: string
   shortcut: string
   shortcutHint?: string
+  caption?: string
   /** Where the name shows; beside the tab in the vertical rail. */
   tooltipSide?: 'top' | 'right'
   count: number
@@ -123,6 +125,7 @@ export function SidebarPageTab({
         {id === 'bots' && <BotsIcon className="size-5 shrink-0" />}
         {id === 'tasks' && <TasksIcon className="size-4" />}
         {id === 'inbox' && <InboxIcon className="size-4" />}
+        {caption && <span aria-hidden>{caption}</span>}
         {shortcutHint && (
           <kbd aria-hidden data-sidebar-shortcut-hint className="sidebar-page-shortcut">
             {shortcutHint}

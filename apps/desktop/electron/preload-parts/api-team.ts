@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import { localSetupApi } from './api-local-setup'
@@ -167,6 +168,8 @@ export const teamApi = {
     ipcRenderer.invoke('atlas:removeTeamMember', teamId, memberId),
   atlasDeleteTeam: (teamId: string) => ipcRenderer.invoke('atlas:deleteTeam', teamId),
   atlasLeaveTeam: (teamId: string) => ipcRenderer.invoke('atlas:leaveTeam', teamId),
+  atlasTransferTeamOwnership: (teamId: string, userId: string) =>
+    ipcRenderer.invoke('atlas:transferTeamOwnership', teamId, userId),
   atlasUpdateTeamMemberRole: (teamId: string, memberId: string, role: string) =>
     ipcRenderer.invoke('atlas:updateTeamMemberRole', teamId, memberId, role),
   atlasListMyInvitations: () => ipcRenderer.invoke('atlas:listMyInvitations'),

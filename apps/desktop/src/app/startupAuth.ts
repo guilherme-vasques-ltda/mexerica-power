@@ -10,6 +10,7 @@ import { identifyUser } from '../lib/analytics'
 
 import { returnKeptMeeting } from '../mexerica/meetings/meetingOwner'
 
+import { readLocalStorage, writeLocalStorage } from './localStorage'
 import { setStorageAccount, showsUser } from './accountStorage'
 import { reloadForNextAccount } from './leaveAccount'
 
@@ -54,6 +55,10 @@ async function readStartup(): Promise<AuthState> {
 
   if (boot) {
     if (boot.firstLaunch) {
+      if (readLocalStorage('atlas.theme') === null) {
+        writeLocalStorage('atlas.theme', 'light')
+        window.dispatchEvent(new Event('mexerica:first-theme'))
+      }
       void import('../lib/firstLaunchIntro').then((m) => m.showFirstLaunchIntro())
     }
     if (boot.status.loggedIn) return enterWithAccounts(boot.status.user, boot.accounts)

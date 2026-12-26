@@ -1,8 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { ChevronDown, ChevronRight, History, Star } from 'lucide-react'
 
 import { t } from '../../i18n'
-import { newTabOptionDomId } from '../../lib/launcherMatch'
 
 import type { Item } from '../../components/sidebar/types'
 import type { NewTabOption } from '../../lib/launcherMatch'
@@ -23,52 +23,73 @@ export function NewTabOptionRow({
   index,
   active,
   onHover,
-  onRemoveFavorite,
+  id,
+  tile,
+  starred,
+  onToggleFavorite,
 }: {
   option: NewTabOption
   index: number
   active: boolean
   onHover: (index: number) => void
-  onRemoveFavorite?: (item: Item) => void
+  id: string
+  tile?: boolean
+  starred: boolean
+  onToggleFavorite?: (item: Item) => void
 }) {
   const { item } = option
 
   return (
     <div
-      id={newTabOptionDomId(index)}
+      id={id}
       role="option"
       aria-selected={active}
       data-active={active ? '' : undefined}
       onMouseMove={() => onHover(index)}
       className={clsx(
-        'group flex min-w-0 items-center rounded-md transition-colors',
-        active && 'bg-state-selected',
+        'group relative flex min-w-0 items-center transition-colors',
+        tile ? 'rounded-xl border border-line-control/70' : 'rounded-lg',
+        active ? 'bg-state-selected' : tile && 'bg-surface-panel',
       )}
     >
       <button
         type="button"
         tabIndex={-1}
         onClick={(event) => option.open(event.metaKey || event.ctrlKey)}
-        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left outline-none"
+        title={option.label}
+        className={clsx(
+          'flex min-w-0 flex-1 items-center px-2 outline-none',
+          tile
+            ? 'h-16 flex-col justify-center gap-1 text-xs font-medium [&>span:first-child]:text-link [&_svg]:size-[18px]'
+            : 'gap-2 py-1.5 text-start text-[13px]',
+        )}
       >
         {option.icon}
-        <span className="min-w-0 flex-1 truncate text-[12.5px] text-main">{option.label}</span>
+        <span className="w-full min-w-0 truncate text-main">{option.label}</span>
         {option.detail && (
-          <span className="max-w-[45%] flex-shrink-0 truncate text-[11px] text-tertiary">
+          <span className="max-w-[45%] flex-shrink-0 truncate text-xs text-tertiary">
             {option.detail}
           </span>
         )}
       </button>
-      {onRemoveFavorite && item && (
+      {onToggleFavorite && item && (
         <button
           type="button"
-          tabIndex={-1}
-          onClick={() => onRemoveFavorite(item)}
-          className="mr-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-warning/80 opacity-0 transition-all hover:bg-state-hover hover:text-warning group-hover:opacity-100"
-          title={t('Remove {title} from Favorites', { title: option.label })}
-          aria-label={t('Remove {title} from Favorites', { title: option.label })}
+          onClick={() => onToggleFavorite(item)}
+          className={clsx(
+            'me-1 flex size-6 shrink-0 items-center justify-center rounded-md transition-opacity hover:bg-state-hover group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-line-focus',
+            tile && 'absolute end-0 top-1',
+            starred ? 'text-link' : 'text-tertiary',
+            (tile || !starred) && 'opacity-0',
+          )}
+          aria-pressed={starred}
+          aria-label={
+            starred
+              ? t('Remove {title} from Favorites', { title: option.label })
+              : t('Add {title} to Favorites', { title: option.label })
+          }
         >
-          <Star className="h-3 w-3" fill="currentColor" strokeWidth={1.7} />
+          <Star className="size-3.5" fill={starred ? 'currentColor' : 'none'} strokeWidth={1.7} />
         </button>
       )}
     </div>
@@ -99,27 +120,30 @@ export function NewTabGroupSection({
   children: ReactNode
 }) {
   return (
-    <section className={collapsed ? 'mb-1.5' : 'mb-4'}>
+    <section className="border-b border-line-control/60 py-2 last:border-0">
       <h2 className="mb-1">
         <button
           type="button"
           aria-expanded={!collapsed}
           onClick={onToggle}
-          className="flex w-full items-center gap-1.5 rounded-md px-2 py-0.5 text-left text-[10px] font-medium uppercase tracking-[0.08em] text-tertiary outline-none transition-colors hover:text-secondary focus-visible:text-secondary focus-visible:ring-1 focus-visible:ring-line-control"
+          className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-start text-xs font-semibold text-secondary outline-none transition-colors hover:text-secondary focus-visible:text-secondary focus-visible:ring-1 focus-visible:ring-line-control"
         >
-          {favorites && (
-            <Star className="h-2.5 w-2.5 text-warning/80" fill="currentColor" strokeWidth={1.7} />
-          )}
-          <span>{title}</span>
-          {collapsed && <span className="tabular-nums">{count}</span>}
           <span className="t-icon-swap h-3 w-3 shrink-0" data-state={collapsed ? 'a' : 'b'}>
-            <ChevronRight className="t-icon h-3 w-3" data-icon="a" />
+            <ChevronRight className="t-icon h-3 w-3 rtl:-scale-x-100" data-icon="a" />
             <ChevronDown className="t-icon h-3 w-3" data-icon="b" />
           </span>
+          <span>{title}</span>
+          {collapsed && <span className="tabular-nums font-normal">{count}</span>}
         </button>
       </h2>
       {!collapsed && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-1">
+        <div
+          className={
+            favorites
+              ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,100px),1fr))] gap-1 pb-1'
+              : undefined
+          }
+        >
           {children}
         </div>
       )}
