@@ -39,7 +39,7 @@ class OfficialMcpTest {
         assertEquals(listOf("titanos", "otto", "visor", "higgsfield", "helium10", "junglescout", "conty", "himetrica", "dinzo", "confluence", "rankagents", "bling", "monid", "clerk", "neon", "trello", "treg", "basecamp", "bitbucket", "mailchimp", "monday", "granola", "cal", "tally", "beehiiv", "googlesheets"), OfficialMcpContract.KNOWN.map { it.id })
         assertEquals(listOf("Titanos", "Otto Doti", "Visor Finance", "Higgsfield", "Helium 10", "Jungle Scout", "Conty", "Himetrica", "Dinzo", "Confluence", "Rank Agents", "Bling", "Monid", "Clerk", "Neon", "Trello", "Treg", "Basecamp", "Bitbucket Cloud", "Mailchimp", "monday.com", "Granola", "Cal.com", "Tally", "beehiiv", "Google Sheets"), OfficialMcpContract.KNOWN.map { it.name })
         val providers = OfficialMcpContract.KNOWN.map { OfficialMcpProvider(it.id, true, false, null) }
-        assertEquals(setOf("trello", "confluence"), CatalogGridContract.replacedByOfficial(providers))
+        assertEquals(setOf("trello", "confluence", "googlesheets"), CatalogGridContract.replacedByOfficial(providers))
         assertEquals(
             listOf(CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.FINANCE, CatalogGridContract.MEDIA,
                 CatalogGridContract.SALES, CatalogGridContract.SALES, CatalogGridContract.SOCIAL, CatalogGridContract.RESEARCH, CatalogGridContract.FINANCE, "Document", CatalogGridContract.RESEARCH, CatalogGridContract.SALES, CatalogGridContract.RESEARCH,
