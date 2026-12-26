@@ -2,8 +2,8 @@
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { fieldClass } from '../../components/ui/input-group'
 import { Switch } from '../../components/ui/Switch'
-import { inputClasses } from '../../views/settings/styles'
 import { SettingsCard, SettingsRow } from '../voice/SettingsCard'
 
 import { sky } from './copy.ts'
@@ -113,7 +113,7 @@ function WordsRow({
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) save()
           }}
-          className={inputClasses}
+          className={`${fieldClass} h-8`}
         />
       ) : (
         saved && <p className="text-[12px] break-words text-secondary">{saved}</p>
