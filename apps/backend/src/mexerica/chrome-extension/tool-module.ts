@@ -5,7 +5,8 @@ import { logEvent } from '@/lib/observability'
 
 import { askedByOwner } from './asker'
 import { callChrome } from './hold'
-import { listExtensionLinks, NO_PANEL } from './hub'
+import { listExtensionLinks } from './hub'
+import { NO_PANEL } from './no-panel'
 import { openDownload } from './open-download'
 import {
   chromeExtensionToolInputSchema,
