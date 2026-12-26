@@ -20,8 +20,8 @@ export const OPEN_PT_BR = {
   Reconnect: 'Reconectar',
   'Restart Mexerica': 'Reiniciar o Mexerica',
   'Open Settings': 'Abrir Configurações',
-  'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-    'Por enquanto, o Skyberga funciona no Mac e no Windows. Ele chega ao Linux em uma próxima versão.',
+  'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+    'Por enquanto, o Skyberga funciona só no Mac. Ele chega ao Windows e ao Linux em uma próxima versão.',
   'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
     'Age por você neste Mac, no app da frente ou em segundo plano. O controle é sempre seu.',
 } as const
@@ -47,8 +47,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Volver a conectar',
     'Restart Mexerica': 'Reiniciar Mexerica',
     'Open Settings': 'Abrir Ajustes',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Por ahora, Skyberga funciona en Mac y Windows. Llegará a Linux en una próxima versión.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Por ahora, Skyberga solo funciona en Mac. Llegará a Windows y Linux en una próxima versión.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Actúa por ti en este Mac, en la app que tienes delante o en segundo plano. El control siempre es tuyo.',
   },
@@ -69,8 +69,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Volver a conectar',
     'Restart Mexerica': 'Reiniciar Mexerica',
     'Open Settings': 'Abrir Configuración',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Por ahora, Skyberga funciona en Mac y Windows. Va a llegar a Linux en una próxima versión.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Por ahora, Skyberga solo funciona en Mac. Va a llegar a Windows y Linux en una próxima versión.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Actúa por vos en esta Mac, en la app que tenés adelante o en segundo plano. El control siempre es tuyo.',
   },
@@ -91,8 +91,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Religar',
     'Restart Mexerica': 'Reiniciar o Mexerica',
     'Open Settings': 'Abrir Definições',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Por agora, o Skyberga funciona no Mac e no Windows. Chegará ao Linux numa próxima versão.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Por agora, o Skyberga funciona apenas no Mac. Chegará ao Windows e ao Linux numa próxima versão.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Age por si neste Mac, na app à frente ou em segundo plano. Tem sempre o controlo.',
   },
@@ -113,8 +113,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Reconnecter',
     'Restart Mexerica': 'Redémarrer Mexerica',
     'Open Settings': 'Ouvrir les réglages',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Pour l’instant, Skyberga fonctionne sur Mac et Windows. Il arrivera sur Linux dans une prochaine version.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Pour l’instant, Skyberga fonctionne uniquement sur Mac. Il arrivera sur Windows et Linux dans une prochaine version.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Agit pour vous sur ce Mac, dans l’app au premier plan ou en arrière-plan. Vous gardez toujours le contrôle.',
   },
@@ -135,8 +135,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '重新連接',
     'Restart Mexerica': '重新啟動 Mexerica',
     'Open Settings': '開啟設定',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Skyberga 目前支援 Mac 和 Windows，後續版本會支援 Linux。',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga 目前僅支援 Mac，後續版本會支援 Windows 和 Linux。',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       '在這台 Mac 上替你操作，可以在最前面的 App 或在背景進行。控制權始終在你手裡。',
   },
@@ -157,8 +157,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '重新连接',
     'Restart Mexerica': '重启 Mexerica',
     'Open Settings': '打开设置',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Skyberga 目前支持 Mac 和 Windows，后续版本会支持 Linux。',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga 目前仅支持 Mac，后续版本会支持 Windows 和 Linux。',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       '在这台 Mac 上替你操作，可以在最前面的应用中或在后台进行。控制权始终在你手里。',
   },
@@ -179,8 +179,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '再接続',
     'Restart Mexerica': 'Mexerica を再起動',
     'Open Settings': '設定を開く',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Skyberga は現在 Mac と Windows で使えます。Linux には今後のバージョンで対応します。',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga は現在 Mac でのみ使えます。Windows と Linux には今後のバージョンで対応します。',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'この Mac で、前面のアプリまたはバックグラウンドであなたの代わりに操作します。主導権は常にあなたにあります。',
   },
@@ -201,8 +201,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: '다시 연결',
     'Restart Mexerica': 'Mexerica 다시 시작',
     'Open Settings': '설정 열기',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      '지금은 Mac과 Windows에서 Skyberga를 사용할 수 있습니다. Linux는 이후 버전에서 지원됩니다.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      '지금은 Mac에서만 Skyberga를 사용할 수 있습니다. Windows와 Linux는 이후 버전에서 지원됩니다.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       '이 Mac에서 맨 앞의 앱이나 백그라운드에서 대신 조작합니다. 제어권은 언제나 당신에게 있습니다.',
   },
@@ -223,8 +223,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'เชื่อมต่อใหม่',
     'Restart Mexerica': 'เริ่ม Mexerica ใหม่',
     'Open Settings': 'เปิดการตั้งค่า',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'ตอนนี้ Skyberga ใช้ได้บน Mac และ Windows และจะรองรับ Linux ในเวอร์ชันถัดไป',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'ตอนนี้ Skyberga ใช้ได้เฉพาะบน Mac และจะรองรับ Windows กับ Linux ในเวอร์ชันถัดไป',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'ลงมือทำแทนคุณบน Mac เครื่องนี้ ทั้งในแอปที่อยู่ด้านหน้าหรือในเบื้องหลัง คุณควบคุมได้เสมอ',
   },
@@ -245,8 +245,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Hubungkan ulang',
     'Restart Mexerica': 'Mulai ulang Mexerica',
     'Open Settings': 'Buka Pengaturan',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Saat ini Skyberga berjalan di Mac dan Windows. Linux akan didukung di versi mendatang.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Saat ini Skyberga hanya berjalan di Mac. Windows dan Linux akan didukung di versi mendatang.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Bertindak untuk Anda di Mac ini, di aplikasi yang ada di depan atau di latar belakang. Kendali selalu di tangan Anda.',
   },
@@ -267,8 +267,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'पुनः कनेक्ट करें',
     'Restart Mexerica': 'Mexerica फिर से शुरू करें',
     'Open Settings': 'सेटिंग्स खोलें',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'अभी Skyberga Mac और Windows पर चलता है। Linux पर यह आने वाले संस्करण में मिलेगा।',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'अभी Skyberga केवल Mac पर चलता है। Windows और Linux पर यह आने वाले संस्करण में मिलेगा।',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'इस Mac पर आपके लिए काम करता है, सामने वाले ऐप में या बैकग्राउंड में। नियंत्रण हमेशा आपके पास रहता है।',
   },
@@ -289,8 +289,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Riconnetti',
     'Restart Mexerica': 'Riavvia Mexerica',
     'Open Settings': 'Apri Impostazioni',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Per ora Skyberga funziona su Mac e Windows. Arriverà su Linux in una prossima versione.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Per ora Skyberga funziona solo su Mac. Arriverà su Windows e Linux in una prossima versione.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Agisce per te su questo Mac, nell’app in primo piano o in background. Hai sempre il controllo.',
   },
@@ -311,8 +311,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'পুনরায় সংযোগ করুন',
     'Restart Mexerica': 'Mexerica পুনরায় চালু করুন',
     'Open Settings': 'সেটিংস খুলুন',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'এখন Skyberga Mac ও Windows-এ চলে। Linux-এ এটি পরের কোনো সংস্করণে আসবে।',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'এখন Skyberga শুধু Mac-এ চলে। Windows ও Linux-এ এটি পরের কোনো সংস্করণে আসবে।',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'এই Mac-এ আপনার হয়ে কাজ করে, সামনের অ্যাপে বা ব্যাকগ্রাউন্ডে। নিয়ন্ত্রণ সবসময় আপনার হাতে।',
   },
@@ -333,8 +333,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Подключить снова',
     'Restart Mexerica': 'Перезапустить Mexerica',
     'Open Settings': 'Открыть настройки',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Пока Skyberga работает на Mac и в Windows. В Linux он появится в одной из следующих версий.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Пока Skyberga работает только на Mac. В Windows и Linux он появится в одной из следующих версий.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Действует за вас на этом Mac: в приложении на переднем плане или в фоне. Контроль всегда у вас.',
   },
@@ -355,8 +355,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'دوبارہ جڑیں',
     'Restart Mexerica': 'Mexerica دوبارہ شروع کریں',
     'Open Settings': 'ترتیبات کھولیں',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'فی الحال Skyberga Mac اور Windows پر چلتا ہے۔ Linux پر یہ آنے والے ورژن میں آئے گا۔',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'فی الحال Skyberga صرف Mac پر چلتا ہے۔ Windows اور Linux پر یہ آنے والے ورژن میں آئے گا۔',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'اس Mac پر آپ کے لیے کام کرتا ہے، سامنے والی ایپ میں یا پس منظر میں۔ کنٹرول ہمیشہ آپ کے پاس رہتا ہے۔',
   },
@@ -377,8 +377,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Oñembojoaju jey',
     'Restart Mexerica': 'Emoñepyrũ jey Mexerica',
     'Open Settings': 'Embojuruja Ñemboheko',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Ko’ág̃a Skyberga omba’apo Mac ha Windows-pe. Og̃uahẽta Linux-pe ambue versión oúvape.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Ko’ág̃a Skyberga omba’apo Mac-pe añoite. Og̃uahẽta Windows ha Linux-pe ambue versión oúvape.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Ojapo nderehehápe ko Mac-pe, pe app tenondeguápe térã tapykuépe. Nde rereko akóinte pe control.',
   },
@@ -399,8 +399,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Wieder verbinden',
     'Restart Mexerica': 'Mexerica neu starten',
     'Open Settings': 'Einstellungen öffnen',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Skyberga läuft derzeit auf dem Mac und unter Windows. Linux folgt in einer späteren Version.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Skyberga läuft derzeit nur auf dem Mac. Windows und Linux folgen in einer späteren Version.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Handelt für dich auf diesem Mac, in der App im Vordergrund oder im Hintergrund. Du behältst immer die Kontrolle.',
   },
@@ -421,8 +421,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Połącz ponownie',
     'Restart Mexerica': 'Uruchom ponownie Mexerica',
     'Open Settings': 'Otwórz ustawienia',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Na razie Skyberga działa na Macu i w systemie Windows. W systemie Linux pojawi się w jednej z kolejnych wersji.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Na razie Skyberga działa tylko na Macu. W systemach Windows i Linux pojawi się w jednej z kolejnych wersji.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Działa za ciebie na tym Macu, w aplikacji na pierwszym planie lub w tle. Zawsze masz kontrolę.',
   },
@@ -443,8 +443,8 @@ export const OPEN_LOCALES: Record<Exclude<Locale, 'en'>, Record<OpenKey, string>
     Reconnect: 'Підключити знову',
     'Restart Mexerica': 'Перезапустити Mexerica',
     'Open Settings': 'Відкрити налаштування',
-    'Skyberga runs on Mac and Windows for now. It comes to Linux in a later version.':
-      'Поки що Skyberga працює на Mac і у Windows. У Linux він з’явиться в одній із наступних версій.',
+    'Skyberga runs only on the Mac for now. It comes to Windows and Linux in a later version.':
+      'Поки що Skyberga працює лише на Mac. У Windows і Linux він з’явиться в одній із наступних версій.',
     'Acts for you on this Mac, in the app in front or in the background. You are always in control.':
       'Діє за вас на цьому Mac: у застосунку на передньому плані або у фоні. Контроль завжди у вас.',
   },

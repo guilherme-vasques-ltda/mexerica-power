@@ -29,7 +29,7 @@ not change that: no compositor extension is installed and the helper refuses Way
 
 ## Windows
 
-The Windows app starts with the panel available. A session starts only on request.
+Off by default until it is proven with the installed app and a real AI. `MEXERICA_SKYBERGA_ENABLED=1` starts it.
 
 - `local-runtime/mexerica/skyberga-windows.cs` is the guard, the window in front and the executor in one
   program, with the messages of `skyberga-guard.swift` and `skyberga-executor.swift`. `prepare.mjs` builds it
@@ -67,7 +67,7 @@ The active session reads Jev settings on start and publishes a new revision on s
 A session opt-out remains in force until the session explicitly opts in or ends. Native typing requires a
 freshly observed editable control. The HUD receives only a description of the edit.
 
-The Mac and Windows apps and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
+The Mac app and backend default to enabled. Set `MEXERICA_SKYBERGA_ENABLED=false` or `0` to disable
 the feature operationally. The per-account `enabled` switch starts off on a new profile and survives
 app restarts once the person sets it; a profile saved before that choice was recorded starts off. A new session
 still requires an explicit user action. It starts in Act when the account allows the modes

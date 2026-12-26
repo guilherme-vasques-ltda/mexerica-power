@@ -10,7 +10,8 @@ export const skybergaEnabled = (
 ) =>
   desktopFeatures.panel &&
   (platform === 'darwin' ||
-    platform === 'win32' ||
+    // On Windows it waits for the proof with a real AI and the installed app: only when asked.
+    (platform === 'win32' && ON.test(flag ?? '')) ||
     (platform === 'linux' &&
       env.MEXERICA_SKYBERGA_X11 === '1' &&
       env.XDG_SESSION_TYPE === 'x11' &&
