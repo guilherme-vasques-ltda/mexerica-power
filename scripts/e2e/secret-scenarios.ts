@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3474: a secret request's card in a chat could only be answered with the secret.
 import { agentEvents } from './agent-log.ts'
 import { artifacts, until } from './processes.ts'
@@ -11,7 +12,7 @@ export const secretScenarios: Scenario[] = [
     name: 'a secret request is dismissed on its card in the chat, and the agent gets no value',
     run: async (page, stack) => {
       const dismissals = () =>
-        agentEvents(stack).filter((event) => event.startsWith('dismissed')).length
+        agentEvents(stack).filter((event) => event === 'dismissed E2E_DELIVERY:missing').length
 
       await page.evaluate(() => {
         document.documentElement.classList.remove('dark')
@@ -22,17 +23,16 @@ export const secretScenarios: Scenario[] = [
       await page.getByText('ACK E2E_DELIVERY:secret-chat').waitFor()
       const card = page
         .locator('[data-tool-call-id]:visible')
-        .filter({ hasText: 'E2E_API_KEY' })
+        .filter({ has: page.getByText('Save a secret to the Vault', { exact: true }) })
+        .filter({ has: page.getByLabel('E2E_API_KEY', { exact: true }) })
         .last()
-      const dismiss = card.getByRole('button', { name: 'Dismiss', exact: true })
+      const cancel = card.getByRole('button', { name: 'Cancel', exact: true })
 
-      await dismiss.waitFor()
+      await cancel.waitFor()
       await card.screenshot({ path: `${artifacts}/secret-card-dismiss.png` })
       const before = dismissals()
 
-      await dismiss.click()
-      // #6764: the reason is optional; Enter dismisses without one.
-      await page.keyboard.press('Enter')
+      await cancel.click()
       await page
         .getByText(/was dismissed by .*: no answer is coming/)
         .last()
