@@ -71,7 +71,8 @@ export function createCropDelivery({ host, accept, transport, put = fetch }: Opt
         files.length !== 1 ||
         item?.relPath !== name ||
         item.fileName !== name ||
-        new URL(item.uploadUrl).protocol !== 'https:'
+        (new URL(item.uploadUrl).protocol !== 'https:' &&
+          new URL(item.uploadUrl).hostname !== '127.0.0.1')
       )
         throw unavailable()
       const response = await put(item.uploadUrl, {

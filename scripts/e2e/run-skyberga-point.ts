@@ -1,0 +1,476 @@
+// Throwaway: points in the packaged app with a simulated keyboard and mouse. Run by point-mac.sh.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
+
+import { chromium } from 'playwright-core'
+
+import { credentialServices } from '../../brand/credential-services.ts'
+import { signIn } from './desktop-sign-in.ts'
+import { artifacts, freePorts, stopAll, until } from './processes.ts'
+import { startStack } from './stack.ts'
+
+import type { Page } from 'playwright-core'
+import type { Stack } from './stack.ts'
+
+const app = resolve(process.argv[2] ?? '')
+const { LIVE_STUB_LOG: stubLog = '', LIVE_STUB_CA: ca = '', LIVE_VOICE: voice = '' } = process.env
+const executable = join(app, 'Contents/MacOS/Mexerica')
+const CONFIG = {
+  provider: 'gemini_live',
+  credentialSource: 'byok',
+  voiceEnabled: true,
+  videoEnabled: false,
+  maxFps: 0,
+}
+const root = mkdtempSync(join(tmpdir(), 'mexerica-smoke-'))
+const say = (line: string) => console.log(`[apontar] ${line}`)
+const shot = (name: string) =>
+  spawnSync('screencapture', ['-x', join(artifacts, `${name}.png`)], { stdio: 'inherit', timeout: 20_000 })
+
+type Settings = { enabled: boolean; liveConsent?: boolean; liveConfig?: { provider: string } | null }
+type Panel = {
+  evaluate: <T>(expression: string) => Promise<T>
+  close: () => void
+  imagem: () => Promise<string>
+}
+
+for (const directory of ['home', 'app-data/Mexerica', 'session-data'])
+  mkdirSync(join(root, directory), { recursive: true, mode: 0o700 })
+
+/** Opened as the Finder does, so macOS asks the app itself, not this script, for the microphone. */
+async function openApp(stack: Stack) {
+  const [port] = await freePorts(1)
+  const env = {
+    NUPHOS_E2E: '1',
+    MEXERICA_SMOKE_HOME: root,
+    NUPHOS_API_URL: stack.apiUrl,
+    NUPHOS_CLI_CONFIG: join(root, 'cli.yaml'),
+    ELECTRON_ENABLE_LOGGING: '1',
+  }
+
+  execFileSync('open', [
+    ...['-n', '-a', app, '--stdout', join(artifacts, 'app.log')],
+    ...['--stderr', join(artifacts, 'app-errors.log')],
+    ...Object.entries(env).flatMap(([name, value]) => ['--env', `${name}=${value}`]),
+    ...['--args', '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${port}`],
+    `--user-data-dir=${join(root, 'app-data/Mexerica')}`,
+  ])
+  const cdp = `http://127.0.0.1:${String(port)}`
+
+  await until('the app', async () => (await fetch(`${cdp}/json/version`)).ok, 90_000)
+  const browser = await chromium.connectOverCDP(cdp)
+  let page: Page | undefined
+
+  await until('the app window', async () => {
+    page = browser
+      .contexts()
+      .flatMap((context) => context.pages())
+      .find((candidate) => candidate.url().startsWith('app://./index.html'))
+
+    return page
+  })
+  page!.setDefaultTimeout(45_000)
+
+  return { page: page!, cdp, browser }
+}
+
+async function quitApp() {
+  spawnSync('pkill', ['-TERM', '-f', executable])
+  await until('the app to quit', async () => spawnSync('pgrep', ['-f', executable]).status !== 0)
+}
+
+/** The key as the key window leaves it: written by the app's own program, so macOS trusts it. */
+async function saveKey(stack: Stack) {
+  const headers = { authorization: `Bearer ${stack.token}` }
+  const me = (await (await fetch(`${stack.apiUrl}/auth/me`, { headers })).json()) as {
+    user?: { id: string }
+    id?: string
+  }
+  const account = createHash('sha256')
+    .update(`${stack.apiUrl}#${me.user?.id ?? me.id ?? ''}`)
+    .digest('hex')
+
+  execFileSync(
+    executable,
+    [
+      '-e',
+      'const [, module, service, account] = process.argv; new (require(module).Entry)(service, account).setPassword("e2e-live-key")',
+      join(app, 'Contents/Resources/app.asar/node_modules/@napi-rs/keyring'),
+      credentialServices.provider,
+      `SKYBERGA_GEMINI_LIVE_API_KEY:${account}`,
+    ],
+    { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, timeout: 30_000 },
+  )
+}
+
+/** The panel has a partition of its own, which Playwright does not list. */
+async function openPanel(cdp: string): Promise<Panel> {
+  let address = ''
+
+  await until('the Skyberga panel', async () => {
+    const targets = (await (await fetch(`${cdp}/json/list`)).json()) as {
+      url: string
+      webSocketDebuggerUrl: string
+    }[]
+
+    address =
+      targets.find(({ url }) => url.includes('skyberga-hud.html'))?.webSocketDebuggerUrl ?? ''
+
+    return address
+  })
+  const socket = new WebSocket(address)
+  const waiting = new Map<number, (value: unknown) => void>()
+  let last = 0
+
+  await new Promise((done, fail) => {
+    socket.onopen = done
+    socket.onerror = fail
+  })
+  socket.onmessage = ({ data }) => {
+    const reply = JSON.parse(String(data)) as { id?: number; result?: { data?: string; result?: { value?: unknown } } }
+
+    if (reply.id) waiting.get(reply.id)?.(reply.result?.data ?? reply.result?.result?.value)
+  }
+
+  return {
+    evaluate: <T>(expression: string) =>
+      new Promise<T>((done) => {
+        const id = ++last
+
+        waiting.set(id, (value) => done(value as T))
+        socket.send(
+          JSON.stringify({
+            id,
+            method: 'Runtime.evaluate',
+            params: { expression, awaitPromise: true, returnByValue: true, userGesture: true },
+          }),
+        )
+      }),
+    imagem: () =>
+      new Promise<string>((done) => {
+        const id = ++last
+
+        waiting.set(id, (value) => done(String(value ?? '')))
+        setTimeout(() => done(''), 5_000)
+        socket.send(JSON.stringify({ id, method: 'Page.captureScreenshot', params: { format: 'png' } }))
+      }),
+    close: () => socket.close(),
+  }
+}
+
+const settingsOf = (page: Page) =>
+  page.evaluate(() =>
+    (
+      window as unknown as { mexericaSkyberga: { settings: { load: () => Promise<unknown> } } }
+    ).mexericaSkyberga.settings.load(),
+  ) as Promise<Settings>
+
+const events = () =>
+  (existsSync(stubLog) ? readFileSync(stubLog, 'utf8') : '')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as { event: string })
+const reached = (name: string) => events().some(({ event }) => event === name)
+
+async function startLive(cdp: string): Promise<Panel> {
+  const panel = await openPanel(cdp)
+
+  await until('the Live button', () =>
+    panel.evaluate(`!!document.querySelector('[data-live-entry="off"]:not([disabled])')`),
+  )
+  await panel.evaluate(`document.querySelector('[data-live-entry]').click()`)
+  say('clicked Live once')
+
+  return panel
+}
+
+const textOf = (panel: Panel) => panel.evaluate<string>('document.body.innerText')
+
+/** The server offers Skyberga once it has seen this Mac, which follows the sign-in by a moment. */
+async function openSkyberga(page: Page) {
+  let last = ''
+
+  await until(
+    'Skyberga to open',
+    async () => {
+      await page.locator('[data-skyberga-entry]').click()
+      await page.waitForTimeout(4_000)
+      const now = await page.evaluate(async () => {
+        const { session, host } = (
+          window as unknown as {
+            mexericaSkyberga: {
+              session: { getSnapshot: () => Promise<{ state: string } | null> }
+              host: { availability: () => Promise<string> }
+            }
+          }
+        ).mexericaSkyberga
+        const snapshot = await session.getSnapshot()
+
+        return snapshot && snapshot.state !== 'stopped' ? 'open' : host.availability()
+      })
+
+      if (now !== last) say(`Skyberga: ${now}`)
+      last = now
+
+      return now === 'open'
+    },
+    120_000,
+  )
+}
+
+/** A Bot is made with the computers the server has seen by then, so this Mac has to be one. */
+async function macSeen(stack: Stack) {
+  await until('the server to see this Mac', async () => {
+    const response = await fetch(`${stack.apiUrl}/agent/devices`, {
+      headers: { authorization: `Bearer ${stack.token}` },
+    })
+    const answer = await response.text()
+
+    writeFileSync(join(artifacts, 'devices.json'), answer)
+    const { devices } = JSON.parse(answer) as {
+      devices: { deviceId: string; online?: boolean }[]
+    }
+
+    return devices.some(
+      ({ deviceId, online }) => online && !stack.agentDeviceIds().includes(deviceId),
+    )
+  })
+}
+
+async function createBot(page: Page) {
+  await page.getByRole('button', { name: /^Criar do zero/ }).click()
+  await page.getByRole('textbox', { name: 'Nome do Bot' }).fill('Bot fictício')
+  await page.getByRole('button', { name: 'Criar', exact: true }).click()
+  await page.locator('[contenteditable=true]:visible').first().waitFor()
+}
+
+
+type Foto = { state: string; mode: string; pauseReason: string | null; selection: { appName?: string; bounds?: unknown } | null } | null
+type Janela = { app: string; layer: number; bounds: { X: number; Y: number; Width: number; Height: number } }
+const ENTRADA = process.env.ENTRADA ?? ''
+const TCC = '/Library/Application Support/com.apple.TCC/TCC.db'
+const dorme = (ms: number) => new Promise((r) => setTimeout(r, ms))
+let falhas = 0, n = 0
+const nota = (nome: string, ok: boolean, detalhe: unknown) => {
+  if (!ok) falhas++
+  say(`${ok ? 'OK    ' : 'FALHA '} ${nome} -> ${JSON.stringify(detalhe).slice(0, 1500)}`)
+}
+let aberto: Panel | null = null
+const foto = async (nome: string) => {
+  const arquivo = `${String(++n).padStart(2, '0')}-${nome.replace(/\W+/g, '-')}`
+  shot(arquivo)
+  const png = await aberto?.imagem().catch(() => '')
+  if (png) writeFileSync(join(artifacts, `${arquivo}-painel.png`), Buffer.from(png, 'base64'))
+}
+async function parte(nome: string, faz: () => Promise<void>) {
+  try { await faz() } catch (error) { nota(nome, false, String((error as Error).stack ?? error)); await foto(`falha-${nome}`) }
+}
+async function espera(ms: number, ok: () => unknown) {
+  const t = Date.now()
+  while (Date.now() - t < ms) { if (await ok()) return Date.now() - t; await dorme(40) }
+  return -1
+}
+const ouvidas: string[] = []
+const ouvinte = spawn(ENTRADA, ['ouvir'], { stdio: ['ignore', 'pipe', 'inherit'] })
+createInterface({ input: ouvinte.stdout }).on('line', (l) => (l.startsWith('ouvido tipo') ? ouvidas.push(l) : say(l)))
+const mao = spawn(ENTRADA, ['cg'], { stdio: ['pipe', 'pipe', 'inherit'] })
+const fila: (() => void)[] = []
+createInterface({ input: mao.stdout }).on('line', (l) => (l.startsWith('feito') ? fila.shift()?.() : say(l)))
+const faz = (l: string) => new Promise<void>((r) => { fila.push(r); mao.stdin.write(l + '\n') })
+const cliques = () => ouvidas.filter((l) => /tipo=(1|2|6) /.test(l)).length
+const janelas = () => JSON.parse(execFileSync(ENTRADA, ['janelas'], { encoding: 'utf8' })) as Janela[]
+const dentro = ({ bounds: b }: Janela, x: number, y: number) => x >= b.X && y >= b.Y && x < b.X + b.Width && y < b.Y + b.Height
+const estado = (page: Page) =>
+  page.evaluate(() => (window as unknown as { mexericaSkyberga: { session: { getSnapshot: () => Promise<unknown> } } }).mexericaSkyberga.session.getSnapshot()) as Promise<Foto>
+const ajuda = (panel: Panel) =>
+  panel.evaluate<{ tipo: string; texto: string } | null>("(() => { const e = document.querySelector('[data-point-help]'); return e && { tipo: e.dataset.pointHelp, texto: e.innerText } })()")
+
+/** A point of the app's window with nothing else over it, at least 130 x 90 from its edges. */
+function alvo(app: string) {
+  const todas = janelas().filter(({ app, layer }) => layer >= 0 && app !== 'Dock' && app !== 'Window Server')
+  const w = todas.find((j) => j.app === app && j.layer === 0)
+  if (!w) throw new Error(`${app} has no window: ${JSON.stringify(todas).slice(0, 600)}`)
+  for (let y = w.bounds.Y + 90; y < w.bounds.Y + w.bounds.Height - 100; y += 20)
+    for (let x = w.bounds.X + 30; x < w.bounds.X + w.bounds.Width - 140; x += 20)
+      if ([[x, y], [x + 120, y + 80]].every(([a, b]) => todas.find((j) => dentro(j, a, b)) === w)) return { x, y }
+  throw new Error(`${app} is covered: ${JSON.stringify(todas).slice(0, 900)}`)
+}
+/** Puts the pointer over the bar as a person does, which brings it back to full size. */
+async function sobreABarra(panel: Panel) {
+  const p = await panel.evaluate<{ x: number; y: number }>("(() => { const r = document.querySelector('[data-skyberga-bar]').getBoundingClientRect(); return { x: screenX + r.x + r.width / 2, y: screenY + r.y + 14 } })()")
+  await faz(`mover ${p.x - 3} ${p.y}`); await dorme(150); await faz(`mover ${p.x} ${p.y}`)
+  return espera(5_000, () => ajuda(panel))
+}
+async function clicaNaAjuda(panel: Panel, qual: 'last' | 'first') {
+  const p = await panel.evaluate<{ x: number; y: number; texto: string }>(`(() => { const b = [...document.querySelectorAll('[data-point-help] button')].at(${qual === 'last' ? -1 : 0}); const r = b.getBoundingClientRect(); return { x: screenX + r.x + r.width / 2, y: screenY + r.y + r.height / 2, texto: b.innerText } })()`)
+  await faz(`mover ${p.x} ${p.y}`); await dorme(200); await faz('clicar')
+  return p.texto
+}
+const noCartao = (panel: Panel, texto: string) =>
+  panel.evaluate<boolean>(`(() => { const b = [...document.querySelectorAll('section button')].find((b) => /${texto}/.test(b.innerText) && !b.disabled); b?.click(); return !!b })()`)
+
+/** macOS asks about screen capture by itself, in a window of its own: a person allows it once. */
+async function permiteOMac() {
+  const w = janelas().find(({ app }) => app === 'UserNotificationCenter')
+  if (!w) return false
+  say(`o macOS perguntou: ${JSON.stringify(w.bounds)}`)
+  await faz(`mover ${w.bounds.X + w.bounds.Width / 2} ${w.bounds.Y + w.bounds.Height - 63}`); await dorme(200)
+  await faz('clicar'); await dorme(1_500)
+  return true
+}
+async function gesto(page: Page, panel: Panel, nome: string, jeito: 'clique' | 'arraste' | 'botao' | 'esc', fim: 'descarta' | 'envia' = 'descarta', stack?: Stack) {
+  await permiteOMac()
+  execFileSync('open', ['-a', 'TextEdit']); await dorme(1_500)
+  const antes = await estado(page)
+  if (antes?.state !== 'idle') say(`antes: ${antes?.state} ${antes?.pauseReason}`)
+  const { x, y } = alvo('TextEdit')
+  if (jeito === 'botao' || jeito === 'esc') {
+    const cheia = await sobreABarra(panel)
+    const texto = await clicaNaAjuda(panel, 'last')
+    const ligou = await espera(5_000, async () => (await estado(page))?.state === 'pointing')
+    if (cheia < 0 || ligou < 0) { nota(nome, false, { cheia, ligou, texto, estado: await estado(page), ajuda: await ajuda(panel) }); await foto(nome); return }
+    await foto(`${nome}-ligado`)
+    await dorme(300)
+  }
+  await faz(`mover ${x} ${y}`); await dorme(200)
+  ouvidas.length = 0
+  if (jeito === 'esc') {
+    await faz('esc')
+    const saiu = await espera(5_000, async () => (await estado(page))?.state !== 'pointing')
+    const depois = await estado(page)
+    await foto(nome)
+    nota(nome, saiu >= 0 && !depois?.selection && depois?.mode === antes?.mode, { saiuMs: saiu, antes: antes?.state, depois: depois?.state, modo: depois?.mode })
+    return
+  }
+  const t = Date.now()
+  if (jeito !== 'botao') { await faz('segurar'); await dorme(400) }
+  await faz(jeito === 'arraste' ? `arrastar ${x + 120} ${y + 80}` : 'clicar')
+  if (jeito !== 'botao') { await dorme(150); await faz('soltar') }
+  const ms = await espera(10_000, async () => (await estado(page))?.state === 'confirming_crop')
+  const s = await estado(page)
+  const vazou = cliques()
+  const pronto = await espera(8_000, () => panel.evaluate("[...document.querySelectorAll('section button')].some((b) => /Enviar com o recorte|Send with the crop/.test(b.innerText) && !b.disabled)"))
+  await foto(nome)
+  nota(nome, ms >= 0 && vazou === 0 && Boolean(s?.selection) && pronto >= 0, { estadoMs: ms, cartaoMs: ms < 0 ? -1 : Date.now() - t, estado: s?.state, app: s?.selection?.appName, area: s?.selection?.bounds, cliquesNoAppDeBaixo: vazou, recorteVisivel: pronto >= 0, ajuda: await ajuda(panel) })
+  if (ms < 0) return
+  if (await permiteOMac()) { execFileSync('open', ['-a', 'TextEdit']); await dorme(800) }
+  if (fim === 'envia') {
+    await panel.evaluate("(() => { const i = document.querySelector('section input'); i.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'para que serve isto? E2E_DELIVERY:recorte'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()")
+    await dorme(300)
+  }
+  const apertou = await noCartao(panel, fim === 'envia' ? 'Enviar com o recorte|Send with the crop' : 'Descartar|Discard')
+  const voltou = await espera(15_000, async () => { const d = await estado(page); return !d?.selection && d?.state === antes?.state })
+  const depois = await estado(page)
+  nota(`${nome}, volta sozinha depois de ${fim === 'envia' ? 'enviar' : 'descartar'}`, apertou && voltou >= 0 && depois?.mode === antes?.mode, { apertou, voltouMs: voltou, antes: [antes?.state, antes?.mode], depois: [depois?.state, depois?.mode, depois?.pauseReason] })
+  if (fim === 'envia' && stack) {
+    const chegou = await espera(60_000, () => readFileSync(stack.acpLog, 'utf8').includes('E2E_DELIVERY:recorte'))
+    await dorme(4_000)
+    await foto('enviado')
+    nota('a pergunta com o recorte chegou a quem responde', chegou >= 0, { chegou, painel: (await textOf(panel)).slice(0, 500), log: readFileSync(stack.acpLog, 'utf8').split('\n').filter((l) => l.includes('recorte')).slice(0, 2).map((l) => l.slice(0, 400)) })
+  }
+}
+function permissao(servico: string, liga: boolean) {
+  const sql = liga
+    ? `INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('${servico}', 'computer.mexerica.desktop', 0, 2, 4, 1, 'UNUSED', 0);`
+    : `UPDATE access SET auth_value=0 WHERE service='${servico}' AND client='computer.mexerica.desktop';`
+  execFileSync('sudo', ['sqlite3', TCC, sql]); spawnSync('sudo', ['killall', 'tccd'])
+}
+
+let failed = false
+try {
+  if (!existsSync(executable)) throw new Error('Give the path of the packaged app')
+  const nota1 = join(root, 'nota.txt')
+  writeFileSync(nota1, 'Uma nota de teste\nsegunda linha\nterceira linha\n')
+  const stack = await startStack()
+  let { page, cdp, browser } = await openApp(stack)
+  const reabre = async () => {
+    await browser.close().catch(() => {})
+    await quitApp()
+    ;({ page, cdp, browser } = await openApp(stack))
+    await page.locator('[data-skyberga-entry]').waitFor()
+    await openSkyberga(page)
+    return (aberto = await openPanel(cdp))
+  }
+  await signIn(page, stack)
+  await macSeen(stack)
+  await createBot(page)
+  await page.evaluate(() => (window as unknown as { mexericaSkyberga: { settings: { update: (p: object) => Promise<unknown> } } }).mexericaSkyberga.settings.update({ enabled: true }))
+  await openSkyberga(page)
+  let panel = await openPanel(cdp)
+  aberto = panel
+  say(`idiomas: app ${await page.evaluate(() => document.documentElement.lang)}, painel ${await panel.evaluate<string>('document.documentElement.lang')}`)
+  await parte('exemplo na primeira vez', async () => {
+    await sobreABarra(panel); await dorme(600)
+    const a = await ajuda(panel)
+    await foto('primeira-vez')
+    nota('exemplo na primeira vez', a?.tipo === 'lesson', a)
+    if (a?.tipo !== 'lesson') return
+    await clicaNaAjuda(panel, 'first'); await dorme(800)
+    const b = await ajuda(panel)
+    await foto('depois-do-entendi')
+    nota('depois de Entendi fica so a frase', b?.tipo === 'how', b)
+  })
+  execFileSync('open', ['-a', 'TextEdit', nota1]); await dorme(4_000)
+  const calmo = await espera(240_000, async () => {
+    const carga = Number(execFileSync('sysctl', ['-n', 'vm.loadavg'], { encoding: 'utf8' }).split(' ')[1])
+    const s = await estado(page)
+    if (s?.state === 'paused_human') await panel.evaluate("[...document.querySelectorAll('button')].find((b) => /Continuar|Resume/.test(b.innerText))?.click()")
+    await dorme(3_000)
+    return carga < 6 && s?.state === 'idle' && (await estado(page))?.state === 'idle'
+  })
+  say(`maquina calma em ${calmo} ms`)
+  say(`estado inicial ${JSON.stringify(await estado(page)).slice(0, 500)}`)
+  await parte('teclas e clique', () => gesto(page, panel, 'teclas e clique', 'clique'))
+  await parte('teclas e arraste', () => gesto(page, panel, 'teclas e arraste', 'arraste'))
+  await parte('botao Apontar e clique', () => gesto(page, panel, 'botao Apontar e clique', 'botao'))
+  await parte('botao Apontar e Esc', () => gesto(page, panel, 'botao Apontar e Esc', 'esc'))
+  await parte('teclas e clique, enviar', () => gesto(page, panel, 'teclas e clique, enviar', 'clique', 'envia', stack))
+  aberto = null; panel.close()
+  await parte('fechar e reabrir', async () => {
+    panel = await reabre()
+    await sobreABarra(panel); await dorme(600)
+    const a = await ajuda(panel)
+    await foto('reaberto')
+    nota('o exemplo nao se repete ao reabrir', a?.tipo === 'how', a)
+    await gesto(page, panel, 'reaberto, teclas e clique', 'clique')
+    aberto = null; panel.close()
+  })
+  for (const [servico, tipo] of [['kTCCServiceScreenCapture', 'screen'], ['kTCCServiceAccessibility', 'accessibility']])
+    await parte(`sem ${tipo}`, async () => {
+      permissao(servico, false)
+      panel = await reabre()
+      await dorme(2_500)
+      await sobreABarra(panel)
+      const demora = await espera(20_000, async () => (await ajuda(panel))?.tipo === tipo)
+      const a = await ajuda(panel)
+      say(`permissao gravada: ${execFileSync('sudo', ['sqlite3', TCC, "SELECT service, auth_value FROM access WHERE client='computer.mexerica.desktop'"], { encoding: 'utf8' }).replace(/\n/g, ' ')}`)
+      say(`motivo depois de ${demora} ms`)
+      await foto(`sem-${tipo}`)
+      nota(`sem ${tipo}, a barra diz o motivo`, a?.tipo === tipo, a)
+      if (a?.tipo === tipo) {
+        ouvidas.length = 0
+        const clicou = await clicaNaAjuda(panel, 'last')
+        const abriu = await espera(15_000, () => janelas().some(({ app }) => /System Settings|Ajustes/.test(app)))
+        await dorme(3_000)
+        await foto(`sem-${tipo}-ajustes`)
+        nota(`sem ${tipo}, o botao abre os Ajustes`, abriu >= 0, { abriu, clicou, cliques: ouvidas.filter((l) => / ?tipo=(1|2) /.test(l)).length, vivo: spawnSync('pgrep', ['-lf', 'System Settings|universalAccessAuthWarn']).stdout.toString().slice(0, 300), ajuda: await ajuda(panel), janelas: janelas().map(({ app, layer }) => `${app}:${layer}`) })
+      }
+      spawnSync('pkill', ['-x', 'System Settings'])
+      permissao(servico, true)
+      aberto = null; panel.close()
+    })
+} catch (error) {
+  console.error(error)
+  shot('failure')
+  failed = true
+} finally {
+  ouvinte.kill(); mao.kill()
+  spawnSync('pkill', ['-KILL', '-f', executable])
+  await stopAll()
+}
+say(failed ? 'INTERROMPIDO' : falhas ? `${falhas} FALHAS` : 'SEM FALHA')
+process.exit(failed || falhas ? 1 : 0)
