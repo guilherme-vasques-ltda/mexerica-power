@@ -40,6 +40,7 @@ function privateBotChat(botId: string, owner: string): Filter<AgentConversation>
   return {
     userId: owner,
     kind: 'channel',
+    group: { $ne: true },
     agentSessionIds: [botId],
     generalAccess: 'none',
     external: { $exists: false },
