@@ -13,6 +13,8 @@ export type AgentMachine = {
   codeExpiresAt?: Date
   publicKey?: string
   lastSentAt?: number
+  /** The latest binding request accepted, so none is taken twice. */
+  lastClaimAt?: number
   /** A hash of the address the server saw the machine come from, never the address. */
   egressHash?: string
   /** Once set, only a reinstall (a new generation) clears it. */
