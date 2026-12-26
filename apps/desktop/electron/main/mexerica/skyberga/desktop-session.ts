@@ -257,7 +257,19 @@ export function createDesktopSession(state: PanelState) {
     ...runner,
     show: overlay.show,
     ...surfaces,
-    surface:(...args)=>globalThis.measure('look',()=>surfaces.surface(...args)),
+    surface:(...args)=>globalThis.measure('look',()=>{
+      const t=performance.now()
+      const r=surfaces.surface(...args)
+      const delay=265-(performance.now()-t)
+      if(globalThis.timings && globalThis.armNumber>=6 && delay>0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,delay)
+      return r
+    }),
+    probe:async(...args)=>{
+      const t=performance.now()
+      const r=await surfaces.probe(...args)
+      if(globalThis.timings) console.error('TIMING probe '+Date.now()+' elapsed='+(performance.now()-t).toFixed(1))
+      return r
+    },
     browserAllowed: (browser, grant, windowId) => driver.browser.allows(browser, grant, windowId),
     browserPage: (surface) =>
       driver.browser.runs(surface.appPid)

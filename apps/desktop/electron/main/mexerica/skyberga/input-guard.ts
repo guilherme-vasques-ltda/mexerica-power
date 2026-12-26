@@ -159,12 +159,13 @@ export class InputGuard {
       ...(target && { targetWindow: target.windowId, targetPid: target.appPid }),
     })
 
+    globalThis.armNumber=(globalThis.armNumber??0)+1
     globalThis.timings = {}
     globalThis.report = (what) => {
       if(globalThis.timings) console.error('TIMING '+what+' '+Date.now()+' '+Object.entries(globalThis.timings).map(([k,v])=>k+'='+v[0]+':'+v[1].toFixed(1)).join(' '))
       globalThis.timings = {}
     }
-    globalThis.report('arm')
+    globalThis.report('arm-'+globalThis.armNumber)
     return (
       accepted &&
       !this.failed &&

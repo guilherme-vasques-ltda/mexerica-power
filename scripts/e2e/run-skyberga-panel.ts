@@ -327,12 +327,13 @@ try {
     nota('Calculadora na frente', ms >= 0, { ms })
     shot('calculadora')
   })
+  await calma()
   await parte('o que tem nesta tela', () => comando(stack, panel, 'o que tem nesta tela', 'E2E_DELIVERY:tela', 'o que tem nesta tela? E2E_CALL skyberga_steps {"steps":[]} E2E_DELIVERY:tela', true))
   await calma()
   const burners=[]
   try {
-    for(let d=1; d<=5; d++) {
-      if(d===3) for(let j=0;j<cpus().length+1;j++) burners.push(spawn('yes',[],{stdio:'ignore',timeout:110000}))
+    for(let d=1; d<=7; d++) {
+      if(d===3) for(let j=0;j<cpus().length+1;j++) burners.push(spawn('yes',[],{stdio:'ignore',timeout:145000}))
       if(await pausado(panel)){
         await espera(15000,()=>clica(panel,'resume'))
         await dorme(1800)
@@ -343,11 +344,12 @@ try {
       const before=(await estados(page)).length
       const marker='E2E_DELIVERY:digit-'+String.fromCharCode(96+d)
       say('before '+d+' '+JSON.stringify(samples.slice(-4)))
-      await comando(stack,panel,'digit-'+d,marker,'soma isso E2E_CALL skyberga_steps '+JSON.stringify({steps:[{action:'click',role:'AXButton',label:String(d)}]})+' '+marker,true)
+      await comando(stack,panel,'digit-'+d,marker,'soma isso E2E_CALL skyberga_steps '+JSON.stringify({steps:[{action:'click',role:'AXButton',label:String(d)}]})+' '+marker,d!==7)
       const result=agente(stack).slice(old).find(l=>l.event==='called')
       const events=(await estados(page)).slice(before)
       say('SAMPLE '+JSON.stringify({d,status:relato(result)?.status,step:relato(result)?.steps?.[0],events}))
       if(!result) throw Error('missing result')
+      if(d===7 && !JSON.stringify(events).includes('tapLost')) throw Error('timed control did not pause')
     }
   } finally {for(const p of burners) p.kill()}
   const cards = (await estados(page) as unknown[][]).filter(e=>e[1]==='awaiting_approval')

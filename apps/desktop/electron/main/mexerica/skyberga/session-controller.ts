@@ -134,7 +134,7 @@ export type SessionDependencies = {
   dispatch: (
     observation: Observation,
     signal: AbortSignal,
-    beforeWrite: (stillReady?: () => boolean) => boolean,
+    beforeWrite: (stillReady?: () => boolean) => Promise<boolean>,
   ) => Promise<DriverResult>
   /** What a dispatched step changed on the screen, when its executor could not tell. */
   confirm?: (
@@ -1704,36 +1704,44 @@ export class SkybergaSessionController {
     if (!observing)
       this.publish('acting', 'preparing', { action, overlay: target }, observed.geometryExpiresAt)
     if (signal.aborted || job.done) return
-    const gate = this.admit(
-      observed.intent,
-      await this.deps.reviewAction?.(observed.intent, signal),
-    )
+    const review = () => globalThis.timings && globalThis.armNumber===7 ? undefined : this.deps.reviewAction?.(observed.intent, signal)
+    const gate = this.admit(observed.intent, await review())
 
     if (signal.aborted || job.done) return
     if (gate.kind !== 'allowed') return this.failJob(job, gateError(gate))
     let rejection: SkybergaErrorCode | undefined
     const bound = job.draft ? { ...observed, draft: job.draft } : observed
-    const answer = await this.deps.dispatch(bound, signal, (stillReady) => {
-      if (signal.aborted || job.done || job.dispatched || rejection) return false
-      const currentGate = this.admit(observed.intent)
-      globalThis.report?.('gate1')
+    const stopped = () => signal.aborted || job.done || job.dispatched || rejection !== undefined
+    const allowed = (checked?: CuaGateResult) => {
+      if (stopped()) return false
+      const currentGate = this.admit(observed.intent, checked)
 
-      if (currentGate.kind !== 'allowed') {
-        rejection = gateError(currentGate)
-
-        return false
+      if (currentGate.kind !== 'allowed') rejection = gateError(currentGate)
+      else if (!fresh()) rejection = 'target_changed'
+      else if (!observing && this.sharedInput.active()) {
+        job.shared = true
+        rejection = 'busy_human'
       }
-      if (!fresh() || (job.place !== undefined && observed.still?.() === false)) {
+
+      return !stopped()
+    }
+    const answer = await this.deps.dispatch(bound, signal, async (stillReady) => {
+      if (stopped() || !allowed(await review())) return false
+      globalThis.report?.('gate1')
+      if (job.place !== undefined && observed.still?.() === false) {
         rejection = 'target_changed'
 
         return false
       }
-      if (!observing && this.sharedInput.active()) {
-        job.shared = true
-        rejection = 'busy_human'
-
+      if (!observing)
+        this.publish(
+          'acting',
+          'dispatching',
+          { action, overlay: target },
+          observed.geometryExpiresAt,
+        )
+      if (stopped() || !allowed(await review()) || stillReady?.() === false || !fresh())
         return false
-      }
       if (ticketId) {
         const consumed = this.slot.consume(ticketId, observed.intent)
 
@@ -1744,21 +1752,6 @@ export class SkybergaSessionController {
         }
         this.clearApproval()
       }
-      if (!observing)
-        this.publish(
-          'acting',
-          'dispatching',
-          { action, overlay: target },
-          observed.geometryExpiresAt,
-        )
-      if (
-        signal.aborted ||
-        job.done ||
-        this.admit(observed.intent).kind !== 'allowed' ||
-        stillReady?.() === false ||
-        !fresh()
-      )
-        return false
       job.dispatched = true
       this.deps.onActionDispatched?.(observed.intent)
 

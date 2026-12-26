@@ -269,14 +269,14 @@ export function createSkybergaRuntime(options: Options) {
           observed.intent.grant,
           pending.child,
           signal,
-          () => {
+          async () => {
             if (
               !connected() ||
               pending.canWrite?.() === false ||
-              !beforeWrite(pending.canWrite) ||
+              !(await beforeWrite(pending.canWrite)) ||
               signal.aborted
             )
-              return Promise.resolve('not_dispatched' as const)
+              return 'not_dispatched' as const
             sent = true
 
             globalThis.report?.('gate2')
