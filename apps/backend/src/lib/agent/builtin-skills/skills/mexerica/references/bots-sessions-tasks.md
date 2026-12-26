@@ -2,6 +2,8 @@
 
 ## Bots vs Jobs
 
+- **Screen readers (Desktop):** The message field names its conversation. When a reply finishes in a visible chat, the screen reader announces the conversation name and “Reply finished” without moving focus or reading the reply aloud.
+
 - **Bot:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
 - **Bot details (Desktop)** open from the Bot’s face or name at the top of its chat, or with Cmd/Ctrl + I. In a group, select the Bot’s face or name on its message. For your own Bot, **Instructions** opens that editor tab directly. Expand **Start conversations** or **Advanced settings** for more controls when available.
 - **Change your own Bot (Desktop):** the pencil in the Bot's details, **Edit Bot** in its sidebar menu, and **Settings → Bot settings** all open the same page for that Bot. Only its owner can change it.

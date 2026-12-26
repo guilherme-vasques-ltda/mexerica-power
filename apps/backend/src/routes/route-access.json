@@ -336,6 +336,7 @@
   "DELETE /agent/mexerica-pages/:id": "user",
   "GET /agent/mexerica-pages": "user",
   "GET /agent/mexerica-pages/bots/:sessionId/prototypes/:id": "user",
+  "GET /agent/mexerica-pages/bots/:sessionId/prototypes/:id/versions/:version/check": "user",
   "POST /agent/mexerica-pages/bots/:sessionId/prototypes/:id": "user",
   "PATCH /agent/mexerica-pages/:id": "user",
   "POST /agent/mexerica-pages/:id/open": "user",

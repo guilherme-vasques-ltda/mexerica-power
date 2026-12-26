@@ -1,7 +1,5 @@
-// Inlines what a page or SVG loads from the web, so a downloaded artifact is
-// one file that needs no network. Used by artifactExport.ts.
-import { t } from '../../../i18n/index.ts'
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Inlines what a page or SVG loads from the web, so it is one file that needs no network.
 import {
   REMOTE,
   absolute,
@@ -15,27 +13,50 @@ import {
   renderAttributes,
   replaceAsync,
   unquote,
-} from './artifactMarkup.ts'
+} from './markup.ts'
 
-import type { FetchAsset, FetchedAsset } from './artifactExport.ts'
+import type { FetchAsset, FetchedAsset, MissingTexts } from './assemble.ts'
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi
 const LINK = /<link\b([^>]*)>/gi
 const MEDIA = /<(img|source|video|audio|image|input)\b([^>]*)>/gi
 const STYLE_BLOCK = /(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi
 const STYLE_ATTRIBUTE = /(\sstyle\s*=\s*)("[^"]*"|'[^']*')/gi
+const CLOSE_SCRIPT = /<\/script\s*>/gi
+const CLOSE_STYLE = /<\/style\s*>/gi
+const CLOSE_TAG = />/g
+const CLOSE_QUOTE = /["']/g
+const CLOSE_IMPORT = /;/g
+const CLOSE_URL = /\)/g
 const CSS_IMPORT = /@import([^;]*);/gi
 const CSS_URL = /url\(([^)]*)\)/gi
 const REMOTE_IMPORT = /\b(?:from|import)[\s(]*["'](?:https?:)?\/\//
+
+/** What the page loads makes it larger than it may be. */
+export class PageTooLargeError extends Error {}
 
 export class Inliner {
   readonly missing = new Set<string>()
   private readonly cache = new Map<string, Promise<FetchedAsset | null>>()
 
   private readonly fetcher: FetchAsset
+  private readonly texts: MissingTexts
+  private room: number
 
-  constructor(fetcher: FetchAsset) {
+  constructor(fetcher: FetchAsset, texts: MissingTexts, maxBytes = Infinity) {
     this.fetcher = fetcher
+    this.texts = texts
+    this.room = maxBytes
+  }
+
+  /** Counted each time it is written, since a page may use the same file many times. */
+  private async inlined(url: string): Promise<FetchedAsset | null> {
+    const asset = await this.get(url)
+
+    this.room -= asset?.bytes.byteLength ?? 0
+    if (this.room < 0) throw new PageTooLargeError()
+
+    return asset
   }
 
   private get(url: string): Promise<FetchedAsset | null> {
@@ -54,32 +75,42 @@ export class Inliner {
   }
 
   private async text(url: string): Promise<string | null> {
-    const asset = await this.get(url)
+    const asset = await this.inlined(url)
 
     return asset ? new TextDecoder().decode(asset.bytes) : null
   }
 
   private async dataUrl(url: string): Promise<string | null> {
-    const asset = await this.get(url)
+    const asset = await this.inlined(url)
 
     return asset ? `data:${mimeOf(asset, url)};base64,${base64(asset.bytes)}` : null
   }
 
   async markup(html: string): Promise<string> {
-    let out = await replaceAsync(html, SCRIPT, (match) => this.script(match))
+    let out = await replaceAsync(html, SCRIPT, CLOSE_SCRIPT, (match) => this.script(match))
 
-    out = await replaceAsync(out, LINK, (match) => this.link(match))
-    out = await replaceAsync(out, MEDIA, (match) => this.media(match))
-    out = await replaceAsync(out, STYLE_BLOCK, async ([, open = '', css = '', close = '']) => {
-      return `${open}${await this.css(css)}${close}`
-    })
+    out = await replaceAsync(out, LINK, CLOSE_TAG, (match) => this.link(match))
+    out = await replaceAsync(out, MEDIA, CLOSE_TAG, (match) => this.media(match))
+    out = await replaceAsync(
+      out,
+      STYLE_BLOCK,
+      CLOSE_STYLE,
+      async ([, open = '', css = '', close = '']) => {
+        return `${open}${await this.css(css)}${close}`
+      },
+    )
 
-    return await replaceAsync(out, STYLE_ATTRIBUTE, async ([, lead = '', quoted = '']) => {
-      const quote = quoted[0] ?? '"'
-      const css = await this.css(decodeEntities(quoted.slice(1, -1)))
+    return await replaceAsync(
+      out,
+      STYLE_ATTRIBUTE,
+      CLOSE_QUOTE,
+      async ([, lead = '', quoted = '']) => {
+        const quote = quoted[0] ?? '"'
+        const css = await this.css(decodeEntities(quoted.slice(1, -1)))
 
-      return `${lead}${quote}${css.replace(/&/g, '&amp;').replace(new RegExp(quote, 'g'), quote === '"' ? '&quot;' : '&#39;')}${quote}`
-    })
+        return `${lead}${quote}${css.replace(/&/g, '&amp;').replace(new RegExp(quote, 'g'), quote === '"' ? '&quot;' : '&#39;')}${quote}`
+      },
+    )
   }
 
   private async script(match: RegExpExecArray): Promise<string> {
@@ -89,16 +120,14 @@ export class Inliner {
     const module = attribute(attributes, 'type')?.toLowerCase() === 'module'
 
     if (!url) {
-      if (module && REMOTE_IMPORT.test(body))
-        this.missing.add(t('a module script that imports from the web'))
+      if (module && REMOTE_IMPORT.test(body)) this.missing.add(this.texts.remoteModule)
 
       return whole
     }
     const code = await this.text(url)
 
     if (code === null) return whole
-    if (module && REMOTE_IMPORT.test(code))
-      this.missing.add(t('{url} (imports more modules from the web)', { url }))
+    if (module && REMOTE_IMPORT.test(code)) this.missing.add(this.texts.importsMore(url))
 
     return `<script${renderAttributes(attributes, ['src', 'integrity', 'crossorigin', 'async', 'defer'])}>${code.replace(/<\/script/gi, '<\\/script')}</script>`
   }
@@ -162,7 +191,7 @@ export class Inliner {
   }
 
   private async css(css: string, base?: string, depth = 0): Promise<string> {
-    const imported = await replaceAsync(css, CSS_IMPORT, async (match) => {
+    const imported = await replaceAsync(css, CSS_IMPORT, CLOSE_IMPORT, async (match) => {
       const [whole, rule = ''] = match
       const { ref, media } = parseImport(rule)
       const url = absolute(ref, base)
@@ -176,7 +205,7 @@ export class Inliner {
       return media ? `@media ${media}{${inner}}` : inner
     })
 
-    return await replaceAsync(imported, CSS_URL, async (match) => {
+    return await replaceAsync(imported, CSS_URL, CLOSE_URL, async (match) => {
       const [whole, inside = ''] = match
       const ref = unquote(inside)
 
