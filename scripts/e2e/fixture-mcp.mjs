@@ -105,6 +105,13 @@ export async function callNamed({ log, send, sessionId, text }) {
       : await call(sessionId, name, parseArgs(args))
 
     log({ sessionId, event: 'called', name, result: message.result ?? message.error })
+    if (name === 'skyberga_steps' && text.includes('E2E_REPLAY')) {
+      await new Promise(resolve => setTimeout(resolve, 3500))
+      for (const input of [{ steps: [] }, parseArgs(args)]) {
+        const next = await call(sessionId, name, input)
+        log({ sessionId, event: 'called', name, result: next.result ?? next.error })
+      }
+    }
     if (name === 'request_user_decision') {
       const id = /(nuphos-[0-9a-f-]{36})/.exec(JSON.stringify(message.result))?.[1]
 
