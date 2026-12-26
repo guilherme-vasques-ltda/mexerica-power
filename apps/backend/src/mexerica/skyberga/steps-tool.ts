@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { toolError } from '@/lib/mcp/protocol'
+import { missingReport, reportOf, stepResult } from './step-report'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { SkybergaGrant } from '../../../../../packages/skyberga/src/v1.3.ts'
@@ -43,7 +44,8 @@ export const stepsToolDefinition = {
     'say it is not installed. Do not try its bundle id. Ask the person to open it, then skip that step and go on from screen. ' +
     'already_handled: this request already attempted a send, permanent deletion, save or interrupted action. ' +
     'Use the earlier evidence, never this refusal, to say what happened. Do not try it again. ' +
-    'uncertain: it may have happened; read the screen but do not repeat it. ' +
+    'uncertain: it may have happened. Do not report success, failure or cancellation. ' +
+    'Check the returned screen, say what is unknown and never repeat the action. ' +
     'cancelled: do not try again. With notice_unavailable the bar could not keep Cancel visible, ' +
     'so the step did not run. Do not say the person cancelled it. ' +
     'target_changed: the window or its content changed. Verify the target from screen or return ' +
@@ -178,15 +180,6 @@ type Params = {
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const missingReport = () =>
-  toolError(
-    'policy_denied: the result is unavailable. The steps may have run. Never restart them or call another tool. ' +
-      'Tell the person in their language what is unconfirmed and stop.',
-  )
-const reportOf = (value: unknown) =>
-  value !== null && typeof value === 'object' && 'status' in value && 'steps' in value
-    ? (value as Record<string, unknown>)
-    : null
 
 export async function handleSkybergaSteps(params: Params) {
   const { raw, ctx, enabled, resolveLink, mark, now = Date.now, wait = pause } = params
@@ -265,7 +258,7 @@ export async function handleSkybergaSteps(params: Params) {
 
       if (!report && lost) throw new Error('Nobody knows whether the steps started')
       if (!report) return work || steps.length ? missingReport() : toolError('policy_denied')
-      if (report.status !== 'running' || now() >= deadline) return toolResult(report)
+      if (report.status !== 'running' || now() >= deadline) return stepResult(report)
     }
   } catch {
     // The steps may be running: starting them again could send something twice.
