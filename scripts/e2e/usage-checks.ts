@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Checks and captures the token usage scenarios share.
 import { api } from './dashboard-scenarios.ts'
 import { artifacts } from './processes.ts'
@@ -91,7 +92,7 @@ export async function computersAndPrivate(page: Page, section: Locator) {
   const privateTotal = () =>
     table
       .getByRole('row')
-      .filter({ hasText: 'Other members’ private Tasks' })
+      .filter({ has: page.getByText('Other members’ private Jobs', { exact: true }) })
       .getByRole('cell')
       .nth(1)
       .innerText()

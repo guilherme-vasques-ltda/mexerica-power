@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a turn's reported usage becomes in the database, read back as the usage views read it.
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
@@ -82,7 +83,7 @@ export const usageScenarios: Scenario[] = [
       // More models than a query may group: the backend refuses it, and the page says so.
       tooManyModels(stack, true)
       try {
-        await pickGroup(page, section, 'Runtime')
+        await pickGroup(page, section, 'AI')
         await section.getByRole('alert').getByText('Couldn’t load AI usage.').waitFor()
         await shot(section, 'token-usage-error')
       } finally {
@@ -204,7 +205,7 @@ export const usageScenarios: Scenario[] = [
         const top = table.getByRole('row').nth(1)
 
         await top.getByText('+3900%').waitFor()
-        await top.getByText('400.0K').waitFor()
+        await top.getByText('400K', { exact: true }).waitFor()
         // A person shows by name, even one who joined after the page first read the team.
         const person = await top.getByRole('cell').first().innerText()
 
