@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 
+import { t } from '../../i18n'
 import { SessionParticipants } from '../agent/SessionParticipants'
 
 import { ChannelHeading } from './BotDetails'
@@ -60,14 +62,20 @@ export function ChannelTitlebar({
       {leading}
       <div className="titlebar-drag flex min-w-0 flex-1 self-stretch items-center gap-2 overflow-hidden text-[13px] font-medium text-secondary">
         <ChannelHeading teamId={teamId} chat={chat} title={title} visible={visible} />
-        <BotStatusPill
-          teamId={teamId}
-          botId={bot}
-          channelId={channelId}
-          chat={scrollRef}
-          onOpenTask={onOpenTask}
-          onOpenLink={onOpenNuphosLink}
-        />
+        {bot && agents.some((agent) => agent.sessionId === bot && agent.inactiveGuest) ? (
+          <span className="text-[12px] text-tertiary">
+            {t('Inactive')} · {t('Private')}
+          </span>
+        ) : (
+          <BotStatusPill
+            teamId={teamId}
+            botId={bot}
+            channelId={channelId}
+            chat={scrollRef}
+            onOpenTask={onOpenTask}
+            onOpenLink={onOpenNuphosLink}
+          />
+        )}
       </div>
       {/* A Bot's 1:1 chat stays the two of you; a group chat starts from "+" on Bots. */}
       {!bot && !externalDirect && (

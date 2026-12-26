@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.model.AgentConversation
@@ -10,6 +11,7 @@ data class SessionMentionSource(
     val excludedSessionId: String? = null,
     /** A chat's own agents: picked by name, as a person is, so the agent knows it was addressed (#6301). */
     val chatAgentIds: Set<String> = emptySet(),
+    val agents: List<ChannelAgent> = emptyList(),
     /** Every Bot and Task it may offer, listed before an `@` so typing only filters them. */
     val list: suspend () -> List<AgentConversation>,
 )
@@ -51,6 +53,17 @@ object SessionMention {
     /** What a pick is sent as: a chat's own agent as its `@Name`, any other Bot or Task as its link. */
     fun pickedLink(source: SessionMentionSource, sessionId: String): String? =
         if (sessionId in source.chatAgentIds) null else link(source.teamId, sessionId)
+
+    /** Infer only complete picked labels on a restored draft. Bare names keep legacy routing. */
+    fun botMentions(text: String, agents: List<ChannelAgent>, picks: Map<String, Pair<String, String>>) = buildMap {
+        for (bot in agents.filter { it.supportsMentions }) {
+            for (reference in listOf(true, false)) {
+                val label = bot.mentionLabel(reference)
+                if (text.contains(label)) put(label, bot.sessionId to if (reference) "reference" else "wake")
+            }
+        }
+        for ((label, mention) in picks) if (text.contains(label)) put(label, mention)
+    }
 
     fun link(teamId: String, sessionId: String): String = ai.nuphos.android.session.ConversationLink(teamId, sessionId).url
 

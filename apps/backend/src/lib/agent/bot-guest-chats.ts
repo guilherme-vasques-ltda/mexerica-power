@@ -22,6 +22,7 @@ export type GuestChatSummary = {
   /** Its last activity, or when the Bot left it if that was earlier. */
   lastActiveAt: string
   archived: boolean
+  participation: { from: string; to?: string }[]
 }
 
 export type GuestChatMessage = {
@@ -90,6 +91,7 @@ export async function botGuestChats(
 
   const summaries = chats.map((chat) => {
     const member = members.get(chat.userId)
+    const spans = readableSpans(spansOf(chat, botId), cut)
 
     return {
       sessionId: chat.sessionId,
@@ -101,7 +103,11 @@ export async function botGuestChats(
         email: member?.email ?? '',
         avatarURL: member?.avatarURL ?? '',
       },
-      lastActiveAt: lastSeen(chat, readableSpans(spansOf(chat, botId), cut)).toISOString(),
+      lastActiveAt: lastSeen(chat, spans).toISOString(),
+      participation: spans.map(({ from, to }) => ({
+        from: from.toISOString(),
+        ...(to ? { to: to.toISOString() } : {}),
+      })),
       archived: Boolean(chat.archivedAt),
     }
   })

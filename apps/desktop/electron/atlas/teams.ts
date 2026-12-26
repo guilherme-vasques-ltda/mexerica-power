@@ -1,4 +1,5 @@
-import { call } from './client'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { call } from './client.ts'
 
 import type {
   AtlasTeam,
@@ -141,8 +142,8 @@ export async function listDiscoverableTeams(): Promise<DiscoverableTeam[]> {
   return data.teams ?? []
 }
 
-export async function joinDiscoverableTeam(teamId: string): Promise<AtlasTeam> {
-  const data = await call<{ team: AtlasTeam }>(
+export async function joinDiscoverableTeam(teamId: string) {
+  const data = await call<{ team: AtlasTeam; alreadyMember?: boolean }>(
     'POST',
     `/teams/discoverable/${teamId}/join`,
     undefined,
@@ -151,7 +152,7 @@ export async function joinDiscoverableTeam(teamId: string): Promise<AtlasTeam> {
     },
   )
 
-  return data.team
+  return { ...data.team, alreadyMember: data.alreadyMember }
 }
 
 export async function listTeamMembers(
@@ -166,10 +167,32 @@ export async function listTeamMembers(
   return data.members ?? []
 }
 
-export async function listTeamInvitations(teamId: string): Promise<TeamInvitation[]> {
-  const data = await call<{ invitations: TeamInvitation[] }>('GET', `/teams/${teamId}/invitations`)
+async function pendingInvitations(path: string): Promise<TeamInvitation[]> {
+  const pending: TeamInvitation[] = []
+  const seen = new Set<string>()
+  let cursor: string | undefined
 
-  return data.invitations ?? []
+  do {
+    const query = new URLSearchParams({ pending: 'true' })
+
+    if (cursor) query.set('cursor', cursor)
+    const page = await call<{ invitations: TeamInvitation[]; nextCursor?: string }>(
+      'GET',
+      `${path}?${query.toString()}`,
+    )
+
+    // Older servers ignore pending and include the invitation history.
+    pending.push(...(page.invitations ?? []).filter((item) => !item.acceptedAt && !item.rejectedAt))
+    cursor = page.nextCursor
+    if (cursor && seen.has(cursor)) throw new Error('Repeated invitation cursor')
+    if (cursor) seen.add(cursor)
+  } while (cursor)
+
+  return pending
+}
+
+export function listTeamInvitations(teamId: string): Promise<TeamInvitation[]> {
+  return pendingInvitations(`/teams/${teamId}/invitations`)
 }
 
 export async function cancelTeamInvitation(
@@ -200,6 +223,15 @@ export async function leaveTeam(teamId: string): Promise<void> {
   await call<void>('POST', `/teams/${teamId}/leave`, undefined, { retry: false })
 }
 
+export async function transferTeamOwnership(teamId: string, userId: string): Promise<void> {
+  await call<void>(
+    'POST',
+    `/teams/${encodeURIComponent(teamId)}/transfer-ownership`,
+    { userId },
+    { retry: false },
+  )
+}
+
 export async function updateTeamMemberRole(
   teamId: string,
   memberId: string,
@@ -215,10 +247,8 @@ export async function updateTeamMemberRole(
   return data.member
 }
 
-export async function listMyInvitations(): Promise<TeamInvitation[]> {
-  const data = await call<{ invitations: TeamInvitation[] }>('GET', '/invitations')
-
-  return data.invitations ?? []
+export function listMyInvitations(): Promise<TeamInvitation[]> {
+  return pendingInvitations('/invitations')
 }
 
 export async function acceptInvitation(invitationId: string): Promise<TeamInvitation> {

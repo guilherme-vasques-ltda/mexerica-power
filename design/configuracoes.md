@@ -76,6 +76,12 @@ No Desktop, **Memórias e instruções › Equipe › Instruções da equipe** t
 
 No primeiro uso do Desktop, a conta que já tem convite, ou uma equipe aberta ao domínio dela, vê **Join a team** (`views/onboarding/JoinTeamsStep.tsx`) antes de ganhar uma equipe própria. Reuse o `InvitationList` no modo de seleção: **Join** só marca, e a única ação primária, **Continue**, entra em tudo de uma vez; **Create a new team instead** fica em `ghost`. O que falhar avisa e continua marcado.
 
+O convite prevalece quando a mesma equipe também aceita entrada pelo domínio. A tela exibe uma escolha por equipe, com a função proposta. Se o convite foi aceito, uma falha ao atualizar as listas oferece **Atualizar equipes**. A nova tentativa só atualiza as listas. A pessoa que já está na equipe conserva sua função.
+
+Em **Membros**, o proprietário tem um selo. Só ele pode transferir a equipe a outro membro ativo. A confirmação identifica o novo proprietário e informa que ele também será administrador. O titular anterior permanece na equipe. A saída da última equipe mostra o caminho para criar ou entrar em outra.
+
+Em **Perfil**, exiba o exemplo `ana_silva` junto à regra de 1 a 40 caracteres. Ao mudar o idioma, grave apenas a preferência e indique quando ela ficou só no aparelho.
+
 ## Respostas sugeridas
 
 Em **Aparência** no Desktop e **Conversas** no celular, o interruptor de respostas sugeridas vale para a conta. **Modelo**, **Usar meu jeito de escrever** e **Instruções** valem para a pessoa na equipe atual. O seletor lista **Automático** e os modelos das conexões próprias por chave. Uma escolha indisponível fica visível até a pessoa escolher outra. A descrição do interruptor de estilo explica quais conversas são usadas. O campo multilinha mostra o limite de 2.000 caracteres. Limpar e salvar restaura as instruções padrão. Um servidor antigo mantém o interruptor original.

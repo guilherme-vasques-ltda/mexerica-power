@@ -71,6 +71,7 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var dictationScope: DictationScope?
     /// The `@Title`s picked into the draft, and the links they are sent as.
     @State private var mentionLinks: [String: URL] = [:]
+    @State private var botPicks: [String: ChannelAgent.Mention] = [:]
     /// The field's height, animated toward the hidden text's.
     @State private var fieldHeight: CGFloat?
     #if canImport(UIKit)
@@ -474,6 +475,7 @@ struct ChatComposerBar<Controls: View>: View {
         .onChange(of: editRequest.wrappedValue != nil, initial: true) { _, requested in
             guard requested, let submission = editRequest.wrappedValue else { return }
             text = [submission.text, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            botPicks.merge(submission.botMentions) { _, restored in restored }
             attachments.insert(contentsOf: submission.attachments, at: 0)
             editRequest.wrappedValue = nil
             focused = true
@@ -509,10 +511,26 @@ struct ChatComposerBar<Controls: View>: View {
             }
             ForEach(mentionResults, id: \.sessionId) { conversation in
                 // A Bot wears its face, a Task its runtime mark, as everywhere else.
-                mentionRow(title: conversation.displayTitle) { pickMention(conversation) } icon: {
-                    AgentAvatar(agentId: conversation.sessionId, runtime: conversation.agentRuntime, size: 20)
+                if let bot = conversation as? ChannelAgent, bot.supportsMentions {
+                    if bot.inactiveGuest != true { botRow(bot, reference: false) }
+                    botRow(bot, reference: true)
+                } else {
+                    mentionRow(title: conversation.displayTitle) { pickMention(conversation) } icon: {
+                        AgentAvatar(agentId: conversation.sessionId, runtime: conversation.agentRuntime, size: 20)
+                    }
                 }
             }
+        }
+    }
+
+    private func botRow(_ bot: ChannelAgent, reference: Bool) -> some View {
+        let action = reference ? String(localized: "Cite") : String(localized: "Call")
+        return mentionRow(title: action + " · " + bot.displayTitle + " · " + bot.mentionOwner) {
+            let label = bot.mentionLabel(reference: reference)
+            botPicks[label] = .init(id: bot.sessionId, mode: reference ? "reference" : "wake")
+            text = SessionMention.insert(label, into: text)
+        } icon: {
+            AgentAvatar(agentId: bot.sessionId, runtime: bot.agentRuntime, size: 20)
         }
     }
 
@@ -860,7 +878,10 @@ struct ChatComposerBar<Controls: View>: View {
     private func send(keepingFocus: Bool = false) {
         guard !preparingSubmission, canSend, hasPayload, allowsAttachments || attachments.isEmpty else { return }
         if let command = CompactCommand.read(text, files: attachments.count) { return compact(command, keepingFocus: keepingFocus) }
-        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering)
+        let agents = mentions?.sessions?.compactMap { $0 as? ChannelAgent } ?? []
+        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines),
+            attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering,
+            botMentions: ChannelAgent.mentions(in: text, agents: agents, picks: botPicks))
         preparingSubmission = true
         Task {
             defer { preparingSubmission = false }
@@ -888,6 +909,7 @@ struct ChatComposerBar<Controls: View>: View {
                 guard canSend, allowsAttachments || submission.attachments.isEmpty else { return }
                 text = ""
                 mentionLinks = [:]
+                botPicks = [:]
                 attachments.removeAll { attachment in draft.attachments.contains { $0.id == attachment.id } }
                 focused = keepingFocus
                 sends += 1

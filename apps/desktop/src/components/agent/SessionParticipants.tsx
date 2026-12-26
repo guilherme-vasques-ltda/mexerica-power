@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
+import { useInviteRoster } from '../../mexerica/groups/useInviteRoster'
 import { toast } from '../ui/toast'
 
 import { agentPeople, leaveSession } from './channelPeople'
@@ -24,7 +25,6 @@ import type {
   GeneralAccess,
 } from '../../api/agent-types'
 import type { ConversationAccessState } from '../../api/window-session-access'
-import type { TeamMember } from '../../types'
 
 /**
  * The session's people, and the Share card that decides who else sees it.
@@ -56,7 +56,8 @@ export function SessionParticipants({
   const [access, apply] = useState<ConversationAccessState | null>(null)
   // Removal leaves their use of the computer as it is; a notice names whoever keeps it.
   const sharing = useComputerSharing({ sessionId, teamId, apply, onOpenComputers }, channel)
-  const [members, setMembers] = useState<TeamMember[] | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const { members, retryMembers } = useInviteRoster(teamId, pickerOpen)
   // Teammates' public Bots may join a chat too, like the viewer's own.
   const addable = useJoinableBots(teamId, currentUserId, channel?.agents ?? [], Boolean(channel))
   const externalBots = useExternalBots(teamId)
@@ -105,14 +106,10 @@ export function SessionParticipants({
   }, [sessionId, teamId])
 
   const onOpenChange = (open: boolean) => {
+    setPickerOpen(open)
     if (!open) return
     setPicked([])
     setAdded(null)
-    if (members) return
-    api
-      .atlasListTeamMembers(teamId)
-      .then(setMembers)
-      .catch((err: unknown) => toast.apiError(t('Failed to load team members'), err))
   }
 
   const togglePicked = (member: Pickable) =>
@@ -290,6 +287,7 @@ export function SessionParticipants({
         participants,
         canPick,
         members,
+        retryMembers,
         invitable,
         picked,
         togglePicked,
