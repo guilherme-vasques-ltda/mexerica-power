@@ -94,7 +94,9 @@ final class ReplySuggestionsUITests: XCTestCase {
         responses["PUT \(route)"] = ["status": 400, "body": [
             "error": ["code": "invalid_reply_instructions", "message": "Invalid instructions"],
         ]]
-        try launch(responses, page: "agent", dark: false)
+        let sent = FileManager.default.temporaryDirectory.appending(path: "replies-\(UUID().uuidString).jsonl")
+        addTeardownBlock { try? FileManager.default.removeItem(at: sent) }
+        try launch(responses, page: "agent", dark: false, sent: sent)
         app.openSettings("conversation")
         let field = app.textFields["replies.prompt"]
         let save = app.buttons["replies.save"]
@@ -114,7 +116,17 @@ final class ReplySuggestionsUITests: XCTestCase {
         XCTAssertTrue(save.isEnabled)
         save.tap()
         let reason = app.staticTexts["replies.invalidPrompt"]
-        XCTAssertTrue(reason.waitForExistence(timeout: 5))
+        let explained = reason.waitForExistence(timeout: 5)
+        let log = (try? String(contentsOf: sent, encoding: .utf8)) ?? ""
+        let requests = log.split(separator: "\n").compactMap { line in
+            try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any]
+        }.filter { $0["request"] as? String == "PUT \(route)" }
+        XCTAssertEqual(requests.count, 1, "Save must submit the instructions exactly once")
+        let body = try XCTUnwrap(requests.first?["body"] as? [String: Any])
+        let submitted = try XCTUnwrap(body["preferences"] as? [String: Any])
+        XCTAssertEqual(submitted["prompt"] as? String, "ana@example.com")
+        XCTAssertEqual((submitted["selection"] as? [String: Any])?["model"] as? String, "removed")
+        XCTAssertTrue(explained, "The instructions were refused but the field does not explain why")
         XCTAssertFalse(save.isEnabled)
         XCTAssertTrue((field.value as? String)?.contains("@") == true)
         shot("replies-instructions", false)
@@ -199,7 +211,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         return try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
     }
 
-    private func launch(_ responses: [String: Any], page: String, dark: Bool) throws {
+    private func launch(_ responses: [String: Any], page: String, dark: Bool, sent: URL? = nil) throws {
         let live = FileManager.default.temporaryDirectory.appending(path: "replies-\(UUID().uuidString).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
@@ -207,6 +219,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push", "-page", page]
             + (dark ? ["-AppleInterfaceStyle", "Dark"] : [])
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        if let sent { app.launchEnvironment["NUPHOS_PREVIEW_REQUESTS"] = sent.path }
         app.launch()
     }
 

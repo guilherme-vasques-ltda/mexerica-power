@@ -10,11 +10,12 @@ struct ReplyPreferencesEditor: View {
     @Binding var saving: Bool
     @State private var pending: ReplyPreferences?
     @State private var editedPrompt: String?
-    @State private var invalidPrompt = false
+    @State private var rejectedPrompt: String?
     @State private var failed = false
 
     private var current: ReplyPreferences { pending ?? preferences }
     private var prompt: String { editedPrompt ?? preferences.prompt }
+    private var invalidPrompt: Bool { rejectedPrompt == prompt }
     private var missing: Bool {
         current.selection != nil && !models.contains { $0.selection == current.selection }
     }
@@ -39,8 +40,11 @@ struct ReplyPreferencesEditor: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 TextField("Instructions", text: Binding(get: { prompt }, set: { value in
+                    // SwiftUI can write back the same text when the keyboard loses focus.
+                    guard value != prompt else { return }
                     editedPrompt = value == preferences.prompt ? nil : value
-                    invalidPrompt = false
+                    rejectedPrompt = nil
+                    failed = false
                 }), axis: .vertical)
                 .lineLimit(2...6)
                 .accessibilityIdentifier("replies.prompt")
@@ -66,6 +70,7 @@ struct ReplyPreferencesEditor: View {
             Button { save(.instructions(prompt)) } label: {
                 Text(LocalizedStringKey(current.prompt != preferences.prompt ? "Saving…" : "Save"))
                     .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .disabled(prompt == preferences.prompt || prompt.utf16.count > ReplyPreferences.limit || invalidPrompt)
@@ -73,10 +78,10 @@ struct ReplyPreferencesEditor: View {
             if editedPrompt != nil {
                 Button {
                     editedPrompt = nil
-                    invalidPrompt = false
+                    rejectedPrompt = nil
                     failed = false
                 } label: {
-                    Text("Cancel").frame(minWidth: 44, minHeight: 44)
+                    Text("Cancel").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityIdentifier("replies.cancel")
@@ -103,11 +108,15 @@ struct ReplyPreferencesEditor: View {
                 try await ReplySwitches.shared.customize(next, account: account, token: token, teamId: teamId)
                 if case .instructions(let value) = change, editedPrompt == value {
                     editedPrompt = nil
-                    invalidPrompt = false
+                    rejectedPrompt = nil
                 }
                 AccessibilityNotification.Announcement(String(localized: "Saved")).post()
             } catch AgentChatAPI.Conflict.other(let code, _, 400) where code == "invalid_reply_instructions" {
-                invalidPrompt = true
+                if case .instructions(let value) = change, editedPrompt == value {
+                    rejectedPrompt = value
+                } else {
+                    failed = true
+                }
             } catch {
                 failed = true
             }
