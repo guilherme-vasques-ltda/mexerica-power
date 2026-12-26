@@ -40,6 +40,7 @@ struct AssistantMarkdown: View {
     var onTextAppear: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scenePhase) private var scenePhase
 
     private var rendered: String {
         streaming ? StreamingMarkdown.closingOpenMarkers(in: text) : text
@@ -91,14 +92,18 @@ struct AssistantMarkdown: View {
         let parts = drawsBlocks ? MexericaUIBlocks.segments(of: text) : [.markdown(text)]
         if parts.count == 1, case .markdown(let plain) = parts[0] {
             markdownWithCallouts(plain, selectionRequest: selectionRequest)
-                .onAppear(perform: onTextAppear)
+                .onChange(of: scenePhase == .active && plain.contains { !$0.isWhitespace }, initial: true) {
+                    if $1 { onTextAppear?() }
+                }
         } else {
             VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                     switch part {
                     case .markdown(let chunk):
                         markdownWithCallouts(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
-                            .onAppear(perform: onTextAppear)
+                            .onChange(of: scenePhase == .active && chunk.contains { !$0.isWhitespace }, initial: true) {
+                                if $1 { onTextAppear?() }
+                            }
                     case .block(let block):
                         UIBlockView(block: block, onLink: onLink)
                     }

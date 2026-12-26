@@ -998,7 +998,12 @@ final class ChatSession {
         messages[mi].parts[pi] = .tool(updated)
         error = nil
 
-        startTurn(TurnOptions(streamId: newId(), continueAfterInterruption: true, resumeReason: "approval-decision"))
+        let streamId = newId()
+        turnLatency?.finish(.replaced)
+        let timing = UIEventLog.turnLatency(sessionId: sessionId, streamId: streamId, action: .decision,
+                                            continuing: turnLatency?.awaitsAnswer(toolCallId) == true ? turnLatency : nil)
+        timing.answer(toolCallId, approved: decision != .deny)
+        startTurn(TurnOptions(streamId: streamId, continueAfterInterruption: true, resumeReason: "approval-decision"), timing: timing)
     }
 
     /// Mexerica: the durations the server offers for the plan-progress read this call waits on.
@@ -1015,9 +1020,11 @@ final class ChatSession {
         updated.startedAt = Date.now.timeIntervalSince1970 * 1000
         messages[mi].parts[pi] = .tool(updated)
         error = nil
+        let timing = turnLatency
         Task {
             do {
                 try await PlanStatusAPI(token: token, teamId: teamId, botId: sessionId).decide(request, answer)
+                timing?.answer(request.toolCallId, approved: answer != .deny)
             } catch {
                 if let (mi, pi, now) = findTool(request.toolCallId), now.state == .approvalResponded { messages[mi].parts[pi] = .tool(part) }
                 self.error = error.localizedDescription
@@ -1182,7 +1189,8 @@ final class ChatSession {
     private func startTurn(_ options: TurnOptions, timing: TurnLatency? = nil) {
         turnLatency?.finish(.replaced)
         let measurement = timing ?? UIEventLog.turnLatency(
-            sessionId: sessionId, streamId: options.streamId, action: options.explicitResume ? .follow : .decision)
+            sessionId: sessionId, streamId: options.streamId, action: .follow,
+            continuing: turnLatency?.streamId == options.streamId ? turnLatency : nil)
         turnLatency = measurement
         streamTask?.cancel()
         following = options.explicitResume
