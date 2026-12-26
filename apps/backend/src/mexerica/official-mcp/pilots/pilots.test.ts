@@ -26,7 +26,7 @@ for (const provider of Object.values(pilots)) {
     const grant = await exchangeCode(provider, { ...input, code }, fake.fetch)
     const next = await refreshGrant(provider, { clientId, grant }, fake.fetch)
 
-    expect(next.scopes).toEqual(provider.scopes)
+    expect(next.scopes).toEqual([...provider.scopes])
     expect(next.refreshToken).not.toBe(grant.refreshToken)
   })
 
