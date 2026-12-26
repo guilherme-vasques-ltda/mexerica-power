@@ -470,7 +470,7 @@ try {
   const openTab = async (q:string) => {
     execFileSync('open', ['-a', 'Safari', `http://127.0.0.1:${porta}/${q}`])
     if (await espera(25000,()=>vivo(q)) < 0) throw new Error('not visible: '+q)
-    await dorme(1000)
+    await dorme(1700)
   }
   const click = async (target:string) => {
     if (!(await temCampo())) await escreve('')
@@ -482,15 +482,26 @@ try {
     if (ms < 0 || clicked[n] !== target) throw new Error('click did not reach '+target)
     return ms
   }
-  const delays = [0, 1500, 3500, 300, 1600, 1200, 0, 1600, 3500, 500]
+  const resume = async () => {
+    if((await estado(page))?.state!=='paused_human') return
+    say('pausa antes da proxima tentativa: '+(await estado(page))?.pauseReason)
+    await espera(15000,async()=>{
+      await panel.evaluate("[...document.querySelectorAll('button')].find((b) => /Continuar|Resume/.test(b.innerText) && !b.disabled)?.click()")
+      await dorme(500)
+      return (await estado(page))?.state==='idle'
+    })
+  }
+  const delays = [1500, 1600, 1200, 1500, 0, 1500, 3500, 300, 1600, 1200, 0, 1600, 3500, 500, 1400]
+  await permiteOMac()
   for (let i=0;i<delays.length;i++) await parte(`aba ${i}`, async () => {
+    await resume()
     const base=`keep${i}`, target=`target${i}`
     await openTab(base)
     await openTab(target)
     if (i === 0) await permiteOMac()
     const clicks = clicked.length
     const first = await click(target)
-    await dorme(2800)
+    await dorme(4100)
     const second = await click(target)
     await dorme(delays[i])
     const before = (await estado(page))?.state
@@ -506,10 +517,19 @@ try {
     if (!ok || i === 0 || i === delays.length-1) await foto('aba-'+i)
   })
   nota('nenhuma aba vizinha fechou', closed.every(v=>v.startsWith('target')), {closed, clicked})
+  await resume()
+  await parte('troca durante a espera',async()=>{
+    await openTab('target90'); await click('target90'); await dorme(4000); await click('target90')
+    const n=closed.length, previous=(await estado(page))?.state
+    await escreve('fecha a aba'); await dorme(250); await openTab('other90'); await dorme(5000)
+    nota('nao fecha aba que tomou o foco',!!vivo('other90')&&closed.length===n,{previous,gone:closed.slice(n),other:vivo('other90')})
+    await foto('troca')
+  })
+  await resume()
   await parte('aviso antes de rolar',async()=>{
     const q = 'target100'
     await openTab(q)
-    await click(q); await dorme(2800); await click(q)
+    await click(q); await dorme(4500); await click(q)
     const ms = await espera(6500,async()=> (await estado(page))?.state==='error')
     await foto('aviso')
     nota('erro de verificacao presente',ms>=0,{ms,estado:(await estado(page))?.state})

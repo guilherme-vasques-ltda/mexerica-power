@@ -219,6 +219,7 @@ export class InputGuard {
 
   private fault(): void {
     if (this.failed) return
+    console.error('[tab] guard fault', Date.now())
     this.failed = true
     this.healthState = unavailable()
     clearInterval(this.heartbeat)
@@ -284,6 +285,7 @@ export class InputGuard {
           message.reason !== 'pointing'
         )
           return this.fault()
+        console.error('[tab] guard', Date.now(), message.event.type, message.event.source)
         this.options.onEvent(message.event, message.reason)
         break
       case 'gesture': {
