@@ -1,11 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
+import { parseAtlasError } from '../../api/errors'
+import { composerDraftKey } from '../../components/agent/panel/composerDrafts'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 
+import { useDismissedNextPrompt } from './offer'
 import { useShowsNextPrompt } from './preference'
 
 import type { ReplyPreferences, ReplySwitch } from '../../../shared/mexerica/reply-suggestions'
@@ -49,10 +52,12 @@ export function useReplySwitch(teamId: string | undefined) {
       await client.cancelQueries({ queryKey })
       client.setQueryData<ReplySwitch | null>(queryKey, (now) => now && { ...now, ...confirmed })
     },
-    onError: (error) =>
+    onError: (error) => {
+      if (invalidReplyInstructions(error)) return
       toast.apiError(t('Could not change suggested replies. Try again.'), error, {
         fallback: t('Check your connection and try again.'),
-      }),
+      })
+    },
   })
 
   return {
@@ -62,6 +67,10 @@ export function useReplySwitch(teamId: string | undefined) {
     saving: write.isPending,
     set: write.mutateAsync,
   }
+}
+
+export function invalidReplyInstructions(error: unknown) {
+  return parseAtlasError(error).code === 'invalid_reply_instructions'
 }
 
 /** The Bot's newest message, when it is the last thing said and recent. */
@@ -91,7 +100,11 @@ export function useReplySuggestions(
   const shows = useShowsNextPrompt()
   const { value } = useReplySwitch(free ? teamId : undefined)
   const newest = answerable(messages)
-  const id = free && shows && value?.enabled && value.ai === 'ready' ? newest : undefined
+  const { dismissedId } = useDismissedNextPrompt(composerDraftKey(teamId, channelId))
+  const id =
+    free && shows && value?.enabled && value.ai === 'ready' && newest !== dismissedId
+      ? newest
+      : undefined
   const [settled, setSettled] = useState<string>()
 
   const open = useRef<string>(undefined)

@@ -64,27 +64,18 @@ export function ComposerEditor({
   return (
     <div
       className={clsx(
-        'relative min-w-0 flex-[1_1_5rem] self-center',
-        hasNextPrompt && 'grid grid-cols-[minmax(0,1fr)]',
+        'relative min-w-0 flex-[1_1_5rem]',
+        hasNextPrompt ? 'self-stretch' : 'self-center',
         hero ? 'text-[16px]' : 'text-[14.5px]',
       )}
     >
       {pastes.dialog}
-      {!hasEditorContent && (
-        <div
-          className={clsx(
-            'pointer-events-none z-0 flex max-w-full items-baseline gap-2',
-            hasNextPrompt ? 'col-start-1 row-start-1' : 'absolute start-0 top-0',
-          )}
-        >
+      {!hasEditorContent && !hasNextPrompt && (
+        <div className="pointer-events-none absolute start-0 top-0 z-0 flex max-w-full items-baseline gap-2">
           <span
             ref={placeholderRef}
-            dir={hasNextPrompt ? 'auto' : undefined}
             aria-hidden
-            className={clsx(
-              't-text-swap min-w-0 leading-relaxed',
-              hasNextPrompt ? 'line-clamp-4 break-words text-tertiary' : 'truncate text-secondary',
-            )}
+            className="t-text-swap min-w-0 truncate leading-relaxed text-secondary"
           >
             {streaming ? AGENT_QUEUE_PLACEHOLDER : displayedPlaceholder}
           </span>
@@ -126,7 +117,7 @@ export function ComposerEditor({
         className={clsx(
           'atlas-composer relative z-10 w-full bg-transparent outline-none text-main max-h-48 overflow-auto leading-relaxed scrollbar-thin',
           'min-h-[1.625em]',
-          hasNextPrompt && 'col-start-1 row-start-1',
+          hasNextPrompt && 'h-full',
         )}
       />
     </div>

@@ -7,6 +7,8 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { invalidReplyInstructions } from './replies'
+
 import type {
   ReplyModel,
   ReplyPreferences,
@@ -17,7 +19,7 @@ const MAX_PROMPT = 2000
 const modelKey = (selection: ReplyPreferences['selection']) =>
   selection ? JSON.stringify([selection.runtimeId, selection.model]) : 'automatic'
 
-/** Only override the edited fields when another device changes the settings. */
+/** Model and style take effect immediately. Only explicit Save writes the instruction draft. */
 export function ReplySettings({
   saved,
   models,
@@ -29,8 +31,10 @@ export function ReplySettings({
   saving: boolean
   onSave: (preferences: ReplyPreferences) => Promise<ReplySwitch>
 }) {
-  const [edits, setEdits] = useState<Partial<ReplyPreferences>>({})
-  const { selection, personalize, prompt } = { ...saved, ...edits }
+  const [draft, setDraft] = useState<string>()
+  const [invalid, setInvalid] = useState(false)
+  const { selection, personalize } = saved
+  const prompt = draft ?? saved.prompt
   const modelId = useId()
   const instructionsId = useId()
   const hintId = useId()
@@ -39,29 +43,33 @@ export function ReplySettings({
     { value: modelKey(null), label: t('Automatic') },
     ...models.map((model) => ({ value: modelKey(model), label: model.label })),
   ]
-  const unavailable = !options.some((option) => option.value === selected)
-  const dirty =
-    selected !== modelKey(saved.selection) ||
-    personalize !== saved.personalize ||
-    prompt !== saved.prompt
+  const dirty = prompt !== saved.prompt
+
+  function edit(value?: string) {
+    setDraft(value === saved.prompt ? undefined : value)
+    setInvalid(false)
+  }
 
   function choose(value: string) {
+    if (value === selected || saving) return
     const choice = models.find((model) => modelKey(model) === value)
 
     if (!choice && value !== modelKey(null)) return
-    setEdits({
-      ...edits,
+    void onSave({
+      ...saved,
       selection: choice ? { runtimeId: choice.runtimeId, model: choice.model } : null,
-    })
+    }).catch(() => null)
   }
 
-  async function save() {
-    if (!dirty || saving || unavailable) return
-    const result = await onSave({ selection, personalize, prompt: prompt.trim() }).catch(() => null)
-
-    if (!result) return
-    setEdits({})
-    toast.success(t('Saved'))
+  async function saveInstructions() {
+    if (!dirty || saving || invalid) return
+    try {
+      await onSave({ ...saved, prompt: prompt.trim() })
+      edit()
+      toast.success(t('Saved'))
+    } catch (error) {
+      if (invalidReplyInstructions(error)) setInvalid(true)
+    }
   }
 
   return (
@@ -92,9 +100,9 @@ export function ReplySettings({
         </div>
         <Switch
           checked={personalize}
-          disabled={saving}
+          saving={saving}
           label={t('Match my writing style')}
-          onChange={(next) => setEdits({ ...edits, personalize: next })}
+          onChange={(next) => void onSave({ ...saved, personalize: next }).catch(() => null)}
         />
       </div>
       <div>
@@ -104,16 +112,25 @@ export function ReplySettings({
         <textarea
           id={instructionsId}
           aria-describedby={hintId}
+          aria-invalid={invalid || undefined}
           dir="auto"
           className={`${fieldClass} block resize-y py-2`}
           rows={3}
           maxLength={MAX_PROMPT}
           disabled={saving}
           value={prompt}
-          onChange={(event) => setEdits({ ...edits, prompt: event.target.value })}
+          onChange={(event) => edit(event.target.value)}
         />
         <div className="mt-1 flex justify-between gap-2 text-xs text-tertiary">
-          <span id={hintId}>{t('Leave blank to use the default instructions.')}</span>
+          <span id={hintId}>
+            {invalid ? (
+              <span role="alert" className="text-error">
+                {t('Remove passwords, keys and email addresses from your instructions.')}
+              </span>
+            ) : (
+              t('Leave blank to use the default instructions.')
+            )}
+          </span>
           <span dir="ltr" className="shrink-0 tabular-nums">
             {prompt.length} / {MAX_PROMPT}
           </span>
@@ -121,10 +138,10 @@ export function ReplySettings({
       </div>
       {dirty && (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" size="sm" disabled={saving} onClick={() => setEdits({})}>
+          <Button variant="ghost" size="sm" disabled={saving} onClick={() => edit()}>
             {t('Cancel')}
           </Button>
-          <Button size="sm" disabled={saving || unavailable} onClick={() => void save()}>
+          <Button size="sm" disabled={saving || invalid} onClick={() => void saveInstructions()}>
             {saving ? t('Saving…') : t('Save')}
           </Button>
         </div>

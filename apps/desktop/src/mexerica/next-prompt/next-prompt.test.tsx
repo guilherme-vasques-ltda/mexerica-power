@@ -90,6 +90,7 @@ test('a stale button can neither accept nor dismiss after a switch or replacemen
     expect(choice!(other, insert)).toBe(false)
     draft = ''
     expect(choice!(other, insert)).toBe(true)
+    expect(dom.document.querySelector('[role=status]')?.textContent).toBe('Suggestion inserted.')
     draft = ''
     expect(choice!(other, insert)).toBe(false)
     expect(insert.mock.calls).toEqual([['Review tests']])

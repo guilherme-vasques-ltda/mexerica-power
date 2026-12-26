@@ -233,6 +233,7 @@ export function SettingsPage({
                     visit={visit}
                     onClose={onClose}
                     teamId={team?.id}
+                    teamName={team?.name}
                     userId={user.id}
                     onSelect={setSection}
                     onOpenConversation={onOpenConversation}

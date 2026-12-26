@@ -52,11 +52,13 @@ function BergaNotices({ teamId, userId }: { teamId: string; userId: string }) {
 /** Appearance, then Notices and focus and Bot reactions and emoji, in the order Settings listed them. */
 export function AppearanceWithParts({
   teamId,
+  teamName,
   userId,
   anchor,
   appearance,
 }: {
   teamId: string | undefined
+  teamName?: string
   userId: string
   anchor: string | undefined
   appearance: ReactNode
@@ -80,7 +82,7 @@ export function AppearanceWithParts({
         <ActivityDetailPreference />
         <WaitingTipsPreference />
         <NextPromptPreference />
-        <ReplySuggestionsPreference teamId={teamId} />
+        <ReplySuggestionsPreference teamId={teamId} teamName={teamName} />
         <PhrasePreference />
         <BotFixPreference />
         <PromptLinkPreference />

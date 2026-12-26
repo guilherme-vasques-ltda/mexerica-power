@@ -11,7 +11,13 @@ import { useReplySwitch } from './replies'
 import { ReplySettings } from './ReplySettings'
 
 /** Appearance group: suggested replies in the person's Bot chats. On until they turn it off. */
-export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefined }) {
+export function ReplySuggestionsPreference({
+  teamId,
+  teamName,
+}: {
+  teamId: string | undefined
+  teamName?: string
+}) {
   const hintId = useId()
   const shows = useShowsNextPrompt()
   const { userId, query, value, saving, set } = useReplySwitch(teamId)
@@ -71,13 +77,20 @@ export function ReplySuggestionsPreference({ teamId }: { teamId: string | undefi
         </div>
       )}
       {value.enabled && value.preferences && (
-        <ReplySettings
-          key={JSON.stringify([teamId, userId])}
-          saved={value.preferences}
-          models={value.models ?? []}
-          saving={saving}
-          onSave={set}
-        />
+        <div className="mt-4 border-t border-line-control pt-4">
+          {teamName && (
+            <p className="break-words text-[12.5px] font-medium text-secondary">
+              {t('Team')} · <bdi>{teamName}</bdi>
+            </p>
+          )}
+          <ReplySettings
+            key={JSON.stringify([teamId, userId])}
+            saved={value.preferences}
+            models={value.models ?? []}
+            saving={saving}
+            onSave={set}
+          />
+        </div>
       )}
       {value.enabled && !shows && (
         <p className="mt-1 text-[12px] text-secondary">

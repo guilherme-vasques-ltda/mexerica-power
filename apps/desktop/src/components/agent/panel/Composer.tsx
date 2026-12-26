@@ -344,18 +344,21 @@ export function Composer({
               onReplaceImage={state.replaceImageAttachment}
             />
           )}
-          {!readOnly && !hero && (
-            <NextPromptBar
-              offer={canCompleteSuggestion ? state.nextPrompt : null}
-              replies={replies}
-              capability={nextPrompt}
-              session={modelSession}
-              idle={!streaming && !state.hasEditorContent && !hasFiles}
-              editorRef={state.ref}
-              onAct={actions.actOnNextPrompt}
-            />
-          )}
           <ComposerCard
+            suggestion={
+              !readOnly &&
+              !hero && (
+                <NextPromptBar
+                  offer={canCompleteSuggestion ? state.nextPrompt : null}
+                  replies={replies}
+                  capability={nextPrompt}
+                  session={modelSession}
+                  idle={!streaming && !state.hasEditorContent && !hasFiles}
+                  editorRef={state.ref}
+                  onAct={actions.actOnNextPrompt}
+                />
+              )
+            }
             editor={
               readOnly ? (
                 <ReadOnlyConversationNotice

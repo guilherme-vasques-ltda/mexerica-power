@@ -3,6 +3,9 @@ import { beforeEach, expect, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createRef, useEffect } from 'react'
 
+import { atlasError } from '../../api/errors'
+import { composerDraftKey } from '../../components/agent/panel/composerDrafts'
+
 import type { ReplyPreferences, ReplySwitch } from '../../../shared/mexerica/reply-suggestions'
 import type { AgentPersistedMessage } from '../../api'
 import type { UserInfo } from '../../types'
@@ -23,7 +26,7 @@ const saved = mock((enabled: boolean) => {
 
 const preferences = mock(async (_teamId: string, update: ReplyPreferences) => {
   if (refuse || !server) throw new Error('offline')
-  server = { ...server, preferences: update, revision: 'changed' }
+  server = { ...server, preferences: update, revision: `updated-${server.revision ?? ''}` }
 
   return server
 })
@@ -59,6 +62,7 @@ const errors: unknown[] = []
 
 toast.apiError = (title: unknown) => errors.push(title) as never
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+const { dismissNextPrompt } = await import('./offer')
 const { NextPromptBar } = await import('./NextPromptBar')
 const { setShowsNextPrompt } = await import('./preference')
 const { answerable, useReplySuggestions } = await import('./replies')
@@ -100,8 +104,9 @@ async function mount(node: React.ReactNode) {
     host,
     rerender,
     button: (name: string) =>
-      [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(name)) as
-        HTMLButtonElement | undefined,
+      [...host.querySelectorAll('button')].find(
+        (b) => b.textContent?.includes(name) || b.getAttribute('aria-label')?.startsWith(name),
+      ) as HTMLButtonElement | undefined,
     done: () => act(() => root.unmount()),
   }
 }
@@ -223,9 +228,13 @@ test('each reply fills the box with its own words; Dismiss and Esc only take the
   expect(view.host.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
     'Suggested replies',
   )
-  expect(view.host.textContent).toContain('These suggestions use your own AI.')
+  expect(view.host.textContent).not.toContain('These suggestions use your own AI.')
+  expect(view.host.textContent?.indexOf(shown.text)).toBeLessThan(
+    view.host.textContent!.indexOf('Prefiro a azul'),
+  )
   expect(view.button(shown.text)).toBeUndefined()
-  expect(view.button('Use')?.title).toBe(shown.text)
+  expect(view.button('Use')?.getAttribute('aria-label')).toBe(`Use suggestion · ${shown.text}`)
+  expect(view.button('Use')?.textContent).toBe('Tab')
   await act(() => view.button('Use')?.click())
   expect(acts).toEqual([[shown, true, shown.text]])
   await act(() => view.button('Prefiro a azul')!.click())
@@ -311,7 +320,6 @@ test('customization keeps unsaved edits on failure, refreshes the same message o
     if (!area) throw new Error('Missing instructions')
     expect(area.maxLength).toBe(2000)
     expect(area.value).toBe('Brief')
-    await act(() => style.click())
     await act(() => {
       const setter = Object.getOwnPropertyDescriptor(
         dom.HTMLTextAreaElement.prototype,
@@ -322,13 +330,21 @@ test('customization keeps unsaved edits on failure, refreshes the same message o
       setter.call(area, '  ')
       area.dispatchEvent(new dom.Event('input', { bubbles: true }))
     })
+    await act(() => style.click())
+    await act(() => Bun.sleep(25))
+    expect(preferences.mock.calls.at(-1)).toEqual([
+      'team',
+      { selection: model, prompt: 'Brief', personalize: false },
+    ])
+    expect(area.value).toBe('  ')
+    expect(asked).toHaveBeenCalledTimes(2)
     refuse = true
     await act(() => view.button('Save')?.click())
     await act(() => Bun.sleep(15))
     expect(server.preferences?.prompt).toBe('Brief')
     expect(area.value).toBe('  ')
     expect(errors).toHaveLength(1)
-    expect(asked).toHaveBeenCalledTimes(1)
+    expect(asked).toHaveBeenCalledTimes(2)
     refuse = false
     await act(() => view.button('Save')?.click())
     await act(() => Bun.sleep(25))
@@ -336,7 +352,7 @@ test('customization keeps unsaved edits on failure, refreshes the same message o
       'team',
       { selection: model, prompt: '', personalize: false },
     ])
-    expect(asked).toHaveBeenCalledTimes(2)
+    expect(asked).toHaveBeenCalledTimes(3)
     expect(area.value).toBe('')
     expect(view.button('Save')).toBeUndefined()
   } finally {
@@ -360,6 +376,16 @@ test('a missing saved model never turns into Automatic without the person choosi
     expect(picker?.textContent).toContain('Selected model unavailable')
     expect(picker?.hasAttribute('disabled')).toBe(false)
     expect(preferences).not.toHaveBeenCalled()
+    const style = view.host.querySelector('[aria-label="Match my writing style"]') as HTMLElement
+
+    await act(() => style.click())
+    await act(() => Bun.sleep(15))
+    expect(preferences.mock.calls.at(-1)).toEqual([
+      'team',
+      { selection: { runtimeId: 'gone', model: 'old' }, prompt: '', personalize: true },
+    ])
+    expect(picker?.textContent).toContain('Selected model unavailable')
+    expect(view.button('Save')).toBeUndefined()
   } finally {
     await view.done()
   }
@@ -377,7 +403,6 @@ test('a late write from the previous team cannot replace the new team’s instru
     const style = view.host.querySelector('[aria-label="Match my writing style"]') as HTMLElement
 
     await act(() => style.click())
-    await act(() => view.button('Save')?.click())
     expect(preferences).toHaveBeenCalledTimes(1)
     server = { ...server, preferences: { ...original, prompt: 'Team B' } }
     await view.rerender(<ReplySuggestionsPreference teamId="B" />)
@@ -386,6 +411,87 @@ test('a late write from the previous team cannot replace the new team’s instru
     pending.resolve({ version: 1, enabled: true, preferences: { ...original, personalize: true } })
     await act(() => Bun.sleep(15))
     expect(view.host.querySelector('textarea')?.value).toBe('Team B')
+  } finally {
+    await view.done()
+  }
+})
+
+test('a dismissed reply does not ask again when the settings change', async () => {
+  server = {
+    version: 1,
+    enabled: true,
+    ai: 'ready',
+    revision: 'original',
+    preferences: { selection: null, prompt: '', personalize: true },
+  }
+  const view = await mount(
+    <>
+      <Chat messages={[said('dismissed', 'agent')]} />
+      <ReplySuggestionsPreference teamId="team" />
+    </>,
+  )
+
+  try {
+    await settle()
+    expect(asked).toHaveBeenCalledTimes(1)
+    await act(() =>
+      dismissNextPrompt({
+        scope: JSON.stringify(['ana', composerDraftKey('team', 'chat')]),
+        id: 'dismissed',
+        text: 'Qual o prazo?',
+      }),
+    )
+    const style = view.host.querySelector('[aria-label="Match my writing style"]') as HTMLElement
+
+    await act(() => style.click())
+    await act(() => Bun.sleep(25))
+    expect(preferences).toHaveBeenCalledTimes(1)
+    expect(asked).toHaveBeenCalledTimes(1)
+    expect(offer).toBeUndefined()
+  } finally {
+    await view.done()
+  }
+})
+
+test('the field explains rejected instructions and keeps the draft for correction', async () => {
+  server = {
+    version: 1,
+    enabled: true,
+    ai: 'ready',
+    preferences: { selection: null, prompt: '', personalize: true },
+  }
+  const view = await mount(<ReplySuggestionsPreference teamId="team" teamName="Example" />)
+
+  try {
+    const area = view.host.querySelector('textarea')
+    const setter = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+    if (!area || !setter) throw new Error('Missing instruction field')
+    const type = (value: string) =>
+      act(() => {
+        setter.call(area, value)
+        area.dispatchEvent(new dom.Event('input', { bubbles: true }))
+      })
+
+    expect(view.host.textContent).toContain('Team · Example')
+    await type('Use private contact information')
+    preferences.mockRejectedValueOnce(
+      atlasError({ code: 'invalid_reply_instructions', message: 'Rejected' }),
+    )
+    await act(() => view.button('Save')?.click())
+    await act(() => Bun.sleep(15))
+    expect(errors).toHaveLength(0)
+    expect(area.value).toBe('Use private contact information')
+    expect(area.getAttribute('aria-invalid')).toBe('true')
+    expect(view.host.querySelector('[role="alert"]')?.textContent).toBe(
+      'Remove passwords, keys and email addresses from your instructions.',
+    )
+    expect(view.button('Save')?.disabled).toBe(true)
+    await type('Write briefly')
+    expect(view.host.querySelector('[role="alert"]')).toBeNull()
+    await act(() => view.button('Save')?.click())
+    await act(() => Bun.sleep(15))
+    expect(server.preferences?.prompt).toBe('Write briefly')
   } finally {
     await view.done()
   }
