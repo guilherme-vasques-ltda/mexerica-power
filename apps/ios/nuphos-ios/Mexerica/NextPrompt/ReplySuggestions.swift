@@ -3,10 +3,48 @@ import Foundation
 /// Whether an AI the person connected can write suggestions.
 enum ReplyAI: String, Decodable, Sendable { case ready, unsupported, missing }
 
+struct ReplySelection: Codable, Hashable, Sendable {
+    let runtimeId: String
+    let model: String
+}
+
+struct ReplyModel: Decodable, Equatable, Sendable {
+    let runtimeId: String
+    let model: String
+    let label: String
+
+    var selection: ReplySelection { ReplySelection(runtimeId: runtimeId, model: model) }
+}
+
+struct ReplyPreferences: Codable, Equatable, Sendable {
+    static let limit = 2_000
+    var selection: ReplySelection?
+    var prompt: String
+    var personalize: Bool
+
+    // An explicit null clears the previous choice when switching back to Automatic.
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(selection, forKey: .selection)
+        try values.encode(prompt, forKey: .prompt)
+        try values.encode(personalize, forKey: .personalize)
+    }
+}
+
 struct ReplySwitch: Decodable, Equatable, Sendable {
     let version: Int
     var enabled: Bool
     let ai: ReplyAI
+    let models: [ReplyModel]?
+    let preferences: ReplyPreferences?
+    let revision: String?
+}
+
+struct ReplyScope: Equatable, Sendable {
+    let account: String
+    let teamId: String
+    let channelId: String
+    let revision: String?
 }
 
 /// What the person may answer to the Bot's newest message (MEP-1770).
@@ -37,6 +75,7 @@ struct ReplyAsks: Sendable {
 
     private var opened: (at: Date, newest: String?)?
     private var answers: [String: [String]] = [:]
+    private var scope: ReplyScope?
 
     /// The Bot's newest message, when it is the last thing said and recent.
     static func answerable(id: String, fromBot: Bool, sentAt: Date?, now: Date = .now) -> String? {
@@ -44,7 +83,11 @@ struct ReplyAsks: Sendable {
         return id
     }
 
-    mutating func open(newest: String?, now: Date = .now) {
+    mutating func open(newest: String?, scope: ReplyScope? = nil, now: Date = .now) {
+        if self.scope != scope {
+            self = Self()
+            self.scope = scope
+        }
         if opened == nil { opened = (now, newest) }
     }
 
@@ -57,8 +100,8 @@ struct ReplyAsks: Sendable {
     mutating func answered(_ id: String, with options: [String]) { answers[id] = options }
 
     /// While the Bot is still working they are written, so they are ready when it finishes, and never shown.
-    func offer(for id: String?, working: Bool) -> ReplyOffer? {
-        guard !working, let id, let options = answers[id], !options.isEmpty else { return nil }
+    func offer(for id: String?, working: Bool, scope: ReplyScope? = nil) -> ReplyOffer? {
+        guard self.scope == scope, !working, let id, let options = answers[id], !options.isEmpty else { return nil }
         return ReplyOffer(messageId: id, options: options)
     }
 }

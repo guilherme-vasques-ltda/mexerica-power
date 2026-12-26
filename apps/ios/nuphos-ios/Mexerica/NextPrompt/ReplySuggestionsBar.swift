@@ -10,33 +10,30 @@ struct ReplyChat: Equatable {
     /// Nothing else in the chat waits for the person: a question or an approval always comes first.
     let free: Bool
     let working: Bool
+
+    @MainActor
+    func scope(for auth: AuthSession) -> ReplyScope? {
+        guard loaded, free, auth.aiConsentAccepted, let account = auth.user?.id,
+              NextPromptPreference.shared.shows(account: account),
+              let current = ReplySwitches.shared.of(account, teamId: teamId),
+              current.enabled, current.ai == .ready else { return nil }
+        return ReplyScope(account: account, teamId: teamId, channelId: channelId, revision: current.revision)
+    }
 }
 
 /// The suggested next message's place when a Bot wrote: up to three replies, each one only filling the field.
 struct ReplySuggestionsBar: View {
     let chat: ReplyChat
-    let idle: Bool
-    var onUse: (String) -> Void
+    let offer: ReplyOffer?
+    @Binding var asks: ReplyAsks
+    var onAct: (ReplyOffer, String?) -> Bool
     @Environment(AuthSession.self) private var auth
-    @State private var asks = ReplyAsks()
-    @State private var dismissed: String?
     @State private var saving = false
     @State private var failed = false
 
     private struct Moment: Equatable {
         let chat: ReplyChat
-        let on: Bool
-    }
-
-    private var on: Bool {
-        guard chat.free, auth.aiConsentAccepted, NextPromptPreference.shared.shows(account: auth.user?.id),
-              let current = ReplySwitches.shared.of(auth.user?.id) else { return false }
-        return current.enabled && current.ai == .ready
-    }
-
-    private var offer: ReplyOffer? {
-        guard on, idle, let offer = asks.offer(for: chat.newest, working: chat.working), offer.messageId != dismissed else { return nil }
-        return offer
+        let scope: ReplyScope?
     }
 
     var body: some View {
@@ -50,8 +47,7 @@ struct ReplySuggestionsBar: View {
                     }
                     Spacer(minLength: 8)
                     Button {
-                        dismissed = offer.messageId
-                        announce("Suggestion dismissed.")
+                        if onAct(offer, nil) { announce("Suggestion dismissed.") }
                     } label: {
                         LucideIcon("x").font(Theme.Text.micro.weight(.bold)).foregroundStyle(Theme.muted)
                             .frame(width: 32, height: 32).contentShape(Rectangle())
@@ -61,10 +57,9 @@ struct ReplySuggestionsBar: View {
                     .accessibilityIdentifier("replies.dismiss")
                     menu
                 }
-                ForEach(Array(offer.options.enumerated()), id: \.offset) { index, text in
+                ForEach(Array(offer.options.enumerated().dropFirst()), id: \.offset) { index, text in
                     Button {
-                        dismissed = offer.messageId
-                        onUse(text)
+                        _ = onAct(offer, text)
                     } label: {
                         Text(text).font(Theme.Text.label).foregroundStyle(Theme.body)
                             .multilineTextAlignment(.leading)
@@ -75,6 +70,10 @@ struct ReplySuggestionsBar: View {
                     .accessibilityLabel("Use suggestion: \(text)")
                     .accessibilityIdentifier("replies.option.\(index)")
                 }
+                if let first = offer.options.first {
+                    AcceptSuggestionButton(text: first) { _ = onAct(offer, first) }
+                        .accessibilityIdentifier("replies.option.0")
+                }
                 if failed {
                     Text("Could not change suggested replies. Try again.").font(Theme.Text.label).foregroundStyle(.red)
                 }
@@ -82,22 +81,22 @@ struct ReplySuggestionsBar: View {
         }
         .padding(.horizontal, offer == nil ? 0 : 16)
         .padding(.bottom, offer == nil ? 0 : 6)
-        .task(id: chat.free) {
+        .task(id: [auth.user?.id, chat.teamId, chat.free ? chat.channelId : nil]) {
             guard chat.free, let account = auth.user?.id, let token = auth.token else { return }
             await ReplySwitches.shared.load(account: account, token: token, teamId: chat.teamId)
         }
-        .task(id: Moment(chat: chat, on: on)) { await ask() }
+        .task(id: Moment(chat: chat, scope: chat.scope(for: auth))) { await ask() }
     }
 
     private func ask() async {
-        guard chat.loaded else { return }
-        asks.open(newest: chat.newest)
-        guard on, let id = chat.newest, let token = auth.token, let wait = asks.wait(for: id) else { return }
+        guard let scope = chat.scope(for: auth) else { return }
+        asks.open(newest: chat.newest, scope: scope)
+        guard let id = chat.newest, let token = auth.token, let wait = asks.wait(for: id) else { return }
         if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, chat.scope(for: auth) == scope else { return }
         let options = try? await ReplySuggestionsAPI.suggest(token: token, channelId: chat.channelId, messageId: id)
         // A request given up because the chat changed is asked again; the server keeps the first answer.
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, chat.scope(for: auth) == scope else { return }
         asks.answered(id, with: options ?? [])
     }
 
@@ -137,19 +136,29 @@ struct ReplySuggestionsBar: View {
 
 /// Settings -> Conversations: suggested replies in the person's Bot chats. Hidden on an older server.
 struct ReplySuggestionsSetting: View {
+    let teamId: String?
     @Environment(AuthSession.self) private var auth
     @State private var saving = false
     @State private var failed = false
 
     var body: some View {
         Group {
-            if let account = auth.user?.id, let token = auth.token, let current = ReplySwitches.shared.of(account) {
+            if let account = auth.user?.id, let teamId, let token = auth.token,
+               let current = ReplySwitches.shared.of(account, teamId: teamId) {
                 Section {
                     Toggle("Suggest up to three replies after a Bot writes to you.", isOn: Binding(
                         get: { current.enabled }, set: { save($0, account: account, token: token) }
                     ))
                     .disabled(saving)
                     .accessibilityIdentifier("replies.setting")
+                    if let preferences = current.preferences {
+                        ReplyPreferencesEditor(
+                            account: account, teamId: teamId, token: token,
+                            models: current.models ?? [], preferences: preferences, saving: $saving
+                        )
+                        .id([account, teamId, current.revision])
+                        .disabled(saving || !current.enabled)
+                    }
                     if failed {
                         Text("Could not change suggested replies. Try again.").font(Theme.Text.caption).foregroundStyle(Theme.attention)
                     }

@@ -12,6 +12,32 @@ final class ReplySuggestionsUITests: XCTestCase {
     func testChoosingAReplyOnlyFillsTheBox() throws { try choose(dark: false) }
     func testChoosingAReplyOnlyFillsTheBoxDark() throws { try choose(dark: true) }
 
+    func testSpaceInAnEmptyEditorInsertsTheInlineReply() throws {
+        try openChat(ai: "ready")
+        let first = app.buttons["replies.option.0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let editor = app.textViews.firstMatch
+        editor.tap()
+        XCTAssertNotEqual(editor.value as? String, reply)
+        editor.typeText(" ")
+        let filled = app.textViews.matching(NSPredicate(format: "value == %@", reply)).firstMatch
+        XCTAssertTrue(filled.waitForExistence(timeout: 5))
+        XCTAssertFalse(first.exists)
+        editor.typeText(" Also")
+        XCTAssertEqual(editor.value as? String, reply + " Also")
+    }
+
+    func testTypingKeepsSpacesAndNeverAcceptsTheReply() throws {
+        try openChat(ai: "ready")
+        let first = app.buttons["replies.option.0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
+        let editor = app.textViews.firstMatch
+        editor.tap()
+        editor.typeText("My answer")
+        XCTAssertEqual(editor.value as? String, "My answer")
+        XCTAssertFalse(first.exists)
+    }
+
     func testAnOlderServerShowsNone() throws {
         try openChat(ai: nil)
         XCTAssertFalse(app.buttons["replies.option.0"].waitForExistence(timeout: 5))
@@ -69,6 +95,7 @@ final class ReplySuggestionsUITests: XCTestCase {
         XCTAssertTrue(setting.exists, "The server offers suggested replies, yet their switch is missing")
         let plan = app.staticTexts["Suggestions do not use subscription plans yet. In Mexerica on your computer, connect an AI with a key."]
         XCTAssertTrue(plan.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.switches["replies.personalize"].exists, "An old server has no style settings")
         shot("replies-settings", dark)
     }
 

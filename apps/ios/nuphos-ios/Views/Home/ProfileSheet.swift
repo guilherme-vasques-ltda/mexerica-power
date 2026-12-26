@@ -261,7 +261,7 @@ struct ProfileSheet: View {
     private var conversationSections: some View {
         BotReactionsSection()
         NextPromptSetting(account: session.user?.id)
-        ReplySuggestionsSetting()
+        ReplySuggestionsSetting(teamId: store?.selectedTeam?.id)
         ConversationSwipeSettingsSection()
         ComposerSendKeySettingsSection()
         if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }

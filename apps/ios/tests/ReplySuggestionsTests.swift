@@ -23,12 +23,49 @@ import Foundation
         asks.answered("m3", with: [])
         precondition(asks.offer(for: "m3", working: false) == nil)
 
+        let original = ReplyScope(account: "a", teamId: "t", channelId: "c", revision: "r")
+        asks.open(newest: "m2", scope: original, now: now)
+        precondition(asks.wait(for: "m2", now: now) != nil)
+        asks.answered("m2", with: ["first", "other"])
+        precondition(asks.offer(for: "m2", working: false, scope: original)?.options.first == "first")
+        for other in [
+            ReplyScope(account: "other", teamId: "t", channelId: "c", revision: "r"),
+            ReplyScope(account: "a", teamId: "other", channelId: "c", revision: "r"),
+            ReplyScope(account: "a", teamId: "t", channelId: "other", revision: "r"),
+            ReplyScope(account: "a", teamId: "t", channelId: "c", revision: "new"),
+        ] {
+            precondition(asks.offer(for: "m2", working: false, scope: other) == nil)
+            var changed = asks
+            changed.open(newest: "m2", scope: other, now: now)
+            precondition(changed.wait(for: "m2", now: now) == ReplyAsks.settle)
+        }
+        asks.answered("m2", with: [])
+        precondition(asks.offer(for: "m2", working: false, scope: original) == nil)
+        precondition(asks.wait(for: "m2", now: now) == nil)
+
         let decoder = JSONDecoder()
         let reply = try decoder.decode(ReplySuggestionsReply.self, from: Data(#"{"version":1,"messageId":"m2","suggestions":["a"," ","b","c","d"]}"#.utf8))
         precondition(reply.options(for: "m2") == ["a", "b", "c"])
         precondition(reply.options(for: "m1").isEmpty)
         let current = try decoder.decode(ReplySwitch.self, from: Data(#"{"version":1,"enabled":true,"ai":"unsupported"}"#.utf8))
-        precondition(current.enabled && current.ai == .unsupported)
+        precondition(current.enabled && current.ai == .unsupported && current.preferences == nil)
+        let custom = try decoder.decode(ReplySwitch.self, from: Data(#"""
+        {"version":1,"enabled":true,"ai":"ready","revision":"r1",
+         "models":[{"runtimeId":"a","model":"b","label":"My AI"}],
+         "preferences":{"selection":{"runtimeId":"a","model":"b"},"prompt":"Uma frase.","personalize":false}}
+        """#.utf8))
+        precondition(custom.revision == "r1" && custom.models?.first?.label == "My AI")
+        var preferences = custom.preferences!
+        precondition(preferences.prompt == "Uma frase." && !preferences.personalize)
+        precondition(preferences.selection == custom.models?.first?.selection)
+        preferences.selection = nil
+        preferences.prompt = ""
+        preferences.personalize = true
+        let data = try JSONEncoder().encode(preferences)
+        let cleared = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        precondition(cleared["selection"] is NSNull)
+        let decoded = try decoder.decode(ReplyPreferences.self, from: data)
+        precondition(decoded == preferences)
         precondition((try? decoder.decode(ReplySwitch.self, from: Data(#"{"version":1,"enabled":true,"ai":"other"}"#.utf8))) == nil)
         print("Suggested replies checks passed")
     }

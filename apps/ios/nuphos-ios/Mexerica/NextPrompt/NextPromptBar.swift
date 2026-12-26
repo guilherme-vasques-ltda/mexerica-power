@@ -1,5 +1,22 @@
 import SwiftUI
 
+/// The first option is already visible inside the empty editor.
+struct AcceptSuggestionButton: View {
+    let text: String
+    var onUse: () -> Void
+
+    var body: some View {
+        Button(action: onUse) {
+            Text("Space to accept")
+                .font(Theme.Text.label).foregroundStyle(Theme.body)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Theme.sunken, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Use suggestion: \(text)")
+    }
+}
+
 /// The suggested next message above the composer: Use, Dismiss and the options menu. Hiding is per device;
 /// generation changes only after the server confirms, and only for whoever manages it.
 struct NextPromptBar: View {
@@ -18,7 +35,9 @@ struct NextPromptBar: View {
         VStack(alignment: .leading, spacing: 4) {
             if let offer {
                 HStack(spacing: 0) {
-                    SuggestionChip(text: offer.text) { _ = onAct(offer, true) }
+                    AcceptSuggestionButton(text: offer.text) { _ = onAct(offer, true) }
+                        .padding(.leading, 16).padding(.bottom, 6)
+                    Spacer(minLength: 8)
                     Button {
                         if onAct(offer, false) { announce("Suggestion dismissed.") }
                     } label: {
