@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { t } from '../../i18n'
+import { t } from '../../i18n/index.ts'
 import { announce } from '../a11y/announce'
 
 import { useShowsNextPrompt } from './preference'
