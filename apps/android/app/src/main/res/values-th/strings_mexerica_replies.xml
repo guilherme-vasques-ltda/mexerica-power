@@ -10,4 +10,16 @@
     <string name="mexerica_replies_hint">คำแนะนำเขียนโดย AI ที่คุณเชื่อมต่อด้วยคีย์ของคุณ และนับรวมในการใช้งานของ AI นั้น การเลือกคำแนะนำเพียงเติมข้อความลงในช่องข้อความ</string>
     <string name="mexerica_replies_unsupported">คำแนะนำยังไม่ใช้แพ็กเกจสมาชิก ใน Mexerica บนคอมพิวเตอร์ ให้เชื่อมต่อ AI ด้วยคีย์</string>
     <string name="mexerica_replies_missing">ยังไม่มี AI ที่เชื่อมต่อบนคอมพิวเตอร์ของคุณ เชื่อมต่อได้ใน Mexerica บนคอมพิวเตอร์ของคุณ</string>
+    <string name="mexerica_replies_invalid_instructions">นำรหัสผ่าน คีย์ และที่อยู่อีเมลออกจากคำแนะนำของคุณ</string>
+    <string name="mexerica_replies_space_hint">กดแป้นเว้นวรรคเมื่อช่องข้อความว่างเพื่อใช้ข้อเสนอแนะ</string>
+    <string name="mexerica_replies_default">เว้นว่างไว้เพื่อใช้คำสั่งเริ่มต้น</string>
+    <string name="mexerica_replies_style">ใช้สไตล์การเขียนของฉัน</string>
+    <string name="mexerica_replies_style_hint">ใช้รูปแบบการเขียนจากแชทส่วนตัวอื่นของฉันกับ Bot ในทีมนี้โดยไม่แชร์ข้อความในแชท</string>
+    <string name="mexerica_replies_model_missing">ไม่สามารถใช้โมเดลที่เลือกได้</string>
+    <string name="mexerica_replies_text_model">โมเดลข้อความ</string>
+    <string name="mexerica_replies_same_chat">เหมือนกับแชต</string>
+    <string name="mexerica_replies_decision_model">โมเดลตัดสินใจ</string>
+    <string name="mexerica_replies_no_check">ไม่ตรวจสอบแยก</string>
+    <string name="mexerica_replies_model_hint">หากโมเดลข้อความทำงานไม่สำเร็จ ระบบจะใช้โมเดลแชตแทน การตรวจสอบแยกจะเพิ่มคำขอหนึ่งครั้งและอาจข้ามคำแนะนำ</string>
+    <string name="mexerica_replies_confirm_model">แชร์ข้อความล่าสุดกับการเชื่อมต่อนี้ไหม ระบบจะนับรวมในปริมาณการใช้งานของคุณ</string>
 </resources>

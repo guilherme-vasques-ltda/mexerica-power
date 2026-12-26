@@ -43,6 +43,7 @@ export async function clearConversationPreviewTurn(
       $unset: {
         'claudeCodePreviewContext.activeTurnKey': '',
         'claudeCodePreviewContext.activeTurnOrigin': '',
+        'claudeCodePreviewContext.replyOrigin': '',
         'claudeCodePreviewContext.activeTurnHuman': '',
         'claudeCodePreviewContext.activeTurnCompaction': '',
         'claudeCodePreviewContext.botTopicAnswerOnly': '',

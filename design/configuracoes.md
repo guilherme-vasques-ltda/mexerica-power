@@ -85,3 +85,11 @@ O convite prevalece quando a mesma equipe também aceita entrada pelo domínio. 
 Em **Membros**, o proprietário tem um selo. Só ele pode transferir a equipe a outro membro ativo. A confirmação identifica o novo proprietário e informa que ele também será administrador. O titular anterior permanece na equipe. A saída da última equipe mostra o caminho para criar ou entrar em outra.
 
 Em **Perfil**, exiba o exemplo `ana_silva` junto à regra de 1 a 40 caracteres. Ao mudar o idioma, grave apenas a preferência e indique quando ela ficou só no aparelho.
+
+## Respostas sugeridas
+
+Em **Aparência** no Desktop e **Conversas** no celular, o interruptor de respostas sugeridas vale para a conta. **Modelo de texto**, **Modelo de decisão**, **Usar meu jeito de escrever** e **Instruções** valem para a pessoa na equipe atual.
+
+**Modelo de texto** começa em **Mesmo da conversa**. A conexão e o modelo que responderam também assumem uma vez se a escolha da pessoa falhar. **Modelo de decisão** começa em **Sem verificação separada** e oferece o modelo da conversa, os modelos de texto compatíveis e os classificadores das conexões disponíveis. Abaixo dos seletores, explique o retorno ao modelo da conversa e o consumo da chamada adicional. Confirme uma escolha específica mostrando a conexão, o modelo, o compartilhamento das mensagens recentes e o aviso de consumo. Cancelar mantém a escolha e o rascunho das instruções. Um servidor anterior pode exibir **Automático** sem o segundo seletor.
+
+Uma escolha indisponível fica visível até a pessoa escolher outra. A descrição do interruptor de estilo explica quais conversas são usadas. O campo multilinha mostra o limite de 2.000 caracteres. Limpar e salvar restaura as instruções padrão. Um servidor antigo mantém o interruptor original. A escolha de modelo confirmada e o estilo são salvos na hora, sem descartar instruções em edição. A indisponibilidade do modelo não impede a edição dos demais campos. Senhas, chaves e endereços de e-mail geram um aviso no campo de instruções.

@@ -1,7 +1,5 @@
 // A question about what the Bot just said it does not know only comes back to the person (MEP-1770).
 
-import { LINE_CHARS } from './prompt'
-
 const fold = (text: string) =>
   text
     .normalize('NFKD')
@@ -78,7 +76,7 @@ function subjects(text: string): Set<string> {
 
 /** What the Bot's message says it does not have, read once per answer and only as far as the AI read it. */
 export function missingIn(message = ''): Set<string> {
-  const sentences = message.slice(0, LINE_CHARS).split(/[.!?。！？۔।\n]+/u)
+  const sentences = message.split(/[.!?。！？۔।\n]+/u)
 
   return new Set(
     sentences

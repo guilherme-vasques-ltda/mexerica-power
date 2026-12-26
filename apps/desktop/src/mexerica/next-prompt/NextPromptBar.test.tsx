@@ -83,8 +83,9 @@ async function mount(node: React.ReactNode, user = 'ana') {
     host,
     rerender,
     button: (name: string) =>
-      [...host.querySelectorAll('button')].find((b) => b.textContent?.includes(name)) as
-        HTMLButtonElement | undefined,
+      [...host.querySelectorAll('button')].find(
+        (b) => b.textContent?.includes(name) || b.getAttribute('aria-label')?.startsWith(name),
+      ) as HTMLButtonElement | undefined,
     done: () => act(() => root.unmount()),
   }
 }

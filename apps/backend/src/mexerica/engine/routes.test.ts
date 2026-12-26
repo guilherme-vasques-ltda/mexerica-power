@@ -274,7 +274,7 @@ const workspace = { kind: 'folder' as const, path: '/project' }
 test('a chat starts on a saved Bot and keeps its selected engine', async () => {
   const routed = await resolveConversationChatRuntime(teamId, stored)
 
-  expect(routed).toMatchObject({ runtime: ENGINE, runtimeId: id })
+  expect(routed).toMatchObject({ runtime: ENGINE, runtimeId: id, endpoint: { engineKind: 'card' } })
   for (const conversation of [
     null,
     { ...stored, avatar: undefined },

@@ -37,6 +37,7 @@ export type LocalEngine = {
     runtimeId: string
     protocol?: CompatibleProtocol
     models?: string[]
+    decisionModels?: string[]
   })[]
 }
 export type EngineSetup = {

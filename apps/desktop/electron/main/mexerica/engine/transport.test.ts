@@ -344,3 +344,30 @@ test('managed authorization is required before admission and never survives tran
   )
   assert.equal((await host.probe(id)).tokens, 0)
 })
+
+test('a native decision uses no chat worker, action or saved history', async (t) => {
+  const { client, host } = await session(t)
+  const starts = t.mock.method(host, 'turn')
+  const tagged = {
+    'ai.nuphos/session': {
+      ...bare['ai.nuphos/session'],
+      env: {
+        ...bare['ai.nuphos/session'].env,
+        MEXERICA_REPLY_DECISION: 'unsupported',
+      },
+    },
+  }
+  const { sessionId } = await client.get('session/new', { _meta: tagged })
+
+  assert.ok(typeof sessionId === 'string')
+  assert.ok((await client.call('session/prompt', message(sessionId, '[]', bare))).error)
+  assert.deepEqual(await client.get('session/prompt', message(sessionId, '[]', tagged)), {
+    stopReason: 'end_turn',
+  })
+  assert.equal(starts.mock.callCount(), 0)
+  assert.deepEqual(
+    client.updates.flatMap(({ params }) => params.update?.content?.text ?? []),
+    ['false'],
+  )
+  await client.get('session/close', { sessionId })
+})

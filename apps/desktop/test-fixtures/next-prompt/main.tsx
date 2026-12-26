@@ -2,10 +2,13 @@
 // ?theme=light|dark, ?style=classic, ?locale=pt-BR|ur and
 // ?state=offer|menu|guest|off|settings|hero|replies|replies-menu, and
 // ?ai=ready|missing|unsupported with ?on=0 for the replies switch in settings.
+// ?legacy=1 shows settings from a server without decision support.
 // ?phrases=1 starts with a few of the person's own phrases already learned.
 import '@fontsource-variable/nunito'
 
 import { createRoot } from 'react-dom/client'
+
+import type { ReplyPreferences, ReplySwitch } from '../../shared/mexerica/reply-suggestions'
 
 const params = new URLSearchParams(location.search)
 const state = params.get('state') ?? 'offer'
@@ -37,13 +40,25 @@ const idle = {
   actions: { send: true, cancel: false, steer: false },
 } as const
 const bot = state.startsWith('replies')
+const settings: ReplySwitch = {
+  version: 1,
+  enabled: params.get('on') !== '0',
+  ai: (params.get('ai') as ReplySwitch['ai']) ?? 'ready',
+  preferences: {
+    selection: null,
+    prompt: '',
+    personalize: true,
+    ...(!params.has('legacy') && { decision: { mode: 'off' } }),
+  },
+  models: [
+    { runtimeId: 'office', model: 'light', label: 'Casa · Mistral 5 Flash' },
+    { runtimeId: 'personal', model: 'large', label: 'Escritório · DeepSeek Flash' },
+  ],
+  decisionModels: [{ runtimeId: 'office', model: 'check', label: 'Casa · Gemini Decision 2' }],
+}
 const known: Record<string, unknown> = {
   attachmentDirectoryPaths: [],
-  mexericaReplySwitch: {
-    version: 1,
-    enabled: params.get('on') !== '0',
-    ai: params.get('ai') ?? 'ready',
-  },
+  mexericaReplySwitch: settings,
 }
 
 Object.assign(window, {
@@ -52,6 +67,8 @@ Object.assign(window, {
       agentSetNextPromptGeneration: (_s: string, _t: string, generationEnabled: boolean) =>
         new Promise((resolve) => setTimeout(() => resolve({ version: 1, generationEnabled }), 400)),
       mexericaSetReplySwitch: (enabled: boolean) => Promise.resolve({ version: 1, enabled }),
+      mexericaSetReplyPreferences: (_team: string, preferences: ReplyPreferences) =>
+        Promise.resolve({ ...settings, preferences }),
     } as Record<string, unknown>,
     {
       get: (target, key) =>
