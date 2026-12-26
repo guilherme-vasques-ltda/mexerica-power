@@ -28,8 +28,10 @@ private struct ControlIdentity: Decodable {
         return title == digest(caption, kAXValueAttribute).hash || title == digest(caption, kAXTitleAttribute).hash
     }
 
+    /// A field with no name at all, as many search boxes, is told by having none in the same place.
     func matches(_ item: AXUIElement) -> Bool {
-        guard identifier != nil || title != nil || description != nil || label != nil else { return false }
+        guard identifier != nil || title != nil || description != nil || label != nil ||
+              textRoles.contains(attr(item, kAXRoleAttribute) as? String ?? "") else { return false }
         let currentID = digest(item, kAXIdentifierAttribute)
         let currentTitle = digest(item, kAXTitleAttribute)
         let currentDescription = digest(item, kAXDescriptionAttribute)
@@ -41,6 +43,7 @@ private struct ControlIdentity: Decodable {
         guard let label, identifier == nil else { return true }
         return label == title || label == currentDescription.hash ||
             label == digest(item, kAXValueAttribute).hash ||
+            label == digest(item, kAXPlaceholderValueAttribute).hash ||
             label == digest(item, "AXLabel").hash
     }
 }
@@ -705,7 +708,8 @@ private func perform(_ request: Request) -> Evidence {
           request.eventTag > 0, request.bounds.valid,
           let deadline = UInt64(request.deadlineNs), deadline > DispatchTime.now().uptimeNanoseconds,
           allowedProcess(request), let window = windowFrame(request),
-          window.contains(request.bounds.rect) else { return refused }
+          // An open menu may go past the edges of its window.
+          request.role == "AXMenuItem" || window.contains(request.bounds.rect) else { return refused }
     let app = AXUIElementCreateApplication(request.pid)
     AXUIElementSetMessagingTimeout(app, 0.15)
     var hit: AXUIElement?
@@ -759,6 +763,11 @@ private func perform(_ request: Request) -> Evidence {
         else { return refused }
         for _ in 0..<10 where !hasFocus() { Thread.sleep(forTimeInterval: 0.02) }
         guard hasFocus() else { return refused }
+    }
+    // A name asked for again, as after choosing the folder, is not written twice.
+    if request.action == "type_text", role == "AXTextField", let text = request.text, !text.isEmpty,
+       written(hit) == text, permitsWrite() {
+        return Evidence(verified: true, via: "ax-value", observedSummary: "value_changed")
     }
     let prior = State(hit, request)
     let draft = request.action == "click" ? Draft(app, besides: hit) : nil

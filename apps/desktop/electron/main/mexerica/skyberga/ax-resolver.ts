@@ -21,7 +21,7 @@ import { axLocks } from './confirm-policy.ts'
 import { controlIdentityOf } from './control-identity.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import { AX_GEOMETRY_TTL_MS } from './geometry.ts'
-import { foldedItems, namedAlike, norm } from './named-alike.ts'
+import { foldedItems, namedAlike, nameless, norm } from './named-alike.ts'
 
 type Bounds = OverlayTarget['bounds']
 type Node = {
@@ -120,10 +120,12 @@ function members(snapshot: AxSnapshot): { node: Node; ax: AxTarget; ancestors: N
       !Number.isSafeInteger(node.depth) ||
       node.depth < 0 ||
       node.depth > 64 ||
-      !contains(snapshot.windowFrame, {
-        x: node.frame.x + node.frame.width / 2,
-        y: node.frame.y + node.frame.height / 2,
-      })
+      // An open menu may go past the edges of the window it belongs to.
+      (node.role !== 'AXMenuItem' &&
+        !contains(snapshot.windowFrame, {
+          x: node.frame.x + node.frame.width / 2,
+          y: node.frame.y + node.frame.height / 2,
+        }))
     )
       return []
     const ancestors: Node[] = []
@@ -209,7 +211,7 @@ export function createAxResolver(decide: Decide) {
           const description = norm(node.description?.slice(0, 2048) ?? '')
           const score =
             wanted === ''
-              ? 1
+              ? Number(nameless(node)) + 1
               : label === wanted
                 ? 8
                 : title === wanted
@@ -233,10 +235,7 @@ export function createAxResolver(decide: Decide) {
         if (named) return { target: named.ax, risk: query.floor }
       }
       if (!best) return { error: all.length > 0 ? 'target_not_found' : 'target_changed' }
-      if (
-        (best.score >= 4 || (wanted === '' && best.score === 1)) &&
-        best.score > (ranked[1]?.score ?? -1)
-      )
+      if ((best.score >= 4 || wanted === '') && best.score > (ranked[1]?.score ?? -1))
         return { target: best.ax, risk: query.floor }
       if (best.score === 3) return { error: 'target_not_found' }
       if (ranked.length < 2) return { error: 'target_changed' }

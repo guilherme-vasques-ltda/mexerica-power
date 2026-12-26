@@ -129,7 +129,8 @@ export function desktopDriver(
       signal.aborted ||
       !current(intent.grant) ||
       !controlIdentity ||
-      !Object.values(controlIdentity).some(Boolean)
+      // A search box may have no name at all. The executor checks that it still has none.
+      (intent.action !== 'type_text' && !Object.values(controlIdentity).some(Boolean))
     )
       return null
     const { target } = intent
