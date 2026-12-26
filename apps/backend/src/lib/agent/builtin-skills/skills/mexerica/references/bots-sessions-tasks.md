@@ -55,6 +55,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Bot’s computer is offline.
 
+When you ask a Bot about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
+
 ## A job that ends without an answer
 
 Sometimes a Bot does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Bot, once, to write the answer. A short line in the job says so, in your language. The Bot is told to answer from what it already did and not to run, repeat or undo any action.
