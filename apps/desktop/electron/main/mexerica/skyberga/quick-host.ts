@@ -261,6 +261,7 @@ export function createQuickHostHooks(
       ? { handled: true, ok: true, intent: 'point' }
       : await secondLook(core, async () => (await clickHere(core, text)) ?? runner.run(text))
 
+    console.error('[rapido]', text, JSON.stringify(result), JSON.stringify(core.driver.surface()))
     if (mine === turn) {
       const sessionId = result.handled ? session() : undefined
 

@@ -495,13 +495,14 @@ export function createSkybergaRuntime(options: Options) {
       if (keys) gate.recordKey(keys, target, certain)
     }
 
+    console.error('[rapido] entrada', input.action, !!activeExecutor, controller.sharedInput.active(), watchdog?.blockingReason(), JSON.stringify(watchdog?.health()))
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
     // The caller waits before it reads the locks: a wait in here would outlast them.
     if (controller.sharedInput.active() || !allowed()) return 'refused'
     const pending = await options.prepareQuickInput(input, target, signal)
 
-    if (!pending) return 'refused'
+    if (!pending) { console.error('[rapido] sem preparo'); return 'refused' }
     const eventTag = pending.eventTag
 
     if (eventTag === undefined || activeExecutor || !allowed()) {
@@ -519,6 +520,7 @@ export function createSkybergaRuntime(options: Options) {
     }
 
     armed = await watchdog.arm(grant, pending.child, eventTag, true, target)
+    console.error('[rapido] armado', armed, pending.child.exitCode, pending.child.signalCode, pending.canWrite?.())
     if (!armed || !allowed() || controller.sharedInput.active() || pending.canWrite?.() === false) {
       await release()
 
@@ -528,6 +530,7 @@ export function createSkybergaRuntime(options: Options) {
 
     try {
       result = await pending.send()
+      console.error('[rapido] enviado', JSON.stringify(result))
     } catch (error) {
       record(false)
       throw error

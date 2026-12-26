@@ -2,6 +2,7 @@
 // A browser may not name its page the first time it is asked, and a page nobody can name is refused
 // as a protected one. Nothing was sent then, so the command is tried once more.
 import { isBrowserApp } from '../../../mexerica/own-desktop.ts'
+import { sameSurface } from './surface-policy.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { QuickRunResult } from './quick-runner-types.ts'
@@ -22,6 +23,8 @@ export async function secondLook(
 
   if (!front || !isBrowserApp({ bundleId: front.bundleId, name: front.appName })) return first
   await new Promise((resolve) => setTimeout(resolve, wakesMs))
+  const now = core.driver.surface()
 
-  return run()
+  // The command was about the window of that moment, never about one that took its place.
+  return now && sameSurface(front, now) ? run() : first
 }

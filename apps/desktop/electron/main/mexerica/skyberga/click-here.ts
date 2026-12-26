@@ -8,6 +8,7 @@ import { actionOutcome } from '../../skyberga/live/live-tool-bridge.ts'
 import { createAxResolver } from './ax-resolver.ts'
 import { windowSelector } from './driver-window.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
+import { sameSurface } from './surface-policy.ts'
 
 import type { createDesktopSession } from './desktop-session.ts'
 import type { PointAt } from './pointing-wire.ts'
@@ -103,14 +104,26 @@ export function createPointed(decide: Parameters<typeof createAxResolver>[0]) {
 const LOOKS = 3
 const WAKES_MS = 400
 
-/** A browser still opening its page may not answer in time. Nothing was sent, so it is asked again. */
+/**
+ * A browser still opening its page may not answer in time. Nothing was sent, so it is asked again,
+ * while the same window is in front: the mouse was over that one.
+ */
 async function admit(core: Core, grant: SkybergaGrant) {
   let admitted = core.runtime.checkCapture(grant)
 
+  if (admitted.kind !== 'comm_error') return admitted
+  const front = core.driver.surface()
+
+  if (!front) return admitted
   for (let look = 1; look < LOOKS && admitted.kind === 'comm_error'; look++) {
     await new Promise((resolve) => setTimeout(resolve, WAKES_MS))
+    const now = core.driver.surface()
+
+    if (!now || !sameSurface(front, now)) return admitted
     admitted = core.runtime.checkCapture(grant)
   }
+  if (admitted.kind === 'allowed' && !sameSurface(front, admitted.surface))
+    return { kind: 'comm_error' } as const
 
   return admitted
 }
