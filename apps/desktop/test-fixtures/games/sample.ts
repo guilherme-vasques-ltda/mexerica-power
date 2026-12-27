@@ -1,5 +1,4 @@
-import creation from '../../electron/mexerica/bot-packages/packages/mexerica-games/skills/criacao/SKILL.md?raw'
-import { games } from '../../src/mexerica/games/examples'
+import { games, farol } from '../../src/mexerica/games/examples'
 
 import type { AgentPersistedMessage } from '../../src/api/agent-types'
 import type { UserInfo } from '../../src/types'
@@ -47,7 +46,7 @@ const answer = params.has('invalid')
   : demo
     ? proposal(
         'Lia precisa reativar o farol. Arraste a lancha até a primeira chave e leve-a à base da esquerda.',
-        JSON.parse(creation.split('```mexerica-games')[1].split('```')[0]),
+        farol,
       )
     : proposal(
         'Maré de Vidro começa com uma corrente para cima. Arraste ou use as setas para buscar cinco gemas. Na segunda fase, volte ao centro a cada entrega.',

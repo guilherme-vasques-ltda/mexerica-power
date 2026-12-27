@@ -47,9 +47,7 @@ function lines(game: Game) {
         : '',
       level.beat ?? '',
       level.home || level.points
-        ? t('Map') +
-          ' ' +
-          [level.home ?? [360, 296], ...(level.points ?? [])]
+        ? [level.home ?? [360, 296], ...(level.points ?? [])]
             .map((point) => point.join(','))
             .join(' · ')
         : '',
@@ -96,6 +94,18 @@ export function Rules({
                 const old = prior?.[j]
                 const value = row?.[j]
                 const changed = base && old !== value
+
+                if (i > 0 && j === (row ?? prior).length - 1 && (value || old))
+                  return (
+                    <details key={j} className="max-w-full">
+                      <summary className="cursor-pointer">
+                        {t('Map')}
+                        {changed ? ' · ' + t('Proposed changes') : ''}
+                      </summary>
+                      {changed && old && <del>{old} </del>}
+                      {value}
+                    </details>
+                  )
 
                 return (
                   <span key={j} dir="auto" className="break-words [overflow-wrap:anywhere]">

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { strFromU8, unzipSync } from 'fflate'
 
+import { farol } from '../../../src/mexerica/games/examples.ts'
 import { isGame, parseProposal, revise } from '../../../src/mexerica/games/project.ts'
 import { createGame } from '../../../src/mexerica/games/simulation.js'
 
@@ -79,6 +80,7 @@ test('Farol de Sal has three authored delivery routes and isolated, applicable e
   const game = demo()
 
   assert.equal(game.title, 'Farol de Sal')
+  assert.deepEqual(game, farol)
   assert.equal(game.layout, 'fixed')
   assert.ok(game.story?.hero && game.story.opening && game.story.ending)
   assert.equal(game.levels.length, 3)
@@ -128,14 +130,22 @@ function play(game: Game, start: number, nearest: boolean) {
   return state
 }
 
-test('the campaign is winnable and the final pursuit punishes a greedy route', () => {
+test('the campaign is winnable and route choice affects the final pursuit', () => {
   const game = demo()
   const run = play(game, 0, false)
 
   assert.equal(run.index, 2)
   assert.equal(run.phase, 'win')
   assert.ok(run.lives > 0)
-  assert.equal(play(game, 2, true).phase, 'lose')
+  const last = play(game, 2, false)
+
+  assert.equal(last.phase, 'win')
+  assert.ok(play(game, 2, true).lives < last.lives)
+  const harder = structuredClone(game)
+
+  harder.levels[2].target = 6
+  harder.levels[2].points?.push([594, 164], [346, 452])
+  assert.equal(play(harder, 2, true).phase, 'lose')
 })
 
 test('no act completes by waiting, holding a direction or repeatedly using a stationary magnet', () => {

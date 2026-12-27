@@ -31,9 +31,9 @@ Se o Desktop 1.0 rejeitar extensões, mantenha version 1 e omita story, controls
     "ending":"Um a um, os barcos passam pelo banco de areia. Da última lancha, seu pai pisca uma lanterna três vezes. É o sinal de casa."
   },
   "levels":[
-    {"item":"key","beat":"Busque as três chaves para soltar a lente. Volte ao farol da esquerda com uma de cada vez.","goal":"deliver","target":3,"seconds":20,"enemies":2,"ai":"patrol","gravity":0,"wrap":false,"home":[106,296],"points":[[246,186],[538,374],[432,138]]},
-    {"item":"battery","beat":"Leve cinco baterias à base da direita para acender o farol. Toque em Escudo ou aperte espaço antes de cruzar a patrulha.","goal":"deliver","target":5,"seconds":30,"enemies":3,"ai":"bounce","gravity":2,"wrap":false,"power":"shield","home":[610,316],"points":[[104,406],[160,164],[354,242],[482,122],[454,444]]},
-    {"item":"flare","beat":"Traga seis sinalizadores à base da esquerda para guiar o último barco. Atraia os perseguidores para longe ou congele o grupo na volta.","goal":"deliver","target":6,"seconds":34,"enemies":3,"ai":"hunt","gravity":-2,"wrap":false,"power":"freeze","home":[112,340],"points":[[462,306],[238,162],[566,404],[378,178],[594,164],[346,452]]}
+    {"item":"key","beat":"Desvie dos polvos. Leve as três chaves ao farol da esquerda, uma de cada vez, para soltar a lente.","goal":"deliver","target":3,"seconds":20,"enemies":2,"ai":"patrol","gravity":0,"wrap":false,"home":[106,296],"points":[[246,186],[538,374],[432,138]]},
+    {"item":"battery","beat":"Leve cinco baterias ao cais da esquerda para acender o farol. Toque em Escudo ou aperte espaço antes de cruzar a patrulha.","goal":"deliver","target":5,"seconds":30,"enemies":3,"ai":"bounce","gravity":2,"wrap":false,"power":"shield","home":[110,316],"points":[[616,406],[560,164],[366,242],[238,122],[266,444]]},
+    {"item":"flare","beat":"O farol acendeu! Traga quatro sinalizadores para guiar o último barco. Congele os polvos na volta e desvie mesmo quando pararem.","goal":"deliver","target":4,"seconds":34,"enemies":3,"ai":"hunt","gravity":-2,"wrap":false,"power":"freeze","home":[112,340],"points":[[462,306],[238,162],[566,404],[378,178]]}
   ]
 }
 ```

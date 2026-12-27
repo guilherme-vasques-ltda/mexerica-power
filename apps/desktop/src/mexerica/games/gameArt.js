@@ -12,9 +12,10 @@ export function createArt(ctx, theme, labels, images = {}, layout) {
   const tau = 2 * Math.PI
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const backdrop = document.createElement('canvas')
-  backdrop.width = 720
-  backdrop.height = 540
+  backdrop.width = ctx.canvas.width
+  backdrop.height = ctx.canvas.height
   const bg = backdrop.getContext('2d')
+  bg.setTransform(ctx.getTransform())
 
   function oval(x, y, rx, ry, color, c = ctx) {
     c.fillStyle = color
@@ -228,7 +229,7 @@ export function createArt(ctx, theme, labels, images = {}, layout) {
     const { level, home, player } = state
 
     if (state.phase === 'ready') burst = null
-    ctx.drawImage(backdrop, 0, 0)
+    ctx.drawImage(backdrop, 0, 0, 720, 540)
     const image = images.background
 
     if (image?.complete && image.naturalWidth) {
@@ -268,7 +269,9 @@ export function createArt(ctx, theme, labels, images = {}, layout) {
       shape(ctx, white, 'M-14 -1 L0 -14 L14 -1 H10 V11 H-10 V-1Z')
       ctx.restore()
     }
+    if (state.cargo) ctx.globalAlpha = 0.42
     for (const item of state.gems) gem(item.x, item.y, t, level.item)
+    ctx.globalAlpha = 1
     for (const enemy of state.enemies)
       hazard(enemy, t, level.power === 'freeze' && state.cooldown > 4)
     hero(state, t)

@@ -6,21 +6,26 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
   const heading = document.createElement('h1')
   const story = document.createElement('p')
   const canvas = document.createElement('canvas')
+  const board = document.createElement('section')
+  board.append(canvas)
   const help = document.createElement('p')
   const nav = document.createElement('nav')
 
   heading.textContent = game.title
-  canvas.width = 720
-  canvas.height = 540
+  const density = Math.min(2, Math.max(1, window.devicePixelRatio))
+  canvas.width = Math.round(720 * density)
+  canvas.height = Math.round(540 * density)
+  const ctx = canvas.getContext('2d')
+  ctx.scale(canvas.width / 720, canvas.height / 540)
   canvas.tabIndex = 0
   canvas.setAttribute('aria-label', game.title)
   help.setAttribute('aria-live', 'polite')
   story.dir = 'auto'
   story.setAttribute('aria-live', 'polite')
-  page.append(heading, story, canvas, help, nav)
+  page.append(heading, story, board, help, nav)
 
   const assets = loadGameMedia(media)
-  const draw = createArt(canvas.getContext('2d'), game.theme, labels, assets.images, game.layout)
+  const draw = createArt(ctx, game.theme, labels, assets.images, game.layout)
   const keys = new Set()
   let session = createGame(game, startIndex)
   let pointer = null
@@ -140,9 +145,10 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
       if (retry) play.textContent = labels.retry + ' · ' + labels.level + ' ' + (index + 1)
       power.hidden = !level.power || result
       if (next) {
-        play.textContent = labels.next + ' · ' + (index + 1) + '/' + game.levels.length
+        board.append(play)
+        play.textContent = '✓ ' + labels.level + ' ' + index + ' · ' + labels.next + ' →'
         play.focus({ preventScroll: true })
-      }
+      } else if (play.parentNode === board) nav.prepend(play)
       help.textContent = result ? labels[phase] : labels[goal] + ' · ' + controls
       if (phase === 'lose') help.textContent += ' · ' + (lives ? labels.timeout : labels.noLives)
     }
@@ -246,7 +252,8 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
       target = null
     } else if (!e.repeat && e.code === 'Space') activate()
     else if (!e.repeat && e.code === 'KeyP') toggle()
-    else if (!e.repeat && e.code === 'KeyR') start()
+    else if (!e.repeat && e.code === 'KeyR')
+      start(session.state.phase === 'lose' ? session.state.index : startIndex)
     else if (e.code === 'Escape') pause()
     else return
     e.preventDefault()
@@ -262,8 +269,8 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
     const box = canvas.getBoundingClientRect()
 
     target = {
-      x: ((e.clientX - box.left) * canvas.width) / box.width,
-      y: ((e.clientY - box.top) * canvas.height) / box.height,
+      x: ((e.clientX - box.left) * 720) / box.width,
+      y: ((e.clientY - box.top) * 540) / box.height,
     }
   }
 

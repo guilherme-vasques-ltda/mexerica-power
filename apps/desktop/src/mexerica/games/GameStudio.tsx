@@ -6,7 +6,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { games } from './examples'
+import { farol, games } from './examples'
 import { gameHistory, StaleGame } from './gameHistory'
 import { mediaSlots, readGameFile } from './media'
 import { saveGame } from './player'
@@ -193,12 +193,12 @@ function Editor({
         </div>
       ) : pending ? (
         <div className="flex flex-wrap items-center gap-2">
-          <strong className="grow">{t('Proposed changes')}</strong>
+          <strong className="grow">{current ? t('Proposed changes') : t('New game')}</strong>
           <Button variant="ghost" size="sm" onClick={() => choose()}>
             {t('Back')}
           </Button>
           <Button size="sm" onClick={() => void commit(true)}>
-            {t('Apply changes')}
+            {current ? t('Apply changes') : t('Use') + ' ' + pending.game.title}
           </Button>
           {replacing && (
             <p role="status">{t('Applying this project will replace the current media.')}</p>
@@ -232,9 +232,9 @@ function Editor({
         <div className="space-y-2">
           <strong>{t('New game')}</strong>
           <div className="flex flex-wrap gap-2">
-            {games.map((game) => (
+            {[farol, ...games].map((game) => (
               <Button
-                key={game.theme}
+                key={game.title}
                 size="sm"
                 variant="secondary"
                 onClick={() => choose({ game, media: {} })}

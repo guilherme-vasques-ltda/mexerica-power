@@ -139,7 +139,7 @@ export function createCargoArt(ctx, shape, oval, circle) {
     // The tower faces the playable part of the channel. The boat starts alongside it.
     ctx.translate(56 * side, Math.min(26, 507 - home.y))
     ctx.scale(-side, 1)
-    const light = score > 0 && level.item !== 'key'
+    const light = level.item === 'flare' || (score > 0 && level.item !== 'key')
     if (light) {
       const signal = level.item === 'flare'
       const length = signal ? 125 + progress * 75 : 60 + progress * 36

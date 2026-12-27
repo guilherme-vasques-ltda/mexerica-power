@@ -59,6 +59,8 @@ export function gameHtml(game: Game, test?: number, preview = false, media: Game
 html{background:#0c1422;color:#f4faff;font:15px system-ui,sans-serif}
 body{margin:0 auto;max-width:760px;padding:clamp(8px,2vw,18px);text-align:center}
 h1{margin:0 0 10px;letter-spacing:-.03em;font-size:clamp(18px,4vw,26px);overflow-wrap:anywhere}
+section{position:relative}
+section #play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:90%;box-shadow:0 4px 20px #00152280}
 canvas{display:block;width:100%;touch-action:none;border-radius:12px}
 p:empty{display:none}p{overflow-wrap:anywhere;font-size:14px;color:#cee0e9;margin:10px 0;line-height:1.45}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}
@@ -67,7 +69,7 @@ button{border:none;color:inherit;background:#22354c;border-radius:10px;padding:1
 button:focus-visible{outline:2px solid white}button:disabled{opacity:.6}
 @media(max-height:500px) and (min-aspect-ratio:3/2){
 body{max-width:none;display:grid;grid-template-columns:min(61vw,calc((100svh - 24px) * 4 / 3)) 1fr;grid-template-rows:auto auto 1fr auto;gap:4px 12px;padding:10px;align-items:start}
-canvas{grid-column:1;grid-row:1/5;position:sticky;top:10px}
+section{grid-column:1;grid-row:1/5;position:sticky;top:10px}
 h1,p,nav{grid-column:2;margin:0}p{font-size:13px;line-height:1.3}
 }
 </style></head>
