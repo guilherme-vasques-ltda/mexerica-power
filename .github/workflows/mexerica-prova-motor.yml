@@ -22,10 +22,6 @@ on:
         description: Completed Desktop rehearsal run ID (main only)
         type: string
         required: false
-      produto:
-        description: Approved Desktop product commit for the rehearsal
-        type: string
-        required: false
       manifesto:
         description: Approved SHA-256 of the rehearsal's SHA256SUMS.txt
         type: string
@@ -40,7 +36,7 @@ permissions: {}
 jobs:
   prova:
     name: Driver on real windows (${{ inputs.sistema }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.ensaio == '' && inputs.produto == '' && inputs.manifesto == ''
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.ensaio == '' && inputs.manifesto == ''
     runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
     timeout-minutes: 40
     permissions:
@@ -76,7 +72,7 @@ jobs:
 
   pacote:
     name: Check and open the rehearsal installer (${{ inputs.sistema }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && (inputs.ensaio != '' || inputs.produto != '' || inputs.manifesto != '')
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && (inputs.ensaio != '' || inputs.manifesto != '')
     runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
     timeout-minutes: 40
     permissions:
@@ -96,30 +92,41 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.ensaio }}
-          PRODUCT: ${{ inputs.produto }}
           MANIFEST: ${{ inputs.manifesto }}
         run: |
-          set -euo pipefail
-          [[ "$RUN" =~ ^[1-9][0-9]{0,14}$ && "$PRODUCT" =~ ^[0-9a-f]{40}$ && "$MANIFEST" =~ ^[0-9a-f]{64}$ ]] ||
-            { echo '::error::Provide the approved run ID, product commit and manifest SHA-256'; exit 1; }
-          api="repos/$GITHUB_REPOSITORY/actions/runs/$RUN"
-          origin=$(gh api "$api" --jq '[.head_repository.full_name, .head_branch, .path, .event, .conclusion] | @tsv')
-          expected=$(printf '%s\tmain\t.github/workflows/mexerica-envio-desktop.yml\tworkflow_dispatch\tsuccess' "$GITHUB_REPOSITORY")
-          [[ "$origin" == "$expected" ]] || { echo '::error::Not a successful Desktop run from main of this repository'; exit 1; }
-          jobs=$(gh api "$api/jobs")
-          jq -e '[.jobs[] | select(.name == "Upload the files to the download site") | .conclusion] == ["skipped"]' <<< "$jobs" >/dev/null ||
-            { echo '::error::This run did not skip upload'; exit 1; }
-          source=$(jq -er '[.jobs[] | select(.name == "Check the source and version" and .conclusion == "success") | .id] | select(length == 1) | .[0]' <<< "$jobs")
-          log=$(gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$source/logs")
-          match=$(printf '%s\n' "$log" | tr -d '\r' | grep -E "Desktop [0-9]+\.[0-9]+\.[0-9]+ from $PRODUCT \((main|release/[^)]+)\)$" || true)
-          [[ "$match" != *$'\n'* && "$match" =~ Desktop\ ([0-9]+\.[0-9]+\.[0-9]+)\ from ]] ||
-            { echo '::error::The run did not validate the approved product commit'; exit 1; }
-          version=${BASH_REMATCH[1]}
-          artifact="desktop-release-$version-$RUN"
-          names=$(gh api "$api/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')
-          [[ "$(printf '%s\n' "$names" | grep -Fxc "$artifact")" == 1 ]] ||
-            { echo '::error::The approved artifact is missing or ambiguous'; exit 1; }
-          printf 'artifact=%s\nversion=%s\n' "$artifact" "$version" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { appendFileSync } from 'node:fs'
+
+          const { GITHUB_API_URL: origin, GITHUB_REPOSITORY: repo, GH_TOKEN: token, RUN: id, MANIFEST: manifest } = process.env
+          assert(/^[1-9][0-9]{0,14}$/.test(id) && /^[0-9a-f]{64}$/.test(manifest), 'Provide the approved run ID and manifest SHA-256')
+          const api = `${origin}/repos/${repo}/actions/runs/${id}`
+          const get = async (suffix) => {
+            const response = await fetch(api + suffix, {
+              headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
+              redirect: 'error',
+              signal: AbortSignal.timeout(15000),
+            })
+            assert(response.ok, `GitHub refused run metadata ${suffix || '/'}: HTTP ${response.status}`)
+            return response.json()
+          }
+          const run = await get('')
+          assert(run.id === Number(id) && run.head_repository?.full_name === repo &&
+            run.head_branch === 'main' && run.event === 'workflow_dispatch' && run.conclusion === 'success' &&
+            run.path === '.github/workflows/mexerica-envio-desktop.yml', 'Not a successful Desktop run from main of this repository')
+          const { jobs } = await get('/jobs')
+          const conclusions = (name) => jobs.filter((job) => job.name === name).map((job) => job.conclusion)
+          assert.deepEqual(conclusions('Check the source and version'), ['success'], 'Source check missing')
+          assert.deepEqual(conclusions('Assemble and check the release folder'), ['success'], 'Assembly check missing')
+          assert.deepEqual(conclusions('Upload the files to the download site'), ['skipped'], 'This run did not skip upload')
+          const { artifacts } = await get('/artifacts')
+          const name = new RegExp(`^desktop-release-(\\d+\\.\\d+\\.\\d+)-${id}$`)
+          const matches = artifacts.filter((item) => item.expired === false && name.test(item.name))
+          assert.equal(matches.length, 1, 'The approved artifact is missing or ambiguous')
+          const [artifact, version] = name.exec(matches[0].name)
+          appendFileSync(process.env.GITHUB_OUTPUT, `artifact=${artifact}\nversion=${version}\n`)
+          console.log(`Approved rehearsal ${id}: upload skipped; one Desktop ${version} package`)
+          JS
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           name: ${{ steps.origem.outputs.artifact }}
