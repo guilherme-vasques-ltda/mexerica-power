@@ -25,7 +25,7 @@ enum FreeComputerClaim {
     /// `devices` is `GET agent/devices?teamId=`; only those with a Box count. `elapsed` is the
     /// time since the screen started waiting.
     static func step(devices: [AgentDevice], runtimes: [RuntimeInstance], elapsed: TimeInterval) -> Step {
-        let boxes = devices.filter { $0.box != nil && !$0.isStockBox }
+        let boxes = devices.filter(\.isOnboardingBox)
         let openCode = { (box: AgentDevice) -> RuntimeInstance? in
             guard box.box?.state != "error" else { return nil }
             return runtimes.first {

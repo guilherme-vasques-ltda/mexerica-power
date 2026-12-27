@@ -60,6 +60,7 @@ struct AgentDevice: Decodable, Sendable {
     var running: Bool { online == true && (box.map { $0.state == "running" } ?? true) }
     var isStockBox: Bool { box?.provider == "stock" }
     var stockSuspended: Bool { isStockBox && box?.suspended == true }
+    var isOnboardingBox: Bool { box != nil && !isStockBox }
 
     /// Desktop's `canManage`: a member who may only use a computer sees it without the
     /// controls the backend would refuse. A team role grants nothing here (box-access.ts).

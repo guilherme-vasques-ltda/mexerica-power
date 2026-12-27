@@ -35,7 +35,7 @@ function statusText(status: Extract<CloudRead, { kind: 'subscription' }>['status
     case 'preparing':
       return t('Preparing your Box')
     case 'active':
-      return t('Your Box is ready')
+      return t('Subscription active')
     case 'blocked':
       return t('Activation needs help')
     case 'renewalDue':

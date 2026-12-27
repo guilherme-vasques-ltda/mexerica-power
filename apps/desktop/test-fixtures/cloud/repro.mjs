@@ -94,7 +94,7 @@ try {
     ['awaitingPayment', 'Awaiting payment'],
     ['confirmingPayment', 'Confirming payment'],
     ['preparing', 'Preparing your Box'],
-    ['active', 'Your Box is ready'],
+    ['active', 'Subscription active'],
     ['blocked', 'Activation needs help'],
     ['renewalDue', 'Renewal payment pending'],
     ['suspended', 'Suspended'],
@@ -106,6 +106,7 @@ try {
     assert.equal(await buy().count(), 0, scenario)
     if (scenario === 'active') {
       await cloud.getByText(/Renews on/).waitFor()
+      assert.equal(await cloud.getByText('Your Box is ready').count(), 0)
       await page.getByRole('listitem').getByText('Online', { exact: true }).waitFor()
     }
     if (scenario === 'suspended') {
