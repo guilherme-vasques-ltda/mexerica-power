@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which of a person's Bots may use one Mexerica Plugins account (MEP-1954): all of them, those made
 // later included, or the ones picked. It lives in the same permissions the Bot screen saves.
 import { createHash } from 'node:crypto'
@@ -69,6 +70,7 @@ export const ownBots = (teamId: string, ownerId: string, session?: ClientSession
         projection: {
           ...ACCOUNT_BOT,
           madeByOwner: 1,
+          migratedBot: 1,
           title: 1,
           avatarBackground: 1,
         },
@@ -90,7 +92,8 @@ export async function botsToConfirm(
   const bots = []
 
   for (const bot of await ownBots(teamId, ownerId, session)) {
-    if (!takesAccountsOf(bot, ownerId, teamId)) continue
+    // The app checks every Bot on this list by default. A migrated Bot needs an individual pick.
+    if (bot.migratedBot || !takesAccountsOf(bot, ownerId, teamId)) continue
     const own = connection && (await store.read({ teamId, botId: bot.sessionId, connection }))
 
     if (own && !own.inherited) continue
@@ -168,6 +171,7 @@ async function saveBotAccess(
   }
 
   for (const bot of await ownBots(teamId, ownerId, session)) {
+    if (mode === 'all' && bot.migratedBot) continue
     const { sessionId } = bot
     const current = await store.read({ teamId, botId: sessionId, connection })
 

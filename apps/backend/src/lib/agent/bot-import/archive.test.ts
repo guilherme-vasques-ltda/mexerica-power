@@ -15,7 +15,7 @@ const manifest = () => ({
 
 // A stored ZIP fixture writer, independent of the reader; also permits deliberately malformed headers.
 function zip(
-  files: [string, string][],
+  files: [string, string | Uint8Array][],
   options: { mode?: number; flags?: number; deflate?: boolean } = {},
 ) {
   const locals: Buffer[] = []
@@ -67,7 +67,7 @@ function zip(
   return Buffer.concat([...locals, entries, end])
 }
 
-const bundle = (extra: [string, string][] = [], value: unknown = manifest()) =>
+const bundle = (extra: [string, string | Uint8Array][] = [], value: unknown = manifest()) =>
   zip([['manifest.json', JSON.stringify(value)], ...extra])
 
 describe('independent Bot bundle admission', () => {
@@ -85,6 +85,37 @@ describe('independent Bot bundle admission', () => {
       (await readBotBundle(zip([['manifest.json', JSON.stringify(manifest())]], { deflate: true })))
         .manifest.bots,
     ).toHaveLength(1)
+  })
+
+  test('accepts JPEG and WebP migration portraits without widening the legacy format', async () => {
+    const photo = 'avatar.png'
+    const value = manifest()
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ1sAAAAASUVORK5CYII=',
+      'base64',
+    )
+    const bots = value.bots.map((bot) => ({ ...bot, avatar: photo }))
+    const migration = {
+      ...value,
+      bots,
+      source: { application: 'mexerica-migration', origin: 'grok-bot' },
+    }
+
+    for (const format of ['jpeg', 'webp'] as const) {
+      const image = await new Bun.Image(png)[format]().bytes()
+
+      expect((await readBotBundle(bundle([[photo, image]], migration))).files.get(photo)).toEqual(
+        image,
+      )
+      await expect(readBotBundle(bundle([[photo, image]], { ...value, bots }))).rejects.toThrow(
+        'avatar must be a PNG',
+      )
+    }
+    const tooWide = await new Bun.Image(png).resize(2049, 1, { fit: 'fill' }).webp().bytes()
+
+    await expect(readBotBundle(bundle([[photo, tooWide]], migration))).rejects.toThrow(
+      'avatar dimensions exceed limits',
+    )
   })
 
   test.each([

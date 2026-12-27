@@ -24,6 +24,8 @@ export function agentConfig() {
   const localStack = optional('NODE_ENV') !== 'production' && bool('MEXERICA_LOCAL_STACK', false)
 
   return {
+    // Desktop import of OpenBot transfers and Grok Bot exports (MEP-2250).
+    botMigration: bool('MEXERICA_BOT_MIGRATION', true),
     // Track B SPI: memory backend id — must name a registered provider (boot
     // assertion in memory-slots/index.ts fails the deploy on a typo, never a
     // turn). External-residency ids are rejected as the global default (A1:

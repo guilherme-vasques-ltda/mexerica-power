@@ -5,6 +5,7 @@ import { beforeEach, expect, test } from 'bun:test'
 
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
@@ -271,4 +272,28 @@ test('the export skill names the product from the brand', async () => {
   expect(response.status).toBe(200)
   expect(text).toContain('Prepare a portable Mexerica Bot bundle')
   expect(text).not.toMatch(/\bNuphos\b(?![_-])/u)
+})
+
+test('migration capability requires an app session and follows the server switch', async () => {
+  const status = async () => {
+    const response = await app.request('/agent/bot-imports/capabilities', {
+      headers: { authorization: 'Bearer fixture' },
+    })
+
+    expect(response.headers.get('cache-control')).toContain('no-store')
+
+    return response.json()
+  }
+  const enabled = config.agent.botMigration
+
+  try {
+    config.agent.botMigration = true
+    expect(await status()).toEqual({ migration: null })
+    signedInAs = { sessionId: 'fixture' }
+    expect(await status()).toEqual({ migration: 1 })
+    config.agent.botMigration = false
+    expect(await status()).toEqual({ migration: null })
+  } finally {
+    config.agent.botMigration = enabled
+  }
 })
