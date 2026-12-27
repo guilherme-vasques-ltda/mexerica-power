@@ -1,3 +1,4 @@
+import { direction } from './phrasing.ts'
 import { sambaCopy } from './sambaCopy.ts'
 
 import type { Production } from './productionTypes.ts'
@@ -52,20 +53,22 @@ function fields(value: unknown, allowed: readonly string[]) {
   return value as Record<string, unknown>
 }
 
-// The Bot can change copy. The timeline and clip identifiers belong to the editor.
+// The Bot can revise titles and their cues. Shot boundaries and clips belong to the editor.
 export function sambaPlan(input: unknown = { estilo: 'samba' }): Production {
   const {
     estilo,
     formato = '9:16',
     textos = {},
     volumes = {},
-  } = fields(input, ['estilo', 'formato', 'textos', 'volumes'])
+    ritmos = {},
+    pontes = {},
+  } = fields(input, ['estilo', 'formato', 'textos', 'volumes', 'ritmos', 'pontes'])
 
   if (estilo !== 'samba' || formato !== '9:16') throw new Error('Invalid SAMBA format')
-  const copy = fields(
-    textos,
-    scenes.map((_, i) => sceneId(i)),
-  )
+  const keys = scenes.map((_, i) => sceneId(i))
+  const copy = fields(textos, keys)
+  const times = fields(ritmos, keys)
+  const bridges = fields(pontes, keys)
   const mix = fields(volumes, audio)
   const cenas = scenes.map(([inicio, objetivo, fala], i) => {
     const id = sceneId(i)
@@ -83,10 +86,13 @@ export function sambaPlan(input: unknown = { estilo: 'samba' }): Production {
     const clip = clips.findLastIndex(([at]) => inicio >= at)
     const midia = clipId(clip)
 
+    const fim = scenes[i + 1]?.[0] ?? 30
+
     return {
+      ...direction({ texto, inicio, fim }, times[id], bridges[id], i === scenes.length - 1),
       id,
       inicio,
-      fim: scenes[i + 1]?.[0] ?? 30,
+      fim,
       objetivo,
       fala,
       texto: parts.map((s) => s.trim()).join(' | '),

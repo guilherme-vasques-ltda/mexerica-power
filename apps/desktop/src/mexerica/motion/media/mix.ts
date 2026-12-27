@@ -104,7 +104,7 @@ function add(output: Float32Array, source: AudioBuffer, cue: SoundCue, allowShor
 
 // Measure the actual voice in 10 ms blocks. Smooth over 100 ms on each side so
 // the bed recedes before words and comes back gently during longer pauses.
-function attenuation(voice: Float32Array) {
+function attenuation(voice: Float32Array, wave?: Float32Array) {
   const size = BLOCK * 2
   const count = Math.ceil(voice.length / size)
   const energy = new Float32Array(count)
@@ -127,11 +127,13 @@ function attenuation(voice: Float32Array) {
   }
   gains[count] = gains[count - 1]
 
+  wave?.set(energy)
+
   return gains
 }
 
-function master(voice: Float32Array, bed: Float32Array) {
-  const gains = attenuation(voice)
+function master(voice: Float32Array, bed: Float32Array, wave?: Float32Array) {
+  const gains = attenuation(voice, wave)
   // A loud hit must not change unrelated scenes. Limit the stereo pair together,
   // with one 10 ms block to ramp down before a peak and back up afterwards.
   const ceiling = new Float64Array(gains.length).fill(1)
@@ -183,6 +185,8 @@ export async function mixAudio(
   files: ReadonlyMap<string, Blob>,
   voiceIds: ReadonlySet<string>,
   options: boolean | { onShortVoice: (id: string, end: number) => void } = false,
+  onTrack?: (id: string, source: AudioBuffer, cuts: SoundCue[]) => void,
+  wave?: Float32Array,
 ): Promise<Blob> {
   const allowShort = options === true
   const groups = collect(seconds, cues, files)
@@ -202,6 +206,7 @@ export async function mixAudio(
     }
     if (source.numberOfChannels > 2 || source.length > frame(120))
       throw new MediaProblem(id, 'decode')
+    onTrack?.(id, source, cuts)
     const speech = voiceIds.has(id)
 
     for (const cue of cuts) {
@@ -211,5 +216,5 @@ export async function mixAudio(
     }
   }
 
-  return master(voice, bed)
+  return master(voice, bed, wave)
 }

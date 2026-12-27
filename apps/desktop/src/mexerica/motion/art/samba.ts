@@ -1,3 +1,4 @@
+import { phrases, reveal } from '../phrasing'
 import type { Shot } from '../production'
 
 const yellow = '#ffcb09'
@@ -44,12 +45,23 @@ type Position = [x: number, y: number, size: number]
 type Ink = [color: string, maxWidth: number, angle: number, slant: number, shadow: number]
 type Strip = [foreground: string, background: string, angle: number, maxWidth?: number]
 
+type Label = { text: string; shown: string; scale?: number }
 function lettering(ctx: CanvasRenderingContext2D) {
-  function stamp(text: string, position: Position, ink: Ink, scale: number, background?: string) {
+  function stamp(
+    label: Label | undefined,
+    position: Position,
+    ink: Ink,
+    scale: number,
+    background?: string,
+  ) {
     const [x, y, size] = position
     const [color, max, angle, slant, shadow] = ink
 
-    if (!text || scale < 0.002) return
+    if (!label?.shown) return
+    const { text, shown } = label
+
+    scale = label.scale ?? scale
+    if (scale < 0.002) return
     ctx.font = `${size}px "${background ? 'Samba Archivo' : 'Samba Anton'}", sans-serif`
     const box = ctx.measureText(text)
     const height = box.actualBoundingBoxAscent + box.actualBoundingBoxDescent
@@ -70,7 +82,7 @@ function lettering(ctx: CanvasRenderingContext2D) {
       ctx.transform(1, 0, -slant, 1, 0, 0)
       ctx.fillStyle = fill
       ctx.fillText(
-        text,
+        shown,
         (box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2,
         (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2,
       )
@@ -80,10 +92,10 @@ function lettering(ctx: CanvasRenderingContext2D) {
     draw(color, 0)
   }
 
-  function stripe(text: string, position: Position, strip: Strip, scale: number) {
+  function stripe(text: Label | undefined, position: Position, strip: Strip, scale: number) {
     const [fg, bg, angle, max = 870] = strip
 
-    if (scale >= 0.03) stamp(text, position, [fg, max, angle, 0.07, 0], scale, bg)
+    if (text?.scale || scale >= 0.03) stamp(text, position, [fg, max, angle, 0.07, 0], scale, bg)
   }
 
   return { words: stamp, stripe }
@@ -91,20 +103,27 @@ function lettering(ctx: CanvasRenderingContext2D) {
 
 function titleFrame(ctx: CanvasRenderingContext2D, time: number, shot: Shot) {
   const { words, stripe } = lettering(ctx)
-  const parts = shot.texto.split('|').map((s) => s.trim())
-  const [a, b = '', c = ''] = parts
   const t = time - shot.inicio
+  const timed = Boolean(shot.ritmo)
+  const parts = phrases(shot, true).map((g) => ({
+    text: g.text,
+    shown: timed ? reveal(g, t) : g.text,
+    scale: timed ? 0.94 + 0.06 * pop((t - g.at) / 0.15) : undefined,
+    at: g.at,
+    end: g.end,
+  }))
+  const [a, b, c] = parts
   const enter = (at: number, length: number) => pop((t - at) / length)
   const caption = (at: number, y: number) =>
     stripe(a, [510, y, 72], [navy, yellow, 3, 866], enter(at - 0.04, 0.18))
 
-  return { words, stripe, parts, a, b, c, t, enter, caption, id: shot.id }
+  return { words, stripe, parts, a, b, c, t, timed, enter, caption, id: shot.id }
 }
 
 type Title = ReturnType<typeof titleFrame>
 
 function opening(title: Title) {
-  const { id, a, b, c, t, enter, caption, words, stripe } = title
+  const { id, a, b, c, t, timed, enter, caption, words, stripe } = title
 
   switch (id) {
     case 'plano01':
@@ -113,7 +132,8 @@ function opening(title: Title) {
     case 'plano02':
       words(a, [518, 737, 563], [yellow, 850, 5, 0.15, 22], enter(-0.085, 0.22))
       stripe(b, [522, 1015, 96], [paper, cobalt, 5], enter(0.54, 0.17))
-      if (t >= 1.25) words(c, [500, 1289, 214], [paper, 813, 5, 0.125, 14], enter(1.208, 0.17))
+      if (timed || t >= 1.25)
+        words(c, [500, 1289, 214], [paper, 813, 5, 0.125, 14], enter(1.208, 0.17))
       break
     case 'plano03':
       caption(0.045, 1380)
@@ -130,13 +150,14 @@ function opening(title: Title) {
 }
 
 function production(title: Title) {
-  const { id, a, b, c, t, enter, caption, words, stripe, parts } = title
+  const { id, a, b, c, t, timed, enter, caption, words, stripe, parts } = title
 
   switch (id) {
     case 'plano07': {
       const exit = parts.length === 1 ? 1 : (1 - unit((t - 0.75) / 0.1)) ** 3
 
-      stripe(a, [517, 1430, 102], [navy, yellow, 6], enter(-0.045, 0.2) * exit)
+      if (!timed || t < a.end)
+        stripe(a, [517, 1430, 102], [navy, yellow, 6], enter(-0.045, 0.2) * exit)
       stripe(b, [510, 1303, 72], [paper, navy, 4], enter(2.08, 0.17))
       words(c, [510, 1472, 133], [yellow, 885, 4, 0.14, 12], enter(2.52, 0.2))
       break
@@ -148,9 +169,12 @@ function production(title: Title) {
     case 'plano13':
     case 'plano14': {
       const last = id === 'plano14'
-      const beat = Number(t >= 0.525) + Number(t >= 1.075)
+      const beat = Math.max(
+        0,
+        parts.findLastIndex((p) => t + 1e-7 >= p.at),
+      )
       const index = last ? 0 : Math.min(parts.length - 1, beat)
-      const dt = t - (last ? 0.005 : [0, 0.525, 1.075][index])
+      const dt = t - (last ? 0.005 : parts[index].at)
       const scale = (0.47 + 0.53 * pop(dt / 0.17)) * (0.97 + 0.068 * unit(dt))
 
       words(parts[index], [492, 830, 680], [last ? paper : yellow, 962, 6, 0.14, 24], scale)
@@ -165,9 +189,9 @@ function production(title: Title) {
 function signature({ parts, t, words, enter }: Title) {
   const intro = parts.length >= 3
 
-  if (intro && t < 0.82)
+  if (intro && t + 1e-7 < parts[0].end)
     return words(parts[0], [510, 1330, 200], [paper, 800, 5, 0.15, 12], enter(0.095, 0.19))
-  const [first, second = ''] = intro ? parts.slice(1) : parts
+  const [first, second] = intro ? parts.slice(1) : parts
 
   words(first, [506, 1260, 166], [paper, 837, 5, 0.12, 14], enter(intro ? 0.79 : 0.1, 0.2))
   words(second, [518, 1460, 207], [yellow, 900, 5, 0.12, 14], enter(intro ? 1.68 : 0.4, 0.22))
@@ -181,13 +205,13 @@ function delivery(title: Title) {
       words(a, [510, 1090, 283], [yellow, 860, 5, 0.14, 12], enter(-0.03, 0.17))
       break
     case 'plano17':
-      if (t >= 0.06) caption(0.08, 1350)
+      if (title.timed || t >= 0.06) caption(0.08, 1350)
       break
     case 'plano18':
-      if (t >= 0.125 && t < 1.25) caption(0.155, 1407)
+      if (title.timed || (t >= 0.125 && t < 1.25)) caption(0.155, 1407)
       break
     case 'plano19':
-      if (t < 1.1) caption(0.04, 1410)
+      if (title.timed || t < 1.1) caption(0.04, 1410)
       break
     case 'plano20':
       words(a, [517, 1228, 196], [paper, 721, 5, 0.13, 12], enter(-0.025, 0.2))

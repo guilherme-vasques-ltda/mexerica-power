@@ -1,3 +1,4 @@
+import { currentJoin, paintContinuity } from '../art/continuity'
 import { paintBook } from '../art/book'
 import { paintEdition } from '../art/editions'
 import { paintShot } from '../art/production'
@@ -5,11 +6,13 @@ import { paintSamba } from '../art/samba'
 import { paintPulso } from '../art/pulso'
 import { isClip, isPhoto, materials, voiceIds } from '../production'
 
+import { collectAccents } from './accents'
 import { displayFont, launchPainter, sambaFonts } from './launchArt'
 import { mixAudio } from './mix'
 import { MediaProblem } from './problem'
 
 import type { Production, Project } from '../production'
+import type { Accent } from './accents'
 
 function loadVideo(url: string) {
   const el = document.createElement('video')
@@ -143,6 +146,8 @@ export async function prepareCut({ plan, files }: Project, levels: ReadonlyMap<s
       .filter((c) => files.has(c.id))
       .map((c) => ({ ...c, ganho: c.ganho * (levels.get(c.id) ?? 1) }))
     const shortVoices = new Map<string, number>()
+    const accents: Accent[] = []
+    const wave = new Float32Array(plan.segundos * 100)
     const mix = cues.length
       ? await mixAudio(
           plan.segundos,
@@ -150,6 +155,8 @@ export async function prepareCut({ plan, files }: Project, levels: ReadonlyMap<s
           files,
           voiceIds(plan),
           launch ? true : { onShortVoice: (id, end) => shortVoices.set(id, end) },
+          collectAccents(plan, accents),
+          wave,
         )
       : null
     const audio = mix ? urlOf(mix) : null
@@ -211,12 +218,24 @@ export async function prepareCut({ plan, files }: Project, levels: ReadonlyMap<s
       } else if (edit.estilo === 'pulso' && images.has('antes') && images.has('depois')) {
         paintPulso(canvas, time, images, el, new Map(edit.cenas.map((s) => [s.id, s.texto])))
       } else {
-        const shot = edit.cenas[sceneAt(edit, time)]
+        const index = sceneAt(edit, time)
+        const shot = edit.cenas[index]
+        const link = currentJoin(edit, index, time)
+        let anchor
 
         if (edit.estilo === 'samba') {
           paintShot(canvas, time, { ...shot, texto: '' }, el)
           paintSamba(canvas, time, shot)
-        } else paintShot(canvas, time, shot, el ?? (point && images.get(point.key)), edit.marca)
+        } else
+          anchor = paintShot(
+            canvas,
+            time,
+            shot,
+            el ?? (point && images.get(point.key)),
+            edit.marca,
+            link?.index,
+          )
+        paintContinuity(canvas, edit, link, anchor)
       }
 
       return Boolean(el?.seeking)
@@ -253,7 +272,19 @@ export async function prepareCut({ plan, files }: Project, levels: ReadonlyMap<s
       }
     }
 
-    return { drawFrame, paint, pause, dispose, audio, mix, complete, missing, shortVoices }
+    return {
+      drawFrame,
+      paint,
+      pause,
+      dispose,
+      audio,
+      mix,
+      complete,
+      missing,
+      shortVoices,
+      accents,
+      wave,
+    }
   } catch (err) {
     dispose()
     throw err

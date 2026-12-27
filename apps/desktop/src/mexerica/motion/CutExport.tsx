@@ -9,6 +9,7 @@ import { saveMotion } from './media'
 import { encodeCut } from './media/encode'
 import { formats } from './media/formats'
 import { packProject } from './media/project'
+import { reading } from './phrasing'
 import { isSound } from './production'
 
 import type { Cut } from './media/cut'
@@ -97,6 +98,18 @@ export function CutExport({
           {t('Continue without missing audio')}
         </Button>
       )}
+      {(!project.plan.estilo || project.plan.estilo === 'samba') &&
+        project.plan.cenas.map((s, i) => {
+          const tight = reading(s, project.plan.estilo === 'samba').flatMap((g) =>
+            g.warning ? [g.warning.text] : [],
+          )
+
+          return tight.length ? (
+            <p key={s.id} className="w-full break-words text-xs text-warning">
+              {t('Allow more time to read')} · {i + 1}. <bdi>{tight.join(' · ')}</bdi>
+            </p>
+          ) : null
+        })}
       {output && <p className="w-full text-xs text-secondary">{output.label}</p>}
       <Button size="sm" disabled={!ready} onClick={() => void download(2)}>
         <Download size={15} />
