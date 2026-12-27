@@ -14,7 +14,9 @@ import { handPrototype } from '../prototypes/hand'
 import { savePrototype } from '../prototypes/save'
 import { prototypes } from '../prototypes/store'
 
+import { deletePage } from './delete'
 import { eraseAccountPages, eraseTeamPages } from './erase'
+import { markAccountPages } from './erase-account-drive'
 
 import type { Prototype } from '../prototypes/store'
 
@@ -178,6 +180,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('published pages and erasure', ()
         .toArray()
       const owned = files.filter(({ _id }) => eraseIds.includes(_id))
       const spaceIds = [...new Set(owned.map(({ spaceId }) => spaceId))]
+      const page = online.find(({ owner, expiresAt }) => owner === ANA && expiresAt === 1)!
+      const deleteOne = () => deletePage(settings, ANA, page.id, 1, () => storage)
 
       const remove = provider.remove.bind(provider)
       let attempts = 0
@@ -186,6 +190,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('published pages and erasure', ()
         if (++attempts === 2) throw new Error('fixture removal failed')
         await remove(key)
       }
+      await markAccountPages(ANA)
+      await expect(deleteOne()).rejects.toMatchObject({ code: 'pages_conflict' })
+      expect(attempts).toBe(0)
+      expect(removals).toEqual([])
+
       await expect(eraseAccountPages(ANA, settings, () => storage)).rejects.toThrow(
         'fixture removal failed',
       )
@@ -197,6 +206,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('published pages and erasure', ()
       expect(pending).toHaveLength(2)
       expect(pending.every((page) => page.erasingAccountSpaces !== undefined)).toBe(true)
       expect(pending.some((page) => page.erasingAccountSpaces?.length)).toBe(true)
+      expect(await deleteOne()).toEqual({ id: page.id })
+      expect(attempts).toBe(2)
+      expect(removals).toEqual(['purge', 'purge'])
 
       provider.remove = remove
       const unrelated = await createPendingFile(storage, await botSpace(successor), {
