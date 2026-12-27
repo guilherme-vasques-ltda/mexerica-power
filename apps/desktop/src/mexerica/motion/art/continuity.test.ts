@@ -166,3 +166,21 @@ test('a number moves out of the general title and returns to its own space witho
     text.length = 0
   }
 })
+
+test('the shot focus positions the aperture at the cut and an incoming wipe keeps its word hidden', () => {
+  const plan = sambaPlan()
+
+  delete plan.estilo
+  const from = plan.cenas[0]
+
+  from.ficha = { foco: [0.25, 0.75, 0.2] }
+  from.ponte = 'forma'
+  const arc = paint(plan, from.fim).find(([k]) => k === 'arc')
+
+  assert.deepEqual(arc?.slice(1, 4), [135, 720, 54])
+  from.ponte = 'palavra'
+  from.texto = '300'
+  plan.cenas[1].texto = '300'
+  plan.cenas[1].ficha = { mascara: { inicio: 0, fim: 9, lado: 'direita' } }
+  assert.ok(!currentJoin(plan, 1, from.fim)?.word)
+})

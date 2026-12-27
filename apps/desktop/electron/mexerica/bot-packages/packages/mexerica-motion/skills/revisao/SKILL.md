@@ -5,13 +5,23 @@ description: Revise textos, cenas, telas de produto e ritmo em /revisar, na cria
 
 # Revisão editorial
 
-No SAMBA e nos projetos gerais sem estilo do Estúdio 1.9, conte os quadros em que cada frase e suas últimas palavras estão visíveis até a troca ou saída. Acima de 18 caracteres por segundo ou de 4,5 palavras por segundo em trechos de várias palavras, sugira antecipar a entrada ou encurtar o texto. O aviso em **Cenas** e **Exportar** permite continuar. Em **Comparar versões**, reveja a passagem com o som atual antes de aplicar. Não gere outra mídia para comparar.
+No SAMBA e nos projetos gerais sem estilo do Estúdio, conte os quadros em que cada frase e suas últimas palavras estão visíveis até a troca ou saída. Acima de 18 caracteres por segundo ou de 4,5 palavras por segundo em trechos de várias palavras, sugira antecipar a entrada ou encurtar o texto. O aviso em **Cenas** e **Exportar** permite continuar. Em **Comparar versões**, reveja a passagem com o som atual antes de aplicar. Não gere outra mídia para comparar.
 
 Respeite o briefing e as escolhas aprovadas. Em /revisar, faça um diagnóstico sem gravar alterações. Na criação, melhore o próprio rascunho antes de apresentá-lo. Na edição, limite as mudanças ao trecho pedido. Na exportação, preserve a versão aprovada.
 
 ## Crítica de direção
 
 Em cada crítica, identifique o plano e o instante, o efeito sobre o público, duas alternativas com suas desvantagens, a recomendação e um teste verificável. Priorize a prova do produto, depois o ritmo e o acabamento. Marque revisões de roteiro, fluxo e criatividade separadamente. Consulte `producao` para avaliar dependências e evitar refazer cenas úteis. Não atribua a outro modelo uma crítica que ele não forneceu.
+
+## Segunda leitura
+
+Reserve a maior parte do esforço para conferir e melhorar a primeira versão. Faça prévias rápidas, depois teste a saída final na qualidade solicitada. Em /revisar, encerre com o parecer, sem aplicar correções. Se houver pedido de edição, faça as mudanças na cópia, preservando a versão aprovada.
+
+Na revisão independente de um filme original ou a pedido, siga direcao e confira a autorização. Após a primeira versão inteira, abra um novo create_thread com um revisor que não escreveu a peça. Entregue só o pedido, o material acessível e o critério. Exemplo de prompt para uma prévia acessível ao revisor, junto à referência autorizada da versão:
+
+> Revise a versão indicada como público do lançamento. Veja uma vez sem som, outra com som e depois os cortes quadro a quadro. O que aconteceu e qual evidência aparece na tela? Identifique o primeiro instante confuso e o defeito mais grave. Para cada um dê duas correções, a melhor e uma prova que possa refutá-la. Diga o que viu, ouviu ou não conseguiu acessar. Não delegue, edite, publique ou gaste. Termine com report_task com o parecer ou o impedimento.
+
+Confira a crítica contra a versão certa. Aplique primeiro a correção de maior impacto quando autorizada. Se a tentativa não melhorar o resultado, refaça o trecho em separado. Compare as duas versões e faça outra revisão abrangente. Reabra o arquivo exportado. Confira quadros adjacentes, detalhes ampliados contra as referências, legibilidade após compressão, som real e sincronismo. Sem acesso a esses itens, marque-os como pendentes. Relate no máximo três prioridades, o que mudou e o que ainda falta provar.
 
 ## Evidência disponível
 

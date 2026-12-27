@@ -1,5 +1,6 @@
 import { textOf } from '../../components/channels/channelReply.ts'
 
+import { readBoard } from './shotBoard.ts'
 import { direction } from './phrasing.ts'
 import { sambaPlan } from './samba.ts'
 import { fixedTemplate, compactLaunch, launchPlan } from './launch.ts'
@@ -54,19 +55,9 @@ function rows(input: unknown, max: number) {
 function asset(input: Record<string, unknown>): Asset {
   const tipo = line(input.tipo, 14) as Asset['tipo']
 
-  valid(
-    [
-      'imagem',
-      'video',
-      'broll',
-      'voz',
-      'musica',
-      'efeito',
-      'motion',
-      'animacao',
-      'tipografia',
-    ].includes(tipo),
-  )
+  const types = ['imagem', 'video', 'broll', 'voz', 'musica', 'efeito']
+
+  valid([...types, 'motion', 'animacao', 'tipografia'].includes(tipo))
   const cost = input.custo as Record<string, unknown> | undefined
   const custo =
     cost === undefined
@@ -175,10 +166,14 @@ export function parseProduction(value: unknown): Production {
 
     const texto = line(c.texto ?? '', 160)
 
-    valid(input.estilo === undefined || (c.ritmo === undefined && c.ponte === undefined))
+    valid(
+      input.estilo === undefined ||
+        (c.ritmo === undefined && c.ponte === undefined && c.ficha === undefined),
+    )
 
     return {
       ...direction({ inicio, fim, texto }, c.ritmo, c.ponte, fim === segundos),
+      ficha: readBoard(c.ficha, inicio, fim),
       id: key,
       objetivo: line(c.objetivo, 160),
       visual: line(c.visual ?? '', 500),

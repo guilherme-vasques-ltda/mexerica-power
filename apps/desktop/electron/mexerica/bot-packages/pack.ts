@@ -19,7 +19,7 @@ export function packageFiles(id: string): Record<string, string> {
         // The Motion CLI ships as skill text, outside the Desktop build and its code formatters.
         const packed =
           id === 'mexerica-motion' && path.startsWith('skills/estudio/motor/')
-            ? path.replace(/\.(m?js|html)\.txt$/u, '.$1')
+            ? path.replace(/\.(m?js|html|py)\.txt$/u, '.$1')
             : path
 
         return [packed, file]

@@ -5,9 +5,20 @@ description: Corte mídia local, ajuste legendas, misture áudio e preserve cada
 
 # Edição por revisão
 
-Para editar no chat, preserve o tipo de roteiro e cada campo que a pessoa não pediu para mudar. Devolva um único bloco. No estilo `samba`, siga a seção SAMBA de `lancamento` e inclua o estilo e só os IDs alterados em `textos`, `ritmos` ou `pontes`. Nos demais projetos, siga o esquema de cada estilo. Use `mexerica-motion` de `estudio` só no editor rápido. Nos demais projetos, use `mexerica-producao` de `corte`. Para o estilo `lancamento`, siga o contrato compacto da skill `lancamento` e mantenha a montagem no Estúdio. Não pressuponha acesso aos arquivos do painel.
+Para editar no chat, preserve o tipo de roteiro e cada campo que a pessoa não pediu para mudar. Devolva um único bloco. No estilo `samba`, siga a seção SAMBA de `lancamento` e inclua o estilo e só os IDs alterados em `textos`, `ritmos`, `pontes` ou `fichas`. Nos demais projetos, siga o esquema de cada estilo. Use `mexerica-motion` de `estudio` só no editor rápido. Nos demais projetos, use `mexerica-producao` de `corte`. Para o estilo `lancamento`, siga o contrato compacto da skill `lancamento` e mantenha a montagem no Estúdio. Não pressuponha acesso aos arquivos do painel.
 
-Para sincronizar o texto no Estúdio 1.9, selecione uma frase ou palavra em **Ritmo e transições**. A forma de onda indica a voz. Os botões de música e efeitos sugerem entradas fortes do áudio local. Um clique aproxima a entrada escolhida do quadro correspondente. Confira a sincronia em **Comparar versões**. A sugestão não move o corte, não altera o som e não exige geração. Sem ouvir ou receber os tempos, não afirme ter encontrado a batida.
+Para sincronizar o texto no Estúdio, selecione uma frase ou palavra em **Ritmo e transições**. A forma de onda indica a voz. Os botões de música e efeitos sugerem entradas fortes do áudio local. Um clique aproxima a entrada escolhida do quadro correspondente. Confira a sincronia em **Comparar versões**. A sugestão não move o corte, não altera o som e não exige geração. Sem ouvir ou receber os tempos, não afirme ter encontrado a batida.
+
+## A/B de montagem
+
+Em /comparar, identifique a decisão e o que deve ficar igual. Leia o corte aberto e a alternativa. Sem a segunda versão, descreva o teste e diga o que ainda não viu. Entregue somente um diagnóstico, salvo pedido de alteração. Para uma nova proposta editável, preserve o original e siga corte. Não afirme ter testado sem ver o arquivo ou a prévia.
+
+1. Localize na fonte o primeiro quadro limpo, o que melhor mostra a ação e o último utilizável. Anote os três números e a taxa da fonte, separadamente da linha do Estúdio a 30 quadros por segundo. Converta por tempo. Descarte imagens de preparação, quadros pretos e finais instáveis. Monte primeiro em torno da prova.
+2. A pode sair no contato da prensa. B pode sair três quadros depois, quando a estampa aparece. No projeto geral de 2.0, mova o fim da cena e o início da vizinha juntos, por exemplo de 1,00 a 1,10 s. Quando a mesma tomada continua, ajuste também o ponto de corte na fonte para não repetir os três quadros. Confira mídia suficiente, tempos de palavras e ficha nas duas cenas. Não altere o tempo total.
+3. Preserve a ordem, IDs, tipos de mídia e fontes, além da mixagem. A comparação visual usa o áudio atual nas duas versões. Compare mudanças de som separadamente. Em modelos com tempos fixos como SAMBA, compare o instante da entrada de uma palavra em vez de mover o corte. Nunca mude ritmo e corte na mesma prova.
+4. Assista uma vez a cada versão em velocidade normal antes de pausar. Depois use os quadros vizinhos para localizar um salto, uma repetição, um clarão de um quadro ou a primeira perda de sentido. Se houver tempo repetindo informação, devolva-o à leitura ou à reação. Com autorização para editar, corrija na cópia e compare de novo.
+
+## Arquivos locais
 
 Para montar arquivos fora do painel, localize MOTOR pela skill estudio. Trabalhe com cópias das mídias autorizadas, em uma pasta por projeto. Na falta de um ativo, não finja ter usado a fonte. Use caminhos relativos à pasta do plano. Confira dimensões, duração e faixas com info. Cada comando mudar ou anexar cria uma nova revisão numerada. Use o caminho que ele devolver como entrada da operação seguinte. Confira quais versões já existem.
 

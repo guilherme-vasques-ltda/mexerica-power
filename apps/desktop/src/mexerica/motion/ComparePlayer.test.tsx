@@ -4,6 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
+import { parseProduction } from './production'
 import { sambaPlan } from './samba'
 
 import type { Cut } from './media/cut'
@@ -153,6 +154,76 @@ test('the Bot clip preview leaves the local scene and its files alone until appl
     assert.equal(accepted[0].plan.cenas[1].texto, offer.plan.cenas[1].texto)
     assert.equal(accepted[0].files.get('voz'), current.files.get('voz'))
     assert.deepEqual(current.plan, initial)
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
+})
+
+test('a selected three-frame cut opens on its difference and can be stepped before applying', async () => {
+  const input = {
+    objetivo: 'Two looks',
+    formato: '9:16',
+    segundos: 2,
+    ativos: [{ id: 'clip', tipo: 'video' }],
+    cenas: [
+      { id: 'a', objetivo: 'First', inicio: 0, fim: 1, ativos: ['clip'] },
+      { id: 'b', objetivo: 'Second', inicio: 1, fim: 2, ativos: ['clip'], corte: 1 },
+    ],
+  }
+  const current = { plan: parseProduction(input), files: new Map() }
+
+  input.cenas[0].fim = 1.1
+  input.cenas[1].inicio = 1.1
+  input.cenas[1].corte = 1.1
+  const offer = { id: 'move', block: '', input, plan: parseProduction(input) }
+  const draws: [number, number][] = []
+  const paint = (_: HTMLCanvasElement, at: number, _playing: boolean, p: Production) => {
+    draws.push([at, p.cenas[0].fim])
+
+    return false
+  }
+  const cut = { paint, pause: mock(), missing: [], shortVoices: new Map() }
+
+  void mock.module('./useCut', () => ({ useCut: () => ({ cut }) }))
+  const { ReviewOffer } = await import('./ReviewOffer')
+  const container = document.createElement('div')
+
+  document.body.append(container)
+  const root = createRoot(container)
+  const click = buttonsIn(document.body)
+  const accept = mock()
+
+  try {
+    await act(() =>
+      root.render(
+        <ReviewOffer
+          offer={offer}
+          current={current}
+          accept={accept}
+          dismiss={mock()}
+          active
+          busy={false}
+          onCompare={mock()}
+        />,
+      ),
+    )
+    assert.ok(!container.textContent?.includes('Compare versions'))
+    const checkbox = container.querySelector<HTMLElement>('input[type=checkbox]')
+
+    assert.ok(checkbox)
+    await act(() => checkbox.click())
+    await click('Compare versions')
+    assert.deepEqual(draws.at(-1), [31 / 30, 1.1])
+    await click('Previous frame')
+    assert.deepEqual(draws.at(-1), [1, 1.1])
+    await click('A · Before')
+    assert.deepEqual(draws.at(-1), [1, 1])
+    await click('Next frame')
+    assert.deepEqual(draws.at(-1), [31 / 30, 1])
+    await click('Close modal')
+    assert.equal(accept.mock.calls.length, 0)
+    assert.equal(current.plan.cenas[0].fim, 1)
   } finally {
     await act(() => root.unmount())
     container.remove()

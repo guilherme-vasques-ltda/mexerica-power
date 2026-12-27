@@ -26,7 +26,8 @@ export function CompareScene({
   close?: () => void
 }) {
   const [after, setAfter] = useState(true)
-  const range = compareRange(plan.cenas[scene], plan.segundos)
+  const [blending, blend] = useState(false)
+  const range = compareRange(plan.cenas[scene], plan.segundos, before.cenas[scene])
 
   return (
     <div className="space-y-2" data-motion-compare="">
@@ -41,14 +42,27 @@ export function CompareScene({
             variant={next === after ? 'secondary' : 'ghost'}
             size="xs"
             aria-pressed={next === after}
-            onClick={() => setAfter(next)}
+            onClick={() => {
+              blend(false)
+              setAfter(next)
+            }}
           >
             {next ? `B · ${t('After')}` : `A · ${t('Before')}`}
           </Button>
         ))}
         {close && <IconButton size="sm" icon={<X />} label={t('Close')} onClick={close} />}
       </div>
-      <CutPlayer cut={cut} plan={after ? plan : before} range={range} jump={range} />
+      <CutPlayer
+        cut={cut}
+        plan={after ? plan : before}
+        range={range}
+        jump={range}
+        compare={
+          before.formato === plan.formato
+            ? { other: after ? before : plan, blending, blend }
+            : undefined
+        }
+      />
     </div>
   )
 }

@@ -161,6 +161,24 @@ export function reviewChanges(current: WorkingCut, offer: Offer, previous?: Prod
     const old = base?.cenas.find((c) => c.id === shot.id)
     const title = `${i + 1}. ${shot.objetivo}`
 
+    if (next.ficha) {
+      const incoming = next.ficha
+
+      for (const key of Object.keys(incoming) as (keyof typeof incoming)[]) {
+        const label = (s: typeof shot) => JSON.stringify(s.ficha?.[key])
+
+        add(
+          'board:' + shot.id + ':' + key,
+          label(shot),
+          label(next),
+          old && label(old),
+          (out) => {
+            out.cenas[i].ficha = { ...out.cenas[i].ficha, [key]: incoming[key] }
+          },
+          title,
+        )
+      }
+    }
     const hasText = fixed
       ? Object.hasOwn(input.textos ?? {}, shot.id)
       : Object.hasOwn(input.cenas?.[i] ?? {}, 'texto')

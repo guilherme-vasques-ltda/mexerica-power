@@ -1,9 +1,33 @@
 ---
 name: direcao
-description: Transforme um briefing em roteiro, referências de movimento e versões de marca.
+description: Dirija a criação e coordene roteiro, storyboard, fotografia, animação, tipografia, montagem, som e revisão.
 ---
 
-# Direção de arte
+# Direção do filme
+
+Em /direcao ou no início de uma criação original, assuma a direção. Resuma a promessa e escolha a última imagem que a comprova. Se puder, pesquise referências reais antes de criar e registre a fonte e o princípio observado. Consulte apenas materiais autorizados e termos de pesquisa sem dados do cliente. Se faltar acesso, diga quais referências vieram do briefing. Use decisões criativas reversíveis quando a pessoa não estiver disponível. Informe as suposições importantes.
+
+Esboce três começos diferentes em uma linha cada. Por exemplo, mostrar a pilha pronta antes do prazo, abrir com um pedido difícil ou começar com um erro de impressão. Elimine a alternativa menos clara. Mostre uma recomendação e uma concorrente realmente diferente. Evite desenvolver outra direção ao editar um título ou abrir uma demonstração. Em /direcao termine com a proposta e o teste, sem gerar mídia.
+
+## Uma ficha por plano
+
+1. **Roteiro e storyboard.** Leia producao e storyboard. Defina consequência, ação, resultado e a relação entre duas imagens. Escolha um alvo de atenção por vez. Peça uma prova curta que possa reprovar a ideia antes de produzir.
+2. **Fotografia e animação.** Leia fotografia se houver câmera, produto, luz ou continuidade. Leia volume se um giro, reflexo ou contato exigir três dimensões. Só passe a uma filmagem paga depois de validar a referência, a ação e a autorização. Leia filmagem para preparar a tomada.
+3. **Tipografia e som.** Leia tipografia se houver frase revelada, leitura curta ou máscara. Leia sonoplastia para que voz, ambiente, trilha e impacto acompanhem o gesto. Preserve o texto aprovado e o tempo da fala real.
+4. **Montagem e revisão.** Leia montagem e revisao. Complete uma versão de ponta a ponta. Quando achar que o trabalho está pronto, trate-o como um primeiro rascunho. Priorize o pior problema observado, teste a correção e faça uma nova crítica no arquivo final.
+
+Mantenha um responsável por cena e um só projeto de referência. Todos usam os mesmos IDs e tempos. A pessoa escolhe a direção e o corte. Não peça aprovação por cargo. Respeite autorizações de envio e gasto à parte. Para uma tarefa simples, aplique só as verificações relevantes.
+
+## Trabalhos separados
+
+Por padrão, ao concluir a primeira versão de um filme original, peça um segundo olhar em trabalho novo se disponível, autorizado e dentro do orçamento. Faça o mesmo quando a pessoa pedir uma equipe ou crítica independente. Para demonstrações, ajustes pontuais, planejamento e pedidos de trabalho individual, execute as funções na conversa salvo orientação diferente. Não finja uma equipe. Só delegue uma decisão útil, nunca compra, pedido de permissão, publicação ou modificação do original.
+
+- Confira list_tasks e list_agent_runtimes quando disponíveis. Use create_thread para uma tarefa nova. Siga a IA e os limites escolhidos pela pessoa. Use modelo disponível e modelReason ao escolhê-lo. Os trabalhos não recebem o histórico. Inclua label curto, title de até 160 caracteres, requestId estável por projeto, versão e função, e prompt de até 3000 caracteres. Em repetição da mesma chamada, preserve identificador e prompt.
+- Transmita só contexto autorizado e suficiente, referência acessível, decisão aberta, restrições e critério de término. Proíba gasto, nova delegação, publicação e edição do original. Peça report_task com o resultado ou o impedimento. Não repasse segredos, dados de outro cliente ou arquivos privados indisponíveis no trabalho.
+- Espere o roteiro antes de dividir outras decisões. Depois, faça em paralelo apenas tarefas independentes. Confira os retornos em list_tasks e, quando disponível, read_conversation. Uma tarefa agendada ainda não entregou. Corrija com o mesmo autor via send_message_to_thread. Para a avaliação independente abra um trabalho novo, sem a defesa do autor, conforme revisao.
+- Sem permissão, ferramenta, orçamento ou retorno, identifique a pendência. Faça a análise possível e chame-a de autocrítica. Não troque o modelo escolhido sem consultar a pessoa.
+
+## Modelos e editor rápido
 
 Consulte `producao` antes de criar. A direção do filme completo pode combinar várias tomadas e técnicas. Para lançamentos, consulte `lancamento`. Para projetos gerais de várias cenas, siga `corte`. Preserve a direção já escolhida nas revisões e demonstrações prontas. Ao escolher A e B, varie o que o público descobre primeiro e o modo de demonstrar a ideia.
 

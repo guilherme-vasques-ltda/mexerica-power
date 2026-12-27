@@ -1,17 +1,35 @@
+import { same } from './editSummary.ts'
+import { frameAt } from './phrasing.ts'
+
 import type { Production, Shot } from './productionTypes.ts'
 
-function sameSource(a: Shot, b: Shot) {
+function changesArtwork(a: Shot, b: Shot) {
   return (
-    a.id === b.id &&
-    a.inicio === b.inicio &&
-    a.fim === b.fim &&
-    a.midia === b.midia &&
-    a.corte === b.corte
+    a.texto !== b.texto ||
+    (!a.texto && a.objetivo !== b.objetivo) ||
+    a.valor !== b.valor ||
+    a.ponte !== b.ponte ||
+    !same(a.ficha?.mascara, b.ficha?.mascara) ||
+    (Boolean(a.ponte || b.ponte) && !same(a.ficha?.foco, b.ficha?.foco)) ||
+    !same(a.ritmo, b.ritmo)
   )
 }
 
-// Both takes play the current local mix. A visual comparison must be able to
-// draw the same source frame with either set of titles and motion instructions.
+function compatibleSources(before: Production, after: Production, i: number) {
+  const a = before.cenas[i]
+  const b = after.cenas[i]
+
+  if (a.id !== b.id || a.midia !== b.midia) return false
+  if (!a.midia) return true
+
+  return (
+    before.ativos.find((m) => m.id === a.midia)?.tipo ===
+    after.ativos.find((m) => m.id === b.midia)?.tipo
+  )
+}
+
+// Both takes use the same local assets and audio clock. General cuts may
+// retime the shots or trim the source. Templates own their clip boundaries.
 export function comparisonScenes(before: Production, after: Production) {
   if (
     before.estilo !== after.estilo ||
@@ -22,33 +40,54 @@ export function comparisonScenes(before: Production, after: Production) {
 
   const global =
     before.formato !== after.formato ||
-    JSON.stringify(before.evento) !== JSON.stringify(after.evento) ||
-    JSON.stringify(before.marca) !== JSON.stringify(after.marca)
+    !same(before.evento, after.evento) ||
+    !same(before.marca, after.marca)
   const scenes: number[] = []
 
   for (const [i, a] of before.cenas.entries()) {
     const b = after.cenas[i]
+    const timing = a.inicio !== b.inicio || a.fim !== b.fim || a.corte !== b.corte
 
-    if (!sameSource(a, b)) return []
-    if (
-      global ||
-      a.texto !== b.texto ||
-      a.valor !== b.valor ||
-      a.ponte !== b.ponte ||
-      JSON.stringify(a.ritmo) !== JSON.stringify(b.ritmo)
-    )
-      scenes.push(i)
+    if ((timing && before.estilo) || !compatibleSources(before, after, i)) return []
+    if (global || timing || changesArtwork(a, b)) scenes.push(i)
   }
 
   return scenes
 }
 
-// Include both shoulders of the cut. Start paused inside the shot, so a
-// person can toggle A/B immediately. Play always starts at the lead-in.
-export function compareRange(shot: Shot, seconds: number) {
+// Land on a frame where A and B disagree, including a single-frame edit.
+function initialFrame(a: Shot, b: Shot) {
+  const masks = [a.ficha?.mascara, b.ficha?.mascara]
+  const times = [
+    [a.inicio, b.inicio],
+    [a.fim, b.fim],
+  ]
+
+  if (!same(masks[0], masks[1])) {
+    const mask = b.ficha?.mascara ?? a.ficha?.mascara
+
+    if (mask) return frameAt(b.inicio) + Math.floor((mask.inicio + mask.fim) / 2)
+  }
+  if (!same(a.ficha?.foco, b.ficha?.foco) && (a.ponte || b.ponte)) return frameAt(b.fim) - 1
+  if (a.texto === b.texto && a.ritmo && b.ritmo) {
+    for (const [i, offset] of a.ritmo.entries())
+      times.push([a.inicio + offset, b.inicio + b.ritmo[i]])
+  }
+
+  for (const [from, to] of times) {
+    const first = frameAt(Math.min(from, to))
+    const stop = frameAt(Math.max(from, to))
+
+    if (first < stop) return Math.floor((first + stop - 1) / 2)
+  }
+
+  return Math.min(frameAt(b.fim) - 1, frameAt(b.inicio + (b.fim - b.inicio) * 0.8))
+}
+
+export function compareRange(shot: Shot, seconds: number, prior = shot) {
   return {
-    start: Math.max(0, shot.inicio - 0.4),
-    end: Math.min(seconds, shot.fim + 0.4),
-    at: shot.inicio + (shot.fim - shot.inicio) * 0.8,
+    start: Math.max(0, Math.min(shot.inicio, prior.inicio) - 0.4),
+    end: Math.min(seconds, Math.max(shot.fim, prior.fim) + 0.4),
+    at: initialFrame(prior, shot) / 30,
   }
 }

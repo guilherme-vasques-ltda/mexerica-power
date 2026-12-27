@@ -1,3 +1,4 @@
+import { readBoard } from './shotBoard.ts'
 import { direction } from './phrasing.ts'
 import { sambaCopy } from './sambaCopy.ts'
 
@@ -62,12 +63,14 @@ export function sambaPlan(input: unknown = { estilo: 'samba' }): Production {
     volumes = {},
     ritmos = {},
     pontes = {},
-  } = fields(input, ['estilo', 'formato', 'textos', 'volumes', 'ritmos', 'pontes'])
+    fichas = {},
+  } = fields(input, ['estilo', 'formato', 'textos', 'volumes', 'ritmos', 'pontes', 'fichas'])
 
   if (estilo !== 'samba' || formato !== '9:16') throw new Error('Invalid SAMBA format')
   const keys = scenes.map((_, i) => sceneId(i))
   const copy = fields(textos, keys)
   const times = fields(ritmos, keys)
+  const boards = fields(fichas, keys)
   const bridges = fields(pontes, keys)
   const mix = fields(volumes, audio)
   const cenas = scenes.map(([inicio, objetivo, fala], i) => {
@@ -90,6 +93,7 @@ export function sambaPlan(input: unknown = { estilo: 'samba' }): Production {
 
     return {
       ...direction({ texto, inicio, fim }, times[id], bridges[id], i === scenes.length - 1),
+      ficha: readBoard(boards[id], inicio, fim, true),
       id,
       inicio,
       fim,

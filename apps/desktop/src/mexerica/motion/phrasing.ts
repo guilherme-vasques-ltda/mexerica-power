@@ -105,7 +105,10 @@ export function reading(shot: Shot, samba: boolean) {
     .filter((g) => g.words.length)
     .map((g) => {
       const stop = frameAt(shot.inicio + g.end)
-      const remaining = (i: number) => Math.max(0, stop - frameAt(shot.inicio + g.times[i]))
+      const start = frameAt(shot.inicio)
+      const maskEnd = start + (shot.ficha?.mascara?.fim ?? 0)
+      const remaining = (i: number) =>
+        Math.max(0, stop - Math.max(maskEnd, frameAt(shot.inicio + g.times[i])))
       const late = g.words.findIndex((_, i) => {
         if (i && g.times[i] === g.times[i - 1]) return false
         const text = g.words.slice(i)
@@ -119,7 +122,14 @@ export function reading(shot: Shot, samba: boolean) {
       const warning =
         late < 0 ? undefined : { text: g.words.slice(late).join(' '), frames: remaining(late) }
 
-      return { ...g, frames: remaining(0), warning }
+      const fullFrames = remaining(g.words.length - 1)
+
+      return {
+        ...g,
+        frames: Math.max(0, stop - frameAt(shot.inicio + g.times[0])),
+        fullFrames,
+        warning,
+      }
     })
 }
 

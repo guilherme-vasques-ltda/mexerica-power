@@ -18,6 +18,8 @@ Para gerar efeitos necessários use por padrão [ElevenLabs Sound Effects](https
 3. Se um pedido de rádio, papel, teclado e plateia produzir só cliques, recorte e guarde os cliques úteis. Confira o custo e solicite apenas a entrada que ainda fizer falta e estiver autorizada. Nunca repita o lote inteiro para recuperar uma entrada. Sem autorização para o complemento, ofereça silêncio, som direto ou material local autorizado e explique o efeito na cena.
 4. Confira o corte montado em fone e alto-falante quando disponíveis. Compare cada ataque com a ação, escute se a fala permanece clara e procure cortes secos ou saturação. Registre o que conseguiu testar.
 
+Trate a passagem sem som como prova visual interna. No filme, evite trechos sem ação nem intenção sonora. Para unir ambientes, teste antecipar o som da próxima cena em três a cinco quadros de montagem. Mantenha o impacto no quadro de contato da ficha. Teste também deixar a cauda do ambiente anterior atravessar a troca. Escolha a opção que preserve o gesto e a dicção. Faça essa prova depois de escolher o corte visual. Compare a mesma janela antes e depois, sem trocar a música ao mesmo tempo.
+
 Em diálogos curtos, marque o fim de cada pergunta e a primeira sílaba da resposta. Se a pausa não tem ação, experimente antecipar a réplica ou cortar o plano. Preserve o tempo de reação quando ele resolve uma piada ou uma expectativa. Use a trilha e os efeitos para conduzir os gestos. Guarde uma pista de todas as vozes isoladas, alinhada à duração inteira do filme, para a conferência de ritmo descrita em `revisao`.
 
 ## Ferramentas nativas
