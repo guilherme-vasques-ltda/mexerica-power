@@ -6,13 +6,14 @@ import {
   connectAiProviderFor,
   keyProofRoute,
   keyProofUrl,
+  withoutTrailingSlash,
 } from '../../../src/mexerica/connect-ai/catalog.ts'
 
 import { compatibleHeaders } from './compatible-provider-bridge.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 
-export { connectAiProviderFor }
+export { connectAiProviderFor, withoutTrailingSlash }
 
 /** Why the key failed, none when nothing answered; undefined when it was proved or needs none. */
 export async function provedKeyFailure(

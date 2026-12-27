@@ -47,6 +47,7 @@ export async function accountBotsAtConnect(
     .filter(
       (bot) =>
         takesAccountsOf(bot, userId, teamId) &&
+        !(all && bot.migratedBot) &&
         (named.has(bot.sessionId) ||
           (all && !off.has(bot.sessionId) && followsAllBots(bot, userId, teamId))),
     )
@@ -71,7 +72,12 @@ export async function openAccountsToNewBot(
   const updatedAt = new Date()
 
   try {
-    if (await agentConversations().findOne({ sessionId: botId, wasBot: true })) return
+    const skip = await agentConversations().findOne(
+      { sessionId: botId, $or: [{ wasBot: true }, { migratedBot: true }] },
+      { projection: { _id: 1 } },
+    )
+
+    if (skip) return
     await officialMcpConnections().updateMany(
       { ...mine, status: { $ne: 'closing' }, ...roomForBot('botIds') },
       { $addToSet: { botIds: botId }, $set: { updatedAt } },
