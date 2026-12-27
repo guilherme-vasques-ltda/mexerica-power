@@ -36,6 +36,8 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
+No [chat](design/chat.md) do Mexerica Games, o Estúdio de jogos permite experimentar uma proposta antes de aplicá-la. Em janelas estreitas ocupa o painel. O botão Fechar volta à conversa.
+
 No [chat direto](design/chat.md) do [Bot Mexerica Motion](design/bots.md), o Estúdio de vídeo abre ao lado da conversa ou ocupa o painel em janelas estreitas. A pessoa escolhe quando aplicar cada roteiro. Projetos de várias cenas exibem os tempos e as mídias necessárias antes da exportação. Ao revisar, a pessoa compara cada mudança e pode desfazer a aplicação. Nos filmes do Mexerica e da livraria Vira Página, trocar a proporção preserva o conteúdo e a mixagem. No comercial SAMBA, a pessoa altera cada título no instante em que ele aparece e pode trocar clipes, voz, música e efeitos separadamente. No SAMBA e em projetos gerais sem estilo, a pessoa sincroniza palavras com o áudio local e escolhe uma transição de saída. A comparação de versões visuais mantém o som e a posição da prévia.
 
 Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.

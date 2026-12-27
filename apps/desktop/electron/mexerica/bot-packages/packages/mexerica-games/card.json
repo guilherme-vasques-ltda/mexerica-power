@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Criação",
+  "role": "pincelima",
+  "summary": "Invente um jogo, experimente cada fase e ajuste as regras pela conversa.",
+  "highlights": [
+    "Combine coleta, sobrevivência e entregas em até oito fases",
+    "Escolha entre recife, floresta e órbita e varie o comportamento dos adversários",
+    "Jogue com teclado ou toque no Estúdio de jogos do Desktop",
+    "Leve o jogo em HTML para jogar offline e guarde o projeto para editar depois"
+  ],
+  "examples": [
+    "/jogo Um jardim em que as sementes sobem contra a gravidade",
+    "/ajustar Dê mais dez segundos só na segunda fase",
+    "/testar Como saber se a primeira fase ficou difícil demais?"
+  ]
+}
