@@ -31,6 +31,7 @@ export type Labels = Record<
   | 'play'
   | 'pause'
   | 'resume'
+  | 'retry'
   | 'restart'
   | 'sound'
   | 'win'

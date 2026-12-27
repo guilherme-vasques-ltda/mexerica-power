@@ -18,6 +18,7 @@ export function labels(custom = false): Labels {
     pause: t('Pause'),
     resume: t('Resume'),
     restart: t('Restart'),
+    retry: t('Retry'),
     sound: t('Sound'),
     win: t('Victory'),
     lose: t('Game over'),
@@ -29,7 +30,7 @@ export function labels(custom = false): Labels {
     next: t('Next level'),
     arrows: t('Move with the arrow keys'),
     wasd: t('Move with WASD'),
-    drag: t('Drag to move'),
+    drag: t('Arrows or drag to move'),
     timeout: t('Time ran out'),
     noLives: t('No lives left'),
     controls: t('Arrows or drag to move'),
@@ -64,6 +65,11 @@ nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:10px 0}
 button{border:none;color:inherit;background:#22354c;border-radius:10px;padding:10px;font:bold 14px system-ui;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
 #play,button[aria-pressed=true]{background:#96f5dc;color:#0c1422}
 button:focus-visible{outline:2px solid white}button:disabled{opacity:.6}
+@media(max-height:500px) and (min-aspect-ratio:3/2){
+body{max-width:none;display:grid;grid-template-columns:min(61vw,calc((100svh - 24px) * 4 / 3)) 1fr;grid-template-rows:auto auto 1fr auto;gap:4px 12px;padding:10px;align-items:start}
+canvas{grid-column:1;grid-row:1/5;position:sticky;top:10px}
+h1,p,nav{grid-column:2;margin:0}p{font-size:13px;line-height:1.3}
+}
 </style></head>
 <body><script type="application/json" id="project">${data}</script>
 <script type="module" nonce="${nonce}">

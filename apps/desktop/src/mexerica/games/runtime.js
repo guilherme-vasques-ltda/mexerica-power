@@ -85,7 +85,7 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
     handledTouch = e.pointerId
     if (document.elementFromPoint(e.clientX, e.clientY) === power) activate()
   }
-  button('restart', start)
+  button('restart', () => start())
   const sound = button('sound', (e) => {
     if (audio) {
       assets.stop()
@@ -134,8 +134,10 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
         phase === 'win'
           ? (game.story?.ending ?? '')
           : [first && game.story?.opening, level.beat].filter(Boolean).join(' ')
-      play.hidden = result
+      const retry = phase === 'lose' && index > startIndex
+      play.hidden = result && !retry
       play.textContent = labels[{ playing: 'pause', paused: 'resume' }[phase] ?? 'play']
+      if (retry) play.textContent = labels.retry + ' · ' + labels.level + ' ' + (index + 1)
       power.hidden = !level.power || result
       if (next) {
         play.textContent = labels.next + ' · ' + (index + 1) + '/' + game.levels.length
@@ -186,18 +188,19 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
     sync()
   }
 
-  function start() {
+  function start(index = startIndex) {
     cancelAnimationFrame(frame)
     clearInput()
     assets.stop()
     voiced = false
-    session = createGame(game, startIndex)
+    session = createGame(game, index)
     toggle()
   }
 
   function toggle() {
     if (session.state.phase === 'playing') return pause()
-    if (session.state.phase === 'win' || session.state.phase === 'lose') return start()
+    if (session.state.phase === 'win') return start()
+    if (session.state.phase === 'lose') return start(session.state.index)
 
     canvas.focus({ preventScroll: true })
     session.state.phase = 'playing'
@@ -266,6 +269,7 @@ export function runGame(game, labels, startIndex = 0, media = {}) {
 
   canvas.onpointerdown = (e) => {
     if (pointer !== null || e.button !== 0) return
+    if (session.state.phase === 'ready' && session.state.index > startIndex) return
     if (session.state.phase === 'ready' || session.state.phase === 'paused') toggle()
     if (session.state.phase !== 'playing') return
     pointer = e.pointerId

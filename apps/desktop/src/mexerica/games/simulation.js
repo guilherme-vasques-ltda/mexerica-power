@@ -29,7 +29,7 @@ export function createGame(game, start = 0) {
       patrolTime: 0,
       player: { ...home, vx: 0, vy: 0 },
       gems: [],
-      shield: level.home && enemies.some((e) => distance(e, home) < 55) ? 1.65 : 0,
+      shield: level.home && enemies.length ? 2 : 0,
       cooldown: 0,
       cargo: false,
       score: 0,

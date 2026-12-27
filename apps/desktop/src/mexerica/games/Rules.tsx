@@ -17,7 +17,11 @@ function lines(game: Game) {
       t('Theme') + ' ' + theme[game.theme],
       t('Lives') + ' ' + String(game.lives),
       t('Enemy speed') + ' ' + String(game.speed),
-      game.controls ? t('Controls') + ' ' + strings[game.controls] : '',
+      game.controls
+        ? t('Controls') +
+          ' ' +
+          (game.controls === 'drag' ? t('Drag to move') : strings[game.controls])
+        : '',
       game.story ? t('Player character') + ' ' + game.story.hero : '',
       game.story ? t('Opening') + ' ' + game.story.opening : '',
       game.story ? t('Ending') + ' ' + game.story.ending : '',

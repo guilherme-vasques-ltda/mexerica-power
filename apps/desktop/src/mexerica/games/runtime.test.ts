@@ -213,3 +213,21 @@ test('count actual hits, including the final one, and ignore contacts during imm
   assert.equal(state.phase, 'lose')
   assert.equal(state.hits, games[0].lives)
 })
+
+test('a custom starting dock allows two seconds to leave before losing a life', () => {
+  const level: Level = {
+    ...games[0].levels[0],
+    goal: 'survive',
+    ai: 'hunt',
+    gravity: 0,
+    home: [610, 316],
+  }
+  const { state, step } = createGame({ ...games[0], levels: [level] })
+
+  state.phase = 'playing'
+  for (const enemy of state.enemies) Object.assign(enemy, state.home)
+  step(1.95)
+  assert.equal(state.hits, 0)
+  step(0.1)
+  assert.equal(state.hits, 1)
+})
