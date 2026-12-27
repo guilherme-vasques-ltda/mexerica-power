@@ -6,6 +6,7 @@ import ai.nuphos.android.data.RuntimeHost
 import ai.nuphos.android.session.FreeComputerClaim
 import ai.nuphos.android.session.FreeComputerClaim.Step
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** The claim page's read of the new workspace's computers (#5679), as iOS `FreeComputerClaim`. */
@@ -31,6 +32,19 @@ class FreeComputerClaimTest {
         assertEquals(Step.Wait, FreeComputerClaim.step(devices, listOf(runtime("r", "b1", signedIn = false)), 5_000))
         val ready = runtime("r", "b1")
         assertEquals(Step.Ready(ready), FreeComputerClaim.step(devices, listOf(ready), 5_000))
+    }
+
+    @Test fun stockComputersAreNotClaimedAsFreeEvenWithASelectableRuntime() {
+        val regular = box("free")
+        val local = runtime("regular", regular.id)
+        for (suspended in listOf(false, true)) {
+            val stock = box("stock").copy(box = RuntimeDevice.Box("running", stock = true, suspended = suspended))
+            val runtimes = listOf(runtime("paid", stock.id), local)
+            assertFalse(FreeComputerClaim.isCandidate(stock))
+            assertEquals(Step.Wait, FreeComputerClaim.step(listOf(stock), runtimes, 5_000))
+            assertEquals(Step.Failed, FreeComputerClaim.step(listOf(stock), runtimes, FreeComputerClaim.NO_COMPUTER_LIMIT_MS))
+            assertEquals(Step.Ready(local), FreeComputerClaim.step(listOf(stock, regular), runtimes, 5_000))
+        }
     }
 
     @Test fun theFreeComputerIsWaitedOnBeforeAnotherBoxsRuntime() {

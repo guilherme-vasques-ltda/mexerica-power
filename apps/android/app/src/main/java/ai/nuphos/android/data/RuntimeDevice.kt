@@ -46,11 +46,13 @@ data class RuntimeDevice(val id: String, val label: String, val online: Boolean,
     val computerAccess: ComputerAccess? = null, /** MEP-1145: null when the server or the computer's app does not say. */ val computerPaused: Boolean? = null) {
     /** Whether the viewer owns or manages this computer, as the backend decides who may sign its agents in, add runtimes or resume it. */
     val canManage get() = access in setOf("owner", "manage")
-    val canAddRuntime get() = online && canManage && (box == null || box.state == "running")
+    val canAddRuntime get() = !isStockBox && online && canManage && (box == null || box.state == "running")
+    val isStockBox get() = box?.stock == true
+    val stockSuspended get() = isStockBox && box?.suspended == true
     /** MEP-393: standing agent access, present only for who manages the computer. */
     data class ComputerAccess(val screen: Boolean = false, val apps: Boolean = false, val terminal: Boolean = false)
     /** `state`: what instabox says of its machine, such as `paused`. */
-    data class Box(val state: String?)
+    data class Box(val state: String?, val stock: Boolean = false, val suspended: Boolean = false)
     data class Capacity(val used: Double, val total: Double) {
         val percent get() = (used / total * 100).toInt().coerceIn(0, 100)
     }
@@ -73,7 +75,13 @@ fun decodeRuntimeDevices(value: JsonObject): List<RuntimeDevice> {
             return if (used.isFinite() && total.isFinite() && used >= 0 && total > 0 && used <= total)
                 RuntimeDevice.Capacity(used, total) else null
         }
-        val box = (obj["box"] as? JsonObject)?.let { RuntimeDevice.Box((it["state"] as? JsonPrimitive)?.takeIf { state -> state.isString }?.content) }
+        val box = (obj["box"] as? JsonObject)?.let {
+            RuntimeDevice.Box(
+                (it["state"] as? JsonPrimitive)?.takeIf { state -> state.isString }?.content,
+                (it["provider"] as? JsonPrimitive)?.content == "stock",
+                (it["suspended"] as? JsonPrimitive)?.booleanOrNull == true,
+            )
+        }
         val accessObj = obj["computerAccess"] as? JsonObject
         val standing = accessObj?.let {
             RuntimeDevice.ComputerAccess(

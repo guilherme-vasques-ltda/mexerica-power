@@ -41,7 +41,7 @@ object FreeComputerClaim {
      * since the page started waiting.
      */
     fun step(devices: List<RuntimeDevice>, runtimes: List<AgentRuntime>, elapsedMs: Long): Step {
-        val boxes = devices.filter { it.box != null }
+        val boxes = devices.filter(::isCandidate)
         fun openCode(box: RuntimeDevice): AgentRuntime? {
             if (box.box?.state == "error") return null
             return runtimes.firstOrNull { it.provider == "opencode" && selectable(it) && it.local?.deviceId == box.id }
@@ -56,4 +56,6 @@ object FreeComputerClaim {
         if (boxes.isEmpty()) return if (elapsedMs >= NO_COMPUTER_LIMIT_MS) Step.Failed else Step.Wait
         return if (boxes.all { it.box?.state == "error" }) Step.Failed else Step.Wait
     }
+
+    fun isCandidate(device: RuntimeDevice) = device.box != null && !device.isStockBox
 }

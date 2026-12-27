@@ -18,6 +18,18 @@ class RuntimeDeviceTest {
         assertEquals(RuntimeDevice.Box(null), device("""{"deviceId":"box","online":false,"box":{}}""").box)
         assertNull(device("""{"deviceId":"mac","online":false}""").box)
     }
+    @Test fun aStockSuspensionIsSeparateFromHostState() {
+        fun decodeBox(provider: String, suspended: String) = decodeRuntimeDevices(Http.json.parseToJsonElement(
+            """{"devices":[{"deviceId":"box","access":"owner","online":true,"box":{"provider":"$provider","state":"running"$suspended}}]}"""
+        ).jsonObject).single()
+        val stock = decodeBox("stock", ""","suspended":true""")
+        assertTrue(stock.isStockBox)
+        assertTrue(stock.stockSuspended)
+        assertEquals("running", stock.box?.state)
+        assertFalse(stock.canAddRuntime)
+        assertFalse(decodeBox("stock", "").stockSuspended)
+        assertTrue(decodeBox("instabox", "").canAddRuntime)
+    }
     @Test fun aPauseIsKnownOnlyWhenTheServerSaysIt() {
         fun paused(field: String) = decodeRuntimeDevices(Http.json.parseToJsonElement("""{"devices":[{"deviceId":"mac","online":true$field}]}""").jsonObject).single().computerPaused
         assertNull(paused(""))

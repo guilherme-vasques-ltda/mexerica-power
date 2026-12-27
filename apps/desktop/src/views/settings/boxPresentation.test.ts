@@ -127,6 +127,15 @@ test('a Box deleted from this window is not reported as failed', () => {
   assert.deepEqual(vanishedBoxes([box('a', 'connecting')], [], new Set(['a'])), [])
 })
 
+test('disconnecting or replacing a Cloud computer is not a rental setup failure', () => {
+  const stock: AgentDevice = {
+    ...box('a', 'connecting'),
+    box: { provider: 'stock', state: 'connecting' },
+  }
+
+  assert.deepEqual(vanishedBoxes([stock], []), [])
+})
+
 test('a machine reads as its OS and model', () => {
   const mac: AgentDevice = { deviceId: 'm', label: 'Mac', platform: 'darwin', model: 'MacBook Pro' }
 
