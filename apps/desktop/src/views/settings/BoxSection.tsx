@@ -7,6 +7,8 @@ import { useThisComputer } from '../../hooks/useThisComputer'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { isThisComputer } from '../../lib/agentName'
+import { CloudComputerRow } from '../../mexerica/computers/CloudComputerRow'
+import { CloudPreview } from '../../mexerica/computers/CloudPreview'
 import { ComputerList } from '../../mexerica/computers/ComputerList'
 
 import {
@@ -24,6 +26,7 @@ import { useAdminName } from './useAdminName'
 import { useAgentDevices } from './useAgentDevices'
 
 import type { AgentDevice } from '../../api'
+import type { CloudPreview as CloudFixture } from '../../mexerica/computers/cloud-preview-state'
 import type { RuntimeInstance } from '../../types/runtime'
 
 // Metrics change every reading without changing the runtime catalog.
@@ -42,12 +45,14 @@ export function BoxSection({
   instances,
   onSelect,
   canCreate,
+  cloudFixture,
 }: {
   teamId: string
   /** Only the team's administrators add computers, from the page's Add computer; the backend enforces it. */
   canCreate: boolean
   instances: RuntimeInstance[]
   onSelect: (runtimeId: string) => void
+  cloudFixture?: CloudFixture
 }) {
   const thisComputer = useThisComputer()
   const previous = useRef<AgentDevice[]>([])
@@ -108,23 +113,31 @@ export function BoxSection({
           )
         }
       />
+      {cloudFixture && <CloudPreview key={teamId} {...cloudFixture} />}
       <ComputerList error={loadError} onRetry={reload}>
-        {list?.devices.map((device) => (
-          <BoxRow
-            boxAvailable={list.boxAvailable === true || list.boxTeamAccountOnly === true}
-            thisComputer={isThisComputer(thisComputer, {
-              userId: device.ownerUserId,
-              deviceId: device.deviceId,
-            })}
-            // One machine signed in with two accounts is listed once for each.
-            key={`${device.ownerUserId ?? ''}:${device.deviceId}`}
-            teamId={teamId}
-            device={device}
-            agents={boxAgents(device.deviceId, instances)}
-            onSelect={onSelect}
-            onChanged={reload}
-          />
-        ))}
+        {list?.devices.map((device) => {
+          // One machine signed in with two accounts is listed once for each.
+          const key = `${device.ownerUserId ?? ''}:${device.deviceId}`
+          const agents = boxAgents(device.deviceId, instances)
+
+          return device.box?.provider === 'stock' ? (
+            <CloudComputerRow key={key} device={device} agents={agents} onSelect={onSelect} />
+          ) : (
+            <BoxRow
+              boxAvailable={list.boxAvailable === true || list.boxTeamAccountOnly === true}
+              thisComputer={isThisComputer(thisComputer, {
+                userId: device.ownerUserId,
+                deviceId: device.deviceId,
+              })}
+              key={key}
+              teamId={teamId}
+              device={device}
+              agents={agents}
+              onSelect={onSelect}
+              onChanged={reload}
+            />
+          )
+        })}
       </ComputerList>
     </section>
   )

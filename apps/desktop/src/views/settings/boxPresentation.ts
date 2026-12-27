@@ -157,6 +157,7 @@ export function vanishedBoxes(
 
   return boxes(previous).filter(
     (device) =>
+      device.box.provider !== 'stock' &&
       setupStates.has(device.box.state) &&
       !ids.has(device.deviceId) &&
       !deleted.has(device.deviceId),

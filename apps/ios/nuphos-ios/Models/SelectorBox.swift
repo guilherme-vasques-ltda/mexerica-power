@@ -5,6 +5,8 @@ import Foundation
 struct AgentDevice: Decodable, Sendable {
     struct Box: Decodable, Sendable {
         let state: String
+        var provider: String? = nil
+        var suspended: Bool? = nil
         /// While an Update restarts its host; the backend drops it once the host is back or gives up.
         var updateStartedAt: String? = nil
     }
@@ -56,6 +58,8 @@ struct AgentDevice: Decodable, Sendable {
     /// neither paused, stopped, still being made nor in error. A Box being made is never
     /// running whatever its host says, so its own state alone decides for it.
     var running: Bool { online == true && (box.map { $0.state == "running" } ?? true) }
+    var isStockBox: Bool { box?.provider == "stock" }
+    var stockSuspended: Bool { isStockBox && box?.suspended == true }
 
     /// Desktop's `canManage`: a member who may only use a computer sees it without the
     /// controls the backend would refuse. A team role grants nothing here (box-access.ts).
@@ -63,7 +67,7 @@ struct AgentDevice: Decodable, Sendable {
 
     /// Desktop's `canAddAgent`: a new runtime goes on a running computer the viewer
     /// manages, since adding one configures that computer.
-    var canAddRuntime: Bool { running && canManage }
+    var canAddRuntime: Bool { !isStockBox && running && canManage }
 }
 
 /// How the conversation's computer stands right now, as its chat tells it.
@@ -91,7 +95,7 @@ struct SelectorBox: Identifiable {
     var agents: [RuntimeInstance]
     var isComputer: Bool { device.map { $0.box == nil } ?? (agents.first?.local != nil) }
     /// Desktop's `unavailable`: every agent on it is offline, so the picker shows it as one row.
-    var offline: Bool { !agents.isEmpty && agents.allSatisfy { $0.local?.online == false } }
+    var offline: Bool { device?.stockSuspended == true || (!agents.isEmpty && agents.allSatisfy { $0.local?.online == false }) }
 
     /// Desktop's `selectorBoxes`: the picker's boxes, with offline computers last.
     static func picker(_ agents: [RuntimeInstance], devices: [AgentDevice]) -> [SelectorBox] {
