@@ -8,7 +8,7 @@ import { useBotPackages, useInstalledBots } from '../bot-packages/use-bot-packag
 import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 
 import { GamePanel } from './GamePanel'
-import { gameOffer } from './project'
+import { gameBlock, gameOffer, isGame } from './project'
 
 import type { Proposal } from './project'
 import type { AgentPersistedMessage } from '../../api'
@@ -18,11 +18,60 @@ export const GameChat = createContext<
   { bot: string; review: (value: Proposal) => void } | undefined
 >(undefined)
 
+function attachedProject(source: string) {
+  try {
+    const data = JSON.parse(source)
+
+    if (isGame(data.game) && Array.isArray(data.mediaSlots)) return data.game.title as string
+  } catch {
+    // Keep ordinary chat text visible.
+  }
+
+  return null
+}
+
 export function useGamePost(message: AgentPersistedMessage, text: string) {
   const context = useContext(GameChat)
+
+  if (
+    context &&
+    message.metadata?.sender?.type === 'user' &&
+    /^\/(ajustar|criticar)\b/u.test(text)
+  ) {
+    const start = text.lastIndexOf('\n{"game":')
+
+    if (start > 0) {
+      const data = text.slice(start + 1)
+      const title = attachedProject(data)
+
+      if (title)
+        return {
+          text: text.slice(0, start),
+          offer: (
+            <details className="mt-1">
+              <summary className="cursor-pointer">
+                {t('Game studio')} · {title}
+              </summary>
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all">{data}</pre>
+            </details>
+          ),
+        }
+    }
+  }
   const item = context && gameOffer(message, context.bot, text)
 
-  if (!item) return null
+  if (!item) {
+    if (!context || !gameBlock(message, context.bot, text)) return null
+
+    return {
+      text,
+      offer: (
+        <p role="status" className="mt-2 text-secondary">
+          {t('The Bot sent an invalid game. Ask it to correct the proposal.')}
+        </p>
+      ),
+    }
+  }
   const { proposal, block } = item
 
   return {
@@ -83,7 +132,9 @@ export function useGames(
           scope={scope}
           proposal={dock.proposal}
           close={close}
-          insert={actions.insert}
+          bot={bot}
+          teamId={teamId}
+          send={actions.send}
         />
       </PanelErrorBoundary>
     ),

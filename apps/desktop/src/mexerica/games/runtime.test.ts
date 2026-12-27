@@ -134,3 +134,82 @@ test('gravity and wrapping change a keyboard route', () => {
   assert.ok(bounded.state.player.x > bounded.state.home.x)
   assert.ok(wrapped.state.player.y < bounded.state.player.y)
 })
+
+test('fixed maps preserve the route on timer edits while older games keep the old placement', () => {
+  const level = { ...games[0].levels[0], target: 8, seconds: 10 }
+  const before = { ...games[0], levels: [level] }
+
+  delete before.layout
+  const after = { ...before, levels: [{ ...level, seconds: 20 }] }
+
+  assert.notDeepEqual(createGame(before).state.gems, createGame(after).state.gems)
+  assert.deepEqual(
+    createGame({ ...before, layout: 'fixed' }).state.gems,
+    createGame({ ...after, layout: 'fixed' }).state.gems,
+  )
+})
+
+test('an authored route starts and delivers at its own dock, keeping the next stage independent', () => {
+  const dock: Level = {
+    ...games[0].levels[1],
+    home: [100, 160],
+    points: [[250, 160]],
+    enemies: 0,
+    gravity: 0,
+    target: 1,
+  }
+  const game = { ...games[0], levels: [dock, games[0].levels[0]] }
+  const { state, step, activate } = createGame(game)
+
+  assert.deepEqual(state.home, { x: 100, y: 160 })
+  assert.deepEqual(state.gems, [{ x: 250, y: 160 }])
+  assert.equal(state.player.x, 100)
+  state.phase = 'playing'
+  activate()
+  activate()
+  assert.equal(state.powers, 1)
+  step(0.6, { target: state.gems[0] })
+  assert.equal(state.moved, true)
+  assert.equal(state.cargo, true)
+  step(0.85, { target: { x: 360, y: 296 } })
+  assert.equal(state.cargo, true)
+  step(1.2, { target: state.home })
+  assert.equal(state.index, 1)
+  assert.equal(state.phase, 'ready')
+  assert.deepEqual(state.home, { x: 360, y: 296 })
+  assert.equal(state.powers, 0)
+  assert.equal(state.moved, false)
+})
+
+test('measure steering separately from drift and keep the source map after using magnet', () => {
+  const level: Level = {
+    ...games[0].levels[0],
+    target: 1,
+    points: [[470, 296]],
+    power: 'magnet',
+    enemies: 0,
+    gravity: 2,
+  }
+  const { state, activate, step } = createGame({ ...games[0], levels: [level] })
+
+  state.phase = 'playing'
+  step(0.25)
+  assert.ok(state.player.y > 296)
+  activate()
+  step(0.75)
+  assert.equal(state.phase, 'win')
+  assert.equal(state.moved, false)
+  assert.equal(state.powers, 1)
+  assert.deepEqual(level.points, [[470, 296]])
+})
+
+test('count actual hits, including the final one, and ignore contacts during immunity', () => {
+  const { state, step } = session({ goal: 'survive', enemies: 2, ai: 'hunt' })
+
+  for (const enemy of state.enemies) Object.assign(enemy, state.home)
+  step(0.1)
+  assert.equal(state.hits, 1)
+  step(10)
+  assert.equal(state.phase, 'lose')
+  assert.equal(state.hits, games[0].lives)
+})

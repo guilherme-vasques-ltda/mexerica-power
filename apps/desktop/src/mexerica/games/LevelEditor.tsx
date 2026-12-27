@@ -57,6 +57,7 @@ export function LevelEditor({
                 required
                 step={1}
                 name={key}
+                disabled={key === 'target' && !!level.points}
                 defaultValue={level[key]}
               />
             </label>

@@ -7,7 +7,7 @@ import { labels } from './player'
 import type { Game } from './project'
 
 function lines(game: Game) {
-  const strings = labels()
+  const strings = labels(game.layout === 'fixed')
   const theme = { reef: t('Reef'), orbit: t('Orbit'), grove: t('Grove') }
   const ai = { bounce: t('Bounce'), hunt: t('Chase'), patrol: t('Patrol') }
 
@@ -16,10 +16,19 @@ function lines(game: Game) {
       game.title,
       t('Theme') + ' ' + theme[game.theme],
       t('Lives') + ' ' + String(game.lives),
-      t('Speed') + ' ' + String(game.speed),
+      t('Enemy speed') + ' ' + String(game.speed),
+      game.controls ? t('Controls') + ' ' + strings[game.controls] : '',
+      game.story ? t('Player character') + ' ' + game.story.hero : '',
+      game.story ? t('Opening') + ' ' + game.story.opening : '',
+      game.story ? t('Ending') + ' ' + game.story.ending : '',
+      game.layout
+        ? ''
+        : game.levels.some((l) => !l.points && l.goal !== 'survive')
+          ? t('The map changes with the time limit.')
+          : '',
     ],
     ...game.levels.map((level) => [
-      strings[level.goal],
+      level.goal === 'deliver' && level.home ? strings.deliverHome : strings[level.goal],
       level.goal === 'survive' ? '' : t('Target|game') + ' ' + String(level.target),
       t('Time limit') + ' ' + String(level.seconds) + ' s',
       t('Enemies') + ' ' + String(level.enemies),
@@ -27,6 +36,19 @@ function lines(game: Game) {
       t('Gravity') + ' ' + String(level.gravity),
       t('Wrap edges') + ' ' + (level.wrap ? t('Yes') : t('No')),
       t('Power') + ' ' + (level.power ? strings[level.power] : t('None')),
+      level.item
+        ? t('Items') +
+          ' ' +
+          { key: t('Key'), battery: t('Battery'), flare: t('Signal flare') }[level.item]
+        : '',
+      level.beat ?? '',
+      level.home || level.points
+        ? t('Map') +
+          ' ' +
+          [level.home ?? [360, 296], ...(level.points ?? [])]
+            .map((point) => point.join(','))
+            .join(' · ')
+        : '',
     ]),
   ]
 }

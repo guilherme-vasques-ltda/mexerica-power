@@ -1,18 +1,19 @@
 // The editor and the offline file use this same deterministic, DOM-free simulation.
 /** @param {import('./project').Game} game */
 export function createGame(game, start = 0) {
-  const home = { x: 360, y: 296 }
+  const center = { x: 360, y: 296 }
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
-  const state = { phase: 'ready', lives: game.lives, home, elapsed: 0 }
+  const state = { phase: 'ready', lives: game.lives, home: center, elapsed: 0 }
   const pace = 60 + game.speed * 24
   const turn = Math.PI * 2
 
   function load(index) {
     const level = game.levels[index]
+    const home = level.home ? { x: level.home[0], y: level.home[1] } : center
     const enemies = Array.from({ length: level.enemies }, (_, i) => {
       const angle = (i / level.enemies) * turn + index * 0.68 + 0.44
-      const x = home.x + Math.cos(angle) * 295
-      const y = home.y + Math.sin(angle) * 187
+      const x = center.x + Math.cos(angle) * 295
+      const y = center.y + Math.sin(angle) * 187
 
       return { x, y, vx: Math.sin(angle), vy: -Math.cos(angle), angle }
     })
@@ -21,10 +22,14 @@ export function createGame(game, start = 0) {
       index,
       level,
       enemies,
+      home,
+      hits: 0,
+      powers: 0,
+      moved: false,
       patrolTime: 0,
       player: { ...home, vx: 0, vy: 0 },
       gems: [],
-      shield: 0,
+      shield: level.home && enemies.some((e) => distance(e, home) < 55) ? 1.65 : 0,
       cooldown: 0,
       cargo: false,
       score: 0,
@@ -32,16 +37,19 @@ export function createGame(game, start = 0) {
       phase: 'ready',
     })
 
-    // Keep the longest delivery route feasible even in a short, crowded level.
-    const limit = Math.min(218, (118 * level.seconds) / level.target)
-    if (level.goal !== 'survive') {
+    // Old projects used their timer to place items. Never move authored points on a time edit.
+    const limit =
+      game.layout === 'fixed' ? 218 : Math.min(218, (118 * level.seconds) / level.target)
+    if (level.points) {
+      state.gems = level.points.map(([x, y]) => ({ x, y }))
+    } else if (level.goal !== 'survive') {
       for (let i = 0; i < level.target; i++) {
         const angle = i * 2.4 + 0.9 * index - 0.74
         const radius = Math.min(limit, 112 + (i % 3) * 48)
 
         state.gems.push({
-          x: home.x + radius * Math.cos(angle) * 1.21,
-          y: home.y + radius * Math.sin(angle),
+          x: center.x + radius * Math.cos(angle) * 1.21,
+          y: center.y + radius * Math.sin(angle),
         })
       }
     }
@@ -51,6 +59,7 @@ export function createGame(game, start = 0) {
     const { player, level } = state
     const dx = input.target ? input.target.x - player.x : input.x
     const dy = input.target ? input.target.y - player.y : input.y
+    if (dx || dy) state.moved = true
     const length = Math.max(input.target ? 12 : 1, Math.hypot(dx, dy))
     const response = Math.min(1, dt * 22)
 
@@ -74,8 +83,8 @@ export function createGame(game, start = 0) {
     if (level.ai === 'patrol') {
       const phase = enemy.angle + (elapsed * pace) / 228
 
-      enemy.x = home.x + 295 * Math.cos(phase)
-      enemy.y = home.y + 187 * Math.sin(phase + (elapsed * pace) / 460)
+      enemy.x = center.x + 295 * Math.cos(phase)
+      enemy.y = center.y + 187 * Math.sin(phase + (elapsed * pace) / 460)
 
       return
     }
@@ -101,7 +110,7 @@ export function createGame(game, start = 0) {
   function gather() {
     const { player, gems, level } = state
     if (state.cargo) {
-      if (distance(player, home) > 38) return
+      if (distance(player, state.home) > 38) return
       state.cargo = false
       state.score++
     } else {
@@ -119,6 +128,7 @@ export function createGame(game, start = 0) {
     const { power } = state.level
 
     if (state.phase !== 'playing' || !power || state.cooldown > 0) return
+    state.powers++
     state.cooldown = 6
     if (power === 'shield') state.shield = 2
   }
@@ -149,6 +159,7 @@ export function createGame(game, start = 0) {
     for (const enemy of state.enemies) {
       if (power !== 'freeze') moveEnemy(enemy, dt)
       if (!state.shield && distance(enemy, player) < 27) {
+        state.hits++
         state.lives--
         state.shield = 1.65
         state.event = 'hit'

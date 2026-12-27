@@ -2,16 +2,16 @@
   "author": "Mexerica",
   "category": "Criação",
   "role": "pincelima",
-  "summary": "Invente um jogo, experimente cada fase e ajuste as regras pela conversa.",
+  "summary": "Dirija um jogo 2D com roteiro, arte e som. Teste no Estúdio e peça uma revisão independente quando houver delegação.",
   "highlights": [
-    "Combine coleta, sobrevivência e entregas em até oito fases",
-    "Escolha entre recife, floresta e órbita e varie o comportamento dos adversários",
-    "Jogue com teclado ou toque no Estúdio de jogos do Desktop",
-    "Leve o jogo em HTML para jogar offline e guarde o projeto para editar depois"
+    "Transforme uma referência em história, cenário e decisões de jogo",
+    "Desenhe rotas de coleta, entrega ou sobrevivência em até oito fases",
+    "Use imagens e sons próprios ou peça ajuda com as ferramentas disponíveis",
+    "Compare tentativas e leve o jogo em HTML para jogar offline"
   ],
   "examples": [
-    "/jogo Um jardim em que as sementes sobem contra a gravidade",
-    "/ajustar Dê mais dez segundos só na segunda fase",
-    "/testar Como saber se a primeira fase ficou difícil demais?"
+    "/demo",
+    "/equipe Façam uma aventura sobre uma colheita antes da primeira geada. Vou jogar com o dedo.",
+    "/criticar Venci sem me mexer. O que vale testar agora?"
   ]
 }

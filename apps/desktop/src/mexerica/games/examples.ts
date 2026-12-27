@@ -3,6 +3,7 @@ import type { Game } from './project'
 export const games: Game[] = [
   {
     version: 1,
+    layout: 'fixed',
     title: 'Maré de Vidro',
     theme: 'reef',
     speed: 2,
@@ -16,7 +17,7 @@ export const games: Game[] = [
         ai: 'bounce',
         gravity: -1,
         wrap: false,
-        power: 'magnet',
+        power: 'freeze',
       },
       {
         goal: 'deliver',
@@ -32,6 +33,7 @@ export const games: Game[] = [
   },
   {
     version: 1,
+    layout: 'fixed',
     title: 'Sinal 9',
     theme: 'orbit',
     speed: 3,
@@ -42,9 +44,9 @@ export const games: Game[] = [
         target: 1,
         seconds: 15,
         enemies: 4,
-        ai: 'bounce',
+        ai: 'hunt',
         gravity: 0,
-        wrap: true,
+        wrap: false,
         power: 'freeze',
       },
       {
@@ -61,6 +63,7 @@ export const games: Game[] = [
   },
   {
     version: 1,
+    layout: 'fixed',
     title: 'Correio do Bosque',
     theme: 'grove',
     speed: 2,
