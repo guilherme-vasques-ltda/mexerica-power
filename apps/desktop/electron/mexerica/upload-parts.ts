@@ -58,10 +58,7 @@ async function putPart(
   try {
     const response = await send(part.uploadUrl!, {
       method: 'PUT',
-      headers: {
-        'Content-Length': String(part.size),
-        ...(contentType ? { 'Content-Type': contentType } : {}),
-      },
+      headers: contentType ? { 'Content-Type': contentType } : {},
       signal,
       body: file ? body() : new Uint8Array(),
       duplex: 'half',
