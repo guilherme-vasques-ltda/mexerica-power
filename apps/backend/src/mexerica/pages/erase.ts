@@ -1,9 +1,11 @@
 // Takes published pages off the web with the account or the team they came from (MEP-2212).
 import { config } from '@/config'
 
+import { storageContext } from '../bot-storage/context'
 import { prototypes } from '../prototypes/store'
 import { sameTeam } from '../team-data/sign-in-erasure'
 
+import { eraseAccountPageFiles, markAccountPages } from './erase-account-drive'
 import { allPages, callPages } from './gateway'
 
 import type { Prototype } from '../prototypes/store'
@@ -46,10 +48,16 @@ async function takeDown(
       })
 }
 
-export async function eraseAccountPages(userId: string, settings = config.mexericaPages) {
+export async function eraseAccountPages(
+  userId: string,
+  settings = config.mexericaPages,
+  storage = storageContext,
+) {
+  const lines = await markAccountPages(userId)
+
   if (settings) await takeDown(settings, userId)
   else await nothingOnline({ userId })
-  await prototypes().deleteMany({ userId })
+  await eraseAccountPageFiles(userId, lines, storage)
 }
 
 export async function eraseTeamPages(teamId: string, settings = config.mexericaPages) {
@@ -62,5 +70,7 @@ export async function eraseTeamPages(teamId: string, settings = config.mexericaP
       owners.set(userId, (owners.get(userId) ?? new Set()).add(_id))
     for (const [owner, from] of owners) await takeDown(settings, owner, from)
   } else await nothingOnline(lines)
-  await prototypes().deleteMany(lines)
+  await prototypes().deleteMany({ ...lines, erasingAccountSpaces: { $exists: false } })
+  if (await prototypes().findOne({ ...lines, erasingAccountSpaces: { $exists: true } }))
+    throw new Error('Account page erasure is still in progress')
 }

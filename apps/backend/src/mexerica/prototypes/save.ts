@@ -98,6 +98,7 @@ export async function savePrototype(
       _id,
       botId: bot.sessionId,
       deletingPage: { $exists: false },
+      erasingAccountSpaces: { $exists: false },
     })
 
     if (!line) throw new Error('The prototype was deleted or moved')
