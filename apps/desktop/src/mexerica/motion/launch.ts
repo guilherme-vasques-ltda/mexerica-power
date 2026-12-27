@@ -125,7 +125,17 @@ export function compactLaunch(plan: Production) {
   const { estilo, formato, evento } = plan
   const textos = Object.fromEntries(plan.cenas.map((s) => [s.id, s.texto]))
 
-  return { estilo, formato, ...(estilo === 'samba' ? {} : { evento }), textos }
+  if (estilo !== 'samba') return { estilo, formato, evento, textos }
+  const ritmos = plan.cenas.filter((s) => s.ritmo).map((s) => [s.id, s.ritmo])
+  const pontes = plan.cenas.filter((s) => s.ponte).map((s) => [s.id, s.ponte])
+
+  return {
+    estilo,
+    formato,
+    textos,
+    ...(ritmos.length && { ritmos: Object.fromEntries(ritmos) }),
+    ...(pontes.length && { pontes: Object.fromEntries(pontes) }),
+  }
 }
 
 // Keep levels in the local archive only. Never send audio or filenames to chat.

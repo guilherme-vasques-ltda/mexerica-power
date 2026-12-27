@@ -25,6 +25,9 @@ export type Shot = {
   midia?: string
   prova?: string
   transicao?: string
+  /** Onset per visible word in seconds from the start of the scene. */
+  ritmo?: number[]
+  ponte?: 'palavra' | 'forma'
   corte: number
 }
 export type Production = {

@@ -29,6 +29,7 @@ export default function StudioPanel(
   const [receipt, summarize] = useState<string>()
   const [prior, remember] = useState<Draft>()
   const [undoing, swapped] = useState(false)
+  const [comparing, setComparing] = useState(false)
   const [busy, recording] = useState(false)
   const [version, bump] = useState(0)
   const [opened, open] = useState(false)
@@ -161,6 +162,8 @@ export default function StudioPanel(
           {pending && (
             <ReviewOffer
               key={pending.id}
+              active={active}
+              onCompare={setComparing}
               offer={pending}
               current={working?.project}
               base={working?.base}
@@ -237,7 +240,7 @@ export default function StudioPanel(
             >
               <CutStudio
                 key={version}
-                active={Boolean(active && show)}
+                active={Boolean(active && show && !comparing)}
                 project={project}
                 sync={sync}
                 onBusy={recording}

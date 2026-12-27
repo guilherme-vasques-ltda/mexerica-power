@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 
 import { sceneAt } from './media/cut'
@@ -16,19 +17,33 @@ export function CutPlayer({
   plan,
   jump,
   onScene,
+  range,
 }: {
   cut: Cut
   plan: Production
   jump: { at: number }
-  onScene: (n: number) => void
+  onScene?: (n: number) => void
+  range?: { start: number; end: number }
 }) {
   const wide = plan.formato === '16:9'
+  const portrait =
+    plan.estilo === 'samba'
+      ? 'aspect-[9/16] w-[min(97%,28vh)] rounded-lg'
+      : 'aspect-[9/16] w-[min(68%,28vh)] rounded-lg'
   const canvas = useRef<HTMLCanvasElement>(null)
   const audio = useRef<HTMLAudioElement>(null)
-  const elapsed = useRef(0)
-  const [time, display] = useState(0)
+  const elapsed = useRef(jump.at)
+  const firstPlay = useRef(Boolean(range))
+  const min = range?.start ?? 0
+  const max = range?.end ?? plan.segundos
+  const [time, display] = useState(jump.at)
   const [playing, setPlaying] = useState(false)
   const [seek, setSeek] = useState(jump)
+
+  // Swap only the drawing while playing. Keep the audio clock and the
+  // underlying video running, even across a live A/B switch.
+  const livePlan = useStableCallback(() => plan)
+  const still = playing ? undefined : plan
 
   useEffect(() => {
     const screen = canvas.current
@@ -52,15 +67,16 @@ export function CutPlayer({
         let at = from
 
         if (playing) at = cut.audio ? player.currentTime : from + (performance.now() - start) / 1000
-        const position = Math.min(plan.segundos, at)
-        const loading = cut.paint(screen, position, playing, plan)
+        const position = Math.max(min, Math.min(max, at))
+        const edit = still ?? livePlan()
+        const loading = cut.paint(screen, position, playing, edit)
 
         elapsed.current = position
         display(position)
-        onScene(sceneAt(plan, position))
-        if (position >= plan.segundos || (playing && cut.audio && player.ended)) {
+        onScene?.(sceneAt(edit, position))
+        if (playing && (position >= max || (cut.audio && player.ended))) {
           setPlaying(false)
-          if (playing) setSeek({ at: plan.segundos })
+          setSeek({ at: max })
         } else if (playing || loading) frame = requestAnimationFrame(draw)
       } catch (err) {
         fail(err)
@@ -75,16 +91,18 @@ export function CutPlayer({
       player.pause()
       cut.pause()
     }
-  }, [cut, plan, playing, seek, onScene])
+  }, [cut, livePlan, still, playing, seek, onScene, min, max])
 
   function move(at: number) {
+    firstPlay.current = false
     setPlaying(false)
-    setSeek({ at })
+    setSeek({ at: Math.min(max, Math.max(min, at)) })
   }
   function toggle() {
     if (playing) move(elapsed.current)
     else {
-      if (elapsed.current >= plan.segundos - 0.01) elapsed.current = 0
+      if (firstPlay.current || elapsed.current >= max - 0.01) elapsed.current = min
+      firstPlay.current = false
       setPlaying(true)
     }
   }
@@ -108,13 +126,7 @@ export function CutPlayer({
           aria-label={plan.objetivo}
           width={wide ? 960 : 540}
           height={wide ? 540 : 960}
-          className={
-            wide
-              ? 'aspect-video w-full rounded-lg'
-              : plan.estilo === 'samba'
-                ? 'aspect-[9/16] w-[min(97%,28vh)] rounded-lg'
-                : 'aspect-[9/16] w-[min(68%,28vh)] rounded-lg'
-          }
+          className={wide ? 'aspect-video w-full rounded-lg' : portrait}
         />
       </div>
       <div className="flex items-center gap-2 text-xs tabular-nums text-secondary" dir="ltr">
@@ -125,8 +137,8 @@ export function CutPlayer({
         />
         <Slider.Root
           className="flex-1"
-          min={0}
-          max={plan.segundos * 100}
+          min={Math.round(min * 100)}
+          max={Math.round(max * 100)}
           value={Math.round(time * 100)}
           onValueChange={(n) => move(n / 100)}
         >
@@ -142,7 +154,7 @@ export function CutPlayer({
           </Slider.Control>
         </Slider.Root>
         <output>
-          {time.toFixed(2)} / {plan.segundos} s
+          {time.toFixed(2)} / {range ? max.toFixed(2) : max} s
         </output>
       </div>
     </div>

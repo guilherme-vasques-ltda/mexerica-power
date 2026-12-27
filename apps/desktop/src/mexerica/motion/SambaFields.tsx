@@ -2,6 +2,7 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
+import { phrases } from './phrasing'
 import { cleanTemplateText } from './launch'
 
 import type { Shot } from './production'
@@ -31,7 +32,10 @@ export function SambaFields({
   return (
     <div className="space-y-1">
       {values.map((value, i) => {
-        const beat = beats[shot.id]?.[i + (shot.id === 'plano21' ? 3 - values.length : 0)]
+        const g = phrases(shot, true)[i]
+        const beat = shot.ritmo
+          ? shot.inicio + (g.times.at(-1) ?? g.at) * 0.8 + g.end * 0.2
+          : beats[shot.id]?.[i + (shot.id === 'plano21' ? 3 - values.length : 0)]
 
         return (
           <label key={i} className="flex items-center gap-2 text-xs">

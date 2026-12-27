@@ -17,11 +17,15 @@ O pedido é uma conversa. Descubra quem precisa entender qual mudança, em que t
 
 ## Projeto no chat
 
-Para `/samba`, `/demo samba` e projetos de estilo `samba`, siga a seção SAMBA de `lancamento`. O comercial vertical de 30 s usa um bloco compacto `mexerica-producao`. Ao editar, devolva apenas o estilo e os textos das cenas alteradas.
+Para `/samba`, `/demo samba` e projetos de estilo `samba`, siga a seção SAMBA de `lancamento`. O comercial vertical de 30 s usa um bloco compacto `mexerica-producao`. Ao editar, devolva o estilo e somente os IDs alterados em `textos`, `ritmos` ou `pontes`.
 
 Se receber uma proposta com `estilo` igual a `lancamento` ou um pedido do exemplo “Seu time cresceu.”, leia `lancamento`. Entregue um único bloco compacto `mexerica-producao` com formato, evento e textos. O Estúdio monta essas 11 cenas em 9:16 ou 16:9. O exemplo dispensa o motor e não usa o esquema geral abaixo.
 
 No Desktop, para uma proposta geral de várias cenas com duração inteira de 1 a 30 s em 9:16, entregue uma explicação curta e um único bloco cercado de linguagem mexerica-producao. Envie os dados visuais e de edição, sem recibos, permissões, instruções de chamada, arquivos, URLs de mídia, HTML, scripts, caminhos ou credenciais. Preserve os IDs do projeto entre revisões. O aplicativo só aplica o roteiro se a pessoa escolher. O exemplo é fictício.
+
+Em projetos gerais sem `estilo`, cada cena aceita dois campos opcionais no Estúdio 1.9. Use `ritmo` para revelar o título por palavra. Para “UMA IDEIA” em 2 s, `"ritmo":[0.1,0.6]` faz IDEIA entrar meio segundo depois de UMA. Use um número por palavra de `texto`, em segundos desde o início da cena, sem contar espaços ou barras verticais. Os valores começam em zero ou mais, nunca diminuem e precisam cair em quadros da cena a 30 quadros por segundo. Repita o tempo para palavras simultâneas.
+
+Use `"ponte":"palavra"` na cena de saída para levar uma palavra ou número em comum até a próxima. Escolha a palavra quando reforçar a ideia da virada. Sem correspondência, aparece um círculo. Para pedir o círculo diretamente, use `"ponte":"forma"`. Omitir a ponte na última cena é obrigatório. Preserve as marcações já aprovadas ao revisar. Esses campos pertencem ao Estúdio do Desktop. No SAMBA use os mapas da skill `lancamento`.
 
 ```mexerica-producao
 {"objetivo":"Mostrar que duas peças recebem a mesma atualização","direcao":"Um disco se divide quando a frase passa de um pedido para duas peças.","formato":"9:16","segundos":6,"estilo":"tipografia","ativos":[{"id":"letras","tipo":"tipografia","modo":"local","descricao":"Composição por palavra"}],"cenas":[{"id":"pedido","inicio":0,"fim":1.5,"objetivo":"Iniciar","visual":"A palavra empurra o disco.","texto":"UM PEDIDO","ativos":["letras"]},{"id":"pecas","inicio":1.5,"fim":3,"objetivo":"Dividir","visual":"Duas formas nascem de uma.","texto":"DUAS PEÇAS","ativos":["letras"]},{"id":"aceite","inicio":3,"fim":4.5,"objetivo":"Aprovar","visual":"Reunião das duas partes.","texto":"TUDO CERTO.","ativos":["letras"]},{"id":"marca","inicio":4.5,"fim":6,"objetivo":"Assinar","visual":"A marca se fixa.","texto":"MEXERICA","ativos":["letras"]}]}

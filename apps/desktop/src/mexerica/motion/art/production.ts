@@ -1,3 +1,4 @@
+import { wordsOf } from '../phrasing.ts'
 import type { Brand } from '../book'
 import type { Shot } from '../production'
 
@@ -8,6 +9,7 @@ export function paintShot(
   shot: Shot,
   source?: HTMLVideoElement | HTMLImageElement,
   brand?: Brand,
+  carried?: number,
 ) {
   const ctx = canvas.getContext('2d')
 
@@ -35,7 +37,10 @@ export function paintShot(
       ctx.fillRect(0, 0, 540, 960)
     }
   }
-  const copy = shot.texto || (source ? '' : shot.objetivo)
+  const copy =
+    (shot.ritmo ? wordsOf(shot.texto).join(' ') : shot.texto) || (source ? '' : shot.objetivo)
+
+  let anchor: { x: number; y: number; width: number } | undefined
 
   if (copy) {
     const size = copy.length <= 24 ? 68 : copy.length <= 64 ? 52 : 36
@@ -55,9 +60,56 @@ export function paintShot(
     ctx.fillStyle = brand?.destaque ?? '#f4e8be'
     ctx.fillRect(42, y - 18, 108 * rise, 5)
     ctx.fillStyle = source ? '#fff5db' : (brand?.papel ?? '#fff5db')
-    ctx.globalAlpha = 0.1 + 0.9 * rise
+    ctx.globalAlpha = shot.ritmo ? 1 : 0.1 + 0.9 * rise
     ctx.letterSpacing = '-1px'
-    lines.forEach((line, i) => ctx.fillText(line, 42, y + (i + 1) * lineHeight, 456))
+    let offset = 0
+    // Keep the original line breaks and horizontal scale as words appear.
+    const pending = shot.ritmo?.findIndex((at) => time - shot.inicio + 1e-7 < at) ?? -1
+
+    lines.forEach((line, i) => {
+      const words = line.split(/\s+/u)
+      const visible = pending < 0 ? line : words.slice(0, Math.max(0, pending - offset)).join(' ')
+
+      const index = carried === undefined ? -1 : carried - offset
+
+      offset += words.length
+      if (!visible) return
+      const scale = Math.min(1, 456 / Math.max(1, ctx.measureText(line).width))
+
+      const baseline = y + (i + 1) * lineHeight
+      const shown = visible.split(/\s+/u)
+
+      if (index < 0 || index >= shown.length) {
+        ctx.fillText(
+          visible,
+          42,
+          baseline,
+          visible === line ? 456 : ctx.measureText(visible).width * scale,
+        )
+
+        return
+      }
+      // The mask carries this word across the cut. Reserve its full space
+      // in the title so it never appears twice or reflows its neighbors.
+      const prefix = index ? shown.slice(0, index).join(' ') + ' ' : ''
+      const suffix = shown.slice(index + 1).join(' ')
+      const left = ctx.measureText(prefix).width
+      const box = ctx.measureText(shown[index])
+
+      anchor = {
+        x: 42 + (left + box.width / 2) * scale,
+        y: baseline - (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2,
+        width: box.width * scale,
+      }
+      ctx.save()
+      ctx.translate(42, baseline)
+      ctx.scale(scale, 1)
+      if (prefix) ctx.fillText(prefix, 0, 0)
+      if (suffix) ctx.fillText(suffix, ctx.measureText(prefix + shown[index] + ' ').width, 0)
+      ctx.restore()
+    })
   }
   ctx.restore()
+
+  return anchor
 }
