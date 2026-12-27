@@ -6,6 +6,7 @@ import XCTest
 final class MexericaPaginasUITests: XCTestCase {
     private var app: XCUIApplication!
     private var requests: URL!
+    private var responseFile: URL!
     private var language = "pt-BR"
     private let html = "<!doctype html><html><head><meta name='viewport' content='width=device-width'></head><body><h1>Cardápio de Natal</h1></body></html>"
     private let card = "/agent/mexerica-pages/bots/bot-trip/prototypes/cardapio"
@@ -82,6 +83,69 @@ final class MexericaPaginasUITests: XCTestCase {
         try testMyPages()
     }
 
+    func testRenewAndConfirmPermanentDeletion() throws {
+        let path = "/agent/mexerica-pages/p-cardapio"
+        let other = page("orcamento-festa", "Orçamento da festa", "private", shows: 1, latest: 1)
+        let deadline = Int(Date().timeIntervalSince1970) - 86400
+        var target = page("cardapio", "Cardápio de Natal", "private", shows: 2, latest: 2)
+        target["expiresAt"] = deadline
+        target["version"] = 4
+        target["origin"] = ["teamId": "fixture-team", "botId": "bot-trip", "artifactId": "cardapio", "latest": 2, "fileId": "fixture-cardapio"]
+        try launch([
+            "GET /agent/mexerica-pages": (200, pageList([target, other], erasesDrive: true)),
+            "PATCH \(path)": (200, ["ok": true]),
+            "DELETE \(path)?purge=1": (200, ["ok": true]),
+        ])
+        app.openSettings("pages")
+
+        let row = item("mexerica-page-p-cardapio")
+        let menu = item("mexerica-page-menu-p-cardapio")
+        let otherRow = item("mexerica-page-p-orcamento-festa")
+        XCTAssertTrue(menu.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(row.exists)
+        XCTAssertFalse(row.isEnabled, "The expired page still opens")
+        menu.tap()
+        let renew = app.buttons["Renovar página"].firstMatch
+        let share = app.buttons["Compartilhar"].firstMatch
+        XCTAssertTrue(renew.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(share.exists, "An expired page can still be shared")
+        target["expiresAt"] = deadline + 30 * 86400
+        try replacePages([target, other])
+        renew.tap()
+        XCTAssertTrue(row.wait(for: \.isEnabled, toEqual: true, timeout: 10), "The renewed page did not reopen")
+
+        let delete = app.buttons["Excluir página"].firstMatch
+        let alert = app.alerts.firstMatch
+        menu.tap()
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "The renewed page still cannot be shared")
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), app.debugDescription)
+        let warning = alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "todas as suas versões no Drive do Bot")).firstMatch
+        XCTAssertTrue(warning.exists, "The question did not warn about deleting the Drive versions")
+        XCTAssertTrue(warning.label.contains("Cardápio de Natal"), "The question did not name the page")
+        alert.buttons["Cancelar"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row.exists && otherRow.exists, "Cancelling removed a page")
+        let before = pageRequests()
+        XCTAssertEqual(before.compactMap { $0["request"] as? String }, ["PATCH \(path)"], "Only renewal should have been sent before confirmation")
+        let body = try XCTUnwrap(before.first?["body"] as? [String: Any])
+        XCTAssertEqual(body["version"] as? Int, 4)
+        XCTAssertEqual(body["renew"] as? Int, deadline)
+
+        menu.tap()
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), app.debugDescription)
+        delete.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        try replacePages([other])
+        alert.buttons["Excluir página"].tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 10), "The confirmed page stayed on the list")
+        XCTAssertTrue(otherRow.wait(for: \.isEnabled, toEqual: true, timeout: 5), "Deleting a page affected the other page")
+        XCTAssertFalse(alert.exists, "The confirmed deletion failed")
+        let after = pageRequests()
+        XCTAssertEqual(after.compactMap { $0["request"] as? String }, ["PATCH \(path)", "DELETE \(path)"])
+        XCTAssertEqual(after.last?["query"] as? String, "version=4&purge=1", "Only the confirmed page may be purged")
+    }
+
     func testMyPagesWithNothingOnline() throws {
         try openMyPages([])
         XCTAssertTrue(item("mexerica-pages-empty").waitForExistence(timeout: 15), "The empty list says nothing")
@@ -113,9 +177,18 @@ final class MexericaPaginasUITests: XCTestCase {
     }
 
     private func openMyPages(_ pages: [[String: Any]]?) throws {
-        let list: [String: Any] = ["used": 3, "limit": 10, "renewsAt": "2027-01-01T03:00:00.000Z", "pages": pages ?? []]
-        try launch(["GET /agent/mexerica-pages": pages == nil ? (503, [:]) : (200, list)])
+        try launch(["GET /agent/mexerica-pages": pages == nil ? (503, [:]) : (200, pageList(pages ?? []))])
         app.openSettings("pages")
+    }
+
+    private func pageList(_ pages: [[String: Any]], erasesDrive: Bool = false) -> [String: Any] {
+        ["used": 3, "limit": 10, "renewsAt": "2027-01-01T03:00:00.000Z", "pages": pages, "erasesDrive": erasesDrive]
+    }
+
+    private func replacePages(_ pages: [[String: Any]]) throws {
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: responseFile)) as? [String: Any])
+        responses["GET /agent/mexerica-pages"] = ["status": 200, "body": pageList(pages, erasesDrive: true)]
+        try JSONSerialization.data(withJSONObject: responses).write(to: responseFile, options: .atomic)
     }
 
     private func launch(_ answers: [String: (Int, Any)]) throws {
@@ -137,21 +210,31 @@ final class MexericaPaginasUITests: XCTestCase {
 
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let file = folder.appending(path: "responses.json")
-        try JSONSerialization.data(withJSONObject: responses).write(to: file)
+        responseFile = folder.appending(path: "responses.json")
+        try JSONSerialization.data(withJSONObject: responses).write(to: responseFile)
         requests = folder.appending(path: "requests.jsonl")
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ur" ? "ur_PK" : "pt_BR", "-preview-home", "-preview-no-push",
                                "-no-animations", "-page", "chats", "-AppleInterfaceStyle", style == "escuro" ? "Dark" : "Light"]
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": file.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responseFile.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]
         app.launch()
     }
 
     /// What the app asked to put online.
     private func sent() -> [[String: Any]] {
+        recordedRequests().filter { $0["request"] as? String == "POST \(card)" }.compactMap { $0["body"] as? [String: Any] }
+    }
+
+    private func pageRequests() -> [[String: Any]] {
+        recordedRequests().filter {
+            guard let line = $0["request"] as? String else { return false }
+            return line.contains("/mexerica-pages") || line.contains("/mexerica-storage")
+        }
+    }
+
+    private func recordedRequests() -> [[String: Any]] {
         ((try? String(contentsOf: requests, encoding: .utf8)) ?? "").split(separator: "\n").compactMap { line in
-            let entry = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
-            return entry?["request"] as? String == "POST \(card)" ? entry?["body"] as? [String: Any] : nil
+            (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
         }
     }
 
