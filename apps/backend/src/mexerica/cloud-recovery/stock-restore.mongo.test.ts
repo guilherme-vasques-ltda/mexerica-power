@@ -23,6 +23,7 @@ import { gestaoAudit } from '../gestao/audit'
 import { backupTeam } from './backup'
 import { simulation } from './recovery-test-support'
 import { restoreStockTeam } from './stock-restore'
+import { CLOUD_RECOVERY_STATE, recoveryState } from './store'
 
 import type { StockQuote } from '../cloud-stock/commerce'
 
@@ -108,7 +109,8 @@ async function fixture() {
     now(),
   )
   const joined = await first.join()
-  const { ports } = await simulation(join(scratch, 'storage'))
+  const { ports: localPorts } = await simulation(join(scratch, 'storage'))
+  const ports = { ...localPorts, ...recoveryState('copy-fixture') }
 
   ports.keys = {
     recipient: ports.keys.recipient.bind(null, 'team-a'),
@@ -119,14 +121,17 @@ async function fixture() {
   ports.mayRecover = async (user, team) => user === userId && team === teamId
   await mkdir(source)
   await writeFile(join(source, 'work.txt'), 'saved work')
-  const { artifactId } = await backupTeam(
-    { teamId, source: first.install, root: source, imageVersion: 'fixture-1' },
-    ports,
-    now(),
-  )
+  const copy = () =>
+    backupTeam(
+      { teamId, source: first.install, root: source, imageVersion: 'fixture-1' },
+      ports,
+      now(),
+    )
+  const { artifactId } = await copy()
   const bind = (target: typeof first.install) => {
     const recovery: Parameters<typeof restoreStockTeam>[3] = {
       ...ports,
+      ...recoveryState('restore-fixture'),
       now,
       destinationMounted: async (team, install, folder) =>
         team === teamId &&
@@ -147,16 +152,23 @@ async function fixture() {
     }
   }
 
-  return { teamId, order, joined, first, destination, bind }
+  return { teamId, order, joined, first, destination, artifactId, bind, copy }
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('stock restore using the relocation domain', () => {
   beforeAll(async () => connectDb())
   afterEach(async () => {
+    const inserted = teams.splice(0)
+
     await Promise.all([
       db()
         .collection('teams')
-        .deleteMany({ _id: { $in: teams.splice(0) } }),
+        .deleteMany({ _id: { $in: inserted } }),
+      db()
+        .collection<{ _id: string }>(CLOUD_RECOVERY_STATE)
+        .deleteMany({
+          _id: { $in: inserted.map((id) => new RegExp(`^${id.toHexString()}/`)) },
+        }),
       stockOrders().deleteMany({ userId }),
       agentDevices().deleteMany({ userId }),
       agentMachines().deleteMany({ _id: { $in: machines.splice(0) } }),
@@ -190,9 +202,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock restore using the relocati
     await expect(stat(destination)).rejects.toMatchObject({ code: 'ENOENT' })
     const save = recovery.journal.save
 
-    recovery.journal.save = async (record) => {
-      if (record.step === 'ready') throw new Error('lost completion receipt')
-      await save(record)
+    recovery.journal = {
+      ...recovery.journal,
+      async save(record) {
+        if (record.step === 'ready') throw new Error('lost completion receipt')
+        await save(record)
+      },
     }
     await expect(restore(evidence)).rejects.toThrow('lost completion receipt')
     expect(await readFile(join(destination, 'work.txt'), 'utf8')).toBe('saved work')
@@ -203,14 +218,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('stock restore using the relocati
     expect(newDevice.credentialHash).toBeDefined()
     expect(await stockDenial((await getAgentDevice(userId, joined.deviceId))!)).toBe('ended')
     await appendFile(join(destination, 'work.txt'), ' and new work')
-    recovery.journal.save = save
-    expect((await restore(evidence)).step).toBe('ready')
-    expect((await restore()).step).toBe('ready')
+    const replay = bind(next.install).restore
+
+    expect((await replay(evidence)).step).toBe('ready')
+    expect((await replay()).step).toBe('ready')
     expect((await getAgentDevice(userId, resumed.deviceId))?.credentialHash).toBe(
       newDevice.credentialHash!,
     )
     expect(await agentDevices().countDocuments({ userId, 'box.teamId': teamId })).toBe(2)
     expect(await readFile(join(destination, 'work.txt'), 'utf8')).toBe('saved work and new work')
+  })
+
+  test('retries a failed journal write after the files land, preserving the copy and receipt', async () => {
+    scratch = await mkdtemp(join(tmpdir(), 'stock-restore-'))
+    const { teamId, artifactId, order, destination, bind, copy } = await fixture()
+    const next = await spare()
+    const { restore, recovery } = bind(next.install)
+    const evidence = { method: 'powered_off' as const, reference: 'operator-fixture' }
+    const entry = await recovery.catalog.find(teamId, artifactId)
+    const file = join(scratch, 'storage', 'teams', teamId, `${artifactId}.tar.gz.age`)
+    const archive = await readFile(file)
+    const save = recovery.journal.save
+    const recoveryStorage = recovery.storage
+
+    recovery.storage = {
+      ...recoveryStorage,
+      async get(name) {
+        await expect(copy()).rejects.toMatchObject({ code: 'recovery_busy' })
+
+        return recoveryStorage.get(name)
+      },
+    }
+    recovery.journal = {
+      ...recovery.journal,
+      async save(record) {
+        if (record.step === 'restored') throw new Error('journal unavailable after write')
+        await save(record)
+      },
+    }
+    await expect(restore(evidence)).rejects.toThrow('journal unavailable after write')
+    expect((await teamOrder(teamId))?.deviceId).toBe(order.deviceId)
+    expect(await readFile(join(destination, 'work.txt'), 'utf8')).toBe('saved work')
+    const nextProcess = bind(next.install)
+
+    expect((await nextProcess.recovery.journal.get(teamId, 'fixture'))?.step).toBe('fenced')
+    expect((await nextProcess.restore()).step).toBe('ready')
+    expect(await nextProcess.recovery.catalog.find(teamId, artifactId)).toEqual(entry!)
+    expect(await readFile(file)).toEqual(archive)
+    expect((await teamOrder(teamId))?.previous?.isolated).toMatchObject(evidence)
   })
 
   test('requires a clean reinstall in place and preserves suspension', async () => {

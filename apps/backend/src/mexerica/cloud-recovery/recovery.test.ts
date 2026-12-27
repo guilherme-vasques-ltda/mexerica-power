@@ -7,6 +7,7 @@ import {
   mkdtemp,
   readFile,
   readdir,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -230,6 +231,13 @@ describe('restore', () => {
     }
     await expect(restore({ artifactId })).rejects.toThrow('lost')
     sim.ports.rotateIdentity = rotate
+    const destination = join(dir, 'destination')
+    const unmounted = join(dir, 'unmounted')
+
+    await rename(destination, unmounted)
+    await expect(restore({ artifactId })).rejects.toThrow('restore_conflict')
+    expect(sim.rotations).toEqual([])
+    await rename(unmounted, destination)
     expect((await restore({ artifactId })).step).toBe('ready')
     expect(sim.rotations).toEqual(['restore-1'])
   })
