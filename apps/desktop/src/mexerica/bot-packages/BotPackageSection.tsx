@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { fieldClass } from '../../components/ui/input-group'
 
+import { t } from '../../i18n'
 import { ReadFailed } from '../whatsapp/ReadFailed'
 
 import { isNewer, mergeNotes } from './contract'
@@ -46,6 +47,22 @@ export function BotPackageSection({
       </SummarySection>
     )
   if (!own) return null
+  // The migration uses the Bot's private skill store, without a catalog version or starting notes.
+  if (own.packageId.startsWith('migration:'))
+    return (
+      <SummarySection title={t('Skills')}>
+        <ul className="space-y-2 text-[13px] [overflow-wrap:anywhere]">
+          {own.skills.map(({ key, description }) => (
+            <li key={key}>
+              <bdi className="font-medium">{key}</bdi>
+              <p dir="auto" className="text-secondary">
+                {description}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </SummarySection>
+    )
   const card = offered.find((entry) => entry.id === own.packageId)
   const newer = card && isNewer(card.version, own.version)
 

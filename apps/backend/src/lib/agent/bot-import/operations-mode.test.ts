@@ -53,14 +53,20 @@ beforeEach(() => {
   shells = []
 })
 
-function importOf(application: 'nuphos-template' | 'grok-bot', fullAccess = true, own = false) {
+function importOf(
+  application: 'nuphos-template' | 'grok-bot' | 'mexerica-migration',
+  fullAccess = true,
+  own = false,
+) {
   const manifest = botBundleSchema.parse({
     format: 'nuphos-bot-bundle',
     version: 1,
     source:
       application === 'nuphos-template'
         ? { application, templateId: 'research-desk', version: '1.0.0' }
-        : { application, exportedAt: '2026-11-25T00:00:00Z' },
+        : application === 'mexerica-migration'
+          ? { application, origin: 'openbot' }
+          : { application, exportedAt: '2026-11-25T00:00:00Z' },
     bots: [{ key: 'research', name: 'Research', instructions: 'Write cited briefs.' }],
   })
   const batch = newImportBatch(owner, 'digest', manifest)
@@ -120,3 +126,13 @@ test.each([true, false])(
     expect(shells[0]?.bot?.madeByOwner === true).toBe(own)
   },
 )
+
+test('signed-in migrations start without Full Access or automatic account inheritance', async () => {
+  const { item, apply } = importOf('mexerica-migration', true, true)
+
+  await apply()
+
+  expect(modes).toEqual([{ sessionId: item.sessionId, userId: 'alice', bypass: false }])
+  expect(shells[0]?.bot).toMatchObject({ migratedBot: true })
+  expect(shells[0]?.bot?.madeByOwner).toBeUndefined()
+})
