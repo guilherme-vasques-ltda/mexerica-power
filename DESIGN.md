@@ -739,6 +739,10 @@ Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo 
 
 Na conversa direta com o Mexerica Games, experimente a proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Bot só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
 
+### 5.38 Mexerica Motion no Desktop
+
+Na conversa direta com o Mexerica Motion, o Estúdio de vídeo abre ao lado do chat e ocupa o painel em janelas estreitas. A pessoa compara o corte proposto com o atual antes de aplicar mudanças. A prévia usa a mixagem local. A ficha de cada plano orienta a revisão do movimento e da leitura. A pessoa pode desfazer as mudanças e salvar o projeto com a mídia no aparelho.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.

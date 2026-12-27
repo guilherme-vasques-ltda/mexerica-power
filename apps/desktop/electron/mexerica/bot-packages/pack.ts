@@ -15,7 +15,14 @@ export function packageFiles(id: string): Record<string, string> {
       .map((entry) => {
         const file = `${entry.parentPath}/${entry.name}`.replaceAll('\\', '/')
 
-        return [file.slice(file.lastIndexOf(`/${id}/skills/`) + id.length + 2), file]
+        const path = file.slice(file.lastIndexOf(`/${id}/skills/`) + id.length + 2)
+        // The Motion CLI ships as skill text, outside the Desktop build and its code formatters.
+        const packed =
+          id === 'mexerica-motion' && path.startsWith('skills/estudio/motor/')
+            ? path.replace(/\.(m?js|html|py)\.txt$/u, '.$1')
+            : path
+
+        return [packed, file]
       })
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([path, file]) => [path, readFileSync(file, 'utf8').replaceAll('\r\n', '\n')]),

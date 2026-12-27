@@ -31,6 +31,21 @@ catalog.ts           Os pacotes oferecidos
 3. Num pacote novo, inclua em `catalog.ts`.
 4. Rode `pnpm test`.
 
+No pacote `mexerica-motion`, os arquivos de `skills/estudio/motor/` têm um sufixo `.txt` para que as ferramentas do Desktop os tratem como texto. O `pack.ts` retira esse sufixo dos arquivos `.mjs`, `.js`, `.py` e `.html` ao montar `files.json`. O Bot os lê pelos nomes originais. A versão 2.0.0 permite preparar e revisar uma ficha por cena na conversa direta do Desktop.
+
+- `/demo ficha` abre a demonstração de quatro segundos descrita em `skills/storyboard/SKILL.md`. Em roteiros gerais, use `cenas[].ficha`. No SAMBA, use `fichas` com o ID de cada plano. A função de câmera é descritiva. Apenas os projetos gerais aceitam a máscara de texto.
+- `/volume` orienta o estudo em Blender. O Desktop não executa o arquivo Python. A importação do projeto aceita apenas os tipos de mídia do Estúdio.
+
+- O editor rápido recebe um bloco `mexerica-motion` com seis campos. O exemplo fica em `skills/estudio/SKILL.md`.
+- Projetos gerais recebem `mexerica-producao` com até 30 cenas em 9:16. Veja `skills/corte/SKILL.md`. O plano completo do motor é um arquivo separado.
+- `/lancamento` abre a proposta de “Seu time cresceu.”, um exemplo encenado do Mexerica. `skills/lancamento/SKILL.md` traz o bloco compacto `mexerica-producao` com `estilo` igual a `lancamento`, formato, evento e textos. O Estúdio prepara a animação de 11 cenas e 24 s em 9:16 ou 16:9. `/editar` e `/montar` preservam esse contrato. Para lançar outro produto, use o roteiro geral e a identidade da marca.
+- `/samba` e `/demo samba` usam a seção SAMBA da skill `lancamento`. O bloco `{"estilo":"samba"}` abre a proposta vertical de 30 s. Para editar, envie em `textos` somente as cenas alteradas entre `plano01` e `plano21`. Cada valor aceita até 50 caracteres. Para alterar a entrada das palavras e a transição de saída, use os mapas opcionais `ritmos` e `pontes` por cena. Nos projetos gerais sem estilo, use `ritmo` e `ponte` em cada cena. A comparação usa a mixagem local e antecede a aplicação do roteiro. Os clipes e as três pistas ficam no dispositivo. Quando faltarem, abra `SAMBA-Motion.zip` em **Projeto**.
+- `/encaixe` usa o diálogo de Vira Página em 10 s. Para a versão anterior, use `/encaixe 15 s`. O exemplo em `skills/corte/SKILL.md` traz os seis IDs, as imagens opcionais e três pistas. O áudio entra pelo ZIP de projeto ou pela escolha de arquivos locais.
+
+A pessoa confere a proposta, seleciona as alterações e escolhe **Aplicar roteiro**. O áudio selecionado no painel é local. A conversa e os rascunhos `preview-only` não recebem a mídia do painel. As conexões de mídia são opcionais. `/producao` analisa o filme sem iniciar gerações.
+
+Para testar, rode `node --test electron/mexerica/bot-packages/bot-packages.test.ts` em `apps/desktop` após gerar `files.json`. Confira também a leitura dos exemplos no Estúdio.
+
 ## Atualização
 
 A versão nova troca skills e comandos e atualiza instruções e notas que a pessoa não mudou. O que ela editou ou apagou fica como está. Rotina nova chega desligada; as que já existem não mudam. Nome, rosto, conversas e memória do Bot não são tocados.
