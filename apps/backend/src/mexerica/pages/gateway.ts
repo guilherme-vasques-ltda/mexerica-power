@@ -27,10 +27,18 @@ export type PublishedPage = {
   version: number
   /** Unix seconds. */
   updated: number
+  expiresAt?: number
 }
 
 export type PublishedPages = {
-  stats: { used: number; limit: number; bytes: number; cloud: number; suspended: number }
+  stats: {
+    used: number
+    limit: number
+    bytes: number
+    cloud: number
+    suspended: number
+    purges?: true
+  }
   pages: PublishedPage[]
 }
 
@@ -47,7 +55,10 @@ type Actions = {
   publish: [{ input: PageInput }, { pageId: string; version: number }]
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
-  change: [{ id: string; version: number; action: string; value?: string }, { id: string }]
+  change: [
+    { id: string; version: number; action: string; value?: string },
+    { id: string; expiresAt?: number },
+  ]
 }
 
 /** One call to the gateway as `owner`, which the caller must take from the person's sign-in. */
@@ -118,13 +129,15 @@ export async function findPage(
 export async function allPages(settings: NonNullable<MexericaPagesSettings>, owner: string) {
   let used = 0
   let limit = 0
+  let purges = false
   // A page changed between two answers may come in both.
   const found = new Map<string, PublishedPage>()
 
   for await (const { stats, pages } of batches(settings, owner)) {
     ;({ used, limit } = stats)
+    purges ||= stats.purges === true
     for (const page of pages) found.set(page.id, page)
   }
 
-  return { used, limit, pages: [...found.values()] }
+  return { used, limit, purges, pages: [...found.values()] }
 }

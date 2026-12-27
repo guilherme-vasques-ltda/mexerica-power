@@ -4,7 +4,7 @@ import { storageFiles } from './store'
 import { deleteForever } from './trash'
 
 import type { BotStorageContext } from './files'
-import type { StorageFile, StorageSpace } from './types'
+import type { StorageFile, StorageFileOrigin, StorageSpace } from './types'
 
 const gone = (): never => {
   throw new BotStorageError(409, 'storage_file_unavailable', 'This file is not available')
@@ -20,6 +20,7 @@ export async function copyFile(
   file: StorageFile,
   folder: string,
   userId: string,
+  origin: StorageFileOrigin = { kind: 'upload' },
 ): Promise<StorageFile> {
   if (file.trashedAt) throw new BotStorageError(409, 'storage_in_trash', 'Restore the file first')
   if (file.state !== 'ready') return gone()
@@ -35,7 +36,7 @@ export async function copyFile(
       name: file.name,
       size: file.size,
       contentType: file.contentType,
-      origin: { kind: 'upload' },
+      origin,
       createdBy: { userId },
     })
 

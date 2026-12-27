@@ -49,7 +49,7 @@ const gateway = Bun.serve({
     if (request.url.endsWith('/list'))
       return Response.json({
         result: {
-          stats: { used: 3, limit: 10 },
+          stats: { used: 3, limit: 10, purges: true },
           pages: published.slice(body.offset, body.offset + 50),
         },
       })
@@ -198,23 +198,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
     expect((await list()).pages[50]).toMatchObject({ shows: null, origin: null })
   })
 
-  test('a deleted page is no longer known as online', async () => {
-    const online = async () => (await prototypes().findOne({ _id: LINE }))?.online
-    const url = `/agent/mexerica-pages/${PAGE}?version=2`
-    const headers = { Authorization: 'Bearer test-token' }
-
-    await prototypes().updateOne(
-      { _id: LINE },
-      { $set: { online: { pageId: PAGE, pageVersion: 2, version: 1 } } },
-    )
-    caller = '64b5f1c2e4b0a1d2c3e4f5ff'
-    await app.request(url, { method: 'DELETE', headers })
-    expect(await online()).toBeDefined()
-    caller = OWNER
-    expect((await app.request(url, { method: 'DELETE', headers })).status).toBe(200)
-    expect(await online()).toBeUndefined()
-  })
-
   test('only the Bot’s owner, signed in to the app, publishes a version that exists', async () => {
     const body = { version: 9, html: '<h1>Oi</h1>', requestId: crypto.randomUUID() }
 
@@ -227,5 +210,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
     caller = '64b5f1c2e4b0a1d2c3e4f5ff'
     expect((await call({ ...body, version: 1 })).status).toBe(404)
     expect(sent).toEqual([])
+  })
+
+  test('only the owner can explicitly confirm permanent deletion', async () => {
+    const line = async () => prototypes().findOne({ _id: LINE })
+    const url = `/agent/mexerica-pages/${PAGE}?version=2&purge=1`
+    const headers = { Authorization: 'Bearer test-token' }
+
+    await prototypes().updateOne(
+      { _id: LINE },
+      { $set: { online: { pageId: PAGE, pageVersion: 2, version: 1 } } },
+    )
+    caller = '64b5f1c2e4b0a1d2c3e4f5ff'
+    await app.request(url, { method: 'DELETE', headers })
+    expect((await line())?.online).toBeDefined()
+    caller = OWNER
+    published = [live(2)]
+    expect((await app.request(url, { method: 'DELETE', headers })).status).toBe(200)
+    const prior = await line()
+
+    expect(prior).toBeNull()
   })
 })

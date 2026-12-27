@@ -28,7 +28,7 @@ const gateway = Bun.serve({
           pages: online
             .filter((page) => page.owner === body.owner)
             .slice(body.offset, body.offset + 50)
-            .map((page) => ({ ...page, version: 1 })),
+            .map((page) => ({ ...page, version: 1, expiresAt: 1 })),
         },
       })
     online = online.filter((page) => page.id !== body.id || page.owner !== body.owner)
