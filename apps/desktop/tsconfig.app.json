@@ -93,6 +93,8 @@
     "test-fixtures/reserved-time/*.tsx",
     "test-fixtures/question-explain/*.tsx",
     "test-fixtures/chat-summary/*.tsx",
+    "test-fixtures/games/*.tsx",
+    "test-fixtures/games/*.ts",
     "test-fixtures/motion/*.tsx",
     "test-fixtures/motion/*.ts",
     "test-fixtures/device-apps/*.tsx",

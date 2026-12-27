@@ -1,10 +1,16 @@
 import { strToU8, zipSync } from 'fflate'
 
-import { MEXERICA_MOTION_ENABLED } from '../../../src/mexerica/availability.ts'
+import {
+  MEXERICA_GAMES_ENABLED,
+  MEXERICA_MOTION_ENABLED,
+} from '../../../src/mexerica/availability.ts'
 
 import humananaCard from './packages/humanana/card.json' with { type: 'json' }
 import humananaFiles from './packages/humanana/files.json' with { type: 'json' }
 import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
+import gamesCard from './packages/mexerica-games/card.json' with { type: 'json' }
+import gamesFiles from './packages/mexerica-games/files.json' with { type: 'json' }
+import gamesManifest from './packages/mexerica-games/manifest.json' with { type: 'json' }
 import motionCard from './packages/mexerica-motion/card.json' with { type: 'json' }
 import motionFiles from './packages/mexerica-motion/files.json' with { type: 'json' }
 import motionManifest from './packages/mexerica-motion/manifest.json' with { type: 'json' }
@@ -34,6 +40,9 @@ const PACKAGES: readonly Source[] = [
   { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
   ...(MEXERICA_MOTION_ENABLED
     ? [{ manifest: motionManifest, card: motionCard, files: motionFiles }]
+    : []),
+  ...(MEXERICA_GAMES_ENABLED
+    ? [{ manifest: gamesManifest, card: gamesCard, files: gamesFiles }]
     : []),
 ]
 

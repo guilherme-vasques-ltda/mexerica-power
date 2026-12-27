@@ -32,6 +32,7 @@ import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { GameChat, useGames } from '../../mexerica/games/GameChat'
 import { MotionChat } from '../../mexerica/motion/MotionPost'
 import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
@@ -201,6 +202,14 @@ export function ChannelPane({
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
+  const games = useGames(
+    teamId,
+    user.id,
+    channelId,
+    botOwned && !externalDirect ? bot : undefined,
+    prompt.actions,
+    visible,
+  )
   const motion = useMotionDock({
     teamId,
     userId: user.id,
@@ -527,6 +536,7 @@ export function ChannelPane({
         }
         actions={
           <>
+            {games.trigger}
             {motion.trigger}
             <ChatSummaryButton
               teamId={teamId}
@@ -606,21 +616,23 @@ export function ChannelPane({
                         busy={preparingFirstReply}
                         onChanged={refresh}
                       >
-                        <MotionChat.Provider value={motion.context}>
-                          <ChannelMessages
-                            messages={messages}
-                            events={events}
-                            agents={agents}
-                            viewerId={user.id}
-                            teamId={teamId}
-                            onOpenBot={openBot}
-                            onOpenNuphosLink={onOpenNuphosLink}
-                            channelId={channelId}
-                            extraRows={timelineRows}
-                            fallbackBot={fallbackBot}
-                            onReply={detail.readOnly ? undefined : handleReply}
-                          />
-                        </MotionChat.Provider>
+                        <GameChat.Provider value={games.context}>
+                          <MotionChat.Provider value={motion.context}>
+                            <ChannelMessages
+                              messages={messages}
+                              events={events}
+                              agents={agents}
+                              viewerId={user.id}
+                              teamId={teamId}
+                              onOpenBot={openBot}
+                              onOpenNuphosLink={onOpenNuphosLink}
+                              channelId={channelId}
+                              extraRows={timelineRows}
+                              fallbackBot={fallbackBot}
+                              onReply={detail.readOnly ? undefined : handleReply}
+                            />
+                          </MotionChat.Provider>
+                        </GameChat.Provider>
                       </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
@@ -698,6 +710,7 @@ export function ChannelPane({
               </div>
             </ChatColumn>
           </div>
+          {games.panel}
           {motion.panel}
           {bot && botOwned && (
             <IncognitoSidePanel
