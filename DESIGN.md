@@ -735,6 +735,10 @@ Um Bot fixado abre um cartão de prévia ao pousar o mouse ou receber foco pelo 
 - Cada linha diz `v{n}`, como o texto surgiu ("Editado por você", "Pedido pelo Bot, aprovado por você", "Escrito pelo Bot", "Importado", "Restaurado por você", "De antes do histórico") e quando. Restaurar vale na hora e só mexe nas instruções: nome, rosto e outras mudanças ainda não salvas no editor continuam lá. A versão atual abre a lista e não é clicável. Origem que o app não conhece fica sem rótulo, nunca com o nome cru.
 - Com edição ainda não salva, ou texto igual ao da versão mais nova no servidor (nunca ao que o editor tinha ao abrir), o botão fica desligado e o motivo aparece por escrito. Se as instruções mudaram em outro lugar, nada é trocado: a lista é lida de novo e uma frase avisa.
 
+### 5.37 Mexerica Games no Desktop
+
+Na conversa direta com o Mexerica Games, experimente a proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Bot só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
+
 ## 6. Padrões de tela e estados
 
 - **Desktop › Equipe › Geral:** o bloco de domínios de e-mail não aparece para administradores de provedores públicos quando a lista de domínios está confirmada como vazia. Se houver domínio configurado, mantenha o domínio e o interruptor de desativação para administradores, independentemente do provedor da conta. Dados indisponíveis não equivalem a lista vazia. A busca continua levando à tela Geral, sem uma entrada separada para o bloco.

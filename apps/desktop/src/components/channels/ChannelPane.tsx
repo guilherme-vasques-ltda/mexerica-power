@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import clsx from 'clsx'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { videoPath } from '../../../shared/mexerica/video-attachments'
@@ -34,6 +35,7 @@ import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
+import { GameChat, useGames } from '../../mexerica/games/GameChat'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import {
   postChannelVideo,
@@ -197,6 +199,14 @@ export function ChannelPane({
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
+  const games = useGames(
+    teamId,
+    user.id,
+    channelId,
+    botOwned && !externalDirect ? bot : undefined,
+    prompt.actions,
+    visible,
+  )
   const { pending, ...sending } = useSendingPosts({ userId: user.id, teamId, channelId }, stored)
   const messages = useMemo(
     () => (pending.length === 0 ? stored : [...stored, ...pending]),
@@ -510,6 +520,7 @@ export function ChannelPane({
         }
         actions={
           <>
+            {games.trigger}
             <ChatSummaryButton
               teamId={teamId}
               sessionId={channelId}
@@ -549,7 +560,9 @@ export function ChannelPane({
           }}
         />
       ) : (
-        <HeaderEdge className="relative flex min-h-0 flex-1">
+        <HeaderEdge
+          className={clsx('relative flex min-h-0 flex-1', games.context && '@container/channel')}
+        >
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div
               ref={scrollRef}
@@ -581,19 +594,21 @@ export function ChannelPane({
                         busy={preparingFirstReply}
                         onChanged={refresh}
                       >
-                        <ChannelMessages
-                          messages={messages}
-                          events={events}
-                          agents={agents}
-                          viewerId={user.id}
-                          teamId={teamId}
-                          onOpenBot={openBot}
-                          onOpenNuphosLink={onOpenNuphosLink}
-                          channelId={channelId}
-                          extraRows={timelineRows}
-                          fallbackBot={fallbackBot}
-                          onReply={detail.readOnly ? undefined : handleReply}
-                        />
+                        <GameChat.Provider value={games.context}>
+                          <ChannelMessages
+                            messages={messages}
+                            events={events}
+                            agents={agents}
+                            viewerId={user.id}
+                            teamId={teamId}
+                            onOpenBot={openBot}
+                            onOpenNuphosLink={onOpenNuphosLink}
+                            channelId={channelId}
+                            extraRows={timelineRows}
+                            fallbackBot={fallbackBot}
+                            onReply={detail.readOnly ? undefined : handleReply}
+                          />
+                        </GameChat.Provider>
                       </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
@@ -667,6 +682,7 @@ export function ChannelPane({
               </div>
             </ChatColumn>
           </div>
+          {games.panel}
           {bot && botOwned && (
             <IncognitoSidePanel
               teamId={teamId}

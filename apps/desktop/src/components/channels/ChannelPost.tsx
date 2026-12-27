@@ -9,6 +9,7 @@ import { quotableMessageAttrs } from '../../mexerica/chat-quote/contract'
 import { WhyThisMessage } from '../../mexerica/bot-initiative/WhyThisMessage'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
+import { useGamePost } from '../../mexerica/games/GameChat'
 import { GuestBadge } from '../../mexerica/guest-bot/GuestBot'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
@@ -86,7 +87,8 @@ export const ChannelMessage = memo(function ChannelMessage({
   // Whoever may reply may react, to any post.
   const reactTo = useReactionTarget(teamId, links.channelId, Boolean(onReply))
   const metadata = parseMessageMetadata(message.metadata)
-  const text = textOf(message)
+  const raw = textOf(message)
+  const { text, offer } = useGamePost(message, raw) ?? { text: raw, offer: null }
   const posted = channelFiles(message)
   const refs = links.onOpenEntity ? entityRefsOf(message) : []
 
@@ -175,6 +177,7 @@ export const ChannelMessage = memo(function ChannelMessage({
               >
                 {quote}
                 {body}
+                {offer}
               </div>
               {reply && <ReplyButton onReply={reply} side="left" />}
               {react('left')}
@@ -266,6 +269,7 @@ export const ChannelMessage = memo(function ChannelMessage({
               >
                 {quote}
                 {body}
+                {offer}
               </div>
               {reply && <ReplyButton onReply={reply} side="right" />}
               {react('right')}

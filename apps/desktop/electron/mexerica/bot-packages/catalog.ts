@@ -1,8 +1,14 @@
 import { strToU8, zipSync } from 'fflate'
 
+import { MEXERICA_GAMES_ENABLED } from '../../../src/mexerica/availability.ts'
+
 import humananaCard from './packages/humanana/card.json' with { type: 'json' }
 import humananaFiles from './packages/humanana/files.json' with { type: 'json' }
 import humananaManifest from './packages/humanana/manifest.json' with { type: 'json' }
+
+import gamesCard from './packages/mexerica-games/card.json' with { type: 'json' }
+import gamesFiles from './packages/mexerica-games/files.json' with { type: 'json' }
+import gamesManifest from './packages/mexerica-games/manifest.json' with { type: 'json' }
 
 import type { BotPackageCard } from '../../../src/mexerica/bot-packages/contract.ts'
 
@@ -27,6 +33,9 @@ type Source = { manifest: Manifest; card: Card; files: Record<string, string> }
 /** Only packages whose every part works today are listed here (README.md). */
 const PACKAGES: readonly Source[] = [
   { manifest: humananaManifest, card: humananaCard, files: humananaFiles },
+  ...(MEXERICA_GAMES_ENABLED
+    ? [{ manifest: gamesManifest, card: gamesCard, files: gamesFiles }]
+    : []),
 ]
 
 /** The skill's one-line description, from its SKILL.md header. */
