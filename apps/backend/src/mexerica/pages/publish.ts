@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
-import { logError, logEvent } from '@/lib/observability'
+import { logEvent } from '@/lib/observability'
 
 import { prototypes } from '../prototypes/store'
+import { writePrototype } from '../prototypes/write'
 
 import { allPages, callPages, findPage, pageUrl } from './gateway'
 
@@ -64,6 +65,7 @@ const answered = (page: PublishedPage, line: Prototype | undefined) => ({
   visibility: page.visibility,
   version: page.version,
   shows: shownVersion(line, page),
+  ...(page.expiresAt ? { expiresAt: page.expiresAt } : {}),
 })
 
 /** What the card says: the live page, which version of the Drive it shows and the month's usage. */
@@ -82,7 +84,14 @@ export function renewsAt(now = new Date()): Date {
 
 /** Everything the person has online, each with the Bot's page it came from while that exists. */
 export async function publicationsOf(settings: Settings, owner: string) {
-  const { pages, ...usage } = await allPages(settings, owner)
+  const { pages, purges, ...usage } = await allPages(settings, owner)
+  const pending = await prototypes()
+    .find({ userId: owner, deletingPage: { $exists: true } })
+    .toArray()
+  const known = new Set(pages.map(({ id }) => id))
+
+  for (const { deletingPage } of pending)
+    if (deletingPage && !known.has(deletingPage.id)) pages.push(deletingPage)
   const lines = await prototypes()
     .find({ _id: { $in: pages.map((page) => page.source) }, userId: owner })
     .toArray()
@@ -91,6 +100,7 @@ export async function publicationsOf(settings: Settings, owner: string) {
   return {
     ...usage,
     renewsAt: renewsAt().toISOString(),
+    ...(purges ? { erasesDrive: true } : {}),
     /** An app offers another Bot only where the server can hand a page over. */
     handsOver: true,
     pages: pages.map((page) => {
@@ -102,6 +112,7 @@ export async function publicationsOf(settings: Settings, owner: string) {
       return {
         ...shown,
         updatedAt: new Date(page.updated * 1000).toISOString(),
+        ...(line?.deletingPage ? { deleting: true } : {}),
         origin:
           line && latest && kept
             ? {
@@ -125,35 +136,43 @@ export async function changePage(
   change: {
     id: string
     version: number
-    action: 'title' | 'visibility' | 'delete'
+    action: 'title' | 'visibility' | 'renew'
     value?: string
   },
 ) {
   const result = await callPages(settings, 'change', owner, change)
-  const { id, version, action, value } = change
+  const { action, value } = change
 
   logEvent('info', 'pages.changed', {
-    user_id: owner,
-    page_id: id,
-    page_version: version,
     action,
     ...(action === 'visibility' ? { visibility: value } : {}),
   })
-  if (action === 'delete')
-    try {
-      await prototypes().updateOne(
-        { userId: owner, 'online.pageId': id },
-        { $unset: { online: '' } },
-      )
-    } catch (error) {
-      // The page is already off the web, which is what the person asked for.
-      logError('pages.unlink_failed', error)
-    }
 
   return result
 }
 
 export async function publish(
+  settings: Settings,
+  owner: string,
+  line: Prototype,
+  input: Publication,
+) {
+  return writePrototype(line._id, async (verify) => {
+    const current = await prototypes().findOne({
+      _id: line._id,
+      userId: owner,
+      botId: line.botId,
+      deletingPage: { $exists: false },
+    })
+
+    if (!current) throw new AppError(404, 'not_found', 'Page not found')
+    await verify()
+
+    return publishVersion(settings, owner, current, input)
+  })
+}
+
+async function publishVersion(
   settings: Settings,
   owner: string,
   line: Prototype,
@@ -175,15 +194,13 @@ export async function publish(
   })
 
   logEvent('info', 'pages.published', {
-    user_id: owner,
-    page_id: pageId,
-    page_version: pageVersion,
     update: Boolean(replaces),
   })
   // A slower answer of an older update never hides the newer one.
   await prototypes().updateOne(
     {
       _id: line._id,
+      deletingPage: { $exists: false },
       $nor: [{ 'online.pageId': pageId, 'online.pageVersion': { $gt: pageVersion } }],
     },
     { $set: { online: { pageId, pageVersion, version } } },

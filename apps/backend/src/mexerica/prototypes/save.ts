@@ -13,6 +13,7 @@ import { fileName } from '../bot-storage/names'
 import { storageFiles } from '../bot-storage/store'
 
 import { ensurePrototypeIndexes, prototypes } from './store'
+import { writePrototype } from './write'
 
 import type { StorageBot } from '../bot-storage/bots'
 import type { BotStorageContext } from '../bot-storage/files'
@@ -90,9 +91,30 @@ export async function savePrototype(
   bot: StorageBot,
   input: PrototypeInput,
 ): Promise<PrototypeVersion> {
+  const { _id } = await lineOf(bot, input)
+
+  return writePrototype(_id, async (verify) => {
+    const line = await prototypes().findOne({
+      _id,
+      botId: bot.sessionId,
+      deletingPage: { $exists: false },
+    })
+
+    if (!line) throw new Error('The prototype was deleted or moved')
+    await verify()
+
+    return saveVersion(ctx, bot, input, line)
+  })
+}
+
+async function saveVersion(
+  ctx: BotStorageContext,
+  bot: StorageBot,
+  input: PrototypeInput,
+  line: Prototype,
+) {
   const bytes = Buffer.from(input.content)
   const sha256 = createHash('sha256').update(bytes).digest('hex')
-  const line = await lineOf(bot, input)
   const latest = line.versions.at(-1)
 
   if (latest?.sha256 === sha256 && (await openFiles([latest])).size) return latest
@@ -108,7 +130,7 @@ export async function savePrototype(
     name: `${nameFrom(input)} v${String(claimed.last)}.html`,
     size: bytes.byteLength,
     contentType: 'text/html',
-    origin: { kind: 'agent' },
+    origin: { kind: 'agent', prototypeId: line._id, prototypeBotId: bot.sessionId },
     createdBy: { botSessionId: bot.sessionId },
   })
   const file = await receiveFile(ctx, pending._id, new Blob([bytes]).stream())
