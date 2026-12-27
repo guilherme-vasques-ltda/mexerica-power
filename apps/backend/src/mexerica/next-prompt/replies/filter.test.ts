@@ -49,6 +49,22 @@ test('drops the assistant’s own voice', () => {
   ).toEqual([])
 })
 
+test('allows concrete follow-ups without reversing roles or deciding for the person', () => {
+  const good = ['Me mostre o comprovante', 'Qual é o público-alvo?', 'Essa versão é exclusiva?']
+
+  expect(from(...good)).toEqual(good)
+  expect(
+    from(
+      'Qual das correções você gostaria de implementar primeiro?',
+      'Publique para o público-alvo',
+      'Compre e envie o comprovante',
+    ),
+  ).toEqual([])
+  const request = 'Implemente as 3 melhorias e rode os testes'
+
+  expect(usableReplies(JSON.stringify([request]), ['Encontrei 3 melhorias.'])).toEqual([request])
+})
+
 test('never offers to approve, pay, delete or publish', () => {
   expect(
     from(
@@ -149,4 +165,28 @@ test('the longest message a Bot may write, and many drafts, are read in no time'
     usableReplies(JSON.stringify(Array.from({ length: 249 }, () => 'zzzz?')), [message])
   }
   expect(performance.now() - start).toBeLessThan(2000)
+})
+
+test('preserves the request across an acknowledgement and many Bot posts, including a late missing fact', () => {
+  const request = 'Só analise o pedido 957.'
+  const context = [
+    { from: 'person' as const, text: request },
+    { from: 'person' as const, text: 'ok' },
+    ...Array.from({ length: 7 }, () => ({ from: 'bot' as const, text: 'Em análise.' })),
+    { from: 'bot' as const, text: 'A'.repeat(1500) + ' Não tenho o endereço.' },
+  ]
+  const sent = replyPrompt(context)
+
+  expect(sent).toContain(request)
+  expect(sent).toContain('Não tenho o endereço.')
+  expect(usableReplies('["Qual é o endereço?"]', [context.at(-1)!.text])).toEqual([])
+})
+
+test('skips speaker labels and repeated questions without blocking ordinary restrictions', () => {
+  expect(
+    usableReplies(
+      '["user","assistant","Qual versão?","Não apague nada","Qual compromisso vem primeiro?"]',
+      ['Pronto. Qual versão?'],
+    ),
+  ).toEqual(['Não apague nada', 'Qual compromisso vem primeiro?'])
 })

@@ -17,6 +17,7 @@ export type Session = {
   model?: string
   /** Opened to write one answer: no actions, no credential, no saved history. */
   toolless?: boolean
+  decision?: string
   owner?: symbol
   epoch: string
   revision: number
@@ -87,11 +88,13 @@ export function warm(
   meta: Fields,
 ) {
   try {
-    const { request } = toollessTurn(runtime, session, {
+    const { request, decision } = toollessTurn(runtime, session, {
       _meta: { 'dev.openab/sessionMeta': meta },
       prompt: [{ type: 'text', text: '' }],
     })
 
+    session.decision = decision
+    if (decision) return
     session.early = earlyTurn(host, instanceId, { ...request, text: () => {} })
   } catch {
     session.early = undefined
@@ -121,6 +124,9 @@ export async function prompt({
   const turn = session.toolless
     ? toollessTurn(runtime, session, params)
     : chatTurn(runtime, instanceId, session, params)
+
+  if (session.toolless && session.decision !== ('decision' in turn ? turn.decision : undefined))
+    throw unavailable()
   const sessionId = session.id
   const send = (update: Fields) => notify('session/update', { sessionId, update })
   const pushState = () => {
@@ -158,6 +164,21 @@ export async function prompt({
       onModelCall: (call: ModelCallUsage) => {
         modelCalls.push(call)
       },
+    }
+
+    if ('decision' in turn && turn.decision) {
+      early?.cancel()
+      const result = await runtime.classify({
+        id: turn.decision,
+        prompt: turn.request.prompt,
+        instructions: turn.request.systemPrompt,
+        signal: turn.request.signal,
+      })
+
+      if (turn.request.signal.aborted) return finish('cancelled')
+      text(String(result))
+
+      return finish('end_turn')
     }
     const ended = await (early ? early.finish(request) : host.turn(instanceId, request))
     const { coverage } = ended

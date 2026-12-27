@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { wrapCompactSend } from '../../../mexerica/compact/wrapSend'
@@ -94,6 +94,7 @@ export type ComposerProps = {
   nextPrompt?: import('../../../../shared/mexerica/next-prompt').NextPromptCapability
   /** Mexerica: suggested replies to the Bot's newest message (MEP-1770). */
   replies?: import('../../../mexerica/next-prompt/replies').ReplyOffer
+  onReplyReady?: (draftKey: string | undefined) => void
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   workspaceControl?: ReactNode
@@ -128,6 +129,7 @@ export function useComposer({
   promptSuggestion,
   promptSuggestionId,
   replies,
+  onReplyReady,
   recall,
   agentMenu,
   aboveStatus,
@@ -251,9 +253,12 @@ export function useComposer({
   })
   const hasPayload = !isEmpty || hasFiles || citations.length > 0
   const sendDisabled = sendBlocked || !hasPayload || readOnly || pastes.failed
-  const canCompleteSuggestion =
-    state.canCompleteSuggestion &&
-    (hero || (!sendBlocked && citations.length === 0 && !actions.hasSecretDraft))
+  const available = !sendBlocked && citations.length === 0 && !actions.hasSecretDraft
+  const canCompleteSuggestion = state.canCompleteSuggestion && (hero || available)
+  const ready = available && state.readyForSuggestion && !pendingSeed && !outbox?.isOffline
+  const readyKey = ready ? activeDraftKey : undefined
+
+  useLayoutEffect(() => onReplyReady?.(readyKey), [onReplyReady, readyKey])
 
   return {
     streaming,

@@ -38,6 +38,7 @@ import { claimAgentRunOrEnqueue } from '@/routes/agent/claim-or-enqueue'
 import { createAgentRun } from '@/routes/agent/run-registry'
 import { agentSessions } from '@/routes/agent-sessions'
 
+import { captureReplyOrigin } from './reply-origin'
 import { ENGINE, engineReport } from './report'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
@@ -304,6 +305,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(seen.status).toBe(200)
       expect(JSON.stringify(await seen.json())).toContain(answer)
       expect((await posts(chat)).at(-1)?.metadata?.sender).toMatchObject({ type: 'agent', id: bot })
+    })
+
+    test('the exact reply model is kept on the server even after a new pick', async () => {
+      const fixture = await setup()
+      const { chat, bot, session } = fixture
+      const woken = await say(fixture, session)
+      const origin = { botSessionId: bot, model: 'current', runtimeId, managed: false }
+
+      await captureReplyOrigin(
+        {
+          conversationId: bot,
+          teamId,
+          userId: owner,
+          turnOrigin: 'trigger',
+          turnKey: woken.grant.turn,
+          endpoint: { provider: ENGINE, engineKind: 'card', runtimeId, url: '', authKey: '' },
+        },
+        'native-session',
+        origin.model,
+        {
+          getSessionConfigOptions: () => {
+            throw new Error('Model was already selected')
+          },
+        },
+      )
+      await agentConversations().updateOne(
+        { sessionId: bot },
+        { $set: { initialSessionConfig: { model: 'next' } } },
+      )
+      const post = { channelId: chat, text: answer }
+      const fake = await tool(woken.args, woken.bearer, 'channel_post', {
+        ...post,
+        replyOrigin: { ...origin, managed: true },
+      })
+
+      expect(fake.result?.isError).toBe(true)
+      const posted = await tool(woken.args, woken.bearer, 'channel_post', post)
+
+      expect(posted.result?.structuredContent).toEqual({ posted: true })
+      const message = (await posts(chat)).at(-1)
+
+      expect(message?.replyOrigin).toEqual(origin)
+      expect(message?.metadata).not.toHaveProperty('replyOrigin')
+      const seen = await http(session, `/conversations/${chat}?teamId=${teamId}`)
+      const body = JSON.stringify(await seen.json())
+
+      expect(body).toContain(answer)
+      expect(body).not.toContain('replyOrigin')
     })
 
     test('only reading and replying open up', async () => {

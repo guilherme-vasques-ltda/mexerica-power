@@ -25,6 +25,7 @@ export type ToollessQuestion = {
   system: string
   text: string
   model?: string
+  nativeDecision?: boolean
   /** The conversation asked for; the AI built into Desktop needs it to open a session. */
   scope?: { teamId: string; sessionId: string }
   /** Asked once the session is open, right before the text goes to the AI; false sends nothing. */
@@ -75,15 +76,21 @@ export async function ownAiAnswer(
       !supportsRuntimeAuthority(initialized)
     )
       return
+    if (question.nativeDecision) {
+      const caps = initialized.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
+
+      if (provider !== ENGINE || !model || caps?._meta?.['ai.mexerica/replyDecision'] !== 1) return
+    }
     const runtime: OpenAbSessionRuntime = {
       provider,
       env: {
         [TOOLLESS_TURN_ENV]: '1',
+        ...(question.nativeDecision && model ? { MEXERICA_REPLY_DECISION: model } : {}),
         ...(provider === ENGINE && scope
           ? { NUPHOS_TEAM_ID: scope.teamId, NUPHOS_SESSION_ID: scope.sessionId }
           : {}),
       },
-      ...(model ? { defaults: { model } } : {}),
+      ...(model && !question.nativeDecision ? { defaults: { model } } : {}),
     }
 
     sessionId = (await client.createSession('/workspace', [], system, runtime)).sessionId
@@ -105,6 +112,10 @@ export async function ownAiAnswer(
 
     if (!signal.aborted && result.stopReason === 'end_turn' && answer.length <= maxChars)
       return redactSignedTokens(answer.trim()) || undefined
+  } catch (error) {
+    // An intentionally cut or oversized response must not trigger a second generation.
+    if (answer.length > maxChars) return
+    throw error
   } finally {
     clearTimeout(deadline)
     signal.removeEventListener('abort', cancel)
