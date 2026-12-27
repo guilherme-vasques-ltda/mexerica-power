@@ -26,6 +26,10 @@ on:
         description: Approved SHA-256 of the rehearsal's SHA256SUMS.txt
         type: string
         required: false
+      assinatura_mac:
+        description: Public latest-mac.yml.sig for the approved macOS arm64 update rehearsal (main only)
+        type: string
+        required: false
 
 concurrency:
   group: mexerica-prova-motor-${{ github.ref }}-${{ inputs.sistema }}-${{ inputs.ensaio }}
@@ -36,7 +40,7 @@ permissions: {}
 jobs:
   prova:
     name: Driver on real windows (${{ inputs.sistema }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.ensaio == '' && inputs.manifesto == ''
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.ensaio == '' && inputs.manifesto == '' && inputs.assinatura_mac == ''
     runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
     timeout-minutes: 40
     permissions:
@@ -72,7 +76,7 @@ jobs:
 
   pacote:
     name: Check and open the rehearsal installer (${{ inputs.sistema }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && (inputs.ensaio != '' || inputs.manifesto != '')
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && (inputs.ensaio != '' || inputs.manifesto != '' || inputs.assinatura_mac != '')
     runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
     timeout-minutes: 40
     permissions:
@@ -93,6 +97,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.ensaio }}
           MANIFEST: ${{ inputs.manifesto }}
+          MAC_UPDATE: ${{ inputs.assinatura_mac != '' }}
         run: |
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict'
@@ -123,6 +128,15 @@ jobs:
           const name = new RegExp(`^desktop-release-(\\d+\\.\\d+\\.\\d+)-${id}$`)
           const matches = artifacts.filter((item) => item.expired === false && name.test(item.name))
           assert.equal(matches.length, 1, 'The approved artifact is missing or ambiguous')
+          if (process.env.MAC_UPDATE === 'true') {
+            assert(process.platform === 'darwin' && process.arch === 'arm64', 'Update proof requires a Mac arm64 runner')
+            assert.equal(id, '52095120745', 'Wrong Desktop rehearsal for the Mac update proof')
+            assert.equal(run.run_attempt, 1)
+            assert.equal(run.head_sha, 'd75964f52feb6c446bd86d76d05515270cf9908c')
+            assert.equal(manifest, '0f8fd5039f302af2a33183a1732ed8d6832e888296a81edbc2559274741da275')
+            assert.equal(matches[0].id, 17971841268)
+            assert.equal(matches[0].digest, 'sha256:b2be204dd27936823cab3b586ae5dac7ec90e9f3194d392d8c6d6320ce4ada9c')
+          }
           const [artifact, version] = name.exec(matches[0].name)
           appendFileSync(process.env.GITHUB_OUTPUT, `artifact=${artifact}\nversion=${version}\n`)
           console.log(`Approved rehearsal ${id}: upload skipped; one Desktop ${version} package`)
@@ -172,7 +186,7 @@ jobs:
           console.log('Approved manifest and all 13 files verified')
           JS
       - name: Mount and open the verified Mac app
-        if: inputs.sistema == 'macos'
+        if: inputs.sistema == 'macos' && inputs.assinatura_mac == ''
         shell: bash
         env:
           INSTALLER: ${{ steps.verificado.outputs.installer }}
@@ -187,6 +201,142 @@ jobs:
           app="$volume/Mexerica.app"
           codesign --verify --deep --strict "$app"
           node apps/desktop/scripts/mexerica/abrir-app.mjs "$app"
+      - name: Update macOS arm64 from 0.180.0 using the verified package
+        if: inputs.sistema == 'macos' && inputs.assinatura_mac != ''
+        shell: bash
+        env:
+          RELEASE_SIGNATURE: ${{ inputs.assinatura_mac }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = arm64
+          package="$RUNNER_TEMP/desktop-proof-package"
+          site=$(mktemp -d "$RUNNER_TEMP/mexerica-feed.XXXXXX")
+          work=$(mktemp -d "$RUNNER_TEMP/mexerica-update.XXXXXX")
+          app=/Applications/Mexerica.app
+          profile="$HOME/Library/Application Support/Mexerica"
+          previous=Mexerica-0.180.0-arm64.zip
+          next=Mexerica-0.182.0-arm64.zip
+          cert="$work/cert.pem"
+          stage=preflight
+          cleanup() {
+            result=$?
+            trap - EXIT
+            set +e
+            if [[ $result != 0 ]]; then
+              printf '::error::Mac update failed in %s\n' "$stage"
+              if [[ -f "$work/requests.log" ]]; then tail -30 "$work/requests.log"; fi
+              grep -iE 'update|signature|certificate|shipit|error' "$work/app.log" 2>/dev/null | cut -c1-200 | tail -15 || true
+            fi
+            if [[ -n ${server:-} ]]; then
+              kill "$server" 2>/dev/null || true
+              wait "$server" 2>/dev/null || true
+            fi
+            if [[ ${installed:-0} == 1 ]]; then
+              pkill -f '^/Applications/Mexerica\.app/Contents/' || true
+              rm -rf -- "$app" || result=1
+            fi
+            if [[ ${profile_created:-0} == 1 ]]; then rm -rf -- "$profile" || result=1; fi
+            if [[ -n ${fingerprint:-} ]]; then
+              sudo -n security remove-trusted-cert -d "$cert" || result=1
+              sudo -n security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain || result=1
+            fi
+            rm -rf -- "$site" "$work" || result=1
+            if [[ $result == 0 ]]; then echo 'Cleaned the local service, app, profile and temporary trust'; fi
+            exit "$result"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          if [[ -e "$app" || -e "$profile" ]] || pgrep -x Mexerica >/dev/null; then
+            echo '::error::The disposable Mac already has an installation or profile' >&2
+            exit 1
+          fi
+          node --input-type=module - "$package" <<'JS'
+          import assert from 'node:assert/strict'
+          import { verify } from 'node:crypto'
+          import { readFileSync } from 'node:fs'
+          import { join } from 'node:path'
+          import { publicKeyOf, RELEASE_PUBLIC_KEY, signedMessage } from './apps/desktop/scripts/mexerica/release-signature.mjs'
+
+          const signature = process.env.RELEASE_SIGNATURE
+          assert(/^[A-Za-z0-9+/]{86}==$/.test(signature), 'Expected the public macOS release signature')
+          const feed = readFileSync(join(process.argv[2], 'latest-mac.yml'))
+          assert(verify(null, signedMessage('desktop/stable/latest-mac.yml', feed),
+            publicKeyOf(RELEASE_PUBLIC_KEY), Buffer.from(signature, 'base64')), 'Mac feed signature does not match the approved bytes')
+          console.log('Verified the public release signature of the exact merged Mac feed')
+          JS
+          cp "$package/latest-mac.yml" "$package/$next" "$package/$next.blockmap" "$site/"
+          printf '%s\n' "$RELEASE_SIGNATURE" > "$site/latest-mac.yml.sig"
+          unset RELEASE_SIGNATURE
+          stage='verify the published 0.180.0 baseline'
+          for name in "$previous" "$previous.blockmap"; do
+            curl --fail --silent --show-error --location --retry 3 --connect-timeout 15 --max-time 90 \
+              -o "$work/$name" "https://github.com/$GITHUB_REPOSITORY/releases/download/desktop-v0.180.0/$name"
+          done
+          (cd "$work"; printf '%s\n' \
+            "d74d6601e8bfdc6cadf95858edcdd5ac7c30de86782a644b1d895984b8eaba92  $previous" \
+            "d3ee58f07ff540fd355b559ce3d351577f3bd01d33cf2af6a3b810a7e4bf033b  $previous.blockmap" | shasum -a 256 -c)
+          cp "$work/$previous.blockmap" "$site/"
+          stage='set up HTTPS loopback in the disposable VM'
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=download.mexerica.app \
+            -addext subjectAltName=DNS:download.mexerica.app -addext extendedKeyUsage=serverAuth \
+            -keyout "$work/key.pem" -out "$cert" 2>/dev/null
+          cert_id=$(openssl x509 -in "$cert" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d ':')
+          sudo -n security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$cert"
+          fingerprint=$cert_id
+          node apps/desktop/scripts/mexerica/feed-local.mjs "$site" 8443 "$work/key.pem" "$cert" "$work/requests.log" &
+          server=$!
+          for ((i=0;i<20;i++)); do
+            kill -0 "$server"
+            if [[ -f "$work/requests.log" ]] && grep -Fq listening "$work/requests.log"; then break; fi
+            sleep 1
+          done
+          curl --fail --silent --show-error --noproxy '*' --max-time 10 \
+            --resolve download.mexerica.app:8443:127.0.0.1 --cacert "$cert" \
+            -o "$work/served.yml" https://download.mexerica.app:8443/desktop/stable/latest-mac.yml
+          cmp "$site/latest-mac.yml" "$work/served.yml"
+          : > "$work/requests.log"
+          stage='install and start only 0.180.0'
+          installed=1
+          ditto -x -k "$work/$previous" /Applications
+          version() { /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist"; }
+          test "$(version)" = 0.180.0
+          codesign --verify --deep --strict "$app"
+          mkdir -p "$profile"
+          profile_created=1
+          printf 'from 0.180.0\n' > "$profile/update-proof.txt"
+          MEXERICA_API_URL=http://127.0.0.1:1 NUPHOS_AUTO_UPDATE_IDLE_SECONDS=30 ELECTRON_ENABLE_LOGGING=1 \
+            "$app/Contents/MacOS/Mexerica" \
+            --host-resolver-rules='MAP download.mexerica.app 127.0.0.1:8443' > "$work/app.log" 2>&1 &
+          old=$!
+          echo 'Installed and launched the published 0.180.0'
+          stage='wait for the app to install its own update'
+          for ((i=0;i<120;i++)); do
+            if [[ $(version 2>/dev/null) == 0.182.0 ]]; then break; fi
+            sleep 5
+          done
+          test "$(version)" = 0.182.0
+          echo 'The Mac updater installed 0.182.0'
+          stage='verify the relaunched app and its profile'
+          reopened=
+          for ((i=0;i<40;i++)); do
+            pid=$(pgrep -x Mexerica | grep -vx "$old" | head -1 || true)
+            if [[ -n "$pid" ]]; then reopened=$pid; break; fi
+            sleep 3
+          done
+          test -n "$reopened"
+          sleep 20
+          kill -0 "$reopened"
+          test "$(cat "$profile/update-proof.txt")" = 'from 0.180.0'
+          codesign --verify --deep --strict "$app"
+          spctl --assess --type execute "$app"
+          for name in latest-mac.yml latest-mac.yml.sig "$next"; do
+            cut -d ' ' -f2- "$work/requests.log" | grep -Fx "200 GET /desktop/stable/$name" >/dev/null
+            printf 'The updater requested %s on loopback\n' "$name"
+          done
+          echo 'The updated Mac app reopened by itself, stayed open 20 s, kept its profile and passed signature verification'
       - name: Install and open the verified Windows app
         if: inputs.sistema == 'windows'
         shell: pwsh
