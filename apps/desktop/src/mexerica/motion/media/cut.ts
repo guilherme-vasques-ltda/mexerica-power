@@ -1,6 +1,4 @@
 import { currentJoin, paintContinuity } from '../art/continuity'
-import { findAccents } from './accents'
-import type { Accent } from './accents'
 import { paintBook } from '../art/book'
 import { paintEdition } from '../art/editions'
 import { paintShot } from '../art/production'
@@ -8,11 +6,13 @@ import { paintSamba } from '../art/samba'
 import { paintPulso } from '../art/pulso'
 import { isClip, isPhoto, materials, voiceIds } from '../production'
 
+import { collectAccents } from './accents'
 import { displayFont, launchPainter, sambaFonts } from './launchArt'
 import { mixAudio } from './mix'
 import { MediaProblem } from './problem'
 
 import type { Production, Project } from '../production'
+import type { Accent } from './accents'
 
 function loadVideo(url: string) {
   const el = document.createElement('video')
@@ -155,18 +155,7 @@ export async function prepareCut({ plan, files }: Project, levels: ReadonlyMap<s
           files,
           voiceIds(plan),
           launch ? true : { onShortVoice: (id, end) => shortVoices.set(id, end) },
-          !plan.estilo || plan.estilo === 'samba'
-            ? (id, source, cuts) => {
-                const kind = plan.ativos.find((a) => a.id === id)?.tipo
-
-                if (kind !== 'musica' && kind !== 'efeito') return
-                const channels = Array.from({ length: source.numberOfChannels }, (_, i) =>
-                  source.getChannelData(i),
-                )
-
-                accents.push(...findAccents(channels, source.sampleRate, kind, cuts))
-              }
-            : undefined,
+          collectAccents(plan, accents),
           wave,
         )
       : null

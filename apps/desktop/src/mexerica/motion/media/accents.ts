@@ -1,6 +1,24 @@
+import type { Production } from '../productionTypes.ts'
 import type { SoundCue } from './mix.ts'
 
 export type Accent = { at: number; kind: 'musica' | 'efeito'; strength: number }
+type Track = Pick<AudioBuffer, 'numberOfChannels' | 'getChannelData' | 'sampleRate'>
+
+// Reuse the mixer's decoded channels while they are in memory.
+export function collectAccents(plan: Production, accents: Accent[]) {
+  if (plan.estilo && plan.estilo !== 'samba') return
+
+  return (id: string, source: Track, cuts: SoundCue[]) => {
+    const kind = plan.ativos.find((a) => a.id === id)?.tipo
+
+    if (kind !== 'musica' && kind !== 'efeito') return
+    const channels = Array.from({ length: source.numberOfChannels }, (_, i) =>
+      source.getChannelData(i),
+    )
+
+    accents.push(...findAccents(channels, source.sampleRate, kind, cuts))
+  }
+}
 
 // Follow each cut in playback order, including reverse playback. Accumulate
 // power across channels instead of folding to mono, which can cancel a hit.

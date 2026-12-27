@@ -1,12 +1,38 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { findAccents } from './accents.ts'
+import { sambaPlan } from '../samba.ts'
 
+import { collectAccents, findAccents } from './accents.ts'
+
+import type { Accent } from './accents.ts'
 import type { SoundCue } from './mix.ts'
 
 const cue: SoundCue = { id: 'a', inicio: 0, duracao: 1, corte: 0, ganho: 1, ataque: 0, cauda: 0 }
 const rate = 48_000
+
+test('the mixer offers music and effect markers only in SAMBA and general projects', () => {
+  const plan = sambaPlan()
+  const pcm = new Float32Array(rate)
+  const source = { sampleRate: rate, numberOfChannels: 1, getChannelData: () => pcm }
+
+  pcm[rate / 2] = 1
+  for (const estilo of ['samba', undefined] as const) {
+    const hits: Accent[] = []
+    const collect = collectAccents({ ...plan, estilo }, hits)
+
+    assert.ok(collect)
+    for (const id of ['voz', 'musica', 'efeito']) collect(id, source, [{ ...cue, id }])
+    assert.deepEqual(
+      hits.map((hit) => [hit.kind, hit.at]),
+      [
+        ['musica', 0.5],
+        ['efeito', 0.5],
+      ],
+    )
+  }
+  assert.equal(collectAccents({ ...plan, estilo: 'pulso' }, []), undefined)
+})
 
 test('irregular musical hits survive opposite stereo polarity and a sustained bed', () => {
   const pcm = Float32Array.from(
