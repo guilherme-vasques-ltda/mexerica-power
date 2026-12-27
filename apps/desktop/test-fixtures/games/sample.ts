@@ -1,4 +1,4 @@
-import { games } from '../../src/mexerica/games/examples'
+import { games, farol } from '../../src/mexerica/games/examples'
 
 import type { AgentPersistedMessage } from '../../src/api/agent-types'
 import type { UserInfo } from '../../src/types'
@@ -12,7 +12,7 @@ const installed = params.get('installed') !== '0'
 const botId = 'games-bot'
 const title = 'Mexerica Games'
 const packageId = 'mexerica-games'
-const version = '1.0.0'
+const version = '1.1.0'
 const card = { botId, packageId, version, name: title }
 const post = (id: string, bot: boolean, text: string, sentAt: string): AgentPersistedMessage => ({
   // The channel persists every post as a user message. Metadata identifies its author.
@@ -35,14 +35,23 @@ const post = (id: string, bot: boolean, text: string, sentAt: string): AgentPers
         }),
   },
 })
-const first =
-  'Um jogo de mergulho com duas fases. Quero explorar o recife e depois levar as gemas de volta.'
+const demo = params.get('demo') === '1'
+const first = demo
+  ? '/demo'
+  : 'Um jogo de mergulho com duas fases. Quero explorar o recife e depois levar as gemas de volta.'
 const proposal = (message: string, value: unknown) =>
   [message, '', '```mexerica-games', JSON.stringify(value), '```'].join('\n')
-const answer = proposal(
-  'Maré de Vidro começa com uma corrente para cima. Arraste ou use as setas para buscar cinco gemas. Na segunda fase, volte ao centro a cada entrega.',
-  games[0],
-)
+const answer = params.has('invalid')
+  ? proposal('Jogo de teste.', { ...games[0], levels: [] })
+  : demo
+    ? proposal(
+        'Lia precisa reativar o farol. Arraste a lancha até a primeira chave e leve-a à base da esquerda.',
+        farol,
+      )
+    : proposal(
+        'Maré de Vidro começa com uma corrente para cima. Arraste ou use as setas para buscar cinco gemas. Na segunda fase, volte ao centro a cada entrega.',
+        games[0],
+      )
 const createdAt = new Date(Date.now() - 120000).toISOString()
 const messages = [
   post('brief', false, first, createdAt),
@@ -95,6 +104,7 @@ const bot = {
 }
 
 function reply(text: string) {
+  if (text.startsWith('/criticar')) return 'Recebi o resultado do teste nesta simulação.'
   const seconds = Number(/(\d{1,3}) segundos/u.exec(text)?.[1])
 
   return seconds

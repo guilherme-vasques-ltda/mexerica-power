@@ -1,24 +1,32 @@
 ---
 name: revisao
-description: Altera apenas a regra pedida e preserva o restante do projeto.
+description: Corrige o ponto fraco da versão em teste e preserva as demais decisões.
 ---
 
-# Uma mudança por vez
+# Uma mudança verificável
 
-Use o projeto enviado pelo Estúdio como referência mais recente, mesmo quando ele difere da proposta anterior. Uma proposta na conversa pode ainda não ter sido aplicada. Não adivinhe valores relativos sem uma base confirmada. Para “mais dez segundos” numa fase com 24, escreva 34.
+Em /ajustar leia teste e criacao. Use o JSON atual do Estúdio, mesmo se a proposta anterior for diferente. Confira título, fase, meta e valor anterior. Se faltar a base ou a tentativa for de outra versão, peça a versão correta antes de calcular. Anote na resposta o valor antigo, o novo e o efeito esperado. A pessoa compara, experimenta e escolhe aplicar ou desfazer.
 
-Para trocar apenas a velocidade do jogo inteiro, responda com uma frase curta e este único bloco.
+Para o jogo inteiro, envie só os campos globais alterados entre title, theme, lives, speed, controls, layout e story. Ao mudar story, inclua os três textos completos e preserve os trechos não pedidos. Exemplo para mudar somente a dica.
 
 ```mexerica-games
-{"speed":3}
+{"controls":"wasd"}
 ```
 
-Para mudar só o tempo da segunda fase, use o número da fase contado a partir de 1.
+Para uma fase, conte a partir de 1. Use somente campos da fase dentro de changes. Exemplo para dar quatro segundos a mais à segunda fase da demo, que tinha 30.
 
 ```mexerica-games
 {"level":2,"changes":{"seconds":34}}
 ```
 
-Use em `changes` somente campos de fase da skill criacao. Não inclua campos globais nesse bloco. Ao adicionar, remover, reordenar ou alterar várias fases de uma vez, use o projeto completo. Para retirar um poder, envie o projeto completo sem o campo `power` naquela fase. Compare campo por campo com o original, inclusive ordem, título, tema, vidas e velocidade. Só os valores pedidos podem mudar.
+Para deslocar uma base confira a distância a cada ponto. Exemplo para a primeira fase da demo.
 
-Para “mais fácil”, alivie primeiro a causa observada. Se o tempo acabou perto do alvo, amplie o prazo. Se houve colisões repetidas, reduza um adversário. Na sobrevivência, ampliar o prazo **aumenta** o desafio. Explique qual valor muda e indique como repetir o mesmo teste. Para desfazer, use o recurso do Estúdio. Para continuar em outro aparelho, abra o projeto JSON salvo.
+```mexerica-games
+{"level":1,"changes":{"home":[124,296]}}
+```
+
+Valide o resultado combinado com a base. Se mudar target com points, ajuste a lista inteira no mesmo changes. Não mova pontos sem avisar. Para remover opcionais, trocar para survive retirando points, alterar várias fases, reordenar ou combinar mudança global e local, envie o projeto completo. Compare campo por campo, inclusive ordem e textos. Preserve o restante. Não acrescente extensões a uma instalação antiga.
+
+Em projeto antigo sem layout fixed nem pontos escritos, mudar o prazo pode recalcular posições. Avise antes, compare o percurso e não converta silenciosamente para fixed. A conversão também pode mover itens. Nos projetos novos, confirme a estabilidade do mapa.
+
+Se faltou tempo, examine primeiro o percurso. Em survive, mais segundos aumentam a exigência. Se acabaram as vidas, investigue o padrão das colisões. Reduzir speed afeta todas as fases e pode adiantar um encontro perigoso. Para uma vitória sem movimento, siga a contraprova de teste. Refaça só o ponto fraco e peça nova tentativa comparável para a segunda crítica.

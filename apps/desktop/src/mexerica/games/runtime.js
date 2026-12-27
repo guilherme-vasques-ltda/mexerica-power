@@ -1,22 +1,31 @@
 // Shipped inline alongside simulation.js and gameArt.js in the offline document.
 /** @param {import('./project').Game} game
  * @param {import('./project').Labels} labels */
-export function runGame(game, labels, startIndex = 0) {
+export function runGame(game, labels, startIndex = 0, media = {}) {
   const page = document.body
   const heading = document.createElement('h1')
+  const story = document.createElement('p')
   const canvas = document.createElement('canvas')
+  const board = document.createElement('section')
+  board.append(canvas)
   const help = document.createElement('p')
   const nav = document.createElement('nav')
 
   heading.textContent = game.title
-  canvas.width = 720
-  canvas.height = 540
+  const density = Math.min(2, Math.max(1, window.devicePixelRatio))
+  canvas.width = Math.round(720 * density)
+  canvas.height = Math.round(540 * density)
+  const ctx = canvas.getContext('2d')
+  ctx.scale(canvas.width / 720, canvas.height / 540)
   canvas.tabIndex = 0
   canvas.setAttribute('aria-label', game.title)
   help.setAttribute('aria-live', 'polite')
-  page.append(heading, canvas, help, nav)
+  story.dir = 'auto'
+  story.setAttribute('aria-live', 'polite')
+  page.append(heading, story, board, help, nav)
 
-  const draw = createArt(canvas.getContext('2d'), game.theme, labels)
+  const assets = loadGameMedia(media)
+  const draw = createArt(ctx, game.theme, labels, assets.images, game.layout)
   const keys = new Set()
   let session = createGame(game, startIndex)
   let pointer = null
@@ -24,6 +33,14 @@ export function runGame(game, labels, startIndex = 0) {
   let frame = 0
   let lastTime = 0
   let audio
+  let extraTouch = null
+  let handledTouch = null
+  let voiced = false
+
+  function narrate() {
+    if (!voiced && audio && session.state.index === 0 && session.state.phase === 'playing')
+      voiced = assets.play('voice', audio)
+  }
 
   function button(id, action) {
     const control = document.createElement('button')
@@ -38,6 +55,8 @@ export function runGame(game, labels, startIndex = 0) {
 
   function beep(event) {
     if (!audio || !event) return
+    const final = event !== 'complete' || session.state.phase === 'win'
+    if (event !== 'power' && final && assets.play(event, audio)) return
     const osc = audio.createOscillator()
     const gain = audio.createGain()
     const now = audio.currentTime
@@ -52,17 +71,38 @@ export function runGame(game, labels, startIndex = 0) {
   }
 
   const play = button('play', toggle)
-  const power = button('power', activate)
-  button('restart', start)
-  const sound = button('sound', () => {
+  // Dragging the hero suppresses click for a second finger. Keep ordinary clicks for keyboard users.
+  const power = button('power', (e) => {
+    if (e.pointerType !== 'touch' || e.pointerId !== handledTouch) activate()
+  })
+  power.onpointerdown = (e) => {
+    if (e.pointerType !== 'touch') return
+    if (handledTouch === e.pointerId) handledTouch = null
+    if (!e.isPrimary && !power.disabled && pointer !== null && canvas.hasPointerCapture(pointer))
+      extraTouch = e.pointerId
+  }
+  power.onpointercancel = (e) => {
+    if (extraTouch === e.pointerId) extraTouch = null
+  }
+  power.onpointerup = (e) => {
+    if (e.pointerId !== extraTouch) return
+    extraTouch = null
+    handledTouch = e.pointerId
+    if (document.elementFromPoint(e.clientX, e.clientY) === power) activate()
+  }
+  button('restart', () => start())
+  const sound = button('sound', (e) => {
     if (audio) {
+      assets.stop()
       void audio.close()
       audio = null
     } else {
       audio = new AudioContext()
       beep('power')
+      narrate()
     }
     sound.setAttribute('aria-pressed', String(!!audio))
+    if (e.detail > 0 && session.state.phase === 'playing') canvas.focus({ preventScroll: true })
   })
 
   sound.setAttribute('aria-pressed', 'false')
@@ -78,11 +118,39 @@ export function runGame(game, labels, startIndex = 0) {
     if (data.score !== String(score)) data.score = String(score)
     if (data.phase !== phase || data.level !== String(index + 1)) {
       data.level = String(index + 1)
+      const { elapsed, hits, powers, moved } = session.state
+      const first = index === 0
+      const next = phase === 'ready' && index > startIndex
+      const reason = lives ? 'time' : 'lives'
+      const goal = level.goal === 'deliver' && level.home ? 'deliverHome' : level.goal
+      const controls = labels[game.controls ?? 'controls']
+
+      if (result) {
+        data.elapsedMs = String(Math.round(elapsed * 1000))
+        data.hits = String(hits)
+        data.powers = String(powers)
+        data.moved = String(moved)
+        data.reason = phase === 'win' ? 'win' : reason
+      } else if (data.reason) {
+        for (const key of ['elapsedMs', 'hits', 'powers', 'moved', 'reason']) delete data[key]
+      }
       data.phase = phase
-      play.hidden = result
+      story.textContent =
+        phase === 'win'
+          ? (game.story?.ending ?? '')
+          : [first && game.story?.opening, level.beat].filter(Boolean).join(' ')
+      const retry = phase === 'lose' && index > startIndex
+      play.hidden = result && !retry
       play.textContent = labels[{ playing: 'pause', paused: 'resume' }[phase] ?? 'play']
+      if (retry) play.textContent = labels.retry + ' · ' + labels.level + ' ' + (index + 1)
       power.hidden = !level.power || result
-      help.textContent = result ? labels[phase] : labels[level.goal] + ' · ' + labels.controls
+      if (next) {
+        board.append(play)
+        play.textContent = '✓ ' + labels.level + ' ' + index + ' · ' + labels.next + ' →'
+        play.focus({ preventScroll: true })
+      } else if (play.parentNode === board) nav.prepend(play)
+      help.textContent = result ? labels[phase] : labels[goal] + ' · ' + controls
+      if (phase === 'lose') help.textContent += ' · ' + (lives ? labels.timeout : labels.noLives)
     }
 
     if (level.power) {
@@ -96,6 +164,7 @@ export function runGame(game, labels, startIndex = 0) {
 
   function clearInput() {
     keys.clear()
+    extraTouch = null
     target = null
     pointer = null
   }
@@ -120,23 +189,28 @@ export function runGame(game, labels, startIndex = 0) {
     if (session.state.phase !== 'playing') return
     cancelAnimationFrame(frame)
     clearInput()
+    assets.stop()
     session.state.phase = 'paused'
     sync()
   }
 
-  function start() {
+  function start(index = startIndex) {
     cancelAnimationFrame(frame)
     clearInput()
-    session = createGame(game, startIndex)
+    assets.stop()
+    voiced = false
+    session = createGame(game, index)
     toggle()
   }
 
   function toggle() {
     if (session.state.phase === 'playing') return pause()
-    if (session.state.phase === 'win' || session.state.phase === 'lose') return start()
+    if (session.state.phase === 'win') return start()
+    if (session.state.phase === 'lose') return start(session.state.index)
 
     canvas.focus({ preventScroll: true })
     session.state.phase = 'playing'
+    narrate()
     lastTime = performance.now()
     sync()
     frame = requestAnimationFrame(loop)
@@ -168,12 +242,18 @@ export function runGame(game, labels, startIndex = 0) {
       return
     }
     if (movement.has(e.code)) {
+      // A stray movement key must not skip the next chapter. Enter or Space on Play continues.
+      if (session.state.phase === 'ready' && session.state.index > startIndex) {
+        e.preventDefault()
+        return
+      }
       if (!e.repeat && session.state.phase === 'ready') toggle()
       keys.add(e.code)
       target = null
     } else if (!e.repeat && e.code === 'Space') activate()
     else if (!e.repeat && e.code === 'KeyP') toggle()
-    else if (!e.repeat && e.code === 'KeyR') start()
+    else if (!e.repeat && e.code === 'KeyR')
+      start(session.state.phase === 'lose' ? session.state.index : startIndex)
     else if (e.code === 'Escape') pause()
     else return
     e.preventDefault()
@@ -189,13 +269,14 @@ export function runGame(game, labels, startIndex = 0) {
     const box = canvas.getBoundingClientRect()
 
     target = {
-      x: ((e.clientX - box.left) * canvas.width) / box.width,
-      y: ((e.clientY - box.top) * canvas.height) / box.height,
+      x: ((e.clientX - box.left) * 720) / box.width,
+      y: ((e.clientY - box.top) * 540) / box.height,
     }
   }
 
   canvas.onpointerdown = (e) => {
     if (pointer !== null || e.button !== 0) return
+    if (session.state.phase === 'ready' && session.state.index > startIndex) return
     if (session.state.phase === 'ready' || session.state.phase === 'paused') toggle()
     if (session.state.phase !== 'playing') return
     pointer = e.pointerId
@@ -209,5 +290,8 @@ export function runGame(game, labels, startIndex = 0) {
     target = null
   }
 
+  for (const image of Object.values(assets.images)) {
+    if (!image.complete) image.addEventListener('load', () => draw(session.state), { once: true })
+  }
   sync()
 }

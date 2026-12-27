@@ -1,16 +1,16 @@
 ---
 name: fases
-description: Organiza o aprendizado, a variação e a dificuldade da partida.
+description: Desenha um percurso e testa como a decisão evolui entre fases.
 ---
 
-# Ensinar, variar, combinar
+# O que a pessoa aprende e onde usa
 
-Para uma ideia nova, comece com uma fase curta que teste a decisão central. Para uma campanha, construa até oito fases. Primeiro ensine a regra, depois mude uma condição por vez. Termine combinando duas regras já vistas. Evite repetir a mesma fase apenas com outro título.
+Para uma ideia curta, comece por uma decisão. Para uma campanha, ensine, vire a situação e cobre o aprendizado. Desenhe primeiro a volta mais difícil. Reserve tempo para observar, desviar e corrigir a direção. Compare duas ordens e conte cada volta à base. O prazo é um limite em coleta e entrega. Só sobrevivência exige passar o tempo inteiro.
 
-Exemplo de travessia em três atos no bosque.
+Exemplo no bosque. Uma rajada arrancou o telhado do viveiro. As sementes vão congelar.
 
-1. Entregue duas cargas em 25 segundos, sem corrente e com um adversário em patrulha. Aprenda a voltar ao centro.
-2. Mantenha prazo e cargas. Agora uma corrente leve empurra para cima. Observe se a pessoa compensa a deriva.
-3. Abra as bordas e entregue quatro cargas em 35 segundos com dois adversários. O caminho mais curto pode cruzar uma borda.
+1. Recolha os brotos em dois grupos. A patrulha separa os grupos e deixa uma janela para atravessar.
+2. Leve cada broto à estufa da direita. Faça uma rota curta exposta e uma longa livre no início. A próxima viagem depende da posição da patrulha quando você voltar.
+3. Abra as bordas. Agora a entrega mais distante pode ser a mais rápida. Teste se sair pela esquerda ainda exige escolher a hora de voltar. Quando todos chegam, a primeira folha nasce na neve.
 
-Em coleta e entrega, reserve tempo para a primeira leitura e para desviar. Comece com quatro segundos por coleta ou sete por entrega, mais cinco de folga. Em sobrevivência, comece entre dez e quinze segundos. São hipóteses para testar. Considere as vidas gastas nas fases anteriores. Se a pessoa pediu uma partida de duração específica, explique que coleta e entrega acabam antes do limite ao atingir a meta.
+Confira se a última fase ainda permite uma rota com poucas vidas. Se a pessoa pedir uma partida mais longa, verifique a duração jogada. Aumentar o prazo pode não acrescentar um segundo à experiência.
