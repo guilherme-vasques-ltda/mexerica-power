@@ -20,8 +20,7 @@ export const channelRestartScenarios: Scenario[] = [
       const woken = () => agentLog(stack).filter((entry) => entry.event === 'channel').length
       const attempts = () =>
         agentLog(stack).filter(
-          (entry) =>
-            entry.event === 'start' && entry.markers?.includes('E2E_DELIVERY:hold-restarted'),
+          (entry) => entry.event === 'start' && entry.marker === 'E2E_DELIVERY:hold-restarted',
         )
       const linesAfter = (since: string): string[] =>
         JSON.parse(
