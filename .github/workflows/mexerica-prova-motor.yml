@@ -218,11 +218,48 @@ jobs:
           work=$(mktemp -d "$RUNNER_TEMP/mexerica-update.XXXXXX")
           app=/Applications/Mexerica.app
           profile="$HOME/Library/Application Support/Mexerica"
+          shipit="$HOME/Library/Caches/computer.mexerica.desktop.ShipIt"
+          shipit_service="gui/$(id -u)/computer.mexerica.desktop.ShipIt"
           previous=Mexerica-0.180.0-arm64.zip
           next=Mexerica-0.182.0-arm64.zip
           cert="$work/cert.pem"
           anchor="com.apple/mexerica-update-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           stage=preflight
+          app_processes() {
+            ps -Aww -o pid=,command= | awk -v app="$app/Contents/" -v cache="$shipit/" '
+              { pid=$1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, "")
+                if (index($0, app) == 1 || index($0, cache) == 1) print pid }
+            '
+          }
+          stop_app() {
+            local signal pids pid process_command deadline
+            if launchctl print "$shipit_service" >/dev/null 2>&1; then
+              launchctl bootout "$shipit_service" || return 1
+            fi
+            for signal in TERM KILL; do
+              pids=$(app_processes) || return 1
+              for pid in $pids; do
+                process_command=$(ps -ww -p "$pid" -o command=) || continue
+                if [[ "$process_command" == "$app/Contents/"* || "$process_command" == "$shipit/"* ]]; then
+                  kill "-$signal" "$pid" 2>/dev/null || true
+                fi
+              done
+              deadline=$((SECONDS + 10))
+              while ((SECONDS < deadline)); do
+                pids=$(app_processes) || return 1
+                if [[ -z "$pids" ]]; then return 0; fi
+                sleep 1
+              done
+            done
+            pids=$(app_processes) && [[ -z "$pids" ]]
+          }
+          replace_hosts() {
+            sudo -n install -o "$hosts_uid" -g "$hosts_gid" -m "$hosts_mode" \
+              "$1" "$hosts_replacement" &&
+              sudo -n mv -f "$hosts_replacement" /etc/hosts &&
+              cmp "$1" /etc/hosts &&
+              [[ $(stat -f '%u:%g:%Lp' /etc/hosts) == "$hosts_metadata" ]]
+          }
           cleanup() {
             result=$?
             trap - EXIT
@@ -230,24 +267,27 @@ jobs:
             if [[ $result != 0 ]]; then
               printf '::error::Mac update failed in %s\n' "$stage"
             fi
+            if [[ ${installed:-0} == 1 ]]; then
+              if ! stop_app; then
+                echo '::error::The temporary app did not stop; routing remains isolated until VM teardown'
+                exit 1
+              fi
+              rm -rf -- "$app" "$shipit" || result=1
+            fi
+            if [[ ${profile_created:-0} == 1 ]]; then rm -rf -- "$profile" || result=1; fi
             if [[ -n ${server:-} ]]; then
               kill "$server" 2>/dev/null || true
               wait "$server" 2>/dev/null || true
             fi
-            if [[ ${installed:-0} == 1 ]]; then
-              pkill -f '^/Applications/Mexerica\.app/Contents/' || true
-              rm -rf -- "$app" || result=1
-            fi
-            if [[ ${profile_created:-0} == 1 ]]; then rm -rf -- "$profile" || result=1; fi
             if [[ -n ${fingerprint:-} ]]; then
               sudo -n security remove-trusted-cert -d "$cert" || result=1
               sudo -n security delete-certificate -Z "$fingerprint" /Library/Keychains/System.keychain || result=1
             fi
             if [[ ${hosts_changed:-0} == 1 ]]; then
-              sudo -n cp -p "$work/hosts.original" /etc/hosts &&
-                cmp "$work/hosts.original" /etc/hosts || result=1
+              replace_hosts "$work/hosts.original" || result=1
               sudo -n dscacheutil -flushcache || result=1
             fi
+            if [[ -n ${hosts_replacement:-} ]]; then sudo -n rm -f -- "$hosts_replacement" || result=1; fi
             if [[ ${redirect_added:-0} == 1 ]]; then
               sudo -n pfctl -a "$anchor" -F nat || result=1
             fi
@@ -259,7 +299,8 @@ jobs:
           trap cleanup EXIT
           trap 'exit 130' INT
           trap 'exit 143' TERM
-          if [[ -e "$app" || -e "$profile" ]] || pgrep -x Mexerica >/dev/null; then
+          if [[ -e "$app" || -e "$profile" || -e "$shipit" ]] ||
+            pgrep -x Mexerica >/dev/null || launchctl print "$shipit_service" >/dev/null 2>&1; then
             echo '::error::The disposable Mac already has an installation or profile' >&2
             exit 1
           fi
@@ -311,7 +352,12 @@ jobs:
           printf 'rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 443 -> 127.0.0.1 port 8443\n' > "$work/redirect.conf"
           redirect_added=1
           sudo -n pfctl -a "$anchor" -f "$work/redirect.conf"
-          cp -p /etc/hosts "$work/hosts.original"
+          [[ -f /etc/hosts && ! -L /etc/hosts ]]
+          hosts_metadata=$(stat -f '%u:%g:%Lp' /etc/hosts)
+          IFS=: read -r hosts_uid hosts_gid hosts_mode <<< "$hosts_metadata"
+          [[ "$hosts_metadata" =~ ^[0-9]+:[0-9]+:[0-7]+$ ]]
+          cp /etc/hosts "$work/hosts.original"
+          hosts_replacement=$(sudo -n mktemp /etc/mexerica-hosts.XXXXXX)
           local_hosts=(download.mexerica.app api.mexerica.app mexerica.app www.mexerica.app us.i.posthog.com us-assets.i.posthog.com)
           {
             cat "$work/hosts.original"
@@ -319,7 +365,7 @@ jobs:
             printf '127.0.0.1 %s\n' "${local_hosts[@]}"
           } > "$work/hosts.local"
           hosts_changed=1
-          sudo -n cp "$work/hosts.local" /etc/hosts
+          replace_hosts "$work/hosts.local"
           sudo -n dscacheutil -flushcache
           node apps/desktop/scripts/mexerica/feed-local.mjs "$site" 8443 "$work/key.pem" "$cert" "$work/requests.log" &
           server=$!
