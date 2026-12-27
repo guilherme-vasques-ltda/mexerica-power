@@ -3,6 +3,7 @@ import { crc32, deflateRawSync } from 'node:zlib'
 
 import { Zip, ZipPassThrough } from 'fflate'
 
+import { isMigrationAvatar, maxAvatarBytes } from './avatar.ts'
 import {
   checkManifest,
   checkPath,
@@ -38,16 +39,8 @@ function uploadManifest(manifest: MigrationManifest) {
 }
 
 function checkAvatar(data: Uint8Array) {
-  if (data.length > 512 * 1024) throw new MigrationZipLimitError('ZIP avatar too large')
-  const header = Buffer.from(data.subarray(0, 24))
-
-  if (header.length < 24 || header.toString('hex', 0, 8) !== '89504e470d0a1a0a')
-    throw new Error('Invalid ZIP avatar')
-  const width = header.readUInt32BE(16)
-  const height = header.readUInt32BE(20)
-
-  if (!width || !height || width > 2048 || height > 2048)
-    throw new Error('Invalid ZIP avatar dimensions')
+  if (data.length > maxAvatarBytes) throw new MigrationZipLimitError('ZIP avatar too large')
+  if (!isMigrationAvatar(data)) throw new Error('Invalid ZIP avatar')
 }
 
 function inSkill(name: string, directories: Set<string>) {

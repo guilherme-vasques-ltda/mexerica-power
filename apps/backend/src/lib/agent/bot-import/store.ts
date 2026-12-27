@@ -147,12 +147,30 @@ export async function claimBotImport(id: string, owner: ImportOwner) {
           [...value.botKeys].sort((left, right) => left.localeCompare(right)),
           [...value.chatKeys].sort((left, right) => left.localeCompare(right)),
           value.enableSchedules,
-          [...(value.models ?? [])]
-            .sort((a, b) => a.key.localeCompare(b.key))
-            .map(({ key, model }) => [key, model]),
         ])
 
-      if (batch.selection && canonical(batch.selection) !== canonical(selection))
+      const previous = batch.selection
+      const approved = previous?.models ?? []
+      const chosen = selection.models ?? []
+      const sameModels = chosen.every(({ key, model }) =>
+        approved.some((pick) => pick.key === key && pick.model === model),
+      )
+      const canDropModel =
+        isMigration(batch.manifest) &&
+        approved.every(
+          ({ key }) =>
+            chosen.some((pick) => pick.key === key) ||
+            !batch.items.some(
+              (item) => item.kind === 'bot' && item.key === key && item.state === 'applied',
+            ),
+        )
+
+      if (
+        previous &&
+        (canonical(previous) !== canonical(selection) ||
+          !sameModels ||
+          (chosen.length !== approved.length && !canDropModel))
+      )
         throw new AppError(
           409,
           'import_selection_changed',

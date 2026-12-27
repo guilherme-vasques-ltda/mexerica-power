@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { convertMigration } from './convert.ts'
+import { writeMigrationZip } from './zip.ts'
 
 const bot = { key: 'writer', name: 'Writer' }
 const transfer = 'openbot-transfer.json'
@@ -39,6 +40,36 @@ function read(input: Map<string, Uint8Array>) {
 
   return { ...result, first }
 }
+
+test('reordering OpenBot ZIP entries preserves the receipt, but changing a file does not', () => {
+  const root = { ...instance, agents: [{ ...bot, files: folder }] }
+  const a = `${folder}/a.md`
+  const b = `${folder}/b.md`
+  const upload = (assets: Record<string, string>) => {
+    const { manifest, files } = read(archive(transfer, root, assets))
+
+    return writeMigrationZip(manifest, files)
+  }
+
+  const first = upload({ [a]: 'one', [b]: 'two' })
+
+  assert.deepEqual(first, upload({ [b]: 'two', [a]: 'one' }))
+  assert.notDeepEqual(first, upload({ [a]: 'changed', [b]: 'two' }))
+  assert.notDeepEqual(first, upload({ [a]: 'one' }))
+})
+
+test('Grok Migrator portraits are identified by bytes, not the example PNG filename', () => {
+  const avatar = 'agents/writer/avatar.png'
+  const root = { ...grok, agents: [{ ...bot, avatar }] }
+
+  for (const photo of [Buffer.from('ffd8ffe0', 'hex'), Buffer.from('RIFF\0\0\0\0WEBPVP8 ')]) {
+    const { first, manifest, files } = read(archive(migrator, root, { [avatar]: photo }))
+
+    assert.equal(first.avatar, avatar)
+    assert.deepEqual(files.get(avatar), photo)
+    assert.doesNotThrow(() => writeMigrationZip(manifest, files))
+  }
+})
 
 test('OpenBot preserves private facts, declared workspace, PNG, skill tree and only service names', () => {
   const avatar = 'agents/writer/avatar.png'

@@ -68,6 +68,13 @@ export async function upsertConversationShell(
     ...(data.originChannelIds?.length ? { originChannelIds: data.originChannelIds } : {}),
     ...(data.jobStopPoints?.length ? { jobStopPoints: data.jobStopPoints } : {}),
     ...(data.kind ? { kind: data.kind } : {}),
+    ...(data.importedGroup
+      ? {
+          group: true,
+          titleManuallySet: true,
+          ...(data.importedGroup.lead ? { leadAgentSessionId: data.importedGroup.lead } : {}),
+        }
+      : {}),
     ...(data.bot
       ? {
           avatar: data.bot.avatar,
@@ -107,7 +114,7 @@ export async function upsertConversationShell(
   if (!data.title) setOnInsert.title = fallbackTitle(data.firstMessage)
   const result = await agentConversations().updateOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
-    data.delegation || data.bot?.migratedBot
+    data.delegation || data.bot?.migratedBot || data.importedGroup
       ? {
           $setOnInsert: {
             ...setOnInsert,

@@ -244,7 +244,10 @@ export function importOperations(
     },
     chat: async (source, item, members, lead, enable) => {
       const existing = await getConversationBySessionId(item.sessionId)
+      const migration = isMigration(batch.manifest)
 
+      if (!existing && migration && item.groupReady)
+        throw new Error('Destination group was removed')
       if (
         existing &&
         (existing.userId !== batch.userId ||
@@ -260,24 +263,29 @@ export function importOperations(
         title: source.name,
         firstMessage: '',
         kind: 'channel',
+        ...(migration ? { importedGroup: { lead }, instructions: source.instructions } : {}),
       })
-      for (const sessionId of members) await addChannelAgent(item.sessionId, sessionId)
-      await agentConversations().updateOne(
-        { sessionId: item.sessionId, userId: batch.userId, teamId: batch.teamId },
-        {
-          // Named, it is a group: with one Bot alone it would be that Bot's own chat.
-          $set: {
-            group: true,
-            instructions: source.instructions,
-            ...(lead ? { leadAgentSessionId: lead } : {}),
+      if (!migration || !item.groupReady)
+        for (const sessionId of members) await addChannelAgent(item.sessionId, sessionId)
+      if (migration && !item.groupReady) {
+        item.groupReady = true
+        await save(item)
+      }
+      if (!migration) {
+        await agentConversations().updateOne(
+          { sessionId: item.sessionId, userId: batch.userId, teamId: batch.teamId },
+          {
+            $set: {
+              group: true,
+              instructions: source.instructions,
+              ...(lead ? { leadAgentSessionId: lead } : {}),
+            },
+            ...(!lead ? { $unset: { leadAgentSessionId: '' } } : {}),
           },
-          ...(!lead ? { $unset: { leadAgentSessionId: '' } } : {}),
-        },
-      )
-      // Shared-chat summaries are placed in each imported member's private pool, never the team pool.
-      if (!isMigration(batch.manifest))
+        )
         for (const sessionId of members)
           await saveFacts(batch, { ...item, sessionId }, source.memories)
+      }
 
       // Scheduled prompts enter the channel through the ordinary channel delivery path.
       const selectedMembers = source.members.filter((key) => batch.selection?.botKeys.includes(key))

@@ -1,5 +1,6 @@
 import { config } from '@/config'
 import { importedFileReferences } from '@/lib/agent/bot-import/files'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { AppError } from '@/lib/errors'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
@@ -48,6 +49,26 @@ export async function checkMigrationModels(
   const done = new Set(
     batch.items.filter((i) => i.kind === 'bot' && i.state === 'applied').map((i) => i.key),
   )
+
+  if (batch.selection) {
+    const candidates = batch.items.filter(
+      (item) =>
+        item.kind === 'bot' && !done.has(item.key) && models.some(({ key }) => item.key === key),
+    )
+
+    if (candidates.length) {
+      const existing = new Set(
+        await agentConversations().distinct('sessionId', {
+          userId: batch.userId,
+          teamId: batch.teamId,
+          migratedBot: true,
+          sessionId: { $in: candidates.map(({ sessionId }) => sessionId) },
+        }),
+      )
+
+      for (const item of candidates) if (existing.has(item.sessionId)) done.add(item.key)
+    }
+  }
   const needed = models.filter(({ key }) => !done.has(key))
 
   if (!needed.length) return
@@ -58,6 +79,6 @@ export async function checkMigrationModels(
     throw new AppError(
       409,
       'model_unavailable',
-      'That model can no longer be used here. Choose another.',
+      'That model can no longer be used here. Clear the model choice and try again.',
     )
 }

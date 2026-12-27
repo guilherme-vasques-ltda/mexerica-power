@@ -45,6 +45,8 @@ Open **Bots → + → New Bot → Import Bots**. You need a server with Bot impo
 4. Imported Bots start without full access. Reconnect accounts manually in **Connectors** and review each Bot's permissions.
 5. Compatible routines start paused. Ask for a draft with sample data and no sending. Check the result and the schedule. To avoid duplicate runs, pause the original before enabling the copy. Set up unsupported routines manually.
 
+To resume after an interruption, use the same ZIP and selection, then choose **Retry incomplete items**. If a chosen model is no longer available, clear its checkbox before retrying. Bots already created keep their model and edits.
+
 ### Team status at the top of Stats
 
 At the top of **Stats**, **Summary of Bot conversations** shows one or two short sentences, each starting with its period, for example "Now: 1 question waiting for you." and "Last 7 days: 3 jobs done." The server counts them without AI, and the last line says where the numbers come from and when ("From this team's conversations you can open · updated at 14:05").

@@ -432,3 +432,22 @@ test('a matching model is opt-in on the destination and only sent at creation', 
     { key: 'writer', model: 'model-a' },
   ])
 })
+
+test('a retry can uncheck a prior model choice without making another copy', async () => {
+  stage.mockResolvedValueOnce({
+    ...server,
+    selection: {
+      botKeys: ['writer', 'editor'],
+      chatKeys: ['room'],
+      enableSchedules: false,
+      models: [{ key: 'writer', model: 'model-a' }],
+    },
+  })
+  await click('Choose ZIP…')
+  await click('Send for review')
+  await toggle('Model')
+  await click('Retry incomplete items')
+  assert.equal(apply.mock.calls[0][1], server.id)
+  assert.equal((apply.mock.calls[0][2] as { models?: unknown }).models, undefined)
+  assert.equal(stage.mock.calls.length, 1)
+})

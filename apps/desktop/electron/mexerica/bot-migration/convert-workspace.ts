@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isMigrationAvatar, maxAvatarBytes } from './avatar.ts'
 import { invalid, list, pathOf, row, text } from './convert-input.ts'
 import { skillFolders } from './convert-skills.ts'
-import { checkPaths } from './zip-rules.ts'
+import { checkPaths, comparePaths } from './zip-rules.ts'
 
 import type { MigrationBot } from '../../../shared/mexerica/bot-migration.ts'
 import type { Assets, Note, Row } from './convert-input.ts'
@@ -17,18 +18,8 @@ function avatar(value: unknown, prefix: string, { input, output, note }: Context
   const bytes = input.get(path)
 
   if (!bytes) return note('avatar', 'missing')
-  if (bytes.length > 512 * 1024) return note('avatar', 'limit')
-  const header = Buffer.from(bytes.subarray(0, 24))
-
-  if (
-    !/\.png$/iu.test(path) ||
-    header.length < 24 ||
-    header.toString('hex', 0, 8) !== '89504e470d0a1a0a'
-  )
-    return note('avatar', 'invalid')
-  const dimensions = [header.readUInt32BE(16), header.readUInt32BE(20)]
-
-  if (dimensions.some((n) => n === 0 || n > 2048)) return note('avatar', 'invalid')
+  if (bytes.length > maxAvatarBytes) return note('avatar', 'limit')
+  if (!isMigrationAvatar(bytes)) return note('avatar', 'invalid')
   output.set(path, bytes)
 
   return path
@@ -63,7 +54,7 @@ function workspace(agent: Row, prefix: string, { input, note, native }: Context)
   }
   if (!files.length) note('file', 'missing')
 
-  return files
+  return files.sort((a, b) => comparePaths(a.path, b.path))
 }
 
 function documentText(bytes: Uint8Array, kind: 'instructions' | 'routine', note: Note) {

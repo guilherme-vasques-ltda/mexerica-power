@@ -22,6 +22,8 @@ import {
 } from '@/lib/agent/bot-import/store'
 import { closeDb, connectDb, db } from '@/lib/db'
 
+import { checkMigrationModels } from './admission'
+
 useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) })
 useRuntimeCatalog({
   requireRuntimeInstance: async () => ({
@@ -195,6 +197,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
       // Simulate a lost completion receipt after the side effects, then a local edit.
       item.state = 'failed'
       await claim.save(item)
+      await checkMigrationModels(claim.batch, choice, async () => {
+        throw new Error('A resumed Bot already has its model')
+      })
       await agentConversations().updateOne(
         { sessionId },
         { $set: { instructions: 'My revision.' } },
@@ -206,6 +211,124 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
       const triggers = await agentTriggers().find({ targetSessionId: sessionId }).toArray()
 
       expect(triggers.map((t) => t.enabled)).toEqual([false])
+    } finally {
+      await claim.release()
+      await discardBotImport(staged.id, owner)
+    }
+  })
+
+  test('the same receipt can drop an unavailable model before its Bot is created', async () => {
+    const staged = await stageBotBundle(owner, zip(), randomUUID(), true)
+    const claim = await claimBotImport(staged.id, owner)
+    const original = {
+      botKeys: ['draft'],
+      chatKeys: [],
+      enableSchedules: false,
+      models: [{ key: 'draft', model: 'old-model' }],
+    }
+    const fallback = { ...original, models: [] }
+    const unavailable = async () => ({ models: [] })
+
+    try {
+      await claim.select(original)
+      await expect(checkMigrationModels(claim.batch, original, unavailable)).rejects.toThrow(
+        'That model can no longer be used here',
+      )
+      await expect(
+        claim.select({ ...original, models: [{ key: 'draft', model: 'not-approved' }] }),
+      ).rejects.toThrow('Retry with the original selection')
+      await checkMigrationModels(claim.batch, fallback, unavailable)
+      await claim.select(fallback)
+      const operations = importOperations(
+        claim.batch,
+        await readStagedBotBundle(staged),
+        claim.save,
+        true,
+        true,
+      )
+
+      await applyImportBatch(claim.batch, owner, fallback, operations)
+      const sessionId = staged.items[0]?.sessionId
+
+      expect((await getBotImport(staged.id, owner)).items[0]?.sessionId).toBe(sessionId)
+      expect((await getBotImport(staged.id, owner)).items[0]?.state).toBe('applied')
+      expect(
+        (await agentConversations().findOne({ sessionId }))?.initialSessionConfig?.model,
+      ).toBeUndefined()
+    } finally {
+      await claim.release()
+      await discardBotImport(staged.id, owner)
+    }
+  })
+
+  test('resuming a group preserves edits and does not restore a removed member', async () => {
+    const bytes = zipSync({
+      'manifest.json': strToU8(
+        JSON.stringify({
+          format: 'nuphos-bot-bundle',
+          version: 1,
+          source: { application: 'mexerica-migration', origin: 'grok-bot' },
+          bots: [
+            { key: 'lead', name: 'Lead' },
+            { key: 'writer', name: 'Writer' },
+          ],
+          chats: [
+            {
+              key: 'desk',
+              name: 'Desk',
+              instructions: 'Write notes.',
+              members: ['lead', 'writer'],
+              lead: 'lead',
+            },
+          ],
+        }),
+      ),
+    })
+    const staged = await stageBotBundle(owner, bytes, '', true)
+    const claim = await claimBotImport(staged.id, owner)
+    const choice = { botKeys: ['lead', 'writer'], chatKeys: ['desk'], enableSchedules: false }
+    const item = claim.batch.items.find(({ kind }) => kind === 'chat')!
+    const member = claim.batch.items.find(({ key }) => key === 'writer')!.sessionId
+    const filter = { sessionId: item.sessionId, teamId: owner.teamId }
+
+    try {
+      await claim.select(choice)
+      const operations = importOperations(
+        claim.batch,
+        await readStagedBotBundle(staged),
+        claim.save,
+        true,
+        true,
+      )
+
+      await applyImportBatch(claim.batch, owner, choice, operations)
+      expect(item.state).toBe('applied')
+      expect(item.groupReady).toBe(true)
+      item.state = 'failed'
+      await claim.save(item)
+      await agentConversations().updateOne(filter, {
+        $set: {
+          title: 'My desk',
+          instructions: 'My revision.',
+          leadAgentSessionId: member,
+          agentSessionIds: [member],
+        },
+      })
+      await applyImportBatch(claim.batch, owner, choice, operations)
+      expect(
+        (await getBotImport(staged.id, owner)).items.find(({ key }) => key === 'desk')?.state,
+      ).toBe('applied')
+      expect(await agentConversations().findOne(filter)).toMatchObject({
+        title: 'My desk',
+        instructions: 'My revision.',
+        leadAgentSessionId: member,
+        agentSessionIds: [member],
+      })
+      item.state = 'failed'
+      await claim.save(item)
+      await agentConversations().deleteOne(filter)
+      await applyImportBatch(claim.batch, owner, choice, operations)
+      expect(await agentConversations().findOne(filter)).toBeNull()
     } finally {
       await claim.release()
       await discardBotImport(staged.id, owner)

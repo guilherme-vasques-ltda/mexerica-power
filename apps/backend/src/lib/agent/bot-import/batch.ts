@@ -24,6 +24,7 @@ export type ImportItem = {
   members?: string[]
   lead?: string
   deliveredFiles?: string[]
+  groupReady?: true
 }
 export type ImportBatch = ImportOwner & {
   id: string
