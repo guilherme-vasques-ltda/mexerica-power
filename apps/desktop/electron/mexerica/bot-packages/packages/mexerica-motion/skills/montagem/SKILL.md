@@ -5,7 +5,9 @@ description: Corte mídia local, ajuste legendas, misture áudio e preserve cada
 
 # Edição por revisão
 
-Para editar no chat, preserve o tipo de roteiro e cada campo que a pessoa não pediu para mudar. Devolva um único bloco. No estilo `samba`, siga a seção SAMBA de `lancamento` e inclua só o estilo e os textos das cenas alteradas. Nos demais projetos, siga o esquema de cada estilo. Use `mexerica-motion` de `estudio` só no editor rápido. Nos demais projetos, use `mexerica-producao` de `corte`. Para o estilo `lancamento`, siga o contrato compacto da skill `lancamento` e mantenha a montagem no Estúdio. Não pressuponha acesso aos arquivos do painel.
+Para editar no chat, preserve o tipo de roteiro e cada campo que a pessoa não pediu para mudar. Devolva um único bloco. No estilo `samba`, siga a seção SAMBA de `lancamento` e inclua o estilo e só os IDs alterados em `textos`, `ritmos` ou `pontes`. Nos demais projetos, siga o esquema de cada estilo. Use `mexerica-motion` de `estudio` só no editor rápido. Nos demais projetos, use `mexerica-producao` de `corte`. Para o estilo `lancamento`, siga o contrato compacto da skill `lancamento` e mantenha a montagem no Estúdio. Não pressuponha acesso aos arquivos do painel.
+
+Para sincronizar o texto no Estúdio 1.9, selecione uma frase ou palavra em **Ritmo e transições**. A forma de onda indica a voz. Os botões de música e efeitos sugerem entradas fortes do áudio local. Um clique aproxima a entrada escolhida do quadro correspondente. Confira a sincronia em **Comparar versões**. A sugestão não move o corte, não altera o som e não exige geração. Sem ouvir ou receber os tempos, não afirme ter encontrado a batida.
 
 Para montar arquivos fora do painel, localize MOTOR pela skill estudio. Trabalhe com cópias das mídias autorizadas, em uma pasta por projeto. Na falta de um ativo, não finja ter usado a fonte. Use caminhos relativos à pasta do plano. Confira dimensões, duração e faixas com info. Cada comando mudar ou anexar cria uma nova revisão numerada. Use o caminho que ele devolver como entrada da operação seguinte. Confira quais versões já existem.
 

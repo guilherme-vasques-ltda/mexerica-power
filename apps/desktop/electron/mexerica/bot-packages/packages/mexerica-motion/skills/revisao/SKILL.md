@@ -5,6 +5,8 @@ description: Revise textos, cenas, telas de produto e ritmo em /revisar, na cria
 
 # Revisão editorial
 
+No SAMBA e nos projetos gerais sem estilo do Estúdio 1.9, conte os quadros em que cada frase e suas últimas palavras estão visíveis até a troca ou saída. Acima de 18 caracteres por segundo ou de 4,5 palavras por segundo em trechos de várias palavras, sugira antecipar a entrada ou encurtar o texto. O aviso em **Cenas** e **Exportar** permite continuar. Em **Comparar versões**, reveja a passagem com o som atual antes de aplicar. Não gere outra mídia para comparar.
+
 Respeite o briefing e as escolhas aprovadas. Em /revisar, faça um diagnóstico sem gravar alterações. Na criação, melhore o próprio rascunho antes de apresentá-lo. Na edição, limite as mudanças ao trecho pedido. Na exportação, preserve a versão aprovada.
 
 ## Crítica de direção

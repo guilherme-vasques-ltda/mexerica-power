@@ -1,3 +1,5 @@
+import { same, structure, summary } from './editSummary.ts'
+import { wordsOf } from './phrasing.ts'
 import { fixedTemplate, compactLaunch, copyLimits, launchPlan, locationReply } from './launch.ts'
 import { materials, parseProduction } from './production.ts'
 
@@ -47,59 +49,6 @@ type Change = {
   title?: string
   apply: (p: Production) => void
 }
-function same(a: unknown, b: unknown) {
-  return JSON.stringify(a) === JSON.stringify(b)
-}
-
-const structure = (plan: Production) => ({
-  ativos: plan.ativos,
-  faixas: plan.faixas,
-  timeline: plan.cenas.map(({ inicio, fim, ativos, midia, corte }) => ({
-    inicio,
-    fim,
-    ativos,
-    midia,
-    corte,
-  })),
-})
-
-const summary = (s: Production, other: Production) => {
-  const { ativos, faixas, timeline } = structure(s)
-  const compared = structure(other)
-
-  return [
-    `${s.segundos} s`,
-    ...ativos
-      .filter((a, i) => !same(a, compared.ativos[i]))
-      .map((a) =>
-        [a.id, a.tipo, a.descricao, a.modelo, a.modo, a.duracao, a.custo?.valor, a.custo?.unidade]
-          .filter((v) => v != null && v !== '')
-          .join(' '),
-      ),
-    ...timeline.flatMap((shot, i) =>
-      same(shot, compared.timeline[i])
-        ? []
-        : [
-            `${s.cenas[i].id} ${shot.inicio}–${shot.fim} s · ${
-              shot.midia ?? shot.ativos.join(', ')
-            } +${shot.corte} s`,
-          ],
-    ),
-    ...faixas
-      .filter((c, i) => !same(c, compared.faixas[i]))
-      .map(
-        (c) =>
-          `${c.id} ${c.inicio}–${c.inicio + c.duracao} s · ×${c.ganho} · ${[
-            c.corte,
-            c.ataque,
-            c.cauda,
-            c.pan,
-            c.reverso ? '↶' : '→',
-          ].join(' / ')}`,
-      ),
-  ].join(' · ')
-}
-
 // The parser fills defaults for a standalone project. An edit, on the other hand,
 // must only touch fields actually present in the Bot's block.
 export function reviewChanges(current: WorkingCut, offer: Offer, previous?: Production) {
@@ -212,8 +161,16 @@ export function reviewChanges(current: WorkingCut, offer: Offer, previous?: Prod
     const old = base?.cenas.find((c) => c.id === shot.id)
     const title = `${i + 1}. ${shot.objetivo}`
 
+    const hasText = fixed
+      ? Object.hasOwn(input.textos ?? {}, shot.id)
+      : Object.hasOwn(input.cenas?.[i] ?? {}, 'texto')
+    const text = hasText ? next.texto : shot.texto
+    const ritmo =
+      next.ritmo ?? (shot.ritmo?.length === wordsOf(text).length ? shot.ritmo : undefined)
+    const updated = { ...next, texto: text, ritmo, ponte: next.ponte ?? shot.ponte }
+
     if (fixed) {
-      if (!Object.hasOwn(input.textos ?? {}, shot.id)) return
+      if (!hasText && !next.ritmo && !next.ponte) return
       if (
         shot.id === 'resposta' &&
         input.evento?.local &&
@@ -222,13 +179,18 @@ export function reviewChanges(current: WorkingCut, offer: Offer, previous?: Prod
         next.texto === locationReply(q.evento.local)
       )
         return
+      const label = (s: typeof shot) =>
+        [s.texto, s.ritmo?.map((n) => `${Number(n.toFixed(3))} s`).join(' '), s.ponte]
+          .filter(Boolean)
+          .join(' · ')
+
       add(
         `scene:${shot.id}`,
-        shot.texto,
-        next.texto,
-        old?.texto,
+        label(shot),
+        label(updated),
+        old && label(old),
         (out) => {
-          out.cenas[i].texto = next.texto
+          Object.assign(out.cenas[i], { texto: text, ritmo, ponte: updated.ponte })
         },
         title,
       )
@@ -236,11 +198,29 @@ export function reviewChanges(current: WorkingCut, offer: Offer, previous?: Prod
       // Keep omitted copy and separate stale fields from fresh changes within
       // one scene (a revised voice line must not reset a manually edited title).
       const fields = (
-        ['objetivo', 'visual', 'texto', 'fala', 'valor', 'prova', 'transicao'] as const
-      ).filter((key) => Object.hasOwn(input.cenas?.[i] ?? {}, key) && shot[key] !== next[key])
+        [
+          'objetivo',
+          'visual',
+          'texto',
+          'fala',
+          'valor',
+          'prova',
+          'transicao',
+          'ritmo',
+          'ponte',
+        ] as const
+      ).filter(
+        (key) =>
+          (Object.hasOwn(input.cenas?.[i] ?? {}, key) || key === 'ritmo') &&
+          !same(shot[key], updated[key]),
+      )
 
       for (const suggested of [true, false]) {
-        const keys = fields.filter((key) => suggested === (!old || next[key] !== old[key]))
+        const keys = fields.filter((key) => {
+          const check = key === 'ritmo' && fields.includes('texto') ? 'texto' : key
+
+          return suggested === (!old || !same(updated[check], old[check]))
+        })
 
         if (!keys.length) continue
         const desc = (s: typeof shot) => keys.map((key) => s[key] ?? '–').join(' · ')
@@ -249,10 +229,10 @@ export function reviewChanges(current: WorkingCut, offer: Offer, previous?: Prod
           id: `scene:${shot.id}${suggested ? '' : ':previous'}`,
           title,
           from: desc(shot),
-          to: desc(next),
+          to: desc(updated),
           suggested,
           apply(out) {
-            for (const key of keys) Object.assign(out.cenas[i], { [key]: next[key] })
+            for (const key of keys) Object.assign(out.cenas[i], { [key]: updated[key] })
           },
         })
       }

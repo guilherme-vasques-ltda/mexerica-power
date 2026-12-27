@@ -9,7 +9,8 @@ import { BrandFields } from './BrandFields'
 import { CutExport } from './CutExport'
 import { CutFiles, OpenCut } from './CutFiles'
 import { CutPlan } from './CutPlan'
-import { CutPlayer } from './CutPlayer'
+import { ComparePlayer } from './ComparePlayer'
+import { Timing } from './Timing'
 import { cleanTemplateText, copyLimits } from './launch'
 import { Aspect, EventFields } from './LaunchControls'
 import { materials, productionRequest } from './production'
@@ -51,6 +52,9 @@ export function CutStudio({
     setValues,
     edits,
     setEdits,
+    direct,
+    timing,
+    resetScene,
     formato,
     orient,
     evento,
@@ -117,7 +121,15 @@ export function CutStudio({
               </p>
             )}
             {active && !recording && step !== 3 && (
-              <CutPlayer key={jump.key} cut={cut} plan={plan} jump={jump} onScene={select} />
+              <ComparePlayer
+                scene={scene}
+                before={step === 0 ? project.plan : undefined}
+                key={jump.key}
+                cut={cut}
+                plan={plan}
+                jump={jump}
+                onScene={select}
+              />
             )}
           </>
         )}
@@ -198,6 +210,17 @@ export function CutStudio({
                   </label>
                 )
               )}
+              {(!plan.estilo || plan.estilo === 'samba') && (
+                <Timing
+                  key={shot.id}
+                  shot={shot}
+                  plan={plan}
+                  next={plan.cenas[scene + 1]}
+                  cut={cut}
+                  change={(value) => direct(shot.id, value)}
+                  seek={(at) => seek({ key: jump.key + 1, at })}
+                />
+              )}
               <div className="flex items-center gap-1">
                 <Button
                   size="sm"
@@ -207,21 +230,8 @@ export function CutStudio({
                 >
                   {t('Ask the Bot')}
                 </Button>
-                {(edits.has(shot.id) || values.has(shot.id)) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      const next = new Map(edits)
-
-                      next.delete(shot.id)
-                      const previous = new Map(values)
-
-                      previous.delete(shot.id)
-                      setValues(previous)
-                      setEdits(next)
-                    }}
-                  >
+                {(edits.has(shot.id) || values.has(shot.id) || timing.has(shot.id)) && (
+                  <Button variant="ghost" size="sm" onClick={() => resetScene(shot.id)}>
                     {t('Reset')}
                   </Button>
                 )}

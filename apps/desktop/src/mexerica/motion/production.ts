@@ -1,5 +1,6 @@
 import { textOf } from '../../components/channels/channelReply.ts'
 
+import { direction } from './phrasing.ts'
 import { sambaPlan } from './samba.ts'
 import { fixedTemplate, compactLaunch, launchPlan } from './launch.ts'
 import { fitsBook, readBrand } from './book.ts'
@@ -172,13 +173,18 @@ export function parseProduction(value: unknown): Production {
 
     valid(!midia || (refs.includes(midia) && visual(midia)))
 
+    const texto = line(c.texto ?? '', 160)
+
+    valid(input.estilo === undefined || (c.ritmo === undefined && c.ponte === undefined))
+
     return {
+      ...direction({ inicio, fim, texto }, c.ritmo, c.ponte, fim === segundos),
       id: key,
       objetivo: line(c.objetivo, 160),
       visual: line(c.visual ?? '', 500),
       prova: typeof c.prova === 'string' ? line(c.prova, 500) : undefined,
       transicao: typeof c.transicao === 'string' ? line(c.transicao, 500) : undefined,
-      texto: line(c.texto ?? '', 160),
+      texto,
       fala: line(c.fala ?? '', 500),
       inicio,
       fim,
