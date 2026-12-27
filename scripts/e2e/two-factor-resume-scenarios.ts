@@ -1,8 +1,8 @@
 // Turning two-factor authentication on from an old session asks for a fresh sign-in (#4264).
 // After that sign-in, Desktop goes back to the two-factor section instead of its home screen.
-import { must } from './binding-access-scenarios.ts'
+import { Authenticator, turnOffMfa } from './mfa-fixture.ts'
 import { artifacts, until } from './processes.ts'
-import { Authenticator, REFUSALS, signIn, signedInAgo } from './step-up-scenarios.ts'
+import { REFUSALS, signIn, signedInAgo } from './step-up-scenarios.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -50,15 +50,15 @@ export const twoFactorResumeScenarios: Scenario[] = [
       await key.waitFor()
       const authenticator = new Authenticator((await key.innerText()).replaceAll(' ', ''))
 
-      await page.locator('input[placeholder="000000"]').fill(await authenticator.code())
-      await page.getByRole('button', { name: 'I saved them' }).click()
-      await page.getByText('On', { exact: true }).waitFor()
-      await page.screenshot({ path: `${artifacts}/two-factor-on.png` })
-      await page.getByText('Back to app', { exact: true }).click()
-      // Off again, for any scenario after this one.
-      const off = await as('POST', '/auth/mfa/disable', { code: await authenticator.code() })
-
-      must(off.status === 204, `two-factor authentication off, got ${off.text}`)
+      try {
+        await page.locator('input[placeholder="000000"]').fill(await authenticator.code())
+        await page.getByRole('button', { name: 'I saved them' }).click()
+        await page.getByText('On', { exact: true }).waitFor()
+        await page.screenshot({ path: `${artifacts}/two-factor-on.png` })
+        await page.getByText('Back to app', { exact: true }).click()
+      } finally {
+        await turnOffMfa(as, authenticator)
+      }
     },
   },
 ]
