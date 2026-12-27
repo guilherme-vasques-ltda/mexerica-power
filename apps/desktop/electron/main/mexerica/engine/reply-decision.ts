@@ -4,9 +4,10 @@ import {
   isOpenRouterDecisionModel,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import {
-  connectAiProviderFor,
-  withoutTrailingSlash,
-} from '../../../../src/mexerica/connect-ai/catalog.ts'
+  CONNECT_AI_BASE_URLS,
+  WORKERS_AI_ENDPOINT,
+  normalizeConnectAiEndpoint,
+} from '../../../../shared/mexerica/connect-ai-endpoints.ts'
 import {
   binaryProbability,
   endpoint,
@@ -52,7 +53,7 @@ function routes(binding: Binding, identity: Identity, options: Options): Route[]
   if (!direct || direct.protocol !== 'openai-chat') return result
 
   const { key } = direct
-  const baseUrl = withoutTrailingSlash(direct.baseUrl.trim())
+  const baseUrl = normalizeConnectAiEndpoint(direct.baseUrl)
   const read = typeof key === 'string' ? () => Promise.resolve(key) : key
   const add = (
     source: JevKeySource,
@@ -63,20 +64,20 @@ function routes(binding: Binding, identity: Identity, options: Options): Route[]
     if (url) result.push({ id: model, model, source, url, key: read, gateway })
   }
 
-  const provider = connectAiProviderFor(baseUrl)?.id
+  const providerBaseUrl = normalizeConnectAiEndpoint(baseUrl)
 
-  if (provider === 'openrouter') {
+  if (providerBaseUrl === CONNECT_AI_BASE_URLS.openrouter) {
     for (const model of OPENROUTER_DECISION_MODELS) add('openrouter', model)
-  } else if (provider === 'openai') add('openai', JEV_MODELS.openai)
-  else if (provider === 'google') add('gemini', JEV_MODELS.gemini)
-  else if (provider === 'vercel-ai-gateway') {
+  } else if (providerBaseUrl === CONNECT_AI_BASE_URLS.openai) add('openai', JEV_MODELS.openai)
+  else if (providerBaseUrl === CONNECT_AI_BASE_URLS.google) add('gemini', JEV_MODELS.gemini)
+  else if (providerBaseUrl === CONNECT_AI_BASE_URLS.vercel) {
     for (const model of [
       'typesafe-ai/jev-1.16.0',
       'google/gemini-decision-2',
       'openai/gpt-6-luna-decisions',
     ])
       add('openai', model, baseUrl + '/decisions', 'vercel')
-  } else if (provider === 'cloudflare-workers-ai')
+  } else if (WORKERS_AI_ENDPOINT.test(providerBaseUrl))
     add('gemini', 'google/gemini-decision-2', baseUrl.replace(/\/v1$/u, '/run'), 'workers')
 
   return result

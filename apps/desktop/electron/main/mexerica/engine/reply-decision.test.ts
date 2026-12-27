@@ -114,6 +114,30 @@ test('no substitution for a different provider, revoked key, veto or malformed v
     )
 })
 
+test('decision routes normalize pasted URLs without broadening accepted endpoints or bindings', async () => {
+  assert.deepEqual(decisionModels(binding(' ' + vercel + '/// '), identity, {}), [
+    'typesafe-ai/jev-1.16.0',
+    gemini,
+    'openai/gpt-6-luna-decisions',
+  ])
+  assert.deepEqual(decisionModels(binding(openai + ' /// '), identity, {}), [JEV_MODELS.openai])
+  const unexpected = async () => {
+    assert.fail('must not reach the network')
+  }
+
+  for (const profile of [
+    binding(vercel + '?example=1'),
+    binding(workers),
+    binding(workers.replace('a'.repeat(32), 'A'.repeat(32)) + '/v1'),
+    binding(google),
+    { ...binding(root), protocol: 'anthropic-messages' } as const,
+    { kind: 'vault', model: 'chat', managed: false } as const,
+  ]) {
+    assert.deepEqual(decisionModels(profile, identity, {}), [])
+    assert.equal(await classify(profile, identity, {}, check, question(gemini), unexpected), false)
+  }
+})
+
 test('an explicitly chosen quick connection uses its own credential and never retries on the chat connection', async () => {
   const key = randomUUID()
   const model = JEV_MODELS.byok

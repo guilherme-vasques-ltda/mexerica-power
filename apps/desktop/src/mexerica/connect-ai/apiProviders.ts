@@ -1,3 +1,4 @@
+import { CONNECT_AI_BASE_URLS } from '../../../shared/mexerica/connect-ai-endpoints.ts'
 import { VERCEL_TOKEN_PASS_MODELS } from './vercelTokenPass.ts'
 
 export const ADDITIONAL_API_PROVIDERS = [
@@ -67,7 +68,7 @@ export const ADDITIONAL_API_PROVIDERS = [
   {
     id: 'google',
     name: 'Google Gemini',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    baseUrl: CONNECT_AI_BASE_URLS.google,
     protocol: 'openai-chat',
     keysUrl: 'https://aistudio.google.com/app/apikey',
     listPath: '/v1beta/models',
@@ -123,7 +124,7 @@ export const ADDITIONAL_API_PROVIDERS = [
   {
     id: 'openai',
     name: 'OpenAI',
-    baseUrl: 'https://api.openai.com/v1',
+    baseUrl: CONNECT_AI_BASE_URLS.openai,
     protocol: 'openai-chat',
     keysUrl: 'https://platform.openai.com/api-keys',
     keyPermissions: true,
@@ -177,7 +178,7 @@ export const ADDITIONAL_API_PROVIDERS = [
   {
     id: 'vercel-ai-gateway',
     name: 'Vercel AI Gateway',
-    baseUrl: 'https://ai-gateway.vercel.sh/v1',
+    baseUrl: CONNECT_AI_BASE_URLS.vercel,
     protocol: 'openai-chat',
     keyProof: '/credits',
     keyProofScoped: true,

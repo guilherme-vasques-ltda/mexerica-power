@@ -2,6 +2,11 @@
 // The AIs the "Connect your AI" cards offer to the embedded engine. Each card brings its
 // address, its API shape and the request that proves a key, so the person pastes only the key.
 
+import {
+  CONNECT_AI_BASE_URLS,
+  WORKERS_AI_ENDPOINT,
+  normalizeConnectAiEndpoint,
+} from '../../../shared/mexerica/connect-ai-endpoints.ts'
 import { ADDITIONAL_API_PROVIDERS } from './apiProviders.ts'
 
 import type { AdditionalProviderId } from './apiProviders.ts'
@@ -76,7 +81,7 @@ export const CONNECT_AI_PROVIDERS: readonly ConnectAiProvider[] = [
   {
     id: 'openrouter',
     name: 'OpenRouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
+    baseUrl: CONNECT_AI_BASE_URLS.openrouter,
     protocol: 'openai-chat',
     keysUrl: 'https://openrouter.ai/settings/keys',
     models: [],
@@ -88,34 +93,23 @@ export const CONNECT_AI_PROVIDERS: readonly ConnectAiProvider[] = [
 export const validModel = (model: unknown): model is string =>
   typeof model === 'string' && /^[\w.:/@[\]-]{1,200}$/u.test(model)
 
-/** The address without the trailing slashes a pasted one may carry. */
-export function withoutTrailingSlash(baseUrl: string) {
-  let end = baseUrl.length
-
-  while (end > 0 && baseUrl[end - 1] === '/') end--
-
-  return baseUrl.slice(0, end)
-}
-
-const normalized = (baseUrl: string) => withoutTrailingSlash(baseUrl.trim())
-
 /** The card a saved or typed address belongs to, if any. */
 const endpointRules: Record<NonNullable<ConnectAiProvider['endpoint']>, RegExp> = {
   azure: /^https:\/\/[a-z0-9][a-z0-9-]*\.openai\.azure\.com\/openai\/v1$/u,
   bedrock: /^https:\/\/bedrock-mantle\.[a-z]{2}(?:-[a-z0-9]+)+-\d\.api\.aws\/v1$/u,
-  workers: /^https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\/[a-f0-9]{32}\/ai\/v1$/u,
+  workers: WORKERS_AI_ENDPOINT,
 }
 
 export function providerEndpoint(provider: ConnectAiProvider, input: string) {
   if (!provider.endpoint) return provider.baseUrl
-  const canonical = normalized(input)
+  const canonical = normalizeConnectAiEndpoint(input)
 
   return endpointRules[provider.endpoint].test(canonical) ? canonical : undefined
 }
 
 export const connectAiProviderFor = (baseUrl: string) =>
   CONNECT_AI_PROVIDERS.find(
-    (provider) => providerEndpoint(provider, baseUrl) === normalized(baseUrl),
+    (provider) => providerEndpoint(provider, baseUrl) === normalizeConnectAiEndpoint(baseUrl),
   )
 
 /** The route that proves a key at this address, for the cards whose model list does not. */
@@ -129,7 +123,7 @@ export function keyProofUrl(baseUrl: string) {
 
   return provider.rootProof
     ? new URL(baseUrl).origin + provider.keyProof
-    : normalized(baseUrl) + provider.keyProof
+    : normalizeConnectAiEndpoint(baseUrl) + provider.keyProof
 }
 
 export function providerModelList(baseUrl: string) {
