@@ -35,6 +35,7 @@ export async function handPrototype(
     botId: from.sessionId,
     artifactId,
     deletingPage: { $exists: false } as const,
+    erasingAccountSpaces: { $exists: false } as const,
   }
   const found = await prototypes().findOne(key, { projection: { _id: 1 } })
 
@@ -81,7 +82,13 @@ async function movePrototype(
   })
   const { matchedCount } = await prototypes()
     .updateOne(
-      { _id: line._id, botId: from.sessionId, last: line.last, deletingPage: { $exists: false } },
+      {
+        _id: line._id,
+        botId: from.sessionId,
+        last: line.last,
+        deletingPage: { $exists: false },
+        erasingAccountSpaces: { $exists: false },
+      },
       {
         $set: {
           botId: to.sessionId,

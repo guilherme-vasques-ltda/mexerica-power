@@ -163,6 +163,7 @@ export async function publish(
       userId: owner,
       botId: line.botId,
       deletingPage: { $exists: false },
+      erasingAccountSpaces: { $exists: false },
     })
 
     if (!current) throw new AppError(404, 'not_found', 'Page not found')
@@ -201,6 +202,7 @@ async function publishVersion(
     {
       _id: line._id,
       deletingPage: { $exists: false },
+      erasingAccountSpaces: { $exists: false },
       $nor: [{ 'online.pageId': pageId, 'online.pageVersion': { $gt: pageVersion } }],
     },
     { $set: { online: { pageId, pageVersion, version } } },

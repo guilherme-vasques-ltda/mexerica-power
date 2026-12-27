@@ -14,7 +14,7 @@ import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 const conflict = () =>
   new AppError(409, 'pages_conflict', 'The page changed. Reload and try again.')
 
-async function filesOf(line: Prototype) {
+export async function linkedPageFiles(line: Prototype) {
   const links = [
     ...line.versions.map(({ fileId }) => ({ fileId, botId: line.botId })),
     ...(line.previousFiles ?? []),
@@ -95,9 +95,10 @@ export async function deletePage(
     const line = await prototypes().findOne(key)
 
     if (!line) return remote()
+    if (line.erasingAccountSpaces) throw conflict()
     if (line.deletingPage && line.deletingPage.id !== id) throw conflict()
     if (line.online && line.online.pageId !== id) throw conflict()
-    const files = await filesOf(line)
+    const files = await linkedPageFiles(line)
     const ctx = files.length ? storage() : null
 
     await verify()

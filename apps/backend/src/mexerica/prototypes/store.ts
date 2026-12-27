@@ -28,6 +28,7 @@ export type Prototype = {
   /** Which version is on the web, and in which version of the published page (MEP-2209). */
   online?: { pageId: string; pageVersion: number; version: number }
   deletingPage?: PublishedPage
+  erasingAccountSpaces?: string[]
   createdAt: Date
   updatedAt: Date
 }
