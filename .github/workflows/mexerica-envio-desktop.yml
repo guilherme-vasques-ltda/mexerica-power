@@ -34,6 +34,10 @@ on:
         description: Exercise feed signing and promotion with fixtures only (no build, credentials or publication)
         type: boolean
         default: false
+      promover_feeds:
+        description: Reserved for protected feed promotion (unavailable)
+        type: boolean
+        default: false
 
 concurrency:
   group: mexerica-envio-desktop
@@ -64,9 +68,11 @@ jobs:
           COMMIT: ${{ inputs.commit }}
           ENSAIAR_FEEDS: ${{ inputs.ensaiar_feeds }}
           ENVIAR: ${{ inputs.enviar }}
+          PROMOVER_FEEDS: ${{ inputs.promover_feeds }}
           WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
           set -euo pipefail
+          [ "$PROMOVER_FEEDS" != true ] || { echo '::error::Protected feed publication is not configured'; exit 1; }
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
           if [ "$ENSAIAR_FEEDS" = true ]; then
             [ "$ENVIAR" != true ] || { echo '::error::The feed rehearsal cannot publish'; exit 1; }

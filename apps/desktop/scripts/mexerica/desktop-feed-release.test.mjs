@@ -1,14 +1,27 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { createHash, generateKeyPairSync } from 'node:crypto'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createHash, generateKeyPairSync, sign } from 'node:crypto'
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 
+import { signedByRelease, signedMessage } from '../../electron/mexerica/release-signing.ts'
 import { verifiedFeed } from '../../electron/mexerica/signed-update-feed.ts'
 import { makeReceipt, promoteDesktopFeeds, signDesktopFeeds } from './desktop-feed-release.mjs'
+import { receiveFeedTransfer, writeFeedTransfer } from './desktop-feed-transfer.mjs'
 
 const prefix = 'desktop/stable/'
 const feeds = ['latest-mac.yml', 'latest.yml', 'latest-linux.yml']
@@ -24,10 +37,16 @@ const cut = {
   artifactDigest: '3'.repeat(64),
 }
 
-function fixture(t, version = cut.version) {
-  const packageDir = mkdtempSync(join(tmpdir(), 'mexerica-feeds-'))
+function privateDirectory(t) {
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'mexerica-feeds-'))
 
-  t.after(() => rmSync(packageDir, { recursive: true, force: true }))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+
+  return dir
+}
+
+function fixture(t, version = cut.version) {
+  const packageDir = privateDirectory(t)
   const files = [
     ['arm64.zip', 'arm64.dmg', 'x64.zip', 'x64.dmg'],
     ['x64.exe'],
@@ -274,4 +293,192 @@ test('an interrupted promotion restores owned writes without clobbering a concur
 
     assert.deepEqual(objects.get(key).bytes, key === external ? edit : bytes)
   }
+})
+
+test(
+  'transport verifies the independent bundle and receipt pins, then consumes the private file',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const { receipt, pairs, approval } = await signing(t)
+    const dir = privateDirectory(t)
+    const path = join(dir, 'desktop-feeds.json')
+
+    chmodSync(dir, 0o755)
+    await assert.rejects(writeFeedTransfer(dir, receipt, pairs), /directory must be private/u)
+    chmodSync(dir, 0o700)
+    const digest = await writeFeedTransfer(dir, receipt, pairs)
+
+    assert.equal(statSync(path).mode & 0o777, 0o600)
+    await assert.rejects(writeFeedTransfer(dir, receipt, pairs), { code: 'EEXIST' })
+    await assert.rejects(
+      receiveFeedTransfer(dir, '4'.repeat(64), approval.sha256),
+      /transfer digest mismatch/u,
+    )
+    await assert.rejects(
+      receiveFeedTransfer(dir, digest, '5'.repeat(64)),
+      /transfer receipt mismatch/u,
+    )
+    chmodSync(path, 0o644)
+    await assert.rejects(receiveFeedTransfer(dir, digest, approval.sha256), /file must be private/u)
+    chmodSync(path, 0o600)
+    const original = readFileSync(path)
+    const changed = JSON.parse(original)
+
+    changed.receipt = Buffer.from('substituted receipt').toString('base64')
+    const changedBundle = Buffer.from(JSON.stringify(changed))
+
+    writeFileSync(path, changedBundle)
+    await assert.rejects(
+      receiveFeedTransfer(dir, sha256(changedBundle), approval.sha256),
+      /transfer receipt mismatch/u,
+    )
+    rmSync(path)
+    const copied = join(dir, 'symlink-target')
+
+    writeFileSync(copied, original, { mode: 0o600 })
+    symlinkSync(copied, path)
+    await assert.rejects(receiveFeedTransfer(dir, digest, approval.sha256), { code: 'ELOOP' })
+    rmSync(path)
+    renameSync(copied, path)
+    const received = await receiveFeedTransfer(dir, digest, approval.sha256)
+
+    assert.deepEqual(received.receipt, receipt)
+    assert.deepEqual(received.pairs, pairs)
+    await assert.rejects(receiveFeedTransfer(dir, digest, approval.sha256), { code: 'ENOENT' })
+  },
+)
+
+test(
+  'promotion consumes the private handoff and backs up or restores real fixture files',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const next = await signing(t)
+    const old = await signing(t, { ...cut, version: '9.16.23' }, next.key)
+    const storeDir = privateDirectory(t)
+    const backupDir = privateDirectory(t)
+    const transferDir = privateDirectory(t)
+    const pathFor = (key) => {
+      assert.match(key, /^desktop\/stable\/[a-z0-9][a-z0-9._-]+$/iu)
+
+      return join(storeDir, key.slice(prefix.length))
+    }
+    for (const [name, bytes] of old.pairs)
+      writeFileSync(pathFor(`${prefix}${name}`), bytes, { mode: 0o600 })
+    for (const name of readdirSync(next.dir).filter((item) => !feeds.includes(item)))
+      writeFileSync(pathFor(`${prefix}${name}`), readFileSync(join(next.dir, name)), {
+        mode: 0o600,
+      })
+    function get(key) {
+      const bytes = readFileSync(pathFor(key))
+      const digest = sha256(bytes)
+
+      return { bytes, etag: `"${digest}"`, sha256: digest, size: bytes.length }
+    }
+    let failOn = `${prefix}latest.yml`
+    const store = {
+      get: async (key) => get(key),
+      compareAndSwap: async (key, bytes, expected) => {
+        assert.equal(get(key).etag, expected)
+        if (key === failOn) throw new Error('fixture write refused')
+        const path = pathFor(key)
+
+        writeFileSync(`${path}.tmp`, bytes, { flag: 'wx', mode: 0o600 })
+        renameSync(`${path}.tmp`, path)
+
+        return get(key).etag
+      },
+    }
+    const saveBackup = async (version, snapshot) => {
+      assert.equal(version, '9.16.23')
+      for (const [name, { bytes }] of snapshot)
+        writeFileSync(join(backupDir, name), bytes, { mode: 0o600 })
+    }
+    const handoff = async (pairs = next.pairs) =>
+      receiveFeedTransfer(
+        transferDir,
+        await writeFeedTransfer(transferDir, next.receipt, pairs),
+        next.approval.sha256,
+      )
+    await assert.rejects(
+      promoteDesktopFeeds({
+        ...(await handoff()),
+        approval: { ...next.approval, cut: { ...cut, attempt: '3' } },
+        store,
+        saveBackup,
+        trust: next.trust,
+      }),
+      /approved cut/u,
+    )
+    assert.deepEqual(readdirSync(backupDir), [])
+    const swapped = new Map(next.pairs)
+
+    swapped.set('latest-mac.yml.sig', next.pairs.get('latest.yml.sig'))
+    await assert.rejects(
+      promoteDesktopFeeds({
+        ...(await handoff(swapped)),
+        approval: next.approval,
+        store,
+        saveBackup,
+        trust: next.trust,
+      }),
+      /invalid feed signature/u,
+    )
+    assert.deepEqual(readdirSync(backupDir), [])
+    await assert.rejects(
+      promoteDesktopFeeds({
+        ...(await handoff()),
+        approval: next.approval,
+        store,
+        saveBackup,
+        trust: next.trust,
+      }),
+      /fixture write refused/u,
+    )
+    for (const [name, bytes] of old.pairs) {
+      assert.deepEqual(get(`${prefix}${name}`).bytes, bytes)
+      assert.deepEqual(readFileSync(join(backupDir, name)), bytes)
+    }
+    failOn = null
+    await promoteDesktopFeeds({
+      ...(await handoff()),
+      approval: next.approval,
+      store,
+      saveBackup,
+      trust: next.trust,
+    })
+    for (const [name, bytes] of next.pairs) assert.deepEqual(get(`${prefix}${name}`).bytes, bytes)
+  },
+)
+
+test('a pinned legacy bridge can leave the old channel with its original root', async (t) => {
+  const bridge = await signing(t)
+  const dedicated = await signing(t, { ...cut, version: '9.16.25' })
+  const legacyURL = new URL(`https://release.invalid/${prefix}latest.yml`)
+  const nextPath = 'desktop/stable-v2/latest.yml'
+  const oldReader = async (url) =>
+    bridge.pairs.get(url.pathname.split('/').pop())?.toString('utf8') ?? null
+  const next = dedicated.pairs.get('latest.yml')
+  const nextSignature = sign(
+    null,
+    signedMessage(nextPath, next),
+    dedicated.key.privateKey,
+  ).toString('base64')
+  const nextReader = async (url) =>
+    url.pathname.endsWith('.sig') ? nextSignature : next.toString('utf8')
+
+  assert.equal(
+    await verifiedFeed(oldReader, legacyURL, { publicKey: bridge.trust }),
+    bridge.pairs.get('latest.yml').toString('utf8'),
+  )
+  assert(signedByRelease(nextPath, next, nextSignature, dedicated.trust))
+  assert(!signedByRelease(nextPath, next, nextSignature, bridge.trust))
+  assert(!signedByRelease(`${prefix}latest.yml`, next, nextSignature, dedicated.trust))
+  await assert.rejects(
+    verifiedFeed(nextReader, legacyURL, { publicKey: bridge.trust }),
+    /is not signed/u,
+  )
+  assert.equal(
+    await verifiedFeed(oldReader, legacyURL, { publicKey: bridge.trust }),
+    bridge.pairs.get('latest.yml').toString('utf8'),
+  )
 })
