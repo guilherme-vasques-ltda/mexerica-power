@@ -15,6 +15,7 @@ export type OnlinePage = {
   version: number
   /** The version of the Bot's Drive that is online; null when the server does not know. */
   shows: number | null
+  expiresAt?: number
 }
 
 export type Publication = { used: number; limit: number; page: OnlinePage | null }
@@ -22,6 +23,7 @@ export type Publication = { used: number; limit: number; page: OnlinePage | null
 /** A page in the person's list, with the Bot's page it came from while that exists. */
 export type ListedPage = OnlinePage & {
   updatedAt: string
+  deleting?: true
   /**
    * `latest` is the newest version in the Drive and `latestFileId` its file, which an older server
    * does not send; `fileId`, the file of the one online.
@@ -43,7 +45,11 @@ export type Publications = {
   pages: ListedPage[]
   /** This server can hand a page of an archived Bot to another Bot. */
   handsOver?: true
+  erasesDrive?: true
 }
+
+export const pageExpired = (page: OnlinePage, now = Date.now()) =>
+  Boolean(page.expiresAt && page.expiresAt * 1000 <= now)
 
 export type PublishInput = {
   version: number
@@ -60,7 +66,8 @@ export type PagesOp =
   | { kind: 'open'; id: string; slug: string }
   | { kind: 'list' }
   | { kind: 'rename'; id: string; version: number; title: string }
-  | { kind: 'delete'; id: string; version: number }
+  | { kind: 'delete'; id: string; version: number; purge?: true }
+  | { kind: 'renew'; id: string; version: number; expiresAt: number }
 
 /** `null` for a publication says this server does not publish pages. */
 export type PagesResult<K extends PagesOp['kind']> = K extends 'publication'
@@ -81,7 +88,7 @@ const originPath = ({ teamId, botId, artifactId }: PageOrigin) =>
   `${encodeURIComponent(safeId(artifactId))}?teamId=${encodeURIComponent(teamId)}`
 
 function parsePublications(raw: unknown): Publications {
-  const { used, limit, renewsAt, pages, handsOver } = raw as Publications
+  const { used, limit, renewsAt, pages, handsOver, erasesDrive } = raw as Publications
 
   if (typeof used !== 'number' || typeof limit !== 'number' || !Array.isArray(pages))
     throw new Error('Invalid answer')
@@ -92,6 +99,7 @@ function parsePublications(raw: unknown): Publications {
     renewsAt,
     pages: pages.filter((page) => PAGE_URL.test(page.url)),
     ...(handsOver === true ? { handsOver } : {}),
+    ...(erasesDrive === true ? { erasesDrive } : {}),
   }
 }
 
@@ -148,8 +156,15 @@ export async function runPages<Op extends PagesOp>(
       case 'delete':
         await request(
           'DELETE',
-          `/agent/mexerica-pages/${safeId(op.id)}?version=${String(op.version)}`,
+          `/agent/mexerica-pages/${safeId(op.id)}?version=${String(op.version)}${op.purge ? '&purge=1' : ''}`,
         )
+
+        return null
+      case 'renew':
+        await request('PATCH', `/agent/mexerica-pages/${safeId(op.id)}`, {
+          version: op.version,
+          renew: op.expiresAt,
+        })
 
         return null
       case 'visibility': {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { newestFile, runPages } from '../../../shared/mexerica/pages.ts'
+import { newestFile, pageExpired, runPages } from '../../../shared/mexerica/pages.ts'
 
 import { matchingPages } from './page-search.ts'
 
@@ -92,4 +92,50 @@ test('the list drops an address that is not of the pages service', async () => {
 
   assert.deepEqual(list.pages, [pages[0]])
   await assert.rejects(runPages(answering({ stats: {}, pages }), SERVER, { kind: 'list' }))
+})
+
+test('renewal uses the displayed deadline; full deletion needs the capability and explicit flag', async () => {
+  const expiresAt = 1_830_000_000
+  const page = { url: 'https://a-1.mexerica.page/', expiresAt }
+  const list = await runPages(
+    answering({ used: 1, limit: 10, erasesDrive: true, pages: [page] }),
+    SERVER,
+    { kind: 'list' },
+  )
+  const seen: unknown[] = []
+  const request = async (...args: unknown[]) => seen.push(args)
+
+  assert.equal(list.erasesDrive, true)
+  assert.equal(pageExpired(list.pages[0]!, expiresAt * 1000 - 1), false)
+  assert.equal(pageExpired(list.pages[0]!, expiresAt * 1000), true)
+  await runPages(request, SERVER, { kind: 'renew', id: 'p1', version: 2, expiresAt })
+  await runPages(request, SERVER, { kind: 'delete', id: 'p1', version: 2, purge: true })
+  assert.deepEqual(seen, [
+    ['PATCH', '/agent/mexerica-pages/p1', { version: 2, renew: expiresAt }],
+    ['DELETE', '/agent/mexerica-pages/p1?version=2&purge=1'],
+  ])
+})
+
+test('an older server never gets a Drive purge flag without the explicit capability', async () => {
+  const endpoint = '/agent/mexerica-pages/p1?version=2'
+  const seen: unknown[] = []
+  const request = async (...args: unknown[]) => seen.push(args)
+
+  for (const erasesDrive of [undefined, false, 'true']) {
+    const list = await runPages(answering({ used: 1, limit: 10, pages: [], erasesDrive }), SERVER, {
+      kind: 'list',
+    })
+
+    assert.equal(list.erasesDrive, undefined)
+    await runPages(request, SERVER, {
+      kind: 'delete',
+      id: 'p1',
+      version: 2,
+      ...(list.erasesDrive ? { purge: true } : {}),
+    })
+  }
+  assert.deepEqual(
+    seen,
+    Array.from({ length: 3 }, () => ['DELETE', endpoint]),
+  )
 })

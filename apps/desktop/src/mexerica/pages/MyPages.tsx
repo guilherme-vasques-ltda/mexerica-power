@@ -10,13 +10,16 @@ import { fieldClass } from '../../components/ui/input-group'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { AppSelect } from '../../components/ui/select'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
-import { locale, t } from '../../i18n'
+import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 
-import { newestFile } from '../../../shared/mexerica/pages'
+import { newestFile, pageExpired } from '../../../shared/mexerica/pages'
 
+import { useClock } from '../skyberga/useClock'
+import { MonthUsage } from './MonthUsage'
 import { showPage } from './openPage'
+import { PageDeadline } from './PageDeadline'
 import { matchingPages } from './page-search'
 import { PageThumbnail } from './PageThumbnail'
 import { PAGES_KEY, refreshPages } from './refreshPages'
@@ -24,7 +27,7 @@ import { SharePageDialog } from './SharePageDialog'
 import { TalkToBot } from './TalkToBot'
 
 import type { OpenConversation } from './TalkToBot'
-import type { ListedPage, PageVisibility, Publications } from '../../../shared/mexerica/pages'
+import type { ListedPage, PageVisibility } from '../../../shared/mexerica/pages'
 
 const openOutside = (url: string) => {
   window.open(url, '_blank', 'noopener')
@@ -35,6 +38,7 @@ const openOutside = (url: string) => {
 /** Settings › You › My pages: what the person has online, who opens it and the month's usage. */
 export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConversation }) {
   const user = useCurrentUser()
+  const now = useClock(Date.now, 30_000)
   const [query, setQuery] = useState('')
   const [access, setAccess] = useState<PageVisibility | 'all'>('all')
   const queryKey = ['user', user?.id, PAGES_KEY] as const
@@ -111,7 +115,9 @@ export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConve
             <PageRow
               key={page.id}
               page={page}
+              now={now}
               canHand={list.data?.handsOver === true}
+              erasesDrive={list.data?.erasesDrive === true}
               onOpenConversation={onOpenConversation}
             />
           ))}
@@ -121,59 +127,24 @@ export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConve
   )
 }
 
-function MonthUsage({ used, limit, renewsAt }: Publications) {
-  const percent = Math.min(100, Math.round((used / limit) * 100))
-  const usage = t('{used} of {limit} new pages this month', {
-    used: String(used),
-    limit: String(limit),
-  })
-  const renews = new Date(renewsAt).toLocaleDateString(locale, {
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'America/Sao_Paulo',
-  })
-
-  return (
-    <div className="space-y-1.5">
-      <p className="m-0 flex flex-wrap justify-between gap-x-4 text-[13px] text-main">
-        <span>{usage}</span>
-        <span className="text-secondary">{t('Renews {date}', { date: renews })}</span>
-      </p>
-      <div
-        role="meter"
-        aria-label={usage}
-        aria-valuemin={0}
-        aria-valuemax={limit}
-        aria-valuenow={used}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-surface-sunken"
-      >
-        <div
-          className={`h-full rounded-full ${used >= limit ? 'bg-warning' : 'bg-action-primary'}`}
-          style={{ width: `${String(percent)}%` }}
-        />
-      </div>
-      <p className="m-0 text-[12px] text-secondary">
-        {t(
-          'Updating a page keeps its address and does not count. Deleting does not give one back.',
-        )}
-      </p>
-    </div>
-  )
-}
-
 function PageRow({
   page,
+  now,
   canHand,
+  erasesDrive,
   onOpenConversation,
 }: {
   page: ListedPage
+  now: number
   canHand: boolean
+  erasesDrive: boolean
   onOpenConversation?: OpenConversation
 }) {
   const [renaming, setRenaming] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const { id, version, origin, shows } = page
+  const offline = pageExpired(page, now) || page.deleting
   const newest = newestFile(page)
   const Access = page.visibility === 'link' ? Link2 : Lock
   const change = async (op: Parameters<typeof window.api.mexericaPages>[0]) => {
@@ -190,7 +161,7 @@ function PageRow({
       <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
         <InlineRename
           value={page.title}
-          canEdit
+          canEdit={!page.deleting}
           editing={renaming}
           onEditingChange={setRenaming}
           onSave={(title) => change({ kind: 'rename', id, version, title })}
@@ -207,6 +178,7 @@ function PageRow({
             {chatTime(page.updatedAt)}
           </span>
         </span>
+        <PageDeadline page={page} now={now} change={change} />
         {origin && shows !== null && origin.latest > shows && (
           <span className="text-[12.5px] text-secondary">
             {t('The Drive has a newer version. Update it on the card in the chat.')}
@@ -214,7 +186,7 @@ function PageRow({
         )}
       </div>
       <span className="flex items-center gap-2">
-        {origin && newest && onOpenConversation && (
+        {!page.deleting && origin && newest && onOpenConversation && (
           <TalkToBot
             title={page.title}
             origin={origin}
@@ -223,18 +195,22 @@ function PageRow({
             onOpenConversation={onOpenConversation}
           />
         )}
-        <IconButton
-          label={t('Share')}
-          size="lg"
-          icon={<Users aria-hidden strokeWidth={1.75} />}
-          onClick={() => setSharing(true)}
-        />
-        <IconButton
-          label={t('Open')}
-          size="lg"
-          icon={<ExternalLink aria-hidden strokeWidth={1.75} />}
-          onClick={() => void showPage(page, openOutside)}
-        />
+        {!offline && (
+          <IconButton
+            label={t('Share')}
+            size="lg"
+            icon={<Users aria-hidden strokeWidth={1.75} />}
+            onClick={() => setSharing(true)}
+          />
+        )}
+        {!offline && (
+          <IconButton
+            label={t('Open')}
+            size="lg"
+            icon={<ExternalLink aria-hidden strokeWidth={1.75} />}
+            onClick={() => void showPage(page, openOutside)}
+          />
+        )}
         <Menu>
           <MenuTrigger
             aria-label={t('Actions for {name}', { name: page.title })}
@@ -266,15 +242,21 @@ function PageRow({
       <AppAlertDialog
         open={deleting}
         destructive
-        title={t('Delete this page from the web?')}
-        description={[
-          t('The address stops working for everyone and cannot be used again.'),
-          origin && t('The file stays in the Bot’s Drive.'),
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        title={erasesDrive ? t('Delete page') : t('Delete this page from the web?')}
+        description={
+          erasesDrive
+            ? t('The page and all its versions in the Bot’s Drive are deleted permanently.')
+            : [
+                t('The address stops working for everyone and cannot be used again.'),
+                origin && t('The file stays in the Bot’s Drive.'),
+              ]
+                .filter(Boolean)
+                .join(' ')
+        }
         confirmLabel={t('Delete page')}
-        onConfirm={() => change({ kind: 'delete', id, version })}
+        onConfirm={() =>
+          change({ kind: 'delete', id, version, ...(erasesDrive ? { purge: true } : {}) })
+        }
         onClose={() => setDeleting(false)}
       />
     </li>

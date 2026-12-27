@@ -29,8 +29,14 @@ class PagesApi(token: String, client: OkHttpClient = Http.client, private val or
 
     suspend fun share(page: OnlinePage, visibility: PageVisibility) = change(page) { put("visibility", visibility.id) }
 
-    suspend fun delete(page: OnlinePage) {
-        storage.send("DELETE", "$PATH/${safeId(page.id)}?version=${page.version}")
+    suspend fun renew(page: OnlinePage) {
+        val expiresAt = page.expiresAt ?: return
+        change(page) { put("renew", expiresAt) }
+    }
+
+    suspend fun delete(page: OnlinePage, purge: Boolean = false) {
+        val confirm = if (purge) "&purge=1" else ""
+        storage.send("DELETE", "$PATH/${safeId(page.id)}?version=${page.version}$confirm")
     }
 
     /** Where the browser shows [page]; a private one, through a link that works once. */

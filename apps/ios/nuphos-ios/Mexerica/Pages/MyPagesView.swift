@@ -93,8 +93,10 @@ struct MyPagesView: View {
             Button("Cancel", role: .cancel) {}
             Button("Save") { rename(page) }
         }
-        .alert("Delete this page from the web?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { page in
-            Button("Delete page", role: .destructive) { change(nil) { try await api.delete(page) } }
+        .alert(list?.erasesDrive == true ? String(localized: "Delete page") : String(localized: "Delete this page from the web?"),
+               isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { page in
+            let purge = list?.erasesDrive == true
+            Button("Delete page", role: .destructive) { change(nil) { try await api.delete(page, purge: purge) } }
             Button("Cancel", role: .cancel) {}
         } message: { page in
             Text(verbatim: page.title + "\n" + deletion(page))
@@ -156,6 +158,14 @@ struct MyPagesView: View {
                             LucideIcon(page.visibility.icon, size: 13)
                             Text(verbatim: [page.visibility.label, page.updatedAt.map { HistoryTime.stamp($0) }].compactMap { $0 }.joined(separator: " · "))
                         }
+                        if page.deleting {
+                            Text("Deletion incomplete").foregroundStyle(Theme.warning)
+                        } else if page.expired {
+                            Text("Expired").foregroundStyle(Theme.warning)
+                        } else if let expiresAt = page.expiresAt {
+                            let day = renewalDay(Date(timeIntervalSince1970: TimeInterval(expiresAt)))
+                            Text("Expires: \(day)").foregroundStyle(TimeInterval(expiresAt) - Date().timeIntervalSince1970 <= 7 * 86400 ? Theme.warning : Theme.muted)
+                        }
                         if page.outdated {
                             Text(publishes ? "The Drive has a newer version. Update it on the card in the chat."
                                  : "The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat.")
@@ -167,11 +177,17 @@ struct MyPagesView: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
+            .disabled(page.offline)
             .accessibilityHint("Open")
             .accessibilityIdentifier("mexerica-page-\(page.id)")
             Menu {
-                Button("Open") { open(page) }
-                Button("Share") { sharing = page.id }
+                if !page.offline {
+                    Button("Open") { open(page) }
+                    Button("Share") { sharing = page.id }
+                }
+                if page.expiresAt != nil && !page.deleting {
+                    Button("Renew page") { change(nil) { try await api.renew(page) } }
+                }
                 Button("Rename") {
                     draft = page.title
                     renaming = page
@@ -188,6 +204,9 @@ struct MyPagesView: View {
     }
 
     private func deletion(_ page: OnlinePage) -> String {
+        if list?.erasesDrive == true {
+            return String(localized: "The page and all its versions in the Bot’s Drive are deleted permanently.")
+        }
         let address = String(localized: "The address stops working for everyone and cannot be used again.")
         return page.inDrive ? address + " " + String(localized: "The file stays in the Bot’s Drive.") : address
     }

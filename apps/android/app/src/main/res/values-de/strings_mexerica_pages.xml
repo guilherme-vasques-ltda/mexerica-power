@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">Die Seite konnte nicht veröffentlicht werden</string>
     <string name="mexerica_pages_empty_card">Noch nichts veröffentlicht. Bitte einen Bot um eine Seite und wähle auf ihrer Karte „Veröffentlichen“.</string>
     <string name="mexerica_pages_outdated_card">Im Drive liegt eine neuere Version. Aktualisiere die Seite auf der Karte im Chat.</string>
+    <string name="mexerica_pages_renew">Seite verlängern</string>
+    <string name="mexerica_pages_deletion_incomplete">Löschen nicht abgeschlossen</string>
+    <string name="mexerica_pages_delete_all">Die Seite und alle Versionen im Drive des Bots werden dauerhaft gelöscht.</string>
+    <string name="mexerica_pages_expires">Läuft ab: %1$s</string>
+    <string name="mexerica_pages_expired">Abgelaufen</string>
 </resources>

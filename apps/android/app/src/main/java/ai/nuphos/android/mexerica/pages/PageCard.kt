@@ -115,10 +115,11 @@ internal fun PageActions(api: PagesApi, page: BotPage) {
     val online = shown.page
 
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (online != null) Text(stringResource(R.string.mexerica_pages_published) + " · " + stringResource(online.visibility.label),
+        if (online != null) Text(if (online.expired) stringResource(R.string.mexerica_pages_expired)
+            else stringResource(R.string.mexerica_pages_published) + " · " + stringResource(online.visibility.label),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (online != null) OutlinedButton(onClick = { sharing = true }, modifier = Modifier.testTag("mexerica-page-share")) {
+            if (online != null && !online.offline) OutlinedButton(onClick = { sharing = true }, modifier = Modifier.testTag("mexerica-page-share")) {
                 Text(stringResource(R.string.chat_share))
             }
             if (online == null || online.shows != kept) Button(

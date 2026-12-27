@@ -193,7 +193,8 @@ internal fun MyPages(api: PagesApi, publishes: Boolean, onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(shown, key = { it.id }) { page ->
-                PageRow(page, publishes, enabled = !busy, onOpen = { open(page) }) { asked = it to page.id }
+                PageRow(page, publishes, enabled = !busy, onOpen = { open(page) },
+                    onRenew = { change(null) { api.renew(page) } }) { asked = it to page.id }
             }
         }
     }
@@ -208,7 +209,10 @@ internal fun MyPages(api: PagesApi, publishes: Boolean, onDismiss: () -> Unit) {
         PageAsk.RENAME -> RenamePage(page, busy, close) { title ->
             change(R.string.mexerica_pages_rename_failed) { api.rename(page, title); close() }
         }
-        PageAsk.DELETE -> DeletePage(page, busy, close) { change(null) { api.delete(page); close() } }
+        PageAsk.DELETE -> {
+            val purge = list?.erasesDrive == true
+            DeletePage(page, busy, purge, close) { change(null) { api.delete(page, purge); close() } }
+        }
     }
 }
 
@@ -243,11 +247,11 @@ private fun renewalDay(at: Instant, locale: Locale): String =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(at.atZone(ZoneId.of("America/Sao_Paulo")))
 
 @Composable
-private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOpen: () -> Unit, onAsk: (PageAsk) -> Unit) = Column {
+private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOpen: () -> Unit, onRenew: () -> Unit, onAsk: (PageAsk) -> Unit) = Column {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
             Modifier.weight(1f).heightIn(min = 48.dp).testTag("mexerica-page-${page.id}")
-                .clickable(enabled = enabled, onClickLabel = stringResource(R.string.mexerica_drive_open), role = Role.Button, onClick = onOpen)
+                .clickable(enabled = enabled && !page.offline, onClickLabel = stringResource(R.string.mexerica_drive_open), role = Role.Button, onClick = onOpen)
                 .padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -260,15 +264,27 @@ private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOp
                 Text(listOfNotNull(stringResource(page.visibility.label), page.updatedAt?.let { HistoryTime.stamp(it, zone = ClockPreference.zone()) })
                     .joinToString(" · "), style = small, color = muted)
             }
+            val deadline = page.expiresAt
+            if (page.deleting) Text(stringResource(R.string.mexerica_pages_deletion_incomplete), style = small, color = MaterialTheme.colorScheme.error)
+            else if (page.expired) Text(stringResource(R.string.mexerica_pages_expired), style = small, color = MaterialTheme.colorScheme.error)
+            else if (deadline != null) {
+                val day = HistoryTime.stamp(Instant.ofEpochSecond(deadline), zone = ClockPreference.zone())
+                val soon = deadline - Instant.now().epochSecond <= 7 * 86400
+                Text(stringResource(R.string.mexerica_pages_expires, day), style = small,
+                    color = if (soon) MaterialTheme.colorScheme.error else muted)
+            }
             if (page.outdated) Text(stringResource(if (publishes) R.string.mexerica_pages_outdated_card else R.string.mexerica_pages_outdated),
                 style = small, color = muted)
         }
-        ItemMenu(page.title, listOf(
-            ItemAction(R.string.mexerica_drive_open, onClick = onOpen),
-            ItemAction(R.string.chat_share) { onAsk(PageAsk.SHARE) },
-            ItemAction(R.string.mexerica_home_rename) { onAsk(PageAsk.RENAME) },
-            ItemAction(R.string.mexerica_pages_delete, danger = true) { onAsk(PageAsk.DELETE) },
-        ), enabled)
+        ItemMenu(page.title, buildList {
+            if (!page.offline) {
+                add(ItemAction(R.string.mexerica_drive_open, onClick = onOpen))
+                add(ItemAction(R.string.chat_share) { onAsk(PageAsk.SHARE) })
+            }
+            if (page.expiresAt != null && !page.deleting) add(ItemAction(R.string.mexerica_pages_renew, onClick = onRenew))
+            if (!page.deleting) add(ItemAction(R.string.mexerica_home_rename) { onAsk(PageAsk.RENAME) })
+            add(ItemAction(R.string.mexerica_pages_delete, danger = true) { onAsk(PageAsk.DELETE) })
+        }, enabled)
     }
     HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
@@ -344,14 +360,14 @@ private fun RenamePage(page: OnlinePage, busy: Boolean, onDismiss: () -> Unit, o
 }
 
 @Composable
-private fun DeletePage(page: OnlinePage, busy: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) = AlertDialog(
+private fun DeletePage(page: OnlinePage, busy: Boolean, purge: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(stringResource(R.string.mexerica_pages_delete_title)) },
+    title = { Text(stringResource(if (purge) R.string.mexerica_pages_delete else R.string.mexerica_pages_delete_title)) },
     text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(page.title, style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.mexerica_pages_delete_body))
-            if (page.inDrive) Text(stringResource(R.string.mexerica_pages_delete_keeps_file))
+            Text(stringResource(if (purge) R.string.mexerica_pages_delete_all else R.string.mexerica_pages_delete_body))
+            if (!purge && page.inDrive) Text(stringResource(R.string.mexerica_pages_delete_keeps_file))
         }
     },
     confirmButton = {

@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">无法发布页面</string>
     <string name="mexerica_pages_empty_card">还没有发布任何内容。请让 Bot 制作一个页面，然后在其卡片上选择“发布”。</string>
     <string name="mexerica_pages_outdated_card">Drive 中有更新的版本。请在聊天中的卡片上更新。</string>
+    <string name="mexerica_pages_renew">续期页面</string>
+    <string name="mexerica_pages_deletion_incomplete">删除未完成</string>
+    <string name="mexerica_pages_delete_all">页面及其在 Bot Drive 中的所有版本都会永久删除。</string>
+    <string name="mexerica_pages_expires">过期时间: %1$s</string>
+    <string name="mexerica_pages_expired">已过期</string>
 </resources>

@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">Impossibile pubblicare la pagina</string>
     <string name="mexerica_pages_empty_card">Ancora niente di pubblicato. Chiedi una pagina a un Bot e scegli Pubblica sulla sua scheda.</string>
     <string name="mexerica_pages_outdated_card">Nel Drive c’è una versione più recente. Aggiornala dalla scheda nella chat.</string>
+    <string name="mexerica_pages_renew">Rinnova pagina</string>
+    <string name="mexerica_pages_deletion_incomplete">Eliminazione non completata</string>
+    <string name="mexerica_pages_delete_all">La pagina e tutte le sue versioni nel Drive del Bot vengono eliminate definitivamente.</string>
+    <string name="mexerica_pages_expires">Scade: %1$s</string>
+    <string name="mexerica_pages_expired">Scaduto</string>
 </resources>

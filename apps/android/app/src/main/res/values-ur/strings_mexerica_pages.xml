@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">صفحہ شائع نہیں ہو سکا</string>
     <string name="mexerica_pages_empty_card">ابھی کچھ شائع نہیں ہوا۔ کسی Bot سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔</string>
     <string name="mexerica_pages_outdated_card">Drive میں نیا ورژن موجود ہے۔ اسے چیٹ کے کارڈ سے اپ ڈیٹ کریں۔</string>
+    <string name="mexerica_pages_renew">صفحے کی تجدید کریں</string>
+    <string name="mexerica_pages_deletion_incomplete">حذف مکمل نہیں ہوا</string>
+    <string name="mexerica_pages_delete_all">صفحہ اور Bot کے Drive میں اس کے تمام ورژن مستقل طور پر حذف ہو جائیں گے۔</string>
+    <string name="mexerica_pages_expires">میعاد ختم: %1$s</string>
+    <string name="mexerica_pages_expired">میعاد ختم</string>
 </resources>
