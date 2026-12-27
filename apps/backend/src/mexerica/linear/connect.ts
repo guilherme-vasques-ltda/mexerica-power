@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Connecting a Linear account with a pasted personal key: Linear confirms who the key belongs to
 // first, then the key is sealed for its record. The same Linear account pasted again gets the new
 // key in its place.
@@ -13,14 +14,14 @@ import {
   accountsOf,
   DEFAULT_NAME,
   failed,
-  grantViewOf,
+  grantsForAccount,
   keyView,
   MAX_ACCOUNTS,
   notFound,
   rateLimited,
 } from './connections'
 import { sealAvailable, sealKey } from './seal'
-import { linearGrants, linearKeys, ready, tokenContext } from './store'
+import { linearKeys, ready, tokenContext } from './store'
 
 import type { LinearFetch, LinearViewerInfo } from './api'
 import type { LinearDeps, Owner } from './connections'
@@ -56,12 +57,14 @@ async function replaceKey(existing: LinearKeyConnection, token: string, fields: 
 
   if (!updated) throw notFound()
   logEvent('info', 'mexerica.linear.connected', { again: true })
-  const account = `key:${updated._id.toHexString()}`
-  const grants = await linearGrants()
-    .find({ teamId: updated.teamId, userId: updated.userId, account })
-    .toArray()
 
-  return keyView(updated, grantViewOf(grants, account))
+  return connectedView(updated)
+}
+
+async function connectedView(row: LinearKeyConnection) {
+  const account = `key:${row._id.toHexString()}`
+
+  return keyView(row, await grantsForAccount(row, account))
 }
 
 /** Inserts a new account; false when the same Linear account was added meanwhile. */
@@ -130,7 +133,7 @@ export async function connectAccount(
       ...fields,
     }
 
-    if (await insertAccount(row)) return keyView(row)
+    if (await insertAccount(row)) return connectedView(row)
   }
   throw new AppError(502, 'linear_failed', 'Try again')
 }

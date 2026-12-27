@@ -44,8 +44,7 @@ export async function upsertConversationShell(
   // Mexerica (MEP-1974): work a project's Bot opens is within its reach from this write on.
   if (data.projectWork) admitToProject(data.sessionId)
   const now = new Date()
-  // MongoDB rejects one field in both $setOnInsert and $set (error code 40): a
-  // truthy title is $set, so only an empty one is defaulted in $setOnInsert.
+  // MongoDB rejects a field in both $setOnInsert and $set, so default only an empty title here.
   const setOnInsert: Record<string, unknown> = {
     sessionId: data.sessionId,
     userId: data.userId,
@@ -69,6 +68,13 @@ export async function upsertConversationShell(
     ...(data.originChannelIds?.length ? { originChannelIds: data.originChannelIds } : {}),
     ...(data.jobStopPoints?.length ? { jobStopPoints: data.jobStopPoints } : {}),
     ...(data.kind ? { kind: data.kind } : {}),
+    ...(data.importedGroup
+      ? {
+          group: true,
+          titleManuallySet: true,
+          ...(data.importedGroup.lead ? { leadAgentSessionId: data.importedGroup.lead } : {}),
+        }
+      : {}),
     ...(data.bot
       ? {
           avatar: data.bot.avatar,
@@ -80,6 +86,7 @@ export async function upsertConversationShell(
             ? { projectBotOf: data.bot.projectBotOf, mexericaProjectId: data.bot.projectBotOf }
             : {}),
           ...(data.bot.madeByOwner ? { madeByOwner: true as const } : {}),
+          ...(data.bot.migratedBot ? { migratedBot: true } : {}),
           titleManuallySet: true,
           timelineEvents: [data.bot.change],
         }
@@ -107,7 +114,7 @@ export async function upsertConversationShell(
   if (!data.title) setOnInsert.title = fallbackTitle(data.firstMessage)
   const result = await agentConversations().updateOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
-    data.delegation
+    data.delegation || data.bot?.migratedBot || data.importedGroup
       ? {
           $setOnInsert: {
             ...setOnInsert,

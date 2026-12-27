@@ -212,7 +212,6 @@
   "Sample session": "Sample conversation",
   "Save changes to review": "Save to review",
   "Save the token as a Vault item.": "Save the access code as a Vault item.",
-  "Save this skill, add it to a temporary helper in Grok Bot, then ask it to prepare a Nuphos Bot bundle. Choose which Bots, chats and files to include. You will reconnect accounts in Nuphos.": "Save this skill, add it to a temporary helper in Grok Bot and ask it to prepare a Nuphos Bot bundle with the Bots, chats and files you choose. You reconnect the accounts in Nuphos afterwards.",
   "Saved memories are unavailable in this scope. You can still open the other tabs.": "Saved memories aren't available here. You can still open the other tabs.",
   "Saved on the runtime.": "Saved on the AI.",
   "Search runtimes": "Search AIs",
