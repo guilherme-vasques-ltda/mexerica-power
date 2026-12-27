@@ -135,6 +135,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
             {
               key: 'brief',
               name: 'Brief',
+              avatar: 'portrait.png',
               instructions: 'Write a summary.',
               memories: ['Prefer short summaries.'],
               skills: [{ key: 'notes', directory: 'notes' }],
@@ -151,6 +152,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
             },
           ],
         }),
+      ),
+      'portrait.png': Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ1sAAAAASUVORK5CYII=',
+        'base64',
       ),
       'notes/SKILL.md': strToU8('---\nname: notes\ndescription: Prepare notes\n---\nBe brief.'),
     })
@@ -202,12 +207,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
       })
       await agentConversations().updateOne(
         { sessionId },
-        { $set: { instructions: 'My revision.' } },
+        { $set: { instructions: 'My revision.', avatar: 'My portrait' } },
       )
       await applyImportBatch(claim.batch, owner, choice, operations)
       expect((await getBotImport(staged.id, owner)).items[0]?.state).toBe('applied')
       expect(await facts()).toBe(1)
-      expect((await agentConversations().findOne({ sessionId }))?.instructions).toBe('My revision.')
+      expect(await agentConversations().findOne({ sessionId })).toMatchObject({
+        instructions: 'My revision.',
+        avatar: 'My portrait',
+      })
       const triggers = await agentTriggers().find({ targetSessionId: sessionId }).toArray()
 
       expect(triggers.map((t) => t.enabled)).toEqual([false])

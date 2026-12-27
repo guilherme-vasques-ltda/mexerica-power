@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { derivedAvatar } from '@/lib/agent/bot-avatars'
 import { createBot } from '@/lib/agent/bots'
 import {
   agentConversations,
@@ -96,7 +97,6 @@ export async function importedRoutines(
         { userId: batch.userId, teamId: batch.teamId, source: 'user', via: 'bot_import' },
       )
 
-      // The row type leaves _id optional; a stored Trigger always has one.
       if (trigger.id) created.push({ id: trigger.id, name: trigger.name })
     } catch (error) {
       // An event needs its owner's account connected; the Bot keeps the routine until it is.
@@ -127,6 +127,7 @@ async function saveAvatar(
 
   if (!bytes || !bot?._id || bot.userId !== batch.userId || bot.teamId !== batch.teamId)
     throw new Error('Bot avatar destination not found')
+  if (isMigration(batch.manifest) && bot.avatar !== derivedAvatar(item.sessionId)) return
   const avatar = await storeAvatar(bot._id.toHexString(), bytes)
 
   if (!(await updateBotSelf(item.sessionId, batch.userId, batch.teamId, { avatar }, 'bot_import')))
@@ -287,7 +288,6 @@ export function importOperations(
           await saveFacts(batch, { ...item, sessionId }, source.memories)
       }
 
-      // Scheduled prompts enter the channel through the ordinary channel delivery path.
       const selectedMembers = source.members.filter((key) => batch.selection?.botKeys.includes(key))
       const incomplete = members.length < selectedMembers.length || Boolean(source.lead && !lead)
       const warnings = incomplete
