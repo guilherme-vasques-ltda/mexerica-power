@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">Tidak dapat menerbitkan halaman</string>
     <string name="mexerica_pages_empty_card">Belum ada yang diterbitkan. Minta sebuah halaman kepada Bot, lalu pilih Terbitkan di kartunya.</string>
     <string name="mexerica_pages_outdated_card">Drive memiliki versi yang lebih baru. Perbarui lewat kartu di chat.</string>
+    <string name="mexerica_pages_renew">Perpanjang halaman</string>
+    <string name="mexerica_pages_deletion_incomplete">Penghapusan belum selesai</string>
+    <string name="mexerica_pages_delete_all">Halaman dan semua versinya di Drive Bot dihapus secara permanen.</string>
+    <string name="mexerica_pages_expires">Kedaluwarsa: %1$s</string>
+    <string name="mexerica_pages_expired">Kedaluwarsa</string>
 </resources>

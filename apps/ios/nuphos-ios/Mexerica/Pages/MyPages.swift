@@ -21,6 +21,10 @@ nonisolated struct OnlinePage: Equatable, Identifiable, Sendable {
     let outdated: Bool
     /// The version of the Bot's Drive that is online; nil when the server does not know.
     let shows: Int?
+    let expiresAt: Int?
+    let deleting: Bool
+    var expired: Bool { expiresAt.map { TimeInterval($0) <= Date().timeIntervalSince1970 } ?? false }
+    var offline: Bool { deleting || expired }
 
     fileprivate init?(_ raw: Any) {
         guard let page = raw as? [String: Any], let id = page["id"] as? String, let slug = page["slug"] as? String,
@@ -35,6 +39,8 @@ nonisolated struct OnlinePage: Equatable, Identifiable, Sendable {
         self.visibility = visibility
         self.version = Int(version)
         updatedAt = pagesDate(page["updatedAt"])
+        expiresAt = BotStorageJSON.count(page["expiresAt"]).map { Int($0) }
+        deleting = page["deleting"] as? Bool == true
         let origin = page["origin"] as? [String: Any]
         inDrive = origin != nil
         shows = BotStorageJSON.count(page["shows"]).map { Int($0) }
@@ -52,11 +58,13 @@ nonisolated struct Publications: Equatable, Sendable {
     let limit: Int
     let renewsAt: Date?
     let pages: [OnlinePage]
+    let erasesDrive: Bool
 
     static func parse(_ data: Data) -> Publications? {
         guard let root = BotStorageJSON.object(data), let used = BotStorageJSON.count(root["used"]),
               let limit = BotStorageJSON.count(root["limit"]), let pages = root["pages"] as? [Any] else { return nil }
-        return Publications(used: Int(used), limit: Int(limit), renewsAt: pagesDate(root["renewsAt"]), pages: pages.compactMap(OnlinePage.init))
+        return Publications(used: Int(used), limit: Int(limit), renewsAt: pagesDate(root["renewsAt"]),
+                            pages: pages.compactMap(OnlinePage.init), erasesDrive: root["erasesDrive"] as? Bool == true)
     }
 }
 
@@ -177,8 +185,15 @@ nonisolated struct PagesAPI: Sendable {
         _ = try await call("PATCH", at(page), body: ["version": page.version, "visibility": visibility.rawValue])
     }
 
-    func delete(_ page: OnlinePage) async throws {
-        _ = try await call("DELETE", at(page), query: [URLQueryItem(name: "version", value: String(page.version))])
+    func renew(_ page: OnlinePage) async throws {
+        guard let expiresAt = page.expiresAt else { return }
+        _ = try await call("PATCH", at(page), body: ["version": page.version, "renew": expiresAt])
+    }
+
+    func delete(_ page: OnlinePage, purge: Bool = false) async throws {
+        var query = [URLQueryItem(name: "version", value: String(page.version))]
+        if purge { query.append(URLQueryItem(name: "purge", value: "1")) }
+        _ = try await call("DELETE", at(page), query: query)
     }
 
     /// Where the browser shows `page`; a private one, through a link that works once.

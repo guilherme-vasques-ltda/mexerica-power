@@ -5,6 +5,8 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { pageExpired } from '../../../shared/mexerica/pages'
+
 import { SharePageDialog } from './SharePageDialog'
 
 import type { Publication } from '../../../shared/mexerica/pages'
@@ -24,10 +26,12 @@ export function PageActions({
 
   if (!publication) return null
   const { page } = publication
+  const expired = page && pageExpired(page)
 
   return (
     <>
-      {page && (
+      {expired && <span className="text-[12.5px] text-warning">{t('Expired')}</span>}
+      {page && !expired && (
         <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
           <Users aria-hidden className="size-3.5" strokeWidth={1.75} />
           {t('Share')}
@@ -52,7 +56,7 @@ export function PageActions({
         onConfirm={state.confirm}
         onClose={state.cancel}
       />
-      {page && (
+      {page && !expired && (
         <SharePageDialog
           page={page}
           open={sharing}

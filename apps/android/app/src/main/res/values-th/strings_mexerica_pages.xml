@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">เผยแพร่หน้าไม่สำเร็จ</string>
     <string name="mexerica_pages_empty_card">ยังไม่มีหน้าที่เผยแพร่ ขอให้ Bot สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
     <string name="mexerica_pages_outdated_card">ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้จากการ์ดในแชต</string>
+    <string name="mexerica_pages_renew">ต่ออายุหน้า</string>
+    <string name="mexerica_pages_deletion_incomplete">ลบไม่เสร็จ</string>
+    <string name="mexerica_pages_delete_all">หน้าและทุกเวอร์ชันใน Drive ของ Bot จะถูกลบถาวร</string>
+    <string name="mexerica_pages_expires">หมดอายุ: %1$s</string>
+    <string name="mexerica_pages_expired">หมดอายุแล้ว</string>
 </resources>

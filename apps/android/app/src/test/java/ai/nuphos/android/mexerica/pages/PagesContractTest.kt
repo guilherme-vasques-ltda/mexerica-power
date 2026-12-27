@@ -70,6 +70,19 @@ class PagesContractTest {
         assertFalse(Publications.parse(list(page(origin = "null"))).pages.single().inDrive)
     }
 
+    @Test fun renewalUsesTheDeadlineAndDeletionSendsExplicitConfirmation() = runBlocking {
+        val expired = page().dropLast(1) + ""","expiresAt":1}"""
+        val current = Publications.parse(list(expired).replaceFirst("{", """{"erasesDrive":true,"""))
+        val item = current.pages.single()
+        assertTrue(current.erasesDrive)
+        assertTrue(item.expired)
+        api.renew(item)
+        api.delete(item, purge = true)
+        assertTrue(asked[0].startsWith("PATCH /agent/mexerica-pages/p1 "))
+        assertTrue(asked[0].contains(""""renew":1"""))
+        assertEquals("DELETE /agent/mexerica-pages/p1?version=4&purge=1", asked[1])
+    }
+
     @Test fun anUnreadableAnswerFailsAndAnotherAddressIsLeftOut() {
         listOf("", "[]", "{}", """{"used":1,"limit":10}""", """{"used":"1","limit":10,"pages":[]}""")
             .forEach { assertThrows(it, IOException::class.java) { Publications.parse(it) } }

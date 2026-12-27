@@ -144,11 +144,12 @@ struct PageOnCard: View {
     private func actions(_ model: PageCardModel, _ online: OnlinePage?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let online {
-                Text(verbatim: String(localized: "Published on the web") + " · " + online.visibility.label)
+                Text(verbatim: online.expired ? String(localized: "Expired")
+                     : String(localized: "Published on the web") + " · " + online.visibility.label)
                     .font(.footnote).foregroundStyle(Theme.muted)
             }
             FlowLayout(spacing: 8) {
-                if online != nil {
+                if let online, !online.offline {
                     Button("Share") {
                         model.sheet = .share
                         onSheet(model)

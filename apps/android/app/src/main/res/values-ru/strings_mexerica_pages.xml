@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">Не удалось опубликовать страницу</string>
     <string name="mexerica_pages_empty_card">Пока ничего не опубликовано. Попросите Бота сделать страницу и нажмите «Опубликовать» на её карточке.</string>
     <string name="mexerica_pages_outdated_card">На Drive есть более новая версия. Обновите страницу на карточке в чате.</string>
+    <string name="mexerica_pages_renew">Продлить публикацию</string>
+    <string name="mexerica_pages_deletion_incomplete">Удаление не завершено</string>
+    <string name="mexerica_pages_delete_all">Страница и все её версии в Drive Бота удаляются навсегда.</string>
+    <string name="mexerica_pages_expires">Срок действия истекает: %1$s</string>
+    <string name="mexerica_pages_expired">Срок действия истек</string>
 </resources>

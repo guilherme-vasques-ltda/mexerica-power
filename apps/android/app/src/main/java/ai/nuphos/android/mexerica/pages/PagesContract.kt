@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import java.io.IOException
 import java.time.Instant
 
@@ -30,10 +31,15 @@ data class OnlinePage(
     val outdated: Boolean,
     /** The version of the Bot's Drive that is online; null when the server does not know. */
     val shows: Int? = null,
-)
+    val expiresAt: Long? = null,
+    val deleting: Boolean = false,
+) {
+    val expired get() = expiresAt?.let { it <= Instant.now().epochSecond } ?: false
+    val offline get() = deleting || expired
+}
 
 /** What the person has online and how many of the month's new pages are used. */
-data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, val pages: List<OnlinePage>) {
+data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, val pages: List<OnlinePage>, val erasesDrive: Boolean = false) {
     companion object {
         fun parse(body: String): Publications {
             val root = objectOf(body) ?: throw IOException("pages: unreadable list")
@@ -41,7 +47,8 @@ data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, v
             val limit = root["limit"].int()
             val pages = root["pages"] as? JsonArray
             if (used == null || limit == null || pages == null) throw IOException("pages: unreadable list")
-            return Publications(used, limit, root["renewsAt"].instant(), pages.mapNotNull(::pageOf))
+            return Publications(used, limit, root["renewsAt"].instant(), pages.mapNotNull(::pageOf),
+                (root["erasesDrive"] as? JsonPrimitive)?.booleanOrNull == true)
         }
     }
 }
@@ -97,6 +104,8 @@ private fun pageOf(raw: JsonElement): OnlinePage? {
         inDrive = origin != null,
         outdated = latest != null && shows != null && latest > shows,
         shows = shows,
+        expiresAt = (page["expiresAt"] as? JsonPrimitive)?.longOrNull,
+        deleting = (page["deleting"] as? JsonPrimitive)?.booleanOrNull == true,
     )
 }
 
