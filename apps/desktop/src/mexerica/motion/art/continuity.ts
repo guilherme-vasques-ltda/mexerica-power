@@ -1,4 +1,4 @@
-import { wordsOf } from '../phrasing.ts'
+import { frameAt, wordsOf } from '../phrasing.ts'
 
 import type { Production, Shot } from '../productionTypes.ts'
 
@@ -44,16 +44,25 @@ export function sharedWord(from: string, to: string) {
 
 // Expand a dot into a ring around the picture, then draw it back into a dot.
 // The leading and trailing edges follow the same curve on both sides of the cut.
-function orbit(ctx: CanvasRenderingContext2D, phase: number, color: string, ink: string) {
+function orbit(
+  ctx: CanvasRenderingContext2D,
+  phase: number,
+  color: string,
+  ink: string,
+  focus?: [number, number, number],
+) {
   const open = (1 - phase * phase) ** 3
-  const x = 270 + 335 * phase
-  const y = 145 - 35 * Math.sin(phase * Math.PI)
-  const r = 9 + open * 48
+  const cx = focus ? focus[0] * 540 : 270
+  const cy = focus ? focus[1] * 960 : 145
+  const x = focus ? cx + phase * (phase < 0 ? cx + 65 : 605 - cx) : cx + 335 * phase
+  const y = cy - 35 * Math.sin(phase * Math.PI)
+  const r = 9 + open * ((focus ? focus[2] * 270 : 57) - 9)
+  const inner = focus ? open * r * 0.7 : open * 40
 
   ctx.beginPath()
   ctx.arc(x, y, r, 0, 2 * Math.PI)
-  ctx.moveTo(x + open * 40, y)
-  ctx.arc(x, y, open * 40, 0, 2 * Math.PI)
+  ctx.moveTo(x + inner, y)
+  ctx.arc(x, y, inner, 0, 2 * Math.PI)
   ctx.strokeStyle = ink
   ctx.lineWidth = 4
   ctx.stroke()
@@ -125,7 +134,9 @@ function windowWord(
 }
 
 function join(from: Shot, to: Shot, time: number) {
-  const carry = from.ponte === 'palavra' ? match(from.texto, to.texto) : undefined
+  // No carried word may escape an incoming wipe before the mask reveals it.
+  const carry =
+    from.ponte === 'palavra' && !to.ficha?.mascara ? match(from.texto, to.texto) : undefined
   const word = carry?.word
   const start = carry && word ? (from.ritmo?.[carry.index] ?? 0) : 0
   // Two consecutive handoffs cannot overlap, even on short scenes.
@@ -134,10 +145,14 @@ function join(from: Shot, to: Shot, time: number) {
     (to.fim - to.inicio) * 0.45,
     (from.fim - from.inicio) * 0.45,
     from.fim - from.inicio - start,
+    from.ficha?.mascara
+      ? from.fim - (frameAt(from.inicio) + from.ficha.mascara.fim) / 30
+      : Infinity,
   )
 
   if (half > 0 && Math.abs(time - from.fim) < half)
     return {
+      focus: from.ficha?.foco,
       phase: (time - from.fim) / half,
       word,
       index: word ? (time < from.fim ? carry.index : match(to.texto, word).index) : undefined,
@@ -178,6 +193,6 @@ export function paintContinuity(
 
     ctx.font = samba ? '92px "Samba Anton", sans-serif' : `900 92px "${family}", sans-serif`
     windowWord(ctx, link.word, link.phase, color, anchor)
-  } else orbit(ctx, link.phase, color, ink)
+  } else orbit(ctx, link.phase, color, ink, link.focus)
   ctx.restore()
 }

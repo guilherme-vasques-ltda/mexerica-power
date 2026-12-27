@@ -1,29 +1,37 @@
 import { Slider } from '@base-ui/react/slider'
-import { Pause, Play } from 'lucide-react'
+import { Pause, Play, StepBack, StepForward } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 
 import { sceneAt } from './media/cut'
+import { drawOverlay } from './media/cutOverlay'
+import { MediaProblem } from './media/problem'
+import { mediaFeedback } from './mediaFeedback'
+import { frameAt } from './phrasing'
 
 import type { Cut } from './media/cut'
 import type { Production } from './production'
 
+type Overlap = { other: Production; blending: boolean; blend: (value: boolean) => void }
 export function CutPlayer({
   cut,
   plan,
   jump,
   onScene,
   range,
+  compare,
 }: {
   cut: Cut
   plan: Production
   jump: { at: number }
   onScene?: (n: number) => void
   range?: { start: number; end: number }
+  compare?: Overlap
 }) {
   const wide = plan.formato === '16:9'
   const portrait =
@@ -44,12 +52,14 @@ export function CutPlayer({
   // underlying video running, even across a live A/B switch.
   const livePlan = useStableCallback(() => plan)
   const still = playing ? undefined : plan
+  const overlay = !playing && compare?.blending ? compare.other : undefined
 
   useEffect(() => {
     const screen = canvas.current
     const player = audio.current
 
     if (!screen || !player) return
+    const controller = new AbortController()
     let frame = 0
     let live = true
     const start = performance.now()
@@ -59,6 +69,7 @@ export function CutPlayer({
     function fail(err: unknown) {
       if (!live) return
       setPlaying(false)
+      if (err instanceof MediaProblem) return mediaFeedback(err, livePlan())
       toast.apiError(t('Could not load the media'), err, { fallback: t('Choose another file') })
     }
     if (playing && cut.audio) void player.play().catch(fail)
@@ -69,7 +80,10 @@ export function CutPlayer({
         if (playing) at = cut.audio ? player.currentTime : from + (performance.now() - start) / 1000
         const position = Math.max(min, Math.min(max, at))
         const edit = still ?? livePlan()
-        const loading = cut.paint(screen, position, playing, edit)
+        const loading = !overlay && cut.paint(screen, position, playing, edit)
+
+        if (overlay)
+          void drawOverlay(cut, screen, position, [edit, overlay], controller.signal).catch(fail)
 
         elapsed.current = position
         display(position)
@@ -87,11 +101,12 @@ export function CutPlayer({
 
     return () => {
       live = false
+      controller.abort()
       cancelAnimationFrame(frame)
       player.pause()
       cut.pause()
     }
-  }, [cut, livePlan, still, playing, seek, onScene, min, max])
+  }, [cut, livePlan, still, playing, seek, onScene, min, max, overlay])
 
   function move(at: number) {
     firstPlay.current = false
@@ -103,6 +118,7 @@ export function CutPlayer({
     else {
       if (firstPlay.current || elapsed.current >= max - 0.01) elapsed.current = min
       firstPlay.current = false
+      compare?.blend(false)
       setPlaying(true)
     }
   }
@@ -129,6 +145,43 @@ export function CutPlayer({
           className={wide ? 'aspect-video w-full rounded-lg' : portrait}
         />
       </div>
+      <PlaybackControls
+        playing={playing}
+        time={time}
+        max={max}
+        range={range}
+        compare={compare}
+        toggle={toggle}
+        move={move}
+      />
+    </div>
+  )
+}
+
+function PlaybackControls({
+  playing,
+  time,
+  max,
+  range,
+  compare,
+  toggle,
+  move,
+}: {
+  playing: boolean
+  time: number
+  max: number
+  range?: { start: number; end: number }
+  compare?: Overlap
+  toggle: () => void
+  move: (at: number) => void
+}) {
+  const min = range?.start ?? 0
+  const first = frameAt(min)
+  const last = frameAt(max) - 1
+  const current = Math.min(last, Math.max(first, Math.floor(time * 30 + 1e-7)))
+
+  return (
+    <>
       <div className="flex items-center gap-2 text-xs tabular-nums text-secondary" dir="ltr">
         <IconButton
           icon={playing ? <Pause /> : <Play />}
@@ -137,10 +190,10 @@ export function CutPlayer({
         />
         <Slider.Root
           className="flex-1"
-          min={Math.round(min * 100)}
-          max={Math.round(max * 100)}
-          value={Math.round(time * 100)}
-          onValueChange={(n) => move(n / 100)}
+          min={range ? first : 0}
+          max={range ? last : Math.round(max * 100)}
+          value={range ? current : Math.round(time * 100)}
+          onValueChange={(n) => move(n / (range ? 30 : 100))}
         >
           <Slider.Control className="flex h-10 w-full touch-none items-center">
             <Slider.Track className="h-1 w-full rounded-full bg-surface-hover">
@@ -157,6 +210,43 @@ export function CutPlayer({
           {time.toFixed(2)} / {range ? max.toFixed(2) : max} s
         </output>
       </div>
-    </div>
+      {range && (
+        <div
+          className="flex flex-wrap items-center justify-center gap-1 text-xs tabular-nums"
+          dir="ltr"
+        >
+          <IconButton
+            icon={<StepBack />}
+            size="sm"
+            label={t('Previous frame')}
+            disabled={current <= first}
+            onClick={() => move((current - 1) / 30)}
+          />
+          <span>
+            {t('Frame')} {current}
+          </span>
+          <IconButton
+            icon={<StepForward />}
+            size="sm"
+            label={t('Next frame')}
+            disabled={current >= last}
+            onClick={() => move((current + 1) / 30)}
+          />
+          {compare && (
+            <Button
+              variant={compare.blending ? 'secondary' : 'ghost'}
+              size="xs"
+              aria-pressed={compare.blending}
+              onClick={() => {
+                move(current / 30)
+                compare.blend(!compare.blending)
+              }}
+            >
+              {t('Overlay frames')} · 50%
+            </Button>
+          )}
+        </div>
+      )}
+    </>
   )
 }

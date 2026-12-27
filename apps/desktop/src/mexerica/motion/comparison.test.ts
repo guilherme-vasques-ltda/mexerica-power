@@ -65,3 +65,42 @@ test('format and event changes can be compared throughout a launch', () => {
   assert.deepEqual(comparisonScenes(a, b), every)
   assert.deepEqual(comparisonScenes(a, { ...a, formato: '16:9' }), every)
 })
+
+test('retiming a general edit offers both sides with a common inspection frame', () => {
+  const a = { ...sambaPlan(), estilo: undefined }
+  const b = structuredClone(a)
+
+  b.cenas[0].fim = 33 / 30
+  b.cenas[1].inicio = 33 / 30
+  b.cenas[1].corte = 33 / 30
+  assert.deepEqual(comparisonScenes(a, b), [0, 1])
+  const left = compareRange(b.cenas[0], a.segundos, a.cenas[0])
+  const right = compareRange(b.cenas[1], a.segundos, a.cenas[1])
+
+  assert.deepEqual(left, { start: 0, at: 31 / 30, end: 1.5 })
+  assert.deepEqual(right, { start: 0.6, at: 31 / 30, end: 3.275 })
+  b.cenas[0].fim = 31 / 30
+  b.cenas[1].inicio = 31 / 30
+  assert.equal(compareRange(b.cenas[0], a.segundos, a.cenas[0]).at, 1)
+  b.cenas[0].fim = 1
+  b.cenas[1].inicio = 1
+  assert.deepEqual(comparisonScenes(a, b), [1])
+  b.cenas[1].midia = 'video01'
+  assert.deepEqual(comparisonScenes(a, b), [])
+  b.cenas[1].midia = a.cenas[1].midia
+  b.ativos[0].tipo = 'imagem'
+  assert.deepEqual(comparisonScenes(a, b), [])
+})
+
+test('the first still highlights the moved word before both versions finish', () => {
+  const a = {
+    ...sambaPlan().cenas[1],
+    inicio: 1.6,
+    fim: 2.9,
+    texto: '300 CAMISETAS PRA HOJE?',
+    ritmo: [0, 0, 0.5, 0.7],
+  }
+  const b = { ...a, ritmo: [0, 0, 0.5, 0.5] }
+
+  assert.equal(compareRange(b, 4, a).at, 65 / 30)
+})

@@ -127,6 +127,7 @@ export function compactLaunch(plan: Production) {
 
   if (estilo !== 'samba') return { estilo, formato, evento, textos }
   const ritmos = plan.cenas.filter((s) => s.ritmo).map((s) => [s.id, s.ritmo])
+  const fichas = plan.cenas.filter((s) => s.ficha).map((s) => [s.id, s.ficha])
   const pontes = plan.cenas.filter((s) => s.ponte).map((s) => [s.id, s.ponte])
 
   return {
@@ -134,6 +135,7 @@ export function compactLaunch(plan: Production) {
     formato,
     textos,
     ...(ritmos.length && { ritmos: Object.fromEntries(ritmos) }),
+    ...(fichas.length && { fichas: Object.fromEntries(fichas) }),
     ...(pontes.length && { pontes: Object.fromEntries(pontes) }),
   }
 }

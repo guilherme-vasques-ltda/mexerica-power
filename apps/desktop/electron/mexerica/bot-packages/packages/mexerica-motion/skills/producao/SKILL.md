@@ -18,6 +18,8 @@ Leia o contexto e proponha hipóteses reversíveis. Pergunte apenas se a respost
 
 Com o plano aprovado ou um pedido local claro, trabalhe entre essas etapas sem pedir uma escolha para cada tomada. Se a pessoa pedir apenas a análise, encerre na direção com o plano completo. Se pedir um fluxo diferente, respeite-o.
 
+Em trabalhos originais, leia direcao e storyboard. Guarde uma ficha por plano compartilhada entre os especialistas. Preserve a separação entre o relatório de produção, a proposta do Estúdio e os arquivos de trabalho. Não inclua as chaves da ficha do Estúdio em briefing.json.
+
 ## Decisões por cena
 
 - **História.** Identifique público, canal, formato, tempo, restrições, benefício demonstrável e ação final. Mostre a consequência do problema na abertura, a ação da pessoa, a mudança observável e o resultado. O ponto alto deve demonstrar o benefício. Exemplo fictício: uma mensagem corrige o palco em duas peças, depois o show começa. Retire o plano que só decora.
