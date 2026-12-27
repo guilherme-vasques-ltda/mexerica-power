@@ -12,7 +12,7 @@ import type { PostTransfer, TransferSlot } from '../fileTransfer/types.ts'
 const PART = 1000
 
 /** A server and its store: which parts of the one file it holds, and what each request was. */
-function fakeStore(size: number) {
+function fakeStore(size: number, contentType: string | null = null) {
   const held = new Map<number, Buffer>()
   const puts: number[] = []
   const state = { created: 0, gone: false, cut: (_: number) => false }
@@ -36,7 +36,7 @@ function fakeStore(size: number) {
     if (state.gone) throw new DeliveryFailure(404, 'transfer_not_found')
     if (suffix.endsWith('/parts'))
       return {
-        contentType: null,
+        contentType,
         parts: plan.map((part) =>
           held.has(part.number) ? part : { ...part, uploadUrl: `https://x.invalid/${part.number}` },
         ),
@@ -120,6 +120,33 @@ test('a file cut halfway goes on later with only the parts the server is missing
     assert.ok(percents[0]! >= 44, 'progress starts from what the server already had')
     assert.equal(percents.at(-1), 100)
     assert.deepEqual(Buffer.concat([1, 2, 3, 4, 5].map((number) => store.held.get(number)!)), bytes)
+  })
+})
+
+test('a part leaves Content-Length to the transport and keeps its content type', async () => {
+  await withFile(900, async (path, bytes) => {
+    const store = fakeStore(bytes.length, 'image/png')
+    const send: typeof fetch = async (url, init) => {
+      const headers = new Headers(init?.headers)
+
+      if (headers.has('Content-Length')) throw new TypeError('net::ERR_INVALID_ARGUMENT')
+      assert.equal(headers.get('Content-Type'), 'image/png')
+
+      return store.send(url, init)
+    }
+
+    const group = await uploadInParts(
+      [{ ...entry(path, bytes.length), contentType: 'image/png' }],
+      {
+        teamId: 't1',
+        post: store.post,
+        send,
+        wait,
+      },
+    )
+
+    assert.equal(group.files[0]?.status, 'ready')
+    assert.deepEqual(store.held.get(1), bytes)
   })
 })
 
