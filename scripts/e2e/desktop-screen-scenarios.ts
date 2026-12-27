@@ -139,8 +139,6 @@ async function makeBox(
 
 // A screen's stream is not found until its host has started and the computer reports it.
 const SCREEN_NOT_UP_YET = /\/runtime-desktop\/runtime\/[^"]+\/0","status":404/u
-// That, or the Box's screen refused to a teammate who only uses it.
-const BOX_SCREEN_404 = /\/runtime-desktop\/runtime\/[^"]+","status":404/u
 
 export const desktopScreenScenarios: Scenario[] = [
   {
@@ -185,9 +183,7 @@ export const desktopScreenScenarios: Scenario[] = [
   {
     // #4100: instabox gives a workspace key no desktop link, so a Box's desktop opens through
     // its own host, as any of the owner's computers does, and never asks instabox for a link.
-    // A teammate who manages the Box opens it too; one who only uses it does not.
-    name: 'a Box’s desktop opens through its host and paints, also for a teammate who manages it',
-    expected: BOX_SCREEN_404,
+    name: 'a Box’s desktop paints through its host and is offered only to teammates it is shared with',
     run: async (page, stack) => {
       writeFileSync(
         HOST,
@@ -201,6 +197,7 @@ export const desktopScreenScenarios: Scenario[] = [
       const owner = client(stack.apiUrl, stack.token)
       const manager = await joinTeam(stack, owner, 'box-manager')
       const user = await joinTeam(stack, owner, 'box-user')
+      const unshared = await joinTeam(stack, owner, 'box-unshared')
 
       try {
         await makeBox(stack, computer.deviceId, sandboxId, {
@@ -212,31 +209,38 @@ export const desktopScreenScenarios: Scenario[] = [
         await page.screenshot({ path: join(artifacts, 'desktop-screen-box.png') })
         await page.getByRole('button', { name: /^Close tab Desktop/u }).click()
 
-        // Not the Box's creator: the device list offers its manager the Box's screen, which then
-        // opens for them, and offers nothing to whoever only uses it, who is refused.
         const offered = async (as: typeof owner) => {
-          const listed = (await as('GET', `/agent/devices?teamId=${stack.teamId}`)).body as {
-            devices: { deviceId: string; desktopRuntimeId?: string }[]
+          const reply = await as('GET', `/agent/devices?teamId=${stack.teamId}`)
+
+          must(reply.status === 200, `the list of computers, got ${String(reply.status)}`)
+          const listed = reply.body as {
+            devices: { deviceId: string; desktopRuntimeId?: string; access: string }[]
           }
 
-          return listed.devices.find((d) => d.deviceId === computer.deviceId)?.desktopRuntimeId
+          return listed.devices.find((d) => d.deviceId === computer.deviceId)
         }
-        const runtimeId = await offered(manager.member)
+        const managed = await offered(manager.member)
 
-        must(runtimeId !== undefined, 'the Box’s manager to be offered its screen')
-        must((await offered(user.member)) === undefined, 'one who only uses it to be offered none')
-        const open = `/teams/${stack.teamId}/runtime-desktop/runtime/${String(runtimeId)}`
+        must(
+          managed?.access === 'manage' && managed.desktopRuntimeId !== undefined,
+          'the manager to see its screen',
+        )
+        const shared = await offered(user.member)
+
+        must(
+          shared?.access === 'use' && shared.desktopRuntimeId === managed.desktopRuntimeId,
+          'a shared member to see the screen without manage access',
+        )
+        must(
+          (await offered(unshared.member)) === undefined,
+          'an unshared member not to see the Box',
+        )
+        const open = `/teams/${stack.teamId}/runtime-desktop/runtime/${managed.desktopRuntimeId}`
         const opened = await manager.member('POST', open)
 
         must(
           opened.status === 200,
           `the manager to open it, got ${String(opened.status)} ${opened.text}`,
-        )
-        const refused = await user.member('POST', open)
-
-        must(
-          refused.status === 404,
-          `one who only uses it to be refused, got ${String(refused.status)}`,
         )
       } finally {
         instaboxMachines.delete(sandboxId)
