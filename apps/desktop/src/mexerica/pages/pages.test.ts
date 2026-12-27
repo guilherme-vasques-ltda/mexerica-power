@@ -115,3 +115,27 @@ test('renewal uses the displayed deadline; full deletion needs the capability an
     ['DELETE', '/agent/mexerica-pages/p1?version=2&purge=1'],
   ])
 })
+
+test('an older server never gets a Drive purge flag without the explicit capability', async () => {
+  const endpoint = '/agent/mexerica-pages/p1?version=2'
+  const seen: unknown[] = []
+  const request = async (...args: unknown[]) => seen.push(args)
+
+  for (const erasesDrive of [undefined, false, 'true']) {
+    const list = await runPages(answering({ used: 1, limit: 10, pages: [], erasesDrive }), SERVER, {
+      kind: 'list',
+    })
+
+    assert.equal(list.erasesDrive, undefined)
+    await runPages(request, SERVER, {
+      kind: 'delete',
+      id: 'p1',
+      version: 2,
+      ...(list.erasesDrive ? { purge: true } : {}),
+    })
+  }
+  assert.deepEqual(
+    seen,
+    Array.from({ length: 3 }, () => ['DELETE', endpoint]),
+  )
+})
