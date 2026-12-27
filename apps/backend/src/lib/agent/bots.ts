@@ -11,6 +11,7 @@ import { defaultCredentialAccess } from '@/routes/agent/credential-access'
 import { initializeSessionBypass } from './auto-mode/store'
 import { derivedAvatar } from './bot-avatars'
 import { botChange, upsertConversationShell } from './db'
+import { noConversationCredentials } from './db/credential-access'
 import { logError } from '@/lib/observability'
 
 import type { BotAvatar, BotAvatarBackground } from './bot-avatars'
@@ -38,6 +39,8 @@ export type NewBot = {
   projectBotOf?: string
   /** Mexerica (MEP-1954): its owner makes it in the signed-in app, never an agent or a token. */
   madeByOwner?: boolean
+  /** Only the new external migration requires a separate choice for each account. */
+  migration?: boolean
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
@@ -75,15 +78,18 @@ export async function createBot(
 
   assertBotPlacement(agentRuntime, runtimeId, source.via)
   const background = bot.background === 'none' ? undefined : bot.background
+  const migratedBot = source.via === 'bot_import' && bot.migration === true
+  const madeByOwner = bot.madeByOwner && !migratedBot
+  const selection = migratedBot ? noConversationCredentials(userId) : bot.credentialAccess
   const credentialAccess =
-    bot.credentialAccess === undefined
+    selection === undefined
       ? await defaultCredentialAccess(teamId, userId).catch((err: unknown) => {
           // A Bot that can use nothing yet asks its owner to choose; better than no Bot.
           logError('agent.bot.default_credentials.error', err, { user_id: userId, team_id: teamId })
 
           return null
         })
-      : bot.credentialAccess
+      : selection
 
   if (gmailAccountsEnabled()) await legacyGmailAccount(userId, teamId)
   await upsertConversationShell({
@@ -100,7 +106,8 @@ export async function createBot(
       ...(isPublic ? { public: true } : {}),
       ...(bot.reserved ? { reserved: true as const } : {}),
       ...(bot.projectBotOf ? { projectBotOf: bot.projectBotOf } : {}),
-      ...(bot.madeByOwner ? { madeByOwner: true as const } : {}),
+      ...(madeByOwner ? { madeByOwner: true as const } : {}),
+      ...(migratedBot ? { migratedBot: true as const } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
     },
     ...(bot.instructions ? { instructions: bot.instructions } : {}),
@@ -108,13 +115,13 @@ export async function createBot(
     ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
     ...(bot.locale ? { locale: bot.locale } : {}),
     agentRuntime,
-    ...(agentRuntime === 'mexerica-engine' && bot.initialModel
+    ...((agentRuntime === 'mexerica-engine' || migratedBot) && bot.initialModel
       ? { initialModel: bot.initialModel }
       : {}),
     ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
   })
   await initializeSessionBypass(sessionId, userId, bypass)
-  if (bot.madeByOwner && !bot.projectBotOf) await openAccountsToNewBot(userId, teamId, sessionId)
+  if (madeByOwner && !bot.projectBotOf) await openAccountsToNewBot(userId, teamId, sessionId)
 
   return {
     sessionId,

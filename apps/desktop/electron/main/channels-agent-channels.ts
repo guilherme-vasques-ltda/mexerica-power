@@ -2,6 +2,11 @@
 import { BrowserWindow } from 'electron'
 
 import * as agent from '../agent'
+import {
+  inspectBotMigration,
+  stageBotMigration,
+  discardBotMigration,
+} from '../mexerica/bot-migration/ipc.ts'
 import { refreshNoticeSilence } from '../mexerica/notice-silence.ts'
 
 import type {
@@ -9,12 +14,22 @@ import type {
   BotImportStart,
   BotImportTarget,
 } from '../../src/api/bot-import-types'
+import type { MigrationPick } from '../../shared/mexerica/bot-migration'
 import type { EntityRef } from '../../src/api/entity-ref-types'
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 import type { IpcMainInvokeEvent } from 'electron'
 
 // Channels: places where people and agents talk.
 export const agentChannelChannels = {
+  'agent:inspectBotMigration': (_e: unknown, teamId: string) => inspectBotMigration(teamId),
+  'agent:stageBotMigration': (
+    _e: unknown,
+    target: BotImportStart,
+    id: string,
+    pick: MigrationPick,
+    newCopy?: boolean,
+  ) => stageBotMigration(target, id, pick, newCopy),
+  'agent:discardBotMigration': (_e: unknown, id: string) => discardBotMigration(id),
   'agent:getBotImportStatus': (_e: unknown, target: BotImportTarget, id: string) =>
     agent.getBotImportStatus(target, id),
   'agent:chooseBotImport': (

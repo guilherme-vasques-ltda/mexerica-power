@@ -39,6 +39,7 @@ export type ConversationShellInput = {
   /** A thread's parent, whose readers it copies in place of what its source starts with. */
   parentGrants?: ReadGrants
   kind?: 'channel'
+  importedGroup?: { lead?: string }
   /** Created as a Bot: its face, and a name the title generator leaves alone. */
   instructions?: string
   botStarter?: 'coordinate'
@@ -54,6 +55,7 @@ export type ConversationShellInput = {
     projectBotOf?: string
     /** Mexerica (MEP-1954): its owner made it in the signed-in app. */
     madeByOwner?: true
+    migratedBot?: true
     change: ConversationTimelineEvent
   }
   workspace?: NonNullable<AgentConversation['workspace']>
