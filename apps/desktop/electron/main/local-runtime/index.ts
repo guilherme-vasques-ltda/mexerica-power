@@ -53,6 +53,7 @@ import { returnPoints } from '../mexerica/engine/return-point.ts'
 import { scopeOf } from '../mexerica/engine/profile.ts'
 import { nativeObservations } from '../mexerica/engine/native-observations.ts'
 import { providerChecks } from '../mexerica/engine/provider-checks.ts'
+import { createQuickDecision } from '../mexerica/engine/quick-decision.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { loadLocatedClis, locateCliByHand } from './agent-cli-located.ts'
@@ -80,7 +81,11 @@ import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
 import { resetNativeControl, watchChromeBridge } from '../mexerica/chrome-agent/controller.ts'
-import { skybergaConnectionChanged, skybergaTransport } from '../mexerica/skyberga/entry.ts'
+import {
+  skybergaConnectionChanged,
+  skybergaEnabled,
+  skybergaTransport,
+} from '../mexerica/skyberga/entry.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
@@ -360,6 +365,13 @@ function engineIdentity() {
     ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
     : null
 }
+const quickDecision = createQuickDecision({
+  root: app.getPath('userData'),
+  keys: providerKeys,
+  identity: engineIdentity,
+  enabled: () =>
+    secureStorageEnabled() && skybergaEnabled() && controller.state().connection !== 'revoked',
+})
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
 const modelList = () => modelListEnabled(authSession.context().signal)
@@ -392,6 +404,7 @@ export const embeddedEngine: EngineHost | undefined =
         cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        quickDecision,
         monitorAccount: () => authSession.context().signal,
         modelList,
         nativeProviders: {
@@ -418,6 +431,7 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
         root: dataDir(),
         keys: engineKeys,
         identity: engineIdentity,
+        quickDecision,
         legacy: legacyCards,
         modelList,
         cardOff: (card) => engineCardsOff(authSession.context().signal).has(card),

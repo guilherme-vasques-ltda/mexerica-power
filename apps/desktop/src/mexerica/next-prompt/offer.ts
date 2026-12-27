@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n/index.ts'
+import { announce } from '../a11y/announce'
 
 import { useShowsNextPrompt } from './preference'
 
@@ -37,6 +39,13 @@ export function useNextPromptOffer(
   value: string | null | undefined,
 ) {
   const show = useShowsNextPrompt()
+  const { key, dismissedId } = useDismissedNextPrompt(scope)
+
+  return selectNextPrompt(key, id, value, show, dismissedId)
+}
+
+/** Also checked before requesting Bot replies, even if the model or instructions change. */
+export function useDismissedNextPrompt(scope: string | undefined) {
   const account = useCurrentUser()?.id
   const key = scope ? JSON.stringify([account, scope]) : undefined
   const dismissedId = useSyncExternalStore(
@@ -45,7 +54,7 @@ export function useNextPromptOffer(
     () => undefined,
   )
 
-  return selectNextPrompt(key, id, value, show, dismissedId)
+  return { key, dismissedId }
 }
 
 export function sameNextPrompt(a: NextPromptOffer | null, b: NextPromptOffer | null): boolean {
@@ -93,6 +102,7 @@ export function useNextPromptActions(offer: NextPromptOffer | null, available: (
       return false
     insert?.(expected.text)
     dismissNextPrompt(expected)
+    announce(insert ? t('Suggestion inserted.') : t('Suggestion dismissed.'))
 
     return true
   }

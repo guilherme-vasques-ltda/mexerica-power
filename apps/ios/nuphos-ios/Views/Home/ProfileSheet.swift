@@ -83,7 +83,8 @@ struct ProfileSheet: View {
             case .places: [String(localized: "Arrival and departure"), String(localized: "Location")]
             case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication")]
             case .privacy: [String(localized: "Send usage data"), String(localized: "Privacy policy")]
-            case .conversation, .connectors, .vault, .pages, .about, .deletion: []
+            case .conversation: [String(localized: "Suggested next message"), String(localized: "Suggested replies")]
+            case .connectors, .vault, .pages, .about, .deletion: []
             }
         }
     }
@@ -273,7 +274,7 @@ struct ProfileSheet: View {
     private var conversationSections: some View {
         BotReactionsSection()
         NextPromptSetting(account: session.user?.id)
-        ReplySuggestionsSetting()
+        ReplySuggestionsSetting(teamId: store?.selectedTeam?.id, teamName: store?.selectedTeam?.name)
         ConversationSwipeSettingsSection()
         ComposerSendKeySettingsSection()
         if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }

@@ -474,7 +474,10 @@ export function ChannelPane({
     active: preparingFirstReply,
   })
   // Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
+  const [readyDraft, setReadyDraft] = useState<string>()
+  const draftKey = composerDraftKey(teamId, channelId)
   const replies = useReplySuggestions(teamId, channelId, messages, {
+    empty: Boolean(composer) && readyDraft === draftKey,
     free:
       Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
       !replying &&
@@ -678,7 +681,8 @@ export function ChannelPane({
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
                   pendingSeed={prompt.seed}
                   onSeedConsumed={prompt.consumed}
-                  draftKey={composerDraftKey(teamId, channelId)}
+                  draftKey={draftKey}
+                  onReplyReady={setReadyDraft}
                   conversationLabel={title}
                   dropRegisterRef={dropRef}
                   mentionScope={{

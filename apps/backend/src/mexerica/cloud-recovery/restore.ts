@@ -98,6 +98,7 @@ async function startRecord(input: RestoreInput, ports: RecoveryPorts): Promise<R
 export async function restoreTeam(
   input: RestoreInput,
   ports: RecoveryPorts,
+  prepare?: (record: RestoreRecord) => Promise<void>,
 ): Promise<RestoreRecord> {
   const { userId, teamId, artifactId, restoreId, target } = input
 
@@ -110,13 +111,14 @@ export async function restoreTeam(
     if (record.step === 'ready') return record
     const entry = await ports.catalog.find(teamId, artifactId)
 
-    if (entry?.teamId !== teamId) throw new RecoveryError('not_found')
+    if (entry?.teamId !== teamId || entry.artifactId !== artifactId)
+      throw new RecoveryError('not_found')
     const current = await ports.currentBinding(teamId)
 
     // Someone else moved the team meanwhile: this restore no longer speaks for it.
     if (!sameBinding(current, record.from) && !sameBinding(current, target))
       throw new RecoveryError('stale_generation')
-    // Asked before the old install is stopped: without a destination there is nothing to stop for.
+    await prepare?.(record)
     if (!(await ports.provenDestination(teamId, target, input.destination)))
       throw new RecoveryError('destination_unproven')
     if ((await ports.fence(teamId, record.from)) !== 'stopped')

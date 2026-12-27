@@ -125,3 +125,26 @@ test('an answer too long, cut short or too slow is no answer', async () => {
   await expect(ownAiAnswer({ ...question, timeoutMs: 10 }, slow.connect)).rejects.toThrow()
   expect(slow.client.cancel).toHaveBeenCalledWith('apart')
 })
+
+test('a native decision is never forwarded to an older chat-only Desktop', async () => {
+  const old = fixture(engine)
+
+  expect(await ownAiAnswer({ ...question, nativeDecision: true }, old.connect)).toBeUndefined()
+  expect(old.client.createSession).not.toHaveBeenCalled()
+  const current = fixture({
+    agentCapabilities: {
+      _meta: { ...engine.agentCapabilities._meta, 'ai.mexerica/replyDecision': 1 },
+    },
+  })
+
+  await ownAiAnswer({ ...question, nativeDecision: true }, current.connect)
+  expect(current.client.createSession).toHaveBeenCalledWith('/workspace', [], question.system, {
+    provider: ENGINE,
+    env: {
+      MEXERICA_TOOLLESS_TURN: '1',
+      NUPHOS_TEAM_ID: 'team',
+      NUPHOS_SESSION_ID: 'bot',
+      MEXERICA_REPLY_DECISION: 'chosen',
+    },
+  })
+})

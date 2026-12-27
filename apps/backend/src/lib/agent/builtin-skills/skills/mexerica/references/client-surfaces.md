@@ -96,6 +96,8 @@ In **Settings › Appearance › Notices and focus**, the first line, **Do not d
 
 ### Bot posts on Desktop
 
+When a single attachment cannot be saved from a message, Desktop shows **Download failed** instead of a saved confirmation. The attachment card stays in the conversation, so you can try again. If the file is no longer available, ask for a new copy.
+
 Desktop also notifies you when a Bot posts a new reply in a chat you watch, including a group. Clicking opens that chat. Old posts, chats already in view and chats linked to Slack do not raise these alerts. Several posts close together count as one. Stop watching the chat to turn these alerts off, or use **Do not disturb** to pause them.
 
 ### Clicking a notification

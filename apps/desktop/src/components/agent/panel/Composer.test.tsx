@@ -1027,6 +1027,63 @@ for (const [surface, props] of Object.entries({
     }
   })
 
+for (const kind of ['job', 'bot']) {
+  test(`the ${kind} suggestion is a placeholder until right arrow accepts it without sending`, async () => {
+    const first = 'Show me the latest changes'
+    const replies =
+      kind === 'bot' ? { teamId: 'team', id: 'last', options: [first, 'Compare them'] } : undefined
+    const onSend = mock(() => true)
+    const { host, close } = await mount(
+      <Composer
+        {...chat}
+        onSend={onSend}
+        draftKey={`inline-${kind}`}
+        replies={replies}
+        promptSuggestion={replies ? null : first}
+      />,
+    )
+
+    try {
+      const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+      assert.ok(editor)
+      assert.equal(editor.getAttribute('aria-placeholder'), first)
+      assert.equal(editor.textContent, '')
+      assert.ok(host.querySelector('[aria-label="Send"]')?.hasAttribute('disabled'))
+      assert.ok(
+        ![...host.querySelectorAll('button')].some((button) => button.textContent === first),
+      )
+      if (replies) assert.ok(host.textContent?.includes('Compare them'))
+      const arrow = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      })
+
+      await act(async () => {
+        editor.focus()
+        editor.dispatchEvent(arrow)
+      })
+      assert.equal(arrow.defaultPrevented, true)
+      assert.equal(editor.textContent, first)
+      const moveCaret = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      })
+
+      await act(async () => {
+        editor.dispatchEvent(moveCaret)
+      })
+      assert.equal(moveCaret.defaultPrevented, false)
+      assert.equal(editor.textContent, first)
+      assert.equal(onSend.mock.calls.length, 0)
+    } finally {
+      await close()
+    }
+  })
+}
+
 test('quick effort changes only effort without opening the model list', async () => {
   const select = mock(noop)
   const { host, close } = await mount(
@@ -1088,5 +1145,47 @@ test('Apply waits for the conversation model before writing the selected effort'
   } finally {
     window.api.agentSetSessionConfig = original
     await close()
+  }
+})
+
+test('the suggestion request waits for an empty editor outside composition, including after a draft restore', async () => {
+  claimComposerDrafts('u')
+  saveComposerDraft('with-file', { text: '', filePaths: ['note.txt'], folderPaths: [] })
+  let ready: string | undefined
+  const composer = (key: string) => (
+    <Composer
+      {...chat}
+      draftKey={key}
+      onReplyReady={(value) => {
+        ready = value
+      }}
+    />
+  )
+  const { host, close, render } = await mount(composer('no-file'))
+
+  try {
+    assert.equal(ready, 'no-file')
+    const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+    assert.ok(editor)
+    const fire = async (event: string, value = '') =>
+      act(async () => {
+        editor.textContent = value
+        editor.dispatchEvent(new Event(event, { bubbles: true }))
+      })
+
+    await fire('input', ' ')
+    assert.equal(ready, undefined)
+    await fire('input')
+    assert.equal(ready, 'no-file')
+    await fire('compositionstart')
+    assert.equal(ready, undefined)
+    await fire('compositionend')
+    assert.equal(ready, 'no-file')
+    await render(composer('with-file'))
+    assert.equal(ready, undefined)
+  } finally {
+    await close()
+    clearComposerDrafts()
   }
 })
