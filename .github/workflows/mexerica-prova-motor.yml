@@ -203,13 +203,21 @@ jobs:
           $version = ((Get-Item $app).VersionInfo.ProductVersion -split '\.')[0..2] -join '.'
           if ($version -ne $env:VERSION) { throw "Unexpected installed version: $version" }
           $env:NUPHOS_E2E = '1'
-          $env:MEXERICA_SMOKE_HOME = Join-Path $env:RUNNER_TEMP 'mexerica-proof-profile'
-          New-Item -ItemType Directory -Path $env:MEXERICA_SMOKE_HOME | Out-Null
-          $process = Start-Process $app -PassThru
+          $env:MEXERICA_SMOKE_HOME = Join-Path $env:RUNNER_TEMP 'mexerica-smoke-proof'
+          foreach ($dir in 'home', 'app-data/Mexerica', 'session-data') {
+            New-Item -ItemType Directory -Path (Join-Path $env:MEXERICA_SMOKE_HOME $dir) -Force | Out-Null
+          }
+          $logs = $env:MEXERICA_SMOKE_HOME
+          $stdout = Join-Path $logs 'app.out'
+          $stderr = Join-Path $logs 'app.err'
+          $process = Start-Process $app -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
             Start-Sleep -Seconds 20
             $process.Refresh()
-            if ($process.HasExited -or $process.MainWindowHandle -eq 0) { throw 'The installed app did not keep its main window open' }
+            if ($process.HasExited) { throw "Installed app exited during startup: $($process.ExitCode)" }
+            if (-not (Select-String -Path $stdout -Pattern '[user-data] smoke isolation active' -SimpleMatch -Quiet)) { throw 'Smoke isolation was not confirmed by the app' }
+            if ($process.MainWindowHandle -eq 0) { throw 'The installed app did not keep its main window open' }
+            if (Select-String -Path $stdout,$stderr -Pattern 'A JavaScript error occurred in the main process|App threw an error during load' -Quiet) { throw 'The installed app reported a main-process error' }
             Write-Host 'The verified Windows installer opened the app in a disposable profile'
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
