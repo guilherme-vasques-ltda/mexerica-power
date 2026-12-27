@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { mock, spyOn, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+
+import type { FileTransferGroup } from '../../../types'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  document: dom.document,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const group: FileTransferGroup = {
+  groupId: 'group',
+  direction: 'download',
+  status: 'ready',
+  label: null,
+  createdAt: new Date().toISOString(),
+  expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  files: [
+    {
+      id: 'file',
+      fileName: 'attachment.txt',
+      relPath: 'attachment.txt',
+      size: 4,
+      contentType: 'text/plain',
+      status: 'ready',
+      downloadUrl: 'https://storage.invalid/attachment.txt',
+    },
+  ],
+}
+
+mock.module('../../../../electron/agent/channels', () => ({
+  resolveChannelAttachment: async () => group,
+}))
+mock.module('../../../../electron/atlas', () => ({ getFileTransfer: async () => group }))
+
+const { downloadOne } = await import('../../../../electron/fileTransfer/download')
+const { api } = await import('../../../api')
+const { toastManager } = await import('../../ui/toast')
+const { DownloadFilesCard } = await import('./transferCards')
+const { createRoot } = await import('react-dom/client')
+
+test('a ready attachment missing from storage shows a download error and saves nothing', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'download-missing-'))
+  const box = dom.document.createElement('div')
+  const root = createRoot(box as unknown as HTMLElement)
+  const fetchObject = spyOn(globalThis, 'fetch').mockImplementation(
+    async () => new Response('<Error><Code>NoSuchKey</Code></Error>', { status: 404 }),
+  )
+  const addToast = spyOn(toastManager, 'add').mockReturnValue('download-error')
+  const originalDownload = api.fileTransferDownloadOne
+  let pending: Promise<unknown> | undefined
+
+  api.fileTransferDownloadOne = (args) => {
+    const path = join(directory, 'attachment.txt')
+    const request = downloadOne({ ...args, destPath: path }).then(() => ({ saved: true, path }))
+
+    pending = request
+
+    return request
+  }
+  dom.document.body.append(box)
+
+  try {
+    await act(async () => {
+      root.render(<DownloadFilesCard channelId="chat" group={group} teamId="team" />)
+    })
+    const download = [...box.querySelectorAll('button')].find(
+      (button) => button.textContent.trim() === 'Download',
+    )
+
+    assert.ok(download)
+    await act(async () => {
+      download.click()
+      assert.ok(pending)
+      await assert.rejects(pending, /HTTP 404/)
+    })
+    assert.equal(fetchObject.mock.calls.length, 1)
+    assert.deepEqual(await readdir(directory), [])
+    assert.deepEqual(
+      addToast.mock.calls.map(([item]) => [item.type, item.title, item.description]),
+      [['error', 'Download failed', 'Try again.']],
+    )
+  } finally {
+    await act(async () => root.unmount())
+    box.remove()
+    api.fileTransferDownloadOne = originalDownload
+    addToast.mockRestore()
+    fetchObject.mockRestore()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
