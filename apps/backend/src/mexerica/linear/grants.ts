@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Bot permissions on Linear accounts, per person and Bot: on by default (every verb), with a "new
 // Bots" default line (*) so a Bot without its own row follows it. A Bot only ever gets rows for the
 // person who owns it, and a workspace grant is written by each member for their own Bots.
@@ -12,7 +13,7 @@ import { personalCredentials } from '@/models'
 
 import {
   DEFAULT_BOT,
-  grantViewOf,
+  grantsForAccount,
   keyView,
   newBotsDefault,
   notFound,
@@ -96,10 +97,7 @@ export async function resolveAccountRef(owner: Owner, raw: string): Promise<Line
 }
 
 async function accountView(owner: Owner, ref: LinearAccountRef): Promise<LinearAccountView> {
-  const rows = await linearGrants()
-    .find({ teamId: owner.teamId, userId: owner.userId, account: ref.id })
-    .toArray()
-  const grants = grantViewOf(rows, ref.id)
+  const grants = await grantsForAccount(owner, ref.id)
 
   if (ref.source === 'key') return keyView(ref.row, grants)
   if (ref.source === 'oauth') return oauthView(oauthSummaryOf(ref.credential), grants)
@@ -125,6 +123,8 @@ async function liveBotsOf(owner: Owner) {
         teamId: owner.teamId,
         kind: { $ne: 'channel' },
         avatar: { $type: 'string' },
+        // Migrated Bots never had the old default. Never copy it into an individual grant.
+        migratedBot: { $ne: true },
         archivedAt: { $exists: false },
       },
       { projection: { sessionId: 1, userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 } },

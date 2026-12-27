@@ -31,12 +31,16 @@ const absent = (error: NodeJS.ErrnoException) => {
   throw error
 }
 
+const markerValue = ({ artifactId, restoreId }: RestoreInput) => `${artifactId}:${restoreId}`
+const hasRestoreMarker = async (input: RestoreInput) =>
+  (await readFile(join(input.destination, RESTORE_MARKER), 'utf8').catch(absent)) ===
+  markerValue(input)
+
 /** Downloads, checks against the catalog before opening, and only then fills the workspace. */
 async function writeFiles(input: RestoreInput, entry: CatalogEntry, ports: RecoveryPorts) {
-  const { teamId, restoreId, destination } = input
-  const marker = await readFile(join(destination, RESTORE_MARKER), 'utf8').catch(absent)
+  const { teamId, destination } = input
 
-  if (marker === entry.artifactId + ':' + restoreId) return
+  if (await hasRestoreMarker(input)) return
   if ((await readdir(destination).catch(absent))?.length)
     throw new RecoveryError('destination_not_empty')
   const staging = await mkdtemp(`${destination}.restoring-`)
@@ -69,7 +73,7 @@ async function writeFiles(input: RestoreInput, entry: CatalogEntry, ports: Recov
       manifest.imageVersion !== entry.imageVersion
     )
       throw new RecoveryError('artifact_damaged')
-    await writeFile(join(files, RESTORE_MARKER), entry.artifactId + ':' + restoreId)
+    await writeFile(join(files, RESTORE_MARKER), markerValue(input))
     await rename(files, destination)
   } finally {
     await rm(staging, { recursive: true, force: true })
@@ -127,7 +131,7 @@ export async function restoreTeam(
       await ports.journal.save(record)
       await writeFiles(input, entry, ports)
       await ports.journal.save({ ...record, step: 'restored' })
-    }
+    } else if (!(await hasRestoreMarker(input))) throw new RecoveryError('restore_conflict')
     await ports.rotateIdentity(teamId, target, restoreId)
     const ready: RestoreRecord = { ...record, step: 'ready' }
 

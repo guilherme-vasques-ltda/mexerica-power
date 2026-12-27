@@ -3,10 +3,7 @@ import {
   OPENROUTER_DECISION_MODELS,
   isOpenRouterDecisionModel,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
-import {
-  connectAiProviderFor,
-  withoutTrailingSlash,
-} from '../../../../src/mexerica/connect-ai/catalog.ts'
+import { connectAiProviderFor, withoutTrailingSlash } from '../provider-key-proof.ts'
 import {
   binaryProbability,
   endpoint,

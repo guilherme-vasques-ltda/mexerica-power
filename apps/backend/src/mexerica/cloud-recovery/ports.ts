@@ -74,6 +74,7 @@ export class RecoveryError extends Error {
       | 'stale_generation'
       | 'not_found'
       | 'old_generation_running'
+      | 'recovery_busy'
       | 'destination_unproven'
       | 'destination_not_empty'
       | 'restore_conflict'
