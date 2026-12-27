@@ -1,3 +1,4 @@
+import { generateKeyPairSync, sign } from 'node:crypto'
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join as joinPath } from 'node:path'
@@ -20,6 +21,8 @@ import { receiveSignal, registerMachine } from '../cloud-stock/machines'
 import { linkPaidOrder, reserveMachine } from '../cloud-stock/orders'
 import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 
+import { BINDING_DOMAIN } from './claim'
+
 import type { StockQuote } from '../cloud-stock/commerce'
 
 const quote: StockQuote = {
@@ -33,8 +36,91 @@ const quote: StockQuote = {
   priceId: 'price-test',
 }
 
-test.skipIf(!process.env.TEST_CLOUD_CLI || !process.env.TEST_MONGODB_URI)(
-  'the Linux CLI claims and joins through the real routes',
+type Joined = { deviceId: string; credential: string; box: boolean }
+
+function cliClient(binary: string, dir: string, origin: string) {
+  const run = (args: string[], input?: string) =>
+    Bun.spawn([binary, 'machine', ...args], {
+      env: { HOME: dir, MEXERICA_MACHINE_DIR: dir },
+      stdin: input ? new Blob([input]) : 'ignore',
+      stdout: 'ignore',
+      stderr: 'ignore',
+    }).exited
+
+  return {
+    async enroll(code: string) {
+      expect(await run(['enroll', '--server', origin], `${code}\n`)).toBe(0)
+      expect(await run(['bind'])).not.toBe(0)
+    },
+    async join(): Promise<Joined> {
+      const attempts = await Promise.all([run(['bind']), run(['bind'])])
+
+      expect(attempts.filter((exit) => exit === 0)).toHaveLength(1)
+      const file = joinPath(dir, 'runtime', 'device-credential.json')
+      const joined = JSON.parse(await readFile(file, 'utf8')) as Joined & { apiUrl: string }
+
+      expect((await stat(file)).mode & 0o777).toBe(0o600)
+      expect(joined.apiUrl).toBe(origin)
+      expect(await run(['bind'])).not.toBe(0)
+
+      return joined
+    },
+  }
+}
+
+function httpClient(origin: string) {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+  const key = publicKey.export({ format: 'jwk' }).x!
+  let sentAt = 0
+  const post = (path: string, body: string, headers: Record<string, string> = {}) =>
+    fetch(`${origin}${path}`, {
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/json', ...headers },
+    })
+  const claim = () => {
+    sentAt = Math.max(Date.now(), sentAt + 1)
+    const body = JSON.stringify({ sentAt })
+    const signature = sign(null, Buffer.from(BINDING_DOMAIN + body), privateKey).toString(
+      'base64url',
+    )
+
+    return () =>
+      post(`${CLOUD_AGENT_PATH}/binding`, body, {
+        'x-mexerica-machine-key': key,
+        'x-mexerica-signature': signature,
+      })
+  }
+
+  return {
+    async enroll(code: string) {
+      const response = await post(
+        `${CLOUD_AGENT_PATH}/enroll`,
+        JSON.stringify({ code, publicKey: key }),
+      )
+
+      expect(response.status).toBe(200)
+      expect((await claim()()).status).toBe(409)
+    },
+    async join(): Promise<Joined> {
+      const request = claim()
+      const responses = await Promise.all([request(), request()])
+
+      expect(responses.map(({ status }) => status).sort((a, b) => a - b)).toEqual([200, 409])
+      const { token } = (await responses.find(({ ok }) => ok)!.json()) as { token: string }
+      const payload = JSON.stringify({ token, label: 'Fixture', platform: 'linux' })
+      const joined = await post('/auth/devices/join', payload)
+
+      expect(joined.status).toBe(201)
+      expect((await post('/auth/devices/join', payload)).status).toBe(401)
+
+      return (await joined.json()) as Joined
+    },
+  }
+}
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'an enrolled machine claims and joins through the real routes',
   async () => {
     const app = new Hono()
 
@@ -48,13 +134,8 @@ test.skipIf(!process.env.TEST_CLOUD_CLI || !process.env.TEST_MONGODB_URI)(
     const userId = responsible.toHexString()
     const teamId = team.toHexString()
     const origin = server.url.origin
-    const run = (args: string[], input?: string) =>
-      Bun.spawn([process.env.TEST_CLOUD_CLI!, 'machine', ...args], {
-        env: { HOME: dir, MEXERICA_MACHINE_DIR: dir },
-        stdin: input ? new Blob([input]) : 'ignore',
-        stdout: 'ignore',
-        stderr: 'ignore',
-      }).exited
+    const binary = process.env.TEST_CLOUD_CLI
+    const machine = binary ? cliClient(binary, dir, origin) : httpClient(origin)
 
     await connectDb()
     let machineId: string | undefined
@@ -76,8 +157,7 @@ test.skipIf(!process.env.TEST_CLOUD_CLI || !process.env.TEST_MONGODB_URI)(
       )
       const { code, generation } = await issueEnrollment(machineId)
 
-      expect(await run(['enroll', '--server', origin], `${code}\n`)).toBe(0)
-      expect(await run(['bind'])).not.toBe(0)
+      await machine.enroll(code)
       const size = { vcpus: 4, memoryGb: 8, diskGb: 90 }
 
       await receiveSignal({ machineId, generation, healthy: true, size }, new Date())
@@ -91,22 +171,10 @@ test.skipIf(!process.env.TEST_CLOUD_CLI || !process.env.TEST_MONGODB_URI)(
         periodEnd: new Date(Date.now() + 60_000),
       }))
 
-      const attempts = await Promise.all([run(['bind']), run(['bind'])])
+      const joined = await machine.join()
 
-      expect(attempts.filter((exit) => exit === 0)).toHaveLength(1)
-      const file = joinPath(dir, 'runtime', 'device-credential.json')
-      const joined = JSON.parse(await readFile(file, 'utf8')) as {
-        deviceId: string
-        credential: string
-        box: boolean
-        apiUrl: string
-      }
-
-      expect((await stat(file)).mode & 0o777).toBe(0o600)
       expect(joined.deviceId).toBe(linked.deviceId!)
-      expect(joined.apiUrl).toBe(origin)
       expect(joined.box).toBe(true)
-      expect(await run(['bind'])).not.toBe(0)
       expect((await liveDevice(`Bearer ${joined.credential}`))?.device.box?.teamId).toBe(teamId)
     } finally {
       await server.stop(true)
