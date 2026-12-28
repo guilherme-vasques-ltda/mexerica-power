@@ -77,7 +77,12 @@ describe('people at the private entry', () => {
 
     expect(write.status).toBe(503)
     expect(await write.json()).toEqual({ error: { code: 'write_unavailable' } })
-    expect(entries).toEqual([])
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({
+      action: 'people.action-confirm',
+      outcome: 'refused',
+      reason: 'write_unavailable',
+    })
   })
 
   test('a viewer reads nobody in full and changes nothing', async () => {

@@ -63,7 +63,9 @@ describe('the shared write guard', () => {
         expect(answer.status).toBe(503)
         expect(await answer.json()).toEqual({ error: { code: 'write_unavailable' } })
       }
-      expect(replica.entries).toEqual([])
+      expect(replica.entries).toHaveLength(routes.length)
+      for (const entry of replica.entries)
+        expect(entry).toMatchObject({ outcome: 'refused', reason: 'write_unavailable' })
     }
 
     expect(
@@ -135,6 +137,18 @@ describe('the shared write guard', () => {
     expect(results.map((response) => response.status).sort((a, b) => a - b)).toEqual([200, 409])
     expect(await rejected?.json()).toEqual({ error: { code: 'request_repeated' } })
     expect(writes).toEqual(['contract-001'])
-    expect([...one.entries, ...two.entries].map((entry) => entry.action)).toEqual(['stock.add'])
+    const entries = [...one.entries, ...two.entries]
+
+    expect(entries).toHaveLength(2)
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ action: 'stock.add', outcome: 'allowed' }),
+        expect.objectContaining({
+          action: 'stock.add',
+          outcome: 'refused',
+          reason: 'request_repeated',
+        }),
+      ]),
+    )
   })
 })

@@ -226,8 +226,11 @@ export function createGestaoApp(deps: Deps) {
     if (requiresWriteNonce(operation.capability, tickets)) {
       const claim = await claimNonce(nonce)
 
-      if (claim === 'repeated') return c.json({ error: { code: 'request_repeated' } }, 409)
-      if (claim === 'unavailable') return c.json({ error: { code: 'write_unavailable' } }, 503)
+      if (claim !== 'claimed') {
+        const code = claim === 'repeated' ? 'request_repeated' : 'write_unavailable'
+
+        return refuse(c, claim === 'repeated' ? 409 : 503, { ...base, ...who, reason: code }, code)
+      }
     }
     const limited =
       general.hit(decision.operator.id, at.getTime()) ||
