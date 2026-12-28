@@ -192,3 +192,29 @@ describe('blocks in a stored Bot message', () => {
     stored.forEach((part, i) => expect(part).toBe(parts[i]))
   })
 })
+
+test('the Bot can deliver a draft through the full Desktop tool schema', async () => {
+  const { CATALOG_IDS } = await import('@mexerica/chat-ui')
+  const tool = createRenderUiTool({ allowedIds: CATALOG_IDS })
+  const draft = {
+    v: 1,
+    type: 'layout-plan',
+    props: {
+      title: 'Feira',
+      columns: 2,
+      places: [{ label: 'Frutas', symbol: 'fruit' }, { label: 'Pães' }],
+    },
+  }
+
+  const input = schemaOf(tool).parse({ ...draft, label: 'Mapa das bancas' })
+  const output = await run(tool, input)
+
+  expect(output).toEqual({ ...draft, fallback: '**Feira**\n\n1. Frutas\n2. Pães' })
+  expect(withStoredUiBlocks([{ type: 'tool-render_ui', output }])).toEqual([
+    { type: 'tool-render_ui', output },
+  ])
+  expect(tool.description).toContain('layout-plan')
+  expect(createRenderUiTool({ allowedIds: ['info-card@1'] }).description).not.toContain(
+    'layout-plan',
+  )
+})

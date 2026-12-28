@@ -15,26 +15,19 @@ import {
 
 import type { KubeconfigResult } from './kubeconfig'
 import type { TencentHandle, TkeListError } from './tencent-core'
-import type { ClusterResult, TencentSite } from './types'
+import type { ClusterResult } from './types'
 
-export type { TencentSite }
 export type { TencentHandle, TkeListError } from './tencent-core'
 export { mapLimit } from '@/lib/concurrency'
 export {
   isTencentAuthError,
-  isTencentRateLimit,
   REGION_SCAN_CONCURRENCY,
   tencentBootstrapRegion,
   tencentEndpoint,
   tencentErrorCode,
   withTencentRateLimitRetry,
 } from './tencent-core'
-export {
-  assumeRoleWithWebIdentity,
-  tencentOidcConfigured,
-  tencentOidcInfo,
-  verifyTencentRole,
-} from './tencent-sts'
+export { assumeRoleWithWebIdentity, tencentOidcInfo, verifyTencentRole } from './tencent-sts'
 
 const TkeClient = tke.v20180525.Client
 

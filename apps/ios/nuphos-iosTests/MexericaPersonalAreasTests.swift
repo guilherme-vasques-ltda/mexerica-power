@@ -11,21 +11,6 @@ struct MexericaPersonalAreasTests {
         #expect(MexericaPeopleLimits.validateHistory(String(repeating: "a\u{301}", count: 201)) == .historyTooLong(402))
     }
 
-    @Test func historyRetryUsesTheSameEntryAndOperation() throws {
-        let draft = MexericaHistoryDraft(text: "  Confirmar horário  ")
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        func payload(_ draft: MexericaHistoryDraft) throws -> Data {
-            let fields = MexericaPersonFields(name: "Exemplo", relation: "", notes: "", contact: nil,
-                                              dates: [], routines: [], log: [draft.entry])
-            return try encoder.encode(MexericaPeopleAPI.EditBody(id: "p1", opId: draft.opId, baseRev: 1, fields: fields))
-        }
-        #expect(draft.entry.text == "Confirmar horário")
-        let first = try payload(draft)
-        #expect(try payload(draft) == first)
-        #expect(try payload(MexericaHistoryDraft(text: "Outro horário")) != first)
-    }
-
     @Test func notesLimitsRejectOversizedInputWithoutTruncating() {
         #expect(MexericaNotesLimits.validate(title: "   ", body: "  ", category: "") == .empty)
         #expect(MexericaNotesLimits.validate(title: String(repeating: "a", count: 201), body: "ok", category: "") == .titleTooLong(201))

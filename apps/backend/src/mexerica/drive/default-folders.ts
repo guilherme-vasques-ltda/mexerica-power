@@ -10,7 +10,7 @@ import { SIGNUP_DEFAULT } from '@/mexerica/language-adopt'
 import { listFiles } from '../bot-storage/files'
 import { storageSpaces } from '../bot-storage/store'
 
-import names from './default-folders.json'
+import names from '../../../../../packages/personal-areas/src/drive-folders.json'
 import { documentFolders } from './folders'
 
 import type { StorageSpace } from '../bot-storage/types'
@@ -18,6 +18,51 @@ import type { SupportedLanguage } from '@/mexerica/error-copy'
 import type { Context } from 'hono'
 
 export const DEFAULT_FOLDERS: Record<SupportedLanguage, string[]> = names
+
+/**
+ * Drives seeded before the names were recorded: the seed appended them together, in one language's
+ * order. A rename keeps the position and a removal only closes the gap, so a folder of the person's
+ * own that has one of these names, kept before or after, is out of step with them.
+ */
+export function seededFolders(folders: string[]): string[] {
+  let best: string[] = []
+
+  for (const names of Object.values(DEFAULT_FOLDERS))
+    for (const start of folders.keys()) {
+      const run: string[] = []
+      let lead = -Infinity
+
+      for (const [offset, name] of folders.slice(start).entries()) {
+        const index = names.indexOf(name)
+
+        if (index < 0 || index - offset < lead) continue
+        lead = index - offset
+        run.push(name)
+      }
+      if (run.length > best.length) best = run
+    }
+
+  return best
+}
+
+export function systemFolders(space: StorageSpace) {
+  if (space.systemFolders) return space.systemFolders
+
+  return space.defaultFoldersAt ? seededFolders(space.folders ?? []) : []
+}
+
+/** Recorded once: the folders the person makes later must not change the answer. */
+async function recordSeeded(space: StorageSpace): Promise<StorageSpace> {
+  if (space.systemFolders) return space
+  const found = systemFolders(space)
+
+  await storageSpaces().updateOne(
+    { _id: space._id, systemFolders: { $exists: false } },
+    { $set: { systemFolders: found } },
+  )
+
+  return { ...space, systemFolders: found }
+}
 
 const fold = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
@@ -39,8 +84,9 @@ export async function seedDefaultFolders(
   space: StorageSpace,
   c: Pick<Context, 'req'>,
 ): Promise<StorageSpace> {
-  if (space.defaultFoldersAt || space.kind === 'bot' || space.kind === 'document') return space
+  if (space.kind === 'bot' || space.kind === 'document') return space
   try {
+    if (space.defaultFoldersAt) return await recordSeeded(space)
     const [language, listed, inDocuments] = await Promise.all([
       languageOf(space.payerUserId, c),
       listFiles(space, ''),
@@ -52,7 +98,10 @@ export async function seedDefaultFolders(
     // The mark and the folders are one write: of two first visits, only one makes them.
     await storageSpaces().updateOne(
       { _id: space._id, defaultFoldersAt: { $exists: false } },
-      { $set: { defaultFoldersAt: new Date() }, $addToSet: { folders: { $each: missing } } },
+      {
+        $set: { defaultFoldersAt: new Date(), systemFolders: missing },
+        $addToSet: { folders: { $each: missing } },
+      },
     )
 
     return (await storageSpaces().findOne({ _id: space._id })) ?? space

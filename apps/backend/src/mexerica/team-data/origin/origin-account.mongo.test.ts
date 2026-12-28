@@ -214,11 +214,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('erasing the inherited data of an
 
     expect(job?.state).toBe('done')
     expect(job?.receipt?.counts['team-runtimes']?.claude_code_runtimes).toBe(1)
-    for (const name of ['claude_code_runtimes', 'agent_devices', 'teams'])
-      expect([name, await count(name, name === 'teams' ? { _id: team } : {})]).toEqual([
-        name,
-        name === 'teams' ? 0 : await count(name),
-      ])
+    expect(await count('teams', { _id: team })).toBe(0)
     expect(await count('claude_code_runtimes', { teamId: hex })).toBe(0)
     expect(await count('agent_runtime_quota_samples', { runtimeId: `rt-${hex}` })).toBe(0)
     expect(await count('agent_devices', { 'box.teamId': hex })).toBe(0)

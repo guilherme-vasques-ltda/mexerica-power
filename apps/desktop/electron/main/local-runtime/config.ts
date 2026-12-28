@@ -8,6 +8,7 @@ import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { availableRuntimeProgram, runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
 import { envValue } from './agent-cli-apps.ts'
+import { claudeCodeScript } from './agent-cli-find.ts'
 import { codexModeEnv } from './codex-mode.ts'
 import { FILE_LOGIN_ENV, LOCAL_AGENT_PROVIDERS, shimEnv } from './providers.ts'
 import { shellGuardEnv } from './shell-guard.ts'
@@ -80,7 +81,7 @@ const AGENT_ENV_PASSTHROUGH = [
 // Claude Code alone also learns where its host hands over the vault's token (vault-token.ts).
 const CLAUDE_ENV = [...AGENT_ENV_PASSTHROUGH, 'NUPHOS_VAULT_SOCKET', 'NUPHOS_VAULT_KEY']
 
-/** Must match `deriveRuntimeControlKey` in the backend and `nuphos-runtime-start`. */
+/** Must match `nuphos-runtime-start`. */
 export function deriveControlKey(authKey: string): string {
   return createHmac('sha256', authKey).update('nuphos-runtime-control-v1').digest('hex')
 }
@@ -98,10 +99,9 @@ function providerEnv(launch: AgentCliLaunch): Record<string, string> {
   if (launch.provider !== 'claude-code') return shimEnv(launch.cliPath, launch.agentHome)
 
   return {
-    CLAUDE_CODE_EXECUTABLE: launch.cliPath,
+    CLAUDE_CODE_EXECUTABLE: claudeCodeScript(launch.cliPath),
     CLAUDE_CONFIG_DIR: launch.agentHome,
-    // On macOS reuse the terminal's Keychain entry, without loading its settings.
-    // Claude uses the unsuffixed default entry when this value is empty.
+    // On macOS reuse the terminal's Keychain entry (empty: the default one), not its settings.
     CLAUDE_SECURESTORAGE_CONFIG_DIR:
       process.platform === 'darwin'
         ? (launch.env.CLAUDE_SECURESTORAGE_CONFIG_DIR ?? launch.env.CLAUDE_CONFIG_DIR ?? '')
@@ -139,6 +139,8 @@ export function agentCliEnv(launch: AgentCliLaunch): Record<string, string> {
 }
 
 export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
+  const backendProxyFile = envValue(launch.env, 'NUPHOS_BACKEND_PROXY_FILE')
+
   return {
     ...agentCliEnv(launch),
     MEXERICA_SESSION_HOMES_ROOT: sessionHomesRoot(launch.agentHome),
@@ -146,6 +148,7 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     MCP_TOOL_TIMEOUT: '1800000',
     MCP_TIMEOUT: '30000',
     NUPHOS_MCP_BRIDGE: launch.adapter.bridge,
+    ...(backendProxyFile ? { NUPHOS_BACKEND_PROXY_FILE: backendProxyFile } : {}),
     NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
     ...shellGuardEnv(launch),

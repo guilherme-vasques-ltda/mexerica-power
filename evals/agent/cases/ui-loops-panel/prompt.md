@@ -1,0 +1,1 @@
+Cria no Desktop o componente `apps/desktop/src/mexerica/loops/TeamLoopsSummary.tsx` (props `teamId` e `userId`): título "Loops da equipe", uma frase de ajuda, a lista vinda de `loopsQuery` com um item por linha (ícone à esquerda, nome, e o estado em letra menor à direita) e um texto quando não há nenhum. Ainda não liga em nenhuma tela. Sem commit.

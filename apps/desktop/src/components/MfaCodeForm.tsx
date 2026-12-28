@@ -21,12 +21,10 @@ export function MfaCodeForm({
   onSubmit,
   onPasskey,
   submitLabel,
-  autoFocus = true,
 }: {
   onSubmit: (code: string) => Promise<void>
   onPasskey?: () => Promise<void>
   submitLabel: string
-  autoFocus?: boolean
 }) {
   const [recovery, setRecovery] = useState(false)
   const [code, setCode] = useState('')
@@ -89,7 +87,7 @@ export function MfaCodeForm({
         <input
           ref={ref}
           value={code}
-          autoFocus={autoFocus}
+          autoFocus
           onChange={(e) => {
             clear()
             setCode(e.target.value)
@@ -103,7 +101,7 @@ export function MfaCodeForm({
         <CodeInput
           value={code}
           inputRef={ref}
-          autoFocus={autoFocus}
+          autoFocus
           onChange={(next) => {
             clear()
             setCode(next)

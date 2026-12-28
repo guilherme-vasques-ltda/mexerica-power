@@ -65,14 +65,6 @@ export async function otto(
   }
 }
 
-export async function drafts(row: OttoConnection, limit: number, deps?: OttoDeps) {
-  const reply = await otto(row, 'list_drafts', { limit }, deps)
-
-  return list(reply.drafts)
-    .map((draft) => postView(draft))
-    .filter((post): post is OttoPostView => post !== null)
-}
-
 /** The drafts as the Bot reads them before asking: every word, the LinkedIn page and the images. */
 export async function fullDrafts(row: OttoConnection, limit: number, deps?: OttoDeps) {
   const reply = await otto(row, 'list_drafts', { limit }, deps)
@@ -126,11 +118,6 @@ export async function exactDraft(
     .find((draft) => (draft.id ?? draft.postId) === postId)
 
   return post ? exactOf(post) : null
-}
-
-/** A draft by id among the most recent ones, or null when it is not a draft. */
-export async function findDraft(row: OttoConnection, postId: string, deps?: OttoDeps) {
-  return (await drafts(row, 50, deps)).find((post) => post.postId === postId) ?? null
 }
 
 export async function scheduled(row: OttoConnection, deps?: OttoDeps) {

@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which key combinations a Skyberga shortcut may use. Pure, so the recorder and its tests share
 // one rule. A combo is the app's form: `ctrl+shift` or `ctrl+shift+space`, modifiers first.
 import { comboParts } from '../../lib/platform.ts'
+import { pcPanel } from './pc.ts'
 
 import { sky } from './copy.ts'
 
@@ -128,6 +130,8 @@ export function shortcutProblem(
   const { modifiers, key } = parseCombo(combo)
   const normal = canonical(modifiers, key)
 
+  if (pcPanel && (modifiers.has('mod') || (modifiers.has('alt') && modifiers.has('ctrl'))))
+    return { problem: 'reserved' }
   if (modifiers.has('ctrl') && modifiers.has('alt')) return { problem: 'voiceover' }
   if (key && RESERVED.has(key)) return { problem: 'reserved' }
   // A key needs a modifier that does not also type (Shift alone only makes capitals).
@@ -137,7 +141,15 @@ export function shortcutProblem(
       : modifiers.size < 2
   )
     return { problem: 'too_few' }
-  if (SYSTEM.has(normal)) return { problem: 'system' }
+  if (pcPanel) {
+    if (
+      !key ||
+      SYSTEM.has(normal) ||
+      SYSTEM.has(normal.replace(/^ctrl\+/, 'mod+')) ||
+      ['alt+tab', 'alt+f4', 'alt+space', 'ctrl+tab', 'ctrl+shift+tab'].includes(normal)
+    )
+      return { problem: 'reserved' }
+  } else if (SYSTEM.has(normal)) return { problem: 'system' }
   const taken = others.find((other) => normalizeCombo(other.combo) === normal)
 
   return taken ? { problem: 'duplicate', name: taken.name } : null
@@ -160,18 +172,28 @@ export function shortcutProblemText(verdict: ShortcutVerdict, language?: SkyLang
   }
 }
 
-/** The key caps to draw, in Apple's order. Skyberga is macOS only, so always the Mac symbols. */
 export function shortcutParts(combo: string, language?: SkyLanguage): string[] {
   const normal = normalizeCombo(combo)
 
   if (!normal) return []
 
-  return comboParts(normal, true).map((part) =>
+  return comboParts(normal, !pcPanel).map((part) =>
     part === 'space' ? sky('Space', {}, language) : part,
   )
 }
 
 /** The combo as one string, for sentences and accessible names: `⌃⇧Espaço`. */
+const WORDS = { ctrl: 'Control', alt: 'Option', shift: 'Shift', mod: 'Command' } as const
+
+/** The keys as they are written on the keyboard, for who does not know the symbols. */
+export function shortcutWords(combo: string, language?: SkyLanguage): string {
+  if (pcPanel) return shortcutParts(combo, language).join(' + ')
+  const { modifiers, key } = parseCombo(combo)
+  const held = MODIFIERS.filter((name) => modifiers.has(name)).map((name) => WORDS[name])
+
+  return (key ? [...held, ...shortcutParts(key, language)] : held).join(' + ')
+}
+
 export function shortcutText(combo: string, language?: SkyLanguage): string {
-  return shortcutParts(combo, language).join('')
+  return shortcutParts(combo, language).join(pcPanel ? '+' : '')
 }

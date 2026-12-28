@@ -19,8 +19,6 @@ import { runtimeDesktopEvents } from './runtime-desktop-stream'
 import type { HolderMessage, LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { WSContext, WSEvents } from 'hono/ws'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/runtime-desktop-invitee.test.ts
-
 // A teammate who may reply in a conversation watches its desktops live; they take one over
 // only while an open `computer` card names it. Nobody else, and no other session's display.
 

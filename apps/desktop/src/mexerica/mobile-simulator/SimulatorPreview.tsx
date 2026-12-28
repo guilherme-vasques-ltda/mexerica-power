@@ -116,14 +116,12 @@ function AndroidControls({
 export function SimulatorPreview({
   teamId,
   device,
-  enabled,
   visible,
   onError,
   onInput,
 }: {
   teamId: string
   device: MobileSimulatorDevice
-  enabled: boolean
   visible: boolean
   onError: (code: MobileSimulatorErrorCode) => void
   onInput: (input: MobileSimulatorInput) => Promise<boolean>
@@ -131,7 +129,6 @@ export function SimulatorPreview({
   const { url, loading, failed, paused, resume, retry } = useLiveScreen({
     teamId,
     deviceId: device.id,
-    enabled,
     visible,
     onError,
   })

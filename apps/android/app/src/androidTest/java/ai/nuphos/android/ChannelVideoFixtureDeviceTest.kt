@@ -33,7 +33,6 @@ import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Synthetic files only: groups come from a fake chat and images from a fake storage call, never the network. */
 @RunWith(AndroidJUnit4::class)
 /** Synthetic files only: a tapped video opens in the viewer with the post's images and plays there, as on iOS. */
 class ChannelVideoFixtureDeviceTest {

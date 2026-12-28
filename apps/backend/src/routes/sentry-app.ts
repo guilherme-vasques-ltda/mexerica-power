@@ -11,9 +11,8 @@ import {
   getSetupRedirect,
   invalidateSentryAccessToken,
 } from '@/lib/byos/sentry'
-import { finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
+import { claimOAuthCallback, finishConnectorOAuth, reboundAccess } from '@/lib/connector-oauth'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
-import { AppError } from '@/lib/errors'
 import { sentryPendingOAuth, teamByosBindings } from '@/models'
 
 import type { BindingAccess, SentryAccountBinding } from '@/models'
@@ -29,42 +28,10 @@ const desktopCallback = (c: Context, params: Record<string, string>) =>
   desktopCallbackResponse(c, DESKTOP_CALLBACK, params)
 
 sentryAppRoutes.get('/setup', async (c) => {
-  const state = c.req.query('state') ?? ''
-  const code = c.req.query('code') ?? ''
-  const errorParam = c.req.query('error')
+  const claim = await claimOAuthCallback(c, 'Sentry', sentryPendingOAuth())
 
-  if (!state) {
-    throw new AppError(400, 'invalid_state', 'Missing state from Sentry redirect')
-  }
-
-  if (errorParam) {
-    return desktopCallback(c, {
-      state,
-      error: errorParam,
-      error_description: c.req.query('error_description') ?? '',
-    })
-  }
-
-  if (!code) {
-    throw new AppError(400, 'invalid_code', 'Missing code from Sentry redirect')
-  }
-
-  const pending = await sentryPendingOAuth().findOneAndDelete({ _id: state })
-
-  if (!pending) {
-    return desktopCallback(c, {
-      state,
-      error: 'unknown_state',
-      error_description: 'OAuth state did not match a pending request (expired or already used)',
-    })
-  }
-  if (pending.expiresAt.getTime() < Date.now()) {
-    return desktopCallback(c, {
-      state,
-      error: 'expired',
-      error_description: 'OAuth request expired before approval',
-    })
-  }
+  if ('refused' in claim) return desktopCallback(c, claim.refused)
+  const { state, code, pending } = claim
 
   const redirectUri = getSetupRedirect()
   const credentials = getDefaultClientCredentials()

@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">ब्राउज़र नहीं खुल सका। फिर से कोशिश करने से पहले Connectors ताज़ा करें।</string>
-    <string name="connectors_select_team">Connectors देखने के लिए एक टीम चुनें।</string>
+    <string name="connectors_browser_failed">ब्राउज़र नहीं खुल सका। फिर से कोशिश करने से पहले कनेक्टर्स ताज़ा करें।</string>
+    <string name="connectors_select_team">कनेक्टर्स देखने के लिए एक टीम चुनें।</string>
     <string name="connectors_waiting_authorization">%1$s की अनुमति की प्रतीक्षा है।</string>
     <string name="connectors_browser_return_note">ब्राउज़र से लौटने से कनेक्शन पक्का नहीं होता।</string>
     <string name="connectors_cancel_authorization">अनुमति रद्द करें</string>
-    <string name="connectors_load_failed">Connectors लोड नहीं हो सके।</string>
+    <string name="connectors_load_failed">कनेक्टर्स लोड नहीं हो सके।</string>
     <string name="connectors_retry">पुनः प्रयास करें</string>
-    <string name="connectors_empty_title">अभी कोई Connectors नहीं</string>
+    <string name="connectors_empty_title">अभी कोई कनेक्टर्स नहीं</string>
     <string name="connectors_empty_body_admin">क्लाउड खाता या एकीकरण जोड़ें ताकि AI उसमें काम कर सके।</string>
     <string name="connectors_empty_body_member">टीम एडमिन क्लाउड खाते और एकीकरण जोड़ सकते हैं।</string>
     <string name="connectors_add">कनेक्टर जोड़ें</string>
-    <string name="connectors_copy_id">Connector ID कॉपी करें</string>
+    <string name="connectors_copy_id">कनेक्टर ID कॉपी करें</string>
     <string name="connectors_search">कनेक्टर्स खोजें</string>
-    <string name="connectors_clear_search">Connector खोज साफ़ करें</string>
-    <string name="connectors_none_found">कोई Connectors नहीं मिले</string>
+    <string name="connectors_clear_search">कनेक्टर खोज साफ़ करें</string>
+    <string name="connectors_none_found">कोई कनेक्टर्स नहीं मिले</string>
     <string name="connectors_field_optional">%1$s (वैकल्पिक)</string>
     <string name="connectors_connecting">कनेक्ट हो रहा है...</string>
     <string name="connectors_connect">कनेक्ट करें</string>

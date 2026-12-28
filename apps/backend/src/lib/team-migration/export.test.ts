@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync } from 'node:fs'
 
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
@@ -207,6 +208,36 @@ test('an email or calendar Trigger stays behind and is listed to recreate', asyn
     expect(triggers).not.toContain('ACCOUNT-EVENT')
     expect(report).toContainEqual(
       expect.objectContaining({ category: 'account-event-trigger', sourceId: String(watcher) }),
+    )
+  } finally {
+    archive.dispose()
+  }
+})
+
+test('an automation by place stays behind and is listed to recreate', async () => {
+  const place = new ObjectId()
+
+  records.agent_triggers!.push({
+    _id: place,
+    teamId,
+    userId: String(userId),
+    targetSessionId: 's',
+    name: 'BY-PLACE',
+    triggerType: 'place',
+    place: { event: 'arrive' },
+    messageTemplate: 'Lights',
+    enabled: true,
+    createdAt: now,
+    updatedAt: now,
+  })
+  const archive = await exportTeam(teamId)
+
+  try {
+    const entries = unzipSync(readFileSync(archive.path))
+
+    expect(Buffer.from(entries['work/triggers.ndjson']!).toString()).not.toContain('BY-PLACE')
+    expect(JSON.parse(Buffer.from(entries['not-migrated.json']!).toString())).toContainEqual(
+      expect.objectContaining({ category: 'place-trigger', sourceId: String(place) }),
     )
   } finally {
     archive.dispose()

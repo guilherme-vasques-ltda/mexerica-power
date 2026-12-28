@@ -135,3 +135,27 @@ test('locking the screen or sleeping the Mac stops Live, and disposing removes e
   power.emit('lock-screen')
   assert.equal(double.commands.length, 2)
 })
+
+test('Windows stops instead of sending without the bar, on lock or on suspend', (t) => {
+  Object.defineProperty(process, 'platform', { value: 'win32' })
+  t.after(() => Object.defineProperty(process, 'platform', { value: 'darwin' }))
+  const double = liveDouble()
+  let visible = true
+  const before = trays.length
+  const off = installLiveIndicator(
+    double.live,
+    () => 'en',
+    () => visible,
+  )
+
+  double.emit(snapshots.listening)
+  assert.equal(double.commands.length, 0)
+  visible = false
+  double.emit(snapshots.listening)
+  power.emit('lock-screen')
+  power.emit('suspend')
+  off()
+  power.emit('suspend')
+  assert.equal(double.commands.length, 3)
+  assert.equal(trays.length, before)
+})

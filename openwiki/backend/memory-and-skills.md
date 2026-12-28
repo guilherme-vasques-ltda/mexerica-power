@@ -47,10 +47,10 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/native-skills.ts
   - id: openwiki-source-05ab293c73fa18b0ee3694bb
     resource: repo://apps/backend/src/lib/instructions/prompt.ts
+  - id: openwiki-source-546f1a0c5a4f69c6485ca451
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-policy.ts
   - id: openwiki-source-994b610a30e89afb2b38f368
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-store.ts
-  - id: openwiki-source-07bac4f3d5297c5ec43f26c5
-    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-suggest.ts
   - id: openwiki-source-bea1fdf280f12ddf3d2ea451
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
@@ -131,8 +131,6 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/project-notes/reset.ts
   - id: openwiki-source-fdb8ea0fa519b4924b0f593b
     resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
-  - id: openwiki-source-086732d767a7b3fc028ccecc
-    resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
   - id: openwiki-source-37b57097d836dd89c63fdff0
     resource: repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts
   - id: openwiki-source-d8de7ff9f7cc961e093e70d7
@@ -161,8 +159,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx
   - id: openwiki-source-8ff6354fc0a5659bd5ee5fa5
     resource: repo://apps/desktop/src/mexerica/skill-problem.ts
-  - id: openwiki-source-ab73246066bbd4ccb1990a80
-    resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -252,10 +248,9 @@ delegations, schedules, Slack and guest access never receive this grant.
 
 ### The skill store
 
-A skill can be linked to a GitHub source. For now the link only tells the person
-when a newer version exists. Automatic updates check the whole package and the
-person's authorization before writing, and they write only under the shared
-lock after download.
+A skill can be linked to a GitHub source. A background check runs every six hours
+and only records that a newer version exists, for the Skills page. It never changes
+the skill: the person reviews each new version before updating.
 
 `lib/agent/skill-store/` keeps skill files (a `SKILL.md` plus scripts) in S3
 under **scopes** (`scope.ts`): `global`, `teams/<teamId>`, and
@@ -364,8 +359,7 @@ words. Accepting creates the group and moves only the tasks shown. Dismissing
 it stores the task combination on that computer, keeping the last 100
 dismissals. No titles are sent for analysis.
 
-Desktop offers Projects in New Tab only when the server supports the area.
-It starts in list view and remembers the chosen view. Cards show status,
+Projects starts in list view and remembers the chosen view. Cards show status,
 who is doing the work and one action. For a waiting native task, the action
 names the next step when exactly one kind of request is pending.
 On the board, dragging between group
@@ -420,7 +414,7 @@ personal memory.
 ## Berga operational rules
 
 In **Stalled tasks → Rules**, choose **Learn from my tasks** to look for
-patterns in your own messages from the last 30 days of private tasks.
+patterns in your recent private task messages.
 The search respects memory pauses and exclusions and has a 30-second
 cooldown. Review each quotation and open the source task before enabling
 or dismissing the suggestion. Nothing activates automatically.

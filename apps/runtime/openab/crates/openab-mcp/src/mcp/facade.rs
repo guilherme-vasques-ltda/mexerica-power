@@ -5,11 +5,9 @@
 //!   tools from the configured downstream MCP servers.
 //! - `execute_capability`: execute an exact capability returned by discovery.
 //!
-//! The facade is one frontend over the same capability dispatcher the `mcp`
-//! meta-tool uses (`meta_tool::dispatch` + `McpRuntimeManager`): catalog
-//! contents, `tool_filter` enforcement, JSON Schema argument validation,
-//! timeouts, circuit breaking, and redaction are identical regardless of
-//! frontend (ADR §6.4 "Relationship to the existing `mcp` meta-tool").
+//! Downstream calls go through `meta_tool::call_tool` + `McpRuntimeManager`, which own
+//! `tool_filter` enforcement, JSON Schema argument validation, timeouts, circuit
+//! breaking, and redaction.
 //!
 //! Transport is loopback Streamable HTTP (ADR §6.2): the broker starts the
 //! listener in-process when `[mcp]` is present in `config.toml`, and any
@@ -32,7 +30,7 @@ use rmcp::ErrorData as McpError;
 use serde_json::{json, Map, Value};
 
 use super::config::McpConfig;
-use super::meta_tool::{self, Action};
+use super::meta_tool;
 use super::runtime::McpRuntimeManager;
 use super::sources::{session_ctx_from_extensions, CapabilitySource, SessionCtx, SessionTokens};
 
@@ -290,10 +288,9 @@ impl McpFacade {
                 // reason, never forwarded.
                 meta_tool::validate_args(tool.input_schema.as_ref(), &args_map)
                     .with_context(|| format!("execute_capability {name:?}"))?;
-                // Redacted for the same reason the arguments below are hashed, and the
-                // inconsistency was the tell: this line hashed the args because they "could carry
-                // secrets" while printing a resume credential beside them in cleartext. An ACP
-                // `channel_id` is `acp_<uuid>` and the session id is `sess_<same uuid>`.
+                // Redacted for the same reason the arguments below are hashed: an ACP
+                // `channel_id` is `acp_<uuid>` and the session id is `sess_<same uuid>`,
+                // so printing it would leak a resume credential.
                 let channel = redact_channel(ctx.map(|c| c.channel_id.as_str()).unwrap_or("-"));
                 // Same audit shape as the meta_tool dispatcher: hash of the
                 // wire arguments, never plaintext (could carry secrets).
@@ -337,17 +334,9 @@ impl McpFacade {
     ) -> Result<(Value, bool)> {
         // Delegate to the shared dispatcher: tool_filter gate, JSON Schema
         // argument validation, timeout/cancellation, circuit breaker, and
-        // redaction all live there (single enforcement point for both the
-        // meta-tool and the facade).
-        let (value, is_error) = meta_tool::dispatch(
-            &self.manager,
-            Action::Call {
-                server: cap.server.clone(),
-                tool: cap.tool.name.to_string(),
-                arguments,
-            },
-        )
-        .await?;
+        // redaction all live there (single enforcement point).
+        let (value, is_error) =
+            meta_tool::call_tool(&self.manager, &cap.server, &cap.tool.name, arguments).await?;
         Ok((value, is_error.unwrap_or(false)))
     }
 }
@@ -707,6 +696,36 @@ mod tests {
         assert_eq!(out["channel"], "");
     }
 
+    fn post(
+        body: String,
+        bearer: Option<String>,
+        session: Option<String>,
+    ) -> axum::http::Request<axum::body::Body> {
+        let mut b = axum::http::Request::builder()
+            .method("POST")
+            .uri("/mcp")
+            .header("content-type", "application/json")
+            .header("accept", "application/json, text/event-stream")
+            // tower::oneshot bypasses hyper, which normally supplies Host.
+            .header("host", "127.0.0.1");
+        if let Some(t) = bearer {
+            b = b.header("authorization", format!("Bearer {t}"));
+        }
+        if let Some(s) = session {
+            b = b.header("mcp-session-id", s);
+        }
+        b.body(axum::body::Body::from(body)).unwrap()
+    }
+
+    fn initialize_body() -> String {
+        serde_json::json!({
+            "jsonrpc": "2.0", "id": 0, "method": "initialize",
+            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
+                        "clientInfo": { "name": "t", "version": "0" } }
+        })
+        .to_string()
+    }
+
     /// Full-HTTP-path proof of the session mechanism: a real request through
     /// the router (rmcp StreamableHttpService) must surface the
     /// `Authorization` header to the handler via request extensions, and the
@@ -729,28 +748,7 @@ mod tests {
             tokens,
         );
 
-        let post = |body: String, bearer: Option<String>, session: Option<String>| {
-            let mut b = axum::http::Request::builder()
-                .method("POST")
-                .uri("/mcp")
-                .header("content-type", "application/json")
-                .header("accept", "application/json, text/event-stream")
-                // tower::oneshot bypasses hyper, which normally supplies Host.
-                .header("host", "127.0.0.1");
-            if let Some(t) = bearer {
-                b = b.header("authorization", format!("Bearer {t}"));
-            }
-            if let Some(s) = session {
-                b = b.header("mcp-session-id", s);
-            }
-            b.body(axum::body::Body::from(body)).unwrap()
-        };
-        let init_body = serde_json::json!({
-            "jsonrpc": "2.0", "id": 0, "method": "initialize",
-            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
-                        "clientInfo": { "name": "t", "version": "0" } }
-        })
-        .to_string();
+        let init_body = initialize_body();
         let search_body = serde_json::json!({
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": { "name": "search_capabilities", "arguments": {} }
@@ -972,27 +970,9 @@ mod tests {
             StreamableHttpServerConfig::default(),
         );
         let router = axum::Router::new().nest_service("/mcp", service);
-        let post = |body: String, session: Option<String>| {
-            let mut b = axum::http::Request::builder()
-                .method("POST")
-                .uri("/mcp")
-                .header("content-type", "application/json")
-                .header("accept", "application/json, text/event-stream")
-                .header("host", "127.0.0.1");
-            if let Some(s) = session {
-                b = b.header("mcp-session-id", s);
-            }
-            b.body(axum::body::Body::from(body)).unwrap()
-        };
-        let init_body = json!({
-            "jsonrpc": "2.0", "id": 0, "method": "initialize",
-            "params": { "protocolVersion": "2025-06-18", "capabilities": {},
-                        "clientInfo": { "name": "t", "version": "0" } }
-        })
-        .to_string();
         let resp = router
             .clone()
-            .oneshot(post(init_body, None))
+            .oneshot(post(initialize_body(), None, None))
             .await
             .unwrap();
         assert_eq!(resp.status(), 200);
@@ -1009,7 +989,10 @@ mod tests {
             "params": { "name": "execute_capability", "arguments": { "name": "dump_big", "arguments": {} } }
         })
         .to_string();
-        let resp = router.oneshot(post(call_body, Some(sid))).await.unwrap();
+        let resp = router
+            .oneshot(post(call_body, None, Some(sid)))
+            .await
+            .unwrap();
         assert_eq!(resp.status(), 200);
         let bytes = resp.into_body().collect().await.unwrap().to_bytes();
         let text = String::from_utf8_lossy(&bytes);
@@ -1090,9 +1073,7 @@ mod tests {
 /// Render a channel id for the audit log, hashing it when it is an ACP channel.
 ///
 /// An ACP `channel_id` is `acp_<uuid>` and the session id is `sess_<same uuid>`, so the two are
-/// mutually derivable: printed in full, this line hands out a resume credential. That sat directly
-/// beside `args_sha256`, which exists because arguments "could carry secrets" — the audit line was
-/// hashing the payload and publishing the capability.
+/// mutually derivable: printed in full, this line hands out a resume credential.
 ///
 /// Only ACP ids are hashed; a Discord or Slack channel id is public and operators grep for it.
 ///
@@ -1126,9 +1107,7 @@ mod redact_channel_tests {
     /// identical across the two forms one session is addressed by.
     ///
     /// `#12b9377c` is the uuid's tag, shared with `openab-gateway`'s `redact_id` and
-    /// `openab-core`'s `redact_session_ids`. It used to be `#850414fa` here, the hash of the whole
-    /// `acp_<uuid>` string, which is why the facade audit log and the tunnel log could describe one
-    /// session under two different tags — and did, reading as zero overlap between them.
+    /// `openab-core`'s `redact_session_ids`, so one session reads the same in every log.
     #[test]
     fn an_acp_id_hashes_its_uuid_to_the_shared_vector_and_others_pass_through() {
         assert_eq!(

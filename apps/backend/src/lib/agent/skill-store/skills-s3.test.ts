@@ -46,6 +46,33 @@ describe('skills store configuration', () => {
     expect(isSkillsS3Configured()).toBe(false)
     expect(() => SkillsS3Client.fromConfig()).toThrow('ATLAS_SKILLS_BUCKET')
   })
+
+  test('one store is kept until any of its settings changes', () => {
+    const settings = {
+      bucket: 'other-bucket',
+      region: 'other-region',
+      accessKeyId: 'AKIB...',
+      secretAccessKey: 'other-secret',
+      endpoint: 'http://127.0.0.1:1',
+    }
+
+    Object.assign(config.skillsStore.s3, { accessKeyId: 'AKIA...', secretAccessKey: 'secret' })
+    let store = SkillsS3Client.fromConfig()
+
+    expect(SkillsS3Client.fromConfig()).toBe(store)
+    for (const [name, value] of Object.entries(settings)) {
+      Object.assign(config.skillsStore.s3, { [name]: value })
+      const next = SkillsS3Client.fromConfig()
+
+      expect(next).not.toBe(store)
+      expect(SkillsS3Client.fromConfig()).toBe(next)
+      store = next
+    }
+
+    // A kept store never hides a configuration that has become invalid.
+    config.skillsStore.s3.accessKeyId = undefined
+    expect(() => SkillsS3Client.fromConfig()).toThrow('Skills store has only one of')
+  })
 })
 
 describe('skills store credentials', () => {

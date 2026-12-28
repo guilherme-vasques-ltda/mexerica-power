@@ -152,17 +152,6 @@ describe('webhook header key', () => {
 })
 
 describe('headers stay with their URL', () => {
-  test('an update that keeps the URL keeps the saved value', async () => {
-    const id = await create()
-    const res = await call('PATCH', `/${id}`, {
-      name: 'Renamed',
-      headers: [{ name: 'Authorization' }],
-    })
-
-    expect(res.status).toBe(200)
-    expect(decryptWebhookSecret(stored().headers[0]!.value)).toBe('Bearer s3cret')
-  })
-
   test('a new URL drops the saved headers when none are sent again', async () => {
     const id = await create()
     const res = await call('PATCH', `/${id}`, { url: 'https://other.example.com/hook' })

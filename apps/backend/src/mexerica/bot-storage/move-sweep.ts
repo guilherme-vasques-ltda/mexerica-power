@@ -36,7 +36,7 @@ async function takeOverStale(at: Date) {
  * Removes old copies: those of a move the person said yes to, and those whose file is gone, since
  * deleting the file for good was itself the person's yes for its bytes.
  */
-async function removeOldCopies(ctx: BotStorageContext, at: Date, limit: number) {
+async function removeOldCopies(ctx: BotStorageContext, at: Date) {
   const cleaning = (
     await storageMoves()
       .find({ state: 'cleaning' }, { projection: { _id: 1 } })
@@ -45,7 +45,7 @@ async function removeOldCopies(ctx: BotStorageContext, at: Date, limit: number) 
   const confirmed = await storageMoveItems()
     .find({ moveId: { $in: cleaning }, state: 'moved' })
     .sort({ updatedAt: 1 })
-    .limit(limit)
+    .limit(200)
     .toArray()
   const orphaned = await storageMoveItems()
     .aggregate<StorageMoveItem>([
@@ -62,7 +62,7 @@ async function removeOldCopies(ctx: BotStorageContext, at: Date, limit: number) 
       },
       { $match: { file: { $size: 0 } } },
       { $project: { file: 0 } },
-      { $limit: limit },
+      { $limit: 200 },
     ])
     .toArray()
   let removed = 0
@@ -138,13 +138,10 @@ async function placeOpen(move: StorageMove) {
  * takes up stopped copies, leftovers and old copies. Copying runs only while `copy` is on; the
  * clean-up always does, so nothing a move wrote is ever left behind.
  */
-export async function sweepMoves(
-  ctx: BotStorageContext,
-  options: { copy: boolean; limit?: number },
-) {
+export async function sweepMoves(ctx: BotStorageContext, options: { copy: boolean }) {
   const clock = ctx.now ?? (() => new Date())
   const at = clock()
-  const limit = options.limit ?? 20
+  const limit = 20
   let copied = 0
   let tried = 0
 
@@ -176,7 +173,7 @@ export async function sweepMoves(
       if (tried >= limit) break
     }
   const leftovers = await dropLeftovers(ctx, clock())
-  const removed = await removeOldCopies(ctx, clock(), 200)
+  const removed = await removeOldCopies(ctx, clock())
 
   return { copied, tried, leftovers, removed }
 }

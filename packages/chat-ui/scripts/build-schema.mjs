@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { z } from 'zod'
 
 import { CATALOG, CATALOG_LIMITS } from '../src/index.mjs'
 
@@ -10,9 +10,9 @@ const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 export const SCHEMA_OUTPUT_PATH = path.resolve(SCRIPT_DIR, '../schema/catalog.schema.json')
 
 function blockJsonSchema(def) {
-  const { $schema: _drop, ...schema } = zodToJsonSchema(def.envelopeSchema, {
-    $refStrategy: 'none',
-    target: 'jsonSchema7',
+  const { $schema: _drop, ...schema } = z.toJSONSchema(def.envelopeSchema, {
+    target: 'draft-07',
+    io: 'input',
   })
 
   return {

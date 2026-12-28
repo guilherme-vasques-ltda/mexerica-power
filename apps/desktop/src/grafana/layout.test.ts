@@ -5,8 +5,6 @@ import { expandRepeatedRows, groupPanels } from './layout.ts'
 
 import type { Panel } from './types.ts'
 
-// Run with: pnpm test  (node --experimental-strip-types --test; Node >= 22.6)
-
 function panel(p: Partial<Panel> & { id: number }): Panel {
   return {
     type: 'stat',

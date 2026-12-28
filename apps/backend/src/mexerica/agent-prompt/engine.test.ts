@@ -69,13 +69,13 @@ async function engine(sessionId: string, corePrompt: boolean) {
 }
 
 const blockOf = async (sessionId: string) =>
-  (await loadInstructionsBlock(TEAM, 'owner', sessionId)) ?? ''
+  (await loadInstructionsBlock(TEAM, 'owner', sessionId, undefined, true)) ?? ''
 
 const botDigest = (): unknown =>
   memory.rows('agent_conversations').find((row) => row.sessionId === 'bot')?.instructionsDigest
 
 describe('an Engine conversation with the core prompt on', () => {
-  test('a Bot reads the chat marker, then the core, then its identity and role', async () => {
+  test('a Bot reads the chat marker, then the core, then its chat-only identity', async () => {
     config.mexericaAgentCorePrompt = true
     const core = agentCorePrompt()
     const block = await blockOf('bot')
@@ -85,16 +85,16 @@ describe('an Engine conversation with the core prompt on', () => {
     expect(text).toBe(`${MARKER}${core}\n\n${block}`)
     expect(text).toContain('Your actions here are the only ones you have.')
     expect(core.slice(core.indexOf('# Truth'))).toContain('exact requested format')
-    expect(block.indexOf('<nuphos_bot_role>')).toBeGreaterThan(
-      block.indexOf('<nuphos_bot_identity>'),
-    )
+    expect(block).toContain('<nuphos_bot_identity>')
+    expect(block).not.toContain('create_thread')
+    expect(block).not.toContain('Delegate work by default')
   })
 
   test('a Task and a plain chat read the core the same way', async () => {
     const core = agentCorePrompt()
     const block = await blockOf('task')
 
-    expect(block).toContain('<nuphos_task_reporting>')
+    expect(block).not.toContain('report_task')
     expect(await engine('task', true)).toBe(`${MARKER}${core}\n\n${block}`)
     const chat = await engine('chat', true)
 
@@ -130,10 +130,10 @@ describe('an Engine conversation with the core prompt on', () => {
   })
 })
 
-test('with the core prompt off, an Engine conversation reads what it read before', async () => {
+test('with the core prompt off, the Engine still reads only its own instructions', async () => {
   for (const sessionId of ['chat', 'bot', 'task']) {
     config.mexericaAgentCorePrompt = false
-    const block = await loadInstructionsBlock(TEAM, 'owner', sessionId)
+    const block = await loadInstructionsBlock(TEAM, 'owner', sessionId, undefined, true)
 
     expect(await engine(sessionId, false)).toBe(`${MARKER}${block ?? ''}`)
   }

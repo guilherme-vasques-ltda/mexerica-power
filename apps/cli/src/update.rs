@@ -103,8 +103,6 @@ pub fn is_newer(version: &str) -> bool {
     }
 }
 
-const UPDATES_ENABLED: bool = true;
-
 /// The install script this binary shipped with.
 const INSTALL_SCRIPT: &str = include_str!("../install.sh");
 
@@ -131,16 +129,12 @@ pub(crate) fn named_checksum(file: &[u8]) -> Result<String> {
 
 /// `NUPHOS_NO_UPDATE_CHECK=1` turns the check on start off.
 pub fn check_enabled() -> bool {
-    UPDATES_ENABLED && std::env::var_os("NUPHOS_NO_UPDATE_CHECK").is_none()
+    std::env::var_os("NUPHOS_NO_UPDATE_CHECK").is_none()
 }
 
 /// `nuphos update`: installs the newest release over this binary.
 pub async fn update() -> Result<i32> {
     let current = env!("CARGO_PKG_VERSION");
-    if !UPDATES_ENABLED {
-        println!("mexerica {current}: automatic updates are off in this build. To update, build the CLI from source.");
-        return Ok(0);
-    }
     let client = client()?;
     let latest = latest_release(&client)
         .await
@@ -257,18 +251,6 @@ mod tests {
         assert_eq!(named_checksum(format!("{sum}  nuphos-x.tar.gz\n").as_bytes()).unwrap(), sum);
         assert!(named_checksum(b"deadbeef  x\n").is_err());
         assert!(named_checksum(b"").is_err());
-    }
-
-    #[test]
-    fn names_the_four_published_archives() {
-        let expected =
-            ["aarch64-apple-darwin", "x86_64-apple-darwin", "aarch64-unknown-linux-musl", "x86_64-unknown-linux-musl"];
-        assert!(target().is_none_or(|t| expected.contains(&t)));
-    }
-
-    #[test]
-    fn reads_releases_from_the_download_site() {
-        assert_eq!(latest_url(), "https://download.mexerica.app/cli/latest");
     }
 
     #[test]

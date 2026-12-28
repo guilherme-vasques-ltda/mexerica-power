@@ -67,6 +67,7 @@ enum LiveCallDiagnosticsTests {
         call.route(.init(inputs: [.builtIn], outputs: [.builtIn]))
         call.finish(.failed(.configurationChanged), at: .route)
         let completed = report()
+        let timed = completed?.split(separator: "\n").last { $0.hasPrefix("msAt=") }.map(String.init) ?? ""
         #if targetEnvironment(simulator)
         let environment = "simulator"
         #elseif os(iOS)
@@ -74,6 +75,11 @@ enum LiveCallDiagnosticsTests {
         #else
         let environment = "unknown"
         #endif
+        // How long each stage took from the tap, in the order reached, and when the voice was first heard.
+        let marks = timed.dropFirst(5).split(separator: ",").map { $0.split(separator: ":") }
+        precondition(marks.map { String($0[0]) } == ["post", "socket", "ready", "audio", "live", "voice"])
+        let took = marks.compactMap { Int($0[1]) }
+        precondition(took.count == marks.count && took == took.sorted())
         precondition(completed == """
             live-call/v1
             origin=phone
@@ -88,6 +94,7 @@ enum LiveCallDiagnosticsTests {
             echoSilenceSent=1
             captureSignal=1 micSignal=1 micSentSignal=1
             audioSignal=1 audioPlayedSignal=1
+            \(timed)
             """)
         call.frame(.sent)
         call.finish(.local)

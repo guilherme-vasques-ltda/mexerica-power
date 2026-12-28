@@ -14,11 +14,7 @@ import { liveReadsDeps } from './runner'
 import { gateStateKey, mongoGateStateStore } from './state'
 import { parseReadsGateBody } from './validate'
 
-import type { ReadsDeps } from './runner'
-
-export function createGateReadsRoutes(
-  deps: { reads?: ReadsDeps; test?: typeof testReadsGate } = {},
-) {
+export function createGateReadsRoutes() {
   const app = new Hono<{ Variables: { userId: string; teamId: string } }>()
   const actorOf = (c: { get: (key: 'userId' | 'teamId') => string }) => ({
     userId: c.get('userId'),
@@ -69,13 +65,13 @@ export function createGateReadsRoutes(
     const gate = parseReadsGateBody(raw as Record<string, unknown>)
 
     return c.json(
-      await (deps.test ?? testReadsGate)({
+      await testReadsGate({
         gate,
         userId: actor.userId,
         teamId: trigger.teamId,
         source: { source: 'trigger', sourceId: triggerId },
         enabled: config.mexericaGateReads.enabled,
-        deps: deps.reads ?? liveReadsDeps(),
+        deps: liveReadsDeps(),
       }),
     )
   })

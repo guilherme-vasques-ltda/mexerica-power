@@ -1,4 +1,5 @@
 import { agentConversations } from '@/lib/agent/db/shared'
+import { projectBotOfSession } from '@/mexerica/projects/bot-wall'
 
 import { reservedRootOf } from './boundary'
 import { askOwnerToShare } from './share'
@@ -40,7 +41,11 @@ export async function reservedMemoryGate(
 ): Promise<{ refusal?: string; restrictedToSessionId?: string }> {
   const root = await reservedRootOf(args.conversationId)
 
-  if (!root) return {}
+  if (!root)
+    // A project's Bot, and what it opened, keep a personal memory to themselves (MEP-1974).
+    return args.input.scope === 'personal' && (await projectBotOfSession(args.conversationId))
+      ? { restrictedToSessionId: args.conversationId }
+      : {}
   if (root !== args.conversationId)
     return { refusal: 'Only the reserved Bot itself saves memories, not its helper jobs.' }
   if (args.input.supersedes && args.input.scope === 'team')

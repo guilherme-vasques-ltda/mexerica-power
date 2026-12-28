@@ -11,12 +11,14 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { actorOf, mayActAlone } from '../act-alone/policy'
 import { asksFirst } from '../act-alone/store'
+import { taskEditedAlone } from '../act-alone/task-edit'
 import { hiddenAreasOf } from '../area-preferences/store'
 import { INBOX, operation as taskOperation } from '../personal-tasks/model'
 
 import { areaOn, ownerOf, ownerTurn } from './gate'
 import { NOTES_RUN } from './run-notes'
 import { PEOPLE_RUN } from './run-people'
+import { TASKS_RUN } from './run-tasks'
 import { DATA_NOTE, matches, MAX_LISTED, opId, page, services, valid } from './run-shared'
 import { DESCRIPTIONS, inputs, PERSONAL_AREA_TOOLS, WRITES } from './schema'
 import { secretIn } from './secrets'
@@ -38,6 +40,10 @@ export { MAX_UNDO_BODY } from './run-shared'
 export type { From, Services } from './run-shared'
 
 export const MAX_CREATES_PER_TURN = 5
+
+/** A list this short carries the notes too, so an edit starts from what is saved. */
+const NOTES_SHOWN = 5
+
 /** The preference key a person sets to stop Berga and the Bots from saving on their own. */
 export const AUTOSAVE_KEY = 'autosave'
 
@@ -59,7 +65,14 @@ export const RUN: Record<PersonalAreaTool, Run> = {
     return {
       note: DATA_NOTE,
       tasks: open.slice(0, MAX_LISTED).map((item) => ({
+        id: item.id,
         title: item.title,
+        priority: item.priority,
+        ...(item.notes
+          ? open.length <= NOTES_SHOWN
+            ? { notes: item.notes }
+            : { hasNotes: true }
+          : {}),
         ...(item.due ? { due: item.due } : {}),
         ...(config.mexericaPersonalTasks.blocks && planned(item.id).length > 0
           ? { reserved: planned(item.id) }
@@ -98,6 +111,7 @@ export const RUN: Record<PersonalAreaTool, Run> = {
       },
     }
   },
+  ...TASKS_RUN,
   ...PEOPLE_RUN,
   ...NOTES_RUN,
 }
@@ -125,6 +139,7 @@ type Deps = {
     asks: typeof asksFirst
     actor: (ctx: PreviewToolContext) => Promise<Actor | undefined>
     may: typeof mayActAlone
+    edited?: typeof taskEditedAlone
   }
 }
 
@@ -151,6 +166,11 @@ export async function personalAreasToolModule(
   if (!names.length) return none
   /** A server rule, never the model's word: off, People and Notes only get suggestions. */
   const savesAlone = async (current: PreviewToolContext, name: PersonalAreaTool) => {
+    if (name === 'personal_task_update')
+      return {
+        actor: await alone.actor(current).catch(() => undefined),
+        approved: !(await (alone.edited ?? taskEditedAlone)(current)),
+      }
     const kind = ({ people: 'person', notes: 'note' } as const)[
       PERSONAL_AREA_TOOLS[name] as 'people' | 'notes'
     ] as AloneKind | undefined

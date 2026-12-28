@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
-import { CREDENTIALS_MCP_SURFACE } from '@/lib/claude-code-preview/credentials-mcp'
+import { CREDENTIALS_MCP_SURFACE } from '@/lib/claude-code-preview/credentials-mcp-surface'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
 import { closeDb, connectDb } from '@/lib/db'

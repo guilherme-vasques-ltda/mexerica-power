@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.*
@@ -96,6 +97,21 @@ class WorkspaceSetupStoreTest {
         fixture.readError = IOException(); store.refresh(); advanceUntilIdle(); store.confirmReviewed()
         assertTrue(store.state.reviewRequired); assertFalse(store.state.reconciled)
     }
+    @Test fun knownDomainJoinRetriesOnlyMembershipAndShowsTheEffectiveRole() = runTest {
+        val fixture = Fixture(target).apply { readError = IOException("Offline") }
+        var selected: Team? = null
+        val store = WorkspaceSetupStore(fixture, this, { true }, { _, team -> selected = team; true }, {})
+        store.join(target.id); advanceUntilIdle()
+        assertTrue(store.state.reviewRequired)
+        fixture.readError = null
+        fixture.saved = listOf(target.copy(role = "VIEWER"))
+        store.refresh(); advanceUntilIdle()
+        assertEquals(1, fixture.posts)
+        assertEquals("VIEWER", selected?.role)
+        assertEquals(selected, store.state.joined)
+        assertFalse(store.state.reviewRequired)
+    }
+
     @Test fun changedSourceBeforeScheduledWorkSendsNoRequest() = runTest {
         val fixture = Fixture(target); var current = true
         val store = WorkspaceSetupStore(fixture, this, { current }, { _, _ -> true }, {})

@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Criação",
+  "role": "pincelima",
+  "summary": "Dirija um jogo 2D com roteiro, arte e som. Teste no Estúdio e peça uma revisão independente quando houver delegação.",
+  "highlights": [
+    "Transforme uma referência em história, cenário e decisões de jogo",
+    "Desenhe rotas de coleta, entrega ou sobrevivência em até oito fases",
+    "Use imagens e sons próprios ou peça ajuda com as ferramentas disponíveis",
+    "Compare tentativas e leve o jogo em HTML para jogar offline"
+  ],
+  "examples": [
+    "/demo",
+    "/equipe Façam uma aventura sobre uma colheita antes da primeira geada. Vou jogar com o dedo.",
+    "/criticar Venci sem me mexer. O que vale testar agora?"
+  ]
+}

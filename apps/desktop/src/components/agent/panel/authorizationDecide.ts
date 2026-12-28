@@ -153,7 +153,6 @@ export function runDecideAuthorization(
                 streamStartedAt: Date.now(),
                 error: null,
                 bootQuiet: true,
-                autoResumeAttempts: 0,
                 credentialAccess,
               }
             : t,

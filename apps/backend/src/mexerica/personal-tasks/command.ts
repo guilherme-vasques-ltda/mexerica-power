@@ -1,7 +1,7 @@
 // What every change to a person's tasks carries: its target, a once-only id and the entry's revision.
 import { z } from 'zod'
 
-export const id = z.string().uuid()
+export const id = z.guid()
 export const base = {
   id,
   opId: z.string().regex(/^\d{13}-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u),

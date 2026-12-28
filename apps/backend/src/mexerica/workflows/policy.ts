@@ -66,9 +66,6 @@ export const OPEN_RUN_STATUSES: readonly RunStatus[] = [
   'waiting_approval',
   'paused',
 ]
-/** Only `running` counts toward concurrency; waiting_approval, queued and paused cost no slot. */
-export const ACTIVE_RUN_STATUSES: readonly RunStatus[] = ['running']
-export const TERMINAL_RUN_STATUSES: readonly RunStatus[] = ['completed', 'failed', 'cancelled']
 
 type StageBase = {
   key: string
@@ -157,4 +154,3 @@ export type StepBot = {
 }
 
 export { MAX_INSTRUCTIONS, MAX_STAGE_PROMPT, stagePrompt } from './stage-prompt'
-export type { StagePromptInput } from './stage-prompt'

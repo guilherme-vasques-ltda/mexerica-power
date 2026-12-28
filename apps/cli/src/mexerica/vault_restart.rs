@@ -277,15 +277,6 @@ mod tests {
     }
 
     #[test]
-    fn the_box_refusal_is_a_code_the_contract_names() {
-        let c = contract();
-        let refusal = &c["examples"]["refusedBoxReader"]["error"];
-        assert_eq!(refusal["code"], "vault_restart_box_reader");
-        assert!(c["errors"].as_array().unwrap().iter().any(|e| e == "vault_restart_box_reader"));
-        assert!(refusal["message"].as_str().unwrap().contains("Box"));
-    }
-
-    #[test]
     fn a_lost_answer_is_found_again_by_the_exact_key_only() {
         let devices = vec![
             json!({ "id": "a", "publicKey": "a2V5LWE=", "state": "enrolled" }),

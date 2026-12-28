@@ -1,14 +1,10 @@
 import { extractAwsAccountId } from './account'
-import {
-  listAckClusters,
-  generateAckKubeconfig,
-  assumeRoleWithOidc as assumeAliyunRoleWithOidc,
-} from './aliyun'
-import { listEksClusters, generateEksKubeconfig } from './aws'
-import { listAksClusters, generateAksKubeconfig, assumeAzureViaOidc } from './azure'
-import { listGkeClusters, generateGkeKubeconfig } from './gcp'
-import { listTkeClusters, generateTkeKubeconfig, assumeRoleWithWebIdentity } from './tencent'
-import { listVkeClusters, generateVkeKubeconfig, assumeRoleWithOidc } from './volcengine'
+import { listAckClusters, assumeRoleWithOidc as assumeAliyunRoleWithOidc } from './aliyun'
+import { listEksClusters } from './aws'
+import { listAksClusters, assumeAzureViaOidc } from './azure'
+import { listGkeClusters } from './gcp'
+import { listTkeClusters, assumeRoleWithWebIdentity } from './tencent'
+import { listVkeClusters, assumeRoleWithOidc } from './volcengine'
 import { getVolcRegions } from './volcengine-ecs'
 
 import type { BindingError, ListClustersResult } from './types'
@@ -196,14 +192,3 @@ export async function listClustersForTeam(
     errors: all.flatMap((r) => r.errors),
   }
 }
-
-export {
-  generateEksKubeconfig,
-  generateGkeKubeconfig,
-  generateTkeKubeconfig,
-  generateAckKubeconfig,
-  generateVkeKubeconfig,
-  generateAksKubeconfig,
-}
-export type { KubeconfigResult } from './kubeconfig'
-export type { ClusterResult, ListClustersResult, BindingError } from './types'

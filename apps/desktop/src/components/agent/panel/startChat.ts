@@ -2,7 +2,7 @@
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
-import { track, trackError } from '../../../lib/analytics.ts'
+import { track } from '../../../lib/analytics.ts'
 import {
   nextTaskGroupId,
   nextTaskProjectId,
@@ -24,6 +24,7 @@ import { retainOpenedTabs } from './sessionContinuity.ts'
 import { newAgentStreamId, uid } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toUiMessages } from './toUiMessages.ts'
+import { turnStartFailed } from './turnStartFailed.ts'
 
 import type { PreparedWorkspace } from '../../../mexerica/project-workspaces/prepare-turn.ts'
 import type { PanelCtx } from './ctx'
@@ -185,7 +186,6 @@ export function runStartChatWith(
     streamId: deferredUpload ? null : streamId,
     streamStartedAt: deferredUpload ? null : streamStartedAt,
     error: null,
-    autoResumeAttempts: 0,
     credentialAccess,
     stored: false,
     ...(initialConfig ? { heldInitialSessionConfig: initialConfig } : {}),
@@ -228,34 +228,7 @@ export function runStartChatWith(
         ...(takesOfflineSends() ? { keepUnsent: 'first' as const } : {}),
         ...computerWaitFields(userMsg.id, { runtimeId: newConversationRuntime.id }, 'turn'),
       })
-      .catch((err: unknown) => {
-        const message = err instanceof Error ? err.message : String(err)
-
-        trackError(
-          {
-            source: 'agent_stream',
-            phase: 'agent_start_failed',
-            message,
-            streamId: sId,
-            sessionId,
-          },
-          err,
-        )
-        setTabs((prev) =>
-          prev.map((t) =>
-            t.streamId === sId
-              ? {
-                  ...t,
-                  streaming: false,
-                  streamId: null,
-                  phase: null,
-                  streamStartedAt: null,
-                  error: message,
-                }
-              : t,
-          ),
-        )
-      })
+      .catch((err: unknown) => turnStartFailed(setTabs, sId, sessionId, err))
   }
 
   if (deferredUpload) {

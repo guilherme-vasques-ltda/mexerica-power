@@ -1,7 +1,7 @@
 import { agentConversations } from '@/lib/agent/db'
 
 import { agentTokenUsage, cleanRecord } from './token-usage-db'
-import { MODEL_CALL_COST_FIELDS, MODEL_CALL_COST_SUMS } from './usage-aggregation'
+import { MODEL_CALL_COST_FIELDS, MODEL_CALL_COST_SUMS, kindTokenSum } from './usage-aggregation'
 
 import type { AgentTokenUsageSummary, ModelCallCostRollup } from './token-usage-db'
 import type { Document } from 'mongodb'
@@ -63,9 +63,7 @@ function totalsTokenAccumulators(): Document {
   for (const field of TOKEN_FIELDS) {
     const kind = KIND_FOR_TOKEN_FIELD[field]
 
-    out[field] = {
-      $sum: { $cond: [{ $eq: ['$kind', kind] }, { $ifNull: [`$tokens.${field}`, 0] }, 0] },
-    }
+    out[field] = kindTokenSum(field, kind)
     out[recordCountKey(field)] = {
       $sum: {
         $cond: [{ $and: [{ $eq: ['$kind', kind] }, { $ne: [`$tokens.${field}`, null] }] }, 1, 0],

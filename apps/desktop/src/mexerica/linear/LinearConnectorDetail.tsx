@@ -1,4 +1,6 @@
 import { ConnectorServiceDetail } from '../../views/cloud/ConnectorServiceDetail'
+import { nameOf } from '../../views/settings/personalCredentials'
+import { ConnectorSkills } from '../connectors/ConnectorSkills'
 
 import { LinearScreen } from './LinearPage'
 
@@ -29,17 +31,22 @@ export function LinearConnectorDetail({
   retry: () => unknown
 }) {
   const legacy = (
-    <ConnectorServiceDetail
-      team={team}
-      personalProvider={personalProvider}
-      rows={rows}
-      sharing={sharing}
-      onOpen={onOpen}
-      onAdd={onAdd}
-      onOpenSettingsSection={onOpenSettingsSection}
-      error={error}
-      retry={retry}
-    />
+    <>
+      <ConnectorServiceDetail
+        team={team}
+        personalProvider={personalProvider}
+        rows={rows}
+        sharing={sharing}
+        onOpen={onOpen}
+        onAdd={onAdd}
+        onOpenSettingsSection={onOpenSettingsSection}
+        error={error}
+        retry={retry}
+      />
+      <div className="px-6 pb-8">
+        <ConnectorSkills connector={personalProvider} name={nameOf(personalProvider)} />
+      </div>
+    </>
   )
 
   if (personalProvider !== 'linear' || !team) return legacy

@@ -1,8 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 
-import { IconButton } from '../../components/ui/icon-button'
+import { useSyncExternalStore } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { Tooltip } from '../../components/ui/tooltip'
 import { locale, t } from '../../i18n'
+import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 
 import { contextUsageIsPartial, contextUsageRows, currentContextUsage } from './contextUsage'
 
@@ -13,12 +17,29 @@ export type ChatContextUsage = ContextUsageReading
 
 export function ComposerContext({
   runtimeState,
+  sessionId,
   modelControl,
 }: {
+  sessionId?: string
   runtimeState?: RuntimeExecution
   modelControl: ContextControl
 }) {
-  return <ChatContextStatus usage={currentContextUsage(runtimeState, modelControl)} />
+  // Direct Bot chats publish readings separately from the composer's send state.
+  const current = () => runtimeState ?? runtimeStateOf(sessionId)
+  const reading = useSyncExternalStore(subscribeRuntimeStates, current, current)
+  const usage = currentContextUsage(reading, modelControl)
+
+  return usage ? (
+    <ChatContextStatus usage={usage} />
+  ) : (
+    <span
+      title={t('Conversation usage')}
+      className="ms-auto flex min-w-0 items-center gap-1 px-1 text-tertiary"
+    >
+      <span className="truncate">{t('Context')}</span>
+      <span className="truncate">{t('Unavailable')}</span>
+    </span>
+  )
 }
 
 function rowLabel(id: ContextUsageRow['id']) {
@@ -61,33 +82,35 @@ export function ChatContextStatus({ usage }: { usage?: ChatContextUsage | null }
 
   return (
     <Popover.Root>
-      <Popover.Trigger
-        render={
-          <IconButton
-            label={summary}
-            className="ml-auto text-secondary"
-            icon={
-              <svg
-                aria-hidden
-                viewBox="0 0 16 16"
-                className="-rotate-90"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="8" cy="8" r="6" opacity="0.22" />
-                <circle
-                  cx="8"
-                  cy="8"
-                  r="6"
-                  pathLength="100"
-                  strokeDasharray={`${String(share)} 100`}
-                />
-              </svg>
+      <Tooltip
+        content={summary}
+        trigger={
+          <Popover.Trigger
+            render={
+              <Button
+                variant="ghost"
+                size="xs"
+                aria-label={summary}
+                className="ms-auto h-7 shrink-0 @[380px]:text-[13px] gap-1 rounded-md px-1 tabular-nums aria-expanded:bg-state-selected"
+              />
             }
           />
         }
-      />
+      >
+        <svg
+          aria-hidden
+          viewBox="0 0 16 16"
+          className="size-3.5 -rotate-90"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <circle cx="8" cy="8" r="6" opacity="0.22" />
+          <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray={`${String(share)} 100`} />
+        </svg>
+        <span className="hidden @[380px]:inline">{t('Context')}</span>
+        {new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100)}
+      </Tooltip>
       <Popover.Portal>
         <Popover.Positioner
           side="top"

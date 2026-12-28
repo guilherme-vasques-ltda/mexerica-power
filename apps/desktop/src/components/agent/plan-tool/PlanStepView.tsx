@@ -15,11 +15,9 @@ import type { PlanJob, PlanStep } from '../planPayload'
 export function PlanStepsList({
   steps,
   progress,
-  floating,
 }: {
   steps: PlanStep[]
   progress?: CommandStatus[]
-  floating?: boolean
 }) {
   return (
     <ol className="divide-y divide-line-control/60">
@@ -45,7 +43,6 @@ export function PlanStepsList({
             step={step}
             progress={slices[i]}
             status={statuses[i]}
-            floating={floating}
           />
         ))
       })()}
@@ -58,13 +55,11 @@ function PlanStepView({
   step,
   progress,
   status,
-  floating,
 }: {
   index: number
   step: PlanStep
   progress?: CommandStatus[]
   status: PlanStepStatus | null
-  floating?: boolean
 }) {
   const hasJobs = step.jobs.length > 0
   // Auto-expand while the step is running (or failed, so the error stays
@@ -77,10 +72,7 @@ function PlanStepView({
   const open = hasJobs ? (override ?? (status === 'running' || status === 'failed')) : true
 
   return (
-    <PlanRevealItem
-      revealKey={`step-${String(index)}-${step.title}`}
-      className={floating ? 'px-4 py-3' : 'px-3.5 py-2.5'}
-    >
+    <PlanRevealItem revealKey={`step-${String(index)}-${step.title}`} className="px-3.5 py-2.5">
       <div className="flex items-start gap-2.5">
         <div
           className={clsx(
@@ -222,7 +214,6 @@ function PlanJobView({ job, progress }: { job: PlanJob; progress?: CommandStatus
             className={clsx(
               'text-[13px] leading-relaxed',
               status === 'done' ? 'text-secondary line-through decoration-tertiary' : 'text-main',
-              status === 'failed' && 'text-main',
             )}
           >
             {job.title}

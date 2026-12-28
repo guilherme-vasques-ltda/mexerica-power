@@ -88,15 +88,15 @@ struct BotProvider: AppIntentTimelineProvider {
     }
 
     /// A picked Bot always, read or not; otherwise the Bot that needs the viewer, or All caught up.
-    func entry(_ configuration: BotIntent, snapshot: BotWidgetSnapshot? = BotWidgetSnapshot.load(), now: Date = .now) -> BotEntry {
-        guard let snapshot else { return BotEntry(date: now, content: .signedOut) }
-        guard !snapshot.bots.isEmpty else { return BotEntry(date: now, content: .noBots) }
+    func entry(_ configuration: BotIntent, snapshot: BotWidgetSnapshot? = BotWidgetSnapshot.load()) -> BotEntry {
+        guard let snapshot else { return BotEntry(date: .now, content: .signedOut) }
+        guard !snapshot.bots.isEmpty else { return BotEntry(date: .now, content: .noBots) }
         if let picked = configuration.bot {
             let bot = snapshot.bots.first { $0.id == picked.id }
-            return BotEntry(date: now, content: bot.map { .bot($0) } ?? .missing)
+            return BotEntry(date: .now, content: bot.map { .bot($0) } ?? .missing)
         }
         let content: BotEntry.Content = snapshot.automaticBot.map { .bot($0) } ?? .caughtUp(Array(snapshot.recent.prefix(5)))
-        return BotEntry(date: now, content: content)
+        return BotEntry(date: .now, content: content)
     }
 }
 
@@ -112,10 +112,10 @@ struct BotsProvider: AppIntentTimelineProvider {
     }
 
     /// Picked Bots in the order picked, then the Bots that need the viewer first, three in all.
-    func entry(_ configuration: BotsIntent, snapshot: BotWidgetSnapshot? = BotWidgetSnapshot.load(), now: Date = .now) -> BotEntry {
-        guard let snapshot else { return BotEntry(date: now, content: .signedOut) }
-        guard !snapshot.bots.isEmpty else { return BotEntry(date: now, content: .noBots) }
-        return BotEntry(date: now, content: .bots(snapshot.columns(picked: (configuration.bots ?? []).map(\.id))))
+    func entry(_ configuration: BotsIntent, snapshot: BotWidgetSnapshot? = BotWidgetSnapshot.load()) -> BotEntry {
+        guard let snapshot else { return BotEntry(date: .now, content: .signedOut) }
+        guard !snapshot.bots.isEmpty else { return BotEntry(date: .now, content: .noBots) }
+        return BotEntry(date: .now, content: .bots(snapshot.columns(picked: (configuration.bots ?? []).map(\.id))))
     }
 }
 
@@ -252,7 +252,6 @@ enum WidgetText {
 
     /// What VoiceOver reads, redacted the same way as the bubble.
     static func label(_ bot: WidgetBot, locked: Bool) -> Text {
-        // Locked, VoiceOver reads only what kind of post it is, as the bubble shows.
         let parts = locked ? [status(bot)] : [bot.name, status(bot), bot.lastMessage].compactMap { $0 }
         return Text(verbatim: parts.joined(separator: ", "))
     }
@@ -451,9 +450,9 @@ struct StatusProvider: TimelineProvider {
         completion(Timeline(entries: [entry()], policy: .after(.now.addingTimeInterval(30 * 60))))
     }
 
-    func entry(now: Date = .now) -> StatusEntry {
+    func entry() -> StatusEntry {
         let summary = BotWidgetSnapshot.load().map { BotWidgetLockSummary(states: $0.bots.map(\.state.rawValue)) }
-        return StatusEntry(date: now, summary: summary)
+        return StatusEntry(date: .now, summary: summary)
     }
 }
 

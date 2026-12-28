@@ -50,11 +50,8 @@ export function HomeWidgets({
   isTeamAdmin = false,
   onOpenConversation,
   onOpenNuphosLink,
-  revealAt,
 }: {
   teamId: string
-  /** When the first block slides in; each card after it follows 150ms later. */
-  revealAt: number
   /** Administrators can make their layout the team default. */
   isTeamAdmin?: boolean
   /** Opens a conversation picked from a card. */
@@ -174,12 +171,11 @@ export function HomeWidgets({
           highlight={highlight}
           onChange={(grid) => update({ ...settings, grid })}
           label={(key) => cardLabel(settings, key)}
-          revealAt={revealAt}
         />
       )}
       <DelayedPanelReveal
         // Below the cards, after the last of them has slid in.
-        delayMs={revealAt + 150 * cards.length}
+        delayMs={150 * cards.length}
         className="mt-3 flex flex-col items-center gap-2"
       >
         <DeletedPinsNotice

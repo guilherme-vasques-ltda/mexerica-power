@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.mail
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -14,15 +15,36 @@ import kotlinx.coroutines.launch
 /** Whether this team's server offers E-mail to the person. Home keeps one per account and team. */
 @Stable
 class MailStore(val api: MailApi, val scope: CoroutineScope) {
-    /** Null while unknown or when the server has no E-mail: no button leads there. */
+    /** Null while unknown or when the server has no E-mail. */
     var state by mutableStateOf<MailState?>(null)
         internal set
+
+    /** The server could not be asked and never answered, which is not the same as having no E-mail. */
+    var failed by mutableStateOf(false)
+        private set
+    /** The server said whether it has E-mail. */
+    var answered by mutableStateOf(false)
+        private set
+    var checking by mutableStateOf(false)
+        private set
+
+    /** Whether there is a way into E-mail. */
+    val offered get() = state != null || failed
 
     /** The draft left behind by the composer just closed, still being saved. */
     private var saving: Job? = null
 
     suspend fun refresh() {
-        try { state = api.state() } catch (_: MailFailure) { }
+        checking = true
+        try {
+            state = api.state()
+            answered = true
+            failed = false
+        } catch (_: MailFailure) {
+            failed = !answered
+        } finally {
+            checking = false
+        }
     }
 
     /** Saves what is left of a draft after its page is gone. */
@@ -56,6 +78,8 @@ class MailboxState(private val api: MailApi) {
         private set
     var drafts by mutableStateOf<List<MailDraft>?>(null)
         private set
+    /** Folder branches opened or closed by hand, by account and name. */
+    val branches = mutableStateMapOf<String, Boolean>()
     var messages by mutableStateOf<List<MailSummary>?>(null)
         private set
     /** Accounts that could not be read in the merged view. */

@@ -1,9 +1,9 @@
 import { LoaderCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { useSecondsLeft } from '../dialog/useSecondsLeft'
 
 import { ceilingText, publicSearchFailureText, reserveText } from './publicSearchCopy'
 
@@ -23,21 +23,6 @@ function Row({ label, children, note }: { label: string; children: ReactNode; no
       </dd>
     </div>
   )
-}
-
-function useSecondsLeft(deadline: number, now: () => number) {
-  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((deadline - now()) / 1000)))
-
-  useEffect(() => {
-    const tick = () => setLeft(Math.max(0, Math.ceil((deadline - now()) / 1000)))
-
-    tick()
-    const id = setInterval(tick, 1000)
-
-    return () => clearInterval(id)
-  }, [deadline, now])
-
-  return left
 }
 
 /** The server's offer, shown as it came: who pays, the ceiling, the reserve and no cost yet. */

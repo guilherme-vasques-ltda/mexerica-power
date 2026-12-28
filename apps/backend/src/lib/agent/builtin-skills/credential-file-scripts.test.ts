@@ -1,5 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -38,7 +46,15 @@ test.each([
       { mode: 0o700 },
     )
     const result = Bun.spawnSync(
-      ['bash', '-c', 'umask 022; exec bash "$@"', '_', join(skills, skill, 'scripts/setup-credentials.sh'), 'team', 'fixture'],
+      [
+        'bash',
+        '-c',
+        'umask 022; exec bash "$@"',
+        '_',
+        join(skills, skill, 'scripts/setup-credentials.sh'),
+        'team',
+        'fixture',
+      ],
       {
         env: {
           HOME: home,
@@ -81,7 +97,7 @@ done
 exit 22
 `
 
-async function capturedAuthorization(script: string[], stdin = '', revoked = false) {
+async function capturedAuthorization(script: string[], revoked = false) {
   const dir = mkdtempSync(join(tmpdir(), 'nuphos-credential-scripts-'))
   const bin = join(dir, 'bin')
   const credentials = join(dir, 'credentials')
@@ -107,7 +123,7 @@ async function capturedAuthorization(script: string[], stdin = '', revoked = fal
       NUPHOS_BACKEND_URL: 'http://backend.invalid',
       NUPHOS_SESSION_ID: 'session',
     },
-    stdin: new Blob([stdin]),
+    stdin: 'ignore',
     stdout: 'ignore',
     stderr: 'ignore',
   })
@@ -118,7 +134,7 @@ async function capturedAuthorization(script: string[], stdin = '', revoked = fal
 }
 
 describe('skill scripts prefer the per-turn credential file over the spawn-time env', () => {
-  const cases: [string, string[], string?][] = [
+  const cases: [string, string[]][] = [
     ['Nuphos API helper', [join(skills, '_runtime/scripts/nuphos-api.sh'), 'GET', '/teams']],
     [
       'file transfer',
@@ -131,9 +147,9 @@ describe('skill scripts prefer the per-turn credential file over the spawn-time 
     ],
   ]
 
-  for (const [name, script, stdin] of cases) {
+  for (const [name, script] of cases) {
     test(name, async () => {
-      const { captured, argv } = await capturedAuthorization(script, stdin)
+      const { captured, argv } = await capturedAuthorization(script)
 
       expect(captured).toContain(`Bearer ${jwt('fresh')}`)
       expect(captured).not.toContain('stale')
@@ -142,7 +158,7 @@ describe('skill scripts prefer the per-turn credential file over the spawn-time 
     })
 
     test(`${name} never falls back to a revoked token`, async () => {
-      expect((await capturedAuthorization(script, stdin, true)).captured).not.toContain('stale')
+      expect((await capturedAuthorization(script, true)).captured).not.toContain('stale')
     })
   }
 })
@@ -207,12 +223,6 @@ describe('builtin setup scripts share one Nuphos token lookup', () => {
   for (const script of tokenLookupScripts) {
     const name = script.slice(skills.length + 1)
 
-    test(`${name} sources the shared lookup`, () => {
-      expect(readFileSync(script, 'utf8')).toContain(
-        'source "$script_dir/../../_runtime/scripts/nuphos-token.sh"',
-      )
-    })
-
     test(`${name} uses NUPHOS_TOKEN without a credentials directory`, async () => {
       const { captured } = await authorizationWithEnv(script, { NUPHOS_TOKEN: jwt('env') })
 
@@ -245,7 +255,6 @@ describe('skill scripts call only the backend the runtime names', () => {
   const scripts: [string, string[]][] = [
     ...tokenLookupScripts.map((script): [string, string[]] => [script, ['team', 'binding']]),
     [join(skills, 'aws/scripts/setup-credentials.sh'), ['team', 'account']],
-    [join(skills, 'posthog/scripts/setup-credentials.sh'), ['team', 'integration']],
     [join(skills, 'file-transfer/scripts/transfer-pull.sh'), ['team', 'group', 'out']],
   ]
 
@@ -270,11 +279,14 @@ describe('skill scripts call only the backend the runtime names', () => {
   }
 
   test('NUPHOS_API_URL still names the backend where it did before', async () => {
-    const { captured } = await authorizationWithEnv(join(skills, 'notion/scripts/setup-credentials.sh'), {
-      NUPHOS_TOKEN: jwt('env'),
-      NUPHOS_BACKEND_URL: undefined,
-      NUPHOS_API_URL: 'http://alias.invalid',
-    })
+    const { captured } = await authorizationWithEnv(
+      join(skills, 'notion/scripts/setup-credentials.sh'),
+      {
+        NUPHOS_TOKEN: jwt('env'),
+        NUPHOS_BACKEND_URL: undefined,
+        NUPHOS_API_URL: 'http://alias.invalid',
+      },
+    )
 
     expect(captured).toContain('http://alias.invalid/')
   })

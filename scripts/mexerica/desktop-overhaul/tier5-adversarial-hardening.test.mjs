@@ -37,6 +37,7 @@ describe('Tier 5 — Adversarial Hardening Regressions (M5 Phase 2)', () => {
   test('T5-01 (F-01): Deferred initBrowserExtensions() attaches did-attach-webview to already-existing BrowserWindows', () => {
     const hostPath = path.join(DESKTOP_DIR, 'electron', 'main', 'browser-extensions', 'host.ts')
     const managePath = path.join(DESKTOP_DIR, 'electron', 'main', 'browser-extensions', 'manage.ts')
+    const storePath = path.join(DESKTOP_DIR, 'electron', 'main', 'browser-extensions', 'store.ts')
     const nativeMsgPath = path.join(
       DESKTOP_DIR,
       'electron',
@@ -77,6 +78,7 @@ describe('Tier 5 — Adversarial Hardening Regressions (M5 Phase 2)', () => {
 
       mock.module('electron', () => ({
         app: appEmitter,
+        session: { defaultSession: otherSess },
         BrowserWindow: {
           fromWebContents: (wc) => winByWc.get(wc) ?? null,
         },
@@ -109,11 +111,17 @@ describe('Tier 5 — Adversarial Hardening Regressions (M5 Phase 2)', () => {
         },
       }))
 
+      mock.module(${JSON.stringify(storePath)}, () => ({
+        extensionsRoot: () => 'browser-extensions',
+      }))
+
       mock.module(${JSON.stringify(managePath)}, () => ({
         browserSession: () => browserSess,
-        checkForUpdates: async () => {},
+        createExtensionManager: () => ({
+          checkForUpdates: async () => {},
+          loadInstalled: async () => {},
+        }),
         confirm: async () => false,
-        loadInstalled: async () => {},
         notifyChanged: () => {},
       }))
 

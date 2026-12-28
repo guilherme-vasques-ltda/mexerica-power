@@ -64,8 +64,6 @@ export type BergaRouteReceipt = BergaScope & {
   expireAt: Date
 }
 
-export const ROUTE_POLICIES = 'mexerica_berga_route_policies'
-export const ROUTE_RECEIPTS = 'mexerica_berga_route_receipts'
 const RECEIPT_TTL_MS = 400 * 24 * 3600 * 1000
 
 export const routePolicies = (): Collection<StoredBergaRoutePolicy> =>

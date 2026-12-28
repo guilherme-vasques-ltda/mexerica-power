@@ -1,7 +1,8 @@
 // MEP-1574: decides, from the tool steps of one turn, when it has gone on long enough to pause.
 // It reads steps and keeps only counts, tool names and a few step signatures: never an argument,
 // a result or an error text leaves it. It does not stop anything; the guard acts on its verdict.
-import { callSignature } from '@/mexerica/turn-guards/repeat-detector'
+import { callSignature, dropOldest } from '@/mexerica/turn-guards/repeat-detector'
+import { record } from '@/mexerica/turn-guards/repeated-failures'
 
 import type { TurnPauseLimits } from '@/config/mexerica-turn-pause'
 import type { ObservedToolCall } from '@/mexerica/turn-guards/repeat-detector'
@@ -40,26 +41,12 @@ export function safeToolName(value: unknown): string | null {
   return value
 }
 
-function record(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined
-}
-
 function failedStep(update: PausedToolUpdate, tool: string | null): boolean {
   if (update.status === 'failed') return true
   const output = record(update.rawOutput)
   const mcp = record(output?.result) ?? output
 
   return Boolean(tool?.startsWith('mcp__') && mcp?.isError === true)
-}
-
-function dropOldest(map: Map<string, unknown> | Set<string>) {
-  for (const key of map.keys()) {
-    map.delete(key)
-
-    return
-  }
 }
 
 type Seen = { tool: string | null; signature: string | null }

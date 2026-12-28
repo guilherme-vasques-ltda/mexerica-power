@@ -31,7 +31,7 @@ export function frameChanged(before: Uint8Array, after: Uint8Array, threshold = 
   return difference / (FRAME_GRID.width * FRAME_GRID.height * 3 * 255) >= threshold
 }
 
-type Sample = SurfaceIdentity & { startTime: string }
+type Sample = SurfaceIdentity & { startTime: string; windowFrame?: Bounds }
 type Options = {
   executable: string
   surface: () => Sample | null
@@ -50,7 +50,6 @@ export function createCaptureAdapter(options: Options) {
     bounds: Bounds,
     signal: AbortSignal,
     authorize: () => boolean,
-    grid = false,
   ): Promise<Uint8Array | null> => {
     const target = { ...expected }
     const allowed = () => {
@@ -65,7 +64,7 @@ export function createCaptureAdapter(options: Options) {
     const before = allowed()
 
     if (!before || !isBounds(bounds)) return null
-    const bytes = await takePicture(options, before, bounds, signal, grid)
+    const bytes = await takePicture(options, before, bounds, signal)
 
     if (!bytes || allowed()?.startTime === before.startTime) return bytes
     bytes.fill(0)
@@ -106,7 +105,7 @@ export function createLiveCapture<T extends Sample & { windowFrame: Bounds }>(
     }
 
     if (!allowed(before) || !isBounds(before.windowFrame)) return null
-    const bytes = await takePicture(options, before, before.windowFrame, signal, false)
+    const bytes = await takePicture(options, before, before.windowFrame, signal)
 
     if (!bytes || allowed(await options.look().catch(() => null))) return bytes
     bytes.fill(0)
@@ -121,10 +120,10 @@ function takePicture(
   target: Sample,
   bounds: Bounds,
   signal: AbortSignal,
-  grid: boolean,
 ): Promise<Uint8Array | null> {
-  const limit = grid ? gridBytes : 24 * 1024 * 1024
-  const child = (options.launch ?? spawn)(options.executable, [], {
+  const limit = 24 * 1024 * 1024
+  const args = process.platform === 'win32' ? ['--capture'] : []
+  const child = (options.launch ?? spawn)(options.executable, args, {
     stdio: ['pipe', 'pipe', 'ignore'],
   })
 
@@ -158,11 +157,7 @@ function takePicture(
 
       for (const part of parts) part.fill(0)
       if (!bytes) return resolve(null)
-      if (
-        grid
-          ? bytes.length === gridBytes
-          : bytes.length > signature.length && bytes.subarray(0, signature.length).equals(signature)
-      )
+      if (bytes.length > signature.length && bytes.subarray(0, signature.length).equals(signature))
         return resolve(bytes)
       bytes.fill(0)
       resolve(null)
@@ -172,11 +167,12 @@ function takePicture(
         JSON.stringify({
           process: { pid: target.appPid, startTime: target.startTime },
           windowId: target.windowId,
+          ...(process.platform === 'win32' && { windowFrame: target.windowFrame }),
           bounds,
           excludedWindows: options.excludedWindows(),
           excludedProcess: process.pid,
           protectedApps: options.protectedApps?.() ?? [],
-          grid,
+          grid: false,
         }) + '\n',
       )
   })

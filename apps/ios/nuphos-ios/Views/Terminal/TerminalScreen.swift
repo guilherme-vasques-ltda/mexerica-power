@@ -48,9 +48,9 @@ struct TerminalScreen: View {
         case .live:
             EmptyView()
         case .ended:
-            notice("The shell ended.", retry: "Open again")
+            notice(String(localized: "The shell ended."), retry: String(localized: "Open again"))
         case .failed(let message):
-            notice(message, retry: "Try again")
+            notice(message, retry: String(localized: "Try again"))
         }
     }
 

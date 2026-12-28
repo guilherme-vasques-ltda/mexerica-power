@@ -70,7 +70,6 @@ test('an agent in a channel is told to post what its people should know there', 
   expect(noBotAck).toBeGreaterThan(-1)
   expect(personAck).toBeGreaterThan(noBotAck)
   expect(text).toContain('shows its people, live, what each of your tool calls is doing')
-  expect(text).not.toContain('quick tool calls')
   expect(text).toContain('fromOwner: true')
   expect(text).not.toContain('old-room')
   // One rule for naming Nuphos objects in a post (#6602).

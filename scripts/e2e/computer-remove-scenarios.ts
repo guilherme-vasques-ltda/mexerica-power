@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 
+import { idleComputer } from './laptop-fixture.ts'
 import { artifacts } from './processes.ts'
 import { openComputers } from './ui.ts'
 
@@ -14,30 +15,11 @@ export const computerRemoveScenarios: Scenario[] = [
     run: async (page, stack) => {
       const deviceId = randomUUID()
       const label = `E2E online computer ${deviceId.slice(0, 8)}`
-      const auth = { authorization: `Bearer ${stack.token}` }
-      const registered = await fetch(`${stack.apiUrl}/agent/devices`, {
-        method: 'PUT',
-        headers: { ...auth, 'content-type': 'application/json' },
-        body: JSON.stringify({ deviceId, label, platform: 'darwin', allowLocalExec: true }),
-      })
-
-      if (!registered.ok) throw new Error(`Registering answered ${String(registered.status)}`)
-      const host = new WebSocket(
-        `${stack.apiUrl.replace(/^http/, 'ws')}/agent/devices/${deviceId}/runtime-tunnel`,
-        { headers: auth } as unknown as string[],
-      )
+      const host = await idleComputer(stack, deviceId, label)
       const closed = new Promise<number>((done) =>
         host.addEventListener('close', (event) => done(event.code)),
       )
 
-      host.addEventListener('message', (event) => {
-        if (String(event.data).includes('"ping"')) host.send(JSON.stringify({ t: 'pong' }))
-      })
-      await new Promise((opened, failed) => {
-        host.addEventListener('open', opened)
-        host.addEventListener('error', failed)
-      })
-      host.send(JSON.stringify({ t: 'status', status: { agentInstances: true, agents: {} } }))
       await openComputers(page)
       const card = page.getByText(label, { exact: true })
 
@@ -59,7 +41,7 @@ export const computerRemoveScenarios: Scenario[] = [
       await page.waitForTimeout(5_000)
       if (await card.count()) throw new Error('The removed computer came back')
       const left = await fetch(`${stack.apiUrl}/agent/devices?teamId=${stack.teamId}`, {
-        headers: auth,
+        headers: { authorization: `Bearer ${stack.token}` },
       })
 
       if (JSON.stringify(await left.json()).includes(deviceId))

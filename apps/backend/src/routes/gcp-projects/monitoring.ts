@@ -46,9 +46,7 @@ const dashboardWidgetQuerySchema = z.object({
   filters: z.record(z.string().max(128), z.string().max(256)).default({}),
 })
 
-// ---------------------------------------------------------------------------
 // Cloud Monitoring (metrics explorer) — read-only pass-through.
-// ---------------------------------------------------------------------------
 
 export function registerGcpMonitoringRoutes(
   projectScoped: Hono<{ Variables: GcpProjectVariables }>,

@@ -1,14 +1,23 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+## Message search on Desktop
+
+If Messages fails to load, you can still open results from other sources. From the search field, press Tab to reach **Retry**. The same query and filters stay in place. Retry loads the missing message results without repeating successful searches.
+
 ## Terms and Privacy (Desktop, iOS and Android)
 
 After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. If that happens while the desktop app is open, the review screen appears over your work right away: nothing you were writing is lost, and the app loads again as soon as you accept, there or on another device. On iPhone, the screen also appears with the app open; after you accept, the app returns to Home, and the message you were writing is still there when you open its conversation again. On Android, close the app completely and open it again to see the screen. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
+
+## Desktop behind a proxy
+
+When Desktop reaches Mexerica through the system's HTTP or HTTPS proxy, built-in Bot tools use that route in new sessions. A proxy set in the shell takes priority. Use HTTP or HTTPS instead of SOCKS for these tools. After a VPN change, let Desktop reconnect and start a new session.
 
 ## Help and About
 
 On desktop, open **Settings → Help → About Mexerica**, or the **?** button at the bottom of the sidebar and then **About Mexerica**. On iPhone, iPad and Android, open **Areas → Settings** and tap **About Mexerica**. In Chrome, open the extension's settings and scroll to **About Mexerica**. About shows the installed app version. **Copy version** copies only that version, not account or workspace details; if copying is blocked, the version stays on screen so you can select it and copy it by hand. If the app cannot read the version, it says **Version unavailable** and you can still open every link. About does not depend on the server your app is connected to.
 
-- **Support** on desktop (**Settings → Help → Support**) is a conversation with the Mexerica team. Choose **New conversation**, say what happened and send. The answer arrives in that same conversation, marked **New answer** until you open it, and an e-mail tells you there is one; replies to that e-mail are not read, so write in the app. Reports you sent from a Bot's card appear there too. Each conversation shows **Received**, **In progress** or **Resolved**; writing on a resolved one opens it again. Only you and the Mexerica team see it: Bots and other people in your team cannot. Passwords, keys and personal data the app recognizes are hidden before your message is kept, but do not send them on purpose. You can open 10 conversations a day and send 20 messages every 10 minutes, up to 4,000 characters each, in text only. Support shows only when your app is connected to the official Mexerica server and the team is receiving messages; it is not on iPhone, iPad, Android or Chrome yet.
+- **Support** on desktop (**Settings → Help → Support**) is a conversation with the Mexerica team. Choose **New conversation**, say what happened and send. The answer arrives in that same conversation, marked **New answer** until you open it, and an e-mail tells you there is one; replies to that e-mail are not read, so write in the app. Reports you sent from a Bot's card appear there too. Each conversation shows **Received**, **In progress** or **Resolved**; writing on a resolved one opens it again. Only you and the Mexerica team see it: Bots and other people in your team cannot. Passwords, keys and personal data the app recognizes are hidden before your message is kept, but do not send them on purpose. You can open 10 conversations a day and send 20 messages every 10 minutes, up to 4,000 characters each, in text only. Support shows only when your app is connected to the official Mexerica server and the team has enabled the support chat (off by default); it is not on iPhone, iPad, Android or Chrome yet.
+- **Talk to the people who make Mexerica** (desktop, **Settings → Help**) opens a box to write to the Mexerica team at `support@mexerica.app`. **Open in email** opens your own email app with your text ready; nothing is sent until you send it there, and **Cancel** discards it. You can also use **Copy message**, which is the way for a long text on Windows or when no email app opens. Mexerica adds no screenshots, files, logs or details about the computer; the team sees the address you send from. The email does not go through the server you use, so it works the same on a self-hosted server, where problems reported through a Bot stay with whoever runs that server.
 - **Check for updates** on desktop opens the existing update settings, where you can check for a release or restart to install it. On iPhone and iPad it opens the TestFlight beta section of the download page. In Chrome it opens the extension's Chrome Web Store listing; Chrome installs extension updates by itself. Android is in internal testing, so its About has no update button.
 - **Downloads** takes you to the [official download page](https://mexerica.app/download/) for Mac (Apple Silicon), Windows and Linux, the public iPhone/iPad TestFlight beta, and Mexerica for Chrome. TestFlight places are limited. There is no public Mexerica listing in the App Store or Google Play yet, and there is no public Android installer.
 - **Documentation**, the **website**, **Terms**, the **Privacy Policy**, **Security**, the **Subprocessors** list and the **licenses and notices** link to published pages. If a page is not published in your language, it opens in a published language.
@@ -16,11 +25,28 @@ On desktop, open **Settings → Help → About Mexerica**, or the **?** button a
 
 ## Desktop (macOS, Windows, Linux)
 
+On Linux, after you restart to install an AppImage update, give Mexerica up to 10 seconds to finish closing the old copy before you open it again. Opening the app normally still brings the running window forward.
+
 The full workspace app. Runs both the UI and your local computer host for Bots.
 
 ### Main workspace areas
 
-Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Connectors** (opens as its own page), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Plugins**, **Stats**, **Archived**, and **Settings**.
+Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Catalog** (tabs for **Connectors**, **Plugins**, **Device apps** and **Marketplace**), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Stats**, **Archived**, and **Settings**. On the computer, open **Settings** from your profile picture at the bottom of the sidebar, or with `⌘,` (`Ctrl+,` on Windows and Linux); there is no separate gear.
+
+### Import Bots from OpenBot or Grok Bot (Desktop only)
+
+Open **Bots → + → New Bot → Import Bots**. You need a server with Bot imports enabled.
+
+- **OpenBot** — In the server settings, open **Transfer**. Export the Bots with their settings and any working files they need.
+- **Grok Bot** — Use the ZIP from Migrator by OpenBot. Or choose **Save skill** in Mexerica, add the Skill to a temporary helper in Grok Bot and ask it to prepare the ZIP. Approve working files separately.
+
+1. Choose the ZIP. In the local preview, select Bots, groups, memories, Skills, files and routines. Include all members of each group and any files its Bots need.
+2. Check the instructions and warnings about skipped items. Full chat history stays behind. Mexerica does not copy group memories to individual Bots.
+3. Check the destination and send your selection to the server for validation. Review the result before confirming creation. To keep a model, select it beside the Bot when the destination offers the same model. Otherwise the Bot uses the destination default.
+4. Imported Bots start without full access. Reconnect accounts manually in **Connectors** and review each Bot's permissions.
+5. Compatible routines start paused. Ask for a draft with sample data and no sending. Check the result and the schedule. To avoid duplicate runs, pause the original before enabling the copy. Set up unsupported routines manually.
+
+To resume after an interruption, use the same ZIP and selection, then choose **Retry incomplete items**. If a chosen model is no longer available, clear its checkbox before retrying. Bots already created keep their model and edits.
 
 ### Team status at the top of Stats
 
@@ -32,6 +58,7 @@ At the top of **Stats**, **Summary of Bot conversations** shows one or two short
 - A number that could not be read is left out, never shown as zero. With no questions and nothing else to say, it says so; if nothing could be read, the line is hidden. If you lose access to the team, the line disappears the next time the app checks (it is not notified in real time). Older self-hosted servers without this feature do not show it.
 
 ### Tips while you wait
+
 On the computer, when a reply takes more than 10 seconds, a short line under the working line can teach one thing the app does, for example a keyboard shortcut or how to quote part of a message. There is one tip per reply, only about something that conversation has, and it goes away when the reply ends, fails or the Bot needs you. Press **Close tip** to never see that tip again on this computer. To turn all tips off, open **Settings → Appearance → Tips while you wait**. Zen mode shows no tips. Phones do not have this.
 
 ### Analyze an image
@@ -40,10 +67,18 @@ In the message box menu, **Analyze an image** sends a PNG, JPEG or WebP picture 
 
 ### New Tab & Split Panes beside a chat
 
+On Desktop, **New tab** shows favorites and up to six recent destinations. Search also finds tools in collapsed sections. Type a web address to open it in the browser. Hold Ctrl or ⌘ while clicking a destination or pressing Enter to request another tab. Look under **Advanced** for terminals, monitoring and the session computer when available.
+
+The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close.
+
 Opening a **New tab** alongside a Bot or Job chat gives access to:
 
 - **Projects** (when enabled on the server)
 - **Browser** (_Navegador_): embedded web browser with page-level **pin comments** and extension support.
+  - Open **Browser profiles** in the toolbar. The personal profile belongs to this account and team on this computer. Create a named profile to keep another account on the same site. Selecting a profile opens a new tab. **Previous browser** lets you explicitly associate the former shared data with one account and team. **Temporary** has no saved tabs, extensions or history. Downloaded files stay on the computer.
+  - **Browser tabs** lets you find pages, save a group and reopen it, or preview and undo imports from HTML bookmarks and Chrome JSON history. **Browser data** offers search, zoom, a home page, one-time permissions, **Clear cache** and **Forget site**. Forgetting a site may sign you out of related subdomains. Manage extensions separately for each persistent personal or work profile.
+  - Bots work in a separate profile. On this computer, the conversation can show a **Live preview** of the actual tab. Turn the preview off to hide the picture. Use **Take over** before signing in or entering a code. The Bot cannot read or operate the browser during this pause. Changing tabs keeps the pause. **Hand back to the Bot** explicitly resumes work, or **Close tab** ends it. Keep passwords and login cookies in the browser. Do not send them in chat.
+  - The site access prompt offers **Read only** and **Ask before acting**. Access expires in 15 minutes or when you take over. Approval applies to the displayed action once. If a click looks like a recent unverified attempt, the prompt warns you, even after a restart. Check the site before allowing it again. After a pause or changed page, check the account and outcome again before proceeding.
   - Tabs and pop-up windows that Bots open start muted. Your own tabs start with sound enabled. Use the speaker button in the browser toolbar or on the tab, or choose **Mute tab** or **Unmute tab** from the tab menu. The choice applies only to that tab and, for a Bot tab, any windows it opened. It stays in effect until you close the tab, even when the page reloads or the Desktop app restores the tab. It doesn't change voice or calls.
   - **Tabs your Bots open** in this browser close by themselves after **15 minutes** without use, to save memory. A tab you are looking at, a tab waiting for you (for example a sign-in), and your own tabs are never closed. These Bot tabs also skip a short list of known ad and tracker sites; sign-in pages and the sites you visit are not affected.
   - When a Bot wants to show you a page while you are in another conversation or area of the app, you stay where you are: the page waits in that Bot's conversation, and you see it when you open it.
@@ -53,6 +88,10 @@ Opening a **New tab** alongside a Bot or Job chat gives access to:
 - **Maps** (_Mapas_ / Architecture): interactive process & architecture flow diagrams (including 3D isometric mode; older servers open read-only).
 - **Screens** (_Telas_ / Designs): clickable UI screen prototypes.
 - **Monitoring** (_Monitoramento_): uptime and health checks from connected providers (Better Stack, Grafana, etc.).
+
+**When you switch teams on Desktop**, the browser, files, local terminal and other team page tabs beside the new chat page and the main pages wait for that team, and are back when you return to it. A command in a local terminal and a web page keep running meanwhile, sound included. Cloud account and cluster pages, SSH, pod and node shells, and computer screens close when you switch. Leaving the team or signing out closes the waiting tabs.
+
+**Favorite an artifact (panel).** The star on an artifact's tab, or **Add to Favorites** in the tab menu, saves it with the conversation where it was made. Clicking the favorite, also after a restart, opens that conversation with the latest version beside it. File previews cannot be favorited. A favorite saved by an older version does not name its conversation: open that conversation, show the artifact and click the favorite again, or remove it.
 
 ### When the computer notifies
 
@@ -71,6 +110,12 @@ In **Settings › Appearance › Notices and focus**, the first line, **Do not d
 - **It follows your account:** the choice is the same in every team, on every computer and on every phone you are signed in to: pausing in one place pauses all. Without a connection, the computer uses the last choice it read and still ends it on time.
 - It does not change Berga's Focus or Quiet hours, which keep their own settings. On the phone, the number on the app icon keeps updating while paused, and on iPhone no new Live Activity card starts (one already showing keeps updating). Older self-hosted servers without this feature do not show it.
 
+### Bot posts on Desktop
+
+When a single attachment cannot be saved from a message, Desktop shows **Download failed** instead of a saved confirmation. The attachment card stays in the conversation, so you can try again. If the file is no longer available, ask for a new copy.
+
+Desktop also notifies you when a Bot posts a new reply in a chat you watch, including a group. Clicking opens that chat. Old posts, chats already in view and chats linked to Slack do not raise these alerts. Several posts close together count as one. Stop watching the chat to turn these alerts off, or use **Do not disturb** to pause them.
+
 ### Clicking a notification
 
 On the computer, clicking a Mexerica notification opens exactly what it was about and briefly outlines it: a mention opens the channel at that message; a Bot waiting for your approval or answer opens its card in the Inbox; a finished or failed job opens the conversation at its last reply or at the error. The click only works in the account and the team that are already open in the window that showed the notification: it never switches account or team, and it needs you to still have access to that conversation, which the app checks with the server before showing anything; if you change account or team while it is opening, it stops there. Otherwise nothing opens (the app tells you so when the team is not the open one). If the approval or question was already answered or expired, the app only tells you so, and the message that is gone is reported the same way. The click works while the app has a window open: with the app closed, it is not kept for later. When you click several notifications, the last click wins.
@@ -80,6 +125,8 @@ On the computer, clicking a Mexerica notification opens exactly what it was abou
 When the desktop app closes, crashes or restarts, it reopens on the same conversation in each pane and, if a job was open over that conversation, on that same job. The app first asks the server whether you can still open them. If a job was deleted or you lost access, the conversation opens without it. If the server cannot be reached, the app keeps trying and does not forget where you were. Coming back does not resend messages already sent or restart a Bot's finished work. Two things that were still pending can continue without a click: a message you wrote while offline is sent once the app is open with a connection, and the Bot then replies to it; and, when its conversation or job reopens, a port forward that a Bot had asked this computer to start, and that was still waiting, can run again.
 
 ### Code & GitHub PR integration
+
+If a repository request returns `github_unavailable` (503), GitHub is temporarily unavailable. Try the read again later. You do not need to reinstall the GitHub App.
 
 Inside repository views, inspect changed files, diffs, PR discussions, and check status, and submit **Approve**, **Request changes**, **Comment**, or **Merge** (merge commit, squash, or rebase) using your local `gh auth login` session.
 
@@ -101,19 +148,33 @@ If one part of the window cannot be shown (a chat, a side panel, the sidebar, th
 - **Important limit:** Bots **do not run on phones**. You chat, approve Inbox cards, manage computers/Boxes, and control computer access permissions (`screen`, `apps`, `terminal`) from mobile. Holding a computer's screen on mobile pauses the Bot.
 - **Stop bots from the phone:** in computer access, each computer that reports whether its Bots are paused has **Stop bots** (_Parar Bots_). It asks for confirmation and says what stops: the screen, apps and terminal of that computer. The computer then shows **Bots paused on this computer**, and only the computer itself can resume them. Computers or servers on an older version show neither.
 - **Attachments in a chat:** the composer has **Take photo** (opens the camera; on iPhone it asks for camera access the first time), **Photos**, **Files** and **Paste**. The photo is sent with your message and the Bot sees it, in a new or an existing conversation. If a photo or file can't be used in that conversation, the app says so in your language: attach it again there and send.
+- **Files in a message that did not load (iPhone and iPad):** the app tries each failed group twice more, after 2 and 6 seconds. Under **Could not load the files**, tap **Retry** to try just that group right away. The files and names already shown stay visible while you wait. A file that expired, was deleted or is not shared with you is not tried again.
 - **Notifications per phone:** in **Settings → Notifications** you can turn **Notify when a reply is ready** on or off on each phone. With it off, the phone still alerts you only when a conversation needs you: approvals, questions, plans, errors and reminders. The unread badge keeps updating either way. The switch appears only when the server supports it. To pause alerts for a while on every device, use **Do not disturb**, just above it.
 - **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Settings → Computers → Device apps** lists your devices and what each one can connect, read-only.
 - **Mobile onboarding status:** signed-out Cloud builds show an animated Welcome screen with language selection before sign-in (self-hosted goes straight to sign-in). The post-login free-computer Cloud Tour is currently disabled in mobile builds.
+
+### Places (iPhone and iPad)
+
+In **Settings → Places**, save where you work, study or live, up to 20 places: search for an address, use your current location or move the map. A place is watched only while an automation that is on uses it (see **Automations by place** in the automations guide); Mexerica then notices when you come within about 200 meters and when you leave, and the page shows the last arrival or departure.
+
+- **Permission:** iOS is asked for **Always** location only when you create an automation by place, never for saving a place.
+- **Privacy:** places stay on that device. Addresses and coordinates are not sent to Mexerica or to your Bots, and they are not in backups. Signing out erases them. The map and the address search are from Apple.
+- **Android** does not have Places yet.
 
 ## Mexerica for Chrome (Extension, Manifest V3)
 
 Requires Chrome 120+ on desktop. Connects to Mexerica Cloud or self-hosted servers.
 
 - **Side panel per tab:** chat with Bots alongside any site, attach images, dictate voice, or toggle **Use this page** (reads URL, title, selection, and visible text — **never** reads `<input>` values).
+- **Stopping before a message goes out:** choosing **Stop** while its files are still uploading puts the text, the files and the page back in the box. Opening another chat or team at that moment does not send it either: a notice at the top says which chat it is in, and it is back in the box when that chat is open again. If more than 10 files end up in the box, remove some before sending. Closing the panel, signing out or signing in again discards it.
 - **Visual annotations (`#1..#10`):** drop up to 10 numbered pins on page elements with notes and read-only React/Vue/Svelte tree inspection.
 - **Browser control (CDP):** opens background tabs in colored Tab Groups or a background window with **Ask before**, **Automatic**, or **Read-only** modes. Top overlay (`Approve` / `Decline` / `Stop` / `Continue`) automatically blocks password, card, and OTP fields, redacts credentials in DevTools, and detaches immediately when closed.
-- **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
-- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too.
+- **Use my Chrome:** the side panel asks once whether Mexerica may use this Chrome. After **Use my Chrome**, the Bot can work in every open tab with the accounts already signed in there, without asking at each step: open sites, switch tabs, close a tab you name, fill in and send forms, and download files. It works in tabs behind the one on screen, and what it does goes out in the person's name. Incognito tabs stay out of reach. Chrome may also ask about downloads; refusing only means the Bot does not learn the folder of a saved file.
+- **Several steps at once:** when the next steps are already clear, such as filling in a form and sending it, the Bot sends them together (up to 20) and gets back what each one changed. The batch ends at the first step that fails, that shows no effect, that the person refuses or that leads to another page, and the person's **Stop** ends it before the next step. It needs an updated extension; with an older one the Bot goes one step at a time.
+- **Before a send:** while Skyberga is open on the Mac, a click or key in Chrome that sends something Skyberga asked for (a form, a message, a post) waits **3 seconds** in the Skyberga bar, with **Cancel**. Cancelled, it does not go out. It needs an updated app and extension. Without a Skyberga session open for that request, sends go out at once.
+- **Opening a downloaded file:** ask Skyberga to open a file it just downloaded in Chrome, and it opens on the Mac in the usual app for it. It works for documents, pictures, sound and video from the last 24 hours. Programs, installers, web pages and compressed files are left for the person to open. It needs Skyberga open for that request and an updated app.
+- **Without the extension, or with its side panel closed:** on a Mac, Skyberga does the work on the screen instead, in the browser page in front, so the person sees it happen there. Working in tabs behind, several tabs at once and opening a downloaded file need the side panel open. Only the person can open it, with a click.
+- **What still asks:** passwords, the vault or security codes, and payments wait for the person's **Approve**, or for the person to fill them in, in every mode. Parts of a page the extension cannot read, such as some embedded frames, ask too. The card for a payment shows its total, and a new card comes when an amount on the page changes. When the extension cannot confirm the total, the person finishes the payment on the page.
 - **Who can ask:** only the Bot's owner. In a group chat, a Slack or Discord thread or a shared conversation, the Bot uses the owner's Chrome only when the owner is the one asking. If a teammate, a teammate's Bot or an outside event such as a GitHub comment is part of the same turn, the Bot says that only its owner can ask to use the owner's Chrome and answers the rest normally. That includes a teammate who writes while the Bot is still working. The owner can ask again in a new message once that turn ends. Work the Bot hands to a helper or schedules for later follows whoever asked for it. In a workflow, once a teammate starts the run or moves it on (approves, asks for changes, tries again, skips or resumes), its next steps do not use the owner's Chrome. An automation uses it on its schedule or when its owner runs it, not when a webhook or an event of a connected account fires it. The direct conversation with the owner works as before, with no extra question.
 - **Taking it back:** open the extension's **Settings → Use of your Chrome → Turn off**. Work stops at once and the Bot goes back to the side panel's tab and the tabs it opens. Signing out also removes the permission.
 - **X (`@mexericabot`):** optional helper on `x.com`/`twitter.com` to draft replies to mentions — you always publish replies yourself; the extension never posts on its own.
@@ -126,3 +187,12 @@ Talks to the same API as Desktop for interactive terminal use and scripting.
 - Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `wacli` (`install`, `status`, `uninstall`: the official wacli on this computer, to run by hand; no sign-in), `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
 - In the interactive terminal, the once-a-day notice of unusual use appears below a reply that just ended, when no other device told it first.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).
+## Report and block on a phone
+
+On updated iPhone and Android apps with a compatible server, touch and hold someone else's message or a Bot's reply, choose **Report message**, write a short reason, then choose **Send report**. For a person's post, **Report member** reports the person instead. To report a published page, open **Settings → My pages → Report page** and paste its public link, or choose **Report page** in the menu beside a page shared by link.
+
+Support receives your reason and an account reference. A message report also includes the message and chat references and up to 1,000 characters of the selected message's text, but not the transcript, attachments or the Bot's reasoning. A member report includes the member and team references; a page report includes the public link. The report is not posted to the chat. You can send up to five reports in 24 hours, at least five minutes apart. The report option is hidden if your server isn't set up to receive reports.
+
+In a direct conversation with another team member, open **More → Block member**. Neither of you can send the other direct messages or direct chat invites in this team, and alerts for each other's @mentions stop. This doesn't remove the chat history, hide shared group messages or change anyone's team role or administrative access. Select **Unblock member** in the same menu to remove your block. If the other person also blocked you, their block stays in place.
+
+The designated Mexerica administrator reviews reports in the private **Management → Reports** queue. The alert contains only a report reference. After a decision, the report evidence is removed from the active database. In a blocked direct chat, neither person can add members or Bots.

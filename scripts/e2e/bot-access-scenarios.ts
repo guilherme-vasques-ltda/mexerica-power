@@ -67,6 +67,7 @@ export const botAccessScenarios: Scenario[] = [
     // #3790: what it may use is shown and changed in Bot details, not in its chat's composer.
     name: 'a Bot made with "+" may use every credential and computer of its owner',
     run: async (page, stack) => {
+      await openChat(page, 'E2E Bot')
       const made = botNamed(stack, 'E2E Bot')
       const deviceIds = made?.access?.deviceIds ?? []
 
@@ -132,12 +133,16 @@ export const botAccessScenarios: Scenario[] = [
       await menu.getByRole('switch').waitFor()
       if ((await menu.getByRole('menuitemcheckbox').count()) > 0)
         throw new Error('All still lists the computers')
+      const fixtureComputer = stack.agentDeviceIds()[0]
+
+      if (!fixtureComputer || !deviceIds.includes(fixtureComputer))
+        throw new Error('The fixture computer is absent from the Bot’s original access')
       await menu.getByRole('switch').click()
-      await menu.getByRole('menuitemcheckbox', { checked: true }).first().click()
+      await menu.getByRole('menuitemcheckbox', { name: 'E2E fixture agent', checked: true }).click()
       await until('unticking a computer to leave All', async () => {
         const now = botNamed(stack, 'E2E Bot')?.access
 
-        return Boolean(now && !now.allDevices && (now.deviceIds?.length ?? 0) < deviceIds.length)
+        return Boolean(now && !now.allDevices && !now.deviceIds?.includes(fixtureComputer))
       })
       await shoot(page, 'custom-computers')
       await menu.getByRole('switch').click()

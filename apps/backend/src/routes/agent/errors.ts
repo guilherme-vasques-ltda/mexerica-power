@@ -118,13 +118,6 @@ export function formatAgentStreamError(error: unknown): string {
   return sanitizeUpstreamErrorText(rawAgentStreamError(error))
 }
 
-export function formatAgentStreamErrorForRequest(
-  error: unknown,
-  _requestId: string | undefined,
-): string {
-  return formatAgentStreamError(error)
-}
-
 function agentStreamErrorDiagnostics(error: unknown): Record<string, unknown> {
   const props: Record<string, unknown> = {}
 

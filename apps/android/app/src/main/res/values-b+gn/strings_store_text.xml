@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Ndaikatúi ojehupi Connectors.</string>
+    <string name="storetext_connectors_load_failed">Ndaikatúi ojehupi conectores.</string>
     <string name="storetext_connectors_check_fields">Ehecha campos ojechaukáva.</string>
-    <string name="storetext_connectors_saved">Connector oñeñongatu ha ojehecha.</string>
+    <string name="storetext_connectors_saved">Conector oñeñongatu ha ojehecha.</string>
     <string name="storetext_connectors_save_unverified">Ñembohovái ndojehechái.</string>
     <string name="storetext_connectors_save_interrupted">Ñongatu ojejoko.</string>
     <string name="storetext_connectors_save_unconfirmed">Ñongatu ndojeikuaái.</string>
@@ -12,7 +12,7 @@
     <string name="storetext_connectors_auth_expired">Moneĩ opáma. Embopyahu.</string>
     <string name="storetext_connectors_no_pending">Ndaipóri moneĩ oha’ãrõva.</string>
     <string name="storetext_connectors_auth_other_team">Moneĩ ha’e ambue aty mba’e.</string>
-    <string name="storetext_connectors_auth_missing">Ndojejuhúi Connector oñeha’ãrõva.</string>
+    <string name="storetext_connectors_auth_missing">Ndojejuhúi conector oñeha’ãrõva.</string>
     <string name="storetext_connectors_auth_unconfirmed">Moneĩ ndojeikuaái.</string>
     <string name="storetext_personal_credential_no_code">Proveedor nomondói código.</string>
     <string name="storetext_connectors_linked_slack">Slack canales joaju</string>

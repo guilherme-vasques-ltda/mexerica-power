@@ -353,25 +353,18 @@ describe('collectAgentClusterContexts', () => {
       },
     ]
     const boom = awsBinding()
-    const originalEks = state.eksClusters
 
     installAws({
       listEksClusters: async () => {
         throw new Error('sts is down')
       },
     })
-    try {
-      const contexts = await collectAgentClusterContexts({
-        teamId: TEAM,
-        bindings: k8sBindings({ aws: [boom], gcp: [gcpBinding()] }),
-      })
+    const contexts = await collectAgentClusterContexts({
+      teamId: TEAM,
+      bindings: k8sBindings({ aws: [boom], gcp: [gcpBinding()] }),
+    })
 
-      expect(contexts.map((ctx) => ctx.contextName)).toEqual(['gcp/my-project/staging'])
-    } finally {
-      state.eksClusters = originalEks
-      // The next assertion in this test must not see the fault.
-      installAws()
-    }
+    expect(contexts.map((ctx) => ctx.contextName)).toEqual(['gcp/my-project/staging'])
   })
 })
 

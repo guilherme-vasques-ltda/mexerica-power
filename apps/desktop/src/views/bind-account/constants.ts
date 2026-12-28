@@ -71,7 +71,6 @@ export const TRN_PATTERN = /^trn:iam::\d+:role\/.+$/
 export const HUAWEI_DOMAIN_ID_PATTERN = /^[0-9a-f]{32}$/i
 export const HUAWEI_IDP_NAME_PATTERN = /^[\w.-]{1,64}$/
 export const HUAWEI_AGENCY_NAME_PATTERN = /^[\w.-]{1,64}$/
-// Azure tenant / client / subscription ids are all GUIDs.
 // Alibaba Cloud RAM role ARN + OIDC provider ARN.
 export const ALIYUN_ROLE_ARN_PATTERN = /^acs:ram::\d+:role\/.+$/
 export const ALIYUN_OIDC_PROVIDER_ARN_PATTERN = /^acs:ram::\d+:oidc-provider\/.+$/

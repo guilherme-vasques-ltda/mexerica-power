@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">过去 7 天</string>
     <string name="mexerica_mail_filters">搜索筛选条件</string>
     <string name="mexerica_mail_folder_archive">归档</string>
+    <string name="mexerica_mail_folder_collapse">收起 %1$s</string>
+    <string name="mexerica_mail_folder_expand">展开 %1$s</string>
     <string name="mexerica_mail_folder_sent">已发送</string>
     <string name="mexerica_mail_folder_trash">废纸篓</string>
     <string name="mexerica_mail_folders">邮件文件夹</string>
+    <string name="mexerica_mail_folders_all">显示所有文件夹</string>
+    <string name="mexerica_mail_folders_fewer">显示较少文件夹</string>
     <string name="mexerica_mail_forward">转发</string>
     <string name="mexerica_mail_forwarded">转发的邮件</string>
     <string name="mexerica_mail_from">发件人</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">在 Mexerica 中阅读和回复邮件。在你确认之前，不会发出任何内容。</string>
     <string name="mexerica_mail_invalid_address">有一个地址无效。</string>
     <string name="mexerica_mail_left_out">以下文件超出限制，未包含在内：%1$s</string>
+    <string name="mexerica_mail_load_failed">邮件没有加载成功。</string>
     <string name="mexerica_mail_load_older">加载更早的消息</string>
     <string name="mexerica_mail_loading">正在加载…</string>
     <string name="mexerica_mail_mark_read">标为已读</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">尚未填写收件人</string>
     <string name="mexerica_mail_no_sent_copy">无法在“已发送”文件夹中保存副本</string>
     <string name="mexerica_mail_no_subject">（无主题）</string>
+    <string name="mexerica_mail_not_offered">此服务器没有邮件功能。</string>
     <string name="mexerica_mail_older_failed">无法加载更早的邮件</string>
     <string name="mexerica_mail_open_connectors">打开连接器</string>
     <string name="mexerica_mail_open_draft_failed">无法打开草稿</string>

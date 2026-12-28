@@ -46,7 +46,7 @@ export type OpenAILiveOptions = {
   model: string
   voice: string
   /** Fixed server text only; never the person's, the Bot's or the chat's words. */
-  instructions: string
+  instructions: string | Promise<string>
   /** What was said in this same call before its last session was lost, already redacted. */
   before?: SaidBefore[]
   onEvent: UpstreamListener
@@ -279,8 +279,11 @@ export async function startOpenAILive(options: OpenAILiveOptions): Promise<Upstr
   )
   const ready = started(socket, timeoutMs, options.signal)
 
+  // The socket opens while they are put together; one that fails meanwhile ends the wait.
+  const instructions = await Promise.race([options.instructions, ready.then(() => '')])
+
   try {
-    socket.send(JSON.stringify(sessionStart(options)))
+    socket.send(JSON.stringify(sessionStart({ ...options, instructions })))
   } catch {
     closeQuietly(socket)
     throw providerFailed()

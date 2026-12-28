@@ -70,7 +70,7 @@ fun AloneSettingsRows(model: AloneSettingsModel) {
                     Text(stringResource(R.string.mexerica_alone_always_ask), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp).semantics { heading() })
-                    AloneKind.entries.forEach { kind ->
+                    settings.kinds.forEach { kind ->
                         val name = stringResource(kind.label)
                         SwitchRow(name, kind in settings.ask, !model.saving, "alone-ask-${kind.raw}",
                             stringResource(R.string.mexerica_alone_always_ask_kind, name)) { ask -> scope.launch { model.askFirst(kind, ask) } }

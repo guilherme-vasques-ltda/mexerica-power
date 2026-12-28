@@ -172,33 +172,4 @@ describe('verifyConversationChain', () => {
 
     expect(unshared.violations.some((v) => v.code === 'duplicate_event_id')).toBe(false)
   })
-
-  test('payloadCheck:false verifies header linkage on payload-stripped events', () => {
-    const events = chain(3)
-    const stripped = events.map((event) => {
-      const { payload: _payload, ...rest } = event
-
-      return rest as AuditEvent
-    })
-
-    // Header-only verification passes on an intact chain...
-    expect(verifyConversationChain(stripped, { payloadCheck: false }).ok).toBe(true)
-    // ...and still catches header edits and deletions.
-    const tampered = stripped.map((event, i) =>
-      i === 1 ? { ...event, ts: '2027-01-01T00:00:00.000Z' } : event,
-    )
-
-    expect(
-      verifyConversationChain(tampered, { payloadCheck: false }).violations.some(
-        (v) => v.code === 'entry_hash_mismatch',
-      ),
-    ).toBe(true)
-    const withDeletion = [at(stripped, 0), at(stripped, 2)]
-
-    expect(
-      verifyConversationChain(withDeletion, { payloadCheck: false }).violations.some(
-        (v) => v.code === 'seq_gap',
-      ),
-    ).toBe(true)
-  })
 })

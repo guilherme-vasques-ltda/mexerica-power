@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -42,6 +43,7 @@ test('a turned-off extension does not run', () => {
   const { calls, activate } = recorder()
 
   assert.equal(runExtension(activate, item({ error: 'files differ' }), 7, anchor), false)
+  assert.equal(runExtension(activate, item({ disabled: true }), 7, anchor), false)
   assert.equal(calls.length, 0)
 })
 

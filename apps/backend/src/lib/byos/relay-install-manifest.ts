@@ -5,10 +5,7 @@ import { config } from '@/config'
  * a namespace, the Secret holding their enrolment token, and the Deployment of
  * the outbound-only agent pod.
  *
- * Kept byte-identical to `apps/kube-relay-agent/deploy/nuphos-relay-agent.yaml`
- * (the reference copy for a manual install) — the backend image does not ship
- * that app's files, so the text lives here too and
- * relay-install-manifest.test.ts fails if the two drift apart.
+ * The backend image does not ship apps/kube-relay-agent's files, so the text lives here.
  */
 const INSTALL_MANIFEST_TEMPLATE = `# Nuphos relay agent — the whole install.
 #
@@ -109,9 +106,8 @@ spec:
 export function renderRelayInstallManifest(opts: {
   agentEndpoint: string
   agentToken: string
-  agentImage?: string
 }): string {
-  const image = opts.agentImage ?? config.relay.agentImage
+  const image = config.relay.agentImage
 
   if (!image) {
     // Unreachable through the routes, which gate on relayConfigured(); explicit

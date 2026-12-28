@@ -11,46 +11,18 @@ import {
   requireCanDisconnect,
   requireTeamRole,
 } from '@/middleware/auth'
-import { teamByosBindings } from '@/models'
+import { requireCloudAccount } from '@/routes/cloud-accounts-shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { HuaweiAccountBinding } from '@/models'
-import type { MiddlewareHandler } from 'hono'
 
 type HuaweiAccountVariables = TeamAuthVariables & {
   huaweiBinding: HuaweiAccountBinding
 }
 
-/**
- * Resolve the `:accountId` binding and pin it on ctx. Deliberately does NOT
- * federate: admin repair routes (DELETE, access) must keep working even when
- * the OIDC connector is unconfigured. Routes that need credentials federate
- * lazily via `huaweiHandleFor`.
- */
-function requireHuaweiAccount(): MiddlewareHandler<{ Variables: HuaweiAccountVariables }> {
-  return async (c, next) => {
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const accountIdParam = c.req.param('accountId')
-
-    if (!accountIdParam) throw new AppError(400, 'invalid_request', 'Missing accountId param')
-    const accountId = parseObjectId(accountIdParam, 'accountId')
-    const doc = await teamByosBindings().findOne(
-      { _id: teamId },
-      { projection: { huaweiAccounts: 1 } },
-    )
-    const binding = (doc?.huaweiAccounts ?? []).find((b) => b.id.equals(accountId))
-
-    if (!binding) {
-      throw new AppError(404, 'huawei_account_not_found', 'Huawei Cloud account binding not found')
-    }
-    c.set('huaweiBinding', binding)
-    await next()
-  }
-}
-
 export const huaweiAccountScoped = new Hono<{ Variables: HuaweiAccountVariables }>()
 
-huaweiAccountScoped.use('*', requireHuaweiAccount())
+huaweiAccountScoped.use('*', requireCloudAccount('huawei', 'Huawei Cloud'))
 
 registerBindingAccessRoutes(huaweiAccountScoped, 'huaweiAccounts', (c) => c.get('huaweiBinding'))
 

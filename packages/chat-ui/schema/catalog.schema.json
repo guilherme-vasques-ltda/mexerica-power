@@ -12,7 +12,10 @@
     "link-preview@1",
     "map@1",
     "message-draft@1",
-    "status-list@1"
+    "status-list@1",
+    "task-board@1",
+    "layout-plan@1",
+    "quantity-estimate@1"
   ],
   "x-limits": {
     "catalogVersion": 1,
@@ -49,6 +52,15 @@
     },
     {
       "$ref": "#/definitions/status-list@1"
+    },
+    {
+      "$ref": "#/definitions/task-board@1"
+    },
+    {
+      "$ref": "#/definitions/layout-plan@1"
+    },
+    {
+      "$ref": "#/definitions/quantity-estimate@1"
     }
   ],
   "definitions": {
@@ -142,6 +154,8 @@
               "maxLength": 500
             },
             "stats": {
+              "minItems": 1,
+              "maxItems": 6,
               "type": "array",
               "items": {
                 "type": "object",
@@ -191,9 +205,7 @@
                 },
                 "required": ["label", "value"],
                 "additionalProperties": false
-              },
-              "minItems": 1,
-              "maxItems": 6
+              }
             },
             "source": {
               "type": "string",
@@ -245,6 +257,8 @@
               "maxLength": 120
             },
             "columns": {
+              "minItems": 1,
+              "maxItems": 20,
               "type": "array",
               "items": {
                 "type": "object",
@@ -270,14 +284,16 @@
                 },
                 "required": ["key", "label", "type"],
                 "additionalProperties": false
-              },
-              "minItems": 1,
-              "maxItems": 20
+              }
             },
             "rows": {
+              "maxItems": 500,
               "type": "array",
               "items": {
                 "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "additionalProperties": {
                   "anyOf": [
                     {
@@ -312,8 +328,7 @@
                     }
                   ]
                 }
-              },
-              "maxItems": 500
+              }
             },
             "currency": {
               "type": "string",
@@ -367,13 +382,16 @@
               "maxLength": 120
             },
             "items": {
+              "minItems": 1,
+              "maxItems": 20,
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "id": {
                     "type": "integer",
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
                   },
                   "title": {
                     "type": "string",
@@ -400,7 +418,8 @@
                       },
                       "page": {
                         "type": "integer",
-                        "exclusiveMinimum": 0
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
                       }
                     },
                     "required": ["name"],
@@ -414,9 +433,7 @@
                 },
                 "required": ["id", "title"],
                 "additionalProperties": false
-              },
-              "minItems": 1,
-              "maxItems": 20
+              }
             }
           },
           "required": ["items"],
@@ -502,6 +519,8 @@
           "type": "object",
           "properties": {
             "pins": {
+              "minItems": 1,
+              "maxItems": 50,
               "type": "array",
               "items": {
                 "type": "object",
@@ -524,9 +543,7 @@
                 },
                 "required": ["lat", "lng", "label"],
                 "additionalProperties": false
-              },
-              "minItems": 1,
-              "maxItems": 50
+              }
             },
             "zoom": {
               "type": "integer",
@@ -628,6 +645,8 @@
               "maxLength": 120
             },
             "items": {
+              "minItems": 1,
+              "maxItems": 50,
               "type": "array",
               "items": {
                 "type": "object",
@@ -649,9 +668,7 @@
                 },
                 "required": ["label", "status"],
                 "additionalProperties": false
-              },
-              "minItems": 1,
-              "maxItems": 50
+              }
             }
           },
           "required": ["title", "items"],
@@ -673,6 +690,248 @@
         "maxLabelLength": 200,
         "maxDetailLength": 300
       }
+    },
+    "task-board@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "task-board"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "columns": {
+              "minItems": 2,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48
+                  },
+                  "tasks": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "owner": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 48
+                        }
+                      },
+                      "required": ["label"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["label", "tasks"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["title", "columns"],
+          "additionalProperties": false,
+          "description": "task-board: a draft with distinct stages and up to 20 tasks total. Empty stages are allowed."
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "task-board@1",
+      "x-block-version": 1,
+      "x-limits": {}
+    },
+    "layout-plan@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "layout-plan"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 4
+            },
+            "places": {
+              "minItems": 2,
+              "maxItems": 12,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48
+                  },
+                  "symbol": {
+                    "type": "string",
+                    "enum": [
+                      "store",
+                      "fruit",
+                      "bread",
+                      "flowers",
+                      "coffee",
+                      "dairy",
+                      "honey",
+                      "seat",
+                      "tree",
+                      "door"
+                    ]
+                  }
+                },
+                "required": ["label"],
+                "additionalProperties": false
+              },
+              "description": "Positions in reading order, row by row."
+            }
+          },
+          "required": ["title", "columns", "places"],
+          "additionalProperties": false,
+          "description": "layout-plan: a draft grid of seats, rooms or stalls. People can swap any two."
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "layout-plan@1",
+      "x-block-version": 1,
+      "x-limits": {}
+    },
+    "quantity-estimate@1": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "type": {
+          "type": "string",
+          "const": "quantity-estimate"
+        },
+        "props": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "quantityLabel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "What is being counted, e.g. Expected visitors."
+            },
+            "groupLabel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "How many share one unit, e.g. Visitors per guide."
+            },
+            "extraLabel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "Extra units as a percentage, e.g. Reserve."
+            },
+            "resultLabel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "description": "What to buy or produce, e.g. Printed guides."
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "perUnit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "extraPercent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "unitPrice": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000000,
+              "description": "Known price of one unit in major currency units. Never guess."
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Three-letter ISO currency code, such as BRL."
+            }
+          },
+          "required": [
+            "title",
+            "quantityLabel",
+            "groupLabel",
+            "extraLabel",
+            "resultLabel",
+            "quantity",
+            "perUnit",
+            "extraPercent",
+            "unitPrice",
+            "currency"
+          ],
+          "additionalProperties": false,
+          "description": "quantity-estimate: a local calculator for whole units plus a reserve. Provide all labels in the person’s language."
+        },
+        "fallback": {
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["v", "type", "props"],
+      "additionalProperties": false,
+      "x-block-id": "quantity-estimate@1",
+      "x-block-version": 1,
+      "x-limits": {}
     }
   }
 }

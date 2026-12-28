@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { allows, preferences } from '@/mexerica/memory-control/settings'
+import { projectBotOfSession } from '@/mexerica/projects/bot-wall'
 import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 
 import type { AgentMemoryRecord, AgentTeamMemory } from '../types'
@@ -19,12 +20,17 @@ export async function availableTo(
     teamId && sessionId
       ? await reservedViewFor(teamId, sessionId).then((v) => [...v.roots, ...v.hide])
       : []
+  // Mexerica (MEP-1974): a project's Bot, and what it opened, get the team's memories and their own.
+  const inProject = sessionId ? await projectBotOfSession(sessionId) : null
   const ignored = [...(prefs ? [...prefs.ignoredSources, ...prefs.temporaryTasks] : []), ...walled]
 
   return {
     $and: [
       { $or: [{ validUntil: { $exists: false } }, { validUntil: { $gt: new Date() } }] },
       { $or: [{ feedback: { $exists: false } }, { feedback: 'useful' }] },
+      ...(inProject
+        ? [{ $or: [{ scope: 'team' as const }, { restrictedToSessionId: sessionId }] }]
+        : []),
     ],
     ...(ignored.length ? { conversationId: { $nin: ignored } } : {}),
   }

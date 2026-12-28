@@ -23,7 +23,7 @@
     <string name="box_state_connecting">Подключение</string>
     <string name="box_state_paused">Приостановлено</string>
     <string name="box_state_error">Не началось</string>
-    <string name="box_resume">Резюме</string>
+    <string name="box_resume">Возобновить</string>
     <string name="box_create_failed">Не удалось создать компьютер</string>
     <string name="box_refresh_failed">Не удалось обновить компьютеры. Попробуйте ещё раз.</string>
     <string name="box_resume_failed">Не удалось возобновить компьютер. Попробуйте ещё раз.</string>

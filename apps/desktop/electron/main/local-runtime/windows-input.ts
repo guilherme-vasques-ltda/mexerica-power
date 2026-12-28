@@ -99,7 +99,10 @@ export class WindowsInput {
     if (!mask && !changed) this.move(x, y)
   }
 
-  /** One move at a time, so moves never queue behind each other; the newest goes once it returns. */
+  /**
+   * One move at a time, so moves never queue behind each other; the newest goes once it returns.
+   * A click with no button only moves the pointer.
+   */
   private move(x: number, y: number): void {
     if (this.moving) {
       this.nextMove = { x, y }
@@ -107,7 +110,7 @@ export class WindowsInput {
       return
     }
     this.moving = true
-    void this.act('move_cursor', { x, y }).then(() => {
+    void this.act('click', { ...FOREGROUND, x, y, button: 'none' }).then(() => {
       this.moving = false
       const next = this.nextMove
 

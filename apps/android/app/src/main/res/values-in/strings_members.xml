@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">Email itu sudah diundang.</string>
     <string name="members_err_resend_too_soon">Undangan ini baru saja dikirim. Coba lagi dalam beberapa menit.</string>
     <string name="members_err_forbidden">Hanya admin tim yang dapat melakukannya.</string>
+    <string name="mex_team_joined">Bergabung</string>
+    <string name="mex_team_missing">Anggota yang belum masuk</string>
+    <string name="mex_team_reserved">Bot khusus tidak dapat bergabung dalam grup bersama Bot lain.</string>
+    <string name="mex_team_transfer">Transfer kepemilikan</string>
+    <string name="mex_team_transfer_confirm">%1$s akan memiliki dan mengelola tim. Anda tetap menjadi admin dan dapat keluar nanti.</string>
+    <string name="mex_team_member">Sudah menjadi anggota</string>
+    <string name="mex_team_photo">Perubahan foto langsung disimpan.</string>
+    <string name="mex_team_inactive">Tidak aktif · Privat</string>
+    <string name="mex_team_cite">Kutip</string>
+    <string name="mex_team_call">Panggil</string>
+    <string name="mex_team_local_language">Bahasa hanya disimpan di perangkat ini.</string>
+    <string name="mex_team_admin_rule">Hanya admin yang masih aktif yang dapat memberikan akses admin.</string>
 </resources>

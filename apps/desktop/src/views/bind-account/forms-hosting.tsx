@@ -1,6 +1,6 @@
 import { t } from '../../i18n'
 
-import { Field } from './shared'
+import { Field, TextInput } from './shared'
 
 import type { BindState } from './use-bind-state'
 
@@ -10,12 +10,10 @@ export function LinodeForm({ st }: { st: BindState }) {
   return (
     <>
       <Field label={t('Label')} hint={t('A friendly name to identify this Linode account.')}>
-        <input
-          type="text"
+        <TextInput
           value={linodeLabel}
-          onChange={(e) => setLinodeLabel(e.target.value)}
+          onChange={setLinodeLabel}
           placeholder={t('My Linode Account')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field
@@ -24,12 +22,11 @@ export function LinodeForm({ st }: { st: BindState }) {
           'Create a token at Linode Cloud Manager → Profile → API Tokens with Read/Write access.',
         )}
       >
-        <input
+        <TextInput
           type="password"
           value={linodeToken}
-          onChange={(e) => setLinodeToken(e.target.value)}
+          onChange={setLinodeToken}
           placeholder={t('Linode personal access token')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
     </>
@@ -42,12 +39,10 @@ export function HetznerForm({ st }: { st: BindState }) {
   return (
     <>
       <Field label={t('Label')} hint={t('A friendly name to identify this Hetzner project.')}>
-        <input
-          type="text"
+        <TextInput
           value={hetznerLabel}
-          onChange={(e) => setHetznerLabel(e.target.value)}
+          onChange={setHetznerLabel}
           placeholder={t('My Hetzner Project')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field
@@ -56,12 +51,11 @@ export function HetznerForm({ st }: { st: BindState }) {
           'Create a token in Hetzner Cloud Console → your project → Security → API Tokens with Read & Write access.',
         )}
       >
-        <input
+        <TextInput
           type="password"
           value={hetznerToken}
-          onChange={(e) => setHetznerToken(e.target.value)}
+          onChange={setHetznerToken}
           placeholder={t('Hetzner Cloud API token')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
     </>
@@ -81,36 +75,32 @@ export function BetterStackForm({ st }: { st: BindState }) {
   return (
     <>
       <Field label={t('Label')} hint={t('A friendly name for this Better Stack team or account.')}>
-        <input
-          type="text"
+        <TextInput
           value={betterStackLabel}
-          onChange={(e) => setBetterStackLabel(e.target.value)}
+          onChange={setBetterStackLabel}
           placeholder={t('Production Better Stack')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field
         label={t('Uptime API Token')}
         hint={t('Optional. Enables Uptime monitors and monitor configuration management.')}
       >
-        <input
+        <TextInput
           type="password"
           value={betterStackUptimeApiToken}
-          onChange={(e) => setBetterStackUptimeApiToken(e.target.value)}
+          onChange={setBetterStackUptimeApiToken}
           placeholder={t('Better Stack Uptime API token')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field
         label={t('Telemetry API Token')}
         hint={t('Optional. Enables Telemetry sources, collectors, and metrics.')}
       >
-        <input
+        <TextInput
           type="password"
           value={betterStackTelemetryApiToken}
-          onChange={(e) => setBetterStackTelemetryApiToken(e.target.value)}
+          onChange={setBetterStackTelemetryApiToken}
           placeholder={t('Better Stack Telemetry API token')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
     </>
@@ -134,21 +124,18 @@ export function UptimeKumaForm({ st }: { st: BindState }) {
   return (
     <>
       <Field label={t('Label')} hint={t('A friendly name for this Uptime Kuma instance.')}>
-        <input
-          type="text"
+        <TextInput
           value={uptimeKumaLabel}
-          onChange={(e) => setUptimeKumaLabel(e.target.value)}
+          onChange={setUptimeKumaLabel}
           placeholder={t('Production Uptime Kuma')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field label={t('Base URL')} hint={t('The public URL of your Uptime Kuma dashboard.')}>
-        <input
+        <TextInput
           type="url"
           value={uptimeKumaBaseUrl}
-          onChange={(e) => setUptimeKumaBaseUrl(e.target.value)}
+          onChange={setUptimeKumaBaseUrl}
           placeholder="https://status.example.com"
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field
@@ -157,30 +144,26 @@ export function UptimeKumaForm({ st }: { st: BindState }) {
           'Use this when the instance has 2FA enabled. Leave empty to use username/password.',
         )}
       >
-        <input
+        <TextInput
           type="password"
           value={uptimeKumaAuthToken}
-          onChange={(e) => setUptimeKumaAuthToken(e.target.value)}
+          onChange={setUptimeKumaAuthToken}
           placeholder={t('Uptime Kuma auth token')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field label={t('Username')}>
-        <input
-          type="text"
+        <TextInput
           value={uptimeKumaUsername}
-          onChange={(e) => setUptimeKumaUsername(e.target.value)}
+          onChange={setUptimeKumaUsername}
           placeholder="admin"
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
       <Field label={t('Password')}>
-        <input
+        <TextInput
           type="password"
           value={uptimeKumaPassword}
-          onChange={(e) => setUptimeKumaPassword(e.target.value)}
+          onChange={setUptimeKumaPassword}
           placeholder={t('Uptime Kuma password')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
     </>

@@ -8,15 +8,12 @@ import {
   formatInkClearedForModel,
   formatInkForModel,
   INK_LIMITS,
-  isInkOp,
-  isInkRequest,
   parseInkLines,
   sanitizeInkText,
   validateInkRequest,
 } from './ink.ts'
 import { isLiveTool, routeLiveTool } from './v1.4.ts'
 import {
-  isErrorCodeV15,
   isLiveToolV15,
   LIVE_TOOLS_V15,
   routeLiveToolV15,
@@ -98,8 +95,14 @@ describe('ink contract validation and line parser (v1.5)', () => {
     })
 
     expect(fromOps).toEqual(fromLines)
-    expect(isInkRequest(fromOps.ok ? fromOps.request : null)).toBe(true)
-    expect(isInkOp({ op: 'marker', x: 10, y: 10, steps: [{ x: 10, y: 0 }] })).toBe(true)
+    expect(validateInkRequest(fromOps.ok ? fromOps.request : null).ok).toBe(true)
+    expect(
+      validateInkRequest({
+        frameId: 'frame-2',
+        frameSize: FRAME,
+        ops: [{ op: 'marker', x: 10, y: 10, steps: [{ x: 10, y: 0 }] }],
+      }).ok,
+    ).toBe(true)
   })
 
   test('enforces exact upper limits and rejects whole batch at limit + 1 without silent truncation', () => {
@@ -263,18 +266,16 @@ describe('ink contract validation and line parser (v1.5)', () => {
     })
   })
 
-  test('v1.5 keeps 1.4 closed and gates Live draw on negotiated version >= 1.5', () => {
+  test('v1.5 keeps 1.4 closed and routes Live draw as read-only', () => {
     expect(SKYBERGA_CONTRACT_VERSION).toBe('1.5')
     expect(isLiveTool('draw')).toBe(false)
     expect(isLiveToolV15('draw')).toBe(true)
     expect(LIVE_TOOLS_V15).toContain('draw')
-    expect(isErrorCodeV15('ink_secret_request')).toBe(true)
-    expect(isErrorCodeV15('policy_denied')).toBe(true)
     expect(supportsContractVersion('1.4', '1.5')).toBe(false)
     expect(supportsContractVersion('1.5', '1.5')).toBe(true)
     expect(supportsContractVersion('2.0', '1.5')).toBe(true)
 
-    expect(isInkRequest(v15Fixtures.inkRequest)).toBe(true)
+    expect(validateInkRequest(v15Fixtures.inkRequest).ok).toBe(true)
 
     const grant = {
       sessionId: 'live-demo',
@@ -299,10 +300,9 @@ describe('ink contract validation and line parser (v1.5)', () => {
       },
     }
 
-    // 1.4 router rejects draw; 1.5 router refuses when peer is 1.4 and accepts as read_only when >= 1.5.
+    // 1.4 router rejects draw; 1.5 router accepts it as read_only.
     expect(routeLiveTool(snapshot, request, facts)).toBeNull()
-    expect(routeLiveToolV15(snapshot, request, facts, '1.4')).toBeNull()
-    expect(routeLiveToolV15(snapshot, request, facts, '1.5')).toEqual({
+    expect(routeLiveToolV15(snapshot, request, facts)).toEqual({
       via: 'session-controller',
       policy: 'read_only',
       request,
@@ -310,12 +310,10 @@ describe('ink contract validation and line parser (v1.5)', () => {
 
     // Protected surface refuses draw even in 1.5.
     expect(
-      routeLiveToolV15(
-        snapshot,
-        request,
-        { ...facts, capture: { ...facts.capture, systemForbidden: true } },
-        '1.5',
-      ),
+      routeLiveToolV15(snapshot, request, {
+        ...facts,
+        capture: { ...facts.capture, systemForbidden: true },
+      }),
     ).toBeNull()
 
     expect(formatInkForModel({ drawnIds: ['a1'], verbs: ['arrow'] })).toBe(

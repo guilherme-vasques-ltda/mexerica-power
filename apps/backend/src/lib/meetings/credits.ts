@@ -134,15 +134,12 @@ export async function checkMeetingCreditsBeforeJoin(input: {
  * Only returns `false` when billing explicitly confirms depletion (`depleted: true` or
  * `balanceCredits <= 0`) so transient network errors never prematurely drop an active call.
  */
-export async function hasRemainingMeetingCredits(
-  teamId: string,
-  upstream: typeof fetch = fetch,
-): Promise<boolean> {
+export async function hasRemainingMeetingCredits(teamId: string): Promise<boolean> {
   const base = billingBaseUrl()
 
   if (!base) return true
   try {
-    const response = await upstream(
+    const response = await fetch(
       `${base}/teams/${encodeURIComponent(teamId)}/tool-credits/balance?feature=meetings`,
       {
         method: 'GET',
@@ -174,7 +171,6 @@ export async function hasRemainingMeetingCredits(
  */
 export async function settleMeetingBotCredits(
   record: MeetingBotRecord,
-  upstream: typeof fetch = fetch,
 ): Promise<'settled' | 'pending' | 'not_applicable'> {
   if (record.accountKind !== 'ours' || !record.botId) return 'not_applicable'
   const billableSeconds = record.billableSeconds ?? 0
@@ -187,7 +183,7 @@ export async function settleMeetingBotCredits(
   const idempotencyKey = `meeting-bot:${record.botId}`
 
   try {
-    const response = await upstream(
+    const response = await fetch(
       `${base}/teams/${encodeURIComponent(record.teamId)}/tool-credits/settle`,
       {
         method: 'POST',
@@ -247,9 +243,7 @@ export async function settleMeetingBotCredits(
 }
 
 /** Retries pending managed (`ours`) meeting settlements up to `MAX_SETTLEMENT_RETRIES`. */
-export async function retryPendingMeetingSettlements(
-  upstream: typeof fetch = fetch,
-): Promise<number> {
+export async function retryPendingMeetingSettlements(): Promise<number> {
   if (!isToolCreditsBillingEnabled()) return 0
   const pending = await meetingBots()
     .find({
@@ -262,7 +256,7 @@ export async function retryPendingMeetingSettlements(
   let settled = 0
 
   for (const bot of pending) {
-    if ((await settleMeetingBotCredits(bot, upstream)) === 'settled') settled += 1
+    if ((await settleMeetingBotCredits(bot)) === 'settled') settled += 1
   }
 
   return settled

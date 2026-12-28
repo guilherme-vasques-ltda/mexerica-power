@@ -1,10 +1,14 @@
 ---
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: google-workspace
-description: "The sender's own Gmail, Drive and Calendar: search, draft and send mail; find files; manage events."
+description: "The sender's Gmail, Drive, Sheets and Calendar: mail, files, cell ranges, new rows and events."
 ---
 
 # google-workspace
+
+## Google Sheets
+
+When the owner has enabled Google Sheets in Mexerica Native, use the official Sheets tools for that account, not a Drive token. For a spreadsheet link, take `spreadsheetId` from `/spreadsheets/d/…` and ask for the tab and range if unclear. Use `get_values` with `range` such as `Sales!A1:B5`. To add rows, use `append_values` with the same target and `values` such as `[["Example",2]]`. Send plain values, no formulas, one request at a time. Wait for the owner's approval. After an uncertain result, read back before trying again; never repeat an append blindly. Do not switch accounts or retry through Mexerica Plugins after a refusal. Leave existing automations and other actions on their original Mexerica Plugins account.
 
 ## Session isolation
 

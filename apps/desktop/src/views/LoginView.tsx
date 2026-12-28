@@ -29,8 +29,10 @@ import { useLoginServer } from './useLoginServer'
 
 import type { AccountSummary, UserInfo } from '../types'
 
+type Method = 'email' | 'oauth'
+
 type Props = {
-  onLogin: (user: UserInfo) => void
+  onLogin: (user: UserInfo, method: Method, mfa: boolean) => void
   /** Other accounts signed in on this computer, to continue as one. */
   accounts?: AccountSummary[]
   /** Why this screen is shown, e.g. an account that must sign in again. */
@@ -41,12 +43,12 @@ type Props = {
   switching?: boolean
 }
 
-const inputClasses = codeInputClasses
-
 export function LoginView({ onLogin, accounts = [], notice, onCancel, switching }: Props) {
   const { resolved } = useTheme()
-  const [step, setStep] = useState<'start' | 'code' | 'mfa'>('start')
-  const [mfaToken, setMfaToken] = useState<string | null>(null)
+  const [mfa, setMfa] = useState<{ token: string; method: Method } | null>(null)
+  const [recipient, setRecipient] = useState('')
+  const step = mfa ? 'mfa' : recipient ? 'code' : 'start'
+  const attempt = useRef(0)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState<'send' | 'verify' | null>(null)
@@ -61,7 +63,18 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
   )
   const shownStep = useRef(step)
   const [serverChanges, setServerChanges] = useState(0)
-  const server = useLoginServer(() => setServerChanges((n) => n + 1))
+  const server = useLoginServer(() => {
+    back()
+    setServerChanges((n) => n + 1)
+  })
+
+  function back() {
+    attempt.current++
+    setBusy(null)
+    setMfa(null)
+    setRecipient('')
+    setCode('')
+  }
 
   useEffect(() => {
     if (shownStep.current === step) return
@@ -76,8 +89,10 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
   }, [step, codeRef, emailRef])
 
   async function handleSendCode() {
-    if (!email.trim() || busy) return
-    const emailError = signInEmailError(email.trim())
+    const address = step === 'code' ? recipient : email.trim()
+
+    if (!address || busy) return
+    const emailError = signInEmailError(address)
 
     if (emailError) {
       shakeEmail()
@@ -85,31 +100,35 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
 
       return
     }
+    const id = ++attempt.current
+
     setBusy('send')
     try {
-      await api.authEmailRequestCode(email.trim())
+      await api.authEmailRequestCode(address)
+      if (id !== attempt.current) return
+      setRecipient(address)
       setCode('')
       clearCodeError()
-      setStep('code')
     } catch (e) {
+      if (id !== attempt.current) return
       toast.apiError(t('Failed to send code'), e, {
         fallback: t('Check your internet connection and try again.'),
       })
     } finally {
-      setBusy(null)
+      if (id === attempt.current) setBusy(null)
     }
   }
 
   async function handleVerifyCode(value: string) {
-    if (value.length !== CODE_LENGTH || busy) return
+    if (!recipient || value.length !== CODE_LENGTH || busy) return
     setBusy('verify')
     try {
-      const user = await api.authEmailVerifyCode(email.trim(), value)
+      const user = await api.authEmailVerifyCode(recipient, value)
 
-      onLogin(user)
+      onLogin(user, 'email', false)
     } catch (e) {
       setBusy(null)
-      if (askForMfa(e)) return
+      if (askForMfa(e, 'email')) return
       toast.apiError(t('Sign-in failed'), e, {
         fallback: t('Check your internet connection and try again.'),
       })
@@ -118,12 +137,11 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
     }
   }
 
-  function askForMfa(e: unknown): boolean {
+  function askForMfa(e: unknown, method: Method): boolean {
     const token = mfaChallenge(e)
 
     if (!token) return false
-    setMfaToken(token)
-    setStep('mfa')
+    setMfa({ token, method })
 
     return true
   }
@@ -188,8 +206,8 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
               <section className="t-page" data-page-id="1" inert={step !== 'start'}>
                 <LoginSocialButtons
                   key={serverChanges}
-                  onLogin={onLogin}
-                  onMfaRequired={(e) => askForMfa(e)}
+                  onLogin={(user) => onLogin(user, 'oauth', false)}
+                  onMfaRequired={(e) => askForMfa(e, 'oauth')}
                 />
                 <form
                   className="flex w-full flex-col gap-2.5"
@@ -201,11 +219,12 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
                   <input
                     type="email"
                     value={email}
+                    disabled={busy !== null}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     autoComplete="email"
                     ref={emailRef}
-                    className={inputClasses}
+                    className={codeInputClasses}
                   />
                   <p className="text-[12px] leading-relaxed text-tertiary">
                     {t('Personal and work emails are welcome.')}
@@ -222,7 +241,7 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
                     </span>
                   </Button>
                 </form>
-                <LoginApiEndpoint server={server} inputClassName={inputClasses} />
+                <LoginApiEndpoint server={server} inputClassName={codeInputClasses} />
                 {!onCancel && !notice && (
                   <p className="mt-6 text-[12px] leading-relaxed text-tertiary">
                     {t(
@@ -234,23 +253,23 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
 
               <section className="t-page" data-page-id="2" inert={step !== 'code'}>
                 <LoginCodeStep
-                  email={email}
+                  email={recipient}
                   code={code}
                   busy={step === 'code' ? busy : null}
                   codeRef={codeRef}
                   onEnterCode={enterCode}
                   onVerify={() => void verifyCode(code)}
                   onResend={() => void handleSendCode()}
-                  onBack={() => setStep('start')}
+                  onBack={back}
                 />
               </section>
 
               <section className="t-page" data-page-id="3" inert={step !== 'mfa'}>
-                {step === 'mfa' && mfaToken && (
+                {step === 'mfa' && mfa && (
                   <LoginMfaStep
-                    mfaToken={mfaToken}
-                    onLogin={onLogin}
-                    onBack={() => setStep('start')}
+                    mfaToken={mfa.token}
+                    onLogin={(user) => onLogin(user, mfa.method, true)}
+                    onBack={back}
                   />
                 )}
               </section>

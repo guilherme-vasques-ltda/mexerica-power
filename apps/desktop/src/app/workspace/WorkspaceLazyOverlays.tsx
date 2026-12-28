@@ -84,7 +84,7 @@ export function LazyWorkspaceSettings({
       panel="settings"
       variant="modal"
       resetKey={`${user.id}:${String(ws.settingsRequest)}`}
-      onClose={() => ws.setSettingsOpen(false)}
+      onClose={ws.closeSettings}
     >
       <Suspense
         fallback={
@@ -99,14 +99,14 @@ export function LazyWorkspaceSettings({
           user={user}
           initialSection={ws.settingsInitialSection ?? undefined}
           initialFilter={ws.settingsInitialFilter}
-          onClose={() => ws.setSettingsOpen(false)}
+          onClose={ws.closeSettings}
           onTeamUpdated={ws.handleTeamUpdated}
           onTeamRemoved={ws.handleTeamRemoved}
           onSignOut={ws.handleLogout}
           onUserUpdated={onUserUpdated}
-          onOpenConversation={(sessionId) => {
+          onOpenConversation={(sessionId, teamId) => {
             ws.setSettingsOpen(false)
-            ws.openConversationInNewTab(sessionId)
+            ws.openConversationInNewTab(sessionId, teamId)
           }}
           onOpenAgentChat={(prompt, options) => {
             ws.setSettingsOpen(false)

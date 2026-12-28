@@ -5,12 +5,20 @@
 // `authorization-rule`.
 import { randomUUID } from 'node:crypto'
 
-import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
-import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
 import { toolError } from '@/lib/mcp/protocol'
+import { browserCard } from '@/mexerica/browser-actions/tool'
+import { cardTitleFor } from '@/mexerica/computer-access/card-title'
+import { nativeCuaApprovalSummary, safeCuaInput } from '@/mexerica/computer-use/native-cua'
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
+import {
+  NOT_IN_SKYBERGA,
+  USE_SKYBERGA,
+  skybergaAnswer,
+  skybergaChatSession,
+} from '@/mexerica/skyberga/session-permission'
 
 import { previewToolCall, registerPreviewWait } from '../decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '../openab-permission-bridge'
@@ -27,8 +35,9 @@ import { awaitDecisionOnce } from './decision-wait'
 
 import type { PreviewToolCall } from '../decision-waiter'
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
-import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { OpenAbProvider } from '../runtime-provider'
+import type { CardTitle } from '@/mexerica/computer-access/card-title'
+import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 
 export type AppApprovalDeps = {
   bypass: typeof getSessionBypass
@@ -37,6 +46,8 @@ export type AppApprovalDeps = {
   await: typeof awaitDecisionOnce
   timeoutMs: number
   ownerBotChat: (ctx: PreviewToolContext) => Promise<boolean>
+  skyberga?: typeof skybergaAnswer
+  skybergaChat?: typeof skybergaChatSession
 }
 
 /** The channels the conversation's running turn answers. */
@@ -55,6 +66,8 @@ const defaultDeps: AppApprovalDeps = {
   register: registerPreviewWait,
   await: awaitDecisionOnce,
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+  skyberga: skybergaAnswer,
+  skybergaChat: skybergaChatSession,
   ownerBotChat: async (ctx) =>
     askableInOwnerBotChat({
       ...ctx,
@@ -131,7 +144,7 @@ export async function approveAppForComputerUse(
     toolName: 'local_cua',
     // `title` is what the card shows as its heading.
     input: skybergaEnabled()
-      ? { title: 'Screen control' }
+      ? { title: await cardTitleFor(ctx.userId, 'screen') }
       : { title: request.message, app: request.meta.tool_params },
   })
   if (await fullAccess(ctx, deps)) {
@@ -147,6 +160,13 @@ export async function approveAppForComputerUse(
     return true
   }
 
+  // Skyberga's own chat shows no card, and its own steps already reach every app.
+  if (await deps.skybergaChat?.(ctx.sessionId)) {
+    await card.publish({ type: 'tool-output-error', errorText: NOT_IN_SKYBERGA })
+
+    return false
+  }
+
   return card.ask(undefined, { title: request.message })
 }
 
@@ -154,12 +174,18 @@ export async function approveAppForComputerUse(
 // through its dispatcher, so the permission bridge decides those. Any other runtime,
 // Codex in its full-access mode included, runs a call as soon as its agent makes it.
 const RUNTIMES_THAT_ASK = new Set<OpenAbProvider>(['claude-code', 'antigravity'])
+// What the agent is told; the person's card is worded in their language.
 const APPROVAL_TITLES: Partial<Record<string, string>> = {
   local_cua: 'Screen control',
   local_browser: 'Browser control',
   meeting_join: 'Joining a meeting',
   otto_publish_now: 'Publishing a post',
   otto_schedule: 'Scheduling a post',
+}
+const CARD_TITLES: Partial<Record<string, CardTitle>> = {
+  local_cua: 'screen',
+  local_browser: 'browser',
+  meeting_join: 'meeting',
 }
 // Mexerica: the person approves a post only seeing all of it, where it goes and when (MEP-1289).
 const SHOWN_IN_FULL = new Set(['otto_publish_now', 'otto_schedule'])
@@ -175,8 +201,13 @@ async function refusal(
   const alwaysAsk = isAlwaysAskTool(name)
 
   if (!alwaysAsk && (await fullAccess(ctx, deps))) return undefined
+  const skyberga = alwaysAsk ? null : await deps.skyberga?.(ctx, { name, input: args })
+
+  if (skyberga) return skyberga === 'allow' ? undefined : USE_SKYBERGA
+  if (await deps.skybergaChat?.(ctx.sessionId)) return NOT_IN_SKYBERGA
   const title = APPROVAL_TITLES[name] ?? 'This action'
-  const shown = name === 'local_cua' ? safeCuaInput(args) : args
+  const visibleArgs = name === 'local_browser' ? browserCard(args) : args
+  const shown = name === 'local_cua' ? safeCuaInput(args) : visibleArgs
 
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
@@ -186,7 +217,10 @@ async function refusal(
   await card.publish({
     type: 'tool-input-available',
     toolName: name,
-    input: skybergaEnabled() && shown === args && !SHOWN_IN_FULL.has(name) ? { title } : shown,
+    input:
+      skybergaEnabled() && shown === visibleArgs && !SHOWN_IN_FULL.has(name)
+        ? { title: await cardTitleFor(ctx.userId, CARD_TITLES[name] ?? 'action') }
+        : shown,
   })
 
   const summary = name === 'local_cua' ? nativeCuaApprovalSummary(args) : undefined

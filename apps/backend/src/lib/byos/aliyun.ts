@@ -17,16 +17,12 @@ import type { AliyunSite, ClusterResult } from './types'
 
 export type { AliyunSite }
 export {
-  aliyunErrorCode,
   isAliyunAckNotInitialized,
   isAliyunAuthError,
-  isAliyunInvalidCredential,
-  isAliyunRateLimit,
   withAliyunRateLimitRetry,
 } from './aliyun-errors'
 export {
   aliyunBootstrapRegion,
-  aliyunOidcConfigured,
   aliyunOidcInfo,
   assumeRoleWithOidc,
   verifyAliyunRole,

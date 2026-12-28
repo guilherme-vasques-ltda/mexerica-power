@@ -196,7 +196,7 @@ test('a second conflict gives back the server’s list and says it conflicted', 
     { kind: 'delete', id: 'a' },
     snapshot([section('a')], 4),
     io({
-      puts: () => Promise.reject(new SectionsConflict(theirs)),
+      puts: () => Promise.reject(new SectionsConflict()),
       get: () => Promise.resolve(theirs),
     }),
   )

@@ -2,8 +2,9 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
-import { bindingShareSchema, newBindingAccess } from '@/lib/byos/initial-access'
 import { registerBindingAccessRoutes } from '@/lib/byos/access-routes'
+import { appendEnvironmentBinding } from '@/lib/byos/environment-bindings'
+import { bindingShareSchema, newBindingAccess } from '@/lib/byos/initial-access'
 import {
   NOTION_VERSION,
   NotionApiError,
@@ -95,22 +96,10 @@ notionIntegrationsRoutes.post(
       access: await newBindingAccess(c, { now: now }),
     }
 
-    await teamByosBindings().updateOne(
-      { _id: teamId },
-      {
-        $push: { notionIntegrations: binding },
-        $set: { updatedAt: now },
-        $setOnInsert: {
-          awsRoles: [],
-          gcpServiceAccounts: [],
-          grafanaInstances: [],
-          githubInstallations: [],
-          cloudflareAccounts: [],
-          tailscaleClients: [],
-          zeaburProviders: [],
-        },
-      },
-      { upsert: true },
+    await appendEnvironmentBinding(
+      teamId,
+      {},
+      { $push: { notionIntegrations: binding }, $set: { updatedAt: now } },
     )
 
     return c.json(publicView(binding), 201)

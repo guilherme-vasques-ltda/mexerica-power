@@ -28,7 +28,7 @@ import type {
   MobileSimulatorDiagnosis,
   MobileSimulatorInput,
 } from '../../../../shared/mexerica/mobile-simulator.ts'
-import type { ExecOptions, Runner } from './commands.ts'
+import type { Runner } from './commands.ts'
 import type { ProcessRegistry as Registry } from './processes.ts'
 import type { MobileSimulatorContext } from './runtime.ts'
 import type { ResolvedTools, ToolDiscoveryOptions } from './tools.ts'
@@ -39,7 +39,6 @@ export type MobileSimulatorOptions = ToolDiscoveryOptions & {
   locate?: () => Promise<ResolvedTools>
   runner?: Runner
   registry?: Registry
-  execOptions?: ExecOptions
 }
 
 export type MobileSimulatorService = {
@@ -76,7 +75,6 @@ export function createMobileSimulator(
   const runtime = createSimulatorRuntime({
     run: options.runner ?? runCommand,
     registry: options.registry,
-    execOptions: options.execOptions,
   })
   const { exec, registry, withBootSlot } = runtime
 

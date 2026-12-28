@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- Keep the local attachment alongside its existing message. */
+import clsx from 'clsx'
 import { AlarmClock, Loader2 } from 'lucide-react'
-import { Fragment, useMemo } from 'react'
+import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
 import { RewindScope } from '../../../mexerica/chat/rewind/RewindScope'
@@ -13,6 +15,9 @@ import { UnreadFromHere } from '../../../mexerica/mark-unread/UnreadFromHere'
 import { ConversationDeliveryNotice } from '../../../mexerica/chat-connect/UnconfirmedMessageNotice'
 import { InlineBackgroundWork } from '../../../mexerica/chat/InlineBackgroundWork'
 import { assistantQuoteAttrs, quotableMessageAttrs } from '../../../mexerica/chat-quote/contract'
+import { useRevealRequestedArtifact } from '../../../mexerica/favorite-panel/useRevealRequestedArtifact'
+import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
+import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
 import { useLocalVideos } from '../../../mexerica/video-attachments/useLocalVideos'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
@@ -24,7 +29,11 @@ import {
 
 import { conversationActivity } from './activity'
 import { toolAnchorIds } from './chatTarget'
-import { CardConversationContext } from './connectCardContext'
+import {
+  CardConversationContext,
+  ConnectCardContext,
+  OpenQuestionsContext,
+} from './connectCardContext'
 import { unconfirmedChatNotice } from './conversationCatchUp'
 import { DecisionCardsProvider } from './DecisionCardsProvider'
 import { AgentHomeAnimation } from './homeAnimation'
@@ -43,8 +52,13 @@ import { useTransferDownloads } from './useTransferDownloads'
 
 import type { ConversationProps } from './conversationProps'
 import type { Message, Tab } from './model'
+import type { WaitingCardDrawn } from './WaitingApproval'
+
+const proposesPermission = (message: Message) =>
+  message.parts.some((part) => part.type === 'tool' && part.toolName === 'propose_permission_grant')
 
 function MessageList({
+  visible,
   tab,
   teamId,
   currentUrl,
@@ -54,6 +68,7 @@ function MessageList({
   sendingFeedback = false,
   hasEarlier,
   captureEarlierAnchor,
+  onWaitingCardDrawn,
   onLoadEarlier,
   activePlanCanAct,
   onOpenNuphosLink,
@@ -64,6 +79,7 @@ function MessageList({
   onRequestFeedbackComment,
 }: Pick<
   ConversationProps,
+  | 'visible'
   | 'teamId'
   | 'currentUrl'
   | 'onLoadEarlier'
@@ -80,6 +96,7 @@ function MessageList({
   statusLabel: string | null
   hasEarlier: boolean
   captureEarlierAnchor: () => void
+  onWaitingCardDrawn: WaitingCardDrawn
   isTeamAdmin: boolean
   onRequestFeedbackComment: (messageId: string) => void
 }) {
@@ -89,7 +106,20 @@ function MessageList({
   useSessionDesktops(tab, teamId)
   usePublishSessionArtifacts(tab.sessionId, tab.messages)
   useOpenRequestedArtifact(tab.sessionId, teamId, onOpenNuphosLink)
+  useRevealRequestedArtifact({
+    sessionId: tab.sessionId,
+    messages: tab.messages,
+    streaming: tab.streaming,
+    loadingEarlier: Boolean(tab.loadingEarlier),
+    hasEarlier,
+    canOpen: Boolean(teamId && onOpenNuphosLink),
+    loadEarlier: () => {
+      captureEarlierAnchor()
+      onLoadEarlier?.()
+    },
+  })
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
+  const stepResult = useStepResult(tab, teamId)
   const localVideos = useLocalVideos(
     tab.foreign || tab.readOnly ? undefined : teamId,
     tab.sessionId,
@@ -145,7 +175,9 @@ function MessageList({
         isLatestReply={isLast}
         activePlanCanAct={activePlanCanAct ?? null}
         canReplyToQuestions={!tab.readOnly}
+        // Only a permission proposal reads it, so a turn starting or ending redraws no other reply.
         canActOnPlans={
+          proposesPermission(m) &&
           (runtimeAllows(tab.runtimeState, 'send') || runtimeAllows(tab.runtimeState, 'reply')) &&
           !tab.readOnly
         }
@@ -169,13 +201,17 @@ function MessageList({
         <div
           // Read by SessionFindBar: part of the conversation is not in the DOM.
           data-earlier-messages
-          className="flex items-center justify-center gap-2 py-1 text-[11.5px] text-tertiary"
+          className={clsx(
+            'flex items-center justify-center py-1 text-[11.5px] text-tertiary',
+            // A search result reads them from further down: it says so there too.
+            tab.loadingEarlier && 'pointer-events-none sticky top-0 z-10',
+          )}
         >
           {tab.loadingEarlier ? (
-            <>
+            <span className="flex items-center gap-2 rounded-full bg-agentCanvas px-2">
               <Loader2 className="h-3 w-3 animate-spin" />
               {t('Loading earlier messages…')}
-            </>
+            </span>
           ) : (
             <button
               type="button"
@@ -190,7 +226,7 @@ function MessageList({
           )}
         </div>
       )}
-      {messages.length === 0 ? (
+      {messages.length === 0 && !tab.berga ? (
         <div className="flex min-h-[30vh] items-end">
           <AgentHomeAnimation />
         </div>
@@ -265,6 +301,7 @@ function MessageList({
                 </CollapsedWorkView>
               )}
               {message}
+              {stepResult?.messageId === m.id && <StepResultNotice result={stepResult} />}
             </Fragment>
           )
         })
@@ -278,7 +315,10 @@ function MessageList({
           onOpenNuphosLink={onOpenNuphosLink}
         />
       ))}
-      <OpenQuestionCards tab={tab} now={now} />
+      {visible && teamId && !tab.foreign && !tab.readOnly && !tab.unsaved && (
+        <BrowserLive team={teamId} session={tab.sessionId} onDrawn={onWaitingCardDrawn} />
+      )}
+      <OpenQuestionCards tab={tab} now={now} onWaitingCardDrawn={onWaitingCardDrawn} />
       {tab.movingTo && <MovingSessionLine label={tab.movingTo} />}
       <InlineBackgroundWork
         tab={tab}
@@ -305,6 +345,7 @@ function MessageList({
 export function ConversationMessageList(props: Parameters<typeof MessageList>[0]) {
   const { teamId, isTeamAdmin } = props
   const { sessionId, title: name } = props.tab
+  const open = useContext(ConnectCardContext)?.openQuestions
   const conversation = useMemo(
     () => (teamId && sessionId ? { teamId, sessionId, name, isTeamAdmin } : null),
     [teamId, sessionId, name, isTeamAdmin],
@@ -314,7 +355,9 @@ export function ConversationMessageList(props: Parameters<typeof MessageList>[0]
     <DecisionCardsProvider tab={props.tab}>
       <CardConversationContext.Provider value={conversation}>
         <RewindScope tab={props.tab} teamId={teamId}>
-          <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+          <OpenQuestionsContext.Provider value={open?.length ? open : undefined}>
+            <UndoGate tab={props.tab} list={<MessageList {...props} />} />
+          </OpenQuestionsContext.Provider>
         </RewindScope>
       </CardConversationContext.Provider>
     </DecisionCardsProvider>

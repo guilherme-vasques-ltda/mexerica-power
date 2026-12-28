@@ -38,7 +38,6 @@ const WINDOW_MS = 24 * HOUR_MS
 const LAGGING_MS = 6 * HOUR_MS
 // A batch whose copy failed waits this long, doubling up to an hour, before it is tried again.
 const RETRY_MS = 2 * 60 * 1000
-// Past the link's life, and long enough for a slow upload that is still arriving.
 
 export type SweepDeps = {
   context: BotStorageContext
@@ -249,18 +248,13 @@ function liveDeps(): SweepDeps {
  * Runs the sweep every minute while the feature is on: copies the bots' batches, empties the
  * trash whose time is up and drops uploads that never arrived. Off, it does nothing.
  */
-export function startBotStorageSweep(
-  deps: { enabled?: () => boolean; make?: () => SweepDeps } = {},
-  firstAfterMs = 30_000,
-) {
-  const enabled = deps.enabled ?? (() => config.mexericaBotStorage.enabled)
-  const make = deps.make ?? liveDeps
+export function startBotStorageSweep() {
   let running = false
   const tick = async () => {
-    if (running || !enabled()) return
+    if (running || !config.mexericaBotStorage.enabled) return
     running = true
     try {
-      const sweep = make()
+      const sweep = liveDeps()
 
       await ensureBotStorageIndexes()
       // Each chore runs on its own, so one that fails never holds back the others.
@@ -285,7 +279,7 @@ export function startBotStorageSweep(
       running = false
     }
   }
-  const first = setTimeout(() => void tick(), firstAfterMs)
+  const first = setTimeout(() => void tick(), 30_000)
   const timer = setInterval(() => void tick(), SWEEP_EVERY_MS)
 
   first.unref()

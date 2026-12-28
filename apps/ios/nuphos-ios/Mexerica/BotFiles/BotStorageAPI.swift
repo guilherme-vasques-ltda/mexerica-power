@@ -29,6 +29,8 @@ nonisolated struct BotStorageAPI: Sendable {
     var clientHeader: String?
     var consentVersion: String?
     var session: URLSession = MexericaNoRedirect.session
+    /// Set for the Drive of [teamId] in place of the Bot's files (MEP-1833).
+    var drive: DriveScope?
 
     /// What the server announces; an old server (404), {} or any failure shows nothing.
     static func capabilities(token: String, base: URL, consentVersion: String? = nil,
@@ -80,14 +82,25 @@ nonisolated struct BotStorageAPI: Sendable {
         return data
     }
 
+    func at(_ rest: String, _ extra: [(String, String?)] = []) throws -> (path: String, query: [URLQueryItem]) {
+        if let drive { return try BotStoragePaths.drive(teamId: teamId, drive, rest, extra) }
+        return try BotStoragePaths.at(bot: bot, teamId: teamId, rest, extra)
+    }
+
     private func call(_ method: String, _ rest: String, _ extra: [(String, String?)] = []) async throws -> Data {
-        let (path, query) = try BotStoragePaths.at(bot: bot, teamId: teamId, rest, extra)
+        let (path, query) = try at(rest, extra)
         guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
         return try await Self.send(session, Self.request(url, method: method, token: token, clientHeader: clientHeader, consentVersion: consentVersion))
     }
 
     func list(_ folder: String) async throws -> FileListing { FileListing.parse(try await call("GET", "files", [("folder", folder)])) }
     func trashList() async throws -> FileListing { FileListing.parse(try await call("GET", "files", [("trash", "true")])) }
+    /// One file by its id, wherever it is now.
+    func file(_ fileId: String) async throws -> StoredFile {
+        let data = try await call("GET", try BotStoragePaths.file(fileId))
+        guard let file = BotStorageJSON.object(data).flatMap(BotStorageJSON.file) else { throw URLError(.cannotParseResponse) }
+        return file
+    }
     func usage() async throws -> SpaceUsage { SpaceUsage.parse(try await call("GET", "usage")) }
     func deletions() async throws -> [DeletionRequest] { DeletionRequest.parseList(try await call("GET", "deletions")) }
     func trash(_ fileId: String) async throws { _ = try await call("POST", try BotStoragePaths.file(fileId) + "/trash") }

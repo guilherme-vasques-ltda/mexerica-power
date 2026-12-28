@@ -19,6 +19,7 @@ import type { AsPerson } from './ask'
 import type { Dispatch } from '@/mexerica/chat-settings/outcome'
 import type { CallSummary } from './call'
 import type { CallAudioEvidence } from './call-audio'
+import type { CallTimings } from './call-timings'
 import type { ChatBridge, VoiceCall } from './chat'
 import type { GeminiBotStore } from './gemini-bot'
 import type { GeminiTermsStore } from './gemini-terms'
@@ -32,9 +33,6 @@ import type { Context } from 'hono'
 /** What the relay routes reach outside the call: injected, so tests pass doubles. */
 
 export type AuthContext = Context<{ Variables: AuthVariables }>
-
-/** The team a request is made in, checked: the person is a member of it. */
-export const requestTeam = (c: AuthContext) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))
 
 export type RelayDeps = {
   /**
@@ -51,7 +49,12 @@ export type RelayDeps = {
   /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
   log: (
     entry: CallSummary &
-      CallAudioEvidence & { callId: string; provider: VoiceProvider; model: string },
+      CallAudioEvidence &
+      Partial<ReturnType<CallTimings['summary']>> & {
+        callId: string
+        provider: VoiceProvider
+        model: string
+      },
   ) => void
   /** Keeps each ended call in the usage record; it never throws. */
   meter?: (ticket: CallTicket, summary: CallSummary) => Promise<void>

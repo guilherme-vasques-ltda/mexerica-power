@@ -140,7 +140,7 @@ export function ChatModelChoices({
       <div
         className={clsx(
           'flex min-w-0 flex-1 flex-col',
-          providerRail && 'border-l border-line-control/60',
+          providerRail && 'border-s border-line-control/60',
         )}
       >
         <Combobox.Root
@@ -168,7 +168,7 @@ export function ChatModelChoices({
               showTrigger={false}
               variant="ghost"
               className={modelEngine ? 'w-full' : undefined}
-              endAdornment={<Search aria-hidden className="mr-2 size-4 shrink-0 text-tertiary" />}
+              endAdornment={<Search aria-hidden className="me-2 size-4 shrink-0 text-tertiary" />}
             />
           </div>
           {favoritesOnly && allChoices.length > 0 && choices.length === 0 && !query ? (
@@ -249,7 +249,7 @@ export function ChatModelChoices({
                 key={`${entry.engine}|${entry.value}`}
                 type="button"
                 onClick={() => onEngine?.(entry.engine)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-secondary outline-none hover:bg-state-hover focus-visible:bg-state-selected"
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] text-secondary outline-none hover:bg-state-hover focus-visible:bg-state-selected"
               >
                 <span className="min-w-0 flex-1 truncate text-main">{entry.label}</span>
                 <span className="shrink-0 text-xs">{entry.engineLabel}</span>
@@ -260,7 +260,7 @@ export function ChatModelChoices({
         {host && teamId && (
           <button
             type="button"
-            className="shrink-0 border-t border-line-control/60 px-3 py-2 text-left text-xs text-secondary hover:bg-state-hover focus-visible:outline-action-primary"
+            className="shrink-0 border-t border-line-control/60 px-3 py-2 text-start text-xs text-secondary hover:bg-state-hover focus-visible:outline-action-primary"
             onClick={() => openInApp(`/teams/${encodeURIComponent(teamId)}/agents`)}
           >
             {t('Edit custom provider…')}

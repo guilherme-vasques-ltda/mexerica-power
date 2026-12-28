@@ -48,7 +48,7 @@ test('ambiguous windows, heuristic bindings, external profiles and cross-origin 
     assert.equal(exactAttachment(762, 9, origin, { ...binding, ...patch }), null)
 })
 
-async function setup(t: TestContext, initial = false) {
+async function setup(t: TestContext, initial = false, typing?: string) {
   let root = ''
   const child = { pid: 761, exitCode: null as number | null, signalCode: null }
   const state = {
@@ -63,7 +63,15 @@ async function setup(t: TestContext, initial = false) {
     current: true,
     queued: true,
     writes: 0,
+    binds: 0,
     verified: true,
+    page: '',
+    typing: Boolean(typing),
+    ready: 'ok',
+    attributes: [] as string[],
+    copies: 1,
+    leaves: false,
+    methods: [] as string[],
   }
   const result = (value: unknown) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] })
   const host = createBrowserHost({
@@ -104,61 +112,93 @@ async function setup(t: TestContext, initial = false) {
             })
           if (call.tool === 'get_browser_state') {
             assert.ok(allowed())
-            if (call.arguments?.pid) {
-              assert.equal(call.arguments.pid, 762)
-              assert.equal(call.arguments.window_id, 9)
+            const { refresh_target_id: known, ...window } = call.arguments as Record<
+              string,
+              unknown
+            >
 
-              return result({
-                ...binding,
-                target_id: state.target,
-                mutation_allowed: state.mutation,
-                tabs: [{ ...tab, tab_id: state.tab, url: state.url }],
-              })
-            }
+            assert.deepEqual(window, { session: 'session', pid: 762, window_id: 9 })
+            state.binds++
 
             return result({
-              mode: 'snapshot',
-              status: 'ok',
-              target_id: 'target',
-              tab_id: 'tab',
-              page: { url },
-              snapshot: { complete: true, format: 'semantic_v2' },
-              refs: [
-                {
-                  role: 'button',
-                  name: state.label,
-                  actions: ['click'],
-                  frame: 'main',
-                  visibility: 'in_viewport',
-                  states: {},
-                  ref: 'p2:4',
-                },
-              ],
+              ...binding,
+              // The driver names a tab again on every bind that does not say which one it refreshes.
+              target_id: state.binds === 1 || known === 'target' ? state.target : 'renamed',
+              mutation_allowed: state.mutation,
+              tabs: [{ ...tab, tab_id: state.tab, url: state.url }],
             })
           }
           if (!allowed()) return { isError: true, content: [] }
-          state.writes++
-          if (call.tool === 'browser_navigate') {
-            assert.deepEqual(call.arguments, {
-              session: 'session',
-              tab_id: 'tab',
-              target_id: 'target',
-              url,
-            })
-            state.url = url
-
-            return result({ status: 'ok', url })
+          assert.equal(call.tool, 'browser_cdp')
+          const { method, params, ...bound } = call.arguments as {
+            method: string
+            params: Record<string, unknown>
           }
-          assert.equal(call.tool, 'browser_click')
-          assert.deepEqual(call.arguments, {
-            session: 'session',
-            tab_id: 'tab',
-            target_id: 'target',
-            ref: 'p2:4',
-            input_route: 'dom_event',
-          })
 
-          return result({ status: 'ok', effect: state.verified ? 'confirmed' : 'unconfirmed' })
+          assert.deepEqual(bound, { session: 'session', tab_id: 'tab', target_id: 'target' })
+          const cdp = (value: unknown) => result({ status: 'ok', nav_epoch: 1, result: value })
+
+          state.methods.push(method)
+          switch (method) {
+            case 'Page.getFrameTree':
+              return cdp({ frameTree: { frame: { url: state.page || state.url } } })
+            case 'Accessibility.getFullAXTree':
+              return cdp({
+                nodes: Array.from({ length: state.copies }, (_, index) => ({
+                  role: { value: state.typing ? 'textbox' : 'button' },
+                  name: { value: state.label },
+                  backendDOMNodeId: 4 + index,
+                })),
+              })
+            case 'DOM.describeNode':
+              assert.deepEqual(params, { backendNodeId: 4 })
+
+              return cdp({
+                node: {
+                  nodeName: state.typing ? 'INPUT' : 'BUTTON',
+                  attributes: state.attributes,
+                },
+              })
+            case 'DOM.resolveNode':
+              return cdp({ object: { objectId: 'object' } })
+            case 'DOM.focus':
+              return cdp({})
+            case 'Input.insertText':
+              state.writes++
+              assert.deepEqual(params, { text: 'hello' })
+
+              return cdp({})
+            case 'Input.dispatchKeyEvent':
+              return cdp({})
+            case 'Page.navigate':
+              state.writes++
+              assert.deepEqual(params, { url })
+              state.url = url
+
+              return cdp({ frameId: 'main' })
+            case 'Runtime.callFunctionOn': {
+              assert.equal(params.objectId, 'object')
+              if (!state.typing) {
+                state.writes++
+                if (state.leaves)
+                  return result({ status: 'ok', nav_epoch: 2, interrupted_by_navigation: true })
+
+                return cdp({ result: { value: { status: 'ok', changed: state.verified } } })
+              }
+              // Before the text it says whether the field can take it, after it whether it shows.
+              const before = state.writes === 0
+
+              return cdp({
+                result: {
+                  value: before
+                    ? { status: state.ready, line: true, already: !state.verified }
+                    : state.verified,
+                },
+              })
+            }
+            default:
+              throw new Error('unexpected ' + method)
+          }
         },
       }
     },
@@ -176,7 +216,11 @@ async function setup(t: TestContext, initial = false) {
     ...overlay,
     appPid: 762,
     windowId: 9,
-    semantic: { ...overlay.semantic, role: 'AXButton', redactedLabel: state.label },
+    semantic: {
+      ...overlay.semantic,
+      role: typing ? 'AXTextField' : 'AXButton',
+      redactedLabel: state.label,
+    },
   }
   const intent = {
     grant,
@@ -205,7 +249,11 @@ async function setup(t: TestContext, initial = false) {
     assert.equal(describeAction(navigate), 'Abrir example.test no Chrome isolado')
   }
   const prepared = host.prepare(
-    initial ? navigate : intent,
+    initial
+      ? navigate
+      : typing
+        ? { ...intent, action: 'browser_type' as const, args: { text: typing } }
+        : intent,
     signal,
     performance.now() + 1000,
     control,
@@ -213,7 +261,7 @@ async function setup(t: TestContext, initial = false) {
 
   assert.ok(prepared)
 
-  return { state, prepared, signal, host, browser: attached.browser }
+  return { state, prepared, signal, host, browser: attached.browser, intent }
 }
 
 test('only the supervised process and the freshly bound tab can receive one verified click', async (t) => {
@@ -259,6 +307,101 @@ test('an unconfirmed browser effect stays uncertain', async (t) => {
     evidence: {},
   })
   assert.equal(state.writes, 1)
+})
+
+test('a click that leaves the page stays uncertain and is not sent again', async (t) => {
+  const { state, prepared, signal } = await setup(t)
+
+  state.leaves = true
+  const receipt = await prepared.write(() => true)
+
+  assert.deepEqual(await prepared.verify(receipt, signal), {
+    verification: 'unknown',
+    evidence: {},
+  })
+  assert.equal(await prepared.write(() => true), null)
+  assert.equal(state.writes, 1)
+})
+
+test('a read of the exact bound page is verified, and of another page is not', async (t) => {
+  const { state, host, browser, signal, intent } = await setup(t)
+  const look = () =>
+    host.prepare(
+      { ...intent, action: 'get_browser_state' as const },
+      signal,
+      performance.now() + 1000,
+      undefined,
+    )
+  const same = look()
+
+  assert.ok(same)
+  assert.equal(await same.verify(await same.write(() => true), signal), 'verified')
+  const other = look()
+
+  state.page = browser.url + 'other'
+  assert.ok(other)
+  assert.equal(await other.verify(await other.write(() => true), signal), 'unknown')
+  assert.equal(state.writes, 0)
+})
+
+test('two controls with the same name take no action', async (t) => {
+  const { state, prepared, signal } = await setup(t)
+
+  state.copies = 2
+  assert.equal(await prepared.verify(await prepared.write(() => true), signal), 'not_dispatched')
+  assert.equal(state.writes, 0)
+})
+
+test('text goes once into the exact field and is confirmed by the field', async (t) => {
+  const { state, prepared, signal } = await setup(t, false, 'hello')
+
+  assert.equal(await prepared.verify(await prepared.write(() => true), signal), 'verified')
+  assert.equal(state.writes, 1)
+})
+
+test('text the field already had proves nothing about what was typed', async (t) => {
+  const { state, prepared, signal } = await setup(t, false, 'hello')
+
+  state.verified = false
+  assert.deepEqual(await prepared.verify(await prepared.write(() => true), signal), {
+    verification: 'unknown',
+    evidence: {},
+  })
+})
+
+test('a line break at the end sends a one-line field, and what follows is not claimed', async (t) => {
+  const { state, prepared, signal } = await setup(t, false, 'hello\n')
+
+  assert.deepEqual(await prepared.verify(await prepared.write(() => true), signal), {
+    verification: 'unknown',
+    evidence: {},
+  })
+  assert.equal(state.methods.filter((name) => name === 'Input.dispatchKeyEvent').length, 2)
+})
+
+for (const attributes of [
+  ['type', 'password'],
+  ['type', 'text', 'autocomplete', 'current-password'],
+  ['type', 'text', 'autocomplete', 'cc-number'],
+  ['type', 'text', 'autocomplete', 'one-time-code'],
+  ['disabled', ''],
+  ['type', 'file'],
+])
+  test('nothing is typed into ' + attributes.join(' '), async (t) => {
+    const { state, prepared, signal } = await setup(t, false, 'hello')
+
+    state.attributes = attributes
+    assert.equal(await prepared.verify(await prepared.write(() => true), signal), 'not_dispatched')
+    assert.equal(state.methods.includes('DOM.focus'), false)
+    assert.equal(state.writes, 0)
+  })
+
+test('a field that lost the focus receives no text', async (t) => {
+  const { state, prepared } = await setup(t, false, 'hello')
+
+  state.ready = 'refused'
+  assert.equal(await prepared.write(() => true), null)
+  assert.equal(state.writes, 0)
 })
 
 test('only an initial exact blank tab can navigate to the approved root, then the old binding expires', async (t) => {

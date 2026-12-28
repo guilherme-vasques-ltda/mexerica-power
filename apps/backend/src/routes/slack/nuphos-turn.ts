@@ -1,4 +1,3 @@
-import { pausedTurnKind } from '@/lib/agent/round-continuation'
 import { logError, logEvent } from '@/lib/observability'
 import { appendSlackThreadMessage, getSlackUserMappingForNuphosUser } from '@/lib/slack/agent-bot'
 import { postAgentSlackMessage } from '@/lib/slack/agent-message'
@@ -8,7 +7,6 @@ import { fetchSlackUserName } from '@/lib/slack/user-profile'
 import { slackAgentErrorNotice } from '@/routes/slack/agent-error-notice'
 import { postAgentProducedFiles } from '@/routes/slack/attachments'
 import { postNuphosInteropMessage } from '@/routes/slack/nuphos-interop'
-import { createSlackReplyToolContext } from '@/routes/slack/reply-tools'
 import { setAssistantStatusSafe } from '@/routes/slack/status'
 import { recordSlackTurnTranscript } from '@/routes/slack/turn'
 
@@ -20,12 +18,9 @@ export type NuphosSlackTurnOutcome = {
   stopped: boolean
   /** The run threw out of the route's pump (not just an error frame). */
   error?: unknown
-  /** Why the pump reported the turn paused, when it did. */
-  pauseReason?: string
 }
 
 export type NuphosSlackTurnDelivery = {
-  slackReply: ReturnType<typeof createSlackReplyToolContext>
   frameSink: SlackAgentRunSink
   /**
    * Runs after the route's pump has finished (success, stop, or throw):
@@ -34,13 +29,6 @@ export type NuphosSlackTurnDelivery = {
    */
   finalize: (outcome: NuphosSlackTurnOutcome) => Promise<void>
 }
-
-// Pause reasons the Nuphos desktop client resumes on its own (its
-// RECOVERABLE_PAUSE_REASONS in apps/desktop/src/components/agent/panel/
-// model.ts) — the continuation keeps posting into this thread, so a notice
-// would be noise. Every OTHER pause waits on a human, and the thread must not
-// go silently dark mid-work.
-const CLIENT_AUTO_RESUMED_PAUSE_REASONS = new Set(['model-silence', 'tool-execution-timeout'])
 
 /**
  * Set up Slack delivery for a turn the conversation owner typed in the Nuphos
@@ -119,9 +107,6 @@ export async function beginNuphosSlackTurn(args: {
 
         return null
       })
-  const sender = mapping
-    ? { slackUserId: mapping.slackUserId, displayName: args.userName }
-    : undefined
   const displayNamePromise: Promise<string> = mapping
     ? fetchSlackUserName(runtime.botToken, thread.slackWorkspaceId, mapping.slackUserId)
         .then((name) => name ?? args.userName)
@@ -179,14 +164,6 @@ export async function beginNuphosSlackTurn(args: {
       )
     },
   )
-  const slackReply = createSlackReplyToolContext({
-    token: runtime.botToken,
-    channel: thread.slackChannelId,
-    contextChannelId: thread.slackChannelId,
-    sender,
-  })
-
-  slackReply.nuphosOriginated = true
   // Files are matched to this turn by creation time (the transfer store has no
   // per-turn marker), so stamp the boundary before the run starts.
   const turnStartedAt = new Date()
@@ -200,16 +177,10 @@ export async function beginNuphosSlackTurn(args: {
         await sink.say(slackAgentErrorNotice(outcome.error))
       } else if (sink.terminal() === 'error') {
         await sink.say(slackAgentErrorNotice(undefined))
-      } else if (
-        sink.terminal() === 'paused' &&
-        !CLIENT_AUTO_RESUMED_PAUSE_REASONS.has(outcome.pauseReason ?? '')
-      ) {
-        // A pause the client will NOT auto-resume (budget, deadline) waits on
-        // a human; without this line the thread goes dark mid-work.
+      } else if (sink.terminal() === 'paused') {
+        // A pause waits on a human; without this line the thread goes dark mid-work.
         await sink.say(
-          pausedTurnKind(outcome.pauseReason) === 'budget-exhausted'
-            ? '_This job was too long to finish in one turn. Mention me in this thread, or continue it from Nuphos, and I will pick up where I left off._'
-            : '_This turn stopped before finishing. Mention me in this thread, or continue it from Nuphos, to pick it back up._',
+          '_This turn stopped before finishing. Mention me in this thread, or continue it from Nuphos, to pick it back up._',
         )
       }
       await setAssistantStatusSafe(
@@ -241,5 +212,5 @@ export async function beginNuphosSlackTurn(args: {
     }
   }
 
-  return { slackReply, frameSink: sink, finalize }
+  return { frameSink: sink, finalize }
 }

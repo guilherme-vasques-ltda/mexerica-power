@@ -28,7 +28,8 @@ export function compare(before: FolderIndex, after: FolderIndex): ChangedFile[] 
       continue
     }
     if (a && b) {
-      const same = a.hash && b.hash ? a.hash === b.hash : statSame(a, b)
+      // `no_copy` after the round: the file was being written as it was read.
+      const same = a.hash && b.hash ? a.hash === b.hash : statSame(a, b) && b.skip !== 'no_copy'
 
       if (!same) changes.push(change(rel, a, b, a.hash ? (b.skip ?? null) : (a.skip ?? 'no_copy')))
       continue
@@ -40,7 +41,9 @@ export function compare(before: FolderIndex, after: FolderIndex): ChangedFile[] 
   return changes
 }
 
-const statSame = (a: FolderIndex[string], b: FolderIndex[string]) =>
+type Times = Pick<FolderIndex[string], 'size' | 'mtimeMs' | 'ctimeMs' | 'ino'>
+
+const statSame = (a: Times, b: Times) =>
   a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs && a.ino === b.ino
 
 function change(

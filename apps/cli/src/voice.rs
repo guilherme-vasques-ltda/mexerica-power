@@ -4,6 +4,9 @@ pub const OPEN_THE_APP: &str = "Voice lives in the Mexerica app, on servers that
 /// The providers a key can be saved for.
 pub const PROVIDERS: [(&str, &str); 3] = [("openai", "OpenAI"), ("google", "Google"), ("xai", "Grok (xAI)")];
 
+/// The hidden order check runs on the same Google key, so the server turns it off when that key goes.
+pub const CHECK_OFF: &str = "The hidden order check is now off: it needs a Google key. To use it again, save a key and turn the check on in the Mexerica app.";
+
 /// One saved key as a line: provider, last four and whether it still works. Never the key.
 pub fn key_line(key: &serde_json::Value) -> Option<String> {
     let provider = key["provider"].as_str()?;
@@ -38,13 +41,28 @@ pub async fn remove(api: &crate::api::Api, provider: &str, json: bool) -> anyhow
     let Some((id, name)) = PROVIDERS.iter().find(|(id, _)| *id == provider) else {
         anyhow::bail!("unknown voice provider; use openai, google or xai");
     };
+    let check_stops = *id == "google" && uses_google_key(api).await;
     api.voice_remove_key(id).await?;
-    if json {
-        println!("{}", serde_json::json!({ "removed": id }));
-    } else {
-        println!("Removed your {name} voice key.");
-    }
+    println!("{}", removed_text(id, name, check_stops, json));
     Ok(0)
+}
+
+/// Whether removing the Google key turns the hidden order check off. A server without the check
+/// answers 404; any other failure counts as on, because without this key the check is off either way.
+async fn uses_google_key(api: &crate::api::Api) -> bool {
+    match api.outside_check().await {
+        Ok(state) => state["enabled"] == true,
+        Err(error) => error.status != 404,
+    }
+}
+
+fn removed_text(id: &str, name: &str, check_stops: bool, json: bool) -> String {
+    match (json, check_stops) {
+        (true, true) => serde_json::json!({ "removed": id, "hiddenOrderCheck": "off" }).to_string(),
+        (true, false) => serde_json::json!({ "removed": id }).to_string(),
+        (false, true) => format!("Removed your {name} voice key.\n{}", crate::mexerica::lang::tr(CHECK_OFF, &[])),
+        (false, false) => format!("Removed your {name} voice key."),
+    }
 }
 
 /// The pointer as plain text, or as JSON for `--json`.
@@ -58,7 +76,44 @@ pub fn answer(json: bool) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{answer, key_line, OPEN_THE_APP};
+    use super::{answer, key_line, removed_text, uses_google_key, CHECK_OFF, OPEN_THE_APP};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    async fn asked(status: &str, body: &str) -> (bool, String) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let api = crate::api::Api::new(format!("http://{}", listener.local_addr().unwrap()), "token".into());
+        let answer = format!(
+            "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut seen = [0; 4096];
+            let read = socket.read(&mut seen).await.unwrap();
+            socket.write_all(answer.as_bytes()).await.unwrap();
+            String::from_utf8_lossy(&seen[..read]).into_owned()
+        });
+        (uses_google_key(&api).await, server.await.unwrap())
+    }
+
+    #[tokio::test]
+    async fn removing_the_google_key_warns_only_where_the_check_was_on() {
+        let (on, request) = asked("200 OK", r#"{"enabled":true,"keys":[]}"#).await;
+        assert!(request.starts_with("GET /mexerica-outside-check "), "{request}");
+        assert!(on);
+        assert!(!asked("200 OK", r#"{"enabled":false,"keys":[]}"#).await.0);
+        assert!(!asked("404 Not Found", r#"{"error":{"code":"not_found"}}"#).await.0, "a server without the check");
+        assert!(asked("503 Service Unavailable", "{}").await.0, "an unread state is never silent");
+    }
+
+    #[test]
+    fn the_removal_says_the_hidden_order_check_went_off() {
+        assert!(removed_text("google", "Google", true, false).starts_with("Removed your Google voice key.\n"));
+        assert_eq!(removed_text("google", "Google", false, false), "Removed your Google voice key.");
+        assert_eq!(removed_text("google", "Google", true, true), r#"{"hiddenOrderCheck":"off","removed":"google"}"#);
+        assert_eq!(removed_text("openai", "OpenAI", false, true), r#"{"removed":"openai"}"#);
+        assert_ne!(crate::mexerica::lang::tr_in(Some("pt-BR"), CHECK_OFF, &[]), CHECK_OFF);
+    }
 
     #[test]
     fn points_to_the_app_by_its_brand() {

@@ -43,11 +43,17 @@ import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createChatUiRoutes } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { createConversationLifecycleRoutes } from '@/mexerica/conversation-lifecycle/routes'
 import { createNextPromptRoutes } from '@/mexerica/next-prompt/routes'
+import { createManualCompactionRoutes } from '@/mexerica/manual-compaction/routes'
 import { createRewindRoutes } from '@/mexerica/rewind/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
+import { createBotInterviewRoutes } from '@/mexerica/bot-interview/routes'
+import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
+import { createPagesRoutes } from '@/mexerica/pages/routes'
+import { createModerationRoutes } from '@/mexerica/moderation/routes'
 import { createSupportChatRoutes } from '@/mexerica/support-chat/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
+import { createBotPackageRoutes } from '@/mexerica/bot-packages/routes'
 import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
@@ -96,6 +102,7 @@ agent.route(
   }),
 )
 agent.route('/', createBotStorageRoutes())
+agent.route('/', createPagesRoutes())
 agent.route('/', createDeviceAppsRoutes())
 agent.route('/', createNotebookRoutes())
 agent.route('/', createMethodRoutes())
@@ -127,6 +134,13 @@ agent.route(
 )
 agent.route(
   '/',
+  createManualCompactionRoutes<{ Variables: AuthVariables }>({
+    resolveTeam: (c) => resolveVerifiedTeamId(c, readTeamIdCandidate(c)),
+    isAgent: isAgentCaller,
+  }),
+)
+agent.route(
+  '/',
   createMarkUnreadRoutes<{ Variables: AuthVariables }>((c, teamId) =>
     resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
   ),
@@ -134,8 +148,25 @@ agent.route(
 agent.route('/', createSessionRecentsRoutes())
 agent.route('/', createTranscriptionRoutes())
 agent.route('/', createBotPackRoutes())
+agent.route('/', createBotPackageRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
+agent.route(
+  '/',
+  createModerationRoutes((c) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))),
+)
+agent.route(
+  '/',
+  createBotInterviewRoutes({
+    teamOf: (c, bodyTeamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  }),
+)
+agent.route(
+  '/',
+  createInstructionVersionRoutes((c, bodyTeamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  ),
+)
 agent.route('/', createSupportChatRoutes())
 agent.route('/', createMcpExtrasRoutes(liveMcpExtrasDeps(resolveMcpExtrasScope)))
 

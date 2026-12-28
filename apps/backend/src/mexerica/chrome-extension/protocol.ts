@@ -14,6 +14,7 @@ export const EXTENSION_OPS = [
   'look',
   'capture',
   'act',
+  'act_batch',
   'open_background',
   'list_tabs',
   'focus_tab',
@@ -24,7 +25,7 @@ export const EXTENSION_OPS = [
 ] as const
 export type ExtensionOp = (typeof EXTENSION_OPS)[number]
 
-export const EXTENSION_TOOL_OPS = ['status', ...EXTENSION_OPS] as const
+export const EXTENSION_TOOL_OPS = ['status', 'open_download', ...EXTENSION_OPS] as const
 export type ExtensionToolOp = (typeof EXTENSION_TOOL_OPS)[number]
 
 export const EXTENSION_ACTION_KINDS = [
@@ -46,7 +47,7 @@ export type ExtensionActionKind = (typeof EXTENSION_ACTION_KINDS)[number]
 
 export const registerLinkSchema = z
   .object({
-    linkId: z.string().uuid(),
+    linkId: z.guid(),
     teamId: z.string().regex(/^[0-9a-f]{24}$/i, 'teamId must be a 24-hex id'),
     sessionId: z.string().trim().min(1).max(128).optional(),
     tabId: z.number().int().positive().optional(),
@@ -80,19 +81,35 @@ export const extensionActionSchema = z
   })
   .strict()
 
+/** A batch names its targets by ref: a point on the screen may be something else a step later. */
+export const extensionBatchActionSchema = extensionActionSchema
+  .extend({
+    target: z
+      .object({ ref: z.string().trim().min(1).max(32) })
+      .strict()
+      .optional(),
+    id: z.string().trim().min(1).max(128).optional(),
+    label: z.string().trim().min(1).max(160).optional(),
+  })
+  .strict()
+
+export const MAX_BATCH_ACTIONS = 20
+
 export const chromeExtensionToolInputSchema = z
   .object({
     op: z.enum(EXTENSION_TOOL_OPS),
-    linkId: z.string().uuid().optional(),
+    linkId: z.guid().optional(),
     tabId: z.number().int().positive().optional(),
     url: z.string().trim().url().max(2048).optional(),
     action: extensionActionSchema.optional(),
+    actions: z.array(extensionBatchActionSchema).min(1).max(MAX_BATCH_ACTIONS).optional(),
     settle: z.boolean().optional(),
     includeScreenshot: z.boolean().optional(),
     filter: z.string().trim().max(200).optional(),
     bodies: z.boolean().optional(),
     message: z.string().trim().min(1).max(400).optional(),
     label: z.string().trim().min(1).max(160).optional(),
+    file: z.string().min(1).max(255).optional(),
   })
   .strict()
 

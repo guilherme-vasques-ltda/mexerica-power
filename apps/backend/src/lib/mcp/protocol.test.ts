@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -33,6 +34,10 @@ describe('handleMcpMessage', () => {
     expect(result.protocolVersion).toBe('2025-06-18')
     expect(result.capabilities.tools).toBeDefined()
     expect(result.serverInfo.name).toBe('nuphos-agent')
+    expect(result.instructions).toContain('bot: true')
+    expect(result.instructions).toContain('parent_session_id')
+    expect(result.instructions).toContain('wait: false to get the job’s session_id')
+    expect(result.instructions).toContain('job’s own session_id with nuphos_check')
   })
 
   test('tools/list returns exactly the advertised tools', async () => {
@@ -97,7 +102,18 @@ describe('handleMcpMessage', () => {
 
     expect(result.isError).toBeUndefined()
     expect(result.structuredContent.agent).toBe('nuphos-agent')
-    expect(Array.isArray(result.structuredContent.supported_task_types)).toBe(true)
+    expect(result.structuredContent.description).toContain('Mexerica Bots take on jobs')
+    expect(result.structuredContent.description).toContain('requests that need your input')
+    expect(result.structuredContent.supported_task_types).toEqual([
+      'infrastructure-provisioning',
+      'kubernetes-operations',
+      'deployment-debugging',
+      'cloud-account-management',
+      'general-question',
+      'research-and-summary',
+      'planning',
+      'writing-and-editing',
+    ])
   })
 
   test('tools/call on an unknown tool is an MCP tool error, not a protocol error', async () => {
@@ -147,6 +163,29 @@ describe('handleMcpMessage', () => {
     const res = await handleMcpMessage({ jsonrpc: '2.0', method: 'initialize' }, tools)
 
     expect(res).toBeNull()
+  })
+
+  test('a rate-limited tool returns a retry hint without running again or echoing the cause', async () => {
+    let calls = 0
+    const response = await handleMcpMessage(
+      { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'busy' } },
+      {
+        busy: async () => {
+          calls++
+          throw Object.assign(new Error('private detail'), { status: 429 })
+        },
+      },
+    )
+
+    expect(calls).toBe(1)
+    expect(response).toMatchObject({
+      id: 8,
+      result: {
+        isError: true,
+        structuredContent: { code: 'RATE_LIMITED', is_retryable: true },
+      },
+    })
+    expect(JSON.stringify(response)).not.toContain('private detail')
   })
 
   test('an unexpected tool exception maps to a generic -32603 without the message', async () => {

@@ -84,12 +84,7 @@ export function BindGithubDialog({ open, teamId, onClose, onBound }: Props) {
         )}
 
         {phase.kind !== 'waiting' && (
-          <BindShareField
-            teamId={teamId}
-            provider="github"
-            value={shareList}
-            onChange={setShareList}
-          />
+          <BindShareField teamId={teamId} value={shareList} onChange={setShareList} />
         )}
 
         {phase.kind === 'waiting' && (

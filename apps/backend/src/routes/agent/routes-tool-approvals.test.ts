@@ -161,6 +161,38 @@ test('only a GET by the pending decider enables approval, and the details disapp
   expect((await fetchSummary(wait.waitId)).status).toBe(404)
 })
 
+test('a pending call without native details is read by its decider alone, and stays unread', async () => {
+  redisEnabled = true
+  const toolCall = { title: 'Can I see the screen?', input: { access: 'screen' } }
+  const wait = await registerPreviewWait({
+    userId: OWNER,
+    sessionId: 'bot',
+    waitId: 'nuphos-access',
+    kind: 'authorization-rule',
+    toolCall,
+  })
+
+  viewer = TEAMMATE
+  expect((await fetchSummary(wait.waitId)).status).toBe(404)
+  viewer = OWNER
+  expect(await (await fetchSummary(wait.waitId)).json()).toEqual({ call: toolCall })
+  expect(receipts.size).toBe(0)
+  expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'rejected' } })).toBe(true)
+  expect((await fetchSummary(wait.waitId)).status).toBe(404)
+})
+
+test('the call of an agent’s own request is not told: its stream still shows it', async () => {
+  const wait = await registerPreviewWait({
+    userId: OWNER,
+    sessionId: 'bot',
+    kind: 'agent-permission',
+    ref: 'tool-1',
+    toolCall: { title: 'bash', input: { command: 'ls' } },
+  })
+
+  expect((await fetchSummary(wait.waitId)).status).toBe(404)
+})
+
 test('an unread native approval can always be rejected', async () => {
   const wait = await nativeWait()
 

@@ -1,7 +1,7 @@
 import { lintSource } from '@secretlint/core'
 import { describe, expect, test } from 'bun:test'
 
-import { NUPHOS_RULE_ID, nuphosSecretRule } from './nuphos-rule'
+import { NUPHOS_RULE_ID, nuphosSecretRule, shannonEntropy } from './nuphos-rule'
 import {
   findEmbeddedSecret,
   findSecrets,
@@ -9,7 +9,6 @@ import {
   redactSecretsSync,
   redactTokenShapes,
   redactTokenShapesSync,
-  shannonEntropy,
 } from './scan'
 
 describe('redactSecrets', () => {
@@ -536,6 +535,30 @@ describe('InstaBox API keys', () => {
 
   test('other ibk_ words and the other InstaBox prefixes are left alone', async () => {
     const text = 'ibk_short and ibk_ prefix docs, ssh ibssh_ and ?_token=ibp_ placeholders'
+
+    expect(await redactTokenShapes(text)).toBe(text)
+  })
+})
+
+describe('Supabase keys', () => {
+  test.each(['sbp_', 'sbp_oauth_', 'sb_secret_'])(
+    'redacts a low-entropy %s value with no label beside it',
+    async (prefix) => {
+      const key = `${prefix}${'a'.repeat(32)}`
+
+      expect(await redactTokenShapes(`got ${key} back`)).toBe('got [REDACTED:supabase-key] back')
+    },
+  )
+
+  test('leaves the publishable key readable', async () => {
+    const text = `sb_publishable_${'a'.repeat(32)}`
+
+    expect(await redactTokenShapes(text)).toBe(text)
+  })
+
+  test('leaves names that only begin like one readable', async () => {
+    const text =
+      'sbp_ and sb_secret_ prefixes, sbp_short, sb_secret_name, usbp_connection_settings_file'
 
     expect(await redactTokenShapes(text)).toBe(text)
   })

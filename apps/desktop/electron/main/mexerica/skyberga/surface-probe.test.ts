@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
 import { createSurfaceProbe } from './surface-probe.ts'
-import { desktopSurfaces } from './surface-look.ts'
+import { desktopSurfaces, stepWindow } from './surface-look.ts'
 import type { Sample } from './surface-look.ts'
 
 function setup() {
@@ -139,5 +139,33 @@ test('a look respects exclusions and both permissions even when they change in f
     if (['screen', 'apps', 'aborted'].includes(change))
       assert.equal(await surfaces.probe(c.signal), null)
     assert.equal(reads, 1)
+  }
+})
+
+test('on Windows a background step asks the same process about its own window', async () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+  const child = Object.assign(new EventEmitter(), {
+    stdin: new PassThrough(),
+    stdout: new PassThrough(),
+    kill: () => {},
+  })
+  const probe = createSurfaceProbe({ launch: () => child, parse: (v) => v as Sample })
+  const grant = { mode: 'background' } as Parameters<typeof stepWindow>[0]['grant']
+  const target = { appPid: 7, windowId: 9 }
+  const plain = { ...target, identity: 'plain' } as Sample
+  const look = () => stepWindow({ grant, target }, probe, () => plain, new AbortController().signal)
+
+  try {
+    Object.defineProperty(process, 'platform', { ...platform, value: 'win32' })
+    const asked = look()
+
+    assert.equal(String(child.stdin.read()), '1 7 9\n')
+    child.stdout.write(JSON.stringify({ at: 1, surface: target }) + '\n')
+    assert.deepEqual(await asked, target)
+    Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+    assert.equal(await look(), plain)
+  } finally {
+    Object.defineProperty(process, 'platform', platform)
+    probe.close()
   }
 })

@@ -27,12 +27,6 @@ export type DestructiveBoxAction = (typeof DESTRUCTIVE_BOX_ACTIONS)[number]
 export const isDestructiveBoxAction = (action: unknown): action is DestructiveBoxAction =>
   (DESTRUCTIVE_BOX_ACTIONS as readonly unknown[]).includes(action)
 
-/** Order a machine or make it cost more, so they pass the account's limit first (E0b). */
-export const SPENDING_BOX_ACTIONS = ['resize', 'extend', 'fork'] as const
-
-export const isSpendingBoxAction = (action: BoxToolAction) =>
-  (SPENDING_BOX_ACTIONS as readonly string[]).includes(action)
-
 export const DRIVER_METHOD = {
   pause: 'pause',
   resume: 'resume',

@@ -11,22 +11,19 @@ import { getDefaultClientCredentials } from '@/lib/byos/linear'
 import { buildAuthorizeUrl } from '@/lib/byos/linear-oauth'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { connectionKey, verifiedLogin } from '@/mexerica/connection-key'
 import { saveScopedGmail } from '@/mexerica/gmail-accounts'
 import { directGoogleOAuthEnabled } from '@/mexerica/google-direct-oauth'
 import { personalCredentialPendingOAuth, personalCredentials } from '@/models'
 
-import {
-  UNVERIFIED_COMPOSIO_LOGIN,
-  stagedComposioConnection,
-  startComposioConnection,
-} from './composio'
+import { stagedComposioConnection, startComposioConnection } from './composio'
 import { callbackUrl, exchangeGrant, notConfigured } from './exchange'
 import { GOOGLE_PROVIDERS, googleTeamFor, isGoogleProvider } from './google'
 import { MICROSOFT_PROVIDERS, isMicrosoftProvider, microsoftTeamFor } from './microsoft'
 import { pkceFlow } from './pkce'
-import { isTeamScoped } from './team-scoped'
 import { revokeQuietly } from './revoke'
 import { seal } from './seal'
+import { isTeamScoped } from './team-scoped'
 
 import type {
   PersonalCredential,
@@ -46,6 +43,7 @@ export const PERSONAL_CREDENTIAL_PROVIDERS = [
 ] as const
 
 export type PersonalCredentialSummary = {
+  accountKey?: string
   /** The connection's own id: what a tool call names when a member has several accounts. */
   id: string
   provider: PersonalCredentialProvider
@@ -60,6 +58,7 @@ export type PersonalCredentialSummary = {
 
 export async function listPersonalCredentials(
   userId: string,
+  includeAccountKeys = false,
 ): Promise<PersonalCredentialSummary[]> {
   const docs = await personalCredentials()
     .find(
@@ -67,6 +66,7 @@ export async function listPersonalCredentials(
       {
         projection: {
           provider: 1,
+          providerUserId: 1,
           login: 1,
           workspaceName: 1,
           teamId: 1,
@@ -80,6 +80,7 @@ export async function listPersonalCredentials(
 
   return docs.map((doc) => ({
     id: doc._id.toHexString(),
+    ...(includeAccountKeys && { accountKey: connectionKey(userId, doc.provider, doc) }),
     provider: doc.provider,
     login: doc.login,
     workspaceName: doc.workspaceName ?? null,
@@ -277,7 +278,7 @@ export async function claimPersonalCredential(
   // connected-account id is new each time) its verified login. Without a verified login the
   // connection is always a new record, so a saved one never points at another account.
   const same =
-    ready.staged.composioAccountId && ready.staged.login !== UNVERIFIED_COMPOSIO_LOGIN
+    ready.staged.composioAccountId && verifiedLogin(ready.staged.login)
       ? { login: ready.staged.login, composioAccountId: { $exists: true } }
       : { providerUserId: ready.staged.providerUserId }
   const newId = new ObjectId()
@@ -331,8 +332,6 @@ export {
   personalGithubToken,
   personalOwnToken,
   teamCredentialFor,
-  personalGoogleToken,
   personalGoogleTokenOf,
   personalLinearToken,
 } from './handout'
-export type { PersonalToken } from './handout'

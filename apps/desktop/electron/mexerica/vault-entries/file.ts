@@ -8,7 +8,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
-/** The file a document holds: encrypted apart, under its own key, by reference only. */
 export type FileRef = { object: string; name: string; mime: string; size: number; key: string }
 export const FILE_MIMES = ['application/pdf', 'image/jpeg', 'image/png'] as const
 

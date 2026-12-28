@@ -4963,6 +4963,8 @@ async fn handle_session_prompt(
     );
     event.leading_text = blocks;
     let turn_id = event.event_id.clone();
+    // Mexerica (MEP-1981)
+    let compaction = is_compaction(&event.content.text, &event.leading_text);
 
     // Create reply channel for this prompt and register it, keyed by channel_id with the
     // turn's event id so `handle_reply` can drop a stale reply after timeout/cancel reuse.
@@ -5220,11 +5222,21 @@ async fn handle_session_prompt(
         };
         JsonRpcResponse::success(id, serde_json::to_value(&pr).unwrap())
     };
+    // Whoever asked for a compaction gets its error; the session's outcome is about its messages.
     state.acp_session_operations.outcome(
         &channel_id,
-        json!({"result":resp.result,"error":resp.error}),
+        if compaction && resp.error.is_some() {
+            Value::Null
+        } else {
+            json!({"result":resp.result,"error":resp.error})
+        },
     );
     let _ = out_tx.send(serde_json::to_string(&resp).unwrap());
+}
+
+/// Mexerica (MEP-1981): the prompt is only the agent's own compaction command.
+fn is_compaction(prompt: &str, leading: &[String]) -> bool {
+    leading.is_empty() && matches!(prompt, "/compact" | "/compress")
 }
 
 fn extract_prompt_params(params: Option<&Value>) -> Result<(String, Vec<String>), String> {
@@ -7676,6 +7688,61 @@ mod acp_review_fixes {
                 assert!(!map[&sid].busy);
                 assert!(map[&sid].cancel.is_none());
             }
+        }
+    }
+
+    // MEP-1981 — a compaction nobody sent as a message must not leave the session marked as failed.
+    #[tokio::test]
+    async fn a_failed_compaction_answers_its_error_and_leaves_no_failed_outcome() {
+        for (prompt, kept) in [("/compact", false), ("/compress", false), ("work", true)] {
+            let (event_tx, mut event_rx) = tokio::sync::broadcast::channel::<String>(16);
+            let mut st = crate::AppState::test_default(event_tx);
+            let registry = new_reply_registry();
+            st.acp_reply_registry = Some(registry.clone());
+            let state = Arc::new(st);
+            let sessions = sessions_map();
+            let (created, _) = handle_session_new(&sessions, json!(1), Vec::new(), None).await;
+            let sid = serde_json::to_value(created).unwrap()["result"]["sessionId"]
+                .as_str()
+                .unwrap()
+                .to_string();
+            let channel = derive_channel_id(&sid).unwrap();
+            let cancel = Arc::new(tokio::sync::Notify::new());
+            {
+                let mut map = sessions.lock().await;
+                let session = map.get_mut(&sid).unwrap();
+                session.busy = true;
+                session.cancel = Some(cancel.clone());
+            }
+            let (out_tx, mut out_rx) = mpsc::unbounded_channel::<String>();
+            let params = json!({"sessionId": sid, "prompt": [{"type":"text","text":prompt}]});
+            let drive = async {
+                let event: Value = serde_json::from_str(&event_rx.recv().await.unwrap()).unwrap();
+                let origin = event["event_id"].as_str().unwrap();
+                handle_reply(
+                    &reply(&channel, origin, "Nothing to compact", Some("agent_error")),
+                    &registry,
+                )
+                .await;
+            };
+            tokio::join!(
+                handle_session_prompt(
+                    &state,
+                    &sessions,
+                    json!(7),
+                    Some(&params),
+                    &out_tx,
+                    sid.clone(),
+                    cancel,
+                    "conn-test",
+                    0
+                ),
+                drive,
+            );
+            let result: Value = serde_json::from_str(&out_rx.try_recv().unwrap()).unwrap();
+            assert_eq!(result["error"]["message"], json!("Nothing to compact"));
+            let outcome = &state.acp_session_operations.snapshot(&channel)["lastOutcome"];
+            assert_eq!(outcome["error"].is_object(), kept, "{prompt}: {outcome}");
         }
     }
 

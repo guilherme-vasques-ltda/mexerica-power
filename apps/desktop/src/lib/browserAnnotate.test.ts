@@ -1,7 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { runInNewContext } from 'node:vm'
 
 import { captureArea, commentModeScript, formatComment, parsePick } from './browserAnnotate.ts'
+
+test('page capture uses zoomed viewport coordinates after scrolling', () => {
+  const rect = { x: 300, y: 200, width: 120, height: 60 }
+
+  assert.deepEqual(captureArea(rect, 1.5), { x: 442, y: 292, width: 196, height: 106 })
+  assert.deepEqual(captureArea(rect, 0.8), { x: 232, y: 152, width: 112, height: 64 })
+})
 
 const rect = { x: 10, y: 20, width: 100, height: 30 }
 
@@ -60,4 +69,45 @@ test('capture area pads the element and stays inside the page', () => {
 test('only an integer pin number reaches the page script', () => {
   assert.ok(commentModeScript(3).includes('s.pin(3)'))
   assert.ok(!commentModeScript().includes('s.pin('))
+})
+
+test('identically titled charts cannot replace a removed pick before capture', async () => {
+  const parent = { children: [] as object[] }
+  const chart = () => ({
+    nodeType: 1,
+    localName: 'svg',
+    innerText: 'Sales',
+    parentElement: parent,
+    isConnected: true,
+    getBoundingClientRect: () => rect,
+  })
+  const first = chart()
+  const second = chart()
+
+  parent.children.push(first, second)
+  const events = new Map<string, (event: object) => void>()
+  const context = {
+    window: {} as { __nuphosComments?: { stillPicked(): boolean } },
+    requestAnimationFrame: () => 1,
+    addEventListener: (name: string, fn: (event: object) => void) => events.set(name, fn),
+    document: {
+      createElement: () => ({ style: {}, attachShadow: () => ({ append: () => {} }) }),
+      documentElement: { append: () => {} },
+      querySelector: (selector: string) =>
+        selector === 'svg:nth-of-type(1)' ? parent.children[0] : null,
+    },
+  }
+  // eslint-disable-next-line sonarjs/code-eval -- only the built-in picker, with a fake DOM and no page scripts
+  const picked = runInNewContext(commentModeScript(), context) as Promise<unknown>
+
+  events.get('click')!({
+    target: first,
+    preventDefault: () => {},
+    stopImmediatePropagation: () => {},
+  })
+  assert.equal(parsePick(await picked)?.selector, 'svg:nth-of-type(1)')
+  assert.equal(context.window.__nuphosComments?.stillPicked(), true)
+  first.isConnected = false
+  parent.children.shift()
+  assert.equal(context.window.__nuphosComments?.stillPicked(), false)
 })

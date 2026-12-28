@@ -1,0 +1,14 @@
+{
+  "author": "Mexerica",
+  "category": "Criação",
+  "role": "cortelao",
+  "summary": "Planeje o filme de trás para frente, dirija cada cena e compare cortes no Estúdio de vídeo.",
+  "highlights": [
+    "Edita o filme SAMBA de 30 s com 21 cenas, títulos animados e três pistas locais",
+    "Monta o lançamento do Mexerica e o diálogo de 10 s da livraria Vira Página em 9:16 e 16:9",
+    "Planeja câmera, ação, texto e som por cena e confere o tempo de leitura",
+    "Compara cortes com o mesmo áudio, preserva o rascunho e exporta MP4 ou WebM",
+    "Pede sua aprovação antes de gerar voz, música, efeitos ou vídeo com um serviço externo"
+  ],
+  "examples": ["/demo ficha", "/lancamento Mexerica em 16:9", "/samba", "/demo livraria"]
+}

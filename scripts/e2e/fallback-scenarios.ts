@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto'
 
 import { agentLog } from './agent-log.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
+import { laptopOnline } from './laptop-fixture.ts'
+import { rest } from './leave-helpers.ts'
 import { until } from './processes.ts'
 
 import type { Stack } from './stack.ts'
@@ -20,21 +22,6 @@ type Detail = {
 }
 
 const moved = (detail: Detail) => detail.timelineEvents.filter((e) => e.kind === 'runtime_moved')
-
-function rest(stack: Stack, token: string) {
-  return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const response = await fetch(stack.apiUrl + path, {
-      method,
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    })
-    const text = await response.text()
-
-    if (!response.ok) throw new Error(`${method} ${path} answered ${response.status}: ${text}`)
-
-    return (text ? JSON.parse(text) : {}) as T
-  }
-}
 
 // One conversation read as `reader`; `say` sends one message onto its stored transcript and
 // answers with the turn's whole event stream.
@@ -75,34 +62,6 @@ function conversation(stack: Stack, reader: string) {
   return { sessionId, read, settled, say }
 }
 
-// The owner's computer with a signed-in Claude Code, online until the returned function is called.
-async function laptopOnline(stack: Stack): Promise<() => void> {
-  await rest(stack, stack.token)('PUT', '/agent/devices', {
-    deviceId: LAPTOP,
-    label: 'E2E fallback laptop',
-    platform: 'darwin',
-    allowLocalExec: true,
-  })
-  const tunnel = new WebSocket(
-    `${stack.apiUrl.replace(/^http/, 'ws')}/agent/devices/${LAPTOP}/runtime-tunnel`,
-    { headers: { authorization: `Bearer ${stack.token}` } } as unknown as string[],
-  )
-
-  tunnel.addEventListener('message', () => tunnel.send(JSON.stringify({ t: 'pong' })))
-  await new Promise((opened, failed) => {
-    tunnel.addEventListener('open', opened)
-    tunnel.addEventListener('error', failed)
-  })
-  tunnel.send(
-    JSON.stringify({
-      t: 'status',
-      status: { agents: { 'claude-code': { cli: { installed: true, loggedIn: true } } } },
-    }),
-  )
-
-  return () => tunnel.close()
-}
-
 export const fallbackScenarios: Scenario[] = [
   {
     name: "a teammate's turn out of usage never falls back to the owner's computer",
@@ -138,7 +97,9 @@ export const fallbackScenarios: Scenario[] = [
         teamId: stack.teamId,
         userIds: [teammate.id],
       })
-      const goOffline = await laptopOnline(stack)
+      const goOffline = await laptopOnline(stack, {
+        owner: { token: stack.token, deviceId: LAPTOP, label: 'E2E fallback laptop' },
+      })
 
       try {
         await owner('PUT', `/agent/devices/${LAPTOP}/share?teamId=${stack.teamId}`, {

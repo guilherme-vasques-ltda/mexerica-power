@@ -1,10 +1,5 @@
 import { planSchema } from './core-schemas'
-import {
-  listPlansAgentInputSchema,
-  listPlansQuerySchema,
-  listPlansResponseSchema,
-  planIdPathSchema,
-} from './update-schemas'
+import { listPlansQuerySchema, listPlansResponseSchema, planIdPathSchema } from './update-schemas'
 
 import type { ApiOperation } from '../registry'
 
@@ -18,13 +13,6 @@ export const planListOperation = {
   auth: 'bearer',
   querySchema: listPlansQuerySchema,
   responseSchema: listPlansResponseSchema,
-  agent: {
-    toolName: 'plan_list',
-    readOnly: true,
-    description:
-      'List recent plans visible in the current Nuphos team context. Use this when the user asks for plan list, recent plans, or plan status without naming a plan id.',
-    inputSchema: listPlansAgentInputSchema,
-  },
 } satisfies ApiOperation
 
 export const planGetOperation = {
@@ -37,12 +25,6 @@ export const planGetOperation = {
   auth: 'bearer',
   pathSchema: planIdPathSchema,
   responseSchema: planSchema,
-  agent: {
-    toolName: 'plan_get',
-    readOnly: true,
-    description: 'Fetch a plan by id and return its latest lifecycle and per-command status.',
-    inputSchema: planIdPathSchema,
-  },
 } satisfies ApiOperation
 
 export const planApiOperations = [

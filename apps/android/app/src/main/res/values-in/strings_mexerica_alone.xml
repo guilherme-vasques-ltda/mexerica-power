@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">Muat lagi</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Hari ini</string>
+    <string name="mexerica_alone_my_tasks">Tugas saya</string>
+    <string name="mexerica_alone_field_priority">Prioritas</string>
+    <string name="mexerica_alone_field_date">Tanggal</string>
+    <string name="mexerica_alone_priority_none">Tanpa prioritas</string>
+    <string name="mexerica_alone_priority_low">Rendah</string>
+    <string name="mexerica_alone_priority_normal">Normal</string>
+    <string name="mexerica_alone_priority_high">Tinggi</string>
+    <string name="mexerica_alone_task_updated">Tugas diperbarui: %1$s</string>
 </resources>

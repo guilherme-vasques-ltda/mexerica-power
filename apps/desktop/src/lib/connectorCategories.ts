@@ -36,8 +36,7 @@ export type ConnectorCategory = {
   /**
    * Starts folded in the sidebar so the nav stays compact; expanding lasts only
    * until the next team switch. Every category that can reach the sidebar sets
-   * it — Databases was the lone holdout until #574, and only because it
-   * predated the hand-written list this now replaces.
+   * it.
    */
   foldedAtRest?: boolean
 }
@@ -156,16 +155,7 @@ export function providerFromIntegrationKey(key: string): string | null {
   return match ? match[1] : null
 }
 
-export function satisfiesCloudOnboarding(integrationKey: string): boolean {
-  const provider = providerFromIntegrationKey(integrationKey)
-
-  return provider !== null && CLOUD_ONBOARDING_PROVIDERS.has(provider)
-}
-
-/** Same question as `satisfiesCloudOnboarding`, asked of a provider name
- *  directly — for callers holding an AccountSet rather than sidebar item keys.
- *  Both read the one list above, so "has this team connected a cloud?" cannot
- *  drift between the sidebar and the agent page. */
+/** Whether a provider name (as an AccountSet holds it) counts as a connected cloud. */
 export function isCloudOnboardingProvider(provider: string): boolean {
   return CLOUD_ONBOARDING_PROVIDERS.has(provider)
 }

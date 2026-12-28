@@ -9,7 +9,6 @@ export type SectionsSync = {
   receive: (snapshot: BotSectionsSnapshot) => BotSectionsSnapshot
   /** Shows the change at once and saves it after the ones before; resolves when it is settled. */
   edit: (change: BotSectionsEdit) => Promise<void>
-  ready: () => boolean
 }
 
 /**
@@ -43,7 +42,6 @@ export function createSectionsSync(
   }
 
   return {
-    ready: () => confirmed !== undefined,
     receive(snapshot) {
       // A read that was in flight while a save landed must not bring an older list back.
       if (!confirmed || snapshot.revision >= confirmed.revision) confirmed = snapshot

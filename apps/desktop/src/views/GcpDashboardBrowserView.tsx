@@ -86,8 +86,6 @@ export function GcpDashboardBrowserView(props: Props) {
           </div>
         ) : (
           <>
-            {/* The count now lives in the toolbar's "N items"; this keeps only the
-                provenance note the toolbar has no room for. */}
             <div className="px-6 pt-3 pb-1 text-[11px] text-tertiary">
               {t('Provider-owned dashboards · read-only')}
             </div>

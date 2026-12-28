@@ -275,7 +275,6 @@ describe('email OTP abuse limits', () => {
       await requestEmailOtp('shared@example.com', '203.0.113.60')
       otps.clear()
     }
-    expect(otps.size).toBe(0)
   })
 
   test('a locked-out code stays locked instead of being deleted', async () => {

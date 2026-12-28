@@ -48,7 +48,7 @@
     <string name="mexerica_catalog_grid_attention">%1$d из %2$d соединений требуют внимания</string>
     <string name="mexerica_catalog_grid_manage">Управление</string>
     <string name="mexerica_catalog_grid_add_another">Добавить еще одну учетную запись</string>
-    <string name="mexerica_catalog_grid_search">Поиск разъемов</string>
+    <string name="mexerica_catalog_grid_search">Поиск коннекторов</string>
     <string name="mexerica_catalog_grid_social">Социальные сети</string>
     <string name="mexerica_catalog_grid_line_social">Соцсети и посты.</string>
     <string name="mexerica_catalog_grid_media">Видео и медиа</string>

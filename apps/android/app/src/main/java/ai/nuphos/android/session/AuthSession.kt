@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.AccountApi
 import ai.nuphos.android.mexerica.legal.LegalConsentApi
+import ai.nuphos.android.mexerica.legal.LegalConsentRefresh
 import ai.nuphos.android.mexerica.legal.LegalConsentStatus
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.NuphosWeb
@@ -22,10 +23,12 @@ import ai.nuphos.android.data.NativeLogin
 import ai.nuphos.android.data.SavedAccount
 import ai.nuphos.android.data.SavedAccounts
 import ai.nuphos.android.data.TokenStore
+import ai.nuphos.android.model.AIConsent
 import ai.nuphos.android.model.NuphosUser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -83,6 +86,7 @@ class AuthSession(
         check(app.getSharedPreferences("nuphos.backend", Application.MODE_PRIVATE)
             .edit().putString("origin", origin).commit()) { "Could not save the server address." }
         (app as? ai.nuphos.android.NuphosApplication)?.conversationLinks?.clear()
+        (app as? ai.nuphos.android.NuphosApplication)?.driveLinks?.clear()
         BackendOrigin.select(origin)
         serverOrigin = origin
     }
@@ -181,6 +185,9 @@ class AuthSession(
     private var legalConsentRequest = 0L
     var consentError: String? by mutableStateOf(null)
         private set
+    private var languageWrite: kotlinx.coroutines.Job? = null
+    var languageSyncFailed by mutableStateOf(false)
+        private set
     var profileError: String? by mutableStateOf(null)
         private set
     /** Home opened from the saved account, and the server has not answered for it yet. */
@@ -205,6 +212,9 @@ class AuthSession(
     var beforeSessionEnd: suspend () -> Unit = {}
 
     private fun beginIdentity(preserveDrafts: Boolean = false): Long {
+        languageWrite?.cancel()
+        languageWrite = null
+        languageSyncFailed = false
         if (state !is State.Restoring) onIdentityReset()
         if (!preserveDrafts) {
             composerDrafts.clear()
@@ -236,7 +246,9 @@ class AuthSession(
     private fun matches(expected: Long, expectedToken: String) =
         generation == expected && token == expectedToken && state is State.SignedIn
 
-    fun loadAIConsent() {
+    fun loadAIConsent() = loadAIConsent { AccountApi(it).consent() }
+
+    private fun loadAIConsent(read: suspend (String) -> AIConsent) {
         val current = token ?: return
         val expected = generation
         val request = ++consentRequest
@@ -245,7 +257,7 @@ class AuthSession(
         consentError = null
         scope.launch {
             try {
-                val result = AccountApi(current).consent()
+                val result = read(current)
                 if (!matches(expected, current) || request != consentRequest) return@launch
                 if (AiAccess.revision != revision) {
                     consentVersion = null
@@ -288,7 +300,9 @@ class AuthSession(
         }
     }
 
-    fun loadLegalConsent() {
+    fun loadLegalConsent() = loadLegalConsent { LegalConsentApi(it).read() }
+
+    private fun loadLegalConsent(read: suspend (String) -> LegalConsentStatus?) {
         val current = token ?: return
         val expected = generation
         val request = ++legalConsentRequest
@@ -296,7 +310,7 @@ class AuthSession(
         legalConsentError = null
         scope.launch {
             try {
-                val result = LegalConsentApi(current).read()
+                val result = read(current)
                 if (!matches(expected, current) || request != legalConsentRequest) return@launch
                 if (result == null) {
                     legalConsentSupported = false
@@ -437,6 +451,18 @@ class AuthSession(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    init {
+        scope.launch {
+            LegalConsentRefresh.notices.collect { refusedToken ->
+                if (refusedToken == token && (!legalConsentBusy || legalConsentLoaded)) {
+                    legalConsentLoaded = false
+                    loadLegalConsent()
+                }
+            }
+        }
+    }
+
     private var customTabsOpen = false
     private var loginAttempt: NativeLogin? = null
     private var loginJob: Job? = null
@@ -486,6 +512,13 @@ class AuthSession(
     /** Checks a Home opened from the saved account. Only a refused token or another user signs out. */
     private fun verify(expected: Long, saved: String, userId: String) {
         scope.launch {
+            // Both consents are asked beside the user, and told only once the user is confirmed:
+            // until then neither an answer nor a failure of theirs decides anything.
+            val aiRequest = consentRequest
+            val legalRequest = legalConsentRequest
+            val revision = AiAccess.revision
+            val ai = async { runCatching { AccountApi(saved).consent() } }
+            val legal = async { runCatching { LegalConsentApi(saved).read() } }
             try {
                 val confirmed = NuphosApi.currentUser(saved)
                 if (!matches(expected, saved)) return@launch
@@ -494,8 +527,11 @@ class AuthSession(
                 saveAccounts(SavedAccounts.remember(savedAccounts, BackendOrigin.forToken(saved), confirmed, saved))
                 unverified = false
                 state = State.SignedIn(confirmed)
-                loadAIConsent()
-                loadLegalConsent()
+                // A consent asked, saved or revoked since then is newer than these answers: ask again.
+                if (aiRequest == consentRequest && revision == AiAccess.revision) loadAIConsent { ai.await().getOrThrow() }
+                else loadAIConsent()
+                if (legalRequest == legalConsentRequest) loadLegalConsent { legal.await().getOrThrow() }
+                else loadLegalConsent()
             } catch (_: NuphosApi.Failure.Unauthorized) {
                 if (!matches(expected, saved)) return@launch
                 // As before Home opened early: the refused token is dropped, and its account asks to sign in again.
@@ -698,9 +734,9 @@ class AuthSession(
         val current = token
         val signedIn = user
         if (unverified && current != null && signedIn != null) verify(generation, current, signedIn.id)
-        else if (state is State.SignedIn && !consentBusy) {
-            loadAIConsent()
-            if (!legalConsentBusy && !legalConsentLoaded) loadLegalConsent()
+        else if (state is State.SignedIn) {
+            if (!consentBusy) loadAIConsent()
+            if (!legalConsentBusy) loadLegalConsent()
         }
         if (state is State.SigningIn && loginAttempt?.receivedCallback == true) loginResumed?.complete(Unit)
         if (state is State.SigningIn && customTabsOpen && loginAttempt?.receivedCallback != true) {
@@ -746,14 +782,14 @@ class AuthSession(
         state = State.SignedIn(user)
         loadAIConsent()
         loadLegalConsent()
-        syncPickedLanguage(user, received)
+        syncPickedLanguage(user)
     }
 
     /**
      * Saves this device's language on the account (MEP-402), so server errors
      * and push follow it everywhere. Best effort: sign-in already succeeded.
      */
-    private fun syncPickedLanguage(user: NuphosUser, token: String) {
+    private fun syncPickedLanguage(user: NuphosUser) {
         val picked = ai.nuphos.android.data.OnboardingLanguage.code(
             app.resources.configuration.locales[0] ?: java.util.Locale.getDefault()
         )
@@ -761,8 +797,19 @@ class AuthSession(
             ?.let { ai.nuphos.android.data.OnboardingLanguage.code(java.util.Locale.forLanguageTag(it)) }
 
         if (picked == saved) return
-        scope.launch {
-            runCatching { AccountApi(token).updateProfile(user.name, user.username, user.avatarURL, language = picked) }
+        saveLanguage(picked)
+    }
+
+    fun saveLanguage(code: String) {
+        val current = token ?: return
+        val expected = generation
+        val previous = languageWrite
+        languageSyncFailed = false
+        languageWrite = scope.launch {
+            previous?.join()
+            if (generation != expected || token != current) return@launch
+            val failed = runCatching { AccountApi(current).updateLanguage(code) }.isFailure
+            if (generation == expected && token == current) languageSyncFailed = failed
         }
     }
 

@@ -340,6 +340,80 @@ test('Test connection sends each CLI’s one request and says what it found', as
   )
 })
 
+test('Codex takes only the API’s own answer as a confirmed key, and still saves through an outage', async (t) => {
+  const store = memoryStore()
+  const dir = tempDir(t)
+  let status = 200
+  const server = createServer((_req, res) => res.writeHead(status).end('{}'))
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const value = {
+    baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
+    apiKey: 'sk-fictional',
+  }
+  const failure = async () => {
+    const check = await checkCustomProvider(store, dir, 'codex', value)
+
+    assert(check.reached)
+
+    return check.failure
+  }
+
+  for (status of [200, 400, 422]) assert.equal(await failure(), undefined, String(status))
+  for (status of [402, 408, 429, 500, 502, 503]) {
+    const found = await failure()
+
+    assert.equal(found?.reason, 'unconfirmed', String(status))
+    assert.match(found.request, new RegExp(`^POST /responses → ${status} `, 'u'))
+  }
+  assert.equal(store.items.size, 0)
+
+  await saveCustomProvider(store, dir, 'codex', value)
+  assert.equal(readCustomProviders(dir).codex?.baseUrl, value.baseUrl)
+})
+
+test('Test connection is answered only by the address typed', async (t) => {
+  let asked = 0
+  const other = createServer((_req, res) => {
+    asked++
+    res.writeHead(200, { 'content-type': 'application/json' }).end('{"data":[]}')
+  })
+  const typed = createServer((_req, res) =>
+    res
+      .writeHead(307, { location: `http://127.0.0.1:${(other.address() as AddressInfo).port}/` })
+      .end(),
+  )
+
+  for (const server of [other, typed])
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const baseUrl = `http://127.0.0.1:${(typed.address() as AddressInfo).port}`
+
+  process.env.NUPHOS_E2E_AZURE_ORIGIN = baseUrl
+  t.after(() => {
+    delete process.env.NUPHOS_E2E_AZURE_ORIGIN
+    other.close()
+    typed.close()
+  })
+  const azure = { baseUrl: 'https://acme-openai.openai.azure.com', models: ['d'], type: 'azure' }
+
+  for (const [provider, value, reason] of [
+    ['claude-code', { baseUrl }, 'api'],
+    ['antigravity', { baseUrl }, 'api'],
+    ['codex', { baseUrl }, 'unconfirmed'],
+    ['codex', azure, 'api'],
+  ] as const) {
+    const check = await checkCustomProvider(memoryStore(), 'u1', provider, {
+      ...value,
+      apiKey: 'sk-fictional',
+    })
+
+    assert(check.reached)
+    assert.equal(check.failure?.reason, reason, provider)
+  }
+  assert.equal(asked, 0)
+})
+
 test('Codex on Azure tests the resource with its own header, against the stand-in origin', async (t) => {
   const seen: { url?: string; key?: string; bearer?: string }[] = []
   const server = createServer((req, res) => {

@@ -144,23 +144,3 @@ export function toDevices(input: {
     })),
   ]
 }
-
-export function parseWmSize(output: string): { width: number; height: number } | null {
-  let physical: { width: number; height: number } | null = null
-  let override: { width: number; height: number } | null = null
-
-  for (const rawLine of output.split(/\r?\n/)) {
-    const match = /^(Physical|Override) size:\s*(\d+)x(\d+)\s*$/.exec(rawLine.trim())
-
-    if (!match) continue
-    const width = Number(match[2])
-    const height = Number(match[3])
-
-    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height)) continue
-    if (width <= 0 || height <= 0 || width > 100_000 || height > 100_000) continue
-    if (match[1] === 'Override') override = { width, height }
-    else physical = { width, height }
-  }
-
-  return override ?? physical
-}

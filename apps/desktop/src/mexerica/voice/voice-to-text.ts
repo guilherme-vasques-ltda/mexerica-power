@@ -1,3 +1,4 @@
+import { parseAtlasError } from '../../api/errors.ts'
 import { t } from '../../i18n/index.ts'
 
 import { dictationChoices } from './dictation-offer.ts'
@@ -187,6 +188,37 @@ export function voiceToTextFailure(
   if (code === 'voice_unavailable') return dictationChoices(voice).length ? needsKey : null
 
   return (code && text[code]) || null
+}
+
+/** Another recording, or a change in Settings > Voice, comes before any retry of these. */
+const NOT_AGAIN = new Set([
+  'recording_too_large',
+  'voice_audio_invalid',
+  'voice_choice_invalid',
+  'voice_cost_cap_reached',
+  'voice_dictation_provider_unavailable',
+  'voice_insecure_server',
+  'voice_key_invalid',
+  'voice_key_lost',
+  'voice_key_missing',
+  'voice_muse_terms_required',
+  'voice_personal_key',
+  'voice_provider_refused',
+  'voice_recording_too_long',
+  'voice_unavailable',
+])
+
+/** Whether sending the same recording again, as it is, may still turn it into text. */
+export function dictationMayWorkAgain(err: unknown): boolean {
+  const { code, details, message } = parseAtlasError(err)
+
+  if (code) return !NOT_AGAIN.has(code === 'voice_to_text' ? String(details) : code)
+
+  // Audio this computer cannot read, or a take whose account is not the one signed in.
+  return (
+    (err as { name?: unknown } | null)?.name !== 'EncodingError' &&
+    !/^(?:Not signed in|The account changed)/.test(message)
+  )
 }
 
 /**

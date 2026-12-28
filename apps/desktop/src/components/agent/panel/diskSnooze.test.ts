@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 
-import { covers, dismissal, dismissDisk, diskSnoozed, subscribeDiskSnooze } from './diskSnooze.ts'
+import { dismissDisk, diskSnoozed, subscribeDiskSnooze } from './diskSnooze.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.parse('2026-11-20T16:00:00Z')
@@ -46,11 +46,6 @@ test('it comes back early once the disk is materially worse', () => {
   assert.equal(diskSnoozed('d1', 91, NOW), true)
 })
 
-test('a dismissal outlives the window that made it', () => {
-  dismissDisk('d1', 93, NOW)
-  assert.equal(diskSnoozed('d1', 93, NOW), true)
-})
-
 test('an unreadable store is no snooze rather than a failed render', () => {
   globalThis.localStorage.setItem('nuphos.diskSnooze', '{not json')
   assert.equal(diskSnoozed('d1', 93, NOW), false)
@@ -67,16 +62,12 @@ test('every open chat hears a dismissal', () => {
   assert.equal(heard, 1)
 })
 
-test('covers and dismissal are the rule, without a store', () => {
-  assert.deepEqual(dismissal(93, NOW), { until: NOW + DAY, percent: 93 })
-  assert.equal(covers(undefined, 93, NOW), false)
-  assert.equal(covers({ until: NOW + 1, percent: 93 }, 93, NOW), true)
-  assert.equal(covers({ until: NOW, percent: 93 }, 93, NOW), false)
-})
-
 test('a dismissal in another window is read without a stale cache', () => {
   assert.equal(diskSnoozed('d1', 93, NOW), false)
-  localStorage.setItem('nuphos.diskSnooze', JSON.stringify({ d1: dismissal(93, NOW) }))
+  localStorage.setItem(
+    'nuphos.diskSnooze',
+    JSON.stringify({ d1: { until: NOW + DAY, percent: 93 } }),
+  )
   assert.equal(diskSnoozed('d1', 93, NOW), true)
   localStorage.removeItem('nuphos.diskSnooze')
   assert.equal(diskSnoozed('d1', 93, NOW), false)

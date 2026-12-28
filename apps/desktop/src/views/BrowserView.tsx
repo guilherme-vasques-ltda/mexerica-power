@@ -1,22 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Globe,
-  ExternalLink,
-  SquareDashedMousePointer,
-  RotateCw,
-  X,
-} from 'lucide-react'
+import { Globe, SquareDashedMousePointer } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { api } from '../api'
+import { BrowserTabControls } from '../mexerica/browser-live/BrowserLive'
+import { ProfileMenu } from '../mexerica/browser-profiles/ProfileMenu'
+import { useProfile } from '../mexerica/browser-profiles/useProfile'
+import { addressFor, remember } from '../mexerica/browser-profiles/library'
+import { Button } from '../components/ui/button'
 import { PageMeta } from '../app/pageMeta'
 import { registerBrowserView } from '../app/workspace/watchedDockTabs'
 import { BrowserLoadingProgress } from '../components/BrowserLoadingProgress'
-import { toast } from '../components/ui/toast'
-import { Tooltip } from '../components/ui/tooltip'
 import { useCurrentUser } from '../hooks/useCurrentUser'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
@@ -24,11 +18,12 @@ import { BROWSER_HOME_URL, normalizeBrowserUrl } from '../lib/browserUrl'
 import { BrowserAudioButton } from '../mexerica/browser-audio/BrowserAudioButton'
 import { createBrowserWebview } from '../mexerica/browser-audio/webview'
 
+import { ExternalPageButton, HistoryButtons } from '../mexerica/browser-profiles/HistoryButtons'
 import { BrowserCommentBox } from './browser/BrowserCommentBox'
 import { BrowserExtensions } from './browser/BrowserExtensions'
 import { localPreviewRecorder } from './browser/localPreviewRecorder'
 import { focusOpenedPage } from './browser/pageFocus'
-import { useBrowserComments } from './browser/useBrowserComments'
+import { usePageComments } from '../mexerica/prototypes/usePageComments'
 
 import type { WebviewTag } from 'electron'
 
@@ -42,25 +37,31 @@ export function BrowserView({
   teamId: string
   url?: string
   onNavigate?: (url: string) => void
-  /** Receives a page comment for the agent composer, with its screenshot. */
   onComment?: (text: string, filePaths: string[]) => void
 }) {
   const [initialUrl] = useState(() => normalizeBrowserUrl(url ?? BROWSER_HOME_URL))
   const lastUrl = useRef(initialUrl)
+  const [committed, setCommitted] = useState(initialUrl)
   const onNavigateRef = useRef(onNavigate)
 
-  useEffect(() => {
-    onNavigateRef.current = onNavigate
-  }, [onNavigate])
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<WebviewTag | null>(null)
-  const { isActive, tabId } = useWorkspaceTab()
+  const { isActive, tabId, conversationId, browserZoom } = useWorkspaceTab()
+  const zoomRef = useRef(browserZoom)
+
   const activeRef = useRef(isActive)
 
   useEffect(() => {
+    onNavigateRef.current = onNavigate
+    zoomRef.current = browserZoom
     activeRef.current = isActive
-  }, [isActive])
+  }, [isActive, browserZoom, onNavigate])
   const userId = useCurrentUser()?.id
+  const { profile, failure, retry } = useProfile(teamId, userId)
+  const current = profile?.current
+  const bot = current?.kind === 'bot'
+  const [human, setHuman] = useState(false)
+  const locked = bot && !human
   const previewRef = useRef<ReturnType<typeof localPreviewRecorder> | null>(null)
   const [address, setAddress] = useState(initialUrl)
   const [title, setTitle] = useState(t('Browser'))
@@ -68,17 +69,19 @@ export function BrowserView({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
-  /** The page's web contents ID, which the extension host knows the tab by. */
   const [guestId, setGuestId] = useState<number | null>(null)
-  const comments = useBrowserComments(viewRef, onComment)
+  const comments = usePageComments(viewRef, teamId, committed, onComment, userId, activeRef)
   const { reset: resetComments } = comments
 
   useEffect(() => {
     const host = hostRef.current
 
-    if (!host) return
-    const { view, detachAudio } = createBrowserWebview(tabId, initialUrl)
-    const preview = localPreviewRecorder(view, userId ? { userId, teamId } : undefined)
+    if (!host || !profile) return
+    const { view, detachAudio } = createBrowserWebview(tabId, initialUrl, profile.partition)
+    const preview = localPreviewRecorder(
+      view,
+      userId && profile.current.kind === 'personal' ? { userId, teamId } : undefined,
+    )
 
     previewRef.current = preview
 
@@ -87,6 +90,7 @@ export function BrowserView({
 
       if (/^https?:\/\//i.test(currentUrl)) {
         lastUrl.current = currentUrl
+        setCommitted(currentUrl)
         setAddress(currentUrl)
         onNavigateRef.current?.(currentUrl)
       }
@@ -95,9 +99,17 @@ export function BrowserView({
     const onDocument = () => {
       resetComments()
       sync()
+      if (!['temporary', 'bot'].includes(profile.current.kind)) {
+        try {
+          remember(profile.current.id, view.getURL())
+        } catch {
+          /* History is optional when local storage is full. */
+        }
+      }
     }
     const onInPage = (event: Electron.DidNavigateInPageEvent) => {
       if (!event.isMainFrame) return
+      if (lastUrl.current.includes('/mexerica-storage/objects/')) resetComments()
       sync()
       void preview.navigatedInPage(activeRef.current)
     }
@@ -107,10 +119,11 @@ export function BrowserView({
       unregister = registerBrowserView(tabId, view)
       setReady(true)
       setGuestId(view.getWebContentsId())
-      view.setZoomFactor(1)
+      view.setZoomFactor(zoomRef.current ?? 1)
       sync()
     }
     const onStart = () => {
+      resetComments()
       preview.invalidate()
       setLoading(true)
       setError(null)
@@ -125,9 +138,7 @@ export function BrowserView({
         setLoading(false)
       }
     }
-    const onTitle = (event: Electron.PageTitleUpdatedEvent) => {
-      setTitle(event.title || t('Browser'))
-    }
+    const onTitle = ({ title }: Electron.PageTitleUpdatedEvent) => setTitle(title || t('Browser'))
 
     view.addEventListener('dom-ready', onReady)
     view.addEventListener('did-navigate', onDocument)
@@ -138,7 +149,7 @@ export function BrowserView({
     view.addEventListener('page-title-updated', onTitle)
     host.appendChild(view)
     viewRef.current = view
-    if (activeRef.current) focusOpenedPage(view, document)
+    if (activeRef.current && profile.current.kind !== 'bot') focusOpenedPage(view, document)
 
     return () => {
       detachAudio()
@@ -155,7 +166,7 @@ export function BrowserView({
       view.remove()
       viewRef.current = null
     }
-  }, [initialUrl, resetComments, tabId, teamId, userId])
+  }, [initialUrl, resetComments, tabId, teamId, userId, profile])
 
   useEffect(() => {
     if (isActive && ready && !loading && !error) void previewRef.current?.capture()
@@ -169,62 +180,67 @@ export function BrowserView({
     viewRef.current.src = next
   }, [url])
 
+  if (failure)
+    return (
+      <Button size="sm" variant="secondary" onClick={retry}>
+        {t('Try again.')}
+      </Button>
+    )
   const buttonClass =
     'flex h-7 w-7 shrink-0 items-center justify-center rounded text-secondary hover:bg-state-hover hover:text-main disabled:opacity-30'
 
   return (
     <PageMeta pageKey="team.browser" title={title} icon={<Globe className="h-3.5 w-3.5" />}>
       <div className="flex h-full min-h-0 w-full flex-col">
+        {bot && (
+          <BrowserTabControls
+            team={teamId}
+            session={conversationId}
+            dockTab={tabId}
+            onControl={setHuman}
+          />
+        )}
         <form
+          inert={locked}
           className="relative flex items-center gap-1 border-b border-line-control px-2 py-1.5"
           onSubmit={(event) => {
             event.preventDefault()
-            const url = normalizeBrowserUrl(address)
+            const url = addressFor(current?.id, address)
 
             setAddress(url)
             setError(null)
             if (!viewRef.current) return
             viewRef.current.src = url
-            // Like Chrome, a committed address hands the keyboard to the page.
             viewRef.current.focus()
           }}
         >
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={!nav.back}
-            onClick={() => viewRef.current?.goBack()}
-            aria-label={t('Back')}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={!nav.forward}
-            onClick={() => viewRef.current?.goForward()}
-            aria-label={t('Forward')}
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={!ready}
-            onClick={() => (loading ? viewRef.current?.stop() : viewRef.current?.reload())}
-            aria-label={loading ? t('Stop loading') : t('Reload page')}
-          >
-            {loading ? <X className="h-3.5 w-3.5" /> : <RotateCw className="h-3.5 w-3.5" />}
-          </button>
+          <HistoryButtons
+            viewRef={viewRef}
+            nav={nav}
+            buttonClass={buttonClass}
+            ready={ready}
+            loading={loading}
+          />
           <input
             aria-label={t('Search or enter URL')}
             value={address}
             onChange={(event) => setAddress(event.target.value)}
             onFocus={(event) => event.target.select()}
             spellCheck={false}
-            className="ml-1 h-7 min-w-0 flex-1 rounded-md bg-surface-sheet px-2.5 text-xs text-main outline-none focus:ring-1 focus:ring-line-control"
+            className="ms-1 h-7 min-w-0 flex-1 rounded-md bg-surface-sheet px-2.5 text-xs text-main outline-none focus:ring-1 focus:ring-line-control"
             placeholder={t('Search or enter URL')}
           />
+          {current && userId && (
+            <ProfileMenu
+              team={teamId}
+              user={userId}
+              guestId={guestId}
+              tabId={tabId}
+              profile={current}
+              address={committed}
+              view={viewRef}
+            />
+          )}
           <BrowserExtensions
             tabId={guestId}
             url={address}
@@ -232,16 +248,16 @@ export function BrowserView({
             buttonClass={buttonClass}
             viewRef={viewRef}
           />
-          {onComment && (
+          {comments.available && !bot && current?.kind !== 'temporary' && (
             <button
               type="button"
               className={clsx(
                 buttonClass,
-                'ml-1 outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
+                'ms-1 outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
                 comments.active &&
                   '!bg-state-selected !text-primary ring-1 ring-inset ring-line-focus hover:!bg-state-selected',
               )}
-              disabled={!ready}
+              disabled={!ready || loading || !!error || comments.saving}
               onClick={comments.toggle}
               aria-pressed={comments.active}
               aria-label={t('Comment on the page')}
@@ -250,27 +266,10 @@ export function BrowserView({
             </button>
           )}
           <BrowserAudioButton tabId={tabId} />
-          <Tooltip content={t('Open in external browser')} side="bottom">
-            <button
-              type="button"
-              className={buttonClass}
-              disabled={!ready}
-              onClick={() => {
-                const currentUrl = viewRef.current?.getURL()
-
-                if (currentUrl && /^https?:\/\//i.test(currentUrl)) {
-                  void api.appOpenExternal(currentUrl).catch(() => {
-                    toast.error(t('Could not open the external browser'))
-                  })
-                }
-              }}
-              aria-label={t('Open in external browser')}
-            >
-              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </Tooltip>
+          <ExternalPageButton viewRef={viewRef} ready={ready} buttonClass={buttonClass} />
           <BrowserLoadingProgress loading={loading} failed={error !== null} />
         </form>
+        {comments.toolbar}
         {error && (
           <div
             role="alert"
@@ -282,11 +281,14 @@ export function BrowserView({
           </div>
         )}
         <div className="relative min-h-0 flex-1">
-          <div ref={hostRef} className="h-full" />
+          <div inert={locked} ref={hostRef} className="h-full" />
           {comments.draft && (
             <BrowserCommentBox
               key={comments.draft.selector}
               rect={comments.draft.rect}
+              version={comments.version}
+              zoom={browserZoom ?? 1}
+              saving={comments.saving}
               onSave={(note) => void comments.save(note)}
               onCancel={comments.cancel}
             />

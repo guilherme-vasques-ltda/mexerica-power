@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-import { config } from '@/config'
-import { composioAuthConfigId, composioRequest } from '@/lib/composio'
+import { composioConnector, composioTokenRevoked } from '@/lib/byos/composio-connector'
+import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { teamByosBindings } from '@/models'
 
@@ -93,88 +93,8 @@ export function vercelToolArguments(tool: string, args: Record<string, unknown>)
   return parsed.data
 }
 
-function vercelAuthConfig(): Promise<string> {
-  if (!config.byos.composio.apiKey) {
-    throw new AppError(
-      503,
-      'vercel_not_configured',
-      'Vercel connection is not configured on this server',
-    )
-  }
-
-  return composioAuthConfigId('vercel', 'custom_oauth')
-}
-
-export async function vercelConnectLink(userId: string, callbackUrl: string) {
-  const link = await composioRequest<{ redirect_url: string; connected_account_id: string }>(
-    'POST',
-    '/connected_accounts/link',
-    { auth_config_id: await vercelAuthConfig(), user_id: userId, callback_url: callbackUrl },
-  )
-
-  if (
-    typeof link.connected_account_id !== 'string' ||
-    !/^ca_[A-Za-z0-9_-]+$/u.test(link.connected_account_id)
-  )
-    throw new AppError(502, 'vercel_invalid_account', 'Invalid Vercel connected account')
-  let redirect: URL
-
-  try {
-    redirect = new URL(link.redirect_url)
-  } catch {
-    throw new AppError(502, 'vercel_invalid_link', 'Invalid Vercel connection link')
-  }
-
-  if (
-    redirect.protocol !== 'https:' ||
-    redirect.hostname !== 'connect.composio.dev' ||
-    redirect.port ||
-    redirect.username ||
-    redirect.password
-  ) {
-    throw new AppError(502, 'vercel_invalid_link', 'Invalid Vercel connection link')
-  }
-
-  return { authorizeUrl: redirect.href, accountId: link.connected_account_id }
-}
-
-export async function verifyVercelConnection(accountId: string, userId: string) {
-  const account = await composioRequest<{
-    user_id?: string
-    status?: string
-    toolkit?: { slug?: string }
-    auth_config?: { id?: string }
-  }>('GET', `/connected_accounts/${encodeURIComponent(accountId)}`)
-
-  if (
-    account.status !== 'ACTIVE' ||
-    account.user_id !== userId ||
-    account.toolkit?.slug !== 'vercel' ||
-    account.auth_config?.id !== (await vercelAuthConfig())
-  ) {
-    throw new AppError(
-      403,
-      'vercel_reconnect_required',
-      'Vercel connection is inactive or does not match this authorization',
-    )
-  }
-}
-
-/** A tool error carrying HTTP 401: the upstream token was revoked or expired. */
-export function vercelTokenRevoked(error: unknown): boolean {
-  if (typeof error !== 'string') return false
-  try {
-    const parsed: unknown = JSON.parse(error)
-
-    return (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      (parsed as { status?: unknown }).status === 401
-    )
-  } catch {
-    return false
-  }
-}
+export const { connectLink: vercelConnectLink, verifyConnection: verifyVercelConnection } =
+  composioConnector('vercel', 'Vercel', 'custom_oauth')
 
 export async function executeVercelTool(
   accountId: string,
@@ -201,7 +121,7 @@ export async function executeVercelTool(
 
   // A revoked or expired Vercel token comes back as a 401 tool error while
   // Composio still reports the account ACTIVE. Only reconnecting recovers from that.
-  if (!result.successful && vercelTokenRevoked(result.error))
+  if (!result.successful && composioTokenRevoked(result.error))
     throw new AppError(
       403,
       'vercel_reconnect_required',

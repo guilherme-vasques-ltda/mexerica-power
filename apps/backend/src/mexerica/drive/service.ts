@@ -10,7 +10,8 @@ import { actorFor, denied, missing, permissions, verifyGrants } from './access'
 import { listFor, readonly, selected, summary, titleOnly } from './catalog'
 import { readComments, writeComment } from './comments'
 import { keepDocumentFolder, savedBeforeRename } from './folders'
-import { retainRevision } from './retention'
+import { dropItemLinks } from './public-link-store'
+import { retainRevision, revision } from './retention'
 import { changeSchema, createSchema, withdrawalSchema } from './schema'
 import { placeOf } from './place-view'
 import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
@@ -110,22 +111,6 @@ export async function readFor(ctx: BotStorageContext, actor: Actor, id: string, 
     if (next.sequence === row.sequence) throw error
 
     return describe(ctx, actor, next)
-  }
-}
-
-function revision(
-  actor: Actor,
-  input: Pick<DriveInput, 'title' | 'folder' | 'template'>,
-  version: number,
-): Revision {
-  return {
-    version,
-    title: input.title,
-    folder: input.folder,
-    template: input.template,
-    fileId: '',
-    author: actor.botId ?? actor.userId,
-    createdAt: new Date().toISOString(),
   }
 }
 
@@ -230,13 +215,18 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
       delete row.published
       break
   }
+  // For good: neither archiving nor restoring leaves a public link behind.
+  if (change.action === 'restore') await dropItemLinks('document', [id])
   const result = await documents().replaceOne(
     { _id: id, teamId: actor.teamId, sequence: row.sequence - 1 },
     row,
   )
 
   if (!result.matchedCount) return conflict()
-  if (change.action === 'archive') await keepDocumentFolder(row, rights.payer, row.head.folder)
+  if (change.action === 'archive') {
+    await dropItemLinks('document', [id])
+    await keepDocumentFolder(row, rights.payer, row.head.folder)
+  }
 
   return metadata(ctx, actor, row, row.head)
 }

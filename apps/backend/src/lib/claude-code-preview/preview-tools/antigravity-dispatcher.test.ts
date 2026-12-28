@@ -15,7 +15,7 @@ import {
 } from '@/lib/mcp/declaration-budget'
 import { toolResult } from '@/lib/mcp/protocol'
 
-import { CREDENTIALS_MCP_SURFACE } from '../credentials-mcp'
+import { CREDENTIALS_MCP_SURFACE } from '../credentials-mcp-surface'
 import { nuphosToolsSurface } from '../nuphos-tools-mcp'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
@@ -125,8 +125,7 @@ describe('Antigravity tools', () => {
     const declared = nuphosToolsSurface(antigravity(), 'antigravity').toolDefinitions
 
     expect(names(declared)).toEqual([DISPATCH_TOOL])
-    // Nothing is left out any more: the enum is the whole list, read_conversation,
-    // render_artifact, get_kubeconfig and the rest of #5108 included.
+    // The enum lists every tool.
     expect(
       ((declared[0] as Definition).inputSchema as { properties: { tool: { enum: string[] } } })
         .properties.tool.enum,

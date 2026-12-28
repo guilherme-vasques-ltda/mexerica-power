@@ -52,6 +52,7 @@ internal fun vaultPasswordError(e: Exception, resources: Resources, fallback: In
         VaultPassword.Reason.TYPE_CURRENT_FIRST -> resources.getString(R.string.vault_password_error_type_current)
         VaultPassword.Reason.NO_PASSWORD -> resources.getString(R.string.vault_password_error_no_password)
         VaultPassword.Reason.WRONG_PASSWORD -> resources.getString(R.string.vault_password_error_wrong)
+        VaultPassword.Reason.ITEMS_LEFT -> resources.getString(R.string.vault_error_password_items_left)
         VaultPassword.Reason.LOCKED -> resources.getString(R.string.vault_password_error_locked)
     }
     e is NuphosApi.Failure -> e.message ?: resources.getString(fallback)

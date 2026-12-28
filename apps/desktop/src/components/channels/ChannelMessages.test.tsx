@@ -141,6 +141,37 @@ test('posts that arrive after the chat opens are drawn from the latest', () => {
   chat.close()
 })
 
+test('a post that arrives does not draw the earlier ones again', () => {
+  const reads = new Map<string, number>()
+  const counted = posts.slice(0, 3).map((post) =>
+    Object.defineProperty({ ...post }, 'parts', {
+      get: () => {
+        reads.set(post.id, (reads.get(post.id) ?? 0) + 1)
+
+        return post.parts
+      },
+    }),
+  )
+  const same = { events: [], agents: [], onOpenBot: () => {} }
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  const render = (messages: AgentPersistedMessage[]) =>
+    act(() =>
+      root.render(
+        <ChannelMessages {...same} messages={messages} viewerId="u1" teamId="t" channelId="c11" />,
+      ),
+    )
+
+  render(counted.slice(0, 2))
+  const before = [reads.get('m0'), reads.get('m1')]
+
+  assert.ok(before[0] && before[1])
+  render(counted)
+  assert.deepEqual([reads.get('m0'), reads.get('m1')], before)
+  assert.ok(reads.get('m2'))
+  act(() => root.unmount())
+})
+
 test('another chat in the same place opens with its latest drawn', () => {
   const chat = open('c4')
 

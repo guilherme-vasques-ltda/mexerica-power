@@ -22,7 +22,7 @@ type Env = { Variables: TeamAuthVariables & ConversationTeamAuthVariables }
 const objectId = z.string().regex(/^[a-f0-9]{24}$/u)
 const id = zv('param', z.object({ id: objectId }))
 const revision = z.number().int().min(1).max(100)
-const key = z.string().uuid()
+const key = z.guid()
 const text = z.strictObject({
   title: z.string().trim().min(1).max(160),
   description: z.string().trim().max(1_000),

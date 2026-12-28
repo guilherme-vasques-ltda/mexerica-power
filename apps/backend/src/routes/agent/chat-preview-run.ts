@@ -33,6 +33,7 @@ import type { TurnUsageReport } from '@/lib/claude-code-preview/preview-agent-up
 import type { PreviewFrameConsumer } from '@/lib/claude-code-preview/run-frame-bridge'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 import type { CompactionTarget } from '@/mexerica/auto-compaction/policy'
+import type { CompactionEvidence } from '@/mexerica/manual-compaction/outcome'
 import type { UIMessage } from 'ai'
 
 export type PreviewChatTurnArgs = {
@@ -52,6 +53,11 @@ export type PreviewChatTurnArgs = {
   turnSource?: string
   botTopicQuestionIds?: string[]
   compactionTarget?: CompactionTarget
+  /**
+   * Mexerica (MEP-1981): gets what a compaction the person asked for did, instead of the
+   * transcript: nothing yet as its command goes out, then what the agent answered.
+   */
+  onManualCompaction?: (evidence: CompactionEvidence) => void
   triggerKind?: ConversationTriggerRunKind
   /** Server-side origin confirmed this turn started without interactive input. */
   observeRepeatedFailures?: boolean
@@ -73,6 +79,8 @@ export type PreviewChatTurnArgs = {
   secretCardEnabled?: boolean
   /** The client driving this turn shows an undo for what was done without asking. */
   actionUndo?: boolean
+  /** That undo covers an edit in My tasks too. */
+  taskUndo?: boolean
   /** Chart types the client driving this turn can draw. */
   chartTypes?: string[]
   /** Chat UI blocks the client driving this turn can draw. */
@@ -129,9 +137,10 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
 
       return delivered
     },
-    /** The agent answered. */
+    /** The agent answered or asked: the turn takes the send. True when it did. */
     take: () => {
-      if (!queued || taken) return
+      if (!queued) return Promise.resolve(false)
+      if (taken) return taken
       taken = takePendingUserMessages(turn.userId, turn.sessionId, [queued], 'delivered').then(
         (took) => {
           if (took.length === 0) state.current().abortController.abort()
@@ -139,6 +148,8 @@ export function queuedHandOff(turn: PreviewChatTurnArgs, state: PreviewRunState)
           return took.length > 0
         },
       )
+
+      return taken
     },
     /** requeueUnsent; a send this turn took from the queue is put back. */
     requeue: async (
@@ -173,7 +184,10 @@ export async function requeueUnsent(
   error?: unknown,
   handedOff = false,
 ): Promise<boolean> {
-  const queued = stopped && turn.direct ? undefined : turn.queued
+  // Its turn reached the computer, so a wait for one is over. The turn keeps `turn.queued` as
+  // stored, which takeLaunched matches by value.
+  const queued =
+    stopped && turn.direct ? undefined : turn.queued && { ...turn.queued, offlineSince: undefined }
   const { teamId, userId, endpoint } = turn
   const usage = outOfUsageUntilReset(error) && {
     until: await usageResetsAtOf({ teamId, userId, runtimeId: endpoint.runtimeId }).catch(
@@ -299,6 +313,7 @@ export function createPreviewRunState(args: {
         args.sessionId,
         decision.streamId ?? randomUUID(),
         current.trace,
+        { executionId: current.executionId, humanTurn: current.humanTurn },
       )
 
       registerAgentRun(next)

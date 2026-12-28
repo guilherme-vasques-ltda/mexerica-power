@@ -2,6 +2,7 @@
 /* eslint max-lines: ["error", 620] -- Keep interruption and input cleanup under one executor owner. */
 import {
   isActionIntent,
+  isExecutionMode,
   isPointPasteFacts,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -9,7 +10,7 @@ import { createRequire } from 'node:module'
 import { cuaInputCleanup } from '../../local-runtime/cua-input-cleanup.ts'
 
 import { bindSkybergaInputGuard, dispatchWithInputGuard } from './input-guard.ts'
-import { isWindowInput } from './live-keys.ts'
+import { isWindowInput, keyOf } from './live-keys.ts'
 import { isLegacyRequest, SafetyGate } from './safety-gate.ts'
 import { SkybergaSessionController } from './session-controller.ts'
 
@@ -17,8 +18,8 @@ import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/sk
 import type { CuaInputCleanup, ReleaseCuaInput } from '../../local-runtime/cua-input-cleanup.ts'
 import type { InputGuard, InputGuardOptions } from './input-guard.ts'
 import type { PointWindow } from './point-reply.ts'
-import type { LiveKeysInput } from './live-keys.ts'
-import type { QuickInput, QuickInputOutcome } from './quick-input.ts'
+import type { WindowInput } from './live-keys.ts'
+import type { QuickInputOutcome } from './quick-input.ts'
 import type { SafetyDependencies, LegacyRequest, Surface } from './safety-gate.ts'
 import type { DriverResult, Observation, SessionDependencies } from './session-controller.ts'
 import type { ChildProcess } from 'node:child_process'
@@ -50,6 +51,8 @@ type Options = Omit<
     /** Current backend-confirmed grant, cached only for this exact generation and mode. */
     grantAllowed: (grant: SkybergaGrant) => boolean
     deferGuard?: boolean
+    /** What the pointing gestures do. Left out, holding and letting go takes what is under it. */
+    onPointing?: InputGuardOptions['onPointing']
     /** The window in front for seeing only; acting keeps `surface`. Defaults to `surface`. */
     sightSurface?: SafetyDependencies['surface']
     /** This computer lets Skyberga open apps. Told apart from a desk with no window. */
@@ -68,7 +71,7 @@ type Options = Omit<
     prepareDispatch: (observation: Observation, signal: AbortSignal) => Promise<Dispatch | null>
     /** Prepare one closed Quick input for the admitted front window. The closure does the write. */
     prepareQuickInput?: (
-      input: QuickInput | LiveKeysInput,
+      input: WindowInput,
       target: PointWindow,
       signal: AbortSignal,
     ) => Promise<Dispatch | null> | Dispatch | null
@@ -85,7 +88,7 @@ export function createSkybergaRuntime(options: Options) {
   let disconnected = false
   const connected = () => !disposed && !disconnected && options.connected()
   let binding: ReturnType<typeof bindSkybergaInputGuard> | undefined
-  let activeExecutor: Dispatch | undefined
+  let activeExecutor: { child: Child; step?: Dispatch } | undefined
   const inputCleanup = options.inputCleanup ?? cuaInputCleanup
   const stoppedExecutors = new WeakMap<Child, Promise<boolean>>()
   const surfaceReads = new Set<string>()
@@ -157,7 +160,7 @@ export function createSkybergaRuntime(options: Options) {
   }
 
   /** Without the browser: a step that could not be confirmed keeps the page it was working on. */
-  const settle = () => (activeExecutor ? interruptDriver() : Promise.resolve(true))
+  const settle = () => (activeExecutor?.step ? interruptDriver() : Promise.resolve(true))
 
   async function interrupt(): Promise<boolean> {
     const driver = interruptDriver()
@@ -169,7 +172,7 @@ export function createSkybergaRuntime(options: Options) {
 
   function launchGuard(): InputGuard {
     binding?.dispose()
-    binding = bindSkybergaInputGuard(controller, options.launchGuard)
+    binding = bindSkybergaInputGuard(controller, options.launchGuard, options.onPointing)
     guard = binding.guard
     const grant = controller.grant()
     const snapshot = grant && controller.snapshot(grant)
@@ -255,7 +258,7 @@ export function createSkybergaRuntime(options: Options) {
 
         return 'not_dispatched'
       }
-      activeExecutor = pending
+      activeExecutor = { child: pending.child, step: pending }
       let sent = false
       // A receipt means the executor finished and released its input, whatever it could confirm.
       let finished = false
@@ -266,14 +269,14 @@ export function createSkybergaRuntime(options: Options) {
           observed.intent.grant,
           pending.child,
           signal,
-          () => {
+          async () => {
             if (
               !connected() ||
               pending.canWrite?.() === false ||
-              !beforeWrite(pending.canWrite) ||
+              !(await beforeWrite(pending.canWrite)) ||
               signal.aborted
             )
-              return Promise.resolve('not_dispatched' as const)
+              return 'not_dispatched' as const
             sent = true
 
             return pending.send()
@@ -301,7 +304,7 @@ export function createSkybergaRuntime(options: Options) {
         return result
       } finally {
         // Keep the child reachable if a sent request throws or has an uncertain outcome.
-        if (activeExecutor === pending && (!sent || finished)) activeExecutor = undefined
+        if (activeExecutor?.step === pending && (!sent || finished)) activeExecutor = undefined
         if (!sent || (finished && pending.eventTag !== undefined)) pending.discard()
       }
     },
@@ -311,6 +314,7 @@ export function createSkybergaRuntime(options: Options) {
     recover,
     generationChanged: options.generationChanged,
     capturePointing: options.capturePointing,
+    previewLost: options.previewLost,
     confirmCrop: options.confirmCrop,
     pointPinCapture: options.pointPinCapture,
     pointReplyActions: {
@@ -423,6 +427,8 @@ export function createSkybergaRuntime(options: Options) {
     },
     decisionSettings: options.decisionSettings,
     startMode: options.startMode,
+    modeChosen: options.modeChosen,
+    atLock: options.atLock,
     now: options.now,
     monotonicNow: options.monotonicNow,
     setTimer: options.setTimer,
@@ -469,24 +475,26 @@ export function createSkybergaRuntime(options: Options) {
   /** Sends one closed Quick input with the watchdog armed for its tag, like the protected paste. */
   async function quickInput(
     grant: SkybergaGrant,
-    input: QuickInput | LiveKeysInput,
+    input: WindowInput,
     target: PointWindow,
     signal: AbortSignal,
   ): Promise<QuickInputOutcome> {
     const watchdog = guard
     const allowed = () =>
       !signal.aborted &&
-      grant.mode === 'act' &&
-      (input.action === 'live_keys' ? checkKey(grant, input.keys, target) : checkCapture(grant))
-        .kind === 'allowed'
-    const record = (certain: boolean) => {
-      if (input.action !== 'window_scroll') gate.recordKey(input.keys, target, certain)
-    }
+      isExecutionMode(grant.mode) &&
+      (input.action === 'live_keys' || input.action === 'menu'
+        ? checkKey(grant, keyOf(input)!, target)
+        : checkCapture(grant)
+      ).kind === 'allowed'
 
     if (!options.prepareQuickInput || !watchdog || activeExecutor || !isWindowInput(input))
       return 'refused'
     // The caller waits before it reads the locks: a wait in here would outlast them.
     if (controller.sharedInput.active() || !allowed()) return 'refused'
+    const clearPrevious = controller.clearOnNextInput()
+    const keys = keyOf(input)
+    const record = (certain: boolean) => keys && gate.recordKey(keys, target, certain)
     const pending = await options.prepareQuickInput(input, target, signal)
 
     if (!pending) return 'refused'
@@ -521,9 +529,10 @@ export function createSkybergaRuntime(options: Options) {
       throw error
     }
 
-    if (typeof result === 'object' && result.evidence.via === 'pid-events') {
+    if (typeof result === 'object' && result.evidence.via) {
       record(true)
       await release()
+      clearPrevious()
 
       return 'sent'
     }
@@ -551,13 +560,6 @@ export function createSkybergaRuntime(options: Options) {
       if (!isActionIntent(intent) || sightBlocked(intent.grant)) return denied
 
       return gate.action(intent)
-    },
-    /** Invoke when the main-owned protected-app policy changes outside settings IPC. */
-    pointProtectionChanged() {
-      controller.pointProtectionChanged([
-        ...(options.mandatoryApps?.() ?? []),
-        ...(options.userForbiddenApps?.() ?? []),
-      ])
     },
     ensureGuard() {
       if (!disposed && !guard?.isAvailable()) launchGuard()

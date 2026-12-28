@@ -11,33 +11,78 @@ import type {
   ComponentStatus,
 } from '../../../shared/mexerica/plugin-components'
 
-let current: ComponentStatus[] = []
+type ComponentState = {
+  status: 'unsupported' | 'checking' | 'error' | 'ready'
+  items: ComponentStatus[]
+}
+
+let current: ComponentState = { status: 'checking', items: [] }
 let started = false
+let listening = false
 const listeners = new Set<() => void>()
 
-function update(next: ComponentStatus[]): void {
-  current = next
+function publish(state: ComponentState) {
+  current = state
   for (const listener of listeners) listener()
 }
 
+function update(items: ComponentStatus[]): void {
+  // The initial IPC snapshot can arrive before the signed feeds finish checking.
+  const checking = items.some((item) => item.busy)
+  const failed = items.some((item) => item.problem || (item.installed && !item.latest))
+
+  publish({ status: checking ? 'checking' : failed ? 'error' : 'ready', items })
+}
+
+async function readComponents() {
+  if (typeof window.api?.mexericaComponents !== 'function') {
+    publish({ status: 'unsupported', items: [] })
+
+    return
+  }
+
+  const pending: ComponentState = { status: 'checking', items: current.items }
+
+  publish(pending)
+  try {
+    if (!listening && typeof window.api.onMexericaComponents === 'function') {
+      window.api.onMexericaComponents(update)
+      listening = true
+    }
+    // Recheck the feeds after a component failure. A failed IPC read only needs a new read.
+    const items =
+      pending.items.length && typeof window.api.mexericaComponentsCheck === 'function'
+        ? await window.api.mexericaComponentsCheck()
+        : await window.api.mexericaComponents()
+
+    // A push or action received during the read is newer than its snapshot.
+    if (current === pending) update(items)
+  } catch {
+    if (current === pending) publish({ status: 'error', items: pending.items })
+  }
+}
+
 function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
   if (!started) {
     started = true
-    try {
-      void window.api.mexericaComponents().then(update, () => {})
-      window.api.onMexericaComponents(update)
-    } catch {
-      // A window without the bridge (the web app) has no components to install.
-    }
+    void readComponents()
   }
-  listeners.add(listener)
 
   return () => listeners.delete(listener)
 }
 
+export function usePluginComponentState() {
+  return useSyncExternalStore(subscribe, () => current)
+}
+
+export function retryPluginComponents() {
+  if (current.status === 'error') void readComponents()
+}
+
 /** The components this computer can download, and how each stands, pushed on every change. */
 export function usePluginComponents(): ComponentStatus[] {
-  return useSyncExternalStore(subscribe, () => current)
+  return usePluginComponentState().items
 }
 
 /** Whether a component is installed on this computer; false where there is no bridge (the web app). */

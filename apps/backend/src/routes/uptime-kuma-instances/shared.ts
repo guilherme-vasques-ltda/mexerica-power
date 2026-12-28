@@ -25,6 +25,29 @@ export const baseUrlSchema = z
     if (reason) ctx.addIssue({ code: z.ZodIssueCode.custom, message: reason })
   })
 
+export const monitorCreateSchema = z
+  .object({
+    name: z.string().trim().min(1),
+    type: z.string().trim().min(1).optional(),
+    url: z.string().trim().min(1).optional(),
+    acceptedStatusCodes: z.array(z.string()).optional(),
+    accepted_statuscodes: z.array(z.string()).optional(),
+  })
+  .passthrough()
+
+export const monitorPatchSchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    type: z.string().trim().min(1).optional(),
+    url: z.string().trim().min(1).optional(),
+    acceptedStatusCodes: z.array(z.string()).optional(),
+    accepted_statuscodes: z.array(z.string()).optional(),
+  })
+  .passthrough()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'Provide at least one monitor setting to update',
+  })
+
 export function publicView(binding: UptimeKumaInstanceBinding, c?: Context) {
   return {
     id: binding.id.toHexString(),

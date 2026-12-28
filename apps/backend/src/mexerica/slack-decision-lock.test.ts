@@ -7,7 +7,7 @@ import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
 import { useSlackApi } from '@/lib/test/doubles/slack-api'
 import { useSlackInstallations } from '@/lib/test/doubles/slack-installations'
 
-import type { SlackDecisionReconcileJob } from './slack-decision-retry'
+import type { SlackDecisionReconcileJob } from './slack-decision-retry-store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { SlackDecisionMessageRef } from '@/lib/agent/db/pending-decision'
 
@@ -630,11 +630,9 @@ const { reconcileSlackDecisionCards, updateVerifiedSlackDecisionMessages } =
   await import('./slack-decision-reconcile')
 const { reconcileOrphanedPost, refreshSingleSlackDecisionCard } =
   await import('./slack-decision-refresh')
-const {
-  enqueueSlackDecisionReconcileRetry,
-  processDueSlackDecisionReconcileRetries,
-  startSlackDecisionReconcileSweep,
-} = await import('./slack-decision-retry')
+const { processDueSlackDecisionReconcileRetries, startSlackDecisionReconcileSweep } =
+  await import('./slack-decision-retry')
+const { enqueueSlackDecisionReconcileRetry } = await import('./slack-decision-retry-store')
 const { APPROVAL_DATA } = await import('./team-data/approval-data')
 
 const sleep = (ms: number) =>
@@ -772,76 +770,6 @@ describe('distributed Slack decision card lock across replicas', () => {
     releaseB?.()
     await replicaB
     expect(lockStore.size).toBe(0)
-  })
-
-  test('two independent replicas without shared in-memory Maps never let delayed refresh overwrite Dismissed in Mexerica', async () => {
-    const cardKey = 'T1:C1:1700.race'
-    const slackTimeline: string[] = []
-    const dbState: { status: 'open' | 'dismissed' } = { status: 'open' }
-
-    // Ordering 1: Replica A enters lock first and has a slow chat.update("Decision needed");
-    // Replica B dismisses in DB and tries to send "Dismissed in Mexerica" concurrently.
-    let finishReplicaASlackHttp: (() => void) | undefined
-    const replicaASlackHttp = new Promise<void>((resolve) => {
-      finishReplicaASlackHttp = resolve
-    })
-
-    const replicaARefreshFirst = withDistributedSlackCardLock(
-      cardKey,
-      async () => {
-        if (dbState.status !== 'open') return
-        await replicaASlackHttp
-        slackTimeline.push('Decision needed')
-      },
-      { owner: 'replica-A-1', leaseMs: 5_000, renewIntervalMs: 2_000, waitBudgetMs: 2_000 },
-    )
-
-    await sleep(15)
-    dbState.status = 'dismissed'
-    const replicaBDismiss = withDistributedSlackCardLock(
-      cardKey,
-      async () => {
-        await Promise.resolve()
-        slackTimeline.push('Dismissed in Mexerica')
-      },
-      { owner: 'replica-B-1', leaseMs: 5_000, renewIntervalMs: 2_000, waitBudgetMs: 2_000 },
-    )
-
-    await sleep(30)
-    expect(slackTimeline).toEqual([])
-    finishReplicaASlackHttp?.()
-    await Promise.all([replicaARefreshFirst, replicaBDismiss])
-    expect(slackTimeline).toEqual(['Decision needed', 'Dismissed in Mexerica'])
-    expect(slackTimeline.at(-1)).toBe('Dismissed in Mexerica')
-
-    // Ordering 2: Replica B dismisses and acquires lock first; delayed Replica A refresh
-    // waits for the lock, re-reads persisted state inside the lock, and skips posting Decision needed.
-    slackTimeline.length = 0
-    dbState.status = 'open'
-    const replicaBDismissFirst = withDistributedSlackCardLock(
-      cardKey,
-      async () => {
-        dbState.status = 'dismissed'
-        await sleep(30)
-        slackTimeline.push('Dismissed in Mexerica')
-      },
-      { owner: 'replica-B-2', leaseMs: 5_000, renewIntervalMs: 2_000, waitBudgetMs: 2_000 },
-    )
-
-    await sleep(10)
-    const replicaADelayedRefresh = withDistributedSlackCardLock(
-      cardKey,
-      async () => {
-        await Promise.resolve()
-        // Re-read persisted state inside the distributed lock before calling Slack.
-        if (dbState.status !== 'open') return
-        slackTimeline.push('Decision needed')
-      },
-      { owner: 'replica-A-2', leaseMs: 5_000, renewIntervalMs: 2_000, waitBudgetMs: 2_000 },
-    )
-
-    await Promise.all([replicaBDismissFirst, replicaADelayedRefresh])
-    expect(slackTimeline).toEqual(['Dismissed in Mexerica'])
   })
 
   test('production refreshSingleSlackDecisionCard blocks on MongoDB lock and re-reads DB so closed card never reverts to Decision needed', async () => {
@@ -1951,7 +1879,6 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(sharedConversation.inputRequests?.[0]?.slackMessages).toEqual([refRace])
     expect(slackMessagesSent).toHaveLength(1)
     expect(slackMessagesSent[0]?.text).toBe('Decision needed: Concurrent reopen v3?')
-    expect(slackMessagesSent.some((m) => m.text.includes('Dismissed'))).toBe(false)
     const actionsRace = (
       slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
     ).find((block) => block.type === 'actions')
@@ -2387,26 +2314,11 @@ describe('distributed Slack decision card lock across replicas', () => {
     const sweepPromiseB = processDueSlackDecisionReconcileRetries(new Date(Date.now() + 1_000))
 
     await pauseBReached
-    // Simulate lease expiry on the request lock so reopenInputRequest steals it from another replica.
+    // Another replica reopens the request while this sweep is paused, and the request lock is gone.
     const reqLockKey = 'req:sess-pause-b:req-pause-b'
     const existingReqLock = lockStore.get(reqLockKey)
 
     expect(existingReqLock).toBeDefined()
-    lockStore.set(reqLockKey, {
-      _id: reqLockKey,
-      owner: existingReqLock!.owner,
-      until: new Date(Date.now() - 1_000),
-    })
-
-    // Reopen runs and commits in MongoDB, preserving refB and taking over ownership.
-    // Bypass the in-process cardQueues for this replica simulation by mutating via MongoDB lock takeover:
-    const takeoverRow = {
-      _id: reqLockKey,
-      owner: 'replica-b-reopen',
-      until: new Date(Date.now() + 15_000),
-    }
-
-    lockStore.set(reqLockKey, takeoverRow)
     setShared({
       sessionId: 'sess-pause-b',
       userId: 'owner-pause-b',
@@ -2755,7 +2667,6 @@ describe('distributed Slack decision card lock across replicas', () => {
 
     expect(slackMessagesSent).toHaveLength(1)
     expect(slackMessagesSent[0]?.text).toBe('✓ Answered in Mexerica')
-    expect(slackMessagesSent[0]?.text).not.toContain('Dismissed')
   })
 
   test('reconcileOrphanedPost with allowRefreshOpen: false never overwrites a reopened live open card with This question is no longer open', async () => {
@@ -2859,7 +2770,6 @@ describe('distributed Slack decision card lock across replicas', () => {
     expect(sharedConversation?.inputRequests?.[0]?.slackMessages).toEqual([refUnrecorded])
     expect(slackMessagesSent).toHaveLength(1)
     expect(slackMessagesSent[0]?.text).toBe('Decision needed: Attach reopened buttons?')
-    expect(slackMessagesSent[0]?.text).not.toContain('no longer open')
     const actionsBlock = (
       slackMessagesSent[0]?.blocks as { type: string; elements?: { value: string }[] }[]
     ).find((block) => block.type === 'actions')

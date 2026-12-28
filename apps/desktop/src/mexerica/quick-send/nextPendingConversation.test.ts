@@ -97,11 +97,11 @@ test('findNextPendingChatRow skips collapsed sections', () => {
 test('registerNextPendingConversation registers, unregisters, and guards stale cleanup', () => {
   const navA = () => {}
   const navB = () => {}
-  const unregisterA = registerNextPendingConversation(() => navA, true)
+  const unregisterA = registerNextPendingConversation(() => navA)
 
   assert.equal(planNextPendingConversation(), navA)
 
-  const unregisterB = registerNextPendingConversation(() => navB, true)
+  const unregisterB = registerNextPendingConversation(() => navB)
 
   assert.equal(planNextPendingConversation(), navB)
 
@@ -117,12 +117,9 @@ const flushAsync = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 test('runSendAndNext navigates only when submit is accepted and handles rejection safely', async () => {
   let navigated = 0
-  const unregister = registerNextPendingConversation(
-    () => () => {
-      navigated += 1
-    },
-    true,
-  )
+  const unregister = registerNextPendingConversation(() => () => {
+    navigated += 1
+  })
 
   try {
     runSendAndNext(() => false)
@@ -156,7 +153,6 @@ test('runSendAndNext skips late navigation if active chat changed while async se
     () => () => {
       navigated += 1
     },
-    true,
     () => activeKey,
   )
 

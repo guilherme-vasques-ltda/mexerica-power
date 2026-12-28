@@ -154,6 +154,47 @@ class LiveCallTest {
         }
     }
 
+    @Test fun aPaceCountsOnlyOnceTheVoiceTookIt() {
+        FakeRelayServer({ _, _, _ -> 200 to ticket }) { sendText(ready.dropLast(1) + ""","pace":"normal"}""") }.use { server ->
+            val call = call(server, FakeSound())
+            val kept = CopyOnWriteArrayList<String>()
+            call.start(request)
+            waitFor("live") { call.phase == LiveCall.Phase.Live }
+            assertEquals(LiveCall.Pace("normal"), call.pace)
+
+            runBlocking(dispatcher) { call.setPace("slow", kept::add) }
+            waitFor("asked") { """{"type":"pace","value":"slow"}""" in server.texts }
+            assertEquals(LiveCall.Pace("normal", asked = "slow"), call.pace)
+            // One at a time: another tap meanwhile asks nothing.
+            runBlocking(dispatcher) { call.setPace("fast", kept::add) }
+            server.sendText("""{"type":"pace","value":"slow","applied":true}""")
+            waitFor("slow") { call.pace == LiveCall.Pace("slow") }
+            assertEquals(listOf("slow"), kept.toList())
+
+            runBlocking(dispatcher) { call.setPace("fast", kept::add) }
+            server.sendText("""{"type":"pace","value":"fast","applied":false}""")
+            waitFor("refused") { call.pace == LiveCall.Pace("slow", refused = true) }
+            assertEquals(LiveCall.Phase.Live, call.phase)
+            assertEquals(listOf("slow"), kept.toList())
+            assertEquals(2, server.texts.count { it.contains("\"pace\"") })
+            call.hangUp()
+        }
+    }
+
+    @Test fun aServerThatDoesNotOfferThePaceIsNeverAskedForIt() {
+        FakeRelayServer({ _, _, _ -> 200 to ticket }) { sendText(ready) }.use { server ->
+            val call = call(server, FakeSound())
+            call.start(request)
+            waitFor("live") { call.phase == LiveCall.Phase.Live }
+            runBlocking(dispatcher) { call.setPace("slow") }
+            assertNull(call.pace)
+            call.toggleMute()
+            waitFor("mute") { """{"type":"mute","on":true}""" in server.texts }
+            assertFalse(server.texts.any { it.contains("\"pace\"") })
+            call.hangUp()
+        }
+    }
+
     @Test fun hangingUpTellsTheServer() {
         val sound = FakeSound()
         FakeRelayServer({ _, _, _ -> 200 to ticket }) { sendText(ready) }.use { server ->
@@ -398,6 +439,10 @@ class LiveCallTest {
         assertEquals(RelayMessage.Ready(1, "pcm16-24k", 900, 60), RelayMessage.parse(ready))
         assertEquals(RelayMessage.Ended("limit"), RelayMessage.parse("""{"type":"ended","reason":"limit"}"""))
         assertEquals(RelayMessage.EndingCancelled, RelayMessage.parse("""{"type":"ending_cancelled","reason":"silence"}"""))
+        assertEquals(RelayMessage.Ready(1, "pcm16-24k", 900, 60, "slow"), RelayMessage.parse(ready.dropLast(1) + ""","pace":"slow"}"""))
+        assertEquals(RelayMessage.Ready(1, "pcm16-24k", 900, 60), RelayMessage.parse(ready.dropLast(1) + ""","pace":"warp"}"""))
+        assertEquals(RelayMessage.Pace("fast", false), RelayMessage.parse("""{"type":"pace","value":"fast"}"""))
+        assertNull(RelayMessage.parse("""{"type":"pace","value":"warp","applied":true}"""))
         assertNull(RelayMessage.parse("""{"type":"later"}"""))
         assertNull(RelayMessage.parse("""{"type":"audio","seq":"1"}"""))
         assertNull(RelayMessage.parse("[1]"))

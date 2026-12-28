@@ -22,7 +22,7 @@ export const change = z.discriminatedUnion('kind', [
       ...selection,
       kind: z.literal('confirm'),
       taskId: z.string().min(1).max(200),
-      recordId: z.string().uuid(),
+      recordId: z.guid(),
       attested: z.literal(true),
     })
     .strict(),

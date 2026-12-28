@@ -11,6 +11,7 @@ struct MexericaCatalogGridSections<NativeRow: View>: View {
 
     var body: some View {
         let cards = model.cards
+        let older = model.older(bound: inventory?.bindings ?? [:])
         Section {
             HStack(spacing: 8) {
                 LucideIcon("search")
@@ -37,7 +38,9 @@ struct MexericaCatalogGridSections<NativeRow: View>: View {
                         switch item {
                         case .native(let connector, let binding): nativeRow(connector, binding)
                         case .catalog(let card): MexericaCatalogCardRow(model: model, card: card)
-                        case .official(let provider): MexericaOfficialMcpRow(model: model.official, provider: provider)
+                        case .official(let provider):
+                            MexericaOfficialMcpRow(model: model.official, provider: provider,
+                                                   older: older[provider.id], openOlder: { model.opened = $0 })
                         }
                     }
                 }
@@ -236,6 +239,31 @@ struct MexericaCatalogServiceSheet: View {
                         }
                     }
                     .listRowBackground(Theme.surface)
+                    if let provider = model.standIn(card.slug) {
+                        Section {
+                            Button {
+                                model.officialNext = provider.id
+                                model.opened = nil
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Text(officialAction(provider))
+                                        .font(.system(size: 15))
+                                        .foregroundStyle(Theme.brandText)
+                                    MexericaNativeTag()
+                                }
+                            }
+                            .disabled(model.busy != nil)
+                            .accessibilityIdentifier("mexericaCatalog.native")
+                        }
+                        .listRowBackground(Theme.surface)
+                    }
+                    if !card.bound.isEmpty, let connector = Connector.named(card.slug) {
+                        Section {
+                            ForEach(card.bound) { BindingRow(connector: connector, binding: $0) }
+                        }
+                        .listRowBackground(Theme.surface)
+                    }
+                    if !card.accounts.isEmpty || model.standIn(card.slug) == nil {
                     Section {
                         let shares = model.overview.map { MexericaTeam.screens($0.capabilities).shares } ?? false
                         ForEach(card.accounts) { row in
@@ -246,7 +274,7 @@ struct MexericaCatalogServiceSheet: View {
                                                          onShare: MexericaCatalog.canShare(row, shares: shares, hasTeam: model.hasTeam)
                                                              ? { model.sharing = row } : nil)
                         }
-                        if MexericaCatalogGrid.connectRoute(card.slug, model.overview?.capabilities) != nil {
+                        if model.standIn(card.slug) == nil, MexericaCatalogGrid.connectRoute(card.slug, model.overview?.capabilities) != nil {
                             Button {
                                 Task { await model.connect(card.slug) }
                             } label: {
@@ -270,6 +298,7 @@ struct MexericaCatalogServiceSheet: View {
                         Text("Each connection starts with no Bot allowed. Allow it per Bot in Bot details.")
                     }
                     .listRowBackground(Theme.surface)
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -283,5 +312,13 @@ struct MexericaCatalogServiceSheet: View {
             }
         }
         .interactiveDismissDisabled(model.busy != nil)
+    }
+
+    private func officialAction(_ provider: MexericaOfficialMcp.Provider) -> LocalizedStringKey {
+        switch MexericaOfficialMcp.action(provider) {
+        case .connect: "Connect"
+        case .reconnect: "Sign in again"
+        default: "Manage"
+        }
     }
 }

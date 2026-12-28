@@ -9,10 +9,10 @@ import {
 } from './contract'
 
 describe('contract v1', () => {
-  test('only two capabilities change anything, and only the owner has them', () => {
+  test('ordinary management writes are limited to stock, People and tickets, and a viewer cannot use People', () => {
     expect(
       GESTAO_CAPABILITIES.filter((capability) => !/\.(read|search)$/.test(capability)),
-    ).toEqual(['people.act', 'tickets.write'])
+    ).toEqual(['people.act', 'stock.write', 'tickets.write'])
     expect(capabilitiesFor('viewer')).not.toContain('people.act')
     expect(capabilitiesFor('viewer')).not.toContain('people.read')
   })
@@ -26,6 +26,8 @@ describe('contract v1', () => {
     expect(capabilitiesFor('viewer')).not.toContain('connectors.read')
     expect(capabilitiesFor('viewer')).not.toContain('audit.read')
     expect(capabilitiesFor('viewer')).not.toContain('sessions.read')
+    expect(capabilitiesFor('viewer')).not.toContain('stock.read')
+    expect(capabilitiesFor('viewer')).not.toContain('stock.write')
   })
 
   test('a role the server does not know grants nothing', () => {

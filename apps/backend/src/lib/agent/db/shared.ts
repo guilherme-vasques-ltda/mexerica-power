@@ -56,6 +56,8 @@ export type ConversationPreviewContext = {
   /** Exact active chat turn; MCP requests use it to durably join tool memory
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
+  /** Native model submitted for this turn, independent of subsequent picker changes. */
+  replyOrigin?: ReplyOrigin
   /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
   handedOffTurnKey?: string
   /** Mexerica: atomic adoption lease stamped on acquisition and confirmed before loadSession. */
@@ -66,6 +68,8 @@ export type ConversationPreviewContext = {
   handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
+  /** Mexerica: text the owner did not send from their signed-in app joined that turn. */
+  unsignedText?: true
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
@@ -74,6 +78,8 @@ export type ConversationPreviewContext = {
   activeTurnCompaction?: true
   botTopicAnswerOnly?: true
   activeScheduledTriggerId?: string
+  /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
+  itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
   newsTurn?: { noNews?: string }
   /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
@@ -86,6 +92,7 @@ export type ConversationPreviewContext = {
   localTools?: boolean
   secretCard?: boolean
   actionUndo?: boolean
+  taskUndo?: boolean
   chartTypes?: string[]
   uiCatalog?: string[]
   /** The runtime's guess at the next user prompt; '' while the ended turn awaits one. */
@@ -95,6 +102,7 @@ export type ConversationPreviewContext = {
 }
 
 export type AgentConversation = ConversationTaskState & {
+  moderatedMessageIds?: string[]
   publicSearchPreview?: import('@/mexerica/engine/public-search-policy').SearchPreview
   _id?: ObjectId
   sessionId: string // Frontend-generated UUID
@@ -114,6 +122,12 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
+  /** Mexerica (MEP-1954): known to be owner-made in the app and eligible for shared defaults. */
+  madeByOwner?: true
+  /** Mexerica (MEP-2250): only new migrations. Each account must be granted individually. */
+  migratedBot?: true
+  /** Mexerica (MEP-1954): it was a Bot and became a Task. As a Bot again it keeps the accounts it had, and joins no other by itself. */
+  wasBot?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
   reservedFromBots?: true
   /**
@@ -126,8 +140,10 @@ export type AgentConversation = ConversationTaskState & {
     version: string
     requirements: { provider: string; required: boolean; reason: string }[]
   }
-  /** A Bot's own standing instructions, written by the Bot through `update_self`. */
+  /** The owner's mission for this Bot, or the shared guidance for a group. */
   instructions?: string
+  /** Private owner preferences for Berga. Its CEO role always comes from the server. */
+  bergaPreferences?: string
   firstMessage: string
   messageCount: number
   transcriptUpdatedAt?: Date
@@ -176,12 +192,18 @@ export type AgentConversation = ConversationTaskState & {
   /** Mexerica (MEP-1551): every cut not undone, whose messages are kept apart (rewind/store.ts). */
   /** Mexerica: who asked for its last turns, for the owner's Chrome (chrome-extension/asker.ts). */
   mexericaChromeAsks?: import('@/mexerica/chrome-extension/asker').ChromeAsk[]
+  /** Mexerica: the last stop of each person in their Chrome (chrome-extension/stop-store.ts). */
+  mexericaChromeStops?: Record<string, import('@/mexerica/chrome-extension/stop-store').ChromeStop>
   mexericaRewinds?: import('@/mexerica/rewind/store').RewindMark[]
   /** Mexerica (MEP-1551): when a rewind, or its undo, last ended the agent's session here. */
   mexericaRewoundAt?: Date
   /** Mexerica (MEP-1787): the last position a rewind took a message from; none after it is used again. */
   mexericaIndexFloor?: number
+  /** Mexerica (MEP-1783): the owner's stop points of the run that opened this job, for all its turns. */
+  jobStopPoints?: string[]
   parentSessionId?: string // The managing conversation: create_thread's opener or set_thread_parent's choice.
+  /** Mexerica (MEP-2193): Skyberga's own chat, on this computer. Set on insert, by the server alone. */
+  skybergaChat?: { deviceId: string }
   botTopicOf?: string
   botTopicInstructions?: string
   botTopicModel?: { runtimeId: string; modelId: string }
@@ -218,6 +240,12 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
+  projectBotOf?: string
+  /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
+  projectBotId?: string
+  /** Mexerica (MEP-1974): the deleted project this Bot was the own one of. Set when it is let go. */
+  projectBotFrom?: string
   /** Mexerica (MEP-1353): files carried from the previous computer, relative to the workspace. */
   mexericaMovedFiles?: { folder: string; at: Date }
   mexericaTaskPlan?: TaskPlan
@@ -240,6 +268,7 @@ export type AgentConversation = ConversationTaskState & {
   claudeCodePreviewWorkLost?: { at: Date; reason: BackgroundWorkLoss }
   /** sha256 of the standing instructions the attached agent was last given (see `instructionsUpdate`). */
   instructionsDigest?: string
+  botStarter?: 'coordinate'
   /** `started` is the legacy one-time introduction, not an active setup lifecycle. */
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'
   webhookDispatched?: true
@@ -277,6 +306,14 @@ export type AgentClientMeta = {
 
 export type { AgentCredentialAccess } from './credential-access'
 
+/** Server-only placement of the model that wrote a private Bot reply. */
+export type ReplyOrigin = {
+  botSessionId: string
+  runtimeId: string
+  model: string
+  managed: boolean
+}
+
 export type AgentMessage = {
   _id?: ObjectId
   sessionId: string
@@ -285,10 +322,13 @@ export type AgentMessage = {
   index: number
   role: 'user' | 'assistant'
   parts: unknown[]
+  moderationRemovedAt?: Date
   /** Runtime-originated assistant turn with no synthetic user message. */
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
   signedInPostId?: string
+  /** Never taken from message metadata, a tool argument or an imported transcript. */
+  replyOrigin?: ReplyOrigin
   /**
    * Server-only: the Bot's reply post in its owner's private 1:1 chat, stamped by channel_post from the
    * verified turn it ran in and the messages that opened that turn. Never sent to a client or a model.

@@ -169,6 +169,40 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(calls).toHaveLength(RING_CHECKS.length + 3)
       expect(saved.bell?.dueAt).toBeUndefined()
       expect(fetch).toHaveBeenCalledTimes(RING_CHECKS.length + 3)
+
+      // With an unanswered checkout, wait for its lease instead of going quiet.
+      const claimUntil = new Date(Date.now() + 600_000)
+      const leased = { ...newer, state: 'claimed' as const, claimUntil }
+
+      await bridgeLinks().updateOne({ _id: main }, { $set: { turns: [leased] } })
+      await due(main)
+      await sweep()
+      expect((await get(main)).bell?.dueAt).toEqual(claimUntil)
+      expect(calls).toHaveLength(RING_CHECKS.length + 3)
+      await bridgeLinks().updateOne({ _id: main }, { $set: { 'turns.0.claimUntil': new Date(0) } })
+      await due(main)
+      await sweep()
+      expect(calls).toHaveLength(RING_CHECKS.length + 4)
+      expect(JSON.parse(calls.at(-1)!.body)).toEqual({
+        event: 'mexerica.message_waiting',
+        waiting: 1,
+      })
+      // A final checkout and an answered turn cannot trigger further notices.
+      await bridgeLinks().updateOne(
+        { _id: main },
+        {
+          $set: {
+            turns: [
+              { ...newer, state: 'claimed' },
+              { ...original, state: 'answered', claimUntil: new Date(0) },
+            ],
+          },
+        },
+      )
+      await due(main)
+      await sweep()
+      expect((await get(main)).bell?.dueAt).toBeUndefined()
+      expect(calls).toHaveLength(RING_CHECKS.length + 4)
     } finally {
       fetch.mockRestore()
       await bridgeLinks().deleteMany({ _id: { $in: ids } })

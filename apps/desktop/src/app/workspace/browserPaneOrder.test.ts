@@ -31,12 +31,6 @@ test('a newly opened pane lands at the end, never in front of an existing one', 
   ])
 })
 
-test('closing a pane leaves the survivors where they were', () => {
-  const all = [pane('a', 1), pane('b', 2), pane('c', 3)]
-
-  assert.deepEqual(ids(orderBrowserPanes(all.filter((p) => p.id !== 'b'))), ['a', 'c'])
-})
-
 test('the order is a pure function of the panes, so a repeat call matches', () => {
   const all = [pane('b', 2), pane('a', 1), pane('c', 3)]
 

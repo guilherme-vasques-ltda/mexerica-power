@@ -2,7 +2,7 @@ import { extractAwsAccountId } from './account'
 import { assumeRoleAsConnector, getEnabledRegions } from './aws'
 
 import type { TempCredentials } from './aws'
-import type { Vpc } from '@aws-sdk/client-ec2'
+import type { Instance, Vpc } from '@aws-sdk/client-ec2'
 
 export type AwsEc2Instance = {
   instanceId: string
@@ -26,6 +26,25 @@ export function tagsToRecord(tags: Vpc['Tags']): Record<string, string> {
   }
 
   return out
+}
+
+/** Null for an instance AWS listed without an id. `region` is the one that was asked. */
+export function mapEc2Instance(inst: Instance, region: string): AwsEc2Instance | null {
+  if (!inst.InstanceId) return null
+
+  return {
+    instanceId: inst.InstanceId,
+    instanceType: inst.InstanceType ?? '',
+    state: inst.State?.Name ?? 'unknown',
+    region,
+    availabilityZone: inst.Placement?.AvailabilityZone ?? '',
+    publicIp: inst.PublicIpAddress ?? null,
+    privateIp: inst.PrivateIpAddress ?? null,
+    launchTime: inst.LaunchTime ? inst.LaunchTime.toISOString() : null,
+    platform: inst.Platform ?? null,
+    imageId: inst.ImageId ?? null,
+    tags: tagsToRecord(inst.Tags),
+  }
 }
 
 export async function setupForRole(

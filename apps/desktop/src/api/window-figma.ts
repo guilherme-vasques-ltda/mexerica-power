@@ -1,5 +1,5 @@
+import type { FigmaBindResult, FigmaIntegration } from '../../shared/types/figma.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { FigmaBindResult, FigmaIntegration } from '../types/figma.ts'
 
 export type WindowFigmaApi = {
   atlasListFigmaIntegrations(teamId: string): Promise<FigmaIntegration[]>

@@ -47,7 +47,7 @@ const stepSchema = z.discriminatedUnion('op', [
   z
     .object({
       op: z.literal('task_status'),
-      taskId: z.string().uuid(),
+      taskId: z.guid(),
       to: z.enum(TASK_STATUSES).optional(),
     })
     .strict(),

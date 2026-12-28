@@ -6,7 +6,12 @@ import { AsyncLocalStorage } from 'node:async_hooks'
  * conversation access) rather than in every route, so those consult this
  * instead of each route learning about agent tokens.
  */
-const scope = new AsyncLocalStorage<{ teamId?: string; hidden?: ReadonlySet<string> }>()
+const scope = new AsyncLocalStorage<{
+  teamId?: string
+  hidden?: ReadonlySet<string>
+  /** Mexerica (MEP-1974): the only conversations a project's Bot, or its work, may reach. */
+  project?: Set<string>
+}>()
 
 export function runInTokenTeamScope<T>(teamId: string, fn: () => T): T {
   return scope.run({ ...scope.getStore(), teamId }, fn)
@@ -15,22 +20,36 @@ export function runInTokenTeamScope<T>(teamId: string, fn: () => T): T {
 /**
  * Mexerica (MEP-1574): the conversations an agent's credential may not reach, for the rest of its
  * request. Set in one place (`mexerica/reserved-bots/scope.ts`); a person's request never has it.
+ * With `project`, every conversation outside it is hidden too.
  */
-export function runWithHiddenSessions<T>(hidden: ReadonlySet<string>, fn: () => T): T {
-  return scope.run({ ...scope.getStore(), hidden }, fn)
+export function runWithHiddenSessions<T>(
+  hidden: ReadonlySet<string>,
+  fn: () => T,
+  project?: Set<string>,
+): T {
+  return scope.run({ ...scope.getStore(), hidden, project }, fn)
 }
+
+/** Work the caller opened in its project during this request is the project's from then on. */
+export const admitToProject = (sessionId: string): void => {
+  scope.getStore()?.project?.add(sessionId)
+}
+
+/** Whether the caller is a project's own Bot, or work it opened. */
+export const limitedToProject = (): boolean => scope.getStore()?.project !== undefined
 
 /** Runs a turn of its own: it is not the caller who asked for it, so that caller's hidden list ends here. */
 export function outsideHiddenSessions<T>(fn: () => T): T {
-  const { hidden, ...rest } = scope.getStore() ?? {}
+  const { hidden, project, ...rest } = scope.getStore() ?? {}
 
-  return hidden ? scope.run(rest, fn) : fn()
+  return hidden || project ? scope.run(rest, fn) : fn()
 }
 
-const hiddenSessions = () => {
-  const hidden = scope.getStore()?.hidden
+/** Whether anything is kept from the caller. */
+export const hidesSessions = (): boolean => {
+  const { hidden, project } = scope.getStore() ?? {}
 
-  return hidden?.size ? hidden : undefined
+  return Boolean(hidden?.size) || project !== undefined
 }
 
 /**
@@ -38,22 +57,48 @@ const hiddenSessions = () => {
  * from a hidden one, so it is refused, but only where there is something to hide.
  */
 export function isHiddenSession(sessionId: string | undefined): boolean {
-  const hidden = hiddenSessions()
+  if (!hidesSessions()) return false
+  if (sessionId === undefined) return true
+  const { hidden, project } = scope.getStore() ?? {}
 
-  return hidden !== undefined && (sessionId === undefined || hidden.has(sessionId))
+  return Boolean(hidden?.has(sessionId)) || Boolean(project && !project.has(sessionId))
 }
 
-/** The ids themselves, for an expression that sorts records instead of dropping them. */
-export const hiddenSessionIds = (): string[] => [...(hiddenSessions() ?? [])]
+/** Whether a text that points at a conversation (a link, a key) points at one kept from the caller. */
+export function pointsAtHiddenSession(text: string): boolean {
+  const { hidden, project } = scope.getStore() ?? {}
+  const names = (ids: ReadonlySet<string>) => [...ids].some((id) => text.includes(id))
 
-/** The Mongo form of isHiddenSession, on the field that names the conversation. Empty when nothing is hidden. */
+  return Boolean(hidden && names(hidden)) || Boolean(project && !names(project))
+}
+
+/** isHiddenSession as an aggregation expression, to sort records instead of dropping them. */
+export function hiddenSessionExpression(path: string): Record<string, unknown> | undefined {
+  const { hidden, project } = scope.getStore() ?? {}
+  const either = [
+    ...(hidden?.size ? [{ $in: [path, [...hidden]] }] : []),
+    ...(project ? [{ $not: [{ $in: [{ $ifNull: [path, null] }, [...project, null]] }] }] : []),
+  ]
+
+  return either.length ? { $or: either } : undefined
+}
+
+/**
+ * The Mongo form of isHiddenSession, on the field that names the conversation. Empty when nothing is
+ * hidden. A record that names no conversation is nobody's in particular, so it stays.
+ */
 export function withoutHiddenSessions(
   field = 'sessionId',
   except?: ReadonlySet<string>,
 ): { $nor?: Record<string, unknown>[] } {
-  const ids = hiddenSessionIds().filter((id) => !except?.has(id))
+  const { hidden, project } = scope.getStore() ?? {}
+  const ids = [...(hidden ?? [])].filter((id) => !except?.has(id))
+  const $nor = [
+    ...(ids.length ? [{ [field]: { $in: ids } }] : []),
+    ...(project ? [{ [field]: { $nin: [...project, ...(except ?? []), null] } }] : []),
+  ]
 
-  return ids.length ? { $nor: [{ [field]: { $in: ids } }] } : {}
+  return $nor.length ? { $nor } : {}
 }
 
 /**

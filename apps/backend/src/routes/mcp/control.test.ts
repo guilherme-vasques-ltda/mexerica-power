@@ -4,6 +4,7 @@ import '@/routes/agent'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { agentRuns } from '@/lib/agent/run-admission'
+import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useArchiveCleanup } from '@/lib/test/doubles/archive-cleanup'
@@ -74,7 +75,10 @@ useRunCancel({
     return 'requested'
   },
 })
-usePendingQueue({ listPendingUserMessages: async () => queue })
+usePendingQueue({
+  hasQueuedTranscriptMessage: async () => queue.length > 0,
+  listPendingUserMessages: async () => queue,
+})
 usePendingMessages({
   removePendingUserMessage: async (_owner, _session, id) => {
     const found = queue.find((message) => message.id === id)
@@ -240,6 +244,22 @@ describe('nuphos_list_queue and nuphos_remove_queued', () => {
       text: 'msg m1',
     })
     expect(queue).toEqual([])
+  })
+
+  test('taking a message back starts what waited behind it', async () => {
+    queue = [waiting('m1', ME), waiting('m2', ME, 'agent.thread')]
+    const started = new Promise<unknown[]>((resolve) => {
+      installQueuedTurnStarter(async (...args) => {
+        resolve(args)
+      })
+    })
+
+    try {
+      await nuphosRemoveQueued({ session_id: 's1', queued_id: 'm1' }, ctx)
+      expect(await started).toEqual([ME, 's1', false])
+    } finally {
+      installQueuedTurnStarter(null)
+    }
   })
 
   test('nobody takes back a teammate’s message', async () => {

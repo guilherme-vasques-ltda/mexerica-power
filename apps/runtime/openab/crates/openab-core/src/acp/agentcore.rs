@@ -62,7 +62,6 @@ fn extract_json_object(line: &str) -> Option<String> {
             depth -= 1;
             if depth == 0 {
                 let candidate = &line[start..=i];
-                // Validate it's actually valid JSON
                 if serde_json::from_str::<Value>(candidate).is_ok() {
                     return Some(candidate.to_string());
                 }
@@ -98,11 +97,7 @@ struct ShellHandle {
     ws_write: Arc<Mutex<WsSink>>,
     /// Buffered output from kiro-cli (stdout of shell via WebSocket)
     line_rx: tokio::sync::mpsc::UnboundedReceiver<String>,
-    /// Pump task handle
     _pump: tokio::task::JoinHandle<()>,
-    /// Runtime session ID (for future reconnect support).
-    #[allow(dead_code)]
-    runtime_session_id: String,
     /// kiro-cli's internal ACP session ID
     kiro_session_id: String,
 }
@@ -296,7 +291,6 @@ where
         });
         let data = format!("{}\n", serde_json::to_string(&kiro_msg)?);
 
-        // Send prompt to kiro-cli
         {
             let shell = self.sessions.get_mut(&acp_sid).unwrap();
             let mut w = shell.ws_write.lock().await;
@@ -354,7 +348,6 @@ where
             }
         };
 
-        // Put line_rx back
         if let Some(rx) = result {
             if let Some(s) = self.sessions.get_mut(&acp_sid) {
                 s.line_rx = rx;
@@ -425,7 +418,6 @@ where
         let (ws_write, mut ws_read) = ws_stream.split();
         let ws_write = Arc::new(Mutex::new(ws_write));
 
-        // Send agent launch command
         let shell_cmd = format!("{}{}\n", AGENT_CMD_PREFIX, self.agent_command);
         {
             let mut frame = Vec::with_capacity(1 + shell_cmd.len());
@@ -440,7 +432,6 @@ where
         // Channel for forwarding parsed JSON-RPC lines
         let (line_tx, mut line_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
 
-        // Spawn reader pump
         let pump = tokio::spawn(async move {
             let mut buf = String::new();
             while let Some(Ok(msg)) = ws_read.next().await {
@@ -450,7 +441,6 @@ where
                             continue;
                         }
                         if data[0] == CHANNEL_STDOUT {
-                            // stdout
                             if let Ok(s) = std::str::from_utf8(&data[1..]) {
                                 buf.push_str(s);
                                 while let Some(nl) = buf.find('\n') {
@@ -469,7 +459,6 @@ where
                                 }
                             }
                         } else if data[0] == CHANNEL_STDERR {
-                            // stderr — log
                             if let Ok(s) = std::str::from_utf8(&data[1..]) {
                                 let t = s.trim();
                                 if !t.is_empty() {
@@ -603,7 +592,6 @@ where
             ws_write,
             line_rx,
             _pump: pump,
-            runtime_session_id: session_id.to_string(),
             kiro_session_id,
         })
     }

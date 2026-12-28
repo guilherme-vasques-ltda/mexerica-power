@@ -8,8 +8,6 @@ import { noteLostTurn } from './undelivered-send'
 import type { appendConversationMessages } from './db'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
-// Run with: cd apps/backend && bun test src/lib/agent/lost-turn-notice.test.ts
-
 let appended: Parameters<typeof appendConversationMessages>[0][] = []
 
 useAgentDb({

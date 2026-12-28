@@ -25,7 +25,6 @@ const CREDENTIAL_CUES = [
 ]
 const IS_WORDS = new Set(['é', 'is', 'es', 'est', 'ist'])
 
-/** A step that names a credential and seems to carry it, in prose the redaction patterns do not know. */
 export function carriesCredential(text: string): boolean {
   const lower = text.toLowerCase()
   const found = CREDENTIAL_CUES.map((cue) => ({ cue, at: lower.indexOf(cue) })).filter(

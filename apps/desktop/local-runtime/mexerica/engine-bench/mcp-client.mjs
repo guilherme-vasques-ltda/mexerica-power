@@ -4,6 +4,8 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 
 const PROTOCOL = '2025-06-18'
+/** Outside the embedded mode the driver lists every tool by its own name only when told to. */
+const ARGS = ['mcp', '--direct', '--legacy-mcp']
 
 /** The driver is gone: it exited, crashed or closed its output. */
 export class DriverCrash extends Error {}
@@ -14,7 +16,7 @@ export class McpClient {
   #pending = new Map()
   #closed = null
 
-  constructor(driver, { args = ['mcp', '--direct'], env = process.env } = {}) {
+  constructor(driver, { args = ARGS, env = process.env } = {}) {
     this.#child = spawn(driver, args, {
       stdio: ['pipe', 'pipe', 'ignore'],
       env: { ...env, CUA_DRIVER_RS_TELEMETRY_ENABLED: '0', CUA_DRIVER_RS_UPDATE_CHECK: '0' },

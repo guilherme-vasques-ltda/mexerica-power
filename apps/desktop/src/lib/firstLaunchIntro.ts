@@ -13,11 +13,11 @@ export function showFirstLaunchIntro() {
   try {
     preference = localStorage.getItem('atlas.theme')
   } catch {
-    // Use the system theme when storage is unavailable.
+    // Use the initial light theme when storage is unavailable.
   }
   const light =
-    preference === 'light' ||
-    (preference !== 'dark' && window.matchMedia('(prefers-color-scheme: light)').matches)
+    (preference !== 'system' && preference !== 'dark') ||
+    (preference === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches)
   const intro = document.createElement('div')
   const icon = document.createElement('img')
 

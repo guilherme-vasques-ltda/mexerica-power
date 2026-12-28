@@ -1,17 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 
 import {
-  AUTO_PAUSE_AFTER_FAILURES,
   assertAgentMayArm,
   assertAgentMayChange,
   draftForAgent,
   humanArmUpdate,
   isAgentCaller,
 } from './trigger-guard'
-import { recordTriggerFailure } from './trigger-auto-pause'
 
 const HUMAN = { userId: 'owner', teamId: 'team' }
 const BOT = { userId: 'owner', teamId: 'team', sessionId: 'bot-session' }
@@ -92,90 +89,5 @@ describe('Bots only draft automations (MEP-713)', () => {
     })
     expect(humanArmUpdate(HUMAN, false)).toEqual({ $set: {}, $unset: {} })
     expect(humanArmUpdate(BOT, true)).toEqual({ $set: {}, $unset: {} })
-  })
-})
-
-describe('an automation that keeps failing pauses itself (MEP-713)', () => {
-  const triggerId = new ObjectId()
-
-  function fakeDeps() {
-    const row: Record<string, unknown> = {
-      _id: triggerId,
-      userId: 'owner',
-      teamId: 'team',
-      name: 'Morning digest',
-      targetSessionId: 'task',
-      enabled: true,
-    }
-    const pauses: string[] = []
-    const notices: unknown[] = []
-    const sets: Record<string, unknown>[] = []
-    const deps = {
-      triggers: {
-        findOne: async () => ({ ...row }),
-        findOneAndUpdate: async (
-          filter: Record<string, unknown>,
-          update: { $inc?: Record<string, number>; $set?: Record<string, unknown> },
-        ) => {
-          if (filter.enabled === true && row.enabled !== true) return null
-          Object.assign(row, update.$set)
-          if (update.$inc)
-            row.consecutiveFailures =
-              ((row.consecutiveFailures as number | undefined) ?? 0) +
-              (update.$inc.consecutiveFailures ?? 0)
-
-          return { ...row }
-        },
-        updateOne: async (_filter: unknown, update: { $set: Record<string, unknown> }) => {
-          sets.push(update.$set)
-          Object.assign(row, update.$set)
-
-          return { matchedCount: 1, modifiedCount: 1 }
-        },
-      },
-      pause: async (_trigger: unknown, reason: string) => {
-        pauses.push(reason)
-        row.enabled = false
-
-        return true
-      },
-      notify: (userIds: string[], notice: unknown) => {
-        notices.push({ userIds, notice })
-      },
-      language: async () => 'pt-BR',
-      now: () => new Date('2026-12-14T12:00:00.000Z'),
-    }
-
-    return { row, pauses, notices, sets, deps }
-  }
-
-  test('the limit is five failures in a row', () => {
-    expect(AUTO_PAUSE_AFTER_FAILURES).toBe(5)
-  })
-
-  test('four failures in a row keep it on; the fifth pauses it, records why and tells the owner once', async () => {
-    const { row, pauses, notices, sets, deps } = fakeDeps()
-
-    for (let i = 0; i < 4; i++) await recordTriggerFailure(triggerId.toHexString(), deps as never)
-    expect(row.enabled).toBe(true)
-    expect(pauses).toHaveLength(0)
-    await recordTriggerFailure(triggerId.toHexString(), deps as never)
-    expect(row.enabled).toBe(false)
-    expect(pauses).toHaveLength(1)
-    expect(sets.at(-1)).toMatchObject({ autoPausedAt: new Date('2026-12-14T12:00:00.000Z') })
-    expect(String(sets.at(-1)?.autoPauseReason)).toContain('5')
-    expect(notices).toEqual([
-      expect.objectContaining({
-        userIds: ['owner'],
-        notice: expect.objectContaining({ sessionId: 'task', teamId: 'team' }),
-      }),
-    ])
-    await recordTriggerFailure(triggerId.toHexString(), deps as never)
-    expect(pauses).toHaveLength(1)
-    expect(notices).toHaveLength(1)
-  })
-
-  test('a run that succeeds or a person switching it back on starts the count over', () => {
-    expect(humanArmUpdate(HUMAN, true).$unset).toMatchObject({ consecutiveFailures: true })
   })
 })

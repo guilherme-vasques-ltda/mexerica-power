@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
+import { refreshTeamResources } from '../../mexerica/connectors/team-resources'
 import { useSettingsRequests } from '../../mexerica/settings-link/openSettings'
 import { clearTwoFactorResume, wantsTwoFactorResume } from '../../views/settings/resumeTwoFactor'
 
@@ -86,8 +87,29 @@ export function useWorkspaceShellState() {
   const [createOrJoinOpen, setCreateOrJoinOpen] = useState(false)
   // Back to two-factor setup after the sign-in it asked for.
   const [settingsOpen, setSettingsOpen] = useState(wantsTwoFactorResume)
+  const settingsOrigin = useRef<HTMLElement | null>(null)
+  const returnSettingsFocus = useRef(false)
+  const closeSettings = useCallback(() => {
+    returnSettingsFocus.current = true
+    setSettingsOpen(false)
+  }, [])
 
   useEffect(clearTwoFactorResume, [])
+  useLayoutEffect(() => {
+    if (settingsOpen) return
+    const origin = settingsOrigin.current
+    const restore = returnSettingsFocus.current
+
+    settingsOrigin.current = null
+    returnSettingsFocus.current = false
+    if (!restore || !origin) return
+    const frame = requestAnimationFrame(() => {
+      if (origin.isConnected && origin.getClientRects().length)
+        origin.focus({ preventScroll: true })
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [settingsOpen])
 
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false)
   // Snapshots of recently closed tabs, newest last, for ⌘⇧T reopen. Only the
@@ -104,12 +126,16 @@ export function useWorkspaceShellState() {
   // Bumped on every deep entry so Settings remounts on the requested section,
   // even when it is already open on another one.
   const [settingsRequest, setSettingsRequest] = useState(0)
-  const openSettingsSection = useCallback((section: string, filter?: string) => {
-    setSettingsInitialSection(section)
-    setSettingsInitialFilter(filter)
-    setSettingsRequest((n) => n + 1)
-    setSettingsOpen(true)
-  }, [])
+  const openSettingsSection = useCallback(
+    (section: string, filter?: string, origin?: HTMLElement) => {
+      if (!settingsOpen) settingsOrigin.current = origin ?? null
+      setSettingsInitialSection(section)
+      setSettingsInitialFilter(filter)
+      setSettingsRequest((n) => n + 1)
+      setSettingsOpen(true)
+    },
+    [settingsOpen],
+  )
   // Connectors opens over whatever the pane shows, on one connector's detail
   // when given, and leaves the page behind it where it was.
   const openConnectors = useCallback(
@@ -125,10 +151,13 @@ export function useWorkspaceShellState() {
     openConnectors()
     setSlackBindRequested(true)
   }, [openConnectors])
-  // Bumped when the Connectors dialog changes a binding. The dialog has no tab
-  // of its own whose refreshKey would refetch the team's connectors.
+  // Refresh the dialog's detail and the team's shared inventory together.
   const [connectorsRefreshKey, setConnectorsRefreshKey] = useState(0)
-  const refreshConnectors = useCallback(() => setConnectorsRefreshKey((n) => n + 1), [])
+  const teamId = workspace.workspaceScope?.teamId
+  const refreshConnectors = useCallback(() => {
+    if (teamId) void refreshTeamResources(teamId)
+    setConnectorsRefreshKey((n) => n + 1)
+  }, [teamId])
   const pane = useWorkspacePane()
 
   const sessionSearchOpen = pane?.sessionSearchOpen ?? false
@@ -170,14 +199,6 @@ export function useWorkspaceShellState() {
     target: JournalChatTarget
     missingNotice?: string
   } | null>(null)
-  const [sidebarAgentPagePendingImport, setSidebarAgentPagePendingImport] = useState<{
-    tabId: string
-    snapshot: AgentSessionSnapshot
-  } | null>(null)
-  const clearSidebarAgentPagePendingImport = useCallback(
-    () => setSidebarAgentPagePendingImport(null),
-    [],
-  )
   // Counter-based seed channel: each push increments `nonce` so the AgentPanel
   // effect refires even when the same link is pushed twice in a row. The
   // counter lives in a ref so consumers can reset the state back to null
@@ -226,6 +247,7 @@ export function useWorkspaceShellState() {
     setCreateOrJoinOpen,
     settingsOpen,
     setSettingsOpen,
+    closeSettings,
     settingsInitialSection,
     setSettingsInitialSection,
     settingsInitialFilter,
@@ -255,9 +277,6 @@ export function useWorkspaceShellState() {
     clearAgentSidebarPendingFork,
     auditChatLocate,
     setAuditChatLocate,
-    sidebarAgentPagePendingImport,
-    setSidebarAgentPagePendingImport,
-    clearSidebarAgentPagePendingImport,
     chatPromptNonceRef,
     pendingChatPromptQueue,
     setPendingChatPromptQueue,

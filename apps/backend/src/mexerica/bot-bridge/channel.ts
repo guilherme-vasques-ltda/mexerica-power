@@ -24,6 +24,7 @@ import {
   linkProvider,
   supportsDelivery,
 } from './providers'
+import { canFetch } from './turn-deadline'
 import { touch } from './turns'
 
 import type { BridgeProvider } from './providers'
@@ -86,7 +87,7 @@ export async function list(scope: Scope) {
           channel,
           kind,
           ...(paused ? { paused } : {}),
-          waiting: active.some((turn) => turn.state === 'pending'),
+          waiting: active.some((turn) => canFetch(turn, mongoNow)),
           ...(last && {
             delivery: {
               requestId: last.id,

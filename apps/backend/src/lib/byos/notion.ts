@@ -1,3 +1,4 @@
+import { providerFetch } from '@/lib/byos/provider-fetch'
 import { decryptNotionSecret } from '@/lib/byos/secrets'
 
 import type { NotionIntegrationBinding } from '@/models'
@@ -12,7 +13,6 @@ const BASE_URL = 'https://api.notion.com/v1'
 // Pinned API version, handed to the agent via /credentials so its calls match
 // the version we validated the token against.
 export const NOTION_VERSION = '2026-03-11'
-const FETCH_TIMEOUT_MS = 30_000
 
 export class NotionApiError extends Error {
   constructor(
@@ -24,32 +24,21 @@ export class NotionApiError extends Error {
   }
 }
 
+const notionFetch = providerFetch('Notion', NotionApiError)
+
 export function tokenFromBinding(binding: NotionIntegrationBinding): string {
   return decryptNotionSecret(binding.encryptedToken)
 }
 
 async function notionGet(token: string, path: string): Promise<unknown> {
-  let res: Response
+  const res = await notionFetch(`${BASE_URL}${path}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Notion-Version': NOTION_VERSION,
+      Accept: 'application/json',
+    },
+  })
 
-  try {
-    res = await fetch(`${BASE_URL}${path}`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Notion-Version': NOTION_VERSION,
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    })
-  } catch (e) {
-    const name = (e as { name?: string }).name
-
-    if (name === 'TimeoutError' || name === 'AbortError') {
-      throw new NotionApiError(504, `Notion request timed out after ${String(FETCH_TIMEOUT_MS)}ms`)
-    }
-    const message = e instanceof Error ? e.message : 'unknown transport error'
-
-    throw new NotionApiError(502, `Notion request failed: ${message}`)
-  }
   if (!res.ok) {
     let detail = `HTTP ${String(res.status)}`
 

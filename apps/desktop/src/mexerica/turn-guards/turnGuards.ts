@@ -5,7 +5,7 @@
 export const TURN_GUARD_FRAME = 'atlas-turn-guard'
 
 export type TurnGuardState = {
-  repeat?: { count: number; toolCallId: string }
+  repeat?: { count: number }
   organizeSteps?: true
   /** The turn stopped for good and waits for a person to decide (MEP-1574). */
   paused?: { pauseId: string }
@@ -32,13 +32,8 @@ export function handleTurnGuardFrame(streamId: string, sse: Record<string, unkno
   if (sse.type !== TURN_GUARD_FRAME) return false
   const current = states.get(streamId) ?? {}
 
-  if (
-    sse.guard === 'repeat' &&
-    typeof sse.count === 'number' &&
-    Number.isFinite(sse.count) &&
-    typeof sse.toolCallId === 'string'
-  )
-    publish(streamId, { ...current, repeat: { count: sse.count, toolCallId: sse.toolCallId } })
+  if (sse.guard === 'repeat' && typeof sse.count === 'number' && Number.isFinite(sse.count))
+    publish(streamId, { ...current, repeat: { count: sse.count } })
   else if (sse.guard === 'paused' && typeof sse.pauseId === 'string')
     publish(streamId, { ...current, paused: { pauseId: sse.pauseId } })
   else if (sse.guard === 'organize-steps' && !current.organizeSteps)

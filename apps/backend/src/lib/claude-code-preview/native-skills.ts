@@ -69,13 +69,22 @@ function revisionOf(files: NativeSkillFile[]): string {
   return hash.digest('hex')
 }
 
-export type NativeSkillBundle = { revision: string; files: NativeSkillFile[] }
+export type NativeSkillBundle = {
+  revision: string
+  files: NativeSkillFile[]
+  /** Which of the skills are built in. A runtime puts only these where the sessions of every
+   *  team it serves can read them; the others stay with the session that asked. */
+  builtin?: string[]
+}
 
 export type SkillBundle = { revision: string; read: () => Promise<NativeSkillBundle> }
 
-function bundleOf(checked: Parameters<typeof nativeSkillFiles>[0]): SkillBundle {
+function bundleOf(
+  checked: Parameters<typeof nativeSkillFiles>[0],
+  builtin?: string[],
+): SkillBundle {
   const files = nativeSkillFiles(checked).toSorted((a, b) => byCodeUnit(a.path, b.path))
-  const bundle = { revision: revisionOf(files), files }
+  const bundle = { revision: revisionOf(files), files, ...(builtin ? { builtin } : {}) }
 
   return { revision: bundle.revision, read: () => Promise.resolve(bundle) }
 }
@@ -118,7 +127,7 @@ export async function nativeSkillBundle(teamId: string): Promise<SkillBundle> {
   ])
 
   if (recent?.fingerprint === fingerprint) return recent.bundle
-  const bundle = bundleOf(flattenSkillPackages(new Map([...core, ...overlays])))
+  const bundle = bundleOf(flattenSkillPackages(new Map([...core, ...overlays])), [...core.keys()])
 
   recent = { fingerprint, bundle }
 

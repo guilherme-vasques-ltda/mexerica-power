@@ -43,10 +43,7 @@ import type { ConversationHead, SignedSegmentManifest } from './segment'
 export { SEAL_STATE_COLLECTION, segmentBodyKey, segmentManifestKey } from './sealer-state'
 export type { SealResult, SealStateDoc, SealerDeps } from './sealer-state'
 
-async function uploadAndFinalize(
-  deps: SealerDeps,
-  claim: PendingClaim,
-): Promise<{ manifestHash: string }> {
+async function uploadAndFinalize(deps: SealerDeps, claim: PendingClaim): Promise<void> {
   let body: string
   let signed: SignedSegmentManifest
 
@@ -66,7 +63,6 @@ async function uploadAndFinalize(
 
     body = rebuilt.body
     signed = buildSegmentManifest({
-      kind: 'events',
       segmentId: claim.segmentId,
       prevSegmentHash: claim.prevSegmentHash,
       sealedAt: claim.sealedAt,
@@ -97,8 +93,6 @@ async function uploadAndFinalize(
     { _id: GLOBAL_STATE_ID },
     { $set: { lastSegmentHash: signed.manifestHash, pending: null } },
   )
-
-  return { manifestHash: signed.manifestHash }
 }
 
 /**

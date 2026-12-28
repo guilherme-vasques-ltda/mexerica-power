@@ -13,7 +13,7 @@ const reply = (structuredContent: object, value = 'ok') =>
   ({ content: text(value), structuredContent }) as CuaToolResult
 const said = (result: CuaToolResult) => JSON.stringify(result.content)
 
-function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
+function setup(yes = true, window: { facts?: object; whole?: object; fails?: string } = {}) {
   const asked: string[] = []
   const started: { env: Record<string, string>; manifest: string; calls: CuaCall[] }[] = []
   let closed = 0
@@ -37,6 +37,8 @@ function setup(yes = true, window: { facts?: object; whole?: object } = {}) {
       return {
         run: async (call: CuaCall) => {
           calls.push(call)
+          if (window.fails && call.tool !== 'get_window_state')
+            return { content: text(window.fails), isError: true } as CuaToolResult
           if (call.tool !== 'get_window_state') return reply({}, 'did ' + String(call.tool))
 
           return reply({
@@ -216,8 +218,8 @@ test('a large window is looked at whole before a point or a key with no element'
     [{ max_elements: 5000, timeout_ms: 10_000 }],
   )
   assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)
-  await good.run('click', { ...EDITOR, element_token: 's1:1' })
-  assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 1)
+  assert.match(said(await good.run('click', { ...EDITOR, element_token: 's1:1' })), /did click/)
+  assert.equal(good.looked.filter((name) => name === 'get_window_state').length, 2)
 
   const hidden = { element_token: 's9:300', role: 'AXTextField', subrole: 'AXSecureTextField' }
   const secret = setup(true, { facts, whole: { truncated: false, elements: [hidden] } })
@@ -232,6 +234,101 @@ test('a large window is looked at whole before a point or a key with no element'
     await window.run('get_window_state', EDITOR)
     assert.match(said(await window.run('click', point)), reason)
     assert.equal(window.started[0]?.calls.length, 1)
+  }
+})
+
+test('element presses share a whole read within a batch, without granting new elements', async () => {
+  const target = { ...EDITOR, element_token: 's1:1' }
+  const extra = { element_token: 's9:2', role: 'AXButton', label: 'Next' }
+  const whole = { elements_complete: false, elements: [{ element_token: 's9:1' }, extra] }
+  const { run, wholeReads, started, hands } = setup(true, { whole })
+
+  await run('get_window_state', { ...EDITOR, query: 'Note' })
+  assert.match(said(await run('scroll', target)), /did scroll/)
+  assert.match(said(await run('type_text', { ...target, text: 'a' })), /did type_text/)
+  assert.deepEqual(wholeReads, [])
+  const steps = ['click', 'double_click', 'right_click', 'drag'].map((tool) => ({
+    tool,
+    args: target,
+  }))
+
+  assert.match(said(await run('run_steps', { steps })), /did run_steps/)
+  assert.deepEqual(wholeReads, [
+    {
+      ...EDITOR,
+      include_screenshot: false,
+      tree_format: 'elements',
+      max_elements: 5000,
+      timeout_ms: 10_000,
+    },
+  ])
+  assert.match(said(await run('click', { ...EDITOR, element_token: 's9:2' })), /get_window_state/)
+  assert.equal(started[0]?.calls.at(-1)?.tool, 'run_steps')
+  await hands.close()
+})
+
+test('every element press checks the surrounding controls from the whole read', async () => {
+  const frame = { x: 0, y: 0, w: 80, h: 40 }
+  const button = {
+    element_token: 's9:2',
+    element_index: 2,
+    role: 'AXButton',
+    label: 'Place your order',
+  }
+
+  for (const tool of ['click', 'double_click', 'right_click', 'drag']) {
+    for (const around of [true, false]) {
+      const part = {
+        element_token: 's1:1',
+        role: 'AXStaticText',
+        ...(around ? { parent_index: 2 } : { frame }),
+      }
+      const facts = { truncated: true, elements: [part] }
+      const whole = { elements: [around ? button : { ...button, frame }] }
+      const { run, started, wholeReads, hands } = setup(true, { facts, whole })
+
+      await run('get_window_state', EDITOR)
+      assert.match(
+        said(await run(tool, { ...EDITOR, element_token: 's1:1' })),
+        /only the person/,
+        tool,
+      )
+      assert.equal(wholeReads.length, 1)
+      assert.deepEqual(
+        started[0]?.calls.map((call) => call.tool),
+        ['get_window_state'],
+      )
+      await hands.close()
+    }
+  }
+})
+
+test('an element press waits for an uncut reading of its window before the batch runs', async () => {
+  const args = { ...EDITOR, element_token: 's1:1' }
+  const elements = [{ element_token: 's9:1', role: 'AXTextArea' }]
+
+  for (const whole of [
+    undefined,
+    {},
+    { elements: [] },
+    { truncated: true, elements },
+    { total_element_count: 2, elements },
+    { pid: SHEET.pid, elements },
+    { window_id: SHEET.window_id, elements },
+    { degraded_reason: 'ax_window_unresolved', elements },
+  ]) {
+    const { run, started, wholeReads, hands } = setup(true, { whole })
+
+    await run('get_window_state', { ...EDITOR, max_depth: 1 })
+    const steps = [
+      { tool: 'scroll', args },
+      { tool: 'click', args },
+    ]
+
+    assert.match(said(await run('run_steps', { steps })), /get_window_state/)
+    assert.equal(wholeReads.length, 1)
+    assert.equal(started[0]?.calls.length, 1)
+    await hands.close()
   }
 })
 
@@ -260,4 +357,60 @@ test('a window the driver could not find again is not the whole window', async (
   assert.equal(lost.started[0]?.calls.length, 1)
   await drawn.run('get_window_state', EDITOR)
   assert.match(said(await drawn.run('click', point)), /did click/)
+})
+
+test('typing cut by something that opened says how to go on, and no other failure does', async () => {
+  const cut = 'input interrupted: desktop changed after target validation'
+  const act = async (fails: string, tool: string, args: Record<string, unknown>) => {
+    const { run } = setup(true, { fails })
+
+    await run('get_window_state', EDITOR)
+
+    return await run(tool, { ...EDITOR, element_token: 's1:1', ...args })
+  }
+  const typed = await act(cut, 'type_text', { text: 'C:\\notes.txt', delivery_mode: 'foreground' })
+
+  assert.equal(typed.isError, true)
+  assert.match(said(typed), /desktop changed after target validation.*set_value/)
+  assert.doesNotMatch(said(await act(cut, 'press_key', { key: 'enter' })), /set_value/)
+  assert.doesNotMatch(said(await act('window closed', 'type_text', { text: 'a' })), /set_value/)
+})
+
+test('after typing that stopped midway, no key or click runs in that app before a read', async () => {
+  const { run, started, hands } = setup(true, { fails: 'the driver stopped' })
+  const target = { ...EDITOR, element_token: 's1:1' }
+
+  await run('get_window_state', EDITOR)
+  await run('type_text', { ...target, text: 'relat', delivery_mode: 'foreground' })
+  const calls = () => started[0]?.calls.length
+  const before = calls()
+
+  for (const [tool, args] of [
+    ['press_key', { ...target, key: 'enter' }],
+    ['click', target],
+    ['run_steps', { steps: [{ tool: 'press_key', args: { ...target, key: 'enter' } }] }],
+  ] as const)
+    assert.match(said(await run(tool, args)), /stopped midway/)
+  assert.equal(calls(), before)
+  await run('get_window_state', EDITOR)
+  assert.doesNotMatch(said(await run('press_key', { ...target, key: 'enter' })), /midway/)
+  await hands.close()
+})
+
+test('a key refused while the focus moved is sent once, and the answer asks for a look first', async () => {
+  const moved = 'input interrupted: focus moved away from the guarded window'
+  const { run, started } = setup(true, { fails: moved })
+
+  await run('get_window_state', EDITOR)
+  const before = started[0]!.calls.length
+  const key = await run('hotkey', {
+    ...EDITOR,
+    element_token: 's1:1',
+    keys: ['ctrl', 's'],
+    delivery_mode: 'foreground',
+  })
+
+  assert.equal(key.isError, true)
+  assert.match(said(key), /focus moved away.*read this one again.*only if nothing changed/)
+  assert.equal(started[0]!.calls.length, before + 1)
 })

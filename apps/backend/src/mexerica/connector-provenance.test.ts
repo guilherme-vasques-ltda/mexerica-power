@@ -6,25 +6,25 @@ import { AppError } from '@/lib/errors'
 
 import {
   appendProvenanceStamp,
-  applyProvenanceToExternalPayload,
   classifyComposioToolProvenance,
-  enforceComposioToolProvenance,
-  escapeProvenanceHtml,
-  escapeProvenanceMarkdown,
+  enforceComposioToolProvenanceWithFields,
   formatProvenanceStamp,
-  isProvenanceStampedComposioTool,
-  provenanceHandoutMetadata,
   resolveConnectorProvenance,
-  resolveTurnProvenanceToken,
-  sanitizeProvenanceLabel,
-  stampComposioToolArguments,
-  stampDirectGmailMimeMessage,
-  stampGitHubWritePayload,
-  stampLinearMutationVariables,
 } from './connector-provenance'
 import { decodeHtmlEntities } from './connector-provenance-css'
-import { PROVENANCE_HTML_FOOTER_STYLE } from './connector-provenance-format'
+import { parseStampableGmailMime, stampParsedGmailMimeMessage } from './connector-provenance-direct'
+import {
+  PROVENANCE_HTML_FOOTER_STYLE,
+  escapeProvenanceHtml,
+  escapeProvenanceMarkdown,
+  sanitizeProvenanceLabel,
+} from './connector-provenance-format'
+import { resolveTurnProvenanceToken } from './connector-provenance-turn'
 import { validateAndStampLinearGraphql } from './linear-graphql-provenance'
+
+const enforceComposioToolProvenance = (
+  ...args: Parameters<typeof enforceComposioToolProvenanceWithFields>
+) => enforceComposioToolProvenanceWithFields(...args).arguments
 
 describe('fail-closed provenance resolution (MEP-900)', () => {
   test('direct interactive owner turn with positive evidence produces owner_direct', () => {
@@ -54,12 +54,6 @@ describe('fail-closed provenance resolution (MEP-900)', () => {
     expect(formatProvenanceStamp(provenance, 'text')).toBeNull()
     expect(formatProvenanceStamp(provenance, 'html')).toBeNull()
     expect(appendProvenanceStamp('Hello', provenance)).toBe('Hello')
-    expect(provenanceHandoutMetadata(provenance)).toEqual({
-      kind: 'owner_direct',
-      stamp: null,
-      htmlStamp: null,
-      markdownStamp: null,
-    })
   })
 
   test('fails closed to automation when prv/active turn proof is missing, invalidated by steer or turn end, or conversation read fails', () => {
@@ -858,45 +852,20 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
     )
   })
 
-  test('escapes HTML in Calendar descriptions and Markdown in Linear/GitHub comments', () => {
-    const event = applyProvenanceToExternalPayload(
-      { kind: 'calendar_event', description: 'Sync agenda' },
-      thirdParty,
-    )
-
-    expect(event.description).not.toContain('<a href=')
-    expect(event.description).toContain('&lt;a href=&quot;x&quot;&gt;')
-
-    const comment = applyProvenanceToExternalPayload(
-      { kind: 'comment', provider: 'linear', body: 'Updated ticket' },
-      thirdParty,
-    )
-
-    expect(comment.body).toContain('\\[Bob\\]\\(https://evil.test\\)')
-    expect(applyProvenanceToExternalPayload(comment, thirdParty)).toEqual(comment)
-  })
-
-  test('direct Gmail MIME, Linear GraphQL and GitHub write helpers stamp safely', () => {
+  test('direct Gmail MIME and Linear GraphQL write helpers stamp safely', () => {
     const plainMime =
       'To: a@b.test\r\nSubject: Hi\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nHello!'
-    const stampedPlain = stampDirectGmailMimeMessage(plainMime, thirdParty)
+    const stampedPlain = stampParsedGmailMimeMessage(parseStampableGmailMime(plainMime), thirdParty)
 
     expect(stampedPlain).toContain('\r\n\r\nHello!\r\n\r\n---\r\nRequested by ')
 
     const htmlMime = 'To: a@b.test\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>Hi</p>'
-    const stampedHtml = stampDirectGmailMimeMessage(htmlMime, thirdParty)
+    const stampedHtml = stampParsedGmailMimeMessage(parseStampableGmailMime(htmlMime), thirdParty)
 
     expect(stampedHtml).toContain(
       `<p data-mexerica-provenance="v1" style="${PROVENANCE_HTML_FOOTER_STYLE}">Requested by `,
     )
     expect(stampedHtml).not.toContain('<a href=')
-
-    const linVars = stampLinearMutationVariables(
-      { input: { issueId: '1', body: 'Done' } },
-      thirdParty,
-    )
-
-    expect((linVars.input as { body: string }).body).toContain('\\[Bob\\]\\(https://evil.test\\)')
 
     // GraphQL Sept 2025 lexical & document-wide structural validation: escapes, surrogates, duplicate/undeclared/unused vars, unused fragments, expanded depth, number lookahead.
     const deepChain = [
@@ -951,10 +920,6 @@ describe('anti-spoofing idempotent stamping, Calendar HTML, Markdown & Direct ad
         thirdParty,
       ),
     ).toEqual({})
-
-    const ghBody = stampGitHubWritePayload({ body: 'LGTM' }, thirdParty)
-
-    expect(ghBody.body).toContain('\\[Bob\\]\\(https://evil.test\\)')
   })
 })
 
@@ -962,7 +927,7 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
   const auto = resolveConnectorProvenance({
     ownerUserId: 'owner-1',
     actorUserId: 'owner-1',
-    explicitOrigin: 'webhook',
+    tokenProvenance: 'webhook',
     botSessionId: 'ops-9',
   })
   const plainStamp = formatProvenanceStamp(auto, 'text')!
@@ -987,7 +952,6 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
       'block_non_direct',
     )
     expect(classifyComposioToolProvenance('GMAIL_UNCLASSIFIED_WRITE')).toBe('block_non_direct')
-    expect(isProvenanceStampedComposioTool('GMAIL_SEND_DRAFT')).toBe(false)
   })
 
   test('handles GMAIL_FORWARD_MESSAGE additional_text, attachment-only sends, Calendar patch/quick-add/batch, Drive/OneDrive and Outlook Mail vs Calendar schemas', () => {
@@ -1082,7 +1046,7 @@ describe('unified Composio write classification & fail-closed enforcement (MEP-9
 
     // Outlook Mail flat schema { body: string, is_html: boolean } rejects Graph ItemBody objects.
     expect(
-      stampComposioToolArguments(
+      enforceComposioToolProvenance(
         'OUTLOOK_CREATE_DRAFT',
         { subject: 'Flat', body: '<p>Hi</p>', is_html: true },
         auto,

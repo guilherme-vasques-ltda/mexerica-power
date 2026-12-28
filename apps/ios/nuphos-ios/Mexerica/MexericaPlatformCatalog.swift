@@ -145,21 +145,6 @@ enum MexericaPlatformCatalog {
         }
     }
 
-    /// The server's refusal codes (a suspended plugin, a denied action) as plain translated sentences.
-    static func refusalText(_ code: String?) -> String {
-        switch code {
-        case "plugin_suspended": String(localized: "This plugin is paused. Your settings are kept.")
-        case "team_not_approved": String(localized: "Your team has not turned this plugin on.")
-        case "holder_not_granted": String(localized: "The account owner has not allowed this plugin.")
-        case "bot_not_granted": String(localized: "This Bot is not allowed to use this plugin.")
-        case "channel_not_granted": String(localized: "This connection is not allowed to use this plugin.")
-        case "server_denied": String(localized: "This plugin is turned off on this server.")
-        case "legacy_denied", "overlay_denied": String(localized: "This plugin is turned off in the settings of its service.")
-        case "not_declared", "unavailable", "plugin_permission_denied": String(localized: "This plugin cannot do that.")
-        default: String(localized: "This action was not allowed.")
-        }
-    }
-
     /// The two reads, capabilities first. Any failure (no route, no announcement, a refusal, a bad shape) is `notAvailable`.
     static func read(teamId: String, get: (String) async throws -> JSONValue) async -> Result {
         guard !teamId.isEmpty, !teamId.contains("/") else { return .notAvailable }

@@ -91,11 +91,6 @@ export const infrastructureLoaders: ConnectorInfoLoaders = {
       externalLabel: t('Open {name}', { name: 'AWS Console' }),
     }
   },
-  gcp: async (teamId, connectorId) => {
-    const projects = await api.atlasListGcpProjects(teamId)
-
-    return gcpConnectorInfo(teamId, projects, connectorId)
-  },
   cloudflare: async (teamId, connectorId) => {
     const item = (await api.atlasListCloudflareAccounts(teamId)).find(
       (row) => row.accountId === connectorId,

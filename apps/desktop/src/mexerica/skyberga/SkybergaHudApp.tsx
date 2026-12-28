@@ -3,14 +3,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { barView } from './bar-view.ts'
+import { CropUnsent } from './CropUnsent'
 import { HoldNotice } from './HoldNotice'
 import { scopeOf } from './bridge.ts'
-import { sky } from './copy.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
+import { pcPanel } from './pc.ts'
 import { PointAndAskCard } from './PointAndAskCard'
+import { BarPoint } from './PointHelp'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
+import { CloseJob } from './JobResults'
+import { useEndedJobs } from './useEndedJobs.ts'
 import { SkybergaBar } from './SkybergaBar'
 import { SkybergaHudView } from './SkybergaHud'
 import { SkybergaUnavailable } from './SkybergaUnavailable'
@@ -21,8 +25,8 @@ import { useHudSession } from './useHudSession.ts'
 import { useHudTheme } from './useHudTheme.ts'
 import { usePointExtras } from './usePointExtras.ts'
 
-import type { BarMove, BarProof, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
-import type { ExecutionMode } from './bridge.ts'
+import type { ReactNode } from 'react'
+import type { BarWiring } from './PointHelp'
 import type { UseSkybergaDictation } from './dictation.ts'
 import type { HudAction } from './hud-copy.ts'
 import type { SkybergaPreloadApi } from './preload-adapter.ts'
@@ -36,8 +40,8 @@ export type SkybergaHudAppProps = {
   conversationId: string
   /** Ask main for a session when the panel opens and there is none. Off by default. */
   autoStart?: boolean
-  /** What was written in the panel goes to the conversation. Skyberga has no channel for it. */
-  onSend: (text: string) => void
+  /** What was written goes to the conversation; `back` returns it to the box when nothing was done. */
+  onSend: (text: string, back: () => void) => void
   /** Hide the panel. */
   onClose: () => void
   /** Open Settings › Skyberga at the Jev source or at the protected apps. */
@@ -56,8 +60,10 @@ export type SkybergaHudAppProps = {
   inkCount?: number
   onClearInk?: () => void
   localNotice?: string
+  /** The answer to the last request, under the bar. */
+  reply?: ReactNode
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
-  bar?: { update: BarUpdate; onMove: (move: BarMove) => void; onProof?: (proof: BarProof) => void }
+  bar?: BarWiring
 }
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
@@ -67,8 +73,6 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const hud = useHudSession(api.session, conversationId, autoStart)
   const { snapshot } = hud
   const [draft, setDraft] = useState('')
-  // The modes that act whose first-time explanation was accepted in this window, each its own.
-  const [acknowledged, setAcknowledged] = useState<readonly ExecutionMode[]>([])
   const [dictated, setDictated] = useState(0)
   const [focusAsked, setFocusAsked] = useState(0)
   const handle = useRef<SkybergaHudHandle>(null)
@@ -76,7 +80,9 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const root = useContentSize(props.onContentSize)
   const settings = useHudSettings(api, focusAsked)
   const theme = useHudTheme(props.theme)
-  const crop = useHudCrop({ api, hud, now, onSend, setDraft })
+  // Nothing typed since is ever written over.
+  const send = (text: string) => onSend(text, () => setDraft((kept) => (kept.trim() ? kept : text)))
+  const crop = useHudCrop({ api, hud, now, onSend: send, setDraft })
   const { selection, preview } = crop
   const scene = snapshot
     ? `${snapshot.sessionId}/${String(snapshot.generation)}/${snapshot.state}`
@@ -89,7 +95,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     cropNow.current = selection?.selectionId ?? null
   }, [selection])
   const dictation = useDictation({
-    // What was said only ever fills a box. Sending it is the person's own Enter or click.
+    // Main sends what was heard to the end. What arrives here waits in a box for the person.
     onText: useCallback(
       (text: string, options?: { pointing?: boolean }) => {
         const said = text.trim()
@@ -107,7 +113,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   const voice = useHudVoice(dictation, scene)
   const point = usePointExtras(api, snapshot)
   const live = useHudLive({
-    feed: api.live,
+    feed: pcPanel && !settings.windowsLive ? undefined : api.live,
     session: snapshot,
     settings: settings.live,
     actAllowed: settings.actAllowed,
@@ -121,16 +127,17 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
   })
 
   const { bar } = props
+  const job = useEndedJobs(bar?.update, snapshot?.sessionId ?? null)
   const barState = barView({
     snapshot,
     refused: hud.refused,
     live,
     recording: voice?.recording,
-    update: bar?.update,
+    update: job.update,
   })
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
-    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}`,
+    `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
     dictated,
   )
 
@@ -163,7 +170,8 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       // With no session there is nothing to retry but the start itself.
       if (snapshot) hud.resume()
       else void hud.start()
-    } else if (action === 'protectedApps') onOpenSettings('protectedApps')
+    } else if (action === 'dismiss') hud.resume()
+    else if (action === 'protectedApps') onOpenSettings('protectedApps')
     else if (action === 'openSettings' || action === 'testKey') onOpenSettings('jev')
   }
 
@@ -177,10 +185,6 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       resuming={hud.resuming}
       shortcuts={settings.shortcuts}
       actAllowed={settings.actAllowed}
-      acknowledged={acknowledged}
-      onAcknowledged={(mode) =>
-        setAcknowledged((kept) => (kept.includes(mode) ? kept : [...kept, mode]))
-      }
       voice={voice}
       draft={draft}
       onDraftChange={setDraft}
@@ -196,7 +200,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
       onApproval={hud.answerApproval}
       onSend={(text) => {
         crop.forgetUnsent()
-        onSend(text)
+        send(text)
       }}
       onAction={onAction}
       onReleaseFocus={() => {
@@ -231,6 +235,10 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onOpen={setOpen}
           onMove={bar.onMove}
         >
+          {!small && (
+            <BarPoint {...bar} state={snapshot?.state} shortcut={settings.shortcuts?.pointAndAsk} />
+          )}
+          {barState.toClose && <CloseJob onClose={job.close} />}
           {barState.ending && bar.onProof && (
             <HoldNotice ending={barState.ending} answer={bar.onProof} />
           )}
@@ -253,24 +261,13 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
+      {props.reply}
       {props.localNotice && (
         <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
           {props.localNotice}
         </p>
       )}
-      {crop.unsent && (
-        <p
-          role="alert"
-          className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 font-sans text-[12px] font-semibold text-status-warning"
-        >
-          {sky(
-            // Said only while it is true: the box holds that very question.
-            crop.unsentWords !== null && draft === crop.unsentWords
-              ? 'The crop was not sent. Your question is in the box below.'
-              : 'The crop was not sent.',
-          )}
-        </p>
-      )}
+      {crop.unsent && <CropUnsent kept={crop.unsentWords !== null && draft === crop.unsentWords} />}
       {!bar && view}
     </div>
   )

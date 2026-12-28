@@ -57,14 +57,9 @@ export const connectApi = {
     ipcRenderer.invoke('atlas:listLinodeInstances', teamId, accountId),
   atlasListLkeClusters: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('atlas:listLkeClusters', teamId, accountId),
-  atlasUseLinodeCluster: (
-    teamId: string,
-    accountId: string,
-    clusterId: number,
-    clusterLabel: string,
-  ) => ipcRenderer.invoke('atlas:useLinodeCluster', teamId, accountId, clusterId, clusterLabel),
-  useClusterViaEndpoint: (host: string, clusterLabel: string) =>
-    ipcRenderer.invoke('k8s:useClusterViaEndpoint', host, clusterLabel),
+  atlasUseLinodeCluster: (teamId: string, accountId: string, clusterId: number) =>
+    ipcRenderer.invoke('atlas:useLinodeCluster', teamId, accountId, clusterId),
+  useClusterViaEndpoint: (host: string) => ipcRenderer.invoke('k8s:useClusterViaEndpoint', host),
   k8sListPortForwards: () => ipcRenderer.invoke('k8s:listPortForwards'),
   onPortForwardEvent: (cb: (payload: unknown) => void) => {
     const handler = (_: Electron.IpcRendererEvent, payload: unknown) => cb(payload)

@@ -174,14 +174,6 @@ describe('the example on the platform', () => {
     expect(s.asks.count).toBe(0)
   })
 
-  test('a Bot that was not granted neither finds nor calls anything', async () => {
-    const s = await setup()
-    const other = { ...s.auth, botId: 'bot-2' }
-
-    expect(await s.tools.discover(other)).toEqual([])
-    expect(await s.tools.call(other, exposedName(DIGEST_TOOL), {})).toMatchObject({ ok: false })
-  })
-
   test('a write asks every time, runs once approved and a no runs nothing', async () => {
     const s = await setup()
     const write = exposedName(ADD_TOOL)
@@ -207,17 +199,6 @@ describe('the example on the platform', () => {
     expect(await s.tools.call(s.auth, read, {})).toMatchObject({
       data: { untrustedExternalData: { count: 2 } },
     })
-  })
-
-  test('bad input is refused before it reaches the plugin', async () => {
-    const s = await setup()
-
-    for (const input of [{}, { title: 'a', extra: 1 }])
-      expect(await s.tools.call(s.auth, exposedName(ADD_TOOL), input)).toEqual({
-        ok: false,
-        reason: 'invalid_input',
-      })
-    expect(s.asks.count).toBe(0)
   })
 
   test('the activity log keeps no note content', async () => {

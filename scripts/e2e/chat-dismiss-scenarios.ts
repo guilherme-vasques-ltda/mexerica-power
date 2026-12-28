@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #6764: a question card in a chat asks for an optional reason before it is dismissed, as the
 // Inbox's does, and the agent that asked is told it. Through the real app, backend and agent.
 import { agentEvents } from './agent-log.ts'
@@ -63,10 +64,25 @@ export const chatDismissScenarios: Scenario[] = [
     },
   },
   {
-    name: "dismiss a secret request's card in a Task chat with a reason, and the agent is told why",
+    name: 'dismiss a secure form in a Task chat with a reason, and the agent is told why',
     run: async (page, stack) => {
+      const request = {
+        label: 'Ask for the fixture login',
+        category: 'credential',
+        question: 'Which login should the fixture use?',
+        secretName: 'E2E_LOGIN',
+        fields: [
+          { name: 'ACCOUNT', label: 'Account' },
+          { name: 'PASSCODE', label: 'Passcode' },
+        ],
+        site: 'fixture.example',
+      }
+
       await newTask(page)
-      await send(page, 'Ask me E2E_ASK_SECRET E2E_DELIVERY:chat-secret')
+      await send(
+        page,
+        `Ask me E2E_CALL request_user_decision ${JSON.stringify(request)} E2E_DELIVERY:chat-secret`,
+      )
       await page.getByText('ACK E2E_DELIVERY:chat-secret').waitFor()
       await page.getByRole('button', { name: 'Send securely' }).last().waitFor()
       await openReason(page, 'chat-secret-reason')

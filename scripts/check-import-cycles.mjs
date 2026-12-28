@@ -1,15 +1,18 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 
 // madge depends on typescript, so it is always present alongside it.
 import ts from 'typescript'
 
-// madge counts `import type` edges that TypeScript erases, so `skipTypeImports`
-// is required for the tally to reflect real cycles. The baseline is a ratchet:
-// known cycles are recorded, new ones fail.
+import { importGraph } from './mexerica/import-graph.mjs'
+
+// The graph leaves out the `import type` edges that TypeScript erases, so the
+// tally reflects real cycles. The baseline is a ratchet: known cycles are
+// recorded, new ones fail.
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const BASELINE = path.join(import.meta.dirname, 'import-cycles.baseline.json')
@@ -17,12 +20,14 @@ const BASELINE = path.join(import.meta.dirname, 'import-cycles.baseline.json')
 const TARGETS = [
   {
     name: 'backend',
+    base: 'apps/backend/src',
     roots: ['apps/backend/src'],
     extensions: ['ts'],
     tsConfig: 'apps/backend/tsconfig.json',
   },
   {
     name: 'desktop',
+    base: 'apps/desktop',
     roots: ['apps/desktop/src', 'apps/desktop/electron'],
     extensions: ['ts', 'tsx'],
     tsConfig: 'apps/desktop/tsconfig.app.json',
@@ -61,20 +66,6 @@ export function parseTsConfig(file, text) {
   return config
 }
 
-function tsConfigFor(target) {
-  if (typeof target.tsConfig === 'string') return path.join(REPO_ROOT, target.tsConfig)
-  const file = path.join(REPO_ROOT, target.tsConfig.file)
-  const raw = parseTsConfig(file, readFileSync(file, 'utf8'))
-
-  return {
-    ...raw,
-    compilerOptions: {
-      ...raw.compilerOptions,
-      baseUrl: path.join(REPO_ROOT, target.tsConfig.baseUrl),
-    },
-  }
-}
-
 // Split targets into measurable and absent. A target can be legitimately absent
 // from this tree, and madge then returns nothing, which the ratchet would read
 // as every recorded cycle having been resolved.
@@ -103,37 +94,44 @@ export function partitionTargets(targets, rootExists) {
   return { present, skipped }
 }
 
+/** The graph with each file named from `base`, in the one order that makes the cycles repeatable. */
+function namedFrom(base, graph) {
+  const name = (file) => path.relative(base, file).replaceAll('\\', '/')
+
+  return Object.fromEntries(
+    [...graph]
+      .map(([file, targets]) => [name(file), targets.map(name).sort()])
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  )
+}
+
 async function analyze(name) {
   const target = TARGETS.find((entry) => entry.name === name)
 
   if (!target) throw new Error(`unknown target ${name}`)
 
   const { default: madge } = await import('madge')
-  const result = await madge(
-    target.roots.map((root) => path.join(REPO_ROOT, root)),
-    {
-      fileExtensions: target.extensions,
-      tsConfig: tsConfigFor(target),
-      // Both keys are needed: precinct dispatches `.tsx` under its own type and
-      // reads the options bucket that matches, so a `ts`-only entry leaves
-      // every `.tsx` file counting the type imports this exists to drop.
-      detectiveOptions: {
-        ts: { skipTypeImports: true },
-        tsx: { skipTypeImports: true },
-      },
-    },
-  )
+  const graph = importGraph({
+    roots: target.roots.map((root) => path.join(REPO_ROOT, root)),
+    extensions: target.extensions,
+    tsConfig: path.join(REPO_ROOT, target.tsConfig),
+  })
+  const result = await madge(namedFrom(path.join(REPO_ROOT, target.base), graph))
 
   return canonicalCycles(result.circular())
 }
 
-/** One child per target: madge's resolver caches leak between same-process analyses and quietly change the graph. */
-function analyzeInChild(name) {
-  const stdout = execFileSync(process.execPath, [import.meta.filename, '--analyze', name], {
-    cwd: REPO_ROOT,
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  })
+/** One child per target, so that they are measured at the same time. */
+async function analyzeInChild(name) {
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [import.meta.filename, '--analyze', name],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    },
+  )
 
   return JSON.parse(stdout)
 }
@@ -161,9 +159,9 @@ async function main() {
   )
 
   for (const name of skipped) console.log(`skip ${name}: none of its roots exist here`)
-  const found = {}
-
-  for (const target of targets) found[target.name] = analyzeInChild(target.name)
+  const found = Object.fromEntries(
+    await Promise.all(targets.map(async ({ name }) => [name, await analyzeInChild(name)])),
+  )
 
   if (update) {
     // TARGETS decides which keys exist; the tree only decides which can be

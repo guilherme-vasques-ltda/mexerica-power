@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Zwalnia pamięć AI bez zmiany Twoich wiadomości</string>
+    <string name="mexerica_compact_running">Kompaktowanie rozmowy…</string>
+    <string name="mexerica_compact_done">Rozmowa skompaktowana. Twoje wiadomości się nie zmieniły.</string>
+    <string name="mexerica_compact_renewed">AI rozpoczęła nową sesję z ostatnimi wiadomościami. Starsze szczegóły zniknęły z jej pamięci.</string>
+    <string name="mexerica_compact_nothing">Nie ma jeszcze czego kompaktować.</string>
+    <string name="mexerica_compact_busy">AI jest zajęta lub czeka na Ciebie. Spróbuj ponownie, gdy skończy.</string>
+    <string name="mexerica_compact_offline">AI jest offline. Spróbuj ponownie, gdy wróci.</string>
+    <string name="mexerica_compact_failed">Nie udało się skompaktować rozmowy. Spróbuj ponownie.</string>
+    <string name="mexerica_compact_unconfirmed">AI nie potwierdziła kompaktowania.</string>
+    <string name="mexerica_compact_not_owner">Tylko właściciel może skompaktować tę rozmowę.</string>
+    <string name="mexerica_compact_old_server">Zaktualizuj serwer, aby kompaktować rozmowy.</string>
+    <string name="mexerica_compact_alone">Wyślij samo /compact, bez tekstu i plików.</string>
+    <string name="mexerica_compact_private">W trybie incognito każda wiadomość zaczyna od nowa, więc nie ma czego kompaktować.</string>
+    <string name="mexerica_compact_no_ai">W tym czacie nie odpowiada żadna AI.</string>
+    <string name="mexerica_compact_connection">Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="mexerica_compact_confirm_title">Rozpocząć nową sesję AI?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica nie znalazła sposobu na kompaktowanie tej AI. Nowa sesja rozpoczyna jej kontekst od nowa, tylko z ostatnimi wiadomościami. Twoje wiadomości zostają na czacie, ale AI traci starsze szczegóły i nie można tego cofnąć.</string>
+    <string name="mexerica_compact_confirm">Rozpocznij nową sesję</string>
+    <string name="mexerica_compact_unchanged">Nic się nie zmieniło. Rozmowa nie została skompaktowana.</string>
+</resources>

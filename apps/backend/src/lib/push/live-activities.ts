@@ -3,7 +3,7 @@ import { isBot } from '@/lib/agent/db/access'
 import { logError, logEvent } from '@/lib/observability'
 import { mayRing } from '@/mexerica/silence/ring'
 
-import { apnsCredentials, isDeadToken, sendApns } from './apns'
+import { apnsCredentials, apnsFailure, isDeadToken, sendApns } from './apns'
 import { beginLiveActivityStart, pushDeviceStore, takeLiveActivityPending } from './devices'
 import { isActive, liveActivityCard } from './live-activity-card'
 import { cardIcon, idleWindow, scheduleIdleEnd } from './live-activity-idle'
@@ -115,7 +115,7 @@ async function deliver(
           retry.push(token)
         }
       } catch (error) {
-        logError('push.live_activity.send_failed', error, {
+        logError('push.live_activity.send_failed', apnsFailure(error), {
           session_id: session.sessionId,
           attempt,
         })
@@ -230,10 +230,8 @@ async function join(deps: LiveActivityDeps, session: LiveActivitySession): Promi
                   'attributes-type': 'TurnActivityAttributes',
                   attributes: {},
                   'content-state': liveActivityCard([{ ...session, ...row }], icon),
-                  // A start without an alert is dropped: iOS logs "Received
-                  // start without an alert configuration" and no card appears.
-                  // Only a start carries one; the card now stays up between
-                  // turns, so this does not alert on every turn.
+                  // iOS drops a start without an alert. Only a start carries one:
+                  // the card stays up between turns, so not every turn alerts.
                   alert: { title: row.title, body: 'Running' },
                 },
               },
@@ -246,7 +244,9 @@ async function join(deps: LiveActivityDeps, session: LiveActivitySession): Promi
               })
             }
           } catch (error) {
-            logError('push.live_activity.start_failed', error, { session_id: session.sessionId })
+            logError('push.live_activity.start_failed', apnsFailure(error), {
+              session_id: session.sessionId,
+            })
           }
         }),
       )

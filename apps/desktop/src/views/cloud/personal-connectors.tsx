@@ -1,24 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CloudLogo } from '../../components/CloudLogo'
 import { t } from '../../i18n'
+import { personalSource } from '../../mexerica/composio/card-source'
 import { CATALOG_GRID } from '../../mexerica/composio/catalog-card'
 import { CatalogConnections } from '../../mexerica/composio/CatalogConnections'
-import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
-import { isGoogle } from '../../types/personal-credentials'
 import { credentialsFor } from '../settings/personalAccounts'
-import { connectPersonalCredential, nameOf } from '../settings/personalCredentials'
+import { nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
 import { usePersonalCredentials } from './use-personal-credentials'
 
 import type { AddIntegrationKey } from '../addIntegrationCatalog'
 import type { PersonalConnector } from '../settings/personalCredentials'
-import type { ReactNode } from 'react'
 
 /**
  * The member's own accounts, listed beside the team's connectors so Connectors is the one place
- * to find every integration. Connect signs in to the account in place; a connected one, or a
- * Google one still waiting for the team's OAuth client, opens its service detail.
+ * to find every integration. A click opens the service's page, where the account is connected.
  */
 export function PersonalConnectors({
   teamId,
@@ -26,9 +23,7 @@ export function PersonalConnectors({
   onOpenAccount,
   connectedOnly = false,
   hideHeading = false,
-  tag,
 }: {
-  tag?: ReactNode
   teamId: string
   items: PersonalConnector[]
   onOpenAccount: (provider: PersonalConnector['provider']) => void
@@ -57,8 +52,6 @@ export function PersonalConnectors({
             const name = nameOf(provider)
             const accounts = credentialsFor(credentials, provider, teamId)
             const active = accounts.filter(({ available }) => available !== false)
-            const opensDetail =
-              accounts.length > 0 || (isGoogle(provider) && !canConnectGoogle(googleClient))
 
             return (
               <CatalogConnector
@@ -66,12 +59,13 @@ export function PersonalConnectors({
                 item={{
                   key: provider as AddIntegrationKey,
                   name,
-                  description: accounts.length ? t('Unavailable') : summary,
+                  description: summary,
                   haystack: '',
                 }}
+                note={accounts.length ? t('Unavailable') : undefined}
                 installed={[]}
                 logo={<CloudLogo provider={provider} size={20} />}
-                tag={tag ?? null}
+                source={personalSource(provider, googleClient)}
                 connectedSummary={
                   active.length > 0
                     ? {
@@ -82,12 +76,7 @@ export function PersonalConnectors({
                       }
                     : null
                 }
-                actionLabel={opensDetail ? t('Manage') : t('Connect')}
-                onActivate={
-                  opensDetail
-                    ? () => onOpenAccount(provider)
-                    : () => void connectPersonalCredential(provider, teamId)
-                }
+                onActivate={() => onOpenAccount(provider)}
                 onAdd={() => {}}
                 onOpen={() => {}}
               />

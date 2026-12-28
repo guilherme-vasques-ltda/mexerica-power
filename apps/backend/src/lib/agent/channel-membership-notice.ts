@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { guestChat } from './db/bot-guests'
@@ -68,6 +69,7 @@ export async function steerMembershipNotice(
       randomUUID(),
     )
   } catch (error) {
+    if (error instanceof AppError && error.code === 'runtime_steering_unavailable') return
     logError('agent.channel.membership_notice_failed', error, {
       channel_id: channel.sessionId,
       session_id: agentSessionId,

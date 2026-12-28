@@ -1,26 +1,27 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 390] -- The cut mark, the pause (MEP-1077) and the hands (MEP-1818) sit with the gate they extend. */
 import { randomUUID } from 'node:crypto'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
 import {
   isChromeTool,
   isMacInputTool,
   reservedNativeTool,
 } from '../../../src/mexerica/chrome-agent/arguments.ts'
-import { brandText } from '../../../src/mexerica/brand.ts'
 import { noteComputerUse } from '../../mexerica/computer-use-activity.ts'
 import { planInput } from '../../mexerica/cua-lock.ts'
 import { cuaCallPolicy, isInputCall } from '../../mexerica/cua-policy.ts'
-
-import { runChromeTool } from './chrome-agent-adapter.ts'
 import { CuaHands } from '../mexerica/cua-hands.ts'
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
+
+import { runChromeTool } from './chrome-agent-adapter.ts'
 import { CUA_INPUT_BLOCKED, CuaHost, cuaInputCleanup, failed } from './cua-host.ts'
 import { cuaDriverConfig, fitFrame } from './cua-stream-config.ts'
 import { COMPUTER_USE_PAUSED, LocalExecStream } from './exec-stream.ts'
+import { LocalStream } from './local-stream.ts'
 
-import type { ChromeBridge } from '../mexerica/chrome-agent/bridge.ts'
-import type { MacPidInput } from './mac-pid-input.ts'
 import type { CuaCallPolicy } from '../../mexerica/cua-policy.ts'
+import type { ChromeBridge } from '../mexerica/chrome-agent/bridge.ts'
 import type { onComputerAccessRevoked } from './computer-access.ts'
 import type {
   CuaCall,
@@ -29,7 +30,8 @@ import type {
   CuaToolResult,
   ServerConfig,
 } from './cua-host.ts'
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
+import type { MacPidInput } from './mac-pid-input.ts'
+import type { SocketLike } from './tunnel-client.ts'
 
 export {
   CUA_RESULT_MAX_CHARS,
@@ -39,8 +41,6 @@ export {
 } from './cua-stream-config.ts'
 
 export type NativeCua = { chrome?: ChromeBridge; mac?: MacPidInput }
-
-type Listener = (event: SocketEvent) => void
 
 const hosts = new Map<string, CuaHost>()
 const hands = new Map<string, CuaHands>()
@@ -61,9 +61,7 @@ const STOPPED =
  * One `local_cua` call on the device tunnel. The backend sends the call, then
  * answers each approval prompt this stream forwards; the result closes it.
  */
-export class LocalCuaStream implements SocketLike {
-  readyState = 0
-  private readonly listeners = new Map<string, Set<Listener>>()
+export class LocalCuaStream extends LocalStream {
   private readonly abort = new AbortController()
   private readonly replies = new Map<string, (accept: boolean) => void>()
   private started = false
@@ -88,6 +86,7 @@ export class LocalCuaStream implements SocketLike {
   }
 
   constructor(deps: Partial<LocalCuaStream['deps']> = {}) {
+    super()
     this.deps = {
       driver: () => null,
       hands: handsOf,
@@ -108,18 +107,6 @@ export class LocalCuaStream implements SocketLike {
       ...deps,
       policy: deps.policy ?? cuaCallPolicy(),
     }
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: Listener): void {
-    const listeners = this.listeners.get(type) ?? new Set<Listener>()
-
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
   }
 
   send(data: string): void {
@@ -150,13 +137,9 @@ export class LocalCuaStream implements SocketLike {
     })
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     this.unsubscribe?.()
     this.cancel()
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
   }
 
   private cancel(): void {
@@ -306,10 +289,6 @@ export class LocalCuaStream implements SocketLike {
       typeof window_id === 'number' &&
       (hands.has(call.session) || this.deps.gate?.('apps', false) === true)
     )
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }
 

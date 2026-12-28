@@ -2,7 +2,7 @@
 import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { rowOf } from './leave-helpers.ts'
-import { inDatabase } from './personal-credential-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send } from './ui.ts'
 
@@ -74,7 +74,7 @@ export const personalConnectScenarios: Scenario[] = [
 
         // The Google consent can't run here, so the grant it stores is written directly.
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').insertOne({
             userId: process.argv[2], provider: 'gmail', providerUserId: 'e2e-gmail',
             login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -87,7 +87,7 @@ export const personalConnectScenarios: Scenario[] = [
         // What the app does when the sign-in's deep link lands: the open card reloads its
         // options and offers the grant, with no reopen (#5895).
         await page.evaluate(() => window.dispatchEvent(new Event('personal-credentials:changed')))
-        const use = card(page).getByRole('button', { name: 'Use in task', exact: true })
+        const use = card(page).getByRole('button', { name: 'Use in job', exact: true })
 
         await use.waitFor()
         await shoot(page, 'personal-gmail-inbox-use')
@@ -112,7 +112,7 @@ export const personalConnectScenarios: Scenario[] = [
           )
 
         await until('the woken turn to end', async () => Boolean(finished()))
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await rowOf(page, TASK).click()
         await card(page).getByText('Connected', { exact: true }).waitFor()
         await page.getByText(`ACK ${finished()!.marker}`).filter({ visible: true }).last().waitFor()
@@ -126,7 +126,7 @@ export const personalConnectScenarios: Scenario[] = [
         )
       } finally {
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
           LOGIN,
         )

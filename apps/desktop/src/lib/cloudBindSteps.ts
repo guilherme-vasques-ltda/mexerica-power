@@ -14,34 +14,18 @@ export const AWS_STEPS = [
   t('Bind the role'),
 ] as const
 
-export function awsSteps(_purpose: 'operational'): readonly string[] {
-  return AWS_STEPS
-}
-
-export function awsContentStep(_purpose: 'operational', index: number): number {
-  return index
-}
-
 export type AzureStepTitle =
   | 'Register the app & federated credential'
   | 'Assign a role on the subscription'
   | 'Bind the subscription'
 
-export const azureSteps = (_purpose: 'operational'): readonly AzureStepTitle[] => [
+export const AZURE_STEPS: readonly AzureStepTitle[] = [
   'Register the app & federated credential',
   'Assign a role on the subscription',
   'Bind the subscription',
 ]
 
-export function gcpSteps(_purpose: 'operational' = 'operational'): readonly string[] {
-  return GCP_STEPS_CONSOLE
-}
-
-export function gcpContentStep(_purpose: 'operational', index: number): number {
-  return index
-}
-
-export function gcpSpec(_purpose: 'operational') {
+export function gcpSpec() {
   const sa = 'nuphos-connector'
 
   return {

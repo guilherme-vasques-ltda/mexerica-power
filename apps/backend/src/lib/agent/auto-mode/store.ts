@@ -101,6 +101,21 @@ export async function setSessionBypass(
   )
 }
 
+/** The switch as it is stored, whatever holds it off for a turn: what the conversation goes back to. */
+export async function fullAccessSwitch(conversationId: string, userId: string): Promise<boolean> {
+  const filter = { conversationId: await modeSource(conversationId), userId, bypass: true }
+
+  return (await authorizations().findOne(filter, { projection: { _id: 1 } })) !== null
+}
+
+/** Turns off a Task's own switch, which its Bot's hides, so it is not found on once the Task leaves. */
+export async function dropOwnBypass(conversationId: string, userId: string): Promise<void> {
+  await authorizations().updateOne(
+    { conversationId, userId, bypass: true },
+    { $set: { bypass: false, updatedAt: new Date() } },
+  )
+}
+
 export async function getSessionBypass(conversationId: string, userId: string): Promise<boolean> {
   const source = await modeSource(conversationId)
   const doc = await authorizations().findOne(
@@ -112,7 +127,7 @@ export async function getSessionBypass(conversationId: string, userId: string): 
   if (!doc?.bypass || (await isBergaSession(source))) return false
   // Mexerica (MEP-903): webhook-dispatched sessions never inherit Full Access from a Bot.
   if (await webhookMarked(conversationId, source)) return false
-  // Mexerica (MEP-1744): a turn that read a hidden order asks before each action until it ends.
+  // Mexerica (MEP-1744): one that read a hidden order asks before acting until its owner writes.
   if (await inSuspectTurn(conversationId, source)) return false
   if (source === conversationId) return true
 

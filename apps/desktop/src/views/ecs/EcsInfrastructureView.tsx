@@ -5,12 +5,13 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { Table } from '../../components/Table'
 import { useReportLoading } from '../../components/useReportLoading'
 import { t } from '../../i18n'
+import { applyFilter } from '../cloud/shared'
 
 import { ErrorBlock } from './ErrorBlock'
-import { applyFilter, useLoader } from './shared'
+import { useLoader } from './shared'
 
-import type { CommonProps } from './shared'
 import type { AwsEcsContainerInstance } from '../../types'
+import type { CommonProps } from './shared'
 
 export function EcsInfrastructureView({
   loader,

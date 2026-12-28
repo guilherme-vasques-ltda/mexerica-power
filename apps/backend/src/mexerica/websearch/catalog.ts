@@ -2,19 +2,12 @@ import { readFileSync } from 'node:fs'
 
 import { parse } from 'yaml'
 
-import { RecipeCatalogSchema, WebSearchRecipeSchema } from './schema'
+import { RecipeCatalogSchema } from './schema'
 
 import type { RecipeCatalog, RecipeKind, SocialPlatform, WebSearchRecipe } from './schema'
 
-export type RecipeOverride = {
-  kind: RecipeKind
-  name: string
-  patch: Partial<Omit<WebSearchRecipe, 'kind' | 'name' | 'transport'>>
-}
-
 export type LoadCatalogOptions = {
   yamlText?: string
-  overrides?: readonly RecipeOverride[]
 }
 
 export type SelectRecipesOptions = {
@@ -22,29 +15,10 @@ export type SelectRecipesOptions = {
   platform?: SocialPlatform
   enabledRecipes?: readonly string[]
   paidFallback?: boolean
-  freeFirst?: boolean
 }
 
 function defaultRecipesYaml(): string {
   return readFileSync(new URL('./recipes.yaml', import.meta.url), 'utf8')
-}
-
-function mergeOverrides(
-  recipes: readonly WebSearchRecipe[],
-  overrides: readonly RecipeOverride[],
-): WebSearchRecipe[] {
-  if (overrides.length === 0) return [...recipes]
-  const overrideMap = new Map(
-    overrides.map((entry) => [`${entry.kind}:${entry.name}`, entry.patch]),
-  )
-
-  return recipes.map((recipe) => {
-    const patch = overrideMap.get(`${recipe.kind}:${recipe.name}`)
-
-    if (!patch) return recipe
-
-    return WebSearchRecipeSchema.parse({ ...recipe, ...patch })
-  })
 }
 
 /**
@@ -68,7 +42,7 @@ export function loadRecipeCatalog(options: LoadCatalogOptions = {}): RecipeCatal
 
   return {
     version: validated.version,
-    recipes: mergeOverrides(validated.recipes, options.overrides ?? []),
+    recipes: validated.recipes,
   }
 }
 
@@ -80,10 +54,7 @@ function matchesPlatform(recipe: WebSearchRecipe, platform?: SocialPlatform): bo
   return false
 }
 
-/**
- * Selects eligible recipes for a tool operation, keeping free recipes ahead of paid ones
- * unless `freeFirst` is explicitly disabled.
- */
+/** Selects eligible recipes for a tool operation, keeping free recipes ahead of paid ones. */
 export function selectRecipes(
   catalog: RecipeCatalog,
   options: SelectRecipesOptions,
@@ -91,7 +62,6 @@ export function selectRecipes(
   const enabledList = options.enabledRecipes ?? []
   const enabledSet = enabledList.length > 0 ? new Set(enabledList) : null
   const orderIndex = new Map(enabledList.map((name, idx) => [name, idx]))
-  const freeFirst = options.freeFirst ?? true
 
   const filtered = catalog.recipes.filter((recipe) => {
     if (recipe.kind !== options.kind) return false
@@ -103,7 +73,7 @@ export function selectRecipes(
   })
 
   return filtered.toSorted((a, b) => {
-    if (freeFirst && a.tier !== b.tier) {
+    if (a.tier !== b.tier) {
       return a.tier === 'free' ? -1 : 1
     }
 

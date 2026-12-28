@@ -20,7 +20,7 @@ const NOTICE: Record<OpenRefusal, { text: OpenKey; action: Action }> = {
     action: 'close',
   },
   not_seen: {
-    text: 'Mexerica cannot use this Mac in this conversation yet. Check that it is the computer chosen here.',
+    text: 'Mexerica cannot use this Mac yet. Try again in a moment.',
     action: 'retry',
   },
   unreachable: {

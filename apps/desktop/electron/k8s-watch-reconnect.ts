@@ -18,7 +18,6 @@ export function broadcastSnapshot(entry: InformerEntry) {
   const rows = [...entry.cache.values()]
 
   for (const sub of entry.subscribers) {
-    if (!sub.primed) continue
     safeSend(sub.webContents, 'k8s:watch:event', {
       subscriptionId: sub.id,
       type: 'snapshot',

@@ -23,11 +23,11 @@
     <string name="chats_file_open">Otwórz %1$s</string>
     <string name="chats_file_save">Zapisz %1$s</string>
     <string name="chats_ok">OK</string>
-    <string name="chats_bots">Bots</string>
+    <string name="chats_bots">Boty</string>
     <string name="chats_bot">Bot</string>
     <string name="chats_new_bot">Nowy Bot</string>
     <string name="chats_loading">Wczytywanie czatów…</string>
-    <string name="chats_empty_title">Jeszcze nie Bots</string>
+    <string name="chats_empty_title">Nie ma jeszcze Botów</string>
     <string name="chats_empty_body">Bot to członek zespołu, z którym rozmawiasz i zlecasz mu pracę. Dotknij +, aby utworzyć pierwszego.</string>
     <string name="chats_more_actions">Więcej akcji</string>
     <string name="chats_is_typing">%1$s pisze</string>
@@ -127,7 +127,7 @@
     <string name="chats_wake_failed">Nie udało się wybudzić komputera.</string>
     <string name="chat_integration_pick_hint">Wybierz połączone konto, aby zlecenie mogło z niego korzystać.</string>
     <string name="chat_integration_owner_hint">Właściciel zlecenia może wybrać dane dostępowe dla tego zlecenia.</string>
-    <string name="chat_integration_connect_hint_admin">Konto jeszcze nie połączone? Dodaj je w Connectors, wróć tutaj i wybierz.</string>
-    <string name="chat_integration_connect_hint_member">Konto jeszcze nie połączone? Poproś administratora zespołu o dodanie w Connectors, wróć tutaj i wybierz.</string>
+    <string name="chat_integration_connect_hint_admin">Konto jeszcze nie połączone? Dodaj je w Konektorach, wróć tutaj i wybierz.</string>
+    <string name="chat_integration_connect_hint_member">Konto jeszcze nie połączone? Poproś administratora zespołu o dodanie w Konektorach, wróć tutaj i wybierz.</string>
     <string name="chats_working_open">Otwórz zlecenie</string>
 </resources>

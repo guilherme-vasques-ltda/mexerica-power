@@ -1,5 +1,4 @@
 import { getConversation } from '@/lib/agent/db'
-import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
 import { getTeamMembership } from '@/lib/identity/teams'
 
 import { chatSettingsAvailable, editableById } from './catalog'
@@ -18,8 +17,6 @@ export type ChatSettingsRouteDeps = {
   conversation(sessionId: string, userId: string, teamId: string): Promise<AgentConversation | null>
   /** Whether the person is still in the team when the card is read or the change runs. */
   member(userId: string, teamId: string): Promise<boolean>
-  /** Takes a card down without answering it or waking its Bot. */
-  withdraw(sessionId: string, userId: string, requestId: string): Promise<boolean>
   /** Answers the card with the server's text and wakes the Bot; refused once it closed. */
   publish(args: {
     conversation: AgentConversation
@@ -37,6 +34,5 @@ export const defaultChatSettingsRouteDeps: ChatSettingsRouteDeps = {
   available: () => chatSettingsAvailable(),
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
-  withdraw: withdrawInputRequest,
   publish: publishSettingsAnswer,
 }

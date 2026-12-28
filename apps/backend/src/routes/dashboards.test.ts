@@ -3,7 +3,11 @@ import { createHash } from 'node:crypto'
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { appendScriptVersion, serializePanel, serializeSnapshot } from '@/routes/dashboards'
+import {
+  appendScriptVersion,
+  serializePanel,
+  serializeSnapshot,
+} from '@/routes/dashboards/serialize'
 
 import type { DashboardPanel, DashboardPanelScriptVersion, DashboardPanelSnapshot } from '@/models'
 

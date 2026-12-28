@@ -108,10 +108,7 @@ export function createRuntimeCatalog(now = Date.now) {
     return {
       register(servers) {
         if (!servers.length) return false
-        cache.put(
-          audience,
-          servers.map((server) => ({ ...server, selected: true, overflow: true })),
-        )
+        cache.put(audience, servers)
         grants.set(executionId, { audience, turn, expires: now() + TTL_MS })
         if (grants.size > MAX_GRANTS) {
           const oldest = grants.keys().next()

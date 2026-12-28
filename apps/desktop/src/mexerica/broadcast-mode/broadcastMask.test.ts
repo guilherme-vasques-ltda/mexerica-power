@@ -13,55 +13,71 @@ function createDoc(html: string) {
   return { win, doc: win.document as unknown as Document }
 }
 
-test('joins split text nodes across spans and maps ranges via CSS highlights', () => {
-  const { win, doc } = createDoc(
-    '<pre><code><span>ali</span><span>ce@ex</span><span>ample.com</span></code></pre>',
-  )
-  const store = new Map<string, unknown>()
-  const createdRanges: {
-    startContainer: Node
-    startOffset: number
-    endContainer: Node
-    endOffset: number
-  }[] = []
+type RangeInit = {
+  startContainer: Node
+  startOffset: number
+  endContainer: Node
+  endOffset: number
+}
+
+/** Gives a window the CSS Custom Highlight API; `store` holds the highlights shown now. */
+function withHighlights(win: Window) {
+  const store = new Map<string, Set<RangeInit>>()
 
   Object.defineProperty(win, 'CSS', {
     configurable: true,
     value: {
       highlights: {
-        set: (name: string, val: unknown) => store.set(name, val),
+        set: (name: string, val: Set<RangeInit>) => store.set(name, val),
         delete: (name: string) => store.delete(name),
       },
     },
   })
   Object.defineProperty(win, 'Highlight', {
     configurable: true,
-    value: class FakeHighlight {
-      ranges: unknown[]
-      constructor(...ranges: unknown[]) {
-        this.ranges = ranges
+    value: class FakeHighlight extends Set<RangeInit> {
+      constructor(...ranges: RangeInit[]) {
+        super(ranges)
       }
     },
   })
   Object.defineProperty(win, 'StaticRange', {
     configurable: true,
-    value: function FakeStaticRange(init: {
-      startContainer: Node
-      startOffset: number
-      endContainer: Node
-      endOffset: number
-    }) {
-      createdRanges.push(init)
-
+    value: function FakeStaticRange(init: RangeInit) {
       return init
     },
   })
 
+  return store
+}
+
+/** The text of a node's own masked ranges. */
+const maskedIn = (store: Map<string, Set<RangeInit>>, node: Node) =>
+  [...(store.get('broadcast') ?? [])]
+    .filter((range) => range.startContainer === node && range.endContainer === node)
+    .map((range) => (node.nodeValue ?? '').slice(range.startOffset, range.endOffset))
+
+async function waitFor(check: () => boolean, what: string) {
+  const until = Date.now() + 5000
+
+  while (!check()) {
+    if (Date.now() > until) assert.fail(`timed out waiting for ${what}`)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+
+test('joins split text nodes across spans and maps ranges via CSS highlights', () => {
+  const { win, doc } = createDoc(
+    '<pre><code><span>ali</span><span>ce@ex</span><span>ample.com</span></code></pre>',
+  )
+  const store = withHighlights(win)
   const cleanup = maskBroadcastText(doc, { cssText: '::highlight(broadcast){}', debounceMs: 10 })
 
   assert.equal(doc.documentElement.getAttribute('data-broadcast-mode'), 'on')
   assert.equal(doc.documentElement.hasAttribute('data-broadcast-highlight'), true)
   assert.equal(store.has('broadcast'), true)
+  const createdRanges = [...store.get('broadcast')!]
+
   assert.equal(createdRanges.length, 1)
   assert.equal(createdRanges[0].startContainer.nodeValue, 'ali')
   assert.equal(createdRanges[0].startOffset, 0)
@@ -167,5 +183,51 @@ test('re-scans enclosing block when nested inline elements are added', async () 
   assert.equal(strong.hasAttribute('data-broadcast-mask'), true)
   assert.equal(em.hasAttribute('data-broadcast-mask'), true)
 
+  cleanup()
+})
+
+const FILLER = 'plain words on a line\n'
+
+test('masks sensitive text anywhere in a long single-node block', () => {
+  const { win, doc } = createDoc('<pre id="log"></pre>')
+  const store = withHighlights(win)
+  const log = doc.getElementById('log')!
+
+  log.textContent = `ops@example.com\n${FILLER.repeat(1700)}last@example.com`
+  const cleanup = maskBroadcastText(doc)
+
+  assert.deepEqual(maskedIn(store, log.firstChild!), ['ops@example.com', 'last@example.com'])
+  cleanup()
+})
+
+test('masks every span a match crosses past the start of a long block without highlights', async () => {
+  const { doc } = createDoc(
+    '<pre><span id="long"></span><i id="a">ali</i><b id="b">ce@exam</b><u id="c">ple.com</u></pre>',
+  )
+
+  doc.getElementById('long')!.textContent = FILLER.repeat(20_000)
+  const cleanup = maskBroadcastText(doc)
+  const masked = (id: string) => doc.getElementById(id)!.hasAttribute('data-broadcast-mask')
+
+  await waitFor(() => !masked('long'), 'the scan')
+  assert.deepEqual(['a', 'b', 'c'].map(masked), [true, true, true])
+  cleanup()
+})
+
+test('keeps the unread rest of a very large block masked until it is read', async () => {
+  const { win, doc } = createDoc('<pre id="log"></pre>')
+  const store = withHighlights(win)
+  const log = doc.getElementById('log')!
+  const page = `${FILLER.repeat(100)}ops@example.com\n`
+
+  log.textContent = `${page.repeat(1500)}last@example.com`
+  const cleanup = maskBroadcastText(doc)
+  const emails = () => maskedIn(store, log.firstChild!)
+
+  assert.ok(emails().at(-1)!.length > 100_000)
+  assert.ok(emails().at(-1)!.endsWith('last@example.com'))
+  await waitFor(() => emails().every((value) => value.length < 20), 'the scan')
+  assert.equal(emails().filter((value) => value === 'ops@example.com').length, 1500)
+  assert.equal(emails().at(-1), 'last@example.com')
   cleanup()
 })

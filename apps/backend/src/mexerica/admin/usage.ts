@@ -49,8 +49,8 @@ type AiPersonRow = {
 }
 
 /** The month key and the eleven before it, newest first, in UTC. */
-export function recentMonths(now: Date, count = MONTHS_SHOWN): string[] {
-  return Array.from({ length: count }, (_, back) =>
+export function recentMonths(now: Date): string[] {
+  return Array.from({ length: MONTHS_SHOWN }, (_, back) =>
     usageMonth(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1))),
   )
 }

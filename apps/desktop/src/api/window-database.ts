@@ -5,7 +5,7 @@ import type {
   DatabaseConnectionInput,
   DatabaseConnectionTestResult,
   MongoDatabaseCatalog,
-} from '../types/database.ts'
+} from '../../shared/types/database.ts'
 import type {
   DatabaseQueryAudit,
   DatabaseQueryResult,
@@ -14,7 +14,7 @@ import type {
   MongoMonitoringHistory,
   MongoMonitoringSample,
   MongoReadQueryInput,
-} from '../types/mongo-monitoring.ts'
+} from '../../shared/types/mongo-monitoring.ts'
 
 export type WindowDatabaseApi = {
   atlasListDatabaseConnections(teamId: string): Promise<DatabaseConnection[]>
@@ -56,18 +56,11 @@ export type WindowDatabaseApi = {
   atlasListDatabaseChangeRequests(
     teamId: string,
     connectionId: string,
-    limit?: number,
   ): Promise<DatabaseChangeRequest[]>
   atlasCreateDatabaseChangeRequest(
     teamId: string,
     connectionId: string,
     input: DatabaseChangeRequestInput,
-  ): Promise<DatabaseChangeRequest>
-  atlasUpdateDatabaseChangeRequest(
-    teamId: string,
-    connectionId: string,
-    changeId: string,
-    patch: Partial<DatabaseChangeRequestInput>,
   ): Promise<DatabaseChangeRequest>
   atlasDecideDatabaseChangeRequest(
     teamId: string,

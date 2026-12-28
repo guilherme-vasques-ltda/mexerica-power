@@ -11,10 +11,7 @@ export {
   buildAuthorizeUrl,
   exchangeCodeForTokens,
   parseTokenResponse,
-  SentryApiError,
-  SentryOAuthNotConfigured,
 } from '@/lib/byos/sentry-oauth'
-export type { AuthorizeUrlInput, ExchangedTokens, SentryAccount } from '@/lib/byos/sentry-oauth'
 
 export const SENTRY_API_BASE_URL = 'https://sentry.io/api/0'
 

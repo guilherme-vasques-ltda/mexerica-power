@@ -4,13 +4,35 @@ import { AppError } from '@/lib/errors'
 
 import { providerFor, publicFile, receiveFile } from './files'
 import { failed, unavailable } from './http'
+import { pageHeaders } from './page-headers'
 import { Semaphore } from './semaphore'
 import { storageFiles, storageSpaces } from './store'
 import { verifyStorageTicket } from './ticket'
 
 import type { BotStorageRouteDeps } from './space-routes'
 
-const uploads = new Map<number, Semaphore>()
+/** Stored bytes as a download, never opened in the browser unless `headers` say how. */
+export const attachment = (
+  name: string,
+  body: ReadableStream<Uint8Array> | Uint8Array<ArrayBuffer>,
+  size: number,
+  headers: Record<string, string> = {},
+) =>
+  new Response(body, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(size),
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name.toWellFormed())}`,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'private, no-store',
+      'Referrer-Policy': 'no-referrer',
+      'X-Robots-Tag': 'noindex, nofollow',
+      ...headers,
+    },
+  })
+
+let slots: Semaphore | undefined
 
 /** With group and team spaces turned off, a ticket already given for one opens nothing. */
 async function sharedOff(fileId: string, shared: boolean | undefined) {
@@ -41,12 +63,7 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
     const body = c.req.raw.body
 
     if (!body) throw new AppError(400, 'invalid_request', 'Invalid request')
-    let slots = uploads.get(current.concurrentUploads)
-
-    if (!slots) {
-      slots = new Semaphore(current.concurrentUploads)
-      uploads.set(current.concurrentUploads, slots)
-    }
+    slots ??= new Semaphore(current.concurrentUploads)
     const release = slots.tryAcquire()
 
     if (!release) throw new AppError(503, 'storage_busy', 'Too many uploads at once. Try again.')
@@ -63,7 +80,8 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
     const current = settings()
 
     if (!current.enabled) unavailable()
-    const ticket = verifyStorageTicket(c.req.param('ticket'), 'get')
+    const view = verifyStorageTicket(c.req.param('ticket'), 'view')
+    const ticket = view ?? verifyStorageTicket(c.req.param('ticket'), 'get')
 
     if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
     await sharedOff(ticket.f, current.shared)
@@ -78,16 +96,7 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
 
     if (!file || !stored) throw new AppError(404, 'not_found', 'File not found')
 
-    return new Response(stored.body, {
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Content-Length': String(stored.size),
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; sandbox",
-        'Cache-Control': 'private, no-store',
-      },
-    })
+    return attachment(file.name, stored.body, stored.size, view ? pageHeaders : {})
   })
 
   return app

@@ -1,5 +1,3 @@
-import { isMac } from '../../lib/platform.ts'
-
 import { effortRows } from './effortRows.ts'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
@@ -10,8 +8,6 @@ const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="li
 export function effortStepCombos(mac: boolean): [string, string] {
   return mac ? ['ctrl+shift+,', 'ctrl+shift+.'] : ['alt+shift+,', 'alt+shift+.']
 }
-
-export const EFFORT_STEP_COMBOS = effortStepCombos(isMac)
 
 type StepEvent = Pick<
   KeyboardEvent,

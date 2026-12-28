@@ -1,3 +1,5 @@
+import { providerFetch } from '@/lib/byos/provider-fetch'
+
 // Sentry is a single hosted OAuth 2.0 provider (sentry.io). Access tokens live
 // ~30 days and the refresh token IS rotated on every refresh (unlike Asana), so
 // the rotated token must be persisted or the binding dies at the next refresh.
@@ -6,7 +8,6 @@
 const SENTRY_AUTHORIZE_URL = 'https://sentry.io/oauth/authorize/'
 const SENTRY_TOKEN_URL = 'https://sentry.io/oauth/token/'
 const USER_AGENT = 'mexerica-backend'
-const SENTRY_FETCH_TIMEOUT_MS = 30_000
 
 export class SentryApiError extends Error {
   constructor(
@@ -23,26 +24,7 @@ export class SentryOAuthNotConfigured extends Error {
   }
 }
 
-async function sentryFetch(url: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(url, {
-      ...init,
-      signal: init.signal ?? AbortSignal.timeout(SENTRY_FETCH_TIMEOUT_MS),
-    })
-  } catch (e) {
-    const name = (e as { name?: string }).name
-
-    if (name === 'TimeoutError' || name === 'AbortError') {
-      throw new SentryApiError(
-        504,
-        `Sentry request timed out after ${String(SENTRY_FETCH_TIMEOUT_MS)}ms`,
-      )
-    }
-    const message = e instanceof Error ? e.message : 'unknown transport error'
-
-    throw new SentryApiError(502, `Sentry request failed: ${message}`)
-  }
-}
+const sentryFetch = providerFetch('Sentry', SentryApiError)
 
 // ── OAuth: authorize URL + code exchange + refresh ──
 

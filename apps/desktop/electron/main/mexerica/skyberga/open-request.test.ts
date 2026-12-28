@@ -114,7 +114,7 @@ function desktop(front: Surface | null = null) {
   }
 }
 
-/** Says one sentence with the button held, or after the wake word. */
+/** Says one sentence holding the button and letting go, or after the wake word. */
 async function speak(text: string, wake: boolean) {
   const { hooks, opened } = desktop()
   const listeners = new Set<(event: AsrEvent) => void>()
@@ -133,13 +133,20 @@ async function speak(text: string, wake: boolean) {
 
       return true
     },
-    stop: async () => {},
+    stop: async () => say({ type: 'final', text }),
     cancel: () => {},
   }
   const voice = createPanelVoice({
     asr,
     settings: () => ({
-      quick: { enabled: true, voiceLocal: true, voiceContinuous: wake, wakeWord: 'skyberga' },
+      quick: {
+        enabled: true,
+        voiceLocal: true,
+        voiceContinuous: wake,
+        quietMusic: true,
+        wakeWord: 'skyberga',
+        words: [],
+      },
       listenWhilePointing: false,
     }),
     session: () => ({ id: 's1', pointing: false }),
@@ -150,6 +157,11 @@ async function speak(text: string, wake: boolean) {
     send: (words) => void sent.push(words),
     show: (update) => void shown.push(update),
     used: () => {},
+    work: {
+      activity: () => ({ step: null, needs: null, hold: false, missed: false, job: null }),
+      paused: () => false,
+      onActivity: () => () => {},
+    },
     locale: () => 'pt-BR',
   })
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -157,7 +169,8 @@ async function speak(text: string, wake: boolean) {
   if (wake) voice.refresh()
   else voice.request('startVoice')
   await settle()
-  say({ type: 'final', text: wake ? `Skyberga, ${text}` : text })
+  if (wake) say({ type: 'final', text: `Skyberga, ${text}` })
+  else voice.request('stopVoice')
   await settle()
   voice.dispose()
 
@@ -228,15 +241,11 @@ test('spoken: opens the same things, with the button and with the wake word', as
 
 test('spoken: the rest is kept whole, with no "not found" notice', async () => {
   for (const text of forTheModel) {
-    const held = await speak(text, false)
+    for (const wake of [false, true]) {
+      const { sent, written, opened, notices } = await speak(text, wake)
 
-    assert.deepEqual([held.written, held.sent, held.opened, held.notices], [[text], [], [], []])
-    const called = await speak(text, true)
-
-    assert.deepEqual(
-      [called.sent, called.written, called.opened, called.notices],
-      [[text], [], [], []],
-    )
+      assert.deepEqual([sent, written, opened, notices], [[text], [], [], []])
+    }
   }
 })
 
@@ -259,14 +268,13 @@ test('panel and Live find the same app and open it from an empty desk', async ()
   }
 })
 
-test('a protected window in front still refuses opening, from the panel and from Live', async () => {
+test('a protected window in front does not keep another app from opening, from the panel or from Live', async () => {
   const vault = { ...ordinary, bundleId: 'com.1password.1password', appName: '1Password' }
   const panel = desktop(vault)
   const live = desktop(vault)
-  const refused = await panel.hooks.onQuickText('abre o Chrome')
+  const asked = await panel.hooks.onQuickText('abre o Chrome')
 
-  assert.ok(refused.handled && !refused.ok)
-  assert.equal(refused.error, 'quick_protected_app')
-  assert.equal(await live.live('Chrome'), 'protected_app')
-  assert.deepEqual([panel.opened, live.opened], [[], []])
+  assert.ok(asked.handled && asked.ok)
+  assert.equal(await live.live('Chrome'), 'done')
+  assert.deepEqual([panel.opened.length, live.opened.length], [1, 1])
 })

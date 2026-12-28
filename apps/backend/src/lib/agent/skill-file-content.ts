@@ -15,11 +15,7 @@ export type SkillFileEncoding = z.infer<typeof skillFileEncodingInput>
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/u
 
 /** A tool file's bytes: its text as UTF-8, or its base64 decoded strictly. */
-export function decodeSkillFileContent(
-  _path: string,
-  content: string,
-  encoding: SkillFileEncoding,
-): Buffer {
+export function decodeSkillFileContent(content: string, encoding: SkillFileEncoding): Buffer {
   if (encoding !== 'base64') return Buffer.from(content, 'utf8')
   const compact = content.replace(/\s+/gu, '')
 

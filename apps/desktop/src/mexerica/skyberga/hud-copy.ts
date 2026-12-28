@@ -5,7 +5,14 @@ import type { SkyKey } from './copy.ts'
 
 /** A button inside a notice. The panel reports the click; the host decides what it opens. */
 export type HudAction =
-  'resume' | 'endSession' | 'retry' | 'openSettings' | 'testKey' | 'protectedApps' | 'askWithText'
+  | 'resume'
+  | 'endSession'
+  | 'retry'
+  | 'dismiss'
+  | 'openSettings'
+  | 'testKey'
+  | 'protectedApps'
+  | 'askWithText'
 
 type PauseReason = Extract<SessionSnapshot, { state: 'paused_human' }>['pauseReason']
 
@@ -173,7 +180,7 @@ export const ERROR_COPY: Record<CommandError, ErrorCopy> = {
   approval_expired: {
     title: 'The approval expired',
     lines: ['Nothing was done. Ask again.'],
-    actions: ['retry'],
+    actions: ['dismiss'],
   },
   approval_invalid: {
     title: 'The approval is no longer valid',

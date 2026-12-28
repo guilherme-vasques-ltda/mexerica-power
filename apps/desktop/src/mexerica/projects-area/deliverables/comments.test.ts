@@ -154,7 +154,7 @@ test('comments as the server sends them: unknown fields go, a broken one is drop
 })
 
 test('a server that does not announce comments, or not deliverables, hides them', async () => {
-  const { deliverableCommentsEnabled } = await import('./comments.ts')
+  const { projectCapabilities } = await import('../../projects/client.ts')
   let answer: unknown = { projects: 1, deliverables: 1 }
   let ok = true
 
@@ -170,16 +170,14 @@ test('a server that does not announce comments, or not deliverables, hides them'
     },
   })
 
-  assert.equal(await deliverableCommentsEnabled(team), false)
+  assert.equal((await projectCapabilities(team)).deliverableComments, false)
   answer = { projects: 1, deliverableComments: 1 }
-  assert.equal(await deliverableCommentsEnabled(team), false)
+  assert.equal((await projectCapabilities(team)).deliverableComments, false)
   answer = { projects: 1, deliverables: 1, deliverableComments: 1 }
-  assert.equal(await deliverableCommentsEnabled(team), true)
-  const { deliverablesEnabled } = await import('./client.ts')
-
-  assert.equal(await deliverablesEnabled(team), true, 'the older check ignores the new field')
+  assert.equal((await projectCapabilities(team)).deliverableComments, true)
+  assert.equal((await projectCapabilities(team)).deliverables, true, 'read on its own')
   ok = false
-  assert.equal(await deliverableCommentsEnabled(team), false)
+  assert.equal((await projectCapabilities(team)).deliverableComments, false)
 })
 
 test('the request to the Bot carries only the deliverable id and the count, never a title or the comments', async () => {

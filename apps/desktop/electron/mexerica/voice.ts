@@ -1,6 +1,7 @@
 import { BrowserWindow } from 'electron'
 
 import { areaText, parseCloudRead } from '../../shared/mexerica/voice/bot-voice-areas.ts'
+import { parseModelSelection } from '../../shared/mexerica/voice/model-catalog.ts'
 import {
   isReserveArea,
   parseReserveChange,
@@ -13,9 +14,7 @@ import {
   parseVoiceKey,
   parseVoiceKeys,
   VOICE_SPEECH_MAX_BYTES,
-  voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
-import { parseModelSelection } from '../../shared/mexerica/voice/model-catalog.ts'
 import { parseSpeechChoice, parseSpeechVoices } from '../../src/mexerica/voice/speech-voices.ts'
 import { signedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -33,8 +32,13 @@ import {
 } from './muse-dictation-consent.ts'
 import { transcriptionChannels } from './transcription.ts'
 import { voiceCostChannels } from './voice-cost.ts'
-import { INSECURE_SERVER } from './voice-errors.ts'
-import { readOffer, speakFor, stopSpeaking, voiceRequest } from './voice-request.ts'
+import {
+  readOffer,
+  speakFor,
+  stopSpeaking,
+  voiceRequest,
+  requireSafeVoice,
+} from './voice-request.ts'
 import { requestSpeech, speakWithProvider } from './voice-speech.ts'
 import {
   dictationAccount,
@@ -43,11 +47,11 @@ import {
   transcribeWithProvider,
 } from './voice-transcription.ts'
 
-import type { SpeechChoice, VoiceProvider } from '../../shared/mexerica/voice/providers.ts'
 import type {
   VoiceKeyProvider,
   VoiceModelProvider,
 } from '../../shared/mexerica/voice/model-catalog.ts'
+import type { SpeechChoice, VoiceProvider } from '../../shared/mexerica/voice/providers.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export { voiceErrorFor, voiceRequest } from './voice-request.ts'
@@ -106,8 +110,7 @@ async function reserveAccount(expected: unknown) {
 
   if (typeof expected !== 'string' || !expected || accountOf(account) !== expected)
     throw new AccountChangedError()
-  if (!voiceOriginIsSafe(account.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  requireSafeVoice(account)
 
   return account
 }

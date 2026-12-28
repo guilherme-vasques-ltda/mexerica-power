@@ -6,6 +6,7 @@ import Testing
 enum ChannelPostTests {
     @Test static func run() {
         readsTypingProviders()
+        readsGroupActivity()
         readsATeammatesBotFace()
         readsPeopleAgentsAndFiles()
         skipsMessagesWithoutASenderOrContent()
@@ -25,6 +26,15 @@ enum ChannelPostTests {
         offersOnlyMyBotsNotHereYet()
         saysWhatLeavingDoes()
         print("Chat posts, runs, sending and timeline passed")
+    }
+
+    private static func readsGroupActivity() {
+        let data = Data(#"{"sessionId":"bot","title":"Bot","ownerId":"owner","runtimeState":{"schemaVersion":2,"state":"active","phase":"working","channelIds":["chat"]}}"#.utf8)
+        let agent = try! JSONDecoder().decode(ChannelAgent.self, from: data)
+        #expect(agent.typing(in: "chat", own: nil))
+        #expect(!agent.typing(in: "other", own: nil))
+        let idle = RuntimeObservation(snapshot: .object(["state": .string("idle")]), observedAt: 1)
+        #expect(!agent.typing(in: "chat", own: idle))
     }
 
     private static func readsTypingProviders() {

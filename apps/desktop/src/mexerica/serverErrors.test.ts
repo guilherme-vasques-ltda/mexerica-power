@@ -1,13 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { textInLocale } from '../i18n/index.ts'
+
 import { errorLine, localizedServerError } from './serverErrors.ts'
-
-const REFUSED = 'Temporary email addresses are not accepted. Use another email address.'
-
-test('a refused temporary email reads in the language of the app', () => {
-  assert.equal(localizedServerError('disposable_email_not_allowed', REFUSED), REFUSED)
-})
 
 test('any other backend error keeps the backend text', () => {
   assert.equal(
@@ -24,10 +20,66 @@ test('a voice refusal reads by its code, never by the text that came with it', (
   )
 })
 
+test('only who is out of the team is told so; a member without the right is not', () => {
+  assert.equal(
+    localizedServerError('forbidden', 'You are not a member of this team'),
+    'You are not a member of this team',
+  )
+  for (const words of [
+    'Viewers cannot create projects',
+    'Only the team owner can delete the team',
+    'Requires one of: ADMINISTRATOR, EDITOR.',
+    // The server words a role refusal in the account's language.
+    'Requer uma destas funções: ADMINISTRATOR, EDITOR.',
+  ])
+    assert.equal(localizedServerError('forbidden', words), 'You do not have access to this.', words)
+})
+
+test('a Bot that is gone, or cannot join the project, reads in the app language', () => {
+  assert.equal(
+    localizedServerError('bot_not_found', 'Bot not found'),
+    'This Bot is no longer available in this team.',
+  )
+  assert.equal(
+    localizedServerError(
+      'project_bot_shared',
+      'A Bot others talk to joins only projects the whole team sees',
+    ),
+    'Bots other people talk to can only join projects the whole team sees.',
+  )
+})
+
 const raw = (payload: unknown) =>
   new Error(
     `Error invoking remote method 'atlas:startGithubInstall': Error: __ATLAS_API_ERROR__${JSON.stringify(payload)}`,
   )
+
+test('Grok routine save errors distinguish the address, the key and the server setup', async () => {
+  const errors = [
+    [
+      'bridge_bell_invalid_url',
+      'Copy the webhook address from the Grok routine.',
+      'Copie o endereço do webhook da rotina do Grok.',
+    ],
+    [
+      'bridge_bell_invalid_key',
+      'Copy the webhook key from the Grok routine.',
+      'Copie a chave do webhook da rotina do Grok.',
+    ],
+    [
+      'bridge_bell_encryption_unavailable',
+      'The server is not set up to store the routine key.',
+      'O servidor não está configurado para guardar a chave da rotina.',
+    ],
+  ]
+
+  for (const [code, english, portuguese] of errors) {
+    const line = errorLine(raw({ code, message: 'Operação indisponível.' }))
+
+    assert.equal(line, english)
+    assert.equal(await textInLocale(line, 'pt-BR'), portuguese)
+  }
+})
 
 test('a service the server was not prepared for reads as our own sentence, with no variable name', () => {
   const line = errorLine(

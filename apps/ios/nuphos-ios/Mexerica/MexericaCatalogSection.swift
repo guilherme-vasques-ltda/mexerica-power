@@ -30,6 +30,8 @@ final class MexericaCatalogModel {
     var query = ""
     /// The service whose accounts sheet is open.
     var opened: MexericaCatalogGrid.Card?
+    /// The official connector to open once the accounts sheet is gone: two sheets never show at once.
+    var officialNext: String?
     private(set) var services: [MexericaCatalog.Entry] = []
     private(set) var servicesCursor: String?
     private(set) var servicesFailed = false
@@ -70,6 +72,7 @@ final class MexericaCatalogModel {
             removing = nil
             sharing = nil
             opened = nil
+            officialNext = nil
             query = ""
             services = []
             servicesCursor = nil
@@ -128,7 +131,20 @@ final class MexericaCatalogModel {
     /// The list's catalog cards for the current search.
     var cards: [MexericaCatalogGrid.Card] {
         guard let overview else { return [] }
-        return MexericaCatalogGrid.cards(services: services, rows: overview.rows, query: query)
+        return MexericaCatalogGrid.cards(services: services, rows: overview.rows, query: query, replaced: replaced)
+    }
+
+    /// The services an offered official connector takes over.
+    var replaced: Set<String> { MexericaCatalogGrid.replacedByOfficial(official.providers ?? []) }
+
+    /// Their accounts and the team's bindings, reached from the official connector's card.
+    func older(bound: [String: [ConnectorBinding]]) -> [String: MexericaCatalogGrid.Card] {
+        MexericaCatalogGrid.older(rows: overview?.rows ?? [], replaced: replaced, bound: bound)
+    }
+
+    /// The official connector that took over `slug`, if any.
+    func standIn(_ slug: String) -> MexericaOfficialMcp.Provider? {
+        replaced.contains(slug) ? official.providers?.first { $0.id == slug } : nil
     }
 
     /// The first page of services for the current search; a server without the catalog drops it.
@@ -290,7 +306,11 @@ private struct MexericaCatalogPrompts: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: Binding(get: { model.opened != nil }, set: { if !$0 { model.opened = nil } })) {
+            .sheet(isPresented: Binding(get: { model.opened != nil }, set: { if !$0 { model.opened = nil } }), onDismiss: {
+                guard let next = model.officialNext else { return }
+                model.officialNext = nil
+                model.official.opened = next
+            }) {
                 MexericaCatalogServiceSheet(model: model)
                     .mexericaCatalogAccountPrompts(model, active: true)
             }

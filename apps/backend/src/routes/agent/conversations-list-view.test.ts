@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
@@ -121,6 +122,21 @@ test('a turn its runtime still calls active after its run ended is ready, not wo
   expect(row?.activeRun).toBeNull()
 })
 
+test('a request its ended run left waiting stays listed, so the app can answer it', async () => {
+  const requests = [{ kind: 'client-tool', waitId: 'wait-1' }]
+
+  rememberRuntimeState(
+    'team-a',
+    'openab-paused',
+    { state: 'active', phase: 'waiting_for_input', schemaVersion: 2, requests } as never,
+    'paused',
+  )
+  const [row] = await list('paused')
+
+  expect(row?.runtimeState).toMatchObject({ state: 'active', requests })
+  expect(row?.activeRun).toBeNull()
+})
+
 test('a page asks the run store once, not once per row', async () => {
   runs.set('b', { streamId: 'stream-b', startedAt: '2026-10-14T18:00:00.000Z' })
   const rows = await list('a', 'b', 'c')
@@ -219,4 +235,28 @@ test("a group chat says so, so a client never takes it for a Bot's 1:1 chat", as
 
   expect(group?.group).toBe(true)
   expect(chat?.group).toBeUndefined()
+})
+
+test('a list that asks also says where the lifecycle filter puts each row, its own state unchanged', async () => {
+  const rows = [
+    { ...conversation('never'), taskCompletionNever: ['user-a'] },
+    { ...conversation('done'), memberSettledAt: { 'user-a': new Date(0) } },
+  ]
+  const read = async (...asks: boolean[]) =>
+    (await serializeConversationList(rows, { id: 'user-a' } as never, 'team-a', ...asks)) as Record<
+      string,
+      unknown
+    >[]
+  const own = { settledAt: null, snoozedUntil: null, wokeReason: null }
+  const done = { ...own, settledAt: new Date(0).toISOString() }
+
+  expect((await read()).every((row) => !('listedLifecycle' in row))).toBe(true)
+  expect(await read(false, true)).toMatchObject([
+    {
+      lifecycle: own,
+      listedLifecycle: { ...own, automaticCompletion: { completedAt: null, never: true } },
+    },
+    { lifecycle: done, listedLifecycle: done },
+  ])
+  expect((await read(false, true))[0]?.lifecycle).toEqual(own)
 })

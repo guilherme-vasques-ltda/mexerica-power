@@ -7,11 +7,11 @@ import { LongestRunBody, RuntimeMixBody } from './homeMetricRuns'
 import type { MetricCardDef } from './homeMetricShell'
 import type { HomeMetricKind } from '../../../types/team.ts'
 
-/** What the gallery lists a metric card by: its title, icon, category and size. */
+/** What names a metric card: its title and icon. */
 function card(kind: HomeMetricKind) {
-  const { title, icon, category, size } = catalogEntry(kind)
+  const { title, icon } = catalogEntry(kind)
 
-  return { title, icon, category, size }
+  return { title, icon }
 }
 
 const NO_TURNS = t('No turns in this range')

@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { GithubGitError, localGit, networkGit } from './network.ts'
+import { GithubGitError, localGit, localGitPaths, networkGit } from './network.ts'
 
 const TOKEN = 'ghs_secret_token_1382'
 
@@ -186,3 +186,22 @@ exec '${realGit}' "$@"
     assert.equal(proxied.get('http.cookieFile'), '')
   },
 )
+
+test('refuses a path list that is too long to read whole, while plain output is shortened', async (t) => {
+  const repo = await realpath(await mkdtemp(path.join(os.tmpdir(), 'mep-network-')))
+
+  t.after(() => rm(repo, { recursive: true, force: true }))
+  execFileSync('git', ['init', '-b', 'main', repo], { stdio: 'ignore' })
+  await writeFile(path.join(repo, 'list'), Buffer.alloc(65_000_000, 'a\0'))
+  const blob = execFileSync('git', ['-C', repo, 'hash-object', '-w', 'list'], {
+    encoding: 'utf8',
+  }).trim()
+
+  await assert.rejects(
+    () => localGitPaths(repo, ['cat-file', 'blob', blob]),
+    (error: unknown) => error instanceof GithubGitError && error.kind === 'unknown',
+  )
+  const shown = await localGit(repo, ['cat-file', 'blob', blob])
+
+  assert.ok(shown.length >= 1_000_000 && shown.length < 65_000_000)
+})

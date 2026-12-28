@@ -41,8 +41,6 @@ export const cloudAccountsApi = {
     serviceAccountId?: string,
   ) =>
     ipcRenderer.invoke('atlas:updateGcpProjectAccess', teamId, projectId, access, serviceAccountId),
-  atlasBindCloudflareAccount: (teamId: string, accountId: string, apiKey: string) =>
-    ipcRenderer.invoke('atlas:bindCloudflareAccount', teamId, accountId, apiKey),
   atlasUnbindCloudflareAccount: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('atlas:unbindCloudflareAccount', teamId, accountId),
   atlasListBetterStackIntegrations: (teamId: string) =>
@@ -62,15 +60,6 @@ export const cloudAccountsApi = {
       telemetryApiToken,
       share,
     ),
-  atlasUpdateBetterStackIntegration: (
-    teamId: string,
-    integrationId: string,
-    patch: {
-      label?: string
-      uptimeApiToken?: string | null
-      telemetryApiToken?: string | null
-    },
-  ) => ipcRenderer.invoke('atlas:updateBetterStackIntegration', teamId, integrationId, patch),
   atlasUnbindBetterStackIntegration: (teamId: string, integrationId: string) =>
     ipcRenderer.invoke('atlas:unbindBetterStackIntegration', teamId, integrationId),
   atlasListBetterStackMonitors: (teamId: string, integrationId: string) =>
@@ -123,17 +112,10 @@ export const cloudAccountsApi = {
     ipcRenderer.invoke('atlas:sampleMongoMonitoring', teamId, connectionId),
   atlasListDatabaseQueryAudit: (teamId: string, connectionId: string, limit?: number) =>
     ipcRenderer.invoke('atlas:listDatabaseQueryAudit', teamId, connectionId, limit),
-  atlasListDatabaseChangeRequests: (teamId: string, connectionId: string, limit?: number) =>
-    ipcRenderer.invoke('atlas:listDatabaseChangeRequests', teamId, connectionId, limit),
+  atlasListDatabaseChangeRequests: (teamId: string, connectionId: string) =>
+    ipcRenderer.invoke('atlas:listDatabaseChangeRequests', teamId, connectionId),
   atlasCreateDatabaseChangeRequest: (teamId: string, connectionId: string, input: unknown) =>
     ipcRenderer.invoke('atlas:createDatabaseChangeRequest', teamId, connectionId, input),
-  atlasUpdateDatabaseChangeRequest: (
-    teamId: string,
-    connectionId: string,
-    changeId: string,
-    patch: unknown,
-  ) =>
-    ipcRenderer.invoke('atlas:updateDatabaseChangeRequest', teamId, connectionId, changeId, patch),
   atlasDecideDatabaseChangeRequest: (
     teamId: string,
     connectionId: string,

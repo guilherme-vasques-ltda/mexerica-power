@@ -20,7 +20,6 @@ test('autonomous start opens a distinct assistant turn, and a replay rebuilds it
     streamId: 'stream-1',
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     historyBaseIndex: 0,
     credentialAccess: {
       awsRoleIds: [],
@@ -86,7 +85,6 @@ test('turn-interrupted attaches to the current answer and replaces the same id',
     streamId: 'stream-2',
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     historyBaseIndex: 0,
     credentialAccess: {
       awsRoleIds: [],

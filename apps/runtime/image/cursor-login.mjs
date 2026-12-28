@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
-import { runBrowserLogin } from './browser-login.mjs'
+import { runBrowserLogin, runLoginCli } from './browser-login.mjs'
 import { networkEnv } from './network-env.mjs'
 
 // A computer running Cursor as a local agent names its own CLI and home.
@@ -65,16 +65,5 @@ export async function runCursorLogin({
   })
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const controller = new AbortController()
-
-  for (const event of ['SIGTERM', 'SIGINT']) process.once(event, () => controller.abort())
-  process.stdout.on('error', () => controller.abort())
-  try {
-    await runCursorLogin({ signal: controller.signal })
-  } catch {
-    // Provider output can contain sensitive values; report only a fixed reason.
-    process.stdout.write(`${JSON.stringify({ type: 'error', reason: 'failed' })}\n`)
-    process.exitCode = 1
-  }
-}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await runLoginCli(runCursorLogin)

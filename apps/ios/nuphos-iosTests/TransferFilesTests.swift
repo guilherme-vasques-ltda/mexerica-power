@@ -11,6 +11,7 @@ enum TransferFilesTests {
         await fetchesOnlyWhatIsMissing()
         await opensACopyOffline()
         await neverDownloadsFromTheOrigin()
+        await readsAgainOnlyWhatMayPass()
         keepsTheCopiesBounded()
         print("Transfer file cache passed")
     }
@@ -114,6 +115,46 @@ enum TransferFilesTests {
         } catch let error as URLError {
             #expect(error.code == .notConnectedToInternet, "an uncached file offline reports the network error, got \(error.code)")
         } catch { Issue.record("unexpected \(error)") }
+    }
+
+    /// A lost connection is read again, a bounded number of times; the server's own no is not,
+    /// and a card that left the screen reports no failure.
+    private static func readsAgainOnlyWhatMayPass() async {
+        func no(_ status: Int) -> Error { AgentChatAPI.Conflict.other(code: nil, message: "", status: status) }
+        let offline = URLError(.networkConnectionLost)
+        func read(_ answers: [Error?]) async -> (value: String?, reads: Int, failures: Int) {
+            var reads = 0, failures = 0
+            let value = await TransferFiles.retrying(after: [.zero, .zero], failed: { _ in failures += 1 }) { () async throws -> String in
+                reads += 1
+                if let error = answers[min(reads, answers.count) - 1] { throw error }
+                return "files"
+            }
+            return (value, reads, failures)
+        }
+        #expect(await read([offline, nil]) == ("files", 2, 1), "a read after a lost connection shows the files")
+        #expect(await read([offline]) == (nil, 3, 3), "a read that keeps failing stops")
+        #expect(await read([no(502), nil]) == ("files", 2, 1), "a server that is restarting may answer next time")
+        for status in [403, 404, 410] {
+            #expect(TransferFiles.isGone(no(status)))
+            #expect(await read([no(status)]) == (nil, 1, 1), "\(status) was asked again")
+        }
+        #expect(!TransferFiles.isGone(offline) && !TransferFiles.isGone(no(500)))
+
+        var failures = 0
+        let left = Task {
+            await TransferFiles.retrying(failed: { _ in failures += 1 }) { try await Task.sleep(for: .seconds(30)) }
+        }
+        left.cancel()
+        #expect(await left.value == nil && failures == 0, "leaving the screen showed as a failure")
+
+        var reads = 0
+        let waiting = Task {
+            await TransferFiles.retrying(failed: { _ in withUnsafeCurrentTask { $0?.cancel() } }) { () async throws -> String in
+                reads += 1
+                throw offline
+            }
+        }
+        #expect(await waiting.value == nil && reads == 1, "a card that left before its next try read again")
     }
 
     /// A link that names the origin's host is refused before any request.

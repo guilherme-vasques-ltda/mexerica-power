@@ -1,12 +1,20 @@
 export const DRIVE_BROWSER = 'browse:'
 
+export const DRIVE_LINK = `${DRIVE_BROWSER}link:`
 const TEAM_FOLDER = `${DRIVE_BROWSER}folder:`
 
 /** The rail's Drive opened at a folder of the team's Drive. */
 export const driveFolderFilter = (folder: string) => `${TEAM_FOLDER}${folder}`
 
 /** What an address of the rail's Drive opens: a team folder, a document, or neither. */
-export function driveBrowserIntent(filter: string): { documentId: string; folder?: string } {
+export function driveBrowserIntent(filter: string): {
+  documentId: string
+  folder?: string
+  link?: string
+} {
+  if (filter.startsWith(DRIVE_LINK))
+    return { documentId: '', link: filter.slice(DRIVE_LINK.length) }
+
   return filter.startsWith(TEAM_FOLDER)
     ? { documentId: '', folder: filter.slice(TEAM_FOLDER.length) }
     : { documentId: filter.slice(DRIVE_BROWSER.length) }
@@ -109,6 +117,11 @@ export type DriveRecovery = { id: string; title: string } & (
   | { version: number; sequence: number; grants: DriveGrant[]; publishedVersion?: number }
 )
 
+/** What a public link opens: the id of a file or document, or the path of a folder. */
+export type LinkedItem = { kind: 'file' | 'document' | 'folder'; item: string }
+/** Without `id` and `url`, the person only sees that the item is public. */
+export type PublicLink = LinkedItem & { id?: string; url?: string }
+
 export type DriveOperation =
   | { kind: 'access'; id: string; wiki: boolean }
   | { kind: 'capabilities' }
@@ -122,17 +135,24 @@ export type DriveOperation =
   | { kind: 'move' | 'confirmMove'; id: string; expectedSequence: number }
   | { kind: 'change'; id: string; version: number; change: DriveAction }
   | { kind: 'files'; target: DriveTarget; folder: string }
+  | { kind: 'fileInfo'; target: DriveTarget; id: string }
   | { kind: 'download'; target: DriveTarget; id: string; name: string }
   | { kind: 'trash'; target: DriveTarget }
   | { kind: 'changeFile'; target: DriveTarget; id: string; folder?: string; name?: string }
+  | { kind: 'copyFile'; target: DriveTarget; id: string; folder: string }
   | { kind: 'trashFile' | 'restoreFile'; target: DriveTarget; id: string }
   | { kind: 'createFolder' | 'deleteFolder'; target: DriveTarget; folder: string }
   | { kind: 'renameFolder'; target: DriveTarget; folder: string; to: string }
+  | { kind: 'publicLinks'; target: DriveTarget }
+  | { kind: 'createPublicLink'; target: DriveTarget; link: LinkedItem }
+  | { kind: 'deletePublicLink'; target: DriveTarget; id: string }
   | { kind: 'browser' }
   | { kind: 'browserFiles'; target: DriveTarget; folder: string }
   | { kind: 'browserDocuments' }
   | {
       kind: 'upload'
+      /** Who chose the file: it never goes out as another account. */
+      userId: string
       target: DriveTarget
       folder: string
       name: string

@@ -43,7 +43,7 @@ export const speakCases: SpeakCase[] = [
     fact: fact(
       'deadline',
       'Inscrição da feira, falta o comprovante que só você tem',
-      'Agreed deadline: Thursday 24 December 2026 at 09:00',
+      'Follow-up ends: Thursday 24 December 2026 at 09:00',
       70,
     ),
     chat: ['Fica de olho no prazo da inscrição da feira e me lembra do comprovante.'],

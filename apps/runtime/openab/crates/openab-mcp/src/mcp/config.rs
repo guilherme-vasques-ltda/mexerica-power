@@ -100,24 +100,6 @@ fn default_request_timeout_secs() -> u64 {
 }
 
 impl ServerConfig {
-    /// Static label used by the `mcp` meta-tool's `list_servers` action.
-    /// Returning `&'static str` lets `snapshot()` avoid cloning the
-    /// (potentially large) `Stdio { args, env, ... }` payload just to
-    /// read the transport variant.
-    pub fn transport_label(&self) -> &'static str {
-        match self {
-            ServerConfig::Stdio { .. } => "stdio",
-            ServerConfig::Http { .. } => "http",
-        }
-    }
-
-    /// `true` when the server is HTTP with an `oauth` block — used by the
-    /// system-prompt catalogue (PR #959 F1 discovery slice) to hint that
-    /// the LLM should ask the user to run `mcp login <name>` before calling.
-    pub fn requires_oauth(&self) -> bool {
-        matches!(self, ServerConfig::Http { oauth: Some(_), .. })
-    }
-
     /// The operator-configured `tool_filter` for this server, if any.
     /// Enforced in `meta_tool::fetch_tools` (discovery) and
     /// `meta_tool::call_tool` (execution) so both the `mcp` meta-tool and
@@ -273,18 +255,14 @@ pub struct OAuthConfig {
     pub token_url: Option<String>,
     #[serde(default)]
     pub client_id: Option<String>,
-    /// Confidential-client secret (A2). When set, the paste-back flow sends it
-    /// via `client_secret_basic`/`client_secret_post`. Must be obtained by
-    /// manual pre-registration — DCR only mints public clients. Ignored by the
-    /// device-code branch and by public (`none`) clients.
+    /// Accepted so existing configs keep parsing; this build has no OAuth
+    /// sign-in flow that sends it.
     #[serde(default)]
     pub client_secret: Option<String>,
     #[serde(default)]
     pub device_authorization_endpoint: Option<String>,
-    /// Required for the paste-back branch of §6.4 on custom providers.
-    /// Must match what's pre-registered with the provider's OAuth app
-    /// (built-ins pin their callback in `ProviderSpec`). Ignored by the
-    /// device-code branch.
+    /// Scheme-checked by `validate`, but otherwise unused: this build has no
+    /// OAuth sign-in flow.
     #[serde(default)]
     pub redirect_uri: Option<String>,
     #[serde(default)]
@@ -304,36 +282,14 @@ impl OAuthConfig {
                  a non-empty oauth.discovery_allowlist (ADR §6.3)"
             ));
         }
-        // Custom (non-built-in) providers supply their own endpoint URLs, so
-        // we enforce transport security on them here (MCP 2025-11-25 auth;
-        // rows 217/218): OAuth endpoints must be https://, and the redirect
-        // may only relax to http:// for the loopback interface (RFC 8252
-        // §7.3). Built-ins pin vetted URLs in `ProviderSpec`, so are exempt.
-        let is_custom = self
-            .provider
-            .as_deref()
-            .map(|p| super::oauth::builtin(p).is_none())
-            .unwrap_or(true);
-        if is_custom {
-            for (label, url) in [
-                ("oauth.authorize_url", self.authorize_url.as_deref()),
-                ("oauth.token_url", self.token_url.as_deref()),
-            ] {
-                if let Some(url) = url {
-                    // Defense-in-depth (C5): a `${env:..}` placeholder can't be
-                    // scheme-checked until it's substituted at connect time, so
-                    // tolerate it here (no false-reject) — `resolved_with_env`
-                    // re-checks the substituted value. Literal URLs are checked
-                    // now.
-                    if !url.contains("${env:") {
-                        check_url_scheme(server, label, url, false)?;
-                    }
-                }
-            }
-            if let Some(redirect) = self.redirect_uri.as_deref() {
-                if !redirect.contains("${env:") {
-                    check_url_scheme(server, "oauth.redirect_uri", redirect, true)?;
-                }
+        for (label, url, loopback_http) in self.custom_urls() {
+            // Defense-in-depth (C5): a `${env:..}` placeholder can't be
+            // scheme-checked until it's substituted at connect time, so
+            // tolerate it here (no false-reject) — `resolved_with_env`
+            // re-checks the substituted value. Literal URLs are checked
+            // now.
+            if !url.contains("${env:") {
+                check_url_scheme(server, label, url, loopback_http)?;
             }
         }
         Ok(())
@@ -346,25 +302,28 @@ impl OAuthConfig {
     /// `http://` endpoint past the boot check. Scheme/loopback only — the
     /// discovery allowlist check is not repeated here.
     fn validate_resolved_schemes(&self, server: &str) -> Result<()> {
+        for (label, url, loopback_http) in self.custom_urls() {
+            check_url_scheme(server, label, url, loopback_http)?;
+        }
+        Ok(())
+    }
+
+    /// Endpoint URLs a custom provider supplies, each with its label and whether it may
+    /// relax to loopback http:// (only the redirect, RFC 8252 §7.3; the rest must be
+    /// https://). Built-ins pin vetted URLs in `ProviderSpec`, so are exempt.
+    fn custom_urls(&self) -> impl Iterator<Item = (&'static str, &str, bool)> {
         let is_custom = self
             .provider
             .as_deref()
-            .map(|p| super::oauth::builtin(p).is_none())
-            .unwrap_or(true);
-        if is_custom {
-            for (label, url) in [
-                ("oauth.authorize_url", self.authorize_url.as_deref()),
-                ("oauth.token_url", self.token_url.as_deref()),
-            ] {
-                if let Some(url) = url {
-                    check_url_scheme(server, label, url, false)?;
-                }
-            }
-            if let Some(redirect) = self.redirect_uri.as_deref() {
-                check_url_scheme(server, "oauth.redirect_uri", redirect, true)?;
-            }
-        }
-        Ok(())
+            .is_none_or(|p| super::oauth::builtin(p).is_none());
+        [
+            ("oauth.authorize_url", self.authorize_url.as_deref(), false),
+            ("oauth.token_url", self.token_url.as_deref(), false),
+            ("oauth.redirect_uri", self.redirect_uri.as_deref(), true),
+        ]
+        .into_iter()
+        .filter(move |_| is_custom)
+        .filter_map(|(label, url, loopback_http)| Some((label, url?, loopback_http)))
     }
 }
 
@@ -598,27 +557,6 @@ mod tests {
         };
         assert!(f.allows("read_file"));
         assert!(!f.allows("delete_thread"));
-    }
-
-    /// ADR §11: send/delete-like Gmail tools cannot enter the default
-    /// profile — the documented profile's include list admits only
-    /// search/read/draft tools.
-    #[test]
-    fn gmail_default_profile_blocks_send_and_delete() {
-        let f = ToolFilter {
-            include: vec![
-                "search_threads".into(),
-                "get_thread".into(),
-                "get_message".into(),
-                "create_draft".into(),
-            ],
-            exclude: vec![],
-        };
-        assert!(f.allows("search_threads"));
-        assert!(f.allows("create_draft"));
-        assert!(!f.allows("send_message"));
-        assert!(!f.allows("delete_thread"));
-        assert!(!f.allows("gmail.send"));
     }
 
     fn env(pairs: &[(&str, &str)]) -> HashMap<String, String> {

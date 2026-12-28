@@ -122,7 +122,7 @@ const whileOn = (operation: Operation): Operation => ({
 const confirmedWrite = (write: TicketWrite, deps: TicketOperationDeps): Operation => ({
   action: 'tickets.confirm',
   capability: 'tickets.write',
-  limit: 'read',
+  limit: 'ticket-write',
   run: async (input) => {
     const { body, now } = input
     const change = readChange(write, body)
@@ -194,7 +194,7 @@ export function ticketOperations(deps: TicketOperationDeps = {}): Record<string,
     'POST /v1/tickets/ask': {
       action: 'tickets.ask',
       capability: 'tickets.write',
-      limit: 'read',
+      limit: 'ticket-write',
       run: async (input) => {
         const write = TICKET_WRITES.find((known) => known === input.body.action)
 

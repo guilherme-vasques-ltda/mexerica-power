@@ -69,6 +69,7 @@ declare global {
   }
 
   const chrome: {
+    dom: { openOrClosedShadowRoot(element: HTMLElement): ShadowRoot | null }
     runtime: {
       id: string
       lastError?: { message?: string }
@@ -179,6 +180,7 @@ declare global {
         args?: Args
         files?: string[]
         world?: 'ISOLATED' | 'MAIN'
+        injectImmediately?: boolean
       }): Promise<{ frameId: number; result: Result }[]>
       registerContentScripts(
         scripts: {

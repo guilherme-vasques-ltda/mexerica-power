@@ -2,7 +2,7 @@ const OFFSET_SUFFIX = /(?:Z|[+-]\d{2}:?\d{2})$/iu
 const WALL_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/u
 
 /** How far `timeZone` is ahead of UTC at this instant, in milliseconds. */
-function zoneOffsetMs(at: number, timeZone: string): number {
+export function zoneOffsetMs(at: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     hourCycle: 'h23',

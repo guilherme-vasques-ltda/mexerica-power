@@ -2,7 +2,9 @@
 
 ## Automation Calendar
 
-Open **Automation calendar** from the sidebar to see scheduled work across **Day**, **Week**, or **Month** views (with **Today**, mini-month picker, and time zone).
+On Desktop, choose **Automations** at the bottom of the team sidebar or use the calendar icon in the rail. The calendar opens in the main area without changing the team sidebar. The date range appears below the title. The view menu starts on **Week**. Use it to select **Month**, **Day**, or **Next 7 days**. Use the arrows to move between periods and **Today** to return. The day and week grids open near the first scheduled item. Scroll up to see earlier hours. On narrow windows, select one of the seven dates above the schedule. The status key, time zone and local time appear below the grid.
+
+Open the calendar sidebar with the filter button to see the mini calendar and all sources. Desktop remembers whether you left it open. With the sidebar closed, wider windows show up to four source shortcuts. Select one to hide or restore its events.
 
 - **Combined sources:**
   - **Google Calendar** (connected calendars — Bots only touch your calendar when you ask in a direct chat; **inviting guests and deleting events with guests can only be done by you in the app**, never by Bots).
@@ -15,11 +17,15 @@ Open **Automation calendar** from the sidebar to see scheduled work across **Day
   - **My tasks** (personal tasks with dates).
 - Filter by Bots, Channels & groups, Personal, or Other.
 
+### See the next seven days (Desktop)
+
+Switch from **Week** to **Next 7 days** to see what your Bots and Berga will run from now through the end of the sixth day after today. Choose which Bots to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
+
 ## Triggers (Automations)
 
 Triggers wake an existing Bot or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
-### Three trigger types
+### Four trigger types
 
 1. **Scheduled (`cron`):** runs on a cron schedule with an explicit time zone.
 2. **Webhook (`webhook`):** runs when an external service calls its unique URL (`POST /webhooks/:triggerId`) with `X-Webhook-Secret` (or `?secret=`). The secret is shown once at creation and can be rotated. Also verifies **AWS SNS** signatures and CloudWatch notifications.
@@ -29,10 +35,11 @@ Triggers wake an existing Bot or Job conversation automatically without anyone t
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_CREATED_TRIGGER`
    - `GOOGLECALENDAR_GOOGLE_CALENDAR_EVENT_UPDATED_TRIGGER`
    - `GOOGLECALENDAR_EVENT_CANCELED_DELETED_TRIGGER`
+4. **Place (`place`):** runs when its owner arrives at a place saved on their iPhone, or leaves it. Only the owner creates one, on the iPhone or by voice in a call opened there; a Bot cannot create it. See **Automations by place** below.
 
 ### Edit an automation on Desktop
 
-Open the automation in the conversation's side panel, in **Edit Bot → Advanced**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
+Open the automation in the conversation's side panel, in **Edit Bot → Automations**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
 
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Bot accepts the run, not while it waits in the queue. The limit applies to new runs that start a Bot turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
@@ -42,6 +49,17 @@ Open the automation in the conversation's side panel, in **Edit Bot → Advanced
 - **Only you answer.** Berga and other Bots cannot answer for you, and text from an email or webhook cannot add or remove a point.
 - **Only you change the list.** A Bot can add a point to a draft it made, never change or remove one.
 - **Where it works:** you write the points on **Desktop**. Automations that only post to a channel have none, and the field is hidden when the server is too old to support it. Changes apply from the next run.
+
+**One job per item** is optional and starts off. Turn it on when a run goes through a list, such as clients, orders or pull requests. The Bot is asked to open a separate job for each item, and the next run skips the ones already handled.
+
+- **An item that changed is handled again.** That depends on the source telling its version, such as the time it was last updated. Without one, an item is handled once.
+- **Up to 20 jobs per run.** What is left waits for the next run. Each job uses the AI you connected, on your plan or key.
+- **When a job fails,** what happens depends on whether it began. If it never started, for example because the AI was offline, a later run tries that item again, up to three jobs for the same version. If it began and stopped partway, or if that cannot be known, the item waits for you, even if it changes at the source: part of the work may be done. Open the job, check it, and choose **Handle again** if you want another.
+- **Stop points go along:** when the automation has **Stop and ask me before…** points, each job a run opens gets the points as they were in that run, in every message of the job and in the helper jobs it opens. They are still a request to the Bot, not a lock.
+- **See and redo:** the automation's editor shows what the last run did, such as "3 new · 1 redone · 12 already handled", and the list of items. **Open** goes to the job. **Handle again** makes the next run that finds the item open a new job for it; **Undo** takes that back.
+- **What is kept:** the item's id and version at its source, its job and the dates, never its content. Only you see the list. An item no run has seen for 180 days is forgotten, and deleting the automation deletes its list.
+- **Limits:** the Bot chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Bot does by itself, without opening a job, is not in the list.
+- **Where it works:** the switch and the list are on **Desktop**, for automations that run in a Bot's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
 
 ### Create an automation in the calendar
 
@@ -53,11 +71,34 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - **With the keyboard:** press Tab until an empty time is selected, move with the arrow keys and press Enter.
 - In **Month** view, clicking a day opens that day.
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
-- On **iPhone** and **Android**, ask a Bot in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+- On **iPhone**, use **Areas → Automations** (below). On **Android**, ask a Bot in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
+### Automations on iPhone
+
+Open **Areas → Automations** to see every automation of the team you can see, grouped **By place**, **By time** and **By a notice from another service**. Each row has its switch; tap one for its instructions, **Run now**, its last runs, **Edit** and **Delete automation**. **See the agenda** opens the calendar.
+
+- **Create:** tap **+**, choose **At a time**, **When I arrive** or **When I leave**, then the Bot and what to do. Only your own Bots are listed.
+- **Schedules the form cannot show,** such as one day of the month, stay as they are: change them on Desktop or by asking the Bot.
+- The page appears where the server offers the automation calendar.
+
+### Automations by place
+
+An automation can start **when you arrive** at a place or **when you leave** it, even with the app closed. Choose one of your saved places or save a new one while creating it.
+
+- **By voice, also in CarPlay:** in a live call opened on the iPhone, say, for example, "when I get to the office, tell me my messages". The voice reads back when, the place, what to do and the Bot, and creates it only after a clear yes. In the car a spoken yes is enough here, because it is your own request; approving something a Bot asks for in the car still takes a tap. If the place is not saved, the voice says so and never guesses.
+- **Permission:** iOS needs location set to **Always**, with **Precise Location** on. The app explains this and asks only after you save such an automation. Without it, the automation is saved and waits; **Run now** still works.
+- **Privacy:** the address and the coordinates of a saved place are never sent to Mexerica. Searching for an address uses Apple's search, so what you type there goes to Apple. If your session ends by itself and nobody signs in to that account on the iPhone for 30 days, the app erases its places the next time it opens; signing out erases them right away. When one starts, the server learns only which automation it was, and whether you arrived or left. Bots cannot see your places. What you write or say yourself, such as the name of a place in a call, is handled like any other message.
+- **Other devices:** Desktop and Android list these automations, and there you can pause, resume and run them. On Desktop, **Edit** changes the name and instructions and sets what the automation can do alone. Creating one, changing its place and deleting it are done on the iPhone. On another iPhone, the automation asks you to choose the place on that iPhone before it can start there.
+- **Without internet,** the arrival waits and is sent when the connection returns, for up to 1 hour; after that it is dropped and the last runs say so. The same arrival never runs twice. Crossing the same border again within 10 minutes counts as the same visit.
+- **Pausing:** an automation paused on the iPhone and turned back on from Desktop or Android starts by place again only after you open the app on the iPhone once.
+- **Limits:** up to 20 places, each about 200 meters around the pin. It runs with only what you already allowed: arriving approves nothing.
+- The options are hidden when the server is too old or has them turned off. Exporting a team leaves these automations out and lists them to recreate.
 
 ### Run an automation now
 
-**Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one. Only the owner sees it, and a Bot can never use it.
+**Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one; on iPhone, **Areas → Automations** has it too. Only the owner sees it, and a Bot can never use it.
+
+**If the server was off** when a scheduled automation was due, that automation runs once, as soon as the server is back, and then follows its schedule again. If it missed several times, or the next time comes before the late run starts, only the newest one runs. If the next time comes while the late run is already working, that one runs after it, as usual.
 
 - **It is a real run:** it uses the automation's permissions, can send messages and spends the same as any other run. The app asks before it starts.
 - **One press, one run:** a double click or a retry after losing the connection does not run it twice.
@@ -74,7 +115,9 @@ A scheduled automation can look at your own data first and wake the Bot only if 
 - **What it can look at (up to 4 steps):** new messages in one of your own conversations, notes you added or changed (optionally in one category), and an entry of **My tasks** that changed status (optionally to one status). It reads only what you own, and only reads: it never changes anything and it runs no code, written by you or by a Bot.
 - **How steps combine:** wake the Bot when any step matches (default) or only when every step matches. The first check only notes where things stand and never wakes the Bot.
 - **Your permission:** you must tick the permission box when you save the check. Only you can set, change, take back or remove it, not a Bot or another member, even on a draft. If you untick it on a saved check and save, the check stays but stops: it reads nothing and the Bot is not woken until you tick it and save again. Only choosing **None** and saving removes the check, and the editor then warns that every scheduled run will wake the Bot.
-- **Where it wakes the Bot:** only a conversation that is yours alone (not shared, not a team chat, not a Slack channel and not linked to any outside channel or bridge). If the conversation is shared or linked later, the check stops until you fix it. If that conversation is busy with another turn when the check passes, that wake is skipped instead of waiting in line, and the next change wakes the Bot. The waking message carries one fixed sentence, never what was read, and only you see what the check watches.
+- **Where it wakes the Bot:** only a conversation that is yours alone (not shared, not a team chat, not a Slack channel and not linked to any outside channel or bridge). If the conversation is shared or linked later, the check stops until you fix it. The waking message carries one fixed sentence, never what was read, and only you see what the check watches.
+- **If the Bot does not wake up.** When too many checks are running, the automation skips the read and keeps its previous reference. Once a check finds a change, it remembers the new value. If you withdraw permission or the conversation is busy, the Bot skips that turn. It won’t try again when the conversation is free. For example, a task that stays completed won’t wake the Bot again.
+- **Why a run did not start.** On Desktop, the owner can open **Edit** for the latest problem or select the occurrence in the calendar. When available, the reason says whether the conversation was busy or the check or permission was no longer valid. Other viewers only see that the run did not start.
 - **Test check:** shows what would happen now. A test never wakes the Bot, never spends tokens and never changes what the check remembers.
 - **If a read fails:** the Bot is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
@@ -135,7 +178,7 @@ At the end of that section, **What was left out** shows the latest runs (up to 5
   - **Held messages (webhooks, on by default; a server administrator can turn it off):** when what a webhook sends reads like an order planted to trick the Bot (for example “ignore all previous instructions”), the message is held **before** the Bot wakes. The conversation's owner gets a notice and a card in the Desktop **Inbox** and in the conversation, with the suspicious part and four choices: **Run anyway**, **Mark as read** (never runs; stays in the conversation's history for 30 days), **Edit** and **Reply** (both run the message once, as edited or together with the reply). An ordinary chat message does not release it, and a Bot cannot. If the automation is off, turn it on first: the held message waits. Up to **20 held messages per automation per hour**; past that the sender gets `429` with `Retry-After` and must send again. It catches common wording in English, Portuguese and Spanish, and is not a guarantee: a message that was not held is not proven safe. If the Bot's owner turned on **Hidden order check** (`Settings → Privacy and security`), an AI also reads each message, on the owner's own keys. Phones show the notice; the card is only on Desktop for now. Account events, WhatsApp, Slack and email are not checked.
   - **Expiration (`expiresAt`):** disabled automatically on an hourly sweep.
   - **Credential scope:** `all` (owner's current access) or `selected` (pinned list).
-- **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter.
+- **Auto-pause after 5 consecutive failures:** 5 failures in a row pause the trigger, record the reason, and notify the owner once. A successful run or re-enabling resets the counter. Stopping a run yourself does not count as a failure, even when Stop closes the connection to its computer.
 - **No stop for your decision:** a run started by a schedule or trigger, with nobody watching, never stops to ask you what to do when a Bot repeats itself; it keeps only the warning in the conversation (see "A Bot that stops and waits for you" in the Bots guide). This is about repeated steps only: the points you write in **Stop and ask me before…** still ask you.
 - **Scheduled runs on a paused Box:** when a scheduled automation's conversation runs on a rented Box that is paused, the server wakes the Box about 2 minutes before the run, so the run starts on time. If it could not wake it early (the schedule was saved less than 2 minutes before, or the early wake was lost), the run wakes it when it fires, as before. Each run is woken once, also when the schedule is saved twice. Automations with a zero-token check or a precheck are not woken early, since the check may skip the run; their Box wakes only if the run goes ahead. The team's vCPU limit still applies: a Box the limit cannot start is not woken, and the run fails as before. Your own computer is never woken: a run waits until it reconnects. The server does not pause the Box again after the run: a free Box pauses after 30 minutes without use, and a Box on a plan stays on until someone pauses it, as after any other message.
 - **Warm compaction between runs:** when a scheduled trigger or a Loop keeps a long Claude conversation and the next run comes after the model's prompt cache expires, the server compacts the conversation while the cache is still warm, so the next run starts lighter and cheaper. It only runs when the conversation is idle and is skipped if someone writes in it. It is on by default; the server administrator can turn it off.

@@ -145,6 +145,13 @@ test('device admits a current draw ticket only on its verified window and clears
   finishDraw()
   assert.equal((await pending).ok, false)
   assert.equal((await ink.submit({ ...draw, ...refreshed }, grant, packet.turnId)).ok, false)
+  hold = false
+  const longer = await ink.issue(grant, packet.turnId)
+
+  assert.ok(longer)
+  assert.equal((await ink.submit({ ...draw, ...longer }, grant, packet.turnId, 6000)).ok, true)
+  assert.equal((sent.at(-1) as { ops: { ttlMs: number }[] }).ops[0]?.ttlMs, 6000)
   canWatch = false
+  await ink.clear('user')
   assert.equal(await ink.issue(grant, packet.turnId), null)
 })

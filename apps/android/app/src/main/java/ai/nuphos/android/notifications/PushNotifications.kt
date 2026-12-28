@@ -221,7 +221,8 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
         }
         scope.launch {
             try {
-                val sent = token != null &&
+                // Mexerica (MEP-1981): /compact runs in the chat, which the notice opens; it is never a message.
+                val sent = token != null && ai.nuphos.android.mexerica.compact.Compact.read(text) == null &&
                     runCatching { AgentChatApi.reply(token, target.teamId, target.sessionId, text) }.getOrDefault(false)
                 // Never lost silently, whatever failed: replacing the notification also stops the
                 // reply spinner, the text comes back, and a tap opens the conversation.

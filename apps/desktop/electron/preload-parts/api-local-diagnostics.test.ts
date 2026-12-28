@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { mock, test } from 'node:test'
 
-import type { LocalDiagnosticsEvent } from '../../src/api/local-diagnostics-types.ts'
+import type { LocalDiagnosticsEvent } from '../../shared/types/local-diagnostics-types.ts'
 
 const emitter = new EventEmitter()
 const invocations: string[] = []

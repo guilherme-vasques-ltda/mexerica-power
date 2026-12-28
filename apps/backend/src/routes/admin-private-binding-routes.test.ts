@@ -6,7 +6,6 @@ import { errorHandler } from '@/lib/errors'
 import { useByosAccount } from '@/lib/test/doubles/byos-account'
 
 import { posthogIntegrationsRoutes } from './posthog-integrations'
-import { tailscaleClientsRoutes } from './tailscale-clients'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -20,7 +19,6 @@ const access = {
 
 useByosAccount({
   findPosthogIntegration: async () => ({ id, label: 'p', projects: [], access }) as never,
-  findTailscaleClient: async () => ({ id, label: 't', clientId: 'c', access }) as never,
 })
 
 function app(routes: Hono<{ Variables: TeamAuthVariables }>) {
@@ -51,13 +49,4 @@ test("an admin cannot use another member's private PostHog binding to list or pi
     (await posthog.request(`/${id.toHexString()}/projects`, json('PUT', { projectIds: [1] })))
       .status,
   ).toBe(403)
-})
-
-test("an admin cannot change another member's private Tailscale binding's sandbox access", async () => {
-  const response = await app(tailscaleClientsRoutes).request(
-    `/${id.toHexString()}/sandbox-access`,
-    json('PUT', { enabled: true }),
-  )
-
-  expect(response.status).toBe(403)
 })

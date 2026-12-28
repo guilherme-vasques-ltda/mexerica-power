@@ -93,7 +93,11 @@ useRunCancel({
 // A queued message, which claims the session the moment a release starts it.
 let queuedClaim: ((outcome: string) => void) | null = null
 
-usePendingQueue({ hasQueuedTranscriptMessage: async () => Boolean(queuedClaim) })
+// Only this session has one: another suite's retry timer can still start its own queue here.
+usePendingQueue({
+  hasQueuedTranscriptMessage: async (_userId, sessionId) =>
+    sessionId === 'conversation' && Boolean(queuedClaim),
+})
 installQueuedTurnStarter(async (userId, sessionId) => {
   const release = await claimAgentRunForSession(userId, sessionId).catch(
     (error: unknown) => (error as { code?: string }).code,
@@ -379,12 +383,6 @@ test('an equivalent move does not overwrite an intervening model change', async 
   ).rejects.toMatchObject({ code: 'runtime_move_conflict' })
   expect(conversation.runtimeId).toBe('old')
   expect(conversation.runtimeOperation).toBeUndefined()
-})
-
-test('a move retains the old runtime without needing an online source', async () => {
-  await moveConversationRuntime({ ...conversation }, 'new', 'owner')
-  expect(conversation.previousRuntimeUrls).toEqual(['wss://old/acp'])
-  expect(conversation.runtimeId).toBe('new')
 })
 
 test('a conversation on a retired Nuphos-hosted runtime moves to another agent', async () => {

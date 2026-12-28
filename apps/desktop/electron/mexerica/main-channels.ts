@@ -1,3 +1,4 @@
+import { botPackageChannels } from './bot-packages/channels'
 import { botPacksChannels } from './bot-packs'
 import { botToolsChannels } from './bot-tools'
 import { chatPreviewChannels } from './chat-previews'
@@ -27,6 +28,7 @@ export const mexericaChannels = {
   ...botToolsChannels,
   ...reservedBotChannels,
   ...botPacksChannels,
+  ...botPackageChannels,
   ...planStatusChannels,
   ...computerUseChannels,
   ...researchChannels,

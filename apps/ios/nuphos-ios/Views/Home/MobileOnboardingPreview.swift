@@ -286,7 +286,7 @@ struct MobileOnboardingPreview: View {
                 )
                 try Task.checkCancellation()
                 cloudAvailable = devices.boxAvailable == true && devices.canCreateBox == true
-                cloudBox = devices.devices.first { $0.box != nil && $0.access == "manage" }
+                cloudBox = devices.devices.first { $0.isOnboardingBox && $0.access == "manage" }
                 let usage: BoxUsage = try await WorkspaceAPI.request("teams/\(teamID)/box-usage", token: token)
                 try Task.checkCancellation()
                 boxUsage = usage
@@ -724,15 +724,6 @@ struct MobileOnboardingPreview: View {
             Text(title).frame(maxWidth: .infinity)
         }
         .buttonStyle(DesignPrimaryButtonStyle())
-    }
-
-    private func secondary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.callout.weight(.medium)).frame(maxWidth: .infinity, minHeight: 36)
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.roundedRectangle(radius: Theme.Radius.button))
-        .tint(Theme.heading)
     }
 
 }

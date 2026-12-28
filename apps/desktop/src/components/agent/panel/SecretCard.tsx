@@ -1,4 +1,4 @@
-import { Lock, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
@@ -9,7 +9,11 @@ import { secretFieldsSavedReply, secretSavedReply } from './connectCardModel'
 import { AgentQuote } from './ConnectCardRows'
 import { DecisionAnswersContext } from './decisionAnswers'
 import { DismissReason } from './DismissReason'
+import { QuestionChanged } from './QuestionChanged'
 import { secretSaveFailure } from './secretCardModel'
+import { SecretDone } from './SecretDone'
+import { useQuestionChange } from './useQuestionChange'
+import { useSavedReply } from './useSavedReply'
 
 import type { CardAnswerState } from './replyTarget'
 import type { SecretField } from './secretCardModel'
@@ -47,43 +51,56 @@ export function SecretCard({
   const [values, setValues] = useState<string[]>(() => (fields ?? [name]).map(() => ''))
   const [revealed, setRevealed] = useState(false)
   const value = values[0] ?? ''
-  const setValue = (next: string, index = 0) =>
-    setValues((current) => current.map((old, at) => (at === index ? next : old)))
   const complete = values.every(Boolean)
-  const [phase, setPhase] = useState<'idle' | 'saving' | 'sent' | 'outdated' | 'error'>('idle')
+  const [phase, setPhase] = useState<'idle' | 'saving' | 'outdated' | 'error'>('idle')
   const interactive = Boolean(ctx?.saveSecret) && state === 'open'
   const [dismissed, setDismissed] = useState<'no' | 'sending' | 'yes'>('no')
   const [asking, setAsking] = useState(false)
+
+  const card = { toolCallId, requestId, question: reason, secretName: name }
+  const reply = useSavedReply(ctx, card)
+
+  // What was typed was for the question as it read then.
+  const { box, changed, onAnswering } = useQuestionChange<HTMLDivElement>(
+    ctx,
+    card,
+    values.some(Boolean) || reply.held,
+    () => {
+      setValues((current) => current.map(() => ''))
+      reply.forget()
+    },
+  )
+  const setValue = (next: string, index = 0) => {
+    onAnswering()
+    setValues((current) => current.map((old, at) => (at === index ? next : old)))
+  }
   const submit = async () => {
     if (!ctx?.saveSecret || !complete || dismissed !== 'no') return
+    // One after another: a failure leaves nothing sent, and a retry writes every field again.
+    const saved: { name: string; path: string }[] = []
+
     setPhase('saving')
     try {
-      // One after another: a failure leaves nothing sent, and a retry writes every field again.
-      const saved: { name: string; path: string }[] = []
-
       for (const [index, field] of (fields ?? [{ name }]).entries())
         saved.push({
           name: field.name,
           path: await ctx.saveSecret(field.name, values[index] ?? ''),
         })
       setValues((current) => current.map(() => ''))
-      setPhase('sent')
-      ctx.send(
-        fields
-          ? secretFieldsSavedReply(name, saved)
-          : `${secretSavedReply(name)}${saved[0]?.path ?? ''}`,
-        {
-          toolCallId,
-          requestId,
-          question: reason,
-          secretName: name,
-        },
-      )
+      setPhase('idle')
     } catch (error) {
       setPhase(secretSaveFailure(error))
+
+      return
     }
+    await reply.send(
+      fields
+        ? secretFieldsSavedReply(name, saved)
+        : `${secretSavedReply(name)}${saved[0]?.path ?? ''}`,
+    )
   }
-  const saved = phase === 'sent' || answered
+  const saved = reply.sent || answered
+  const refused = saved || state === 'closed' ? undefined : reply.refused
 
   if (dismissed === 'yes')
     return (
@@ -91,14 +108,22 @@ export function SecretCard({
         {t('Dismissed. It carries on without an answer.')}
       </div>
     )
-  if (saved || state === 'closed')
-    return <SecretDone toolCallId={toolCallId} name={fields && site ? site : name} saved={saved} />
+  if (saved || refused || state === 'closed')
+    return (
+      <SecretDone
+        toolCallId={toolCallId}
+        name={fields && site ? site : name}
+        saved={saved || refused ? t('Saved on the runtime.') : undefined}
+        {...{ state, refused }}
+      />
+    )
   // A runtime too old for an inline value refuses it by design: the card names
   // the update instead of a retry that would fail the same way.
   const outdated = phase === 'outdated'
 
   return (
     <div
+      ref={box}
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
       className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
@@ -116,6 +141,7 @@ export function SecretCard({
         {reason && <AgentQuote text={reason} />}
       </div>
       <div className="border-t border-line-control/60 px-4 py-2.5">
+        {changed && <QuestionChanged className="mb-2" />}
         {phase === 'outdated' && (
           <div className="mt-1.5 text-[12px] text-status-warning">
             {t(
@@ -218,9 +244,7 @@ export function SecretCard({
             <DismissReason
               onDismiss={(why) => {
                 setDismissed('sending')
-                void ctx
-                  .dismiss?.({ toolCallId, requestId, question: reason, secretName: name }, why)
-                  .then((ok) => setDismissed(ok ? 'yes' : 'no'))
+                void ctx.dismiss?.(card, why).then((ok) => setDismissed(ok ? 'yes' : 'no'))
               }}
               onClose={() => setAsking(false)}
             />
@@ -239,27 +263,6 @@ export function SecretCard({
           </div>
         )}
       </div>
-    </div>
-  )
-}
-
-/** A saved or closed request: one line, no field. */
-function SecretDone({
-  toolCallId,
-  name,
-  saved,
-}: {
-  toolCallId: string
-  name: string
-  saved: boolean
-}) {
-  return (
-    <div data-tool-call-id={toolCallId} className="text-[12px] text-tertiary">
-      <Lock className="mr-1.5 inline size-3.5 align-[-2px]" aria-hidden />
-      <span className="mr-1.5 font-mono">{name}</span>
-      {saved
-        ? t('Saved on the runtime.')
-        : t('This request is closed. Ask for the secret again in the chat.')}
     </div>
   )
 }

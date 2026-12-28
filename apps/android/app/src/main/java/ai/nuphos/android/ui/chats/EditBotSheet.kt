@@ -78,9 +78,12 @@ internal fun EditBotSheet(
     instructions: String?,
     onSave: suspend (title: String?, face: Pair<String, String>?, instructions: String?) -> Unit,
     onDismiss: () -> Unit,
+    versions: @Composable (unsaved: Boolean, onRestored: (String) -> Unit) -> Unit = { _, _ -> },
 ) {
-    val initialBackground = background ?: "none"
-    val initialInstructions = instructions.orEmpty()
+    val initialTitle = remember(botId) { title }
+    val initialAvatar = remember(botId) { avatar }
+    val initialBackground = remember(botId) { background ?: "none" }
+    var initialInstructions by remember(botId) { mutableStateOf(instructions.orEmpty()) }
     // Key drafts only on botId (matching iOS @State): partial saves or background reloads must not wipe unsaved edits.
     var name by remember(botId) { mutableStateOf(title) }
     var face by remember(botId) { mutableStateOf(avatar) }
@@ -98,8 +101,8 @@ internal fun EditBotSheet(
     val hairline = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
 
     fun commit() {
-        val nextTitle = trimmed.takeUnless { it == title }
-        val nextFace = if (face == avatar && tint == initialBackground) null else face to tint
+        val nextTitle = trimmed.takeUnless { it == initialTitle }
+        val nextFace = if (face == initialAvatar && tint == initialBackground) null else face to tint
         val nextInstructions = text.takeUnless { it == initialInstructions }
         if (nextTitle == null && nextFace == null && nextInstructions == null) {
             onDismiss()
@@ -282,6 +285,10 @@ internal fun EditBotSheet(
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp).testTag("edit-bot-instructions"),
                         )
+                    }
+                    versions(text != initialInstructions) {
+                        initialInstructions = it
+                        text = it
                     }
                 }
             }

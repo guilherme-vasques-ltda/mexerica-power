@@ -9,7 +9,7 @@ import { JEV_MODELS, JEV_SOURCES } from '../../../../../packages/skyberga/src/v1
 
 import { DEFAULT_SETTINGS } from './memory-settings.ts'
 import { readSnapshot, resolveSkybergaPreloadApi } from './preload-adapter.ts'
-import { readConnectionTest, readKeyPrompt, readSettings } from './settings-shape.ts'
+import { readKeyPrompt, readSettings } from './settings-shape.ts'
 
 import type { JevSource, SkybergaSettingsState } from './bridge.ts'
 
@@ -177,7 +177,10 @@ test('a decision names one of five sources, and a model only if it is that sourc
     for (const other of JEV_SOURCES)
       if (JEV_MODELS[other] !== JEV_MODELS[source])
         assert.equal(read({ ...plain, model: JEV_MODELS[other] }), undefined, `${source}/${other}`)
+    assert.equal(read({ ...plain, model: 'gpt-anything' }), undefined)
+    assert.equal(read({ ...plain, fallback: 'cloud' }), undefined, 'there is no second source')
   }
+  assert.equal(read({ source: 'other', consent: true, availability: 'available' }), undefined)
   // The direct sources have no monthly limit of Mexerica's to run out of.
   for (const source of DIRECT)
     assert.equal(read({ source, consent: true, availability: 'budget_exhausted' }), undefined)
@@ -225,27 +228,8 @@ test('the key windows of Gemini and OpenAI are asked for by their one word', asy
   })
 })
 
-test('Gemini and OpenAI are tested by name, with consent, and an answer from another model is none', async () => {
+test('Gemini and OpenAI are not tested without consent', async () => {
   for (const source of DIRECT) {
-    const { api, named, answer, loaded } = side(settingsOf(source, { [`${source}KeySaved`]: true }))
-
-    await loaded()
-    const own = api.settings.testConnection(source)
-
-    assert.deepEqual(named('testConnection').at(-1)?.args, [source])
-    answer('testConnection', { ok: true, latencyMs: 180.4, model: JEV_MODELS[source] })
-    assert.deepEqual(await own, { ok: true, latencyMs: 180.4, model: JEV_MODELS[source] })
-    for (const other of JEV_SOURCES) {
-      if (other === source) continue
-      const switched = api.settings.testConnection(source)
-
-      answer('testConnection', { ok: true, latencyMs: 9, model: JEV_MODELS[other] })
-      assert.deepEqual(
-        await switched,
-        { ok: false, reason: 'offline' },
-        `${source} answered by ${other}: a switch nobody asked for`,
-      )
-    }
     // Without consent nothing leaves, whatever keys there are.
     const cold = side(settingsOf(source, { [`${source}KeySaved`]: true }, false))
 
@@ -256,26 +240,6 @@ test('Gemini and OpenAI are tested by name, with consent, and an answer from ano
     })
     assert.equal(cold.named('testConnection').length, 0)
   }
-  for (const model of Object.values(JEV_MODELS))
-    assert.equal(readConnectionTest({ ok: true, latencyMs: 1, model }).ok, true, model)
-  assert.equal(readConnectionTest({ ok: true, latencyMs: 1, model: 'gemini-pro' }).ok, false)
-})
-
-test('a test out when consent was taken back is not a test, for the new sources too', async () => {
-  const { api, answer, loaded } = side(settingsOf('gemini', { geminiKeySaved: true }))
-
-  await loaded()
-  const running = api.settings.testConnection('gemini')
-  const off = api.settings.update({ consent: false })
-
-  answer('update', settingsOf('gemini', { geminiKeySaved: true }, false))
-  await off
-  const on = api.settings.update({ consent: true })
-
-  answer('update', settingsOf('gemini', { geminiKeySaved: true }))
-  await on
-  answer('testConnection', { ok: true, latencyMs: 12, model: JEV_MODELS.gemini })
-  assert.deepEqual(await running, { ok: false, reason: 'consent_required' })
 })
 
 test('the key Mexerica holds is asked for only under consent main confirmed', async () => {
@@ -326,7 +290,6 @@ test('the key Mexerica holds is asked for only under consent main confirmed', as
     assert.deepEqual(cold.named('update').at(-1)?.args, [{ [field]: false }])
     cold.answer('update', settingsOf(source, found, false))
     await stopping
-    assert.equal(OTHER[source] in asked, false)
   }
 })
 

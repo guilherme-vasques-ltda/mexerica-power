@@ -1,20 +1,29 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
+import { CircleCheck, CircleAlert } from 'lucide-react'
+import { useContext, useId } from 'react'
 
-import { Tooltip } from '../../components/ui/tooltip'
+import { RouteLabel } from '../../mexerica/composio/catalog-overview'
+import { CategorySlot } from '../../mexerica/catalog-hub/category-slot'
 import { t } from '../../i18n'
+import { cardSource } from '../../mexerica/composio/card-source'
+import { SourceTag } from '../../mexerica/composio/SourceTag'
 
 import { CatalogLogo } from './catalog-logo'
 import { CONNECTOR_HOVER } from './connector-actions'
 import { OverflowMarquee } from './overflow-marquee'
 
 import type { IntegrationPlatformRow } from './team-home-bind'
+import type { CardSource } from '../../mexerica/composio/card-source'
 import type { AddIntegrationKey, CatalogItem } from '../addIntegrationCatalog'
 import type { ReactNode } from 'react'
 
 type ConnectedSummary = { text: string; attention: boolean }
 
-/** One catalog card. The whole card opens the connector: its detail view once connected, the add flow before; what a click does shows on hover. */
+/**
+ * One catalog card: the logo, the name, where it comes from and, once connected, its accounts. What
+ * the service does is also shown in the Desktop catalog.
+ */
 export function CatalogConnector({
   item,
   installed,
@@ -24,17 +33,15 @@ export function CatalogConnector({
   onOpen,
   onActivate,
   logo,
-  actionLabel,
-  tag,
-  wrap,
+  source = cardSource(item.key, installed),
+  note,
 }: {
-  /** A short mark beside the name; none by default. */
-  tag?: ReactNode
-  /** Shows the description on up to three lines instead of one, when its end matters too. */
-  wrap?: boolean
+  /** Where the sign-in goes, marked under the name; read from the card's provider unless said. */
+  source?: CardSource
+  /** A state the person should know before opening it, such as not being offered here. */
+  note?: string
   onActivate?: () => void
   logo?: ReactNode
-  actionLabel?: string
   item: CatalogItem
   installed: IntegrationPlatformRow[]
   connectedSummary: ConnectedSummary | null
@@ -42,64 +49,74 @@ export function CatalogConnector({
   onAdd: (key: AddIntegrationKey) => void
   onOpen: (rows: IntegrationPlatformRow[]) => void
 }) {
-  const connected = installed.length > 0 || connectedSummary !== null
+  const desktop = useContext(CategorySlot) !== undefined
+  const route = useContext(RouteLabel)
+  const sourceName =
+    source === 'plugins' ? t('Mexerica Plugins') : source ? t('Mexerica Native') : undefined
+  const label = [...new Set([item.name, route, sourceName])].filter(Boolean).join(' · ')
+  const sourceId = useId()
   const open = () => {
     if (onActivate) onActivate()
-    else if (connected) onOpen(installed)
+    else if (installed.length > 0) onOpen(installed)
     else onAdd(item.key)
   }
 
+  const status = connectedSummary?.attention ? t('Needs attention') : t('Connected')
+  const StatusIcon = connectedSummary?.attention ? CircleAlert : CircleCheck
+  const info = connectedSummary
+    ? (sharingSummary ?? connectedSummary.text)
+    : (note ?? (desktop ? item.description : undefined))
+
   return (
-    <div
-      onClick={open}
-      className={clsx(
-        'group relative flex min-w-0 flex-col gap-1.5 rounded-xl border border-line-control/55 p-2.5',
-        CONNECTOR_HOVER,
-      )}
-    >
-      <div className="flex min-w-0 items-start gap-2">
-        <span className="flex h-7 w-7 flex-none items-center justify-center rounded-md border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          {logo ?? <CatalogLogo provider={item.key} />}
-        </span>
-        <button
-          type="button"
-          aria-label={
-            connected ? t('Open {name}', { name: item.name }) : t('Add {name}', { name: item.name })
-          }
-          className="min-w-0 flex-1 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
-        >
-          <span dir="auto" className="block truncate text-[13px] font-medium text-main">
-            {item.name}
-          </span>
-          {tag && <span className="mt-0.5 flex">{tag}</span>}
-        </button>
-        <span
-          aria-hidden
-          className="invisible absolute right-3 top-3 flex h-7 items-center rounded-lg border border-line-control bg-surface-sheet px-2.5 text-[12px] font-medium text-main group-focus-within:visible group-hover:visible"
-        >
-          {actionLabel ?? (connected ? t('Manage') : t('Add'))}
-        </span>
-      </div>
-      {connectedSummary ? (
-        <span className="flex min-w-0 items-center gap-1.5 text-[11.5px] text-secondary">
-          <Tooltip content={connectedSummary.attention ? t('Needs attention') : t('Connected')}>
-            <span
+    <div className="group min-w-0 contents">
+      <button
+        type="button"
+        onClick={open}
+        aria-label={t('Open {name}', { name: desktop ? label : item.name })}
+        aria-describedby={desktop ? (info ? sourceId : undefined) : source ? sourceId : undefined}
+        title={[label, info].filter(Boolean).join(' · ')}
+        className={clsx(
+          'catalog-card flex min-w-0 items-center gap-3 rounded-xl border border-line-control/60 p-3 text-start focus-visible:ring-2 focus-visible:ring-line-focus',
+          CONNECTOR_HOVER,
+        )}
+      >
+        <span className="catalog-mark relative flex size-8 shrink-0 items-center justify-center">
+          {logo ?? <CatalogLogo provider={item.key} size={desktop ? 30 : 20} />}
+          {connectedSummary && (
+            <StatusIcon
+              aria-hidden
+              size={16}
               className={clsx(
-                'h-1.5 w-1.5 flex-none rounded-full',
-                connectedSummary.attention ? 'bg-warning' : 'bg-success',
+                'absolute -bottom-1 -end-1 rounded-full bg-surface-sheet',
+                connectedSummary.attention ? 'text-warning' : 'text-success',
               )}
             />
-          </Tooltip>
-          <span className="sr-only">
-            {connectedSummary.attention ? t('Needs attention:') : t('Connected:')}{' '}
-          </span>
-          <OverflowMarquee text={sharingSummary ?? connectedSummary.text} className="min-w-0" />
+          )}
         </span>
-      ) : wrap ? (
-        <span className="line-clamp-3 text-[11.5px] text-secondary">{item.description}</span>
-      ) : (
-        <OverflowMarquee text={item.description} className="text-[11.5px] text-secondary" />
-      )}
+        <span className="min-w-0 flex-1">
+          <span dir="auto" className="block truncate text-[15px] font-semibold text-main">
+            {item.name}
+          </span>
+          {route && <span className="block text-[12px] font-medium text-secondary">{route}</span>}
+          {info && (
+            <span id={desktop ? sourceId : undefined} className="block text-[13px] text-secondary">
+              {connectedSummary ? (
+                <>
+                  <span className="sr-only">{status} </span>
+                  <OverflowMarquee text={info} />
+                </>
+              ) : (
+                <span className={note ? '' : 'line-clamp-2'}>{info}</span>
+              )}
+            </span>
+          )}
+        </span>
+        {source && (
+          <span id={desktop ? undefined : sourceId} className="catalog-source flex">
+            <SourceTag source={source} />
+          </span>
+        )}
+      </button>
     </div>
   )
 }

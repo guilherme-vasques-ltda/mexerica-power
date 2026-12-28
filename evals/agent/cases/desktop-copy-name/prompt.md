@@ -1,0 +1,1 @@
+No menu "…" do cabeçalho da conversa (`apps/desktop/src/components/agent/SessionHeaderMenu.tsx`), o submenu Copiar hoje tem Link e ID. Acrescenta uma opção para copiar o nome do Bot ou do trabalho, com o aviso de "nome copiado" igual aos outros. Não precisa abrir PR nem commitar, só deixa pronto.

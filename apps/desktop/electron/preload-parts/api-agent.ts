@@ -3,7 +3,10 @@ import { ipcRenderer } from 'electron'
 
 import { withTranscriptTail } from '../agent/transcript-window.ts'
 
+import type { AgentAuditListArgs } from '../../src/api/agent-audit-types'
+import type { AgentCredentialSelection } from '../../src/api/agent-credential-types'
 import type { AgentProvider } from '../../src/types/runtime'
+import type { AgentChange } from '../agent/changes.ts'
 import type { decideToolApproval, explainToolApproval, snoozeDecision } from '../agent/decisions.ts'
 import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
 
@@ -94,50 +97,17 @@ export const agentApi = {
   ) => ipcRenderer.invoke('agent:getConversationMessages', sessionId, args, teamId),
   agentGetJournal: (sessionId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:getJournal', sessionId, teamId),
-  agentListJournalConversations: (args: {
-    scope?: 'mine' | 'team'
-    teamId?: string
-    userId?: string
-    sessionId?: string
-    sessionIds?: string[]
-    mutationsOnly?: boolean
-    from?: string
-    to?: string
-    cursor?: string
-  }) => ipcRenderer.invoke('agent:listJournalConversations', args),
-  agentListJournalEvents: (args: {
-    scope?: 'mine' | 'team'
-    teamId?: string
-    userId?: string
-    sessionId?: string
-    mutationsOnly?: boolean
-    from?: string
-    to?: string
-    cursor?: string
-  }) => ipcRenderer.invoke('agent:listJournalEvents', args),
-  agentExportJournal: (args: {
-    scope?: 'mine' | 'team'
-    teamId?: string
-    userId?: string
-    sessionId?: string
-    mutationsOnly?: boolean
-    from?: string
-    to?: string
-  }) => ipcRenderer.invoke('agent:exportJournal', args),
+  agentListJournalConversations: (args: AgentAuditListArgs) =>
+    ipcRenderer.invoke('agent:listJournalConversations', args),
+  agentListJournalEvents: (args: AgentAuditListArgs) =>
+    ipcRenderer.invoke('agent:listJournalEvents', args),
+  agentExportJournal: (args: AgentAuditListArgs) => ipcRenderer.invoke('agent:exportJournal', args),
   agentGetCredentialOptions: (teamId?: string) =>
     ipcRenderer.invoke('agent:getCredentialOptions', teamId),
   agentUpdateConversationCredentials: (args: {
     sessionId: string
     teamId?: string
-    credentialAccess: {
-      awsRoleIds: string[]
-      gcpServiceAccountIds: string[]
-      linodeAccountIds: string[]
-      hetznerAccountIds: string[]
-      betterStackIntegrationIds: string[]
-      tailscaleClientIds: string[]
-      zeaburIds: string[]
-    }
+    credentialAccess: AgentCredentialSelection
   }) => ipcRenderer.invoke('agent:updateConversationCredentials', args),
   agentSyncConversationTranscript: (args: {
     agentRuntime?: AgentProvider
@@ -204,8 +174,6 @@ export const agentApi = {
     ipcRenderer.invoke('agent:getAutoModeBypass', sessionId),
   agentSetAutoModeBypass: (sessionId: string, bypass: boolean) =>
     ipcRenderer.invoke('agent:setAutoModeBypass', sessionId, bypass),
-  agentListPlans: (args: { teamId?: string; mine?: boolean; cursor?: string; limit?: number }) =>
-    ipcRenderer.invoke('agent:listPlans', args),
   agentGetPlan: (planId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:getPlan', planId, teamId),
   agentListTriggers: (teamId?: string, targetSessionId?: string) =>
@@ -223,10 +191,7 @@ export const agentApi = {
     },
     teamId?: string,
   ) => ipcRenderer.invoke('agent:updateTrigger', triggerId, patch, teamId),
-  agentDeleteTrigger: (triggerId: string, teamId?: string) =>
-    ipcRenderer.invoke('agent:deleteTrigger', triggerId, teamId),
   appOpenExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
-  appOpenSsh: (url: string) => ipcRenderer.invoke('app:openSsh', url),
   sshTerminalInput: (id: string, data: string) =>
     ipcRenderer.invoke('ssh-terminal:input', id, data),
   sshTerminalReplay: (id: string) => ipcRenderer.invoke('ssh-terminal:replay', id),
@@ -237,7 +202,7 @@ export const agentApi = {
     ns: string,
     pod: string,
     container: string,
-    opts?: { cols?: number; rows?: number; shell?: string },
+    opts?: { cols?: number; rows?: number },
   ) => ipcRenderer.invoke('pod-exec:start', id, ctx, ns, pod, container, opts),
   nodeExecStart: (id: string, ctx: string, node: string, opts?: { cols?: number; rows?: number }) =>
     ipcRenderer.invoke('node-exec:start', id, ctx, node, opts),
@@ -249,7 +214,6 @@ export const agentApi = {
   podExecResize: (id: string, cols: number, rows: number) =>
     ipcRenderer.invoke('pod-exec:resize', id, cols, rows),
   podExecReplay: (id: string) => ipcRenderer.invoke('pod-exec:replay', id),
-  podExecClose: (id: string) => ipcRenderer.invoke('pod-exec:close', id),
   onPodExecEvent: (cb: (payload: unknown) => void) => {
     const handler = (_e: unknown, payload: unknown) => cb(payload)
 
@@ -266,23 +230,8 @@ export const agentApi = {
   },
   /** Pushes `agent:changes` for the team's conversations until the app quits. */
   agentFollowChanges: (teamId: string) => ipcRenderer.invoke('agent:followChanges', teamId),
-  onAgentChanges: (
-    cb: (change: {
-      teamId: string
-      sessionId: string | null
-      connected?: boolean
-      groupPhotoChanged?: boolean
-    }) => void,
-  ) => {
-    const handler = (
-      _e: unknown,
-      change: {
-        teamId: string
-        sessionId: string | null
-        connected?: boolean
-        groupPhotoChanged?: boolean
-      },
-    ) => cb(change)
+  onAgentChanges: (cb: (change: AgentChange) => void) => {
+    const handler = (_e: unknown, change: AgentChange) => cb(change)
 
     ipcRenderer.on('agent:changes', handler)
 

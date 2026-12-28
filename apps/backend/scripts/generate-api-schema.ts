@@ -1,73 +1,32 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { z } from 'zod'
 
 import { assertApiOperationSchemas, atlasApiOperations } from '../src/lib/api'
-
-import type { ApiOperation } from '../src/lib/api'
-import type { z } from 'zod'
 
 type JsonSchema = Record<string, unknown>
 
 const checkOnly = process.argv.includes('--check')
 const openApiPath = fileURLToPath(new URL('../src/generated/api/openapi.json', import.meta.url))
 
-function schemaName(operation: ApiOperation, kind: string): string {
-  return `${operation.operationId.replace(/\./g, '_')}_${kind}`
-}
-
-function toJsonSchema(schema: z.ZodTypeAny, name: string): JsonSchema {
-  const converted = zodToJsonSchema(schema, {
-    name,
-    target: 'openApi3',
-    $refStrategy: 'none',
+function toJsonSchema(schema: z.ZodType, io: 'input' | 'output' = 'input'): JsonSchema {
+  const { $schema: _schema, ...json } = z.toJSONSchema(schema, {
+    target: 'draft-2020-12',
+    io,
   })
-  const normalize = (value: unknown): unknown => {
-    if (Array.isArray(value)) return value.map(normalize)
-    if (!value || typeof value !== 'object') return value
-    const out: Record<string, unknown> = {}
 
-    for (const [key, child] of Object.entries(value)) out[key] = normalize(child)
-    if (out.exclusiveMinimum === true && typeof out.minimum === 'number') {
-      out.exclusiveMinimum = out.minimum
-      delete out.minimum
-    } else if (out.exclusiveMinimum === false) {
-      delete out.exclusiveMinimum
-    }
-    if (out.exclusiveMaximum === true && typeof out.maximum === 'number') {
-      out.exclusiveMaximum = out.maximum
-      delete out.maximum
-    } else if (out.exclusiveMaximum === false) {
-      delete out.exclusiveMaximum
-    }
-
-    return out
-  }
-
-  if (
-    converted &&
-    typeof converted === 'object' &&
-    'definitions' in converted &&
-    converted.definitions &&
-    typeof converted.definitions === 'object' &&
-    name in converted.definitions
-  ) {
-    return normalize(converted.definitions[name]) as JsonSchema
-  }
-  const { $schema: _schema, definitions: _definitions, ...rest } = converted as JsonSchema
-
-  return normalize(rest) as JsonSchema
+  return json
 }
 
 function parametersFromSchema(
-  operation: ApiOperation,
   location: 'path' | 'query',
   schema: z.ZodTypeAny | undefined,
 ): JsonSchema[] {
   if (!schema) return []
-  const json = toJsonSchema(schema, schemaName(operation, location))
+  const json = toJsonSchema(schema)
   const properties =
     json.properties && typeof json.properties === 'object'
       ? (json.properties as Record<string, JsonSchema>)
@@ -93,13 +52,11 @@ function buildOpenApi() {
 
     paths[path] ??= {}
     const parameters = [
-      ...parametersFromSchema(operation, 'path', operation.pathSchema),
-      ...parametersFromSchema(operation, 'query', operation.querySchema),
+      ...parametersFromSchema('path', operation.pathSchema),
+      ...parametersFromSchema('query', operation.querySchema),
     ]
-    const requestSchema = operation.requestSchema
-      ? toJsonSchema(operation.requestSchema, schemaName(operation, 'request'))
-      : null
-    const responseSchema = toJsonSchema(operation.responseSchema, schemaName(operation, 'response'))
+    const requestSchema = operation.requestSchema ? toJsonSchema(operation.requestSchema) : null
+    const responseSchema = toJsonSchema(operation.responseSchema, 'output')
 
     paths[path][operation.method] = {
       operationId: operation.operationId,

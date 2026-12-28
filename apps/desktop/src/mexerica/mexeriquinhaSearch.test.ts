@@ -20,7 +20,6 @@ test('no query lists every role in catalog order', () => {
     ids('   '),
     MEXERIQUINHA_ROLES.map(({ id }) => id),
   )
-  assert.equal(ids('').length, 119)
 })
 
 test('finds a role by alias, by name and by its text in the app language', () => {

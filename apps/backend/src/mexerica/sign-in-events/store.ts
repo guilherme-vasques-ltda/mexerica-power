@@ -1,6 +1,7 @@
 // One row per completed sign-in, kept after the session ends so the management area can tell when
 // people signed in. Holds the account, the time and which app: never an address, a place, a
 // device's name or the headers' own text. Presence is not recorded here.
+import { config } from '@/config'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
@@ -48,7 +49,11 @@ const eventOf = (session: SessionRow, source: SignInEvent['source']): SignInEven
 })
 
 /** Never fails the sign-in. */
-export async function recordSignIn(session: SessionRow): Promise<void> {
+export async function recordSignIn(
+  session: SessionRow,
+  enabled = config.mexericaGestao.peopleEnabled,
+): Promise<void> {
+  if (!enabled) return
   try {
     await signInEvents().insertOne(eventOf(session, 'recorded'))
   } catch (error) {
@@ -60,7 +65,11 @@ export async function recordSignIn(session: SessionRow): Promise<void> {
  * Notes once when recording began. Sessions open at that moment are real sign-ins, so they are
  * kept too, marked as such; the ones that had already ended left nothing to read.
  */
-export async function setupSignInEvents(now = new Date()): Promise<void> {
+export async function setupSignInEvents(
+  now = new Date(),
+  enabled = config.mexericaGestao.peopleEnabled,
+): Promise<void> {
+  if (!enabled) return
   await Promise.all([
     signInEvents().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     signInEvents().createIndex({ at: -1, _id: -1 }),

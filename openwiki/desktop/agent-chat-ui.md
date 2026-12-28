@@ -153,10 +153,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
-  - id: openwiki-source-3ec237ab8ea9df6fb559f51e
-    resource: repo://apps/desktop/src/mexerica/files/OfflineDeliveryLab.tsx
-  - id: openwiki-source-ce2552a03ece598d29d2f3b8
-    resource: repo://apps/desktop/src/mexerica/files/offline-delivery-model.ts
   - id: openwiki-source-cbd2aa43a378bef04473318b
     resource: repo://apps/desktop/src/mexerica/gmail-review/GmailReviewCard.test.tsx
   - id: openwiki-source-5b131a204a77be458902b4d0
@@ -506,11 +502,7 @@ confirmed, unexpired sibling again. The local offline queue is separate from the
 server queue, stores text drafts with operating-system encryption, and scopes them
 to the hub, signed-in account, team and conversation on the device. Delivery starts
 with the saved message id. If the receipt is uncertain, the app checks server
-history and the server queue instead of sending a fresh copy. A separate laboratory
-projects the same file and queue cards into a simulated flow for first messages and
-reloads. It checks an uncertain attachment rather than issuing fresh writes, and
-reselects an expired attachment only before admission and for the same content. The
-lab is not mounted by the app.
+history and the server queue instead of sending a fresh copy.
 
 Taking back a message held by a usage limit does not show that refusal as a
 new failure, even if the runtime reports it after the queue changes. A different

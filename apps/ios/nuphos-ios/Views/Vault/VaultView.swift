@@ -43,7 +43,7 @@ struct VaultView: View {
             case .loaded:
                 thisDeviceSection
                 if store.canOpenItems, let entries {
-                    VaultEntriesSection(model: entries, deviceIds: store.devices.map(\.id))
+                    VaultEntriesSection(model: entries)
                 }
                 // What people come for first; what keeps the Vault safe comes after.
                 itemsSection
@@ -72,7 +72,7 @@ struct VaultView: View {
             guard store.canOpenItems, let deviceId = store.mine?.deviceId else { return }
             let model = entries?.client.deviceId == deviceId ? entries! : entriesModel(deviceId)
             entries = model
-            await model.start(deviceIds: store.devices.map(\.id))
+            await model.start()
         }
         .refreshable { await store.load() }
         .sheet(isPresented: $adding) { VaultItemEditor(store: store, name: nil, value: "", seen: nil, sharedWith: nil) }

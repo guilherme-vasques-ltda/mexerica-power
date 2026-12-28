@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Runs on a disposable mounted filesystem, with the real Electron device metrics and backend.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, statfsSync } from 'node:fs'
@@ -25,7 +26,7 @@ function usedPercent() {
 }
 
 async function chooseLocal(page: Page) {
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await page.getByRole('menu').getByText('E2E Studio', { exact: true }).click()
   await pickInSubmenu(page, page.getByRole('menuitem', { name: /^Claude Code/ }))
 }
@@ -85,7 +86,7 @@ try {
   console.log(`Real statfs after filling: ${usedPercent().toFixed(1)}% used`)
   await chooseLocal(page)
   await page
-    .getByText('moved this task from Claude Code in E2E fixture agent to')
+    .getByText('moved this job from Claude Code in E2E fixture agent to')
     .filter({ visible: true })
     .waitFor()
   await send(page, 'Check the fictional release on this computer')
@@ -134,7 +135,7 @@ try {
   if (!second) throw new Error('The second Desktop window disappeared')
 
   await second.waitForLoadState('domcontentloaded')
-  await second.getByRole('tab', { name: 'Tasks' }).click()
+  await second.getByRole('tab', { name: 'Jobs' }).click()
   await second.getByText('Check the fictional changelog', { exact: false }).first().click()
   await second.waitForTimeout(65_000)
   if (await warning(second).isVisible()) throw new Error('Warning returned in a second window')
@@ -150,7 +151,7 @@ try {
   desktop = await startDesktop(stack.apiUrl, { ...options, vitePort })
   page = desktop.page
   page.setDefaultTimeout(30_000)
-  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
   await page
     .getByText('Prepare the fictional release', { exact: false })
     .filter({ visible: true })
@@ -166,7 +167,7 @@ try {
   await page.evaluate(() => localStorage.removeItem('nuphos.diskSnooze'))
   await page.waitForTimeout(70_000)
   await page.reload()
-  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
   await page
     .getByText('Prepare the fictional release', { exact: false })
     .filter({ visible: true })

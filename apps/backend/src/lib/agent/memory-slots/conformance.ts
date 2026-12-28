@@ -11,7 +11,7 @@
 
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { abortOpts, viewerOf } from './conformance-harness'
+import { viewerOf } from './conformance-harness'
 import { registerRecordsConformanceCases } from './conformance-records'
 import { capabilitiesOf } from './runtime'
 import { MEMORY_SPI_VERSION } from './types'

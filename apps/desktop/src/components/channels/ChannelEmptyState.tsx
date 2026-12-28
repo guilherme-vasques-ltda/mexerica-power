@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 
 import { ChatIcon } from './channelParts'
@@ -21,8 +22,10 @@ export function ChannelEmptyState({
 }) {
   return (
     <div className="flex flex-col items-start gap-3 pt-10">
-      <ChatIcon faces={faces} title={title} size={44} />
-      <div className="text-lg font-semibold leading-snug text-main">{title}</div>
+      <ChatIcon faces={faces} title={title} size={bot ? 44 : 48} />
+      <div className="max-w-full text-[22px] font-semibold leading-snug text-main [overflow-wrap:anywhere]">
+        <bdi>{title}</bdi>
+      </div>
       {bot ? (
         <div className="max-w-[480px] space-y-3 text-[13px] leading-relaxed text-secondary">
           <p>
@@ -45,7 +48,7 @@ export function ChannelEmptyState({
           )}
         </div>
       ) : (
-        <div className="max-w-[560px] text-[13px] leading-relaxed text-secondary">
+        <div className="max-w-[560px] text-[15px] leading-relaxed text-secondary">
           {t(
             'Everyone here sees each message and decides for themselves whether to reply, as in any group chat.',
           )}

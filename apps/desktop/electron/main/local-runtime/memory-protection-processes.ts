@@ -6,14 +6,10 @@ import {
   readHostProcess,
   sameProcessIdentity,
   signalProcess,
-  stopRunningDockerContainers,
 } from './memory-protection-host.ts'
 
 import type { HostProcess, RuntimeRoot } from './memory-protection-host.ts'
 import type { LocalAgentProvider } from './providers.ts'
-
-export { sameProcessIdentity, stopRunningDockerContainers }
-export type { HostProcess, RuntimeRoot }
 
 const KILL_GRACE_MS = 2_000
 const OPENAB_STOP_GRACE_MS = 5_000

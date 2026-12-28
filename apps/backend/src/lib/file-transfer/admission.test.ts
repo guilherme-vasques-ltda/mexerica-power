@@ -62,6 +62,7 @@ test('any number of transfers in one hour are admitted while the volume fits', a
 test('the hourly volume is shared by a team, not by other teams or the next hour', async () => {
   await admitFileTransfer('team', TRANSFER_BYTES_PER_HOUR, 0)
   await expect(admitFileTransfer('team', 1, 0)).rejects.toMatchObject({ status: 429 })
+  expect(buckets.get('team:0')).toEqual({ count: 0, bytes: TRANSFER_BYTES_PER_HOUR })
   await expect(admitFileTransfer('other-team', 1, 0)).resolves.toEqual({
     key: 'other-team:0',
     bytes: 1,
@@ -76,12 +77,6 @@ test('concurrent reservations stop at the hourly volume', async () => {
   )
 
   expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(10)
-})
-
-test('reserves bytes before URLs can be issued and leaves rejected reservations unchanged', async () => {
-  await admitFileTransfer('team', TRANSFER_BYTES_PER_HOUR, 0)
-  await expect(admitFileTransfer('team', 1, 0)).rejects.toMatchObject({ status: 429 })
-  expect(buckets.get('team:0')).toEqual({ count: 0, bytes: TRANSFER_BYTES_PER_HOUR })
 })
 
 test('handles an upsert race but fails closed on storage failure', async () => {

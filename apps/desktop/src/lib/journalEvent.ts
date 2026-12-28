@@ -4,8 +4,6 @@
 
 import { CircleDot, KeyRound, MessageSquare, Terminal } from 'lucide-react'
 
-import { t } from '../i18n/index.ts'
-
 import { journalContentText } from './journalEventText.ts'
 
 import type { AgentJournalEvent } from '../api'
@@ -65,10 +63,9 @@ export function parseIntentInput(payload: Record<string, unknown>): ParsedIntent
   }
 }
 
-export { journalReasoningText, reasoningByToolCall } from './journalEventText.ts'
+export { journalReasoningText } from './journalEventText.ts'
 export { journalContentText }
 export { groupJournalEvents } from './journalEventTimeline.ts'
-export type { JournalTimelineItem } from './journalEventTimeline.ts'
 
 export function formatJournalTs(ts: string): string {
   const date = new Date(ts)
@@ -117,11 +114,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** Payload fields arrive as `unknown`; a non-string one has no useful text. */
-function payloadText(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value ? value : fallback
-}
-
 export function parseToolOutputPreview(payload: Record<string, unknown>): ParsedToolOutput {
   const raw = typeof payload.outputPreview === 'string' ? payload.outputPreview.trim() : ''
 
@@ -138,54 +130,5 @@ export function parseToolOutputPreview(payload: Record<string, unknown>): Parsed
     }
   } catch {
     return { exitCode: null, stdout: null, stderr: null, raw }
-  }
-}
-
-/** One-line human summary — used by compact audit rows. */
-export function journalEventSummary(event: AgentJournalEvent): string {
-  const payload = (event.payload ?? {}) as Record<string, unknown>
-
-  switch (event.type) {
-    case 'turn_start':
-      return t('Turn started')
-    case 'turn_end':
-      return t('Turn finished')
-    case 'user_message':
-      return journalContentText(event.contentHot) || t('User message (content hash)')
-    case 'assistant_message':
-      return journalContentText(event.contentHot) || t('Assistant message (content hash)')
-    case 'tool_call_intent': {
-      const intent = parseIntentInput(payload)
-
-      return (
-        intent.label ??
-        intent.command ??
-        t('{tool} call', { tool: payloadText(payload.toolName, 'tool') })
-      )
-    }
-    case 'tool_call_result': {
-      const ok = payload.success === true
-
-      const tool = payloadText(payload.toolName, 'tool')
-
-      return ok ? t('{tool} succeeded', { tool }) : t('{tool} FAILED', { tool })
-    }
-    case 'client_tool_result':
-      return t('{tool} result (desktop)', { tool: payloadText(payload.toolName, 'local tool') })
-    case 'credential_grant':
-      return t('Credentials granted')
-    case 'user_approval': {
-      const planNumber = payload.planNumber
-
-      if (typeof planNumber === 'number') {
-        return payload.decision === 'rejected'
-          ? t('Plan #{number} rejected', { number: String(planNumber) })
-          : t('Plan #{number} approved', { number: String(planNumber) })
-      }
-
-      return t('User approval')
-    }
-    default:
-      return event.type
   }
 }

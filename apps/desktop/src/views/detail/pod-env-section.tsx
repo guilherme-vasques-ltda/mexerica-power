@@ -1,6 +1,3 @@
-import clsx from 'clsx'
-import { useState } from 'react'
-
 import { Table } from '../../components/Table'
 import { t } from '../../i18n'
 
@@ -21,33 +18,26 @@ type PodEnvFromRow = DeploymentEnvFromEntry & { id: string }
 // env is immutable, the API server rejects patches to spec.containers[].env.
 export function PodEnvSection({
   namespace,
-  containers,
+  container,
   onNavigate,
-  embedded = false,
 }: {
   namespace: string
-  containers: ContainerDetail[]
+  container: ContainerDetail
   onNavigate?: (target: DetailTarget) => void
-  embedded?: boolean
 }) {
-  const withEnv = containers.filter((c) => c.env.length > 0 || c.envFrom.length > 0)
-  const [selectedName, setSelectedName] = useState<string | null>(null)
-
-  if (withEnv.length === 0) {
-    return embedded ? (
+  if (container.env.length === 0 && container.envFrom.length === 0) {
+    return (
       <div className="py-1 text-[12px] text-tertiary">
         {t('No environment variables declared.')}
       </div>
-    ) : null
+    )
   }
 
-  const selected = withEnv.find((c) => c.name === selectedName) ?? withEnv[0]
-
-  const envRows: PodEnvRow[] = selected.env.map((entry, index) => ({
+  const envRows: PodEnvRow[] = container.env.map((entry, index) => ({
     ...entry,
     id: String(index),
   }))
-  const envFromRows: PodEnvFromRow[] = selected.envFrom.map((entry, index) => ({
+  const envFromRows: PodEnvFromRow[] = container.envFrom.map((entry, index) => ({
     ...entry,
     id: String(index),
   }))
@@ -182,49 +172,6 @@ export function PodEnvSection({
 
   return (
     <div>
-      <div
-        className={clsx(
-          'flex flex-wrap items-center gap-3',
-          (!embedded || withEnv.length > 1) && 'mb-2',
-        )}
-      >
-        {!embedded && (
-          <h3 className="text-[14px] font-semibold text-main">{t('Environment Variables')}</h3>
-        )}
-        {withEnv.length > 1 && (
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {withEnv.map((container) => {
-              const label = container.is_init
-                ? t('Init: {name}', { name: container.name })
-                : container.name
-
-              return (
-                <button
-                  key={container.name}
-                  type="button"
-                  onPointerDown={(event) => {
-                    if (event.button !== 0) return
-                    setSelectedName(container.name)
-                  }}
-                  onClick={(event) => {
-                    if (event.detail !== 0) return
-                    setSelectedName(container.name)
-                  }}
-                  className={clsx(
-                    'inline-flex h-7 max-w-[220px] items-center rounded px-2.5 text-[12px]',
-                    selected.name === container.name
-                      ? 'bg-state-selected text-primary'
-                      : 'text-secondary hover:bg-state-hover hover:text-main',
-                  )}
-                  title={container.image}
-                >
-                  <span className="min-w-0 truncate">{label}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </div>
       <div className="rounded-md border border-line-control bg-surface-sheet">
         <div className="min-h-[120px]">
           <Table

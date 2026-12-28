@@ -2,11 +2,10 @@
 import { ipcMain, session } from 'electron'
 
 import { apiUrl } from '../api-endpoint.ts'
+import { startProfiles, resolvePartition } from '../mexerica/browser-profiles/main.ts'
 import { WEB_BASE_URL } from '../web-base-url.ts'
 
 import { browserExtensionChannels } from './browser-extensions/channels.ts'
-import { initBrowserExtensions } from './browser-extensions/host.ts'
-import { logError } from './browser-extensions/log.ts'
 import { browserSession } from './browser-extensions/manage.ts'
 import { watchBrowserPasskeys } from './browser-passkeys.ts'
 import { grantsMicrophone } from './media-permission.ts'
@@ -19,7 +18,8 @@ import { initWebviewGuard } from './webview-guard.ts'
  * Runs before any window exists so the very first window gets `will-attach-webview`.
  */
 export function initBrowserSessionGuards() {
-  initWebviewGuard()
+  initWebviewGuard(resolvePartition)
+  startProfiles()
   blockOriginHost(session.defaultSession)
   guardImageRedirects(session.defaultSession, () => ({
     page: process.env.VITE_DEV_SERVER_URL || 'app://./index.html',
@@ -46,9 +46,4 @@ export function initBrowserSessionGuards() {
   })
   for (const [name, handler] of Object.entries(browserExtensionChannels))
     ipcMain.handle(name, handler as never)
-}
-
-/** Deferred Chrome extension host startup; retroactively attaches any open Dock webviews. */
-export function startBrowserExtensions() {
-  initBrowserExtensions().catch((error: unknown) => logError('failed to start:', error))
 }

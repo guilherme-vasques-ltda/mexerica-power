@@ -20,14 +20,16 @@ export type PreviewToolContext = {
   callerTurnKey?: string
   ownerRequestId?: string
   bergaRole?: 'leader' | 'specialist'
+  skybergaChat?: true
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
   /** Immutable turn origin bound to the caller's verified MCP token (`tor`). */
   callerTurnOrigin?: AgentSessionOrigin
   /** Mexerica (MEP-716): the active turn is a person's own, not a delegation or automation. */
   turnHuman?: boolean
+  /** Set from the verified Bot conversation, never from tool arguments. */
+  browserBotId?: string
   botTopicAnswerOnly?: true
-  resourceReadOptions?: { signal: AbortSignal; maxLinks: number }
   locale: string
   /** The agent the conversation runs on (`antigravity`, `codex`, …), when pinned. */
   agentRuntime?: string
@@ -37,6 +39,8 @@ export type PreviewToolContext = {
   secretCard?: boolean
   /** Whether that client shows what was done without asking, with its undo (MEP-1707). */
   actionUndo?: boolean
+  /** Whether that undo covers an edit in My tasks (MEP-1983). */
+  taskUndo?: boolean
   /** Chart types that client can render. */
   chartTypes?: string[]
   /** Chat UI blocks that client draws, as catalog ids. */

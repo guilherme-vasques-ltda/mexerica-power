@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
@@ -77,6 +78,31 @@ export async function markedBots(botIds: readonly string[]): Promise<Set<string>
         found.add(id)
 
   return found
+}
+
+/** Whether the team has a mark, a plugin grant or a plan of its own, or a teamless marked Bot in a room. */
+export async function teamHasMarks(teamId: string): Promise<boolean> {
+  const own = await Promise.all([
+    pluginMarkedBots().findOne({ teamId }, { projection: { _id: 1 } }),
+    ...['mexerica_coding_connections', 'mexerica_coding_plans'].map((name) =>
+      db()
+        .collection(name)
+        .findOne({ teamId }, { projection: { _id: 1 } }),
+    ),
+  ])
+
+  if (own.some(Boolean)) return true
+  const teamless = await pluginMarkedBots()
+    .find({ teamId: '' }, { projection: { _id: 1 } })
+    .toArray()
+  const agentSessionIds = { $in: teamless.map((mark) => mark._id) }
+
+  return (
+    teamless.length > 0 &&
+    Boolean(
+      await agentConversations().findOne({ teamId, agentSessionIds }, { projection: { _id: 1 } }),
+    )
+  )
 }
 
 /** Whether anyone but `owner` is in the team; a doubt counts as yes. */

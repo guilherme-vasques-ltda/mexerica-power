@@ -86,12 +86,28 @@ const response = async (raw: ProjectOperation): Promise<ProjectResponse> => {
   return { ok: true, value: {} }
 }
 
+type Frame = { streamId: string; event: { type: string; error?: string } }
+
+const listeners = new Set<(frame: Frame) => void>()
+/** The answer each start gets at once; null leaves it waiting for `answer`. */
+let outcome: Frame['event'] | null = { type: 'queued' }
+
+function answer(streamId: string | undefined, event: Frame['event']) {
+  for (const listener of [...listeners]) listener({ streamId: streamId ?? '', event })
+}
+
 Object.assign(dom, {
   api: {
     mexericaProjects: (_team: string, raw: ProjectOperation) => response(raw),
+    onAgentEvent: (listener: (frame: Frame) => void) => {
+      listeners.add(listener)
+
+      return () => listeners.delete(listener)
+    },
     agentStart: async (args: (typeof started)[number]) => {
       started.push(args)
       if (startFailure) throw startFailure
+      if (outcome) answer(args.streamId, outcome)
     },
   },
 })
@@ -169,6 +185,8 @@ afterEach(() => {
   opened.length = 0
   messages.length = 0
   started.length = 0
+  listeners.clear()
+  outcome = { type: 'queued' }
   ops.length = 0
   capability = 1
   summaries = []
@@ -256,6 +274,49 @@ test('the request failure is told in words and the button comes back', async () 
     assert.equal(messages[0]?.[0], 'apiError')
     assert.equal(messages[0]?.[1], 'Não foi possível pedir o guia do que mudou. Tente de novo.')
     assert.equal(button(view, 'Pedir guia do que mudou')?.disabled, false)
+  } finally {
+    await view.close()
+  }
+})
+
+test('asking is busy until the outcome, which is told even after leaving the page', async () => {
+  outcome = null
+  const view = await mount([task()])
+
+  await settle(() => button(view, 'Pedir guia do que mudou') !== undefined, 'the request button')
+  await act(async () => {
+    button(view, 'Pedir guia do que mudou')!.click()
+    button(view, 'Pedir guia do que mudou')!.click()
+  })
+  assert.equal(button(view, 'Pedindo…')?.disabled, true)
+  await act(async () => button(view, 'Pedindo…')!.click())
+  assert.equal(started.length, 1)
+  assert.deepEqual(messages, [])
+  await view.close()
+  assert.equal(listeners.size, 1)
+  await act(async () => answer(started[0]?.streamId, { type: 'queued' }))
+  assert.deepEqual(messages, [['success', 'Guia do que mudou pedido ao Bot.']])
+  assert.equal(listeners.size, 0)
+})
+
+test('a refused request says it was not made; an unknown one never asks to try again', async () => {
+  const view = await mount([task()])
+
+  try {
+    await settle(() => button(view, 'Pedir guia do que mudou') !== undefined, 'the request button')
+    for (const [type, words] of [
+      ['runtime-not-ready', 'Não foi possível pedir o guia do que mudou. Tente de novo.'],
+      ['chat-unconfirmed', 'Não foi possível confirmar o que aconteceu com esta mensagem.'],
+    ] as const) {
+      messages.length = 0
+      outcome = { type }
+      await act(async () => button(view, 'Pedir guia do que mudou')!.click())
+      await settle(() => messages.length === 1, 'what happened')
+      assert.equal(messages[0]?.[1], words)
+      // Without it the real toast shows nothing for an error the server gave no code for.
+      assert.deepEqual(messages[0]?.[3], { fallback: '' })
+      assert.equal(button(view, 'Pedir guia do que mudou')?.disabled, false)
+    }
   } finally {
     await view.close()
   }

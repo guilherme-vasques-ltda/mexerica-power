@@ -9,6 +9,7 @@ import { HomeError } from '../home/client'
 
 import { AUTOMATION_CHANGED } from './automationAction'
 import { kindLabel } from './kindLabel'
+import { permissionFailed } from './permission-failed'
 import { allowAction, permissionsQuery } from './permissions'
 
 import type { AutomationOffer } from './automationAction'
@@ -40,7 +41,7 @@ export function AlwaysInAutomation({
               'This automation changed after the rehearsal started. Allow this step only once, or rehearse again.',
             ),
           )
-        : toast.apiError(t('Could not allow it. Try again.'), error),
+        : permissionFailed(t('Could not allow it. Try again.'), error),
   })
 
   return (

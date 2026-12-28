@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">プロジェクト</string>
     <string name="mexerica_projects_leave">プロジェクトから外す</string>
     <string name="mexerica_projects_failed">保存できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_projects_changed">ほかの人がこのプロジェクトを変更しました。保存する前に開き直して変更を確認してください。</string>
     <string name="mexerica_projects_empty">まだプロジェクトはありません。プロジェクトはチームの GitHub リポジトリをそれぞれのブランチと指示とともにまとめます。</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d 個のリポジトリ</item>
@@ -33,7 +34,7 @@
     <string name="mexerica_projects_create">プロジェクトを作成</string>
     <string name="mexerica_projects_save">保存</string>
     <string name="mexerica_projects_delete_title">%1$s を削除しますか？</string>
-    <string name="mexerica_projects_delete_body">ジョブと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。未完了のワークフローの実行はキャンセルされます。</string>
+    <string name="mexerica_projects_delete_body">プロジェクト専用の Bot がある場合、その Bot と Bot が開いたジョブは、実行中でもアーカイブされます。ほかのジョブと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。未完了のワークフローの実行はキャンセルされます。</string>
     <string name="mexerica_projects_bot_menu">プロジェクト</string>
     <string name="mexerica_projects_bot_title">%1$s のプロジェクト</string>
     <string name="mexerica_projects_none">プロジェクトなし</string>

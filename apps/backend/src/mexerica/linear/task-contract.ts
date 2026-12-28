@@ -7,7 +7,7 @@ import type { Owner } from './connections'
 
 const hexId = z.string().regex(/^[a-f0-9]{24}$/u)
 const accountId = z.string().regex(/^(key|oauth):[a-f0-9]{24}$/u)
-const uuid = z.string().uuid()
+const uuid = z.guid()
 
 export const issueIdentifier = z
   .string()

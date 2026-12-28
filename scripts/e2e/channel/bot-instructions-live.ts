@@ -1,40 +1,27 @@
 // #4083: a Bot's instructions changed while its runtime session runs reach its next turn,
 // and a turn with nothing changed keeps the running agent. Runs in the E2E Bot's chat.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
 import { agentLog } from '../agent-log.ts'
 import { openBotChat } from '../channel-quotes.ts'
+import { inDatabase } from '../database.ts'
 import { until } from '../processes.ts'
 import { send } from '../ui.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
-
 /** Sets the E2E Bot's instructions, the field `update_self` and the owner's edit write, and returns the old ones. */
 function setInstructions(stack: Stack, instructions: string | null): string | null {
-  const out = execFileSync(
-    'bun',
-    [
-      '-e',
-      `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const bots = client.db('nuphos_e2e').collection('agent_conversations')
+  return JSON.parse(
+    inDatabase(
+      stack.mongoUri,
+      `const bots = db.collection('agent_conversations')
     const bot = await bots.findOne({ title: 'E2E Bot', avatar: { $exists: true } })
     const next = JSON.parse(process.argv[2])
     await bots.updateOne({ _id: bot._id }, next === null ? { $unset: { instructions: '' } } : { $set: { instructions: next } })
-    console.log(JSON.stringify(bot.instructions ?? null))
-    await client.close()`,
-      stack.mongoUri,
+    console.log(JSON.stringify(bot.instructions ?? null))`,
       JSON.stringify(instructions),
-    ],
-    { cwd: BACKEND_DIR, timeout: 10_000 },
-  )
-
-  return JSON.parse(out.toString()) as string | null
+    ),
+  ) as string | null
 }
 
 /** Sends a turn to the Bot and returns the rule its agent held then, from the latest of the
@@ -65,27 +52,15 @@ async function askRule(stack: Stack, page: Parameters<Scenario['run']>[0], marke
   return { rule: (held?.event === 'start' ? held.update : held?.rule) ?? 'none', sessionId }
 }
 
-/** How often the fixture agent opened or loaded this session. */
-const opens = (stack: Stack, sessionId: string) =>
+/** When the fixture agent opened or loaded this session. */
+const openings = (stack: Stack, sessionId: string) =>
   agentLog(stack).filter(
     (line) => line.sessionId === sessionId && ['session', 'loaded'].includes(line.event),
-  ).length
+  )
 
 /** How many turns marked `marker` the fixture agent has finished. */
 const finished = (stack: Stack, marker: string) =>
   agentLog(stack).filter((line) => line.event === 'finish' && line.marker === marker).length
-
-/** The system prompt sections that differ between a session's last two opens or loads. */
-function changedSections(stack: Stack, sessionId: string): string[] {
-  const [before, after] = agentLog(stack)
-    .filter((line) => line.sessionId === sessionId && ['session', 'loaded'].includes(line.event))
-    .slice(-2)
-    .map((line) => line.sections ?? [])
-
-  return [...(before ?? []), ...(after ?? [])].filter(
-    (section) => !before?.includes(section) || !after?.includes(section),
-  )
-}
 
 const scenario: Scenario = {
   name: "a Bot's instructions changed mid-session reach its next turn; an unchanged turn keeps its agent",
@@ -98,13 +73,13 @@ const scenario: Scenario = {
       const first = await askRule(stack, page, 'rule-alpha')
 
       if (first.rule !== 'alpha') throw new Error(`The Bot followed ${String(first.rule)}`)
-      const opened = opens(stack, first.sessionId)
+      const opened = openings(stack, first.sessionId).length
       // Nothing changed: the same agent answers, not reloaded.
       const again = await askRule(stack, page, 'rule-alpha-again')
 
       if (again.rule !== 'alpha' || again.sessionId !== first.sessionId)
         throw new Error(`An unchanged turn answered ${JSON.stringify(again)}`)
-      if (opens(stack, first.sessionId) !== opened)
+      if (openings(stack, first.sessionId).length !== opened)
         throw new Error('A turn with the same instructions reloaded the agent')
 
       // The owner rewrites them while the session runs: the next turn follows the new ones,
@@ -117,12 +92,14 @@ const scenario: Scenario = {
         throw new Error(`After the edit the Bot still followed ${String(changed.rule)}`)
       if (changed.sessionId !== first.sessionId)
         throw new Error('The edit started a new conversation instead of loading this one')
-      if (opens(stack, first.sessionId) !== opened)
+      if (openings(stack, first.sessionId).length !== opened)
         throw new Error('The edit reloaded the agent instead of telling it in the turn')
 
-      // A woken turn (an answer on its question card) between the person's own turns runs on the
-      // same agent: nothing that changes from turn to turn is in its system prompt or env.
-      const steady = opens(stack, first.sessionId)
+      // The question card wakes the same conversation without the Desktop composer's chart,
+      // UI and notebook tools. The agent reloads only to pick up that different list.
+      const desktopVersion = openings(stack, first.sessionId).at(-1)?.toolsVersion
+
+      if (!desktopVersion) throw new Error('The Desktop turn has no tool list version')
       const answered = finished(stack, 'E2E_DELIVERY:answered')
 
       await send(page, 'Ask me E2E_ASK E2E_DELIVERY:live-ask')
@@ -135,11 +112,29 @@ const scenario: Scenario = {
         'the woken turn to finish',
         async () => finished(stack, 'E2E_DELIVERY:answered') > answered,
       )
-      await askRule(stack, page, 'after-wake')
-      if (opens(stack, first.sessionId) !== steady)
+      const awake = openings(stack, first.sessionId).slice(opened)
+
+      if (
+        awake.length !== 1 ||
+        awake[0]?.event !== 'loaded' ||
+        !awake[0].toolsVersion ||
+        awake[0].toolsVersion === desktopVersion
+      )
+        throw new Error('The answer did not load the same conversation with a different tool list')
+
+      const after = await askRule(stack, page, 'after-wake')
+      const resumed = openings(stack, first.sessionId).slice(opened)
+
+      if (after.sessionId !== first.sessionId || after.rule !== 'beta')
         throw new Error(
-          `Alternating turns reloaded the agent; sections that changed: ${JSON.stringify(changedSections(stack, first.sessionId))}`,
+          'Returning to the composer lost the conversation or its edited instructions',
         )
+      if (
+        resumed.length !== 2 ||
+        resumed[1]?.event !== 'loaded' ||
+        resumed[1].toolsVersion !== desktopVersion
+      )
+        throw new Error('Returning to the composer did not restore its tool list in one load')
     } finally {
       setInstructions(stack, before)
     }

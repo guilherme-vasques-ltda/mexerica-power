@@ -46,7 +46,6 @@ async function fixture() {
   }
   const management = () => ({ ownerRevision: 'owner-v1', policyRevision: state.policy })
   const approval = planStatusApproval<string>({
-    enabled: true,
     now: () => state.time,
     ledger,
     current: async (call) => ({

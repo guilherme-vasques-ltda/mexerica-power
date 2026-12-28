@@ -32,6 +32,7 @@ mock.module('../../components/ui/toast', () => ({
       return 'incognito-error'
     },
     error: (title: string) => toasts.push(title),
+    info: (title: string) => toasts.push(title),
   },
 }))
 
@@ -185,6 +186,23 @@ test('the button opens the side chat with no ceremony when the Bot runs on this 
 
   assert.deepEqual(calls.at(-1), ['send', 'room-1', 'oi'])
   assert.match(container.textContent ?? '', /resposta/)
+
+  // /compact is explained, never sent to the AI.
+  const sent = calls.length
+
+  await act(async () => {
+    setter.call(field, '/compact')
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+  })
+  await act(async () => {
+    field.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) as unknown as Event,
+    )
+  })
+  await settle()
+  assert.equal(calls.length, sent)
+  assert.equal(field.value, '')
+  assert.match(toasts.pop() ?? '', /nothing to compact/)
 
   // Closed and opened again, the same chat comes back without a new room.
   await act(async () => setIncognitoPanel({ bot: null }))

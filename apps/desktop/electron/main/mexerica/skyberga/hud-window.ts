@@ -2,8 +2,11 @@
 import { createRequire } from 'node:module'
 import { isAbsolute } from 'node:path'
 
+import { activeLocaleCode } from '../../i18n.ts'
+
 import { createBarPlace } from './bar-place.ts'
 import { createPointerForwardingGate } from './pointer-forwarding-gate.ts'
+import { letKeyboardGo } from './windows.ts'
 
 import type { BarPlaceOptions } from './bar-place.ts'
 import type { BarMove } from '../../../../../../packages/skyberga/src/bar.ts'
@@ -21,12 +24,11 @@ type HudOptions = {
   partition?: string
   onInputScope: (scope: HudInputScope) => void
   onUnavailable?: (win: BrowserWindow) => void
-  clickThrough?: boolean
   /** Main obtains cursor positions in Electron screen coordinates (DIP). */
   cursor?: () => Point
   workArea?: (bounds: Rectangle) => Rectangle | undefined
   /** Hangs the panel from the top of the screen, where the person can drag it. */
-  bar?: BarPlaceOptions & { moved: () => void }
+  bar?: BarPlaceOptions & { moved: () => void; giveKeyboardBack: () => void }
 }
 
 export function createSkybergaHudWindow(
@@ -38,12 +40,13 @@ export function createSkybergaHudWindow(
     !isAbsolute(options.preload)
   )
     throw new TypeError('Skyberga HUD needs bundled absolute paths')
+  const x11 = options.bar?.platform === 'linux'
   const win = new BrowserWindow({
-    type: 'panel',
+    type: x11 ? 'normal' : process.platform === 'win32' ? 'toolbar' : 'panel',
     width: 420,
     height: 190,
     show: false,
-    focusable: false,
+    focusable: x11,
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
@@ -56,7 +59,7 @@ export function createSkybergaHudWindow(
     webPreferences: {
       preload: options.preload,
       partition: options.partition,
-      additionalArguments: ['--mexerica-skyberga=hud'],
+      additionalArguments: ['--mexerica-skyberga=hud', `--mexerica-locale=${activeLocaleCode()}`],
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -72,7 +75,7 @@ export function createSkybergaHudWindow(
     (createRequire(import.meta.url)('electron') as typeof import('electron')).screen
   const cursor =
     options.cursor ??
-    (process.platform === 'darwin' && process.versions.electron
+    (['darwin', 'win32'].includes(process.platform) && process.versions.electron
       ? () => getScreen().getCursorScreenPoint()
       : undefined)
   const pointer =
@@ -210,7 +213,7 @@ export function createSkybergaHudWindow(
   win.on('blur', () => {
     focus = 'passive'
     focusedTicket = null
-    if (!win.isDestroyed()) win.setFocusable(false)
+    if (!x11 && !win.isDestroyed()) letKeyboardGo(win, options.bar?.giveKeyboardBack)
     updateInputScope()
   })
   win.on('closed', () => {
@@ -223,9 +226,12 @@ export function createSkybergaHudWindow(
     focus = next
     focusedTicket = next === 'approval' ? (ticketId ?? null) : null
     if (next !== 'passive') setClickThrough(false)
-    win.setFocusable(next !== 'passive')
+    if (next !== 'passive') win.setFocusable(true)
+    else if (!x11) letKeyboardGo(win, options.bar?.giveKeyboardBack)
+    // On Windows a window that takes the keyboard also gets a button in the taskbar.
+    if (process.platform === 'win32') win.setSkipTaskbar(true)
     if (next === 'passive') {
-      if (win.isFocused()) win.blur()
+      if (process.platform !== 'win32' && win.isFocused()) win.blur()
       win.showInactive()
     } else {
       win.showInactive()
@@ -234,7 +240,6 @@ export function createSkybergaHudWindow(
     updateInputScope()
   }
 
-  if (options.clickThrough) setClickThrough(true)
   const ready = options.document === HUD_URL ? win.loadURL(HUD_URL) : win.loadFile(options.document)
 
   return {

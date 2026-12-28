@@ -197,19 +197,4 @@ describe('team usage aggregation (KIND_TOKEN_SUMS)', () => {
       },
     })
   })
-
-  test('the team-usage row shape prices through providerCostUsd unchanged', () => {
-    const row = {
-      modelId: 'claude-opus-5',
-      inputTokens: 100_000,
-      outputTokens: 1_000,
-      cachedInputTokens: 50_000,
-      cacheWriteTokens: 30_000,
-    }
-
-    expect(providerCostUsd(row)).toBeCloseTo(
-      (20_000 * 5 + 50_000 * 0.5 + 30_000 * 6.25 + 1_000 * 25) / 1e6,
-      10,
-    )
-  })
 })

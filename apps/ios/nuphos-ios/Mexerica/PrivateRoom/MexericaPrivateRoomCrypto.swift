@@ -65,10 +65,6 @@ enum MexericaPrivateRoomCrypto {
     /// Vault item wrap (legacy format): `info` is the vault wrap label and
     /// the item name is the AAD. Output is `encapsulatedKey(32) +
     /// ciphertext+tag` in base64, as the vault stores it.
-    static func wrap(itemKey: Data, name: String, toPublicKey: Data) throws -> String {
-        try hpkeWrap(itemKey: itemKey, info: wrapInfo, aad: Data(name.utf8), toPublicKey: toPublicKey)
-    }
-
     static func unwrap(_ wrapped: String, name: String, privateKey: Data) throws -> Data {
         try hpkeUnwrap(wrapped, info: wrapInfo, aad: Data(name.utf8), privateKey: privateKey)
     }

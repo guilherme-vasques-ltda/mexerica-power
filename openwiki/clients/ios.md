@@ -41,8 +41,6 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift
   - id: openwiki-source-a6c4355c7ca2ad519a36be51
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift
-  - id: openwiki-source-9b702e1cc6f99ad8f0e49435
-    resource: repo://apps/ios/nuphos-ios/Models/TeamRoleCapabilities.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-4e06675929b53b1e2196c037
@@ -93,8 +91,6 @@ sources:
     resource: repo://apps/ios/tests/MexericaBergaTests.swift
   - id: openwiki-source-35f617ba1a543535833438af
     resource: repo://apps/ios/tests/MexericaChatConnectTests.swift
-  - id: openwiki-source-70f33ebf16d2e30172b411a8
-    resource: repo://apps/ios/tests/SavedAccountsTests.swift
   - id: openwiki-source-fef3ce4ae1b17c4c48fa0ad7
     resource: repo://apps/ios/tests/VoiceMarkRowsTests.swift
   - id: openwiki-source-e5f39e2fc02cb94167c4ade8
@@ -146,8 +142,8 @@ offers them and uses incremental requests otherwise. Fence responses pace
 pushed updates.
 
 The desktop viewer requests binary frames and still accepts base64 from older
-servers. Existing team roles are explained in the member and invitation UI;
-a failed Keychain read does not allow replacing the saved accounts registry.
+servers. The saved accounts registry is not overwritten when it is unreadable
+or unsafe to write.
 
 ## Backend endpoint
 
@@ -206,8 +202,7 @@ an absent or unsupported version hides the row.
 
 The [pause controls](../architecture/system-overview.md#pausing-berga-dispatch)
 require `requestPause: 1`. Paused work remains accessible without increasing
-the decision count. Resuming requires confirmation; if no slot is available,
-the app reports it without scheduling a retry. Changing accounts or teams
+the decision count. Resuming requires confirmation. Changing accounts or teams
 discards the previous requests.
 
 ## Box software updates

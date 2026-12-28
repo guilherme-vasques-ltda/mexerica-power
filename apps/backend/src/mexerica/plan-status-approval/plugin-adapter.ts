@@ -4,10 +4,7 @@ import { allowed } from '../plugins/service'
 import { planStatusApproval } from './adapter'
 import { mongoLedger } from './mongo-ledger'
 
-type Hooks<Proof> = Pick<
-  Parameters<typeof planStatusApproval<Proof>>[0],
-  'enabled' | 'current' | 'manages'
->
+type Hooks<Proof> = Pick<Parameters<typeof planStatusApproval<Proof>>[0], 'current' | 'manages'>
 
 export function pluginPlanStatusApproval<Proof>(hooks: Hooks<Proof>) {
   return planStatusApproval({

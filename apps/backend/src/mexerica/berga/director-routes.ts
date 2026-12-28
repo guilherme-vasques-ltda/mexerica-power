@@ -37,7 +37,7 @@ const wake = z
       .optional(),
   })
   .strict()
-const lesson = zv('param', z.object({ id: z.string().uuid() }))
+const lesson = zv('param', z.object({ id: z.guid() }))
 
 // A line about a task the person can no longer open keeps its verdict, never its title.
 const logView = (
@@ -56,7 +56,6 @@ const logView = (
   ...(entry.note ? { note: entry.note } : {}),
 })
 
-/** Mounted inside Berga's routes, after their sign-in checks. */
 export function createDirectorRoutes() {
   const app = new Hono<Env>()
   const scope = (c: Context<Env>) =>

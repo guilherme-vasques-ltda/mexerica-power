@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">เสียงและจังหวะการพูด</string>
+    <string name="mexerica_live_pace">จังหวะการพูด</string>
+    <string name="mexerica_live_pace_gemini">Gemini ไม่รองรับการเปลี่ยนความเร็วในการพูด</string>
+    <string name="mexerica_live_pace_changing">กำลังเปลี่ยนความเร็วในการพูด…</string>
+    <string name="mexerica_live_pace_refused">ความเร็วไม่เปลี่ยน สายยังดำเนินต่อไป</string>
+    <string name="mexerica_live_pace_not_kept">เปลี่ยนความเร็วในสายนี้แล้ว แต่ไม่ได้บันทึกไว้สำหรับครั้งต่อไป</string>
+    <string name="mexerica_live_pace_kept">ใช้กับการโทรครั้งต่อไปกับ Bot นี้ด้วย</string>
+    <string name="mexerica_live_pace_once">เฉพาะสายนี้เท่านั้น</string>
+    <string name="mexerica_live_voice_next_bot">มีผลตั้งแต่การโทรครั้งถัดไปกับ Bot นี้</string>
+    <string name="mexerica_live_voice_next_usual">มีผลตั้งแต่การโทรครั้งถัดไป นี่คือเสียงที่คุณใช้ประจำ จึงเปลี่ยนใน Bot ที่ไม่มีเสียงของตัวเองด้วย</string>
+    <string name="mexerica_live_voice_not_saved">บันทึกเสียงไม่ได้</string>
+    <string name="mexerica_live_voices_failed">โหลดรายการเสียงไม่ได้</string>
+</resources>

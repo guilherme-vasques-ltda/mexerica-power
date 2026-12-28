@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { OpenAbRpcError } from './openab-acp-errors'
 
 export const RUNTIME_DISK_FULL_CODE = 'runtime_disk_full'
@@ -25,14 +26,15 @@ const PROMPT_TOO_LARGE = /^Frame too large: \d+ exceeds the \d+-byte limit for `
 const BARE_INTERNAL_ERROR =
   /^(?:JSON-RPC error -32603: Internal error|(?:\*\*Internal Error\*\* \(code: -32603\)\n)?Internal error(?:\n\n_The agent did not return any error details\.[^\n]*_)?)$/u
 
+const promptTooLarge = (error: OpenAbRpcError) =>
+  error.kind ? error.kind === 'prompt_too_large' : PROMPT_TOO_LARGE.test(error.message)
+
 function runtimeFailureCode(error: unknown): keyof typeof RUNTIME_FAILURES | undefined {
   const messages = typeof error === 'string' ? [error] : []
 
   for (let cause = error; cause instanceof Error; cause = cause.cause) messages.push(cause.message)
   if (messages.some((message) => DISK_FULL.test(message))) return RUNTIME_DISK_FULL_CODE
-  if (error instanceof OpenAbRpcError && PROMPT_TOO_LARGE.test(error.message)) {
-    return MESSAGE_TOO_LARGE_CODE
-  }
+  if (error instanceof OpenAbRpcError && promptTooLarge(error)) return MESSAGE_TOO_LARGE_CODE
   if (error instanceof OpenAbRpcError && BARE_INTERNAL_ERROR.test(error.message.trim())) {
     return RUNTIME_INTERNAL_ERROR_CODE
   }

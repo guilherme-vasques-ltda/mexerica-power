@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.R
@@ -12,9 +13,11 @@ data class AccountDeletionRequest(val status: String, val requestedAt: String, v
 @Serializable
 data class AccountDeletionResponse(val request: AccountDeletionRequest?)
 
+fun validUsername(username: String): Boolean = Regex("^[a-zA-Z0-9_-]{1,40}$").matches(username.trim())
+
 fun profileValidationError(name: String, username: String): String? {
     if (name.trim().length !in 1..100) return Words(R.string.storetext_account_name_length)
-    if (username.trim().length !in 1..40 || !Regex("^[a-zA-Z0-9_-]+$").matches(username.trim()))
+    if (!validUsername(username))
         return Words(R.string.storetext_account_username_rule)
     return null
 }

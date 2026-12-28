@@ -21,7 +21,6 @@ type ConversationLink = {
   avatar?: string
   external?: string
   generalAccess?: GeneralAccess
-  participantIds?: string[]
 }
 
 function isTeamShareableConversation(conv: ConversationLink): boolean {
@@ -109,7 +108,6 @@ export async function resolveWebhookTargets(
         avatar: 1,
         external: 1,
         generalAccess: 1,
-        participantIds: 1,
       },
     },
   )

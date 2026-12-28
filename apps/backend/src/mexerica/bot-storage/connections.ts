@@ -63,7 +63,6 @@ function bucketOptions(
 export type ConnectionDeps = {
   /** Builds the bucket client; tests swap it. */
   open?: (options: S3BucketOptions) => BotStorageProvider
-  now?: () => Date
   device?: DeviceDeps
 }
 
@@ -114,7 +113,7 @@ export async function saveConnection(
   })
 
   await testBucket((deps.open ?? openBucket)(options))
-  const at = (deps.now ?? (() => new Date()))()
+  const at = new Date()
   const connection: StorageConnection = {
     _id: prior?._id ?? randomUUID(),
     ...target,

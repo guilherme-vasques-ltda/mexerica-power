@@ -4,8 +4,6 @@ import { BOX_UPDATE_WINDOW_MS, boxUpdatingSince } from './box-updating'
 
 import type { AgentDevice } from './store'
 
-// Run with: cd apps/backend && bun test src/lib/agent/devices/box-updating.test.ts
-
 const startedAt = new Date('2026-10-21T08:00:00Z')
 const box = (fields: Partial<AgentDevice> = {}) =>
   ({

@@ -49,6 +49,7 @@ class AreaRow(val icon: Int, val label: String, val tag: String, val open: () ->
 fun areaGroups(actions: AccountActions): List<List<AreaRow>> = listOf(
     listOfNotNull(
         actions.onMail?.let { AreaRow(R.drawable.mexerica_home_mail, stringResource(R.string.mexerica_mail_title), "account-mail", it) },
+        actions.onDrive?.let { AreaRow(R.drawable.mexerica_home_drive, stringResource(R.string.mexerica_drive_title), "account-drive", it) },
         actions.onNotes?.let { AreaRow(R.drawable.mexerica_home_notes, stringResource(R.string.mexerica_drawer_notes), "account-notes", it) },
         actions.onPeople?.let { AreaRow(R.drawable.mexerica_home_people, stringResource(R.string.mexerica_drawer_people), "account-people", it) },
         actions.onTower?.let { AreaRow(R.drawable.mexerica_home_tower, stringResource(R.string.mexerica_tower_title), "account-tower", it) },

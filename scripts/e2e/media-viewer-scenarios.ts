@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-import { client } from './binding-access-scenarios.ts'
+import { client, must } from './binding-access-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send, sizeWindow } from './ui.ts'
 
@@ -20,18 +20,33 @@ export async function pushed(
   fileName: string,
   bytes: Buffer,
   contentType = 'image/png',
+  sessionId?: string,
 ): Promise<string> {
   const call = client(stack.apiUrl, stack.token)
-  const transfers = `/teams/${stack.teamId}/file-transfers`
-  const { groupId, files } = (
-    await call('POST', transfers, {
-      direction: 'download',
-      files: [{ fileName, size: bytes.length, contentType }],
-    })
-  ).body as { groupId: string; files: { uploadUrl: string }[] }
+  const session = sessionId ? `/agent-sessions/${encodeURIComponent(sessionId)}` : ''
+  const transfers = `${session}/teams/${stack.teamId}/file-transfers`
+  const created = await call('POST', transfers, {
+    direction: 'download',
+    files: [{ fileName, size: bytes.length, contentType }],
+  })
 
-  await fetch(files[0]?.uploadUrl ?? '', { method: 'PUT', body: new Uint8Array(bytes) })
-  await call('POST', `${transfers}/${groupId}/finalize`, {})
+  must(
+    created.status === 201,
+    `file transfer creation to return 201, got ${String(created.status)}`,
+  )
+  const { groupId, files } = created.body as { groupId: string; files: { uploadUrl: string }[] }
+  const uploaded = await fetch(files[0]?.uploadUrl ?? '', {
+    method: 'PUT',
+    body: new Uint8Array(bytes),
+  })
+
+  must(uploaded.ok, `file upload to succeed, got ${String(uploaded.status)}`)
+  const finalized = await call('POST', `${transfers}/${groupId}/finalize`, {})
+
+  must(
+    finalized.status === 200,
+    `file transfer finalization to return 200, got ${String(finalized.status)}`,
+  )
 
   return groupId
 }

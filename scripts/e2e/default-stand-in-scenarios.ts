@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3147: clicking the model Claude Code's "Default" stands for, shown as current, pins it.
 import { agentLog, firstAgentHolds } from './agent-log.ts'
 import { until } from './processes.ts'
@@ -26,7 +27,7 @@ export const defaultStandInScenarios: Scenario[] = [
         await pickAgent(page, 'E2E second agent')
         await page
           .getByText(
-            'moved this task from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
+            'moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
           )
           .filter({ visible: true })
           .waitFor()

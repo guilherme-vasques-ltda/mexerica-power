@@ -51,16 +51,19 @@ export function parseHits(value: unknown): SkillsShHit[] {
   })
 }
 
-async function getText(url: string, limit: number, headers: Record<string, string> = {}) {
-  const response = await pinnedFetch(url, {
-    headers: { 'user-agent': 'mexerica-skills-discover', ...headers },
-    signal: AbortSignal.timeout(10_000),
-  }).catch(() => null)
+/** The answer's status and its text, null when refused, empty or over `limit`; status 0 when none came. */
+async function ask(url: string, limit: number, headers: Record<string, string> = {}) {
+  try {
+    const response = await pinnedFetch(url, {
+      headers: { 'user-agent': 'mexerica-skills-discover', ...headers },
+      signal: AbortSignal.timeout(10_000),
+    })
+    const text = response.ok ? await readLimited(response, limit) : null
 
-  if (!response?.ok) return null
-  const text = await readLimited(response, limit)
-
-  return text || null
+    return { status: response.status, text: text || null }
+  } catch {
+    return { status: 0, text: null }
+  }
 }
 
 /** skills.sh search, cached for an hour per query; null when skills.sh did not answer. */
@@ -70,7 +73,7 @@ export async function searchSkillsSh(query: string, limit: number): Promise<Skil
 
   if (cached) return cached
   const url = `https://skills.sh/api/search?q=${encodeURIComponent(query)}&limit=${String(limit)}`
-  const text = await getText(url, 512 * 1024, { accept: 'application/json' })
+  const { text } = await ask(url, 512 * 1024, { accept: 'application/json' })
 
   if (!text) return null
   try {
@@ -100,15 +103,19 @@ export function frontmatterDescription(markdown: string): string | null {
 /** Folders a skill usually sits in; the first that has a SKILL.md wins. */
 const LAYOUTS = (skill: string) => [`skills/${skill}`, skill, `.claude/skills/${skill}`]
 
-/** The skill's description from its SKILL.md on the default branch, cached for a day. */
+/**
+ * The skill's description from its SKILL.md on the default branch, cached for a day. When GitHub
+ * failed to say whether a folder has one, the answer is kept for an hour only, like the stars'.
+ */
 export async function skillDescription(hit: SkillsShHit): Promise<string | null> {
   const cached = descriptions.get(hit.id)
 
   if (cached !== undefined) return cached
   let found: string | null = null
+  let certain = true
 
   for (const folder of LAYOUTS(hit.skillId)) {
-    const text = await getText(
+    const { status, text } = await ask(
       `https://raw.githubusercontent.com/${hit.source}/HEAD/${folder}/SKILL.md`,
       64 * 1024,
     )
@@ -117,8 +124,11 @@ export async function skillDescription(hit: SkillsShHit): Promise<string | null>
       found = frontmatterDescription(text)
       break
     }
+    if (status !== 200 && status !== 404) certain = false
+    // No answer, or a limit on this server: the other folders would only wait for the same.
+    if (status === 0 || status === 429) break
   }
-  descriptions.set(hit.id, found)
+  descriptions.set(hit.id, found, certain ? Date.now() : Date.now() - DAY + SEARCH_TTL)
 
   return found
 }
@@ -140,7 +150,7 @@ export async function repoStars(repo: string): Promise<number | null> {
   const cached = stars.get(repo)
 
   if (cached !== undefined) return cached
-  const text = await getText(`https://api.github.com/repos/${repo}`, 256 * 1024, {
+  const { text } = await ask(`https://api.github.com/repos/${repo}`, 256 * 1024, {
     accept: 'application/vnd.github+json',
   })
   const count = starsIn(text)
@@ -150,10 +160,4 @@ export async function repoStars(repo: string): Promise<number | null> {
   else stars.set(repo, count)
 
   return count
-}
-
-export function clearDiscoverCaches() {
-  searches.clear()
-  descriptions.clear()
-  stars.clear()
 }

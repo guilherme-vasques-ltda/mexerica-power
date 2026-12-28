@@ -1,0 +1,33 @@
+import type {
+  ActionEvidence,
+  ActionIntent,
+  ActionResult,
+  ApprovalChallenge,
+} from '../../../../../../packages/skyberga/src/v1.3.ts'
+import type { DraftCheck } from './step-draft.ts'
+
+/** The control a step found on the screen. */
+export type Observation = {
+  intent: ActionIntent
+  draft?: DraftCheck
+  /** Unredacted, local-only identity from the trusted locator. */
+  identity: string
+  geometryExpiresAt: number
+  /** Native capability, private to main and obtained again after approval. */
+  elementToken?: string
+  redactedSummary?: string
+  /** What the whole window showed in the reading this control came from. */
+  place?: () => string
+  /** Whether the window kept its title since that reading. Asked right before the write. */
+  still?: () => boolean
+  lock?: ApprovalChallenge['lock'] | null
+}
+export type DriverResult =
+  | 'verified'
+  | 'not_dispatched'
+  | 'unknown'
+  | 'mismatch'
+  | {
+      verification: 'verified' | 'unknown' | 'mismatch'
+      evidence: ActionEvidence & Pick<ActionResult, 'via'>
+    }

@@ -9,7 +9,6 @@ export type PageOwner = object
 type Registration = {
   pid: number
   source: 'exec' | 'terminal'
-  sessionId?: string
   terminalId?: string
   owner?: PageOwner
 }

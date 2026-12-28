@@ -8,11 +8,18 @@ import { HeaderEdge } from '../components/ui/header-edge'
 import { t } from '../i18n'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
 import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
+import { TeamWiki } from '../mexerica/drive/TeamWiki'
 import { MemorySettings } from '../mexerica/memory-center/MemorySettings'
 import { MEMORY_SETTINGS_SECTION, memoryTabTarget } from '../mexerica/memory-center/settings-route'
-import { BOTS_SECTION, CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
+import {
+  BOTS_SECTION,
+  CONNECTORS_SECTION,
+  WIKI_SECTION,
+  resolveSection,
+} from '../mexerica/settings/catalog'
 import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
+import { leaveSettings } from '../mexerica/settings-link/leaveGuard'
 import { useSettingsGroups } from '../mexerica/settings/use-settings-groups'
 import { currentVoiceToTextAccount } from '../mexerica/voice/voice-to-text'
 
@@ -38,7 +45,7 @@ type Props = {
   /** The team was deleted (owner) or left (member); the caller drops scope off it. */
   onTeamRemoved: (teamId: string) => void
   onSignOut: () => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenConversation?: (sessionId: string, teamId?: string) => void
   /** Open a fresh agent chat with a prompt (closes Settings first). */
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
   /** Open an audit conversation in the read-only viewer (closes Settings first). */
@@ -77,6 +84,7 @@ export function SettingsPage({
   const [landing, setLanding] = useState(() =>
     resolveSection(initialSection ?? TEAM_SETTINGS_DEFAULT_SECTION),
   )
+  const [visit, setVisit] = useState(0)
   const section = landing.section
   const scroller = useRef<HTMLDivElement>(null)
   const scope = JSON.stringify([user.id, currentVoiceToTextAccount(user.id), team?.id])
@@ -86,6 +94,7 @@ export function SettingsPage({
   if (voiceOrigin && !origin) setVoiceOrigin(undefined)
   const setSection = (key: string) => {
     setVoiceOrigin(undefined)
+    setVisit((last) => last + 1)
     setLanding(resolveSection(key))
   }
   const openBotsFromVoice = () => {
@@ -107,7 +116,7 @@ export function SettingsPage({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented) return
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') leaveSettings(onClose)
     }
     window.addEventListener('keydown', onKeyDown)
 
@@ -136,6 +145,17 @@ export function SettingsPage({
     'workspace.skills': (
       <SkillsSection key={initialFilter} {...pageProps} initialFilter={initialFilter} />
     ),
+    [WIKI_SECTION]: team ? (
+      <TeamWiki
+        key={JSON.stringify([user.id, team.id, visit])}
+        team={team}
+        userId={user.id}
+        onSelect={setSection}
+        onOpenConversation={(id) => onOpenConversation?.(id)}
+      />
+    ) : (
+      <NoTeam />
+    ),
     [MEMORY_SETTINGS_SECTION]: (
       <MemorySettings
         key={JSON.stringify([user.id, team?.id])}
@@ -161,7 +181,9 @@ export function SettingsPage({
   const fullHeightSection = fullHeightSections[section]
   const navGroups = useSettingsGroups(user.id, team?.id)
   const select = (key: string) =>
-    key === CONNECTORS_SECTION && onOpenConnectors ? onOpenConnectors() : setSection(key)
+    leaveSettings(() =>
+      key === CONNECTORS_SECTION && onOpenConnectors ? onOpenConnectors() : setSection(key),
+    )
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col content-canvas text-main">
@@ -175,7 +197,7 @@ export function SettingsPage({
           groups={navGroups}
           section={section}
           onSelect={select}
-          onBack={onClose}
+          onBack={() => leaveSettings(onClose)}
         />
 
         <main className="flex flex-1 min-h-0 min-w-0 flex-col">
@@ -196,7 +218,9 @@ export function SettingsPage({
                       size="sm"
                       variant="ghost"
                       className="mb-3"
-                      onClick={() => setLanding(resolveSection('account.voice'))}
+                      onClick={() =>
+                        leaveSettings(() => setLanding(resolveSection('account.voice')))
+                      }
                     >
                       <ArrowLeft aria-hidden className="size-4 rtl:rotate-180" />
                       {t('Back to Voice')}
@@ -205,7 +229,11 @@ export function SettingsPage({
                   <MexericaSettingsSection
                     section={section}
                     anchor={landing.anchor}
+                    botEditor={landing.botEditor}
+                    visit={visit}
+                    onClose={onClose}
                     teamId={team?.id}
+                    teamName={team?.name}
                     userId={user.id}
                     onSelect={setSection}
                     onOpenConversation={onOpenConversation}

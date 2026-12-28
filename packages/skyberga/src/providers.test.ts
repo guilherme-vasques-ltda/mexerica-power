@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test'
 import * as sky from '@mexerica/skyberga/v1.3'
-import * as v11 from './index.ts'
 import * as v12 from './v1.2.ts'
 import { createV13Fixtures, skybergaFixtures, v12Fixtures, v13Fixtures } from './fixtures.ts'
 
@@ -12,7 +11,6 @@ const { keys, reuse, snapshots, results } = v13Fixtures
 test('1.3 exports a new vocabulary without widening older IPC readers', () => {
   expect(sky.SKYBERGA_CONTRACT_VERSION).toBe('1.3')
   expect(sky.SKYBERGA_VERSION).toBe(2)
-  expect(v11.v13.isSessionSnapshot).toBe(sky.isSessionSnapshot)
   expect(sky.SKYBERGA_IPC).toEqual(v12.SKYBERGA_IPC)
   expect(sky.SKYBERGA_POINT_IPC).toEqual(v12.SKYBERGA_POINT_IPC)
   for (const s of [...Object.values(skybergaFixtures), ...Object.values(v12Fixtures.snapshots)])
@@ -21,16 +19,14 @@ test('1.3 exports a new vocabulary without widening older IPC readers', () => {
     const command = { ...scope, type: 'configureDecision', source, consent: true }
     expect(sky.isSessionCommand(command)).toBe(true)
     expect(sky.isSessionCommand({ ...command, reuseMexericaKey: true })).toBe(false)
-    for (const old of [v11, v12]) {
-      expect(old.isJevSource(source)).toBe(false)
-      expect(old.isJevKeySource(source)).toBe(false)
-      expect(old.isDecisionConfig(snapshots[source].decision)).toBe(false)
-      expect(old.isDecisionResult(results[source])).toBe(false)
-      expect(old.isSessionCommand(command)).toBe(false)
-      expect(old.isSessionSnapshot(snapshots[source])).toBe(false)
-      expect(old.isJevKeyStatus(keys[source])).toBe(false)
-      expect(old.keyPromptSource([source])).toBeNull()
-    }
+    expect(v12.isJevSource(source)).toBe(false)
+    expect(v12.isJevKeySource(source)).toBe(false)
+    expect(v12.isDecisionConfig(snapshots[source].decision)).toBe(false)
+    expect(v12.isDecisionResult(results[source])).toBe(false)
+    expect(v12.isSessionCommand(command)).toBe(false)
+    expect(v12.isSessionSnapshot(snapshots[source])).toBe(false)
+    expect(v12.isJevKeyStatus(keys[source])).toBe(false)
+    expect(v12.keyPromptSource([source])).toBeNull()
   }
 })
 

@@ -53,7 +53,10 @@ mod tests {
     fn both_encodings_hash_alike_and_everything_else_passes_through() {
         let u = "00000000-0000-0000-0000-000000000000";
         let tag = redact_session_ids(&format!("acp_{u}"));
-        assert!(tag.starts_with('#') && tag.len() == 9, "expected #<8hex>, got {tag}");
+        assert_eq!(
+            tag, "#12b9377c",
+            "openab-gateway and openab-mcp pin the same tag"
+        );
         assert_eq!(
             redact_session_ids(&format!("sess_{u}")),
             tag,

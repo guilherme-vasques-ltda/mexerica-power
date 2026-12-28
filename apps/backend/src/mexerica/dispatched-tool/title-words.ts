@@ -26,13 +26,16 @@ function writtenInput(rawInput: unknown): Fields {
   return input.variant === 'UseTool' ? input : { ...input, tool_name: toolName }
 }
 
+/** Whether the call is Claude Code's lookup of the tools it was given, by the name it states. */
+export const isToolSearch = (call: object) => statedName(call as Fields) === 'ToolSearch'
+
 /** Whether the call's title is its own text rather than the name of the tool it runs. */
 export function titledByItsText(call: object): boolean {
   const { kind, rawInput, title, ...rest } = call as Fields
   const name = statedName(rest)
 
   if (typeof title !== 'string') return false
-  if (name !== undefined) return name !== title && !/mcp/iu.test(name)
+  if (name !== undefined) return name !== title && (name.startsWith('mcp__') || !/mcp/iu.test(name))
   const input = writtenInput(rawInput)
 
   return (
@@ -44,6 +47,25 @@ export function titledByItsText(call: object): boolean {
 /** `title`, the call's in Claude Code's form, when it is the id of the MCP tool the call runs. */
 export function mcpToolTitle(call: object, title: string): string | undefined {
   return title.startsWith('mcp__') && !titledByItsText(call) ? title : undefined
+}
+
+type Named = { mcpToolId?: string; rawInput?: unknown; acpCall?: { stated?: true } }
+
+/**
+ * Whether the update only puts a new title on a call already known, with its input, as another
+ * tool. OpenCode ends a shell call this way, titled by text the agent wrote.
+ */
+export function onlyRetitles(
+  update: Named,
+  known: { mcpToolId?: string; input?: unknown } | undefined,
+): boolean {
+  return (
+    update.mcpToolId !== undefined &&
+    update.rawInput === undefined &&
+    !update.acpCall?.stated &&
+    known?.input !== undefined &&
+    known.mcpToolId === undefined
+  )
 }
 
 /**

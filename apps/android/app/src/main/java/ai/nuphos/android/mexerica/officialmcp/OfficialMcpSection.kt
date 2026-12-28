@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.officialmcp
 
 import ai.nuphos.android.R
+import ai.nuphos.android.ui.theme.LocalDarkTheme
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -112,8 +113,11 @@ fun rememberOfficialMcp(teamId: String, token: String, account: String, loader: 
         AlertDialog(onDismissRequest = { disconnecting = null },
             title = { Text(stringResource(R.string.mexerica_official_mcp_disconnect_title, name)) },
             text = {
-                Text(if (provider.id == "dinzo") stringResource(R.string.mexerica_official_mcp_disconnect_dinzo)
-                    else stringResource(R.string.mexerica_official_mcp_disconnect_body, name))
+                Text(when (provider.id) {
+                    "dinzo" -> stringResource(R.string.mexerica_official_mcp_disconnect_dinzo)
+                    "tally", "beehiiv" -> stringResource(R.string.mexerica_official_mcp_disconnect_local, name)
+                    else -> stringResource(R.string.mexerica_official_mcp_disconnect_body, name)
+                })
             },
             confirmButton = {
                 TextButton({
@@ -148,7 +152,8 @@ private fun OfficialMcpNoticeLine(notice: OfficialMcpNotice?, waiting: Boolean) 
 /** The provider's own logo, bundled with the app (see ORIGEM.md next to the files). */
 @Composable
 fun OfficialMcpLogo(provider: OfficialMcpProvider, loader: ImageLoader?, size: Dp = 20.dp) {
-    AsyncImage(model = "file:///android_asset/official-mcp-logos/${provider.known.logo}", imageLoader = loader ?: return,
+    val logo = if (LocalDarkTheme.current) provider.known.logoDark else provider.known.logo
+    AsyncImage(model = "file:///android_asset/official-mcp-logos/$logo", imageLoader = loader ?: return,
         contentDescription = null, modifier = Modifier.size(size))
 }
 
@@ -170,9 +175,9 @@ private fun statusLine(provider: OfficialMcpProvider): String = when (OfficialMc
     OfficialMcpAction.Connect -> stringResource(provider.known.text)
 }
 
-/** One provider as a row of its category in the Connectors list. */
+/** One provider as a row of its category in the Connectors list; [older] is the line of the accounts it took over. */
 @Composable
-fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shape: CornerBasedShape, last: Boolean, onOpen: () -> Unit) {
+fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shape: CornerBasedShape, last: Boolean, older: (@Composable () -> Unit)? = null, onOpen: () -> Unit) {
     val action = OfficialMcpContract.action(provider)
     Surface(onClick = onOpen, color = MaterialTheme.colorScheme.surface, shape = shape,
         modifier = Modifier.fillMaxWidth().testTag("mexerica-official-mcp-card-${provider.id}")) {
@@ -185,11 +190,12 @@ fun OfficialMcpCardRow(provider: OfficialMcpProvider, loader: ImageLoader?, shap
                         Text(provider.known.name, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         OfficialMcpNativeTag()
                     }
-                    Text(statusLine(provider), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    if (older != null && action == OfficialMcpAction.Connect) older()
+                    else Text(statusLine(provider), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         color = if (action == OfficialMcpAction.Reconnect) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 val label = when (action) {
-                    OfficialMcpAction.Connect -> R.string.mexerica_catalog_connect
+                    OfficialMcpAction.Connect -> if (older == null) R.string.mexerica_catalog_connect else R.string.mexerica_catalog_grid_manage
                     OfficialMcpAction.Reconnect -> R.string.mexerica_official_mcp_reconnect
                     OfficialMcpAction.Manage -> R.string.mexerica_catalog_grid_manage
                     OfficialMcpAction.Unavailable, OfficialMcpAction.Computer, OfficialMcpAction.Closing -> null
@@ -247,6 +253,10 @@ private fun OfficialMcpSheet(provider: OfficialMcpProvider, loader: ImageLoader?
                     modifier = Modifier.testTag("mexerica-official-mcp-status"))
             }
             val signIn = action == OfficialMcpAction.Connect || action == OfficialMcpAction.Reconnect
+            val step = provider.known.step
+            if (signIn && step != null) item {
+                Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("mexerica-official-mcp-step"))
+            }
             if (signIn && provider.broadOnly) item {
                 Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().testTag("mexerica-official-mcp-broad")) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

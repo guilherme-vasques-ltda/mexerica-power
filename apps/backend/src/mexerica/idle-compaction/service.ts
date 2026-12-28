@@ -24,21 +24,11 @@ import type { AgentConversation } from '@/lib/agent/db'
 import type { AgentRunOutcome, TriggerRunParams } from '@/lib/agent/turn-runner'
 import type { UIMessage } from 'ai'
 
-export {
-  cancelIdleCompactionForSession,
-  IDLE_COMPACTION_SOURCE,
-  maybeScheduleIdleWarmCompaction,
-  resolveLatestTurnContext,
-  resolveRecurringNextRun,
-} from './schedule'
-export type { LatestTurnContext, RecurringNextRun, ScheduleIdleCompactionParams } from './schedule'
-
 export const IDLE_COMPACTION_LEASE_MS = 2 * 60_000
 const MAX_COMPACTIONS_PER_SWEEP = 25
 
 export type IdleCompactionDeps = {
   workerId?: string
-  leaseMs?: number
   maxPerSweep?: number
   /** Clock read on every claim and before every `/compact` dispatch so long runs never go cold. */
   clock?: () => Date
@@ -62,7 +52,6 @@ type ResolvedDeps = Required<IdleCompactionDeps>
 function resolveDeps(deps: IdleCompactionDeps, fallbackClock: () => Date): ResolvedDeps {
   return {
     workerId: deps.workerId ?? `worker-${randomUUID()}`,
-    leaseMs: deps.leaseMs ?? IDLE_COMPACTION_LEASE_MS,
     maxPerSweep: deps.maxPerSweep ?? MAX_COMPACTIONS_PER_SWEEP,
     clock: deps.clock ?? fallbackClock,
     getConversation: deps.getConversation ?? getConversationBySessionId,
@@ -109,6 +98,18 @@ export async function loadIdleCompactionPriorMessages(
     .filter((message): message is UIMessage => message !== null)
 }
 
+async function skip(
+  intent: IdleCompactionIntent,
+  deps: ResolvedDeps,
+  status: 'expired' | 'skipped' | 'cancelled',
+  reason: string,
+  at = deps.clock(),
+): Promise<'skipped'> {
+  await deps.finish(intent._id, deps.workerId, status, { reason }, at)
+
+  return 'skipped'
+}
+
 async function executeOneIntent(
   intent: IdleCompactionIntent,
   deps: ResolvedDeps,
@@ -116,15 +117,7 @@ async function executeOneIntent(
   const now = deps.clock()
 
   if (now.getTime() >= effectiveDeadlineMs(intent)) {
-    await deps.finish(
-      intent._id,
-      deps.workerId,
-      'expired',
-      { reason: 'cache_expired_before_run' },
-      now,
-    )
-
-    return 'skipped'
+    return await skip(intent, deps, 'expired', 'cache_expired_before_run', now)
   }
   const conversation = await deps.getConversation(intent.sessionId)
 
@@ -138,51 +131,25 @@ async function executeOneIntent(
   ) {
     const reason = !conversation ? 'conversation_missing' : 'conversation_ineligible'
 
-    await deps.finish(intent._id, deps.workerId, 'skipped', { reason }, deps.clock())
-
-    return 'skipped'
+    return await skip(intent, deps, 'skipped', reason)
   }
   if (
     intent.expectedActivitySeq !== undefined &&
     conversation.activitySeq !== undefined &&
     conversation.activitySeq !== intent.expectedActivitySeq
   ) {
-    await deps.finish(
-      intent._id,
-      deps.workerId,
-      'cancelled',
-      { reason: 'newer_turn_ran' },
-      deps.clock(),
-    )
-
-    return 'skipped'
+    return await skip(intent, deps, 'cancelled', 'newer_turn_ran')
   }
   if (
     (await deps.hasActiveRun(intent.userId, intent.sessionId)) ||
     (await deps.hasQueuedMessage(intent.userId, intent.sessionId))
   ) {
-    await deps.finish(
-      intent._id,
-      deps.workerId,
-      'cancelled',
-      { reason: 'session_busy' },
-      deps.clock(),
-    )
-
-    return 'skipped'
+    return await skip(intent, deps, 'cancelled', 'session_busy')
   }
   const release = await deps.claimSession(intent.userId, intent.sessionId)
 
   if (!release) {
-    await deps.finish(
-      intent._id,
-      deps.workerId,
-      'cancelled',
-      { reason: 'session_busy' },
-      deps.clock(),
-    )
-
-    return 'skipped'
+    return await skip(intent, deps, 'cancelled', 'session_busy')
   }
 
   return await runClaimedCompact(intent, conversation, release, deps)
@@ -206,28 +173,12 @@ async function runClaimedCompact(
       (threshold && !expectedSession) ||
       (await deps.hasQueuedMessage(intent.userId, intent.sessionId))
     ) {
-      await deps.finish(
-        intent._id,
-        deps.workerId,
-        'cancelled',
-        { reason: 'session_changed_or_busy' },
-        deps.clock(),
-      )
-
-      return 'skipped'
+      return await skip(intent, deps, 'cancelled', 'session_changed_or_busy')
     }
     const dispatchNow = deps.clock()
 
     if (dispatchNow.getTime() >= effectiveDeadlineMs(intent)) {
-      await deps.finish(
-        intent._id,
-        deps.workerId,
-        'expired',
-        { reason: 'cache_expired_before_run' },
-        dispatchNow,
-      )
-
-      return 'skipped'
+      return await skip(intent, deps, 'expired', 'cache_expired_before_run', dispatchNow)
     }
     const outcome = await deps.runCompact({
       userId: intent.userId,
@@ -286,7 +237,7 @@ export async function processDueIdleCompactions(
 
   for (let i = 0; i < resolved.maxPerSweep; i += 1) {
     const claimNow = resolved.clock()
-    const intent = await resolved.claimNext(claimNow, resolved.workerId, resolved.leaseMs)
+    const intent = await resolved.claimNext(claimNow, resolved.workerId, IDLE_COMPACTION_LEASE_MS)
 
     if (!intent) break
     const result = await executeOneIntent(intent, resolved)

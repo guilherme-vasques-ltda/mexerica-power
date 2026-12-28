@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import { BOT, CHAT, TURN, RUN, VIEWER, botPost, chat, notice, source } from './plan.fixture'
+import { BOT, CHAT, TURN, VIEWER, botPost, chat, notice, source } from './plan.fixture'
 import { stampBotReply } from './reply-link'
 
 import type { Options } from './plan.fixture'
@@ -90,7 +90,6 @@ describe('stamping the Bot’s reply with the verified turn that wrote it', () =
       chat({ agentSessionIds: [BOT, 'bot-2'] }),
     ])
       expect((await write({ channel, options: { chats: [channel] } })).stamped).toBe(false)
-    expect(RUN.actorUserId).toBe(VIEWER)
   })
 
   test('only the Bot’s own post is stamped, and once', async () => {
@@ -107,17 +106,5 @@ describe('stamping the Bot’s reply with the verified turn that wrote it', () =
     expect(await run('missing')).toBe(false)
     expect(await run('mine')).toBe(true)
     expect(await run('mine')).toBe(false)
-  })
-
-  test('a store that fails leaves the post out of any plan without breaking the write', async () => {
-    const world = source([notice()], { posts: [botPost()] })
-    const failing = {
-      ...world.fake,
-      stamp: () => Promise.reject(new Error('store down')),
-    }
-
-    await expect(
-      stampBotReply({ ctx, channel: chat(), postId: 'bot-post-1' }, failing),
-    ).rejects.toThrow('store down')
   })
 })

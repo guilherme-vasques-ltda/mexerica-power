@@ -1,10 +1,6 @@
 // Shared freshness rule for every OAuth connector's access-token cache.
 //
-// Each connector keeps its own cache (the binding types and decrypt helpers
-// differ), but they all answer the same question, and they all used to answer
-// it the same wrong way: an unknown expiry counted as fresh, which pinned a
-// refreshable token in memory forever and never attempted a refresh. Keeping
-// the rule in one place is what stops that from drifting back into five copies.
+// Each connector keeps its own cache because the binding types and decrypt helpers differ.
 //
 // A binding we can't refresh has nothing better to offer than its stored token,
 // so an unknown expiry counts as fresh. For a refreshable one the opposite is

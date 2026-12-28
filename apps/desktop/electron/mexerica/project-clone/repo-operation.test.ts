@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { parseProject, projectRequest } from '../../../src/mexerica/projects/contract.ts'
+import { AccountChangedError } from '../../auth-session.ts'
 
 import { CLONE_GENERIC_ERROR, runRepoClone } from './repo-operation.ts'
 
@@ -131,6 +132,17 @@ test('a missing or failing server answer refuses with the fixed generic message'
     assert.deepEqual(result, { ok: false, status: 400, message: CLONE_GENERIC_ERROR })
     assert.deepEqual(seen.localFolders, [])
     assert.deepEqual(seen.cloneInputs, [])
+  }
+})
+
+test('an account that is gone is told apart from a clone that failed', async () => {
+  for (const gone of [new AccountChangedError(), new Error('Not signed in')]) {
+    const { base } = deps({ fetchProjects: () => Promise.reject(gone) })
+
+    await assert.rejects(
+      runRepoClone(team, { projectId: project.id, fullName: 'acme/app' }, base),
+      gone,
+    )
   }
 })
 

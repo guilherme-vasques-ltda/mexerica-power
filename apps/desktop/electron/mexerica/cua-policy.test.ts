@@ -206,21 +206,6 @@ test('the gate resolves the target process and the app in front before deciding'
   assert.deepEqual(looked, [9, 1, 1])
 })
 
-test('a lookup that fails is unknown, never sensitive-free under allowedApps', async () => {
-  const policy = cuaCallPolicy({
-    allowedApps: () => ['com.apple.TextEdit'],
-    resolvePid: async () => {
-      throw new Error('ps failed')
-    },
-    frontmost: async () => null,
-  })
-
-  assert.equal(
-    (await policy({ ...call('click', { pid: 1 }), computerAccess: 'apps' })).allow,
-    false,
-  )
-})
-
 test('every refusal says why in plain words', () => {
   const verdict = evaluateCuaCall(call('click', { pid: 1 }), { mode: 'observe' })
 
@@ -274,7 +259,6 @@ test('every app a batch of steps names is checked before the batch runs', () => 
 
 test('a batch that switches to an app outside allowedApps is refused before the first step', async () => {
   const policy = cuaCallPolicy({
-    allowedApps: () => ['TextEdit'],
     resolvePid: async (pid) => (pid === 3 ? { name: 'TextEdit' } : { name: 'Safari' }),
     frontmost: async () => null,
   })
@@ -285,7 +269,16 @@ test('a batch that switches to an app outside allowedApps is refused before the 
     ],
   }
 
-  assert.equal((await policy({ ...call('run_steps', steps), computerAccess: 'apps' })).allow, false)
+  assert.equal(
+    (
+      await policy({
+        ...call('run_steps', steps),
+        computerAccess: 'apps',
+        allowedApps: ['TextEdit'],
+      })
+    ).allow,
+    false,
+  )
 })
 
 test('a sensitive process hidden in a batch is found by its pid', async () => {

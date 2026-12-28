@@ -5,6 +5,7 @@ import { TOWER_TOOL } from './tower-tool'
 
 /** Berga's coordination tools Claude Code declares from the first call, not behind its tool search (MEP-1020). */
 export const BERGA_ALWAYS_LOADED: ReadonlySet<string> = new Set([
+  'berga_bots',
   'berga_overview',
   TOWER_TOOL.name,
   MEXERICA_DOCS_TOOL.name,

@@ -1,6 +1,7 @@
 import { t } from '../../i18n'
 
-import { ConsoleLink, Field, Fill } from './shared'
+import { INPUT } from './forms-instabox'
+import { ConsoleLink, Field, Fill, TextInput } from './shared'
 
 import type { BindState } from './use-bind-state'
 
@@ -57,7 +58,7 @@ export function NotionForm({ st }: { st: BindState }) {
           value={notionLabel}
           onChange={(e) => setNotionLabel(e.target.value)}
           placeholder="Acme Notion"
-          className="w-full h-9 px-2.5 rounded-md bg-surface-sunken border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+          className={INPUT}
         />
       </Field>
       <Field
@@ -71,7 +72,7 @@ export function NotionForm({ st }: { st: BindState }) {
           value={notionToken}
           onChange={(e) => setNotionToken(e.target.value)}
           placeholder={t('ntn_…')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface-sunken border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+          className={INPUT}
         />
       </Field>
     </>
@@ -134,7 +135,7 @@ export function UpstashForm({ st }: { st: BindState }) {
           value={upstashLabel}
           onChange={(e) => setUpstashLabel(e.target.value)}
           placeholder="Acme Upstash"
-          className="w-full h-9 px-2.5 rounded-md bg-surface-sunken border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+          className={INPUT}
         />
       </Field>
       <Field
@@ -146,7 +147,7 @@ export function UpstashForm({ st }: { st: BindState }) {
           value={upstashEmail}
           onChange={(e) => setUpstashEmail(e.target.value)}
           placeholder={t('ops@acme.com')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface-sunken border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+          className={INPUT}
         />
       </Field>
       <Field
@@ -158,7 +159,7 @@ export function UpstashForm({ st }: { st: BindState }) {
           value={upstashApiKey}
           onChange={(e) => setUpstashApiKey(e.target.value)}
           placeholder={t('Upstash API key')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface-sunken border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+          className={INPUT}
         />
       </Field>
     </>
@@ -214,7 +215,7 @@ export function ResendForm({ st }: { st: BindState }) {
           value={resendLabel}
           onChange={(e) => setResendLabel(e.target.value)}
           placeholder="Acme Resend"
-          className="w-full h-9 px-2.5 rounded-md bg-surface-sunken border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+          className={INPUT}
         />
       </Field>
       <Field
@@ -228,7 +229,7 @@ export function ResendForm({ st }: { st: BindState }) {
           value={resendApiKey}
           onChange={(e) => setResendApiKey(e.target.value)}
           placeholder={t('re_…')}
-          className="w-full h-9 px-2.5 rounded-md bg-surface-sunken border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
+          className={INPUT}
         />
       </Field>
     </>
@@ -243,12 +244,11 @@ export function ZeaburForm({ st }: { st: BindState }) {
       label={t('API Token')}
       hint={t('Nuphos will discover your Zeabur user and teams from this API key.')}
     >
-      <input
+      <TextInput
         type="password"
         value={zeaburToken}
-        onChange={(e) => setZeaburToken(e.target.value)}
+        onChange={setZeaburToken}
         placeholder={t('Zeabur API token')}
-        className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
       />
     </Field>
   )

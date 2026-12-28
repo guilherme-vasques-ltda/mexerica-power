@@ -52,8 +52,6 @@ export function NamespaceCombobox({
   // actively searching.
   const filtered = useMemo(() => (query.trim() ? matches : ['', ...matches]), [matches, query])
 
-  // Only render the first NS_RENDER_CAP matches; the rest are reachable by
-  // typing. This is what keeps a 1000+ namespace cluster from freezing.
   const visible = useMemo(() => {
     const sliced = filtered.slice(0, NS_RENDER_CAP)
 

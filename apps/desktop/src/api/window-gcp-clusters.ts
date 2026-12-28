@@ -1,5 +1,5 @@
-import type { AwsLightsailInstance, SshSessionStart } from '../types/aws-compute.ts'
-import type { GcpComputeInstance } from '../types/compute.ts'
+import type { AwsLightsailInstance, SshSessionStart } from '../../shared/types/aws-compute.ts'
+import type { GcpComputeInstance } from '../../shared/types/compute.ts'
 import type {
   GcpCloudRunService,
   GcpMetricDescriptor,
@@ -9,14 +9,14 @@ import type {
   GcpMonitoringDashboardQueryResult,
   GcpMonitoringDashboardSummary,
   GcpMonitoringDashboardWidgetQuery,
-} from '../types/gcp.ts'
+} from '../../shared/types/gcp.ts'
 import type {
   GrafanaInstance,
   OnpremCluster,
   OnpremClusterAccess,
   OnpremClusterConnection,
   OnpremClusterInstall,
-} from '../types/onprem-git.ts'
+} from '../../shared/types/onprem-git.ts'
 
 export type WindowGcpClustersApi = {
   atlasGetFirebaseProject(
@@ -145,7 +145,6 @@ export type WindowGcpClustersApi = {
   atlasEnrolOnpremCluster(
     teamId: string,
     label: string,
-    kubeconfig?: string,
   ): Promise<{ cluster: OnpremCluster; install: OnpremClusterInstall }>
   atlasOnpremClusterConnection(teamId: string, clusterId: string): Promise<OnpremClusterConnection>
   atlasOnpremClusterAccess(teamId: string, clusterId: string): Promise<OnpremClusterAccess>
@@ -154,10 +153,6 @@ export type WindowGcpClustersApi = {
     clusterId: string,
     kubeconfig: string,
   ): Promise<{ cluster: OnpremCluster }>
-  atlasRotateOnpremClusterToken(
-    teamId: string,
-    clusterId: string,
-  ): Promise<{ install: OnpremClusterInstall }>
   atlasDeleteOnpremCluster(teamId: string, clusterId: string): Promise<void>
   atlasListGrafanaInstances(teamId: string): Promise<GrafanaInstance[]>
   atlasBindGrafanaInstance(

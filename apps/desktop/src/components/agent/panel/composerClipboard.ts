@@ -50,8 +50,7 @@ export async function saveClipboardFiles(allFiles: File[]): Promise<string[]> {
     })
   }
 
-  const savedFromBytes =
-    files.length > 0 ? await api.savePastedAttachments({ paths: [], files }) : []
+  const savedFromBytes = files.length > 0 ? await api.savePastedAttachments({ files }) : []
 
   return [...directPaths, ...savedFromBytes]
 }

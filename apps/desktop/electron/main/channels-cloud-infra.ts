@@ -8,14 +8,8 @@ export const cloudInfraChannels = {
     region?: string,
     roleId?: string,
   ) => atlas.listAwsVpcs(teamId, accountId, region, roleId),
-  'atlas:listAwsNacls': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    region?: string,
-    vpcId?: string,
-    roleId?: string,
-  ) => atlas.listAwsNacls(teamId, accountId, { region, vpcId, roleId }),
+  'atlas:listAwsNacls': (_e: unknown, teamId: string, accountId: string, roleId?: string) =>
+    atlas.listAwsNacls(teamId, accountId, roleId),
   'atlas:listAwsClusters': (_e: unknown, teamId: string, accountId: string, roleId?: string) =>
     atlas.listAwsClusters(teamId, accountId, roleId),
   'atlas:getAwsIamPermissions': (_e: unknown, teamId: string, accountId: string, roleId?: string) =>

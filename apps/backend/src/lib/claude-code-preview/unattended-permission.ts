@@ -1,10 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What an automatic turn may run when nobody is there to approve it (#4147).
-import {
-  UNRESOLVED_DISPATCH,
-  dispatchedToolName,
-  permissionCall,
-} from '@/mexerica/dispatched-tool/permission-name'
+import { UNRESOLVED_DISPATCH, dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
 import { NO_NEWS_TOOL } from '@/mexerica/news-only/tool-name'
 
 import { nuphosToolName, parseToolUpdate, prettifyToolTitle } from './preview-agent-update'
@@ -33,14 +29,6 @@ export function isAlwaysAskTool(toolName: string | null | undefined): boolean {
   )
 }
 
-/** Resolves the classic Nuphos tool name from an OpenAB permission request (including dispatched calls). */
-export function resolveRevealedToolName(
-  toolCall: OpenAbPermissionRequest['toolCall'],
-  known?: KnownTool,
-): string | null {
-  return permissionCall(toolCall, known).name
-}
-
 /** Drops `allow_always` options for always-ask tools so a runtime cannot cache approval. */
 export function approvalOptionsForTool(
   options: OpenAbPermissionOption[],
@@ -54,15 +42,6 @@ export function approvalOptionsForTool(
 
 export function alwaysAskDeniedText(title: string): string {
   return `Not run: ${prettifyToolTitle(title)} always requires your explicit approval in the conversation.`
-}
-
-export function optionById(
-  options: OpenAbPermissionOption[],
-  optionId: unknown,
-): OpenAbPermissionOption | undefined {
-  return typeof optionId === 'string'
-    ? options.find((option) => option.optionId === optionId)
-    : undefined
 }
 
 export function allowOnce(options: OpenAbPermissionOption[]): OpenAbPermissionOption | undefined {

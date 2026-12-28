@@ -23,8 +23,8 @@ export function compose(
     ...new Set([...(reply?.references ?? []), ...(reply?.messageId ? [reply.messageId] : [])]),
   ]
 
-  // Gmail reads who gets a message from its headers, and takes Bcc out before it delivers.
-  const keepBcc = account.provider === 'gmail'
+  // Gmail and Outlook read who gets a message from its headers, and take Bcc out before delivery.
+  const keepBcc = account.provider !== 'imap'
 
   return new Promise((resolve, reject) => {
     const message = new MailComposer({

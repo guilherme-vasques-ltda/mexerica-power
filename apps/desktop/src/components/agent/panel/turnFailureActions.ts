@@ -22,23 +22,6 @@ type TurnSwitchAgent = {
 /** Switch runtime on the latest failure line; null where the viewer may not move the agent. */
 export const TurnSwitchAgentContext = createContext<TurnSwitchAgent | null>(null)
 
-/**
- * The latest turn's failure line, for whoever may move the conversation to another agent.
- * It opens the composer in its own panel: another composer for the session (a Bot's chat
- * under its open conversation) must stay closed.
- */
-export function turnSwitchAgent(
-  tab: Tab | null | undefined,
-  openAgentMenu: () => void,
-  setUpFallback?: () => void,
-): TurnSwitchAgent | null {
-  const failed = latestFailure(tab)
-
-  if (!failed || !tab?.sessionId || tab.readOnly || tab.foreign) return null
-
-  return { partId: failed.id, switchAgent: openAgentMenu, setUpFallback }
-}
-
 /** The agent to reinstall from a failure line: a CLI that would not start, on this computer. */
 export function reinstallProvider(
   cause: string | undefined,

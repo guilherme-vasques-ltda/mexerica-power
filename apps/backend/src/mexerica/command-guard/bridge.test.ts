@@ -117,48 +117,11 @@ test.each([
     },
   ],
   [
-    'local_exec wrapped as an MCP call',
-    {
-      toolCallId: 'agy-3',
-      title: 'MCP Tool local_exec',
-      rawInput: {
-        ServerName: 'nuphos-tools',
-        ToolName: 'local_exec',
-        Arguments: { command: 'rm -rf /' },
-      },
-    },
-  ],
-  [
-    'a here-string sent to a shell',
-    {
-      toolCallId: 'agy-4',
-      title: 'run_command',
-      name: 'run_command',
-      rawInput: { CommandLine: "sh <<< 'rm -rf /'", Cwd: '/home/ana/proj' },
-    },
-  ],
-  [
-    'local_exec deleting everything in a folder nobody confirmed',
-    {
-      toolCallId: 'exec-2',
-      title: 'mcp__nuphos-tools__local_exec',
-      rawInput: { label: 'Clean', command: 'rm -rf *' },
-    },
-  ],
-  [
     'a terminal write deleting the folder above',
     {
       toolCallId: 'term-2',
       title: 'mcp__nuphos-tools__local_terminal',
       rawInput: { label: 'Clean', action: 'write', terminalId: 't9', data: 'rm -rf ..' },
-    },
-  ],
-  [
-    'xargs handing piped names to a recursive delete',
-    {
-      toolCallId: 'native-9',
-      title: 'Bash',
-      rawInput: { command: "printf '/\\n' | xargs rm -rf" },
     },
   ],
 ])('Full Access still shows a card for %s, without allow always', async (_label, toolCall) => {

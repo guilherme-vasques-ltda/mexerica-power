@@ -24,7 +24,6 @@ type Props = {
   teamId: string
   bot: string
   runtimeId: string
-  returnRuntimeId?: string
   model?: string
   owned: boolean
   embeddedBot?: boolean
@@ -146,7 +145,7 @@ export function EngineChoice({
   }
   const next =
     owned && offer.data && agentTier(active, here) === 'local'
-      ? otherEngine(active, instances, offer.data, Boolean(linked), model)
+      ? otherEngine(active, offer.data, Boolean(linked), model)
       : undefined
   const current = active.local.engine
   const version = (v?: string) => (v ? t('Version {version}', { version: v }) : null)

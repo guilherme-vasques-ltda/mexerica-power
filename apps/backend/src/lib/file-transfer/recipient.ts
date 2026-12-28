@@ -6,7 +6,6 @@ import type { FileTransferGroup } from '@/models'
 
 export type GroupRecipient = {
   sessionId: string | null
-  ownerUserId: string | null
   runtimeId: string | null
 }
 
@@ -25,14 +24,13 @@ export async function groupRecipient(
   group: FileTransferGroup,
   deps: RecipientDeps = {},
 ): Promise<GroupRecipient> {
-  if (!group.sessionId) return { sessionId: null, ownerUserId: group.userId, runtimeId: null }
+  if (!group.sessionId) return { sessionId: null, runtimeId: null }
   const conversation = await (deps.conversation ?? liveConversation)(group.sessionId)
   const belongs =
     conversation && conversation.teamId === group.teamId.toHexString() ? conversation : null
 
   return {
     sessionId: group.sessionId,
-    ownerUserId: belongs?.userId ?? null,
     runtimeId: belongs?.runtimeId ?? null,
   }
 }

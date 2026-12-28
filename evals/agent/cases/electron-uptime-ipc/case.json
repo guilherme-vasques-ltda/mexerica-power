@@ -1,0 +1,50 @@
+{
+  "title": "Typed IPC between Electron and the renderer",
+  "split": "dev",
+  "source": "CI: layer import ceilings (32 branches), max-lines in preload-api.ts and channels-app.ts",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/electron/**ts' 'startedAt|uptime'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "layers",
+      "run": "node $EVAL_DIR/checks/layers.mjs",
+      "weight": 3
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "typecheck",
+      "run": "bash $EVAL_DIR/checks/typecheck.sh desktop",
+      "weight": 2
+    },
+    {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

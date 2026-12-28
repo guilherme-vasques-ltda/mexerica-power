@@ -98,13 +98,6 @@ function setup(options: Setup = {}) {
   return { deps, sent }
 }
 
-const call = (name: string, args: Record<string, unknown>) => ({
-  jsonrpc: '2.0',
-  id: 1,
-  method: 'tools/call',
-  params: { name, arguments: { label: 'step', ...args } },
-})
-
 describe('turn credential', () => {
   test('reads back what this server signed, with either key, until it expires', () => {
     const token = mintTurnCredential(keys, claims())
@@ -337,6 +330,5 @@ describe('turn MCP', () => {
 
     expect(ok.status).toBe(200)
     expect(JSON.stringify(await ok.json())).toContain('whatsapp_reply')
-    expect(call('x', {}).method).toBe('tools/call')
   })
 })

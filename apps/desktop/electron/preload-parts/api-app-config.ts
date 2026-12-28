@@ -2,7 +2,7 @@
 import { ipcRenderer } from 'electron'
 
 import { LEGAL_CONSENT_CHANGED } from '../../shared/mexerica/legal-consent'
-import { ALLOWED_WEB_HOSTS, WEB_BASE_URL } from '../web-base-url'
+import { WEB_BASE_URL } from '../web-base-url'
 
 import { getBootSendDiagnostics, getBootSendUsageData } from './boot-config'
 
@@ -22,7 +22,14 @@ export const appConfigApi = {
 
     return () => ipcRenderer.off('auth:userUpdated', handler)
   },
-  claimFirstLaunchIntro: (): Promise<boolean> => ipcRenderer.invoke('app:claimFirstLaunchIntro'),
+  authMayLeave: (): Promise<boolean> => ipcRenderer.invoke('auth:mayLeave'),
+  onAccountLeft: (listener: () => void): (() => void) => {
+    const handler = () => listener()
+
+    ipcRenderer.on('account:left', handler)
+
+    return () => ipcRenderer.off('account:left', handler)
+  },
   appRequestNotifications: () => ipcRenderer.invoke('app:requestNotifications'),
   appOpenNotificationSettings: () => ipcRenderer.invoke('app:openNotificationSettings'),
   appOpenScreenRecordingSettings: () => ipcRenderer.invoke('app:openScreenRecordingSettings'),
@@ -65,5 +72,4 @@ export const appConfigApi = {
   appSetLoginItem: (openAtLogin: boolean): Promise<LoginItemState> =>
     ipcRenderer.invoke('app:setLoginItem', openAtLogin),
   webBaseUrl: WEB_BASE_URL,
-  allowedWebHosts: [...ALLOWED_WEB_HOSTS],
 }

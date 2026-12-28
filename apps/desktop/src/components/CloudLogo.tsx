@@ -72,9 +72,12 @@ const SRC = {
   whatsapp: '/whatsapp.svg',
 } as const
 
-const AWS_DARK_SRC = '/aws-dark.svg'
-const GITHUB_LIGHT_SRC = '/github-light.svg'
-const TAILSCALE_LIGHT_SRC = '/tailscale-light.svg'
+// Both files of a mark drawn once for each theme.
+const PAIRED_SRC = {
+  aws: { alt: 'AWS', dark: '/aws-dark.svg', light: SRC.aws },
+  github: { alt: 'GitHub', dark: SRC.github, light: '/github-light.svg' },
+  tailscale: { alt: 'Tailscale', dark: SRC.tailscale, light: '/tailscale-light.svg' },
+} as const
 const ZEABUR_LIGHT_SRC = '/zeabur-light-bg.svg'
 
 // Marks with a dark-on-light part: white variant on the dark theme, dark in light theme.
@@ -110,51 +113,28 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
     )
   }
 
-  if (provider === 'aws') {
-    return (
-      <span
-        className={`cloud-logo-aws flex-shrink-0 ${className}`}
-        style={{ width: size, height: size }}
-      >
-        <img
-          src={AWS_DARK_SRC}
-          alt="AWS"
-          width={size}
-          height={size}
-          className="cloud-logo-aws-dark w-full h-full"
-        />
-        <img
-          src={SRC.aws}
-          alt=""
-          aria-hidden="true"
-          width={size}
-          height={size}
-          className="cloud-logo-aws-light w-full h-full"
-        />
-      </span>
-    )
-  }
+  if (provider === 'aws' || provider === 'github' || provider === 'tailscale') {
+    const pair = PAIRED_SRC[provider]
 
-  if (provider === 'github') {
     return (
       <span
-        className={`cloud-logo-github flex-shrink-0 ${className}`}
+        className={`cloud-logo-${provider} flex-shrink-0 ${className}`}
         style={{ width: size, height: size }}
       >
         <img
-          src={SRC.github}
-          alt="GitHub"
+          src={pair.dark}
+          alt={pair.alt}
           width={size}
           height={size}
-          className="cloud-logo-github-dark w-full h-full"
+          className={`cloud-logo-${provider}-dark w-full h-full`}
         />
         <img
-          src={GITHUB_LIGHT_SRC}
+          src={pair.light}
           alt=""
           aria-hidden="true"
           width={size}
           height={size}
-          className="cloud-logo-github-light w-full h-full"
+          className={`cloud-logo-${provider}-light w-full h-full`}
         />
       </span>
     )
@@ -179,31 +159,6 @@ export function CloudLogo({ provider, size = 14, className = '' }: Props) {
         className={`flex-shrink-0 text-tertiary ${className}`}
         style={{ width: size, height: size }}
       />
-    )
-  }
-
-  if (provider === 'tailscale') {
-    return (
-      <span
-        className={`cloud-logo-tailscale flex-shrink-0 ${className}`}
-        style={{ width: size, height: size }}
-      >
-        <img
-          src={SRC.tailscale}
-          alt="Tailscale"
-          width={size}
-          height={size}
-          className="cloud-logo-tailscale-dark w-full h-full"
-        />
-        <img
-          src={TAILSCALE_LIGHT_SRC}
-          alt=""
-          aria-hidden="true"
-          width={size}
-          height={size}
-          className="cloud-logo-tailscale-light w-full h-full"
-        />
-      </span>
     )
   }
 

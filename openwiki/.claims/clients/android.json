@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5d3aed00b6bd7f3158e8461329dcd9674d1bceaa426134485a27e5bfbc00a587",
+  "pageVersion": "sha256:7a24f063192db24685097a17a65d316b7c071994d15aa61c5626bf4a17945528",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/build.gradle.kts",
-          "version": "repo-file-v1:sha256:52e33b3b015355b50d383553b09db79a07b3689c6052ab9df81fec487c77e793"
+          "version": "repo-file-v1:sha256:80285b23b63497774887c20b7a500ec0500fd7add2b8ab54596bfe8ba58056db"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/README.md",
-          "version": "repo-file-v1:sha256:1ff0496c84db0ee448b8451ff0d8d2734c741e4ffa8d1a4d6f2dc3a8fe4e5b50"
+          "version": "repo-file-v1:sha256:4efd3791a80b2cec7dc011769c5e5f96e9c571c386f542723cd31ef1d4e5fda6"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/README.md",
-          "version": "repo-file-v1:sha256:1ff0496c84db0ee448b8451ff0d8d2734c741e4ffa8d1a4d6f2dc3a8fe4e5b50"
+          "version": "repo-file-v1:sha256:4efd3791a80b2cec7dc011769c5e5f96e9c571c386f542723cd31ef1d4e5fda6"
         }
       ]
     },
@@ -71,8 +71,8 @@
       "statement": "Configured live tests run through scripts/e2e_runner.py against a dedicated account configured in an ignored local file, verify identity, membership and consent, and are opt-in rather than part of public PR CI.",
       "evidence": [
         {
-          "resource": "repo://apps/android/README.md#L232-L272",
-          "version": "repo-lines-v1:sha256:627fe632549aed1d2d79b0e0aa928975b90d193befda3814452d91d8f8eb8122:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YmZmZDFkMWU1MGE3MjVhN2NjZGVhZGRjMDlhMDI1ZWUzZTM1ZWIxZGQ1MWQxZWJjY2IwMjhlZDYzYTZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhYzFhMTIwNjE5NWY5ZTQ3ODkzZTBhMmM0NWZiNjdiOWI3MWIwMDUwYTM4YzQxNmYxNmZhNDY1ZmYxZDBhOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNWI4ZTcyNTI2NmUxOWQ3MjU1NWNjYmFkZDQ5N2NkMzQ0NWYzYTNlMmVlZTE4YjhmMjBkZjJjYjRkNmYxYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5MGU0M2FiZDA5NmY3ZWRkY2RkZjkzODgxNDgzZmQ1NzBkODJhYTU0NTZjNWQwMjJkNTI4MjExMTE4ZDhjNWEifQ"
+          "resource": "repo://apps/android/README.md#L234-L274",
+          "version": "repo-lines-v1:sha256:baa5388b67542fc45977e0c61bdffa154b20afcacee14371004c12e62c0744ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjOWJlYjgwMmIzZmE3ZmE2MzlkY2YyNTMxOGQ1OTg3ODgwYzE5OTRjY2QwYjQxZDNlNjUzM2Y0MGRmNjI5ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkYWZlY2UzMTNmZGFhMjA5NmRhNGQxMTM5MzEyODJkMWE3YjY5ZDEzMWU2MDIwYzQzNmJhMzUyZjk5ZDYwN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyZWRkMGU0MzhkZjMxNDk5MzVhNGY5MWI0OTcwNDlkN2ZmNjVmZGNiMzM1NmFjOTc4OWM3OTcxYjBiMDJhYTUifQ"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:e60045e0b465a673b9a06d5f5c97eae071495e4a028e24760827f9872869535b"
+          "version": "repo-file-v1:sha256:2fbff09adb80efbf92b7ecd45bbd33047aff3cdda1967e87eb535a417279f00f"
         }
       ]
     },
@@ -180,7 +180,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt",
-          "version": "repo-file-v1:sha256:684e9e76fc42d94404c994e9857ffd53eaca9321142d46dd9d858f80650b02a9"
+          "version": "repo-file-v1:sha256:3d48247c27aaddc1ba6b35c587491012f40a581a8c919ad4318249ca77ca946e"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
@@ -206,7 +206,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt",
-          "version": "repo-file-v1:sha256:584dfb12550749fb01d78beab58e05a96519ab68db1c3cd9480af54689afa2c0"
+          "version": "repo-file-v1:sha256:52098530c6cae10102b63532dc612b91b468e5ffeb263fa31d84adc6176aaca9"
         }
       ]
     },
@@ -216,7 +216,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt",
-          "version": "repo-file-v1:sha256:a0cfc2251f8ba12506352e5e5a88598f3d298cec5352cd7d88d0575dc13b01c9"
+          "version": "repo-file-v1:sha256:317edede06cf508db7febf4df885db1dc79f466e13050c3c7ebe3fae209ad5ac"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultcard/VaultSecretModelTest.kt",
@@ -286,7 +286,7 @@
     },
     {
       "id": "claim_ad8a0f1c07d1010794e0a05481d76849",
-      "statement": "Android distinguishes spoken and forwarded work. A suspended Full Access switch displays the saved choice, while messages use Auto Mode and only the owner can turn it off.",
+      "statement": "Android distinguishes spoken and forwarded work. A suspended Full Access switch displays the saved choice, while messages use Auto Mode.",
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt",
@@ -294,7 +294,7 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt",
-          "version": "repo-file-v1:sha256:6ab354fad12f52cf24925d224b59a4163af7475e8a3e49f32e6724baaf2c37f8"
+          "version": "repo-file-v1:sha256:407f20dde532a8b8e8341bffc21ab4ccfae4666248738e00f06e6c28ba3b4963"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt",
@@ -335,8 +335,8 @@
       "statement": "Android rechecks membership at most once every thirty seconds after unauthorized list reads.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt#L1227-L1237",
-          "version": "repo-lines-v1:sha256:885668cde24a3e5976fde5fde04aa3e7f9ad9c3c9180fb8521162c6d3a20b2ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNDI1MjkxNGE1NGM3NDA0YWVlOGM5NjQ1OTdkNDlmODk5YjYxNmFhNmFjZWVlMTA2YWVlOGViYWQ5NzUxMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk5OWJkZWZlZWFjYTYzNDBlMDI5MGRjODZlODg5Yzg5ZDVlMTg5YWE1YmE0NGI1ODViM2I3MDczNGY0YTYyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NjlmZmU2ZDdmMWNiNGEwYmE4MzFkODkxOTg2MjhiMTc4OTA0YmQxZmI5NjFjYWYyM2RjMTQ5N2M4M2JlMDIifQ"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt#L1237-L1247",
+          "version": "repo-lines-v1:sha256:4273b95008c15fd23480e21ebfd44d2cf37512e2fac8e1c30512f5fae2ffeed2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlZDhhZGRhMGZiNDZlZDNhMDQ0M2RkNTFiOWRmNDY3Y2JmNTQ3YmJhNmYyYjRhYmRhNTljNDg2NWJjNDFjOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3ZTliODNhYjczMDcwMjY3OTk2NGYxNThkNWNmODZkNTlhNWY5MzkyODkxNjU5MzgyNTE0M2MxZjcwM2MzYTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2OTFmZjFhZDM4NTBlMDNhYTcwM2M3ODQ3YzlmYmJkOTE2N2VjZDBiODQwY2M3MmFkNDUzY2EzYjg2MzJlZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2N2M4YWMxMGJlNTNiNGRhYmIxY2MyZDdkOWY1ZDZiZGI1ZjBkZTgzNzA3ODRlOTBkZThmMTM2YWZkNWYxNWYifQ"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt",
@@ -372,29 +372,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:051b20b76c85b5a1e8ada356185ca14fb69733577d2a417bd6d1ad96885aa7e8"
+          "version": "repo-file-v1:sha256:719d5c59d257a2ec7278440cf5f55834e5c0afa381ec9128c4887eb8e24320a9"
         },
         {
           "resource": "repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml",
-          "version": "repo-file-v1:sha256:051b20b76c85b5a1e8ada356185ca14fb69733577d2a417bd6d1ad96885aa7e8"
+          "version": "repo-file-v1:sha256:719d5c59d257a2ec7278440cf5f55834e5c0afa381ec9128c4887eb8e24320a9"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt",
           "version": "repo-file-v1:sha256:dff46dd9b02fedec0ba5308038671f7882b133fbaa35806fbfe4e803ba86ceaa"
-        }
-      ]
-    },
-    {
-      "id": "claim_4fc7a3ad176faf7ade8ad019cb5fa670",
-      "statement": "Android launches onto Bots without relying on a cached chat count and leaves the Tasks tab available.",
-      "evidence": [
-        {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:84d6ef28cf2ae305d096ed3d522bb3d15179ad1204507cbf6463ff8624501738"
-        },
-        {
-          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt",
-          "version": "repo-file-v1:sha256:438be6822a78959e3a6da984b9b4b72e825beefd5da0bc4c7b2467cf99f047ce"
         }
       ]
     },
@@ -408,11 +394,11 @@
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt",
-          "version": "repo-file-v1:sha256:84d6ef28cf2ae305d096ed3d522bb3d15179ad1204507cbf6463ff8624501738"
+          "version": "repo-file-v1:sha256:1525f5ebce32637965093b31cc02b75b00bc2d825e314bb6731db827a2fea7cf"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt",
-          "version": "repo-file-v1:sha256:ed9aacff3e2554658e4fc7700e85ccc04c25ea0cbbe183131693589e55f7ea36"
+          "version": "repo-file-v1:sha256:a74e46835009edb42e7a319e6d4447af9b8ab46b06853f95ea3d050e0e4c2eb2"
         }
       ]
     },
@@ -441,16 +427,6 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/VaultStringsTest.kt",
           "version": "repo-file-v1:sha256:8300d22c29abb50d36c3129c5a575d69c454fdcb2e22c0ef22595b85a3071575"
-        }
-      ]
-    },
-    {
-      "id": "claim_6b9577dc764520ebffadc9ed6cb30cd5",
-      "statement": "The Android app has application id computer.mexerica.android, min SDK 33, target SDK 36, compile SDK 37, and a default API_BASE_URL of https://api.mexerica.app that debug builds can override.",
-      "evidence": [
-        {
-          "resource": "repo://apps/android/app/build.gradle.kts",
-          "version": "repo-file-v1:sha256:52e33b3b015355b50d383553b09db79a07b3689c6052ab9df81fec487c77e793"
         }
       ]
     }

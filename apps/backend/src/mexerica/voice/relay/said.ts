@@ -20,6 +20,14 @@ export class Unsent {
     this.pieces = []
   }
 
+  /** The words `upTo` gives if what is being said now ends as it is. */
+  soFar(text: string, now: number) {
+    const last = this.pieces.at(-1)
+    const kept = last && now - last.endedAt <= SAME_REQUEST_MS ? this.pieces : []
+
+    return bareAnswer(text) ? [text] : [...kept.map((piece) => piece.text), text]
+  }
+
   /**
    * The words this utterance ends: itself alone when it is a yes or a no, or else every piece, but
    * for what came before a card was read (`readAt`), which is no answer to it nor part of what is

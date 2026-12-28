@@ -1,4 +1,3 @@
-import { MEETING_LOCALES } from './notice'
 import {
   ADDRESS_SUFFIXES,
   levenshtein,
@@ -13,18 +12,8 @@ import {
   WORD_CHAR,
 } from './wake-phrases'
 
-export { normalizeWakeText } from './wake-phrases'
-
 /** Minimum gap between voice-triggered wakes for the same meeting bot (anti-spam / cost guard). */
 export const DEFAULT_WAKE_COOLDOWN_MS = 15_000
-
-/**
- * All product locales supported by the wake detector (mirrors Mexerica's 21 shipped UI locales).
- * Detector coverage is distinct from STT provider coverage: Deepgram Nova-3 `multi` covers 9 of 21
- * (`en`, `pt-BR`, `es`, `fr`, `id`, `zh-CN`, `ja`, `ko`, `th`); `zh-TW` requires explicit
- * monolingual `language: 'zh-TW'` on `meeting_join`.
- */
-export const WAKE_DETECTOR_LOCALES = MEETING_LOCALES
 
 const LATIN_TOKEN = /^[a-z0-9]+$/
 
@@ -192,23 +181,15 @@ function matchesAtMention(
  * Mexerica's 10 shipped locales (`en`, `pt-BR`, `es`, `fr`, `id`, `zh-CN`, `zh-TW`, `ja`, `ko`, `th`),
  * tolerating 1-char STT mishearings for >= 5-char names while rejecting normal conversation and substrings.
  */
-export function isBotWakeUtterance(
-  text: string,
-  botName: string,
-  aliases: readonly string[] = [],
-): boolean {
+export function isBotWakeUtterance(text: string, botName: string): boolean {
   const normalized = normalizeWakeText(text)
 
   if (!normalized) return false
-  const rawCandidates = [botName, ...aliases]
-    .flatMap((entry) => {
-      const full = normalizeWakeText(entry)
-      const firstWord = full.split(/\s+/u)[0] ?? ''
-
-      return firstWord && firstWord !== full ? [full, firstWord] : [full]
-    })
+  const full = normalizeWakeText(botName)
+  const firstWord = full.split(/\s+/u)[0] ?? ''
+  const candidates = [...new Set([full, firstWord])]
     .filter((name) => name.length >= 2)
-  const candidates = [...new Set(rawCandidates)].sort((a, b) => b.length - a.length)
+    .sort((a, b) => b.length - a.length)
 
   if (candidates.length === 0) return false
   const singleWordCandidates = candidates.filter((c) => !c.includes(' '))

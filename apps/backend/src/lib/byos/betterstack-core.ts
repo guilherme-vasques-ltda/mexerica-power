@@ -35,13 +35,6 @@ export type BetterStackMonitor = {
   updatedAt: string | null
 }
 
-export type BetterStackOutgoingWebhook = {
-  id: string
-  name: string | null
-  url: string | null
-  triggerType: string | null
-}
-
 export type BetterStackMonitorInput = {
   url?: string
   pronounceableName?: string
@@ -222,15 +215,16 @@ export async function betterStackRequest<T>(
   return payload.data as T
 }
 
+const MAX_PAGES = 100
+
 export async function betterStackPaginatedRequest<T>(
   baseUrl: string,
   token: string,
   path: string,
-  options: { perPage?: number; maxPages?: number } = {},
+  options: { perPage?: number } = {},
 ): Promise<T[]> {
   const results: T[] = []
   const perPage = options.perPage ?? 50
-  const maxPages = options.maxPages ?? 100
   let page = 1
 
   for (;;) {
@@ -243,10 +237,10 @@ export async function betterStackPaginatedRequest<T>(
 
     results.push(...payload)
     if (payload.length < perPage) break
-    if (page >= maxPages) {
+    if (page >= MAX_PAGES) {
       throw new BetterStackApiError(
         502,
-        `Better Stack pagination exceeded ${String(maxPages)} pages`,
+        `Better Stack pagination exceeded ${String(MAX_PAGES)} pages`,
       )
     }
     page += 1

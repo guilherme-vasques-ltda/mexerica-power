@@ -4,7 +4,7 @@ import { inspectGit } from '../../project-workspaces/git.ts'
 import { workspaceTurnActive } from '../../project-workspaces/turns.ts'
 import { githubToken, resolveGithubInstallation } from '../github-git/account.ts'
 import { createPull, findOpenPull } from '../github-git/github-api.ts'
-import { GithubGitError, localGit, networkGit } from '../github-git/network.ts'
+import { GithubGitError, localGit, localGitPaths, networkGit } from '../github-git/network.ts'
 import { githubHttpsUrl, parseGithubRemote } from '../github-git/remote.ts'
 import { blockedSecretPaths } from '../github-git/secrets.ts'
 
@@ -14,6 +14,7 @@ import type { SignedIn } from '../../account-request.ts'
 import type { StoredWorktree } from '../../project-workspaces/registry.ts'
 import type { Worktrees } from '../../project-workspaces/worktrees.ts'
 import type { GithubInstallation, GithubToken } from '../github-git/account.ts'
+import type { NetworkGitOptions } from '../github-git/network.ts'
 
 export type PublishStep = 'commit' | 'push' | 'review'
 export type PublishInput = { id: string; step: PublishStep; message?: string }
@@ -108,11 +109,11 @@ async function commit(
 
   if (!status.dirty) return { sha: null }
   await localGit(record.worktreeRoot, ['add', '-A', '--', '.'], { signal })
-  const staged = (
-    await localGit(record.worktreeRoot, ['diff', '--cached', '--name-only', '-z'], { signal })
+  const staged = await localGitPaths(
+    record.worktreeRoot,
+    ['diff', '--cached', '--name-only', '-z'],
+    { signal },
   )
-    .split('\0')
-    .filter(Boolean)
 
   if (!staged.length) return { sha: null }
   const blocked = blockedSecretPaths(staged)
@@ -137,6 +138,25 @@ async function commit(
   return { sha }
 }
 
+/** The revisions GitHub already has, as `git log` arguments that leave them out. */
+async function publishedRevisions(
+  record: StoredWorktree,
+  url: string,
+  options: NetworkGitOptions,
+): Promise<string[]> {
+  const listed = await networkGit(record.worktreeRoot, ['ls-remote', '--heads', url], options)
+  const heads = new Map(
+    [...listed.matchAll(/^([a-f0-9]{40,64})\trefs\/heads\/(.+)$/gmu)].map((m) => [m[2], m[1]]),
+  )
+
+  // An empty repository has nothing yet, whatever older remote-tracking refs say.
+  if (!heads.size) return []
+  const tips = [record.baseBranch, record.branch].flatMap((name) => heads.get(name) ?? [])
+
+  // The remote may be ahead of the last fetch: --ignore-missing skips a tip this clone lacks.
+  return ['--not', '--remotes=origin', ...tips]
+}
+
 async function push(
   ctx: PublishContext,
   record: StoredWorktree,
@@ -150,31 +170,29 @@ async function push(
   await inspectGit(record.worktreeRoot, 'check-ref-format', '--branch', record.branch).catch(() => {
     throw new GithubGitError('rejected', 'Invalid branch name')
   })
-  const history = (
-    await localGit(
-      record.worktreeRoot,
-      ['log', '--name-only', '--format=', `refs/heads/${record.baseBranch}..HEAD`],
-      { signal },
-    )
+  const url = ctx.remoteUrl ?? githubHttpsUrl(remote.owner, remote.repo)
+  const network = {
+    token: auth.token,
+    signal,
+    timeoutMs: 120_000,
+    ...(ctx.allowProtocol ? { allowProtocol: ctx.allowProtocol } : {}),
+  }
+  const published = await publishedRevisions(record, url, network)
+  // -c lists what a merge itself adds, without the files either parent already has.
+  const history = await localGitPaths(
+    record.worktreeRoot,
+    ['log', '-c', '-z', '--name-only', '--format=', '--ignore-missing', 'HEAD', ...published],
+    { signal },
   )
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
   const blockedHistory = [...new Set(blockedSecretPaths(history))]
 
   if (blockedHistory.length)
     throw new GithubGitError('secret-files', 'Some files look like secrets', blockedHistory)
-  const url = ctx.remoteUrl ?? githubHttpsUrl(remote.owner, remote.repo)
 
   await networkGit(
     record.worktreeRoot,
     ['push', '--porcelain', '--no-verify', url, `HEAD:refs/heads/${record.branch}`],
-    {
-      token: auth.token,
-      signal,
-      timeoutMs: 120_000,
-      ...(ctx.allowProtocol ? { allowProtocol: ctx.allowProtocol } : {}),
-    },
+    network,
   )
   ctx.store.invalidateStatus(record.id)
 

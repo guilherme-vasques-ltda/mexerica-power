@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { assertApiOperationSchemas, routePathForMount } from '@/lib/api'
 import { AppError } from '@/lib/errors'
 
@@ -25,6 +26,14 @@ export function parseWithSchema<T extends z.ZodTypeAny>(
 
 type InferOptionalSchema<T> = T extends z.ZodTypeAny ? z.infer<T> : undefined
 
+function parseOptionalSchema<T extends z.ZodType | undefined>(
+  schema: T,
+  value: unknown,
+  errorCode: 'invalid_body' | 'invalid_request',
+): InferOptionalSchema<T> {
+  return (schema ? parseWithSchema(schema, value, errorCode) : undefined) as InferOptionalSchema<T>
+}
+
 type ApiRouteInput<T extends ApiOperation> = {
   path: InferOptionalSchema<T['pathSchema']>
   query: InferOptionalSchema<T['querySchema']>
@@ -48,15 +57,17 @@ async function readApiRouteInput<T extends ApiOperation>(
   }
 
   return {
-    path: operation.pathSchema
-      ? parseWithSchema(operation.pathSchema, c.req.param(), 'invalid_request')
-      : undefined,
-    query: operation.querySchema
-      ? parseWithSchema(operation.querySchema, c.req.query(), 'invalid_request')
-      : undefined,
-    body: operation.requestSchema
-      ? parseWithSchema(operation.requestSchema, body, 'invalid_body')
-      : undefined,
+    path: parseOptionalSchema<T['pathSchema']>(
+      operation.pathSchema,
+      c.req.param(),
+      'invalid_request',
+    ),
+    query: parseOptionalSchema<T['querySchema']>(
+      operation.querySchema,
+      c.req.query(),
+      'invalid_request',
+    ),
+    body: parseOptionalSchema<T['requestSchema']>(operation.requestSchema, body, 'invalid_body'),
   }
 }
 

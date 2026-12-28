@@ -1,18 +1,8 @@
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  Download,
-  Maximize2,
-  Search,
-  X,
-} from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
-import { IconButton } from '../../components/ui/icon-button'
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
+import { MenuItem } from '../../components/ui/menu'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 
@@ -25,6 +15,7 @@ import {
   sortDataTableRows,
 } from './dataTableLogic'
 import { nextSortState } from './tableSort'
+import { TableToolbar } from './TableToolbar'
 
 import type { DataTableExportFormat } from './dataTableLogic'
 import type { SortState } from './tableSort'
@@ -48,61 +39,6 @@ function triggerCsvDownload(csv: string, title?: string): void {
   anchor.click()
   anchor.remove()
   URL.revokeObjectURL(url)
-}
-
-function TableActions({
-  copied,
-  showFullscreen,
-  onCopy,
-  onDownloadCsv,
-  onFullscreen,
-}: {
-  copied: boolean
-  showFullscreen: boolean
-  onCopy: (format: DataTableExportFormat) => void
-  onDownloadCsv: () => void
-  onFullscreen?: () => void
-}) {
-  return (
-    <div className="flex items-center gap-0.5">
-      <Menu>
-        <MenuTrigger
-          render={
-            <IconButton
-              size="sm"
-              label={copied ? t('Copied') : t('Copy table')}
-              icon={copied ? <Check className="text-success" /> : <Copy />}
-            />
-          }
-        />
-        <MenuContent align="end" className="min-w-[140px]">
-          <MenuItem title={t('Copy as Markdown')} onClick={() => onCopy('md')}>
-            {t('Markdown')}
-          </MenuItem>
-          <MenuItem title={t('Copy as TSV')} onClick={() => onCopy('tsv')}>
-            {t('TSV')}
-          </MenuItem>
-          <MenuItem title={t('Copy as CSV')} onClick={() => onCopy('csv')}>
-            {t('CSV')}
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-      <IconButton
-        size="sm"
-        label={t('Download as CSV')}
-        icon={<Download />}
-        onClick={onDownloadCsv}
-      />
-      {showFullscreen && onFullscreen && (
-        <IconButton
-          size="sm"
-          label={t('View fullscreen')}
-          icon={<Maximize2 />}
-          onClick={onFullscreen}
-        />
-      )}
-    </div>
-  )
 }
 
 /** Rich catalog `data-table@1` block: typed formatting, sort, filter, 50-row pagination, and safe CSV export. */
@@ -168,6 +104,25 @@ export function DataTable({ block }: { block: DataTableBlock }) {
 
   const emptyLabel = query.trim() ? t('No matching rows') : t('No rows')
   const showFilter = rows.length > 1
+
+  const renderToolbar = (onFullscreen?: () => void) => (
+    <TableToolbar
+      menuClassName="min-w-[140px]"
+      copied={copied}
+      onDownloadCsv={handleDownloadCsv}
+      onFullscreen={onFullscreen}
+    >
+      <MenuItem title={t('Copy as Markdown')} onClick={() => void handleCopy('md')}>
+        {t('Markdown')}
+      </MenuItem>
+      <MenuItem title={t('Copy as TSV')} onClick={() => void handleCopy('tsv')}>
+        {t('TSV')}
+      </MenuItem>
+      <MenuItem title={t('Copy as CSV')} onClick={() => void handleCopy('csv')}>
+        {t('CSV')}
+      </MenuItem>
+    </TableToolbar>
+  )
 
   const renderPagination = () =>
     paged.total > DATA_TABLE_PAGE_SIZE ? (
@@ -240,15 +195,7 @@ export function DataTable({ block }: { block: DataTableBlock }) {
               )}
             </div>
           )}
-          <TableActions
-            copied={copied}
-            showFullscreen
-            onCopy={(format) => {
-              void handleCopy(format)
-            }}
-            onDownloadCsv={handleDownloadCsv}
-            onFullscreen={() => setFullscreen(true)}
-          />
+          {renderToolbar(() => setFullscreen(true))}
         </div>
       </div>
       <DataTableGrid
@@ -272,16 +219,7 @@ export function DataTable({ block }: { block: DataTableBlock }) {
         width={1040}
         headerCompact
         headerDivider
-        headerActions={
-          <TableActions
-            copied={copied}
-            showFullscreen={false}
-            onCopy={(format) => {
-              void handleCopy(format)
-            }}
-            onDownloadCsv={handleDownloadCsv}
-          />
-        }
+        headerActions={renderToolbar()}
       >
         <div className="overflow-hidden rounded-md border border-line-control bg-surface">
           <DataTableGrid

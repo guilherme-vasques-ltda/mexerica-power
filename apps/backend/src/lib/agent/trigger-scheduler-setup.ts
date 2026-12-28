@@ -2,6 +2,11 @@ import { config } from '@/config'
 
 export const AGENT_TRIGGER_QUEUE = 'atlas-agent-triggers'
 
+/** Jobs one server runs at once. An automation holds its slot for its whole turn (up to 45
+ *  minutes), so with few slots a Task report or a pull request event waits behind it. It is also
+ *  how many automations due together can start agents, perhaps all on one computer. */
+export const TRIGGER_WORKER_CONCURRENCY = 10
+
 export function buildBullMQConnection() {
   // Mirror lib/redis.ts buildOptions() and fail loudly when Redis is enabled
   // but sentinels are missing, so the misconfiguration shows up at startup

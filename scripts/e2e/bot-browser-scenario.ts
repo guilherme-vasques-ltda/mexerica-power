@@ -6,6 +6,7 @@ import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
 import { appDeviceId } from './backend-log.ts'
+import { openBotChat, shoot } from './channel-quotes.ts'
 import { artifacts, until } from './processes.ts'
 import { send } from './ui.ts'
 
@@ -18,21 +19,31 @@ const BOT = 'E2E Bot'
 /** The Bot chat's composer: only a chat has one named for the Bot, its Task page does not. */
 const chatComposer = (page: Page) => page.locator(`[aria-placeholder="Message ${BOT}"]`)
 
-async function shoot(page: Page, name: string) {
-  const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+async function allowBotSite(page: Page, origin: string) {
+  await until('the Bot browser profile approval', async () => {
+    const windows =
+      page
+        .context()
+        .browser()
+        ?.contexts()
+        .flatMap((ctx) => ctx.pages()) ?? []
 
-  for (const theme of ['light', 'dark']) {
-    await page.evaluate((dark) => {
-      document.documentElement.classList.toggle('dark', dark)
-      document.documentElement.classList.toggle('light', !dark)
-    }, theme === 'dark')
-    await page.waitForTimeout(300)
-    await page.screenshot({ path: join(artifacts, `${name}-${theme}.png`) })
-  }
-  await page.evaluate((dark) => {
-    document.documentElement.classList.toggle('dark', dark)
-    document.documentElement.classList.toggle('light', !dark)
-  }, wasDark)
+    for (const candidate of windows)
+      if (
+        candidate.url().startsWith('data:text/html') &&
+        (await candidate
+          .getByRole('heading', {
+            name: 'Allow this Bot to use this profile on this site for 15 minutes?',
+            exact: true,
+          })
+          .isVisible())
+      ) {
+        await candidate.getByText(origin).waitFor()
+        await candidate.getByRole('button', { name: 'Read only', exact: true }).click()
+
+        return true
+      }
+  })
 }
 
 export const botBrowserScenario: Scenario = {
@@ -51,6 +62,8 @@ export const botBrowserScenario: Scenario = {
         page,
         `Browse E2E_CALL local_browser ${JSON.stringify({ label: 'Sign in', device: appDeviceId(stack), ...args })} E2E_DELIVERY:bot-browser-${String(++step)}`,
       )
+      if (args.action === 'open' && typeof args.url === 'string')
+        await allowBotSite(page, new URL(args.url).origin)
       const call = () =>
         agentLog(stack)
           .slice(before)
@@ -68,9 +81,7 @@ export const botBrowserScenario: Scenario = {
       return { session: sessionId ?? '', answer }
     }
 
-    await page.getByRole('tab', { name: /^Bots/ }).click()
-    await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()
-    await chatComposer(page).waitFor()
+    await openBotChat(page)
     await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening))
     try {
       const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/sign-in`

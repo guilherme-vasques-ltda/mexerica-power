@@ -16,8 +16,6 @@ type Options<T> = {
   kind: K8sWatchKind
   namespace: string | null
   rowKey: (row: T) => string
-  /** When this changes, we tear the subscription down and start fresh. */
-  scopeKey?: string
   /** Bump to force a re-subscribe (e.g. user clicked refresh). */
   refreshKey?: number
 }
@@ -35,7 +33,6 @@ export function useWatchedList<T>({
   kind,
   namespace,
   rowKey,
-  scopeKey = '',
   refreshKey = 0,
 }: Options<T>): State<T> {
   // Stale-while-revalidate: seed from the last rows this context/kind/scope
@@ -65,7 +62,7 @@ export function useWatchedList<T>({
   // effect below means the previous scope's rows are never handed to the table
   // for a commit. On mount this is a no-op — the `useState` seeds above already
   // encode exactly the same cache hit / miss decision.
-  const subscription = `${context}|${kind}|${namespace ?? ''}|${scopeKey}`
+  const subscription = `${context}|${kind}|${namespace ?? ''}`
   const [lastSubscription, setLastSubscription] = useState({ subscription, refreshKey })
 
   if (
@@ -284,7 +281,7 @@ export function useWatchedList<T>({
         activeSubscriptionId = null
       }
     }
-  }, [context, kind, namespace, scopeKey, refreshKey])
+  }, [context, kind, namespace, refreshKey])
 
   return { rows, loading, error, changedCells, streamStatus }
 }

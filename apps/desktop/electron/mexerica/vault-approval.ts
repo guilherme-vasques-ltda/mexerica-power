@@ -116,7 +116,6 @@ export function vaultApproval(deps: Partial<Deps> = {}) {
   }
 
   return {
-    announced,
     withProof,
 
     approveDevice: (deviceId: string, fingerprint: string) =>

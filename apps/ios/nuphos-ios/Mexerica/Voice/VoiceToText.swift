@@ -24,7 +24,8 @@ enum VoiceToText {
     }
 
     /// The text from the chosen provider or this iPhone, or nil to keep the server's own dictation.
-    /// The recording is sent once and never kept; picked "this iPhone", it is never sent at all.
+    /// The recording is sent once per try and kept only while a failure offers another; picked "this iPhone", it is
+    /// never sent at all.
     /// `consent`: the session's AI consent now; without it no backup is marked.
     static func transcribe(_ file: URL, token: String, prompt: String, consent: Bool = false) async throws -> String? {
         guard let provider = try await VoiceOffer.shared.dictationProvider(for: token) else { return nil }

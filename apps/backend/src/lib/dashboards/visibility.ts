@@ -46,9 +46,6 @@ export function canEditDashboard(
     : writesTeam(viewer.role)
 }
 
-/** Deleting takes what editing takes. */
-export const canDeleteDashboard = canEditDashboard
-
 export function canDo(
   dashboard: Owned,
   viewer: DashboardViewer,

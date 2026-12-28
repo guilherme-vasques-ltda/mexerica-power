@@ -20,10 +20,10 @@ const READ_ONLY_PIPELINE_STAGES = new Set([
   '$unwind',
 ])
 
-function assertNoForbiddenOperator(value: unknown, path = '$'): void {
+function assertNoForbiddenOperator(value: unknown): void {
   if (Array.isArray(value)) {
-    value.forEach((entry, index) => {
-      assertNoForbiddenOperator(entry, `${path}[${String(index)}]`)
+    value.forEach((entry) => {
+      assertNoForbiddenOperator(entry)
     })
 
     return
@@ -32,7 +32,7 @@ function assertNoForbiddenOperator(value: unknown, path = '$'): void {
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
     if (FORBIDDEN_OPERATORS.has(key))
       throw new Error(`Operator ${key} is not allowed in read-only database queries.`)
-    assertNoForbiddenOperator(child, `${path}.${key}`)
+    assertNoForbiddenOperator(child)
   }
 }
 

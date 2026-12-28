@@ -2,9 +2,9 @@
 // connected, while the chat stays open and after switching away and back, with no reload.
 import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
-import { inDatabase } from './personal-credential-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
-import { send } from './ui.ts'
+import { openJobs } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
@@ -35,7 +35,7 @@ async function shoot(page: Page, name: string) {
 /** What the sign-in's deep link leaves behind: the grant stored, and the app told. */
 function connect(page: Page, stack: Stack, userId: string) {
   inDatabase(
-    stack,
+    stack.mongoUri,
     `await db.collection('personal_credentials').insertOne({
       userId: process.argv[2], provider: 'gmail', providerUserId: 'e2e-bot-gmail',
       login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -51,7 +51,7 @@ function connect(page: Page, stack: Stack, userId: string) {
 
 function disconnect(stack: Stack) {
   inDatabase(
-    stack,
+    stack.mongoUri,
     `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
     LOGIN,
   )
@@ -67,18 +67,24 @@ export const botPersonalConnectScenarios: Scenario[] = [
 
       try {
         await openChat(page)
-        await send(page, 'Read the support mail E2E_ASK_PERSONAL:gmail E2E_DELIVERY:bot-gmail')
+        const before = agentLog(stack).length
+        const composer = page.locator(`[aria-placeholder="Message ${BOT}"]`)
+
+        await composer.fill('Read the support mail E2E_ASK_PERSONAL:gmail E2E_DELIVERY:bot-gmail')
+        await page.getByRole('button', { name: 'Send', exact: true }).click()
         await until('the Bot to ask for Gmail', async () =>
-          agentLog(stack).some((entry) => entry.event === 'asked-personal'),
+          agentLog(stack)
+            .slice(before)
+            .some((entry) => entry.event === 'asked-personal'),
         )
         await button(page, 'Connect').waitFor()
         await shoot(page, 'bot-gmail-not-connected')
 
         // Connected while the person is elsewhere in the app, then back to the chat.
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await openJobs(page)
         await connect(page, stack, userId)
         await openChat(page)
-        await button(page, 'Use in task').waitFor()
+        await button(page, 'Use in job').waitFor()
         await shoot(page, 'bot-gmail-use-after-tab-switch')
 
         // Connected while the chat stays open.
@@ -86,7 +92,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
         await page.evaluate(() => window.dispatchEvent(new Event('personal-credentials:changed')))
         await button(page, 'Connect').waitFor()
         await connect(page, stack, userId)
-        await button(page, 'Use in task').waitFor()
+        await button(page, 'Use in job').waitFor()
         await shoot(page, 'bot-gmail-use-in-open-chat')
         must(
           (await page.getByText('Not connected', { exact: true }).count()) === 0,
@@ -116,9 +122,9 @@ export const botPersonalConnectScenarios: Scenario[] = [
       )`
 
       try {
-        inDatabase(stack, others)
+        inDatabase(stack.mongoUri, others)
         inDatabase(
-          stack,
+          stack.mongoUri,
           `const bot = await db.collection('agent_conversations').findOne({ title: process.argv[2], kind: { $ne: 'channel' } })
           await db.collection('agent_conversations').updateOne(
             { kind: 'channel', agentSessionIds: [bot.sessionId], archivedAt: { $exists: false } },
@@ -126,7 +132,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
           )`,
           BOT,
         )
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await openJobs(page)
         await page.getByRole('tab', { name: /^Bots/ }).click()
         await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()
         // The card is there whichever state its account is in; the last scenario left Gmail unlinked.
@@ -135,7 +141,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
         await button(page, 'Connect').waitFor()
         await shoot(page, 'bot-gmail-named-chat')
       } finally {
-        inDatabase(stack, restore)
+        inDatabase(stack.mongoUri, restore)
       }
     },
   },

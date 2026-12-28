@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import {
   parseGoogleCalendarEvent,
   parseGoogleCalendarEvents,
   parseGoogleCalendarFeed,
 } from '../../shared/mexerica/google-calendar.ts'
+import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 
 import { calendarPath, parsed, WRITE } from './google-calendar.ts'
@@ -44,16 +47,37 @@ export async function listGoogleCalendarEvents(
   )
 }
 
+const UNANSWERED_MAX = 20
+
+/** The new events no server answer confirmed yet and their ids, oldest first, per signed-in account. */
+const unanswered = new WeakMap<AbortSignal, Map<string, string>>()
+
+/**
+ * An answer can be lost after Google made the event and invited the guests: saving the same event
+ * again sends the same id, so the server gives that one back instead of making another.
+ */
 export async function createGoogleCalendarEvent(
   teamId: string,
   ref: GoogleCalendarEventRef,
   input: GoogleCalendarEventInput,
 ): Promise<GoogleCalendarEvent> {
-  return parsed(
+  const account = await signedIn()
+  const path = eventPath(teamId, { ...ref, eventId: undefined })
+  const content = JSON.stringify([path, input])
+  const ids = unanswered.get(account.signal) ?? new Map<string, string>()
+  const id = ids.get(content) ?? randomUUID().replaceAll('-', '')
+
+  unanswered.set(account.signal, ids.set(content, id))
+  if (ids.size > UNANSWERED_MAX) ids.delete([...ids.keys()][0])
+  const event = parsed(
     parseGoogleCalendarEvent(
-      await call('POST', eventPath(teamId, { ...ref, eventId: undefined }), input, WRITE),
+      await call('POST', `${path}?newId=${id}`, input, { ...WRITE, account }),
     ),
   )
+
+  if (ids.get(content) === id) ids.delete(content)
+
+  return event
 }
 
 export async function updateGoogleCalendarEvent(

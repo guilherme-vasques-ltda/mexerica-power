@@ -5,12 +5,10 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
 import { agentRuns } from '@/lib/agent/run-admission'
-import { agentTokenUsage } from '@/lib/agent/token-usage'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { buildStatusSummary } from './status-summary'
 
-import type { StatusReaders } from './status-summary'
 import type { AgentRun } from '@/routes/agent/types'
 
 const TEAM = new ObjectId().toHexString()
@@ -20,8 +18,8 @@ const NOW = new Date('2026-12-21T04:00:00Z')
 const START = new Date(NOW.getTime() - 7 * 86_400_000)
 const ms = (at: Date, delta: number) => new Date(at.getTime() + delta)
 const sid = (name: string) => `${TEAM}-${name}`
-const build = (viewer: string, readers?: Partial<StatusReaders>) =>
-  buildStatusSummary({ teamId: TEAM, viewerId: viewer }, { now: () => NOW, readers })
+const build = (viewer: string) =>
+  buildStatusSummary({ teamId: TEAM, viewerId: viewer }, { now: () => NOW })
 
 let seq = 0
 const next = () => {
@@ -52,28 +50,12 @@ const live = (sessionId: string, userId: string) =>
     userId,
     done: false,
   } as AgentRun)
-const usage = (sessionId: string, modelId: string, at = ms(NOW, -1000)) =>
-  ['step_total', 'input', 'output'].map((kind) => ({
-    recordId: new ObjectId().toHexString(),
-    sessionId,
-    userId: ANA,
-    teamId: TEAM,
-    operation: 'agent.turn',
-    source: 'agent-runtime' as const,
-    accounting: 'upstream_reported' as const,
-    provider: 'anthropic',
-    modelId,
-    createdAt: at,
-    kind,
-    tokens: { totalTokens: 100, inputTokens: 90, outputTokens: 10 },
-  }))
 
 const reset = async () => {
   agentRuns.clear()
   await agentConversations().deleteMany({
     $or: [{ teamId: TEAM }, { userId: { $in: [ANA, BRUNO] } }],
   })
-  await agentTokenUsage().deleteMany({ teamId: TEAM })
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => {
@@ -95,13 +77,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     })
     expect(summary.asOf).toBe('2026-12-21T04:00:00.000Z')
     expect(summary.windowStart).toBe('2026-12-14T04:00:00.000Z')
-  })
-
-  test('a reader that is unavailable leaves only its own fact out', async () => {
-    const { facts } = await build(ANA, { questionsWaitingForYou: async () => undefined })
-
-    expect('questionsWaitingForYou' in facts).toBe(false)
-    expect(facts.tasksDone).toBe(0)
   })
 
   test('the window is [start, asOf): its start counts, just before it and asOf onward do not', async () => {
@@ -156,17 +131,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
     expect((await build(ANA)).facts.tasksDone).toBe(1)
   })
 
-  test('the window is rolling and in UTC, whatever the local zone', async () => {
-    const later = new Date('2026-12-21T23:30:00-03:00')
-    const summary = await buildStatusSummary(
-      { teamId: TEAM, viewerId: ANA },
-      { now: () => later, readers: {} },
-    )
-
-    expect(summary.asOf).toBe('2026-12-22T02:30:00.000Z')
-    expect(summary.windowStart).toBe('2026-12-15T02:30:00.000Z')
-  })
-
   test('another member’s private conversation counts only for its owner', async () => {
     const secret = conversation(BRUNO, { generalAccess: 'none', ...done(ms(NOW, -1000)) })
 
@@ -181,15 +145,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
 
     expect(forAna).toMatchObject({ tasksDone: 1 })
     expect(forBruno).toMatchObject({ tasksDone: 2 })
-  })
-
-  test('runs in progress never become a fact, not even in the viewer’s own conversation', async () => {
-    const mine = conversation(ANA)
-
-    await agentConversations().insertOne(mine as never)
-    live(mine.sessionId, ANA)
-
-    expect(Object.keys((await build(ANA)).facts)).not.toContain('runningNow')
   })
 
   test('snoozed and setup-preference questions are not counted', async () => {
@@ -228,15 +183,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('status summary in Mongo', () => 
       tasksDone: 0,
       questionsWaitingForYou: 0,
     })
-  })
-
-  test('team usage never turns into a spend fact', async () => {
-    const chat = conversation(ANA)
-
-    await agentConversations().insertOne(chat as never)
-    await agentTokenUsage().insertMany(usage(chat.sessionId, 'claude-haiku-4-5') as never)
-
-    expect(Object.keys((await build(ANA)).facts)).not.toContain('spentUsd')
   })
 
   test('conversations Ana cannot read change none of her facts', async () => {

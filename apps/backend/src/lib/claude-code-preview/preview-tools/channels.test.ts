@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import * as observability from '@/lib/observability'
+import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -583,6 +585,24 @@ async function steered(act: () => unknown) {
     steer.mockRestore()
   }
 }
+
+test('a Bot with no runtime session yet is not logged as an error', async () => {
+  // Its turn is running, but has not attached a runtime to the conversation.
+  await seed('alice-public', { userId: 'alice' })
+  const logged = spyOn(observability, 'logError').mockImplementation(() => {})
+
+  try {
+    await steerMembershipNotice(
+      'alice-public',
+      'team',
+      { sessionId: CHANNEL, userId: 'alice', external: undefined },
+      true,
+    )
+    expect(logged).not.toHaveBeenCalled()
+  } finally {
+    logged.mockRestore()
+  }
+})
 
 test('channel_invite tells a running Bot it joined, and no one already there', async () => {
   await seed('agent-c', { avatar: '03-ada' })

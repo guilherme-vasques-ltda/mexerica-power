@@ -4,7 +4,6 @@ import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
 
 import { call } from './client'
 
-import type { OpenAbRuntimeStatus } from './claude-code'
 import type { SessionConfigPick, SessionConfigState } from '../../src/api/session-config-types'
 import type {
   RuntimeInstance,
@@ -15,6 +14,7 @@ import type {
   RuntimeQuota,
   UpdateRuntimeInput,
 } from '../../src/types/runtime'
+import type { OpenAbRuntimeStatus } from '../../src/types/team'
 
 function path(teamId: string, runtimeId?: string): string {
   const base = `/teams/${encodeURIComponent(teamId)}/agent-runtimes`

@@ -70,8 +70,6 @@ export async function ownedComposioConnection(teamId: string, userId: string, id
 
 export async function catalogAccountStatus(request: Request, connection: ComposioConnection) {
   const account = await request<{
-    id?: unknown
-    alias?: unknown
     status?: string
     user_id?: string
     toolkit?: { slug?: string }

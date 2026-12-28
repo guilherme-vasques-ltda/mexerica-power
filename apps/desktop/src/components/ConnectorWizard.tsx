@@ -4,7 +4,6 @@ import {
   ExternalLink as ExternalLinkIcon,
   Check as CheckIcon,
   Copy as CopyIcon,
-  Download as DownloadIcon,
 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -101,28 +100,6 @@ export function WizardConsoleLink({ href, children }: { href: string; children: 
       className="inline-flex h-7 items-center gap-1.5 rounded-md bg-surface-sunken px-2.5 text-[12px] font-medium text-main no-underline transition-colors hover:bg-surface-hover"
     >
       <UiIcon size={14} icon={ExternalLinkIcon} className="h-3.5 w-3.5" />
-      {children}
-    </a>
-  )
-}
-
-// Download a bundled asset (e.g. a logo to upload into the provider console).
-export function WizardDownloadLink({
-  href,
-  download,
-  children,
-}: {
-  href: string
-  download: string
-  children: React.ReactNode
-}) {
-  return (
-    <a
-      href={href}
-      download={download}
-      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line-control px-2.5 text-[12px] font-medium text-secondary no-underline transition-colors hover:border-line-control hover:text-main"
-    >
-      <UiIcon size={14} icon={DownloadIcon} className="h-3.5 w-3.5" />
       {children}
     </a>
   )

@@ -11,7 +11,8 @@ import type { SessionConfigOption } from '../../api/session-config-types'
 import type { KeyboardEvent } from 'react'
 
 function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
+  const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1
+  const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: forward, ArrowLeft: -forward }[event.key]
 
   if (step === undefined) return
   const radios = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')]
@@ -35,11 +36,11 @@ export function ChatEffortColumn({
   const rows = effortRows(effort)
 
   return (
-    <div className="flex w-44 shrink-0 flex-col border-l border-line-control/60">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line-control/60 px-3 text-xs">
+    <div className="flex shrink-0 flex-col @[540px]/picker:w-44">
+      <div className="flex h-7 @[540px]/picker:h-10 shrink-0 items-center gap-2 px-3 text-xs">
         <span className="text-secondary">{t('Effort')}</span>
         {modelName && (
-          <span title={modelName} className="min-w-0 flex-1 truncate text-right text-tertiary">
+          <span title={modelName} className="min-w-0 flex-1 truncate text-end text-tertiary">
             {modelName}
           </span>
         )}
@@ -51,7 +52,7 @@ export function ChatEffortColumn({
           role="radiogroup"
           aria-label={t('Effort')}
           onKeyDown={moveFocus}
-          className="flex flex-col gap-0.5 overflow-y-auto p-1 scrollbar-thin"
+          className="flex flex-col @max-[540px]/picker:flex-row gap-0.5 overflow-auto p-1 scrollbar-thin"
         >
           {rows.map((row) => (
             <button
@@ -65,8 +66,8 @@ export function ChatEffortColumn({
               disabled={disabled}
               onClick={() => effort && !row.current && onSelect(effort.id, row.value)}
               className={clsx(
-                'flex min-h-7 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-main outline-none transition-colors',
-                'hover:bg-state-hover focus-visible:bg-state-selected disabled:opacity-50',
+                'flex min-h-7 shrink-0 items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] text-main outline-none transition-colors',
+                'aria-checked:bg-state-selected hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus disabled:opacity-50',
               )}
             >
               <span className="min-w-0 flex-1 truncate">{row.label}</span>

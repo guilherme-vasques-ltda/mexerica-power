@@ -11,10 +11,8 @@ import { pastedTextChip } from './composerPastedText'
 import type { AgentMessageMention } from '../../../api/agent-types'
 import type { DraftMentionSpan } from './draftMentionSpans'
 
-// ------------------------------------------------------------------------
 // Image references: an "Image #N" chip marks where the Nth attached image
 // belongs in the message, and sends as the plain token `[Image #N]`.
-// ------------------------------------------------------------------------
 const IMAGE_REF = /\[Image #(\d+)\]/
 
 export function imageRefChip(n: number): HTMLElement {
@@ -65,11 +63,9 @@ export function renumberImageRefs(el: HTMLElement, removed: number) {
   }
 }
 
-// ------------------------------------------------------------------------
 // Serialization: walk the editor's DOM and produce plain text. Mention
 // chips serialize back to their underlying URL so the agent always receives
 // the canonical link, not the human-friendly label.
-// ------------------------------------------------------------------------
 export function serializeNode(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
   if (node.nodeName === 'BR') return '\n'
@@ -163,7 +159,6 @@ function restoreLines(nodes: Node[], text: string, images: number) {
   })
 }
 
-// ------------------------------------------------------------------------
 // Mention chip insertion. The chip's icon + label are produced by
 // renderMentionChip, which parses the URL into a typed target, picks an
 // icon, and asynchronously refines the label by fetching the resource.
@@ -171,7 +166,6 @@ function restoreLines(nodes: Node[], text: string, images: number) {
 // `appendToEnd` forces the insertion to land at the editor tail even if the
 // user's caret was parked mid-draft. The seeded "Open in chat" flow uses
 // this so seeds never split an in-progress message.
-// ------------------------------------------------------------------------
 export function insertMentionIntoEditor(
   el: HTMLDivElement,
   url: string,

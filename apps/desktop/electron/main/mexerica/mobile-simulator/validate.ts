@@ -21,37 +21,21 @@ function requireString(value: unknown): string {
   return value
 }
 
-export function requireUdid(value: unknown): string {
-  const text = requireString(value)
+/** A validator for text that matches `pattern` and cannot be read as a command-line option. */
+function matching(pattern: RegExp) {
+  return (value: unknown): string => {
+    const text = requireString(value)
 
-  if (!udidPattern.test(text)) throw invalid()
+    if (text.startsWith('-') || !pattern.test(text)) throw invalid()
 
-  return text
+    return text
+  }
 }
 
-export function requireAdbSerial(value: unknown): string {
-  const text = requireString(value)
-
-  if (text.startsWith('-') || !adbSerialPattern.test(text)) throw invalid()
-
-  return text
-}
-
-export function requireAvdName(value: unknown): string {
-  const text = requireString(value)
-
-  if (text.startsWith('-') || !avdNamePattern.test(text)) throw invalid()
-
-  return text
-}
-
-export function requireOwnerId(value: unknown): string {
-  const text = requireString(value)
-
-  if (text.startsWith('-') || !ownerIdPattern.test(text)) throw invalid()
-
-  return text
-}
+export const requireUdid = matching(udidPattern)
+export const requireAdbSerial = matching(adbSerialPattern)
+export const requireAvdName = matching(avdNamePattern)
+export const requireOwnerId = matching(ownerIdPattern)
 
 export type ParsedDeviceId =
   | { id: string; platform: 'ios'; value: string }
@@ -97,13 +81,7 @@ export function requireRotation(value: unknown): MobileSimulatorRotation {
   return value
 }
 
-export function requireText(value: unknown): string {
-  const text = requireString(value)
-
-  if (text.startsWith('-') || !safeTextPattern.test(text)) throw invalid()
-
-  return text
-}
+export const requireText = matching(safeTextPattern)
 
 export function encodeAdbText(value: unknown): string {
   return requireText(value).replaceAll(' ', '%s')

@@ -1,5 +1,6 @@
 import { MAX_RESIDENT_SESSION_TAB_BUCKETS } from '../../workspaceTabState.ts'
 
+import { settleParkedDock } from './parkedDocks.ts'
 import {
   MAIN_PAGE_BUCKET_KEY,
   currentSessionKey,
@@ -169,7 +170,10 @@ export function finalizeWorkspaceState(
   const touched = changedKeys(prev, next)
   const teamId = next.teamScope?.teamId ?? null
   const normalized = new Map(
-    touched.map((key) => [key, normalizeBucket(next.buckets[key], teamId, deps)]),
+    touched.map((key) => [
+      key,
+      normalizeBucket(settleParkedDock(key, next.buckets[key]), teamId, deps),
+    ]),
   )
 
   if (prev.sessionId !== next.sessionId || prev.mainPageOpen !== next.mainPageOpen) {

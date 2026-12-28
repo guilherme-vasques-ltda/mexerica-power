@@ -114,12 +114,13 @@ struct ChannelMembersSheet: View {
                 }
             }
             Spacer()
-            if pending == agent.sessionId { ProgressView() } else if let presence = agent.presence { PresenceTag(presence: presence) }
+            if pending == agent.sessionId { ProgressView() } else if agent.inactiveGuest != true, let presence = agent.presence { PresenceTag(presence: presence) }
         }
     }
 
     /// Why the Bot cannot reply and what next: its owner fixes it, anyone else asks the owner (#6838).
     private func presenceNote(_ agent: ChannelAgent, now: Date) -> String? {
+        if agent.inactiveGuest == true { return String(localized: "Inactive · Private") }
         let owner = access?.participants.first { $0.id == agent.ownerId }?.user.displayName
         return agent.presence?.note(.init(owner: agent.ownerId == viewerId, ownerName: owner), now: now)
     }
@@ -203,8 +204,13 @@ struct ChannelMembersSheet: View {
             Section {
                 if let membersError {
                     Text(membersError).foregroundStyle(Theme.muted)
+                    Button("Try again") { Task { await loadCandidates() } }
                 } else if let members {
-                    InviteRows(members: members, joined: Set((access?.participants ?? []).map(\.id)), search: search, pending: pending) {
+                    let joined = Set((access?.participants ?? []).map(\.id))
+                    if !members.contains(where: { !$0.isRemoved && !joined.contains($0.id) }) {
+                        Text("No matches").foregroundStyle(Theme.muted)
+                    }
+                    InviteRows(members: members, joined: joined, search: search, pending: pending) {
                         invite($0.id, name: $0.displayName)
                     }
                 } else {
@@ -217,9 +223,20 @@ struct ChannelMembersSheet: View {
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search teammates")
         .navigationTitle("Add people")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            guard members == nil else { return }
-            do { members = try await channel.teamMembers() } catch { if !Task.isCancelled { membersError = error.localizedDescription } }
+        .task { await loadCandidates() }
+    }
+
+    private func loadCandidates() async {
+        members = nil
+        membersError = nil
+        do {
+            let people = try await channel.access("GET")
+            let candidates = try await channel.teamMembers()
+            guard !Task.isCancelled, store.selectedTeam?.id == channel.teamId else { return }
+            access = people
+            members = candidates
+        } catch {
+            if !Task.isCancelled { membersError = error.localizedDescription }
         }
     }
 
@@ -244,6 +261,14 @@ struct ChannelMembersSheet: View {
     private func leave() {
         guard let viewerId else { return }
         run("leave", "Couldn’t leave the chat") {
+            let shown = access?.participants.map { ($0.id, $0.user.displayName, $0.isOwner) } ?? []
+            let latest = try await channel.access("GET")
+            access = latest
+            let fresh = latest.participants.map { ($0.id, $0.user.displayName, $0.isOwner) }
+            guard shown.elementsEqual(fresh, by: { $0 == $1 }) else {
+                confirmLeave = true
+                return
+            }
             _ = try await channel.access("DELETE", "participants/\(viewerId)")
             dismiss()
             onLeft()

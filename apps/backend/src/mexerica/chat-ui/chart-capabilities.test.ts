@@ -2,12 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 
-import {
-  formatPieChartFallback,
-  intersectClientChartTypes,
-  normalizeClientChartTypes,
-  resolveAllowedChartTypes,
-} from './chart-capabilities'
+import { normalizeClientChartTypes, resolveAllowedChartTypes } from './chart-capabilities'
 
 import type { z } from 'zod'
 
@@ -80,49 +75,9 @@ describe('chart capabilities', () => {
     expect(allZero.success).toBe(false)
   })
 
-  test('multi-device intersection falls back to the smallest common set', () => {
-    expect(intersectClientChartTypes([['area', 'bar', 'line', 'pie', 'donut'], undefined])).toEqual(
-      ['area', 'bar', 'line'],
-    )
-    expect(
-      intersectClientChartTypes([
-        ['area', 'bar', 'line', 'pie', 'donut'],
-        ['area', 'bar', 'line', 'pie'],
-      ]),
-    ).toEqual(['area', 'bar', 'line', 'pie'])
-    expect(
-      intersectClientChartTypes([
-        ['area', 'bar', 'line', 'pie', 'donut'],
-        ['area', 'bar', 'line', 'pie', 'donut'],
-      ]),
-    ).toEqual(['area', 'bar', 'line', 'pie', 'donut'])
-  })
-
   test('normalizeClientChartTypes ignores unknown values', () => {
     expect(normalizeClientChartTypes(['pie', 'radar', 42, 'pie'])).toEqual(['pie'])
     expect(normalizeClientChartTypes(['unknown'])).toBeUndefined()
     expect(normalizeClientChartTypes('pie')).toBeUndefined()
-  })
-
-  test('formatPieChartFallback outputs descending Label — value (xx%) lines', () => {
-    const text = formatPieChartFallback({
-      title: 'Leads by channel',
-      xKey: 'channel',
-      series: [{ key: 'leads' }],
-      data: [
-        { channel: 'Direct', leads: 15 },
-        { channel: 'Organic', leads: 60 },
-        { channel: 'Referral', leads: 25 },
-      ],
-    })
-
-    expect(text).toBe(
-      [
-        'Leads by channel',
-        '- Organic — 60 (60%)',
-        '- Referral — 25 (25%)',
-        '- Direct — 15 (15%)',
-      ].join('\n'),
-    )
   })
 })

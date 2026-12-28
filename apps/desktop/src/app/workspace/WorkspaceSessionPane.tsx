@@ -1,11 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useIsChannel } from '../../components/channels/channelKind'
 import { ChannelPane } from '../../components/channels/ChannelPane'
 import { usePrefetchRecentChannels } from '../../components/channels/useChannel'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { useSidebarMode } from '../../components/sidebar/useSidebarMode'
+import { recordSessionVisit } from '../../lib/sessionHistory'
+import { ConversationOnScreen } from '../../mexerica/favorite-panel/onScreen'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { SplitPaneCloseButton } from './PaneCloseButton'
@@ -42,12 +45,20 @@ function TeamSessionPane({
 }: SessionPaneProps & { teamId: string }) {
   const bots = useAgentSessions(teamId)
   const firstBot =
-    bots.data !== undefined && !bots.data.some((row) => row.avatar && row.kind !== 'channel')
+    bots.data !== undefined &&
+    !bots.data.some((row) => row.avatar && !row.berga && row.kind !== 'channel')
 
   usePrefetchRecentChannels(teamId, bots.data)
   const sessionId = ws.selectedSessionId
   const channel = useIsChannel(teamId, sessionId)
-  const cornerPane = useWorkspacePane()?.cornerPane ?? false
+  const pane = useWorkspacePane()
+  const cornerPane = pane?.cornerPane ?? false
+  const active = pane?.active ?? true
+
+  useEffect(() => {
+    if (sessionId && channel === true && !ws.mainPageOpen && active)
+      recordSessionVisit(user.id, teamId, sessionId)
+  }, [active, channel, sessionId, teamId, user.id, ws.mainPageOpen])
 
   const [retained, setRetained] = useState<RetainedSessionViews>({ teamId })
   const views = retainSessionViews(retained, {
@@ -55,6 +66,7 @@ function TeamSessionPane({
     sessionId,
     channel,
     readOnly: ws.selectedSessionReadOnly,
+    companionId: ws.companion?.visible ? ws.companion.panel?.sessionId : undefined,
   })
 
   if (views !== retained) setRetained(views)
@@ -74,17 +86,19 @@ function TeamSessionPane({
         onOpen={(id) => ws.workspaceActions.selectSession(id, { teamId })}
       />
       {views.agent && (
-        <WorkspaceAgentPane
-          ws={{
-            ...ws,
-            selectedSessionId: views.agent.sessionId,
-            selectedSessionReadOnly: views.agent.readOnly,
-          }}
-          teamId={teamId}
-          user={user}
-          workspaceExpanded={workspaceExpanded}
-          foreground={agentVisible}
-        />
+        <ConversationOnScreen.Provider value={agentVisible}>
+          <WorkspaceAgentPane
+            ws={{
+              ...ws,
+              selectedSessionId: views.agent.sessionId,
+              selectedSessionReadOnly: views.agent.readOnly,
+            }}
+            teamId={teamId}
+            user={user}
+            workspaceExpanded={workspaceExpanded}
+            foreground={agentVisible}
+          />
+        </ConversationOnScreen.Provider>
       )}
       {views.channelId && (
         <main
@@ -97,28 +111,30 @@ function TeamSessionPane({
             ws.mainPageOpen || !channelVisible ? 'hidden' : 'flex',
           )}
         >
-          <ChannelPane
-            key={`${teamId}:${views.channelId}`}
-            teamId={teamId}
-            channelId={views.channelId}
-            visible={channelVisible && !ws.mainPageOpen && !workspaceExpanded}
-            incognitoForeground={!ws.settingsOpen}
-            user={user}
-            dockOpen={ws.dockOpen}
-            grip={
-              // A Bot's chat in a split closes like a task's: the pane's close, then its grip.
-              <>
-                <SplitPaneCloseButton />
-                <PaneGrip />
-              </>
-            }
-            titlebarLeading={<CornerSidebarToggle />}
-            titlebarClassName={cornerPane ? CORNER_TITLEBAR_CLASS : undefined}
-            onOpenTask={onOpenTask}
-            onOpenSession={(agentId) => ws.workspaceActions.selectSession(agentId, { teamId })}
-            onOpenNuphosLink={ws.stableOpenNuphosLinkFromChat}
-            onOpenAgentSettings={() => ws.openSettingsSection('workspace.computers')}
-          />
+          <ConversationOnScreen.Provider value={channelVisible}>
+            <ChannelPane
+              key={`${teamId}:${views.channelId}`}
+              teamId={teamId}
+              channelId={views.channelId}
+              visible={channelVisible && !ws.mainPageOpen && !workspaceExpanded}
+              incognitoForeground={!ws.settingsOpen}
+              user={user}
+              dockOpen={ws.dockOpen}
+              grip={
+                // A Bot's chat in a split closes like a task's: the pane's close, then its grip.
+                <>
+                  <SplitPaneCloseButton />
+                  <PaneGrip />
+                </>
+              }
+              titlebarLeading={<CornerSidebarToggle />}
+              titlebarClassName={cornerPane ? CORNER_TITLEBAR_CLASS : undefined}
+              onOpenTask={onOpenTask}
+              onOpenSession={(agentId) => ws.workspaceActions.selectSession(agentId, { teamId })}
+              onOpenNuphosLink={ws.stableOpenNuphosLinkFromChat}
+              onOpenAgentSettings={() => ws.openSettingsSection('workspace.computers')}
+            />
+          </ConversationOnScreen.Provider>
         </main>
       )}
       {channel === undefined && <div className="min-w-0 flex-1" />}

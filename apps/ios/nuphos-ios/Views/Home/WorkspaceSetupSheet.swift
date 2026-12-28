@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// First-use setup remains available from the agent picker for existing teams.
@@ -7,6 +8,7 @@ struct WorkspaceSetupSheet: View {
     @Environment(\.dismiss) private var dismiss
     // Stored as the workspace name, so it stays English like Desktop's default.
     var onComplete: ((Team) -> Void)? = nil
+    var onCancel: (() -> Void)? = nil
     var onDraft: ((String) -> Void)? = nil
     var draftName: String? = nil
     @State private var name = "My team"
@@ -14,21 +16,51 @@ struct WorkspaceSetupSheet: View {
     @State private var discoverable: [Team] = []
     @State private var invitations: [TeamInvitation] = []
     @State private var invitationsLoading = false
+    @State private var entered: Team?
+    @State private var alreadyMember = false
     @State private var busy = false
     @State private var error: String?
+    private var available: [Team] {
+        let invited = Set(invitations.map(\.teamId))
+        return discoverable.filter { !invited.contains($0.id) }
+    }
 
     var body: some View {
         if onComplete != nil {
-            content
+            setup
+                .interactiveDismissDisabled(busy)
+                .toolbar {
+                    if let onCancel {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onCancel).disabled(busy) }
+                    }
+                }
         } else {
             NavigationStack {
-                content.toolbar {
+                setup.toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button { dismiss() } label: { LucideIcon("x") }
                             .accessibilityLabel("Close").disabled(busy)
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var setup: some View {
+        if let entered {
+            VStack(spacing: 12) {
+                Text((alreadyMember ? String(localized: "Already a member") : String(localized: "Joined")) + " · " + entered.name)
+                if busy { ProgressView() } else {
+                    Text("Couldn't refresh your teams. Try again.").font(.footnote)
+                    Button("Refresh teams") {
+                        busy = true
+                        Task { await verify(entered); busy = false }
+                    }
+                }
+            }
+        } else {
+            content
         }
     }
 
@@ -72,15 +104,15 @@ struct WorkspaceSetupSheet: View {
                         .prominentButton()
                         .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || name.count > 80)
                 }
-                if !discoverable.isEmpty {
+                if !available.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Available teams").font(.footnote.weight(.medium)).foregroundStyle(Theme.muted)
                         VStack(spacing: 4) {
-                            ForEach(discoverable) { team in
+                            ForEach(available) { team in
                                 Button { join(team) } label: {
                                     HStack(spacing: 12) {
                                         TeamAvatar(team: team)
-                                        Text(team.name).font(.callout)
+                                        Text(team.name + " · " + TeamRole.editor.title).font(.callout)
                                         Spacer()
                                         Text("Join").font(.footnote.weight(.medium))
                                     }.padding(12).foregroundStyle(Theme.heading).frame(minHeight: 48)
@@ -105,7 +137,7 @@ struct WorkspaceSetupSheet: View {
                 Button("Refresh teams") {
                     Task {
                         await store.loadTeams()
-                        if onDraft == nil, let team = store.selectedTeam { complete(team) }
+                        if onDraft == nil, onComplete == nil, let team = store.selectedTeam { complete(team) }
                         await loadDiscoverable()
                     }
                 }
@@ -128,10 +160,9 @@ struct WorkspaceSetupSheet: View {
         guard let token = auth.token else { return }
         // A skeleton only when the answer is slow, so a quick one does not flash it.
         let slow = Task { try? await Task.sleep(for: .milliseconds(300)); if !Task.isCancelled { invitationsLoading = true } }
-        invitations = (try? await NuphosAPI.pendingInvitations(token: token)) ?? invitations
-        slow.cancel()
-        invitationsLoading = false
+        defer { slow.cancel(); invitationsLoading = false }
         do {
+            invitations = try await NuphosAPI.pendingInvitations(token: token)
             let result: WorkspaceAPI.TeamsEnvelope = try await WorkspaceAPI.request("teams/discoverable", token: token)
             try Task.checkCancellation()
             discoverable = result.teams
@@ -142,6 +173,14 @@ struct WorkspaceSetupSheet: View {
             checkedDiscoverable = false
             self.error = error.localizedDescription
         }
+    }
+
+    private func verify(_ team: Team) async {
+        await store.loadTeams()
+        guard case .loaded = store.teamsPhase,
+              let confirmed = store.teams.first(where: { $0.id == team.id }) else { return }
+        store.selectJoinedTeam(confirmed, alreadyMember: alreadyMember)
+        complete(confirmed)
     }
 
     private func complete(_ team: Team) {
@@ -157,9 +196,10 @@ struct WorkspaceSetupSheet: View {
             defer { busy = false }
             do {
                 let result: WorkspaceAPI.TeamEnvelope = try await WorkspaceAPI.request(path, token: token, method: "POST", body: body)
-                await store.loadTeams()
-                store.select(team: result.team)
-                complete(result.team)
+                guard auth.token == token else { return }
+                alreadyMember = result.alreadyMember == true
+                entered = result.team
+                await verify(result.team)
             } catch { self.error = error.localizedDescription }
         }
     }

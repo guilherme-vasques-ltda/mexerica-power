@@ -134,7 +134,7 @@ final class DesktopSession {
                 try await connect()
             } catch {
                 if Task.isCancelled || error is CancellationError { return }
-                if Date().timeIntervalSince(started) > 10 { failures = 0 }
+                if phase == .live && Date().timeIntervalSince(started) > 10 { failures = 0 }
                 failures += 1
                 if failures > 6 || error is RFBClient.Failure || error is OpenFailure {
                     phase = .failed(error.localizedDescription)
@@ -181,10 +181,30 @@ final class DesktopSession {
         socket.maximumMessageSize = 16 << 20
         self.socket = socket
         socket.resume()
-        defer { socket.cancel(with: .goingAway, reason: nil) }
+        defer {
+            if self.socket === socket { self.socket = nil }
+            socket.cancel(with: .goingAway, reason: nil)
+        }
 
         let (chunks, input) = AsyncThrowingStream<[UInt8], Error>.makeStream()
         let received = ByteCount()
+        // A host may finish its handshake and then never send a picture.
+        // Keep waiting while bytes arrive. A browser tab sends one large message.
+        let watchdog = Task {
+            var quiet = 0
+            while !Task.isCancelled, self.socket === socket, phase == .connecting {
+                let previous = received.value
+                try await Task.sleep(for: .seconds(8))
+                guard !Task.isCancelled, self.socket === socket, phase == .connecting else { return }
+                quiet = previous == received.value ? quiet + 1 : 0
+                if quiet >= (browserTab != nil && ready ? 8 : 1) {
+                    input.finish(throwing: URLError(.timedOut))
+                    socket.cancel(with: .goingAway, reason: nil)
+                    return
+                }
+            }
+        }
+        defer { watchdog.cancel() }
         let receiver = Task.detached {
             do {
                 while true {
@@ -207,9 +227,17 @@ final class DesktopSession {
         // The handlers hold the session until the connection ends, which stop() makes happen.
         var handlers = RFBClient.Handlers(
             ready: { width, height in
-                Task { @MainActor in self.began(width: width, height: height) }
+                Task { @MainActor in
+                    guard self.socket === socket else { return }
+                    self.began(width: width, height: height)
+                }
             },
-            frame: { mailbox.post($0) },
+            frame: { screen in
+                mailbox.post(screen)
+                Task { @MainActor in
+                    if self.socket === socket { self.pictured() }
+                }
+            },
             cursor: { cursor in
                 Task { @MainActor in
                     self.lastCursor = cursor
@@ -237,7 +265,11 @@ final class DesktopSession {
         handlers.video = { data, flags in
             guard let sample = videoState.sample(data, reset: flags & 3 != 0) else { return }
             // H.264 deltas must reach the layer in order; the main queue keeps it, a Task per sample does not promise to.
-            DispatchQueue.main.async { MainActor.assumeIsolated { self.onVideo?(sample) } }
+            DispatchQueue.main.async { MainActor.assumeIsolated {
+                guard self.socket === socket else { return }
+                self.onVideo?(sample)
+                self.pictured()
+            } }
         }
         #if DEBUG
         handlers.update = { bytes, waited, took, consumed in
@@ -278,8 +310,12 @@ final class DesktopSession {
         ready = true
         screenSize = CGSize(width: width, height: height)
         if pointer == .zero { pointer = CGPoint(x: width / 2, y: height / 2) }
-        phase = .live
         sendFit()
+    }
+
+    private func pictured() {
+        guard phase == .connecting else { return }
+        phase = .live
         if takesOver {
             takesOver = false
             setControlling(true)

@@ -11,7 +11,7 @@ import {
 } from './personal-capy-schema'
 import { bridgeProviderIds } from './providers'
 
-const id = z.string().uuid()
+const id = z.guid()
 const capyTarget = {
   revision: capyRevision,
   captain: capyId,
@@ -69,8 +69,8 @@ export const operation = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('bell'),
       id,
-      url: z.string().min(1).max(2048),
-      key: z.string().min(1).max(600),
+      url: z.string(),
+      key: z.string(),
     })
     .strict(),
   z.object({ kind: z.literal('bell-switch'), id, on: z.boolean() }).strict(),
@@ -108,6 +108,17 @@ export const operation = z.discriminatedUnion('kind', [
       ...capyTarget,
       after: capyEvent.optional(),
       before: capyEvent.optional(),
+    })
+    .strict(),
+  z.object({ kind: z.literal('capy-tree'), revision: capyRevision.optional() }).strict(),
+  z.object({ kind: z.literal('capy-sources'), revision: capyRevision }).strict(),
+  z
+    .object({
+      kind: z.literal('capy-link'),
+      revision: capyRevision,
+      source: z.enum(['captain', 'project']),
+      sourceId: capyId,
+      mexericaProject: id.nullable(),
     })
     .strict(),
   z.object({ kind: z.literal('capy-crew'), ...capyTarget }).strict(),

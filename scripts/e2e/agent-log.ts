@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the fixture agent logged, one JSON line per entry, for scenarios to check.
 import { readFileSync } from 'node:fs'
 
@@ -7,6 +8,7 @@ type AgentEntry = {
   /** The runtime it ran on: `first`, `second` or `codex`. */
   agent: string
   sessionId: string
+  threadId?: string
   event: string
   marker?: string
   /** Every marker in a turn's prompt, in order. */
@@ -31,6 +33,7 @@ type AgentEntry = {
   update?: string
   /** The names of the MCP servers the session opened or loaded with. */
   mcpServers?: string[]
+  toolsVersion?: string
   /** Each system prompt section's start and hash, as the session opened or loaded with it. */
   sections?: string[]
   /** The response language a turn's prompt names. */

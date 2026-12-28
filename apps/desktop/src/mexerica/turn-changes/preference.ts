@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
+import { localSwitch } from '../project-workspaces/local-switch.ts'
 
 export const TURN_CHANGES_ENABLED_KEY = 'mexerica.turnChanges.enabled'
 export const TURN_CHANGES_LAYOUT_KEY = 'mexerica.turnChanges.layout'
@@ -10,47 +11,36 @@ export const TURN_CHANGES_COLOR_BLIND_KEY = 'mexerica.turnChanges.colorBlind'
 
 export type TurnChangesLayout = 'stacked' | 'side-by-side'
 
-const KEYS = new Set([
-  TURN_CHANGES_ENABLED_KEY,
-  TURN_CHANGES_LAYOUT_KEY,
-  TURN_CHANGES_IGNORE_WHITESPACE_KEY,
-  TURN_CHANGES_COLOR_BLIND_KEY,
-])
-const listeners = new Set<() => void>()
+const enabled = localSwitch(TURN_CHANGES_ENABLED_KEY)
+const ignoreWhitespace = localSwitch(TURN_CHANGES_IGNORE_WHITESPACE_KEY, false)
+const colorBlind = localSwitch(TURN_CHANGES_COLOR_BLIND_KEY, false)
 
-function notify() {
-  for (const listener of listeners) listener()
-}
+export const readTurnChangesEnabled = enabled.read
+export const setTurnChangesEnabled = enabled.set
+export const useTurnChangesEnabled = enabled.use
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener)
+export const readTurnChangesIgnoreWhitespace = ignoreWhitespace.read
+export const setTurnChangesIgnoreWhitespace = ignoreWhitespace.set
+export const useTurnChangesIgnoreWhitespace = ignoreWhitespace.use
+
+export const readTurnChangesColorBlind = colorBlind.read
+export const setTurnChangesColorBlind = colorBlind.set
+export const useTurnChangesColorBlind = colorBlind.use
+
+const layoutListeners = new Set<() => void>()
+
+function subscribeLayout(listener: () => void): () => void {
+  layoutListeners.add(listener)
   const onStorage = (event: StorageEvent) => {
-    if (event.key === null || KEYS.has(event.key)) listener()
+    if (event.key === null || event.key === TURN_CHANGES_LAYOUT_KEY) listener()
   }
 
   if (typeof window !== 'undefined') window.addEventListener('storage', onStorage)
 
   return () => {
-    listeners.delete(listener)
+    layoutListeners.delete(listener)
     if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage)
   }
-}
-
-function useStored<T>(read: () => T, fallback: T): T {
-  return useSyncExternalStore(subscribe, read, () => fallback)
-}
-
-export function readTurnChangesEnabled(): boolean {
-  return readLocalStorage(TURN_CHANGES_ENABLED_KEY) !== 'off'
-}
-
-export function setTurnChangesEnabled(enabled: boolean): void {
-  writeLocalStorage(TURN_CHANGES_ENABLED_KEY, enabled ? 'on' : 'off')
-  notify()
-}
-
-export function useTurnChangesEnabled(): boolean {
-  return useStored(readTurnChangesEnabled, true)
 }
 
 export function readTurnChangesLayout(): TurnChangesLayout {
@@ -59,35 +49,9 @@ export function readTurnChangesLayout(): TurnChangesLayout {
 
 export function setTurnChangesLayout(layout: TurnChangesLayout): void {
   writeLocalStorage(TURN_CHANGES_LAYOUT_KEY, layout)
-  notify()
+  for (const listener of layoutListeners) listener()
 }
 
 export function useTurnChangesLayout(): TurnChangesLayout {
-  return useStored(readTurnChangesLayout, 'stacked')
-}
-
-export function readTurnChangesIgnoreWhitespace(): boolean {
-  return readLocalStorage(TURN_CHANGES_IGNORE_WHITESPACE_KEY) === 'on'
-}
-
-export function setTurnChangesIgnoreWhitespace(enabled: boolean): void {
-  writeLocalStorage(TURN_CHANGES_IGNORE_WHITESPACE_KEY, enabled ? 'on' : 'off')
-  notify()
-}
-
-export function useTurnChangesIgnoreWhitespace(): boolean {
-  return useStored(readTurnChangesIgnoreWhitespace, false)
-}
-
-export function readTurnChangesColorBlind(): boolean {
-  return readLocalStorage(TURN_CHANGES_COLOR_BLIND_KEY) === 'on'
-}
-
-export function setTurnChangesColorBlind(enabled: boolean): void {
-  writeLocalStorage(TURN_CHANGES_COLOR_BLIND_KEY, enabled ? 'on' : 'off')
-  notify()
-}
-
-export function useTurnChangesColorBlind(): boolean {
-  return useStored(readTurnChangesColorBlind, false)
+  return useSyncExternalStore(subscribeLayout, readTurnChangesLayout, () => 'stacked')
 }

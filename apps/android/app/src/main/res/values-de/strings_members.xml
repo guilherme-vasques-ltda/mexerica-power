@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">Diese E-Mail-Adresse wurde bereits eingeladen.</string>
     <string name="members_err_resend_too_soon">Diese Einladung wurde gerade erst gesendet. Versuche es in ein paar Minuten erneut.</string>
     <string name="members_err_forbidden">Nur Team-Admins können das tun.</string>
+    <string name="mex_team_joined">Beitritt bestätigt</string>
+    <string name="mex_team_missing">Fehlende Mitglieder</string>
+    <string name="mex_team_reserved">Ein reservierter Bot kann nicht mit anderen Bots in einer Gruppe sein.</string>
+    <string name="mex_team_transfer">Eigentum übertragen</string>
+    <string name="mex_team_transfer_confirm">%1$s wird das Team besitzen und verwalten. Du behältst deine Adminrechte und kannst später austreten.</string>
+    <string name="mex_team_member">Bereits Mitglied</string>
+    <string name="mex_team_photo">Änderungen am Foto werden sofort gespeichert.</string>
+    <string name="mex_team_inactive">Inaktiv · Privat</string>
+    <string name="mex_team_cite">Zitieren</string>
+    <string name="mex_team_call">Rufen</string>
+    <string name="mex_team_local_language">Sprache nur auf diesem Gerät gespeichert.</string>
+    <string name="mex_team_admin_rule">Nur aktuelle Administratoren können Adminrechte vergeben.</string>
 </resources>

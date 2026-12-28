@@ -192,8 +192,6 @@ test('every route the app asks for is one the server declares', async () => {
     ({ method, path }) =>
       `${method} ${path
         .replace('/teams/t1/', '/teams/:teamId/')
-        .split('?')[0]
-        .replace(`/notes/${id}`, '/notes/:noteId')
         .replace(id, ':projectId')
         .replace('/bots/s1', '/bots/:sessionId')}`,
   )

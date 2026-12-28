@@ -5,6 +5,7 @@ import {
   isLiveCommand,
   isLiveSnapshot,
   LIVE_BARGE_IN_BUDGET_MS,
+  LIVE_CAP_STEP_CENTS,
 } from '../../../../../packages/skyberga/src/v1.4.ts'
 
 import type {
@@ -156,6 +157,16 @@ export function createMemoryLiveBridge(
     const stream = held()
 
     if (!stream) return fail('live_policy_denied')
+    if (command.type === 'raiseCap') {
+      if (command.capMicroUsd !== stream.on.capMicroUsd) return fail('live_policy_denied')
+
+      return done(
+        move(stream.config, {
+          ...stream.on,
+          capMicroUsd: command.capMicroUsd + LIVE_CAP_STEP_CENTS * 10_000,
+        }),
+      )
+    }
     if (command.type === 'muteMic') return done(mute(stream))
     if (command.type === 'unmuteMic') return unmute(stream)
 

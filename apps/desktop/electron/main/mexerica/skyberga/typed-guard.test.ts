@@ -77,7 +77,7 @@ test('TypedLineTracker keeps per-scope buffers, resets on newline, and fails clo
   assert.deepEqual(tracker.preview(scopeB, 'world'), { text: 'hello world', overflow: false })
 
   tracker.commit(scopeA, 'foo\b\b\bbar\n')
-  assert.equal(tracker.current(scopeA), '')
+  assert.equal(tracker.preview(scopeA, '').text, '')
 
   // Exceeding TYPED_LINE_CAP fails closed until an unescaped newline clears the line.
   tracker.commit(scopeA, 'claude ' + ' '.repeat(TYPED_LINE_CAP + 20))

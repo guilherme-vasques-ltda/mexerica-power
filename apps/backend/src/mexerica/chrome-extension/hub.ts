@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { noPanel } from './no-panel'
+
 import type {
   ExtensionBackgroundMode,
   ExtensionCallResult,
@@ -39,6 +41,8 @@ type PendingCall = {
   callId: string
   linkId: string
   userId: string
+  teamId: string
+  sessionId: string
   streamGeneration: number
   resolve: (result: ExtensionCallResult) => void
   timer: ReturnType<typeof setTimeout>
@@ -198,6 +202,8 @@ export async function dispatchExtensionCall(args: {
   params: Record<string, unknown>
   linkId?: string
   timeoutMs?: number
+  /** Called once it went out, with how to cut it. */
+  onSent?: (cancel: () => void) => void
 }): Promise<ExtensionCallResult> {
   const link = findActiveExtensionLink(args.userId, args.teamId, args.sessionId, args.linkId)
 
@@ -205,9 +211,7 @@ export async function dispatchExtensionCall(args: {
     return {
       ok: false,
       code: 'no_tab',
-      error: args.linkId
-        ? `Chrome extension panel ${args.linkId} is not connected. Call chrome_extension with op: "status" to see active panels.`
-        : 'No active Mexerica Chrome extension side panel is connected for this workspace. Ask the user to open the Mexerica side panel in Chrome.',
+      error: noPanel(args.linkId),
     }
   }
   const streamEntry = streams.get(link.linkId)
@@ -218,7 +222,7 @@ export async function dispatchExtensionCall(args: {
   const callId = randomUUID()
   const timeoutMs =
     args.timeoutMs ??
-    (args.op === 'handoff' || link.driverMode === 'ask'
+    (args.op === 'handoff' || args.op === 'act_batch' || link.driverMode === 'ask'
       ? INTERACTIVE_CALL_TIMEOUT_MS
       : DEFAULT_CALL_TIMEOUT_MS)
 
@@ -237,6 +241,8 @@ export async function dispatchExtensionCall(args: {
       callId,
       linkId: link.linkId,
       userId: args.userId,
+      teamId: args.teamId,
+      sessionId: args.sessionId,
       streamGeneration: streamEntry.generation,
       resolve,
       timer,
@@ -251,12 +257,20 @@ export async function dispatchExtensionCall(args: {
         op: args.op,
         params: args.params,
       })
+      args.onSent?.(() => streams.get(link.linkId)?.handle.send({ type: 'cancel', callId }))
     } catch {
       clearTimeout(timer)
       pendingCalls.delete(callId)
       resolve({ ok: false, code: 'stopped', error: 'Failed to deliver command to Chrome.' })
     }
   })
+}
+
+/** Whose work a call still going on is, or null. */
+export function pendingCallOf(userId: string, linkId: string, callId: string) {
+  const call = pendingCalls.get(callId)
+
+  return call?.userId === userId && call.linkId === linkId ? call : null
 }
 
 export function resolveExtensionCallResult(

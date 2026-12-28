@@ -1,5 +1,16 @@
 // Reading a request body without trusting its declared length.
-import { bodyMatches } from './channel'
+import { bodyMatches, EMPTY_BODY_HASH } from './channel'
+
+export async function operationBody(request: Request, signedHash: string) {
+  if (request.method === 'GET') {
+    return signedHash === EMPTY_BODY_HASH &&
+      Number(request.headers.get('Content-Length') ?? '0') === 0
+      ? {}
+      : null
+  }
+
+  return readSignedObject(request, 32 * 1024, signedHash)
+}
 
 /** The body, read as it arrives and dropped past the limit, chunked or not; null when too big. */
 export async function readLimited(request: Request, max: number): Promise<Uint8Array | null> {

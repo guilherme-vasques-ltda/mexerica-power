@@ -21,13 +21,10 @@
 .theme-dark {
   color-scheme: dark;
   --surface-canvas: 15, 17, 19;
-  --surface-panel: 29, 32, 36;
   --surface-sheet: 23, 26, 29;
   --surface-raised: 35, 39, 43;
   --surface-sunken: 40, 44, 49;
-  --surface-hover: 48, 53, 59;
   --surface-muted: rgba(243, 244, 246, 0.08);
-  --state-hover: rgba(243, 244, 246, 0.05);
   --state-selected: rgba(245, 138, 31, 0.18);
   --text-primary: 243, 244, 246;
   --text-secondary: 174, 180, 188;
@@ -46,7 +43,6 @@
   --surface-hairline: rgba(255, 255, 255, 0.09);
   --surface-hairline-strong: rgba(255, 255, 255, 0.16);
   --surface-inner-highlight: rgba(255, 255, 255, 0.045);
-  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px -14px rgba(0, 0, 0, 0.65);
   --composer-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 14px 36px -20px rgba(0, 0, 0, 0.5);
   /* Só do Skyberga: a sombra de um painel que flutua sobre qualquer app. */
   --hud-shadow:
@@ -58,13 +54,10 @@
 .theme-light {
   color-scheme: light;
   --surface-canvas: 243, 233, 218;
-  --surface-panel: 251, 242, 228;
   --surface-sheet: 255, 248, 238;
   --surface-raised: 255, 253, 249;
   --surface-sunken: 240, 230, 214;
-  --surface-hover: 230, 218, 198;
   --surface-muted: rgba(42, 28, 20, 0.06);
-  --state-hover: rgba(42, 28, 20, 0.04);
   --state-selected: rgba(245, 138, 31, 0.16);
   --text-primary: 42, 28, 20;
   --text-secondary: 94, 78, 66;
@@ -83,7 +76,6 @@
   --surface-hairline: rgba(42, 28, 20, 0.08);
   --surface-hairline-strong: rgba(42, 28, 20, 0.16);
   --surface-inner-highlight: rgba(255, 255, 255, 0.9);
-  --surface-shadow: 0 1px 2px rgba(42, 28, 20, 0.06), 0 10px 28px -12px rgba(42, 28, 20, 0.14);
   --composer-shadow: 0 1px 2px rgba(42, 28, 20, 0.04), 0 14px 36px -20px rgba(42, 28, 20, 0.11);
   --hud-shadow:
     0 0 0 0.5px rgba(42, 28, 20, 0.28), 0 2px 6px rgba(20, 12, 6, 0.16),
@@ -93,7 +85,6 @@
 /* Cores fixas da marca, usadas só pelo overlay nativo (iguais nos dois temas). */
 :root {
   --brand-laranja: #f58a1f;
-  --brand-folha: #5c9b3a;
   --brand-marrom: #2a1c14;
   --brand-creme: #fff8ee;
   --brand-noite: #1b1511;
@@ -809,8 +800,7 @@ body {
     0 0 0 5px rgba(27, 21, 17, 0.9),
     0 3px 14px 5px rgba(0, 0, 0, 0.28);
 }
-.ov-ring.static::after,
-.still .ov-ring.no-echo::after {
+.ov-ring.static::after {
   display: none;
 }
 
@@ -868,11 +858,6 @@ body {
   box-shadow:
     -1px -1px 0 0 rgba(27, 21, 17, 0.9),
     inset 1px 1px 0 rgba(255, 248, 238, 0.55);
-}
-.ov-label.up::before {
-  top: auto;
-  bottom: -6.5px;
-  transform: rotate(225deg);
 }
 .ov-mira {
   position: absolute;
@@ -1029,9 +1014,6 @@ body {
 }
 .win .lights i:nth-child(3) {
   background: #28c840;
-}
-.win.inactive .lights i {
-  background: #cfcfd2;
 }
 
 /* Faixa de legenda sob as cenas 02 e 03. */

@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">आवाज़ और गति</string>
+    <string name="mexerica_live_pace">बोलने की रफ़्तार</string>
+    <string name="mexerica_live_pace_gemini">Gemini में बोलने की गति नहीं बदलती।</string>
+    <string name="mexerica_live_pace_changing">बोलने की गति बदली जा रही है…</string>
+    <string name="mexerica_live_pace_refused">गति नहीं बदली। कॉल जारी है।</string>
+    <string name="mexerica_live_pace_not_kept">इस कॉल में गति बदल गई, लेकिन अगली कॉल के लिए सेव नहीं हुई।</string>
+    <string name="mexerica_live_pace_kept">इस Bot के साथ अगली कॉल के लिए भी लागू रहेगी।</string>
+    <string name="mexerica_live_pace_once">सिर्फ़ इस कॉल के लिए।</string>
+    <string name="mexerica_live_voice_next_bot">इस Bot के साथ अगली कॉल से लागू होगा।</string>
+    <string name="mexerica_live_voice_next_usual">अगली कॉल से लागू होगा। यह आपकी सामान्य आवाज़ है, इसलिए जिन Bots की अपनी आवाज़ नहीं है उनमें भी बदलेगी।</string>
+    <string name="mexerica_live_voice_not_saved">आवाज सहेजी नहीं जा सकी</string>
+    <string name="mexerica_live_voices_failed">आवाजें लोड नहीं हो सकीं</string>
+</resources>

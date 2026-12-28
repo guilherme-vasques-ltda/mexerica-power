@@ -208,7 +208,6 @@ function ResourceBadge({
 
   return pull && !measure ? (
     <ResourcePreview
-      actionable={titlebar}
       actions={previewUnlink}
       onOpen={titlebar ? (event) => actions.openResource(resource, event) : undefined}
       repository={resource.repository ?? 'GitHub'}

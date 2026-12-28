@@ -41,7 +41,6 @@ export type SendPorts<A extends Account> = {
   arrived(account: A, scope: OutboxScope, id: string): Promise<boolean>
   delivered(scope: OutboxScope, id: string): void
   online(): boolean
-  now?: () => number
   wait?: (run: () => void, ms: number) => () => void
 }
 
@@ -57,7 +56,6 @@ export function offlineSender<A extends Account>(
   outbox: () => Pick<OfflineOutbox, 'all' | 'update' | 'remove'>,
   ports: SendPorts<A>,
 ) {
-  const now = ports.now ?? Date.now
   const wait = ports.wait ?? later
   const progress = new Map<string, number>()
   const sending = new Map<string, AbortController>()
@@ -85,7 +83,7 @@ export function offlineSender<A extends Account>(
     }
 
     if (send.state === 'failed') return 'next' as const
-    if (now() - send.createdAt > TOO_OLD_MS) return await refuse()
+    if (Date.now() - send.createdAt > TOO_OLD_MS) return await refuse()
     const stop = new AbortController()
 
     sending.set(send.id, stop)

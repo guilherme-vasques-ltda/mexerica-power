@@ -108,7 +108,7 @@ final class ChannelMembersUITests: XCTestCase {
 
     private func openMembers(people: [[String: Any]], header: String? = nil) throws {
         set("GET /agent/conversations/\(chat)/participants", access(people))
-        set("DELETE /agent/conversations/\(chat)/participants/\(me)", access(people.filter { $0["id"] as? String != me }), keep: true)
+        set("DELETE /agent/conversations/\(chat)/participants/\(me)", access(people.filter { $0["id"] as? String != me }))
         try save()
         app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats"]
@@ -201,8 +201,7 @@ final class ChannelMembersUITests: XCTestCase {
         responses[key] = entry
     }
 
-    private func set(_ key: String, _ body: Any, status: Int = 200, keep: Bool = false) {
-        if keep, responses[key] != nil { return }
+    private func set(_ key: String, _ body: Any, status: Int = 200) {
         responses[key] = ["status": status, "body": body]
         try? save()
     }

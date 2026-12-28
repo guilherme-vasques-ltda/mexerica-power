@@ -112,7 +112,6 @@ function makeThread(overrides?: Partial<SlackAgentThread>): SlackAgentThread {
 
 useSlackAgentBot({
   getSlackChannelMapping: async () => state.channelMapping,
-  getCrossWorkspaceChannelMapping: async () => null,
   getSlackUserMapping: async () => state.userMapping,
   upsertSlackUserMapping: async () => makeUserMapping(),
   insertAutoSlackUserMapping: () => Promise.resolve(makeUserMapping()),

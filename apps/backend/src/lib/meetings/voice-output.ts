@@ -81,11 +81,11 @@ export function googleTtsLanguageCode(locale?: string): string {
 }
 
 /** Normalizes and trims a spoken reply to ~20s (<= MEETING_SPEECH_MAX_CHARS) on a clean boundary. */
-export function trimSpokenReply(raw: string, maxChars = MEETING_SPEECH_MAX_CHARS): string {
+export function trimSpokenReply(raw: string): string {
   const validated = speechText(raw).replaceAll(/\s+/gu, ' ').trim()
 
-  if (validated.length <= maxChars) return validated
-  const slice = validated.slice(0, maxChars)
+  if (validated.length <= MEETING_SPEECH_MAX_CHARS) return validated
+  const slice = validated.slice(0, MEETING_SPEECH_MAX_CHARS)
   const sentenceEnd = Math.max(
     slice.lastIndexOf('. '),
     slice.lastIndexOf('! '),
@@ -95,10 +95,12 @@ export function trimSpokenReply(raw: string, maxChars = MEETING_SPEECH_MAX_CHARS
     slice.lastIndexOf('？'),
   )
 
-  if (sentenceEnd >= Math.floor(maxChars * 0.5)) return slice.slice(0, sentenceEnd + 1).trim()
+  if (sentenceEnd >= Math.floor(MEETING_SPEECH_MAX_CHARS * 0.5))
+    return slice.slice(0, sentenceEnd + 1).trim()
   const wordEnd = slice.lastIndexOf(' ')
 
-  if (wordEnd >= Math.floor(maxChars * 0.6)) return `${slice.slice(0, wordEnd).trim()}…`
+  if (wordEnd >= Math.floor(MEETING_SPEECH_MAX_CHARS * 0.6))
+    return `${slice.slice(0, wordEnd).trim()}…`
 
   return slice.trim()
 }
@@ -163,15 +165,13 @@ export async function synthesizeMeetingSpeechMp3(input: {
   text: string
   apiKey: string
   locale?: string
-  upstream?: typeof fetch
 }): Promise<SynthesizedMeetingAudio> {
   const text = trimSpokenReply(input.text)
   const languageCode = googleTtsLanguageCode(input.locale)
-  const upstream = input.upstream ?? fetch
   let response: Response
 
   try {
-    response = await upstream(GOOGLE_TTS_URL, {
+    response = await fetch(GOOGLE_TTS_URL, {
       method: 'POST',
       headers: {
         'x-goog-api-key': input.apiKey,

@@ -26,6 +26,7 @@ import {
 import { resolveInstalledWorkspaceBot } from '@/lib/slack/installations'
 import { assertChannelMappingCreationAllowed } from '@/lib/slack/mapping-authorization'
 import { assertOwnersWordOnTurn } from '@/mexerica/owners-word'
+import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
 import { requireAuth } from '@/middleware/auth'
 import { resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 import { normalizeSlackId, requireTeamAdmin, serializeMapping } from '@/routes/slack/shared'
@@ -120,6 +121,7 @@ export function registerSlackMappingRoutes(
         userId: c.get('userId'),
         ...withoutHiddenSessions(),
         avatar: { $exists: true },
+        ...NOT_PROJECT_BOT,
         kind: { $ne: 'channel' },
         archivedAt: { $exists: false },
       })

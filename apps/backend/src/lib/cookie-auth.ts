@@ -62,9 +62,8 @@ export function collectCookieTokenCandidates(
 // yields a valid session — callers fall back to their interactive login.
 export async function authenticateUserFromCookies(
   cookieHeader: string | undefined,
-  extraNames: string[] = [],
 ): Promise<NuphosUser | null> {
-  for (const token of collectCookieTokenCandidates(cookieHeader, extraNames)) {
+  for (const token of collectCookieTokenCandidates(cookieHeader)) {
     const result = await authenticateSession(token)
 
     if (result) return result.user

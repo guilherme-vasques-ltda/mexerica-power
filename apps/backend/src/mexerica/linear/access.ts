@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- one access calculation shared by tools and routes */
 // One calculation of which Linear accounts a turn may use for one verb, shared by the routes'
 // future tools and tests. Order: switch on, requester owns the account (or may use the team
@@ -19,7 +20,6 @@ import {
 } from '@/lib/byos/linear'
 import { LinearApiError as OriginLinearApiError } from '@/lib/byos/linear-http'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
 import { personalOwnToken } from '@/lib/personal-credentials'
 import { personalCredentials, teamByosBindings } from '@/models'
 
@@ -30,16 +30,9 @@ import { effectiveCredentialAccess } from '../personal-owner-access'
 
 import { LinearApiError } from './api'
 import { linearEnabled } from './availability'
-import {
-  DEFAULT_BOT,
-  failed,
-  newBotsDefault,
-  notFound,
-  rateLimited,
-  reconnect,
-} from './connections'
+import { failed, grantsOfUser, notFound, rateLimited, reconnect } from './connections'
 import { sealAvailable, openKey } from './seal'
-import { linearGrants, linearKeys, ready, tokenContext } from './store'
+import { linearKeys, tokenContext } from './store'
 import { LINEAR_VERBS } from './types'
 
 import type { LinearSecret } from './seal'
@@ -62,8 +55,6 @@ export type LinearConversation = DirectChatConversation & {
 export type LinearAccessDeps = {
   directChat?: Partial<DirectChatDeps>
   conversation?: (ctx: PreviewToolContext) => Promise<LinearConversation | null>
-  membership?: (teamId: string, userId: string) => Promise<number | null>
-  teamRole?: (teamId: string, userId: string) => Promise<NuphosTeamRole | null | undefined>
 }
 
 export type LinearAccountHandle =
@@ -98,6 +89,8 @@ const conversationProjection = {
   watcherIds: 1,
   botToBot: 1,
   meeting: 1,
+  projectBotOf: 1,
+  projectBotId: 1,
 }
 
 export async function loadLinearConversation(
@@ -256,20 +249,11 @@ async function runWithToken<T>(
   try {
     return await work(token)
   } catch (error) {
-    if (error instanceof AppError) throw error
-    const failure = failureOf(error)
+    const answer = translate(error)
 
-    if (error instanceof LinearApiError && error.alreadyExists) throw conflict()
-    if (isPlanLimit(error)) throw planLimit()
-    if (error instanceof LinearApiError && error.notFound) throw notFound()
-    if (failure?.status === 401) {
-      await onUnauthorized()
-      throw reconnect()
-    }
-    if (failure?.status === 429) throw rateLimited(failure.retryAfter)
-    if (failure?.status === 404) throw notFound()
-    if (failure && failure.status >= 500) throw uncertainFailed()
-    throw failed()
+    // Only an answer read as a refused key: a plan limit sent with status 401 keeps the account.
+    if (failureOf(error)?.status === 401 && answer.code === reconnect().code) await onUnauthorized()
+    throw answer
   }
 }
 
@@ -334,6 +318,35 @@ export async function withLinearAccount<T>(
 }
 
 /**
+ * Whether usableLinearAccounts could return anything: one read per source it lists accounts from,
+ * each with only its owner filter, so every row it may use is seen here too. It never allows an
+ * account. When a read fails the answer is yes, and the full calculation decides as always.
+ */
+export async function mayHaveLinearAccount({
+  teamId,
+  userId,
+}: Pick<PreviewToolContext, 'teamId' | 'userId'>): Promise<boolean> {
+  const projection = { _id: 1 }
+
+  try {
+    const found = await Promise.all([
+      linearKeys().findOne({ teamId, userId }, { projection }),
+      personalCredentials().findOne({ userId, provider: 'linear' }, { projection }),
+      ObjectId.isValid(teamId)
+        ? teamByosBindings().findOne(
+            { _id: new ObjectId(teamId), 'linearWorkspaces.0': { $exists: true } },
+            { projection },
+          )
+        : null,
+    ])
+
+    return found.some((row) => row !== null)
+  } catch {
+    return true
+  }
+}
+
+/**
  * Every Linear account this turn may use for `verb`, in the agreed order. The token is never opened
  * here: each account carries a handle that withLinearAccount opens only for its call.
  */
@@ -343,7 +356,7 @@ export async function usableLinearAccounts(
   deps: LinearAccessDeps = {},
 ): Promise<LinearAccessAccount[]> {
   if (!linearEnabled() || !LINEAR_VERBS.includes(verb)) return []
-  const membership = await (deps.membership ?? currentEntry)(ctx.teamId, ctx.userId)
+  const membership = await currentEntry(ctx.teamId, ctx.userId)
 
   if (membership === null) return []
   const chatOf: (ctx: PreviewToolContext) => Promise<LinearConversation | null> =
@@ -354,18 +367,20 @@ export async function usableLinearAccounts(
   const directDeps: DirectChatDeps = {
     conversation: async (c) => await chatOf(c),
     humanTurn: deps.directChat?.humanTurn ?? directChatDefaults().humanTurn,
+    chatTurn: deps.directChat?.chatTurn ?? directChatDefaults().chatTurn,
     member: deps.directChat?.member ?? directChatDefaults().member,
   }
   const direct = await directChat(ctx, directDeps)
   const personalBotId = 'botId' in direct ? direct.botId : null
+  // A Bot that was a project's own uses only what the person chose for it by name.
+  const needsChoice = 'botId' in direct && direct.project === 'former'
   const chat = await chatOf(ctx)
 
   if (!chat) return []
   const roles = await activeTeamRoles(ctx.teamId)
 
   if (!roles) return []
-  const requesterRole =
-    (await deps.teamRole?.(ctx.teamId, ctx.userId)) ?? roles.get(ctx.userId) ?? undefined
+  const requesterRole = roles.get(ctx.userId)
   let selection: Awaited<ReturnType<typeof effectiveCredentialAccess>>
 
   try {
@@ -384,17 +399,18 @@ export async function usableLinearAccounts(
     (selection?.personalCredentialIds == null || selection.personalCredentialIds.includes('linear'))
   const workspaceBot = await actingBotId(chat, ctx)
   const readers = workspaceBot ? await readersOf(chat, ctx.teamId, roles) : null
-  const grants = await linearGrants().find({ teamId: ctx.teamId, userId: ctx.userId }).toArray()
-  const allows = (account: string, botId: string): boolean => {
-    const mine = grants.filter((row) => row.account === account)
-    const own = mine.find((row) => row.botId === botId)
-    const verbs =
-      own?.verbs ?? mine.find((row) => row.botId === DEFAULT_BOT)?.verbs ?? newBotsDefault()
+  const grants = await grantsOfUser(ctx, {
+    botIds: [personalBotId, workspaceBot].filter((id) => id !== null),
+  })
+  const allows = (account: string, botId: string, byName = false): boolean => {
+    const { bots, newBots } = grants(account)
+    const own = bots.find((row) => row.botId === botId)
 
-    return verbs.includes(verb)
+    if (byName && !own) return false
+
+    return (own?.verbs ?? newBots).includes(verb)
   }
 
-  await ready()
   const accounts: LinearAccessAccount[] = []
   let ownAway = false
 
@@ -407,7 +423,7 @@ export async function usableLinearAccounts(
     for (const row of keys) {
       const account = `key:${row._id.toHexString()}`
 
-      if (!allows(account, personalBotId)) continue
+      if (!allows(account, personalBotId, needsChoice)) continue
       if (row.status !== 'active') {
         ownAway = true
         continue
@@ -436,7 +452,7 @@ export async function usableLinearAccounts(
       if (credential.teamId && credential.teamId !== ctx.teamId) continue
       const account = `oauth:${credential._id.toHexString()}`
 
-      if (!allows(account, personalBotId)) continue
+      if (!allows(account, personalBotId, needsChoice)) continue
       if (credential.reconnectRequiredAt || !credential.encryptedAccessToken) {
         ownAway = true
         continue

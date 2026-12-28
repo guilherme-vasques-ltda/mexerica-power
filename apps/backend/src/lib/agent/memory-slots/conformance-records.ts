@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { byCodeUnit } from '@/lib/agent/sort-order'
 
-import { abortOpts, viewerOf } from './conformance-harness'
+import { viewerOf } from './conformance-harness'
 
 import type { ConformanceContext } from './conformance-harness'
 

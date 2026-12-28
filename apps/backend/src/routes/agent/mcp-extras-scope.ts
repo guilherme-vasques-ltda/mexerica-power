@@ -1,7 +1,7 @@
 import { credentialSource } from '@/lib/agent/db/credential-source'
 import { getTeamMembership } from '@/lib/identity'
 
-import { normalizeCredentialAccess } from '../agent-sessions/credential-normalize'
+import { normalizeCredentialAccess } from '@/lib/agent/credential-normalize'
 
 import {
   assertConversationSendable,

@@ -8,6 +8,7 @@
 
 /** What this needs of a local stream. */
 type Stream = {
+  readonly browserSignal?: AbortSignal
   close: (code?: number, reason?: string) => void
   addEventListener: (type: string, listener: () => void) => void
 }
@@ -64,11 +65,13 @@ export const captureHeld = () => held > 0
  * Closes every seeing stream and holds new ones off until the returned release runs, once.
  * Release it when the setup window is gone.
  */
-export function holdCapture(): () => void {
+export function holdCapture(handoff?: AbortSignal): () => void {
   held += 1
   // Each one on its own: a stream or tab that throws (destroyed already) never stops the rest,
   // nor keeps the hold from coming back to the caller to be released.
   for (const stream of running) {
+    // The one-shot handoff call must be allowed to acknowledge the pause.
+    if (handoff && stream.browserSignal === handoff) continue
     running.delete(stream)
     quietly(() => {
       stream.close(1008, HELD_REASON)

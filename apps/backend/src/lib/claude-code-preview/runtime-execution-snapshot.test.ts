@@ -154,6 +154,17 @@ test('a repeated name keeps its first entry, and the list stops at 100', () => {
   expect(commands).toHaveLength(100)
 })
 
+test('a list past 100 still says that the agent compacts', () => {
+  const many = Array.from({ length: 150 }, (_, index) => ({ name: `c${index}`, description: '' }))
+  const commands = parseSessionExecutionState({
+    ...lifecycleSnapshot([]),
+    commands: [...many, { name: 'compact', description: '' }, { name: 'last', description: '' }],
+  }).commands
+
+  expect(commands).toHaveLength(101)
+  expect(commands?.at(-1)?.name).toBe('compact')
+})
+
 test('only a running turn carries channels, and only those its run recorded', () => {
   const active: SessionExecutionState = { state: 'active', epoch: 'r', revision: 2 }
 

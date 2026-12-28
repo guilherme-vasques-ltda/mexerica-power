@@ -18,12 +18,7 @@ import { ParticipantMenu } from './ShareAccess'
 import type { AgentConversationParticipant } from '../../api/agent-types'
 import type { Pickable } from './PersonFace'
 
-// The pieces of the Share card in SessionParticipants (the picker lives in
-// TeammatePicker). The card owns who is picked, who was just added, and what is busy.
-
 const AVATAR_SIZE = 22
-// Reuse the ring the IAM avatar group uses, recoloured for the agent titlebar so
-// overlapping avatars read as separate discs.
 const AVATAR_CHROME = 'shrink-0 !rounded-full border-2 border-surface-sheet !shadow-none'
 const VISIBLE_AVATARS = 3
 
@@ -202,6 +197,11 @@ export function ParticipantList({
               {participant.isOwner && (
                 <span className="px-1.5 text-[12px] text-tertiary">{t('Owner')}</span>
               )}
+              {participant.agent?.inactiveGuest && (
+                <span className="text-[12px] text-tertiary">
+                  {t('Inactive')} · {t('Private')}
+                </span>
+              )}
               {participant.agent?.presence && (
                 <PresenceTag presence={participant.agent.presence} note={note} />
               )}
@@ -293,7 +293,7 @@ export function AddedReceipt({
           {undoing && <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />}
           {t('Undo')}
         </Button>
-        <Popover.Close render={<Button variant="neutral" size="sm" />}>{t('Done')}</Popover.Close>
+        <Popover.Close render={<Button variant="primary" size="sm" />}>{t('Done')}</Popover.Close>
       </div>
     </div>
   )

@@ -103,6 +103,7 @@ export async function takeChange<Action extends string>(
       operatorUserId: asker.userId,
       sessionId: asker.sessionId,
       addressHash: addressHash(ticket, asker.clientIp),
+      action: { $in: [...expected.actions] },
       usedAt: { $exists: false },
       expiresAt: { $gt: now },
     },

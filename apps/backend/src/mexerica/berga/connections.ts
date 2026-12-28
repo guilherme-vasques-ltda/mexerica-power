@@ -1,24 +1,24 @@
 // Berga's connections (MEP-983). With full access Berga starts with every connection and computer
 // its owner has now or adds later (the "All" choices a new Bot gets), and the owner edits them
 // in the panel like a Bot's. Custom MCP servers stay opt-in, as for any Bot.
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { logError, logEvent } from '@/lib/observability'
 
 import { bergaFullAccess } from './full-access'
 import { BERGA_SOURCE } from './marker'
-import { emptyBergaCredentials } from './permissions'
 
 import type { AgentCredentialAccess } from '@/lib/agent/db/credential-access'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 /** Every connection and computer of the owner, current and future. */
 export function ownerBergaCredentials(userId: string): AgentCredentialAccess {
-  return { ...emptyBergaCredentials(userId), allCredentials: true, allDevices: true }
+  return { ...noConversationCredentials(userId), allCredentials: true, allDevices: true }
 }
 
 /** What a new Berga is created with: the owner's connections with full access, none without. */
 export function newBergaCredentials(userId: string): AgentCredentialAccess {
-  return bergaFullAccess() ? ownerBergaCredentials(userId) : emptyBergaCredentials(userId)
+  return bergaFullAccess() ? ownerBergaCredentials(userId) : noConversationCredentials(userId)
 }
 
 /**

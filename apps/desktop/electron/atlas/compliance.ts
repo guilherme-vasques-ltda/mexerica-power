@@ -1,71 +1,16 @@
 import { withShare } from './binding-access'
 import { call } from './client'
 
+import type {
+  NotionIntegration,
+  SecureframeIntegration,
+  SecureframeTest,
+  SonarqubeIntegration,
+  SonarqubeProjectsPage,
+  VantaIntegration,
+  VantaTest,
+} from '../../shared/types/provider-accounts.ts'
 import type { BindingShare } from './binding-access'
-
-export type VantaIntegration = {
-  id: string
-  label: string
-  orgDisplayName: string | null
-  authType: 'client_credentials' | 'oauth'
-  createdAt?: string
-}
-
-export type SecureframeIntegration = {
-  id: string
-  label: string
-  region: 'us' | 'uk'
-  createdAt?: string
-}
-
-export type SonarqubeIntegration = {
-  id: string
-  label: string
-  baseUrl: string
-  version: string | null
-  createdAt?: string
-}
-
-export type SonarqubeProject = {
-  key: string
-  name: string
-  qualifier?: string
-  visibility?: string
-  lastAnalysisDate?: string
-  revision?: string
-}
-
-export type SonarqubeProjectsPage = {
-  paging?: { pageIndex: number; pageSize: number; total: number }
-  components?: SonarqubeProject[]
-}
-
-export type NotionIntegration = {
-  id: string
-  label: string
-  workspaceName?: string | null
-  createdAt?: string
-}
-
-export type SecureframeTest = {
-  id: string
-  description: string | null
-  healthStatus: string | null
-  enabled: boolean | null
-  failureMessage: string | null
-  remediation: string | null
-  raw: Record<string, unknown>
-}
-
-export type VantaTest = {
-  id: string
-  name: string
-  category: string
-  status: string
-  failureDescription: string | null
-  remediationDescription: string | null
-  lastTestRunDate: string | null
-}
 
 export async function listVantaIntegrations(teamId: string): Promise<VantaIntegration[]> {
   const data = await call<{ integrations: VantaIntegration[] }>(

@@ -8,7 +8,6 @@
 
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
 import path from 'node:path'
 
 import {
@@ -21,11 +20,19 @@ import {
   offeredModels,
   personalEntry,
 } from './ai-gateway-config.ts'
-import { LOOPBACK, readBody, reply, ROUTES, sameKey, turnToken } from './ai-gateway-relay.ts'
+import {
+  LOOPBACK,
+  loopbackServer,
+  readBody,
+  reply,
+  ROUTES,
+  sameKey,
+  turnToken,
+} from './ai-gateway-relay.ts'
 
-import type { MexericaAiAccount } from './ai-gateway-config.ts'
 import type { RuntimeProcess } from '../local-runtime/controller-types.ts'
-import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+import type { MexericaAiAccount } from './ai-gateway-config.ts'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 
 export * from './ai-gateway-config.ts'
 
@@ -65,15 +72,7 @@ export function createMexericaAi(deps: {
   const live = new Map<string, { key: string; models: string[] }>()
   let signedIn: string | null | undefined
   let epoch = 0
-  let server: Server | undefined
-  let port: Promise<number> | undefined
 
-  const shut = () => {
-    server?.close()
-    server?.closeAllConnections()
-    server = undefined
-    port = undefined
-  }
   const revoke = (key: string) => {
     const holder = holders.get(key)
 
@@ -81,13 +80,13 @@ export function createMexericaAi(deps: {
     holders.delete(key)
     for (const request of holder.requests) request.abort()
     for (const [home, entry] of live) if (entry.key === key) live.delete(home)
-    if (holders.size === 0) shut()
+    if (holders.size === 0) server.close()
   }
   const revokeAll = () => {
     epoch += 1
     for (const key of holders.keys()) revoke(key)
     live.clear()
-    shut()
+    server.close()
   }
 
   const relay = async (req: IncomingMessage, res: ServerResponse) => {
@@ -172,29 +171,9 @@ export function createMexericaAi(deps: {
     res.end()
   }
 
-  const listen = () => {
-    port ??= new Promise<number>((resolve, reject) => {
-      const started = createServer((req, res) => {
-        relay(req, res).catch(() => {
-          if (!res.headersSent) reply(res, 500, 'relay_failed', 'IA do Mexerica relay failed')
-          else res.destroy()
-        })
-      })
-
-      started.once('error', (error) => {
-        port = undefined
-        reject(error)
-      })
-      started.listen(0, '127.0.0.1', () => {
-        server = started
-        const address = started.address()
-
-        resolve(typeof address === 'object' && address ? address.port : 0)
-      })
-    })
-
-    return port
-  }
+  const server = loopbackServer(relay, (res) =>
+    reply(res, 500, 'relay_failed', 'IA do Mexerica relay failed'),
+  )
 
   return {
     async start({ provider, agentHome, openabHome }): Promise<MexericaAiGrant> {
@@ -206,7 +185,7 @@ export function createMexericaAi(deps: {
       const models = own && !personalEntry(agentHome) ? await offeredModels(account, fetchImpl) : []
 
       if (!userId || models.length === 0 || epoch !== began) return NOTHING
-      const baseURL = `http://127.0.0.1:${await listen()}/v1`
+      const baseURL = `http://127.0.0.1:${await server.listen()}/v1`
       const file = mexericaAiConfigFile(agentHome)
 
       if (epoch !== began) return NOTHING

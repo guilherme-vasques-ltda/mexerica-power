@@ -5,8 +5,7 @@ import { Fragment } from 'react'
 import { CloudLogo } from '../../components/CloudLogo'
 import { t } from '../../i18n'
 
-// Explains what a permission-admin role/SA is, shown at the top of its detail
-// view (it replaces the self-management card, which isn't meaningful here).
+// The notice shown on a retired permission-admin binding.
 export function RetiredBindingNotice({ principal }: { principal: 'role' | 'service account' }) {
   return (
     <section className="px-6 py-4">
@@ -136,14 +135,12 @@ export function ProviderSummaryCard({
   title,
   subtitle,
   rows,
-  actions,
   pinned = false,
 }: {
   provider: 'aws' | 'gcp' | 'cloudflare'
   title: string
   subtitle?: string
   rows: { label: string; value: string; mono?: boolean; status?: 'success' | 'error' }[]
-  actions?: React.ReactNode
   pinned?: boolean
 }) {
   return (
@@ -163,7 +160,6 @@ export function ProviderSummaryCard({
             )}
           </div>
         </div>
-        {actions && <div className="flex-shrink-0">{actions}</div>}
       </div>
       <div className="grid grid-cols-1 @sm:grid-cols-3 gap-2.5">
         {rows.map((r) => (

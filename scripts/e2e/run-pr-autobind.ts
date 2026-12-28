@@ -1,18 +1,13 @@
 // A pull request opened with its session's sealed `Nuphos-Link` trailer is linked to that
 // session (#6665), so failing CI wakes the agent that opened it. One from someone who cannot push,
 // with a bare, replayed or foreign trailer, or from a fork, stays unlinked. Real backend, Redis queue and OpenAB runtime; GitHub is a stub.
-import { createHmac, generateKeyPairSync, randomUUID } from 'node:crypto'
-import { resolve } from 'node:path'
+import { randomUUID } from 'node:crypto'
 
 import { sealTrailer } from '../../apps/backend/src/lib/agent/session-trailer.ts'
 
-import { client, must } from './binding-access-scenarios.ts'
+import { startGithubAppStack } from './github-app-stack.ts'
 import { artifacts, freePorts, stopAll, until } from './processes.ts'
-import { startStack } from './stack.ts'
 
-const { MongoClient, ObjectId } = (await import(
-  resolve(import.meta.dirname, '../../apps/backend/node_modules/mongodb')
-)) as typeof import('mongodb')
 const SECRET = randomUUID()
 const sha = 'e'.repeat(40)
 let failed = false
@@ -64,77 +59,18 @@ const github = Bun.serve({
 
 try {
   console.log(`Artifacts: ${artifacts}`)
-  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const stack = await startStack({
-    redis: true,
-    backendStub: {
-      preload: resolve(import.meta.dirname, 'github-api-stub.ts'),
-      env: {
-        E2E_GITHUB_API: `http://127.0.0.1:${String(githubPort)}`,
-        NUPHOS_MIGRATE_RESOURCE_LINKS: 'true',
-        GITHUB_APP_ID: '1',
-        GITHUB_APP_SLUG: 'nuphos-e2e',
-        GITHUB_APP_PRIVATE_KEY: privateKey.export({ type: 'pkcs1', format: 'pem' }).toString(),
-        GITHUB_APP_WEBHOOK_SECRET: SECRET,
-      },
-    },
-  })
-  const as = client(stack.apiUrl, stack.token)
-  const mongo = await new MongoClient(stack.mongoUri).connect()
-  const db = mongo.db('nuphos_e2e')
-  const id = randomUUID()
-  const started = await as('POST', '/agent/chat', {
+  const {
+    mongo,
+    db,
     id,
-    teamId: stack.teamId,
-    messages: [
-      { id: randomUUID(), role: 'user', parts: [{ type: 'text', text: 'Hi E2E_DELIVERY:start' }] },
-    ],
+    deliver: send,
+  } = await startGithubAppStack(githubPort, SECRET, {
+    NUPHOS_MIGRATE_RESOURCE_LINKS: 'true',
   })
 
-  must(started.status === 200, `chat to start, got ${started.status}`)
-  await db
-    .collection<{ githubInstallations: Record<string, unknown>[] }>('team_byos_bindings')
-    .updateOne(
-      { _id: new ObjectId(stack.teamId) },
-      {
-        $push: {
-          githubInstallations: {
-            id: new ObjectId(),
-            installationId: 77,
-            accountLogin: 'acme',
-            accountType: 'Organization',
-            accountId: 1,
-            targetType: 'all',
-            createdAt: new Date(),
-          },
-        },
-      },
-      { upsert: true },
-    )
   await db
     .collection('agent_conversations')
     .updateOne({ sessionId: id }, { $set: { 'credentialAccess.githubInstallationIds': ['77'] } })
-  const send = async (event: string, payload: object) => {
-    const body = JSON.stringify({
-      installation: { id: 77 },
-      repository: { id: 34, full_name: 'acme/app' },
-      ...payload,
-    })
-    const signature = createHmac('sha256', SECRET).update(body).digest('hex')
-    const response = await fetch(`${stack.apiUrl}/github-app/webhook`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-GitHub-Event': event,
-        'X-GitHub-Delivery': randomUUID(),
-        'X-Hub-Signature-256': `sha256=${signature}`,
-      },
-      body,
-      signal: AbortSignal.timeout(60_000),
-    })
-
-    must(response.status === 204, `the webhook to be accepted, got ${response.status}`)
-  }
   // The trailer the backend seals for a session, repository and branch.
   const signed = (session: string, branch: string) =>
     sealTrailer(SECRET, session, 'acme/app', branch)

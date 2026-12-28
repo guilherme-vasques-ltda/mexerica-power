@@ -31,6 +31,12 @@ function visible(source) {
   return text
 }
 
+/** What people can read in a source file: in a compiled language, only its text literals. */
+const readable = (path, source) =>
+  /\.(kt|java|swift|rs)$/.test(path)
+    ? (visible(source).match(/"(?:\\.|[^"\\])*"/g) ?? []).join('\n')
+    : visible(source)
+
 const files = (pattern) =>
   globSync(pattern, { cwd: root }).filter(
     (path) => !/(^|[\\/])(tests?|build|node_modules)[\\/]|\.test\./.test(path),
@@ -41,6 +47,8 @@ test('the check sees shouted text and skips identifiers and comments', () => {
   assert.match(visible('<string name="a">BERGA</string>'), SHOUTED)
   assert.doesNotMatch(visible('const val BERGA_NAME = "Berga" // BERGA'), SHOUTED)
   assert.doesNotMatch(visible('/* BERGA */ <!-- BERGA -->'), SHOUTED)
+  assert.match(readable('A.kt', 'BERGA -> "BERGA"'), SHOUTED)
+  assert.doesNotMatch(readable('A.kt', 'BERGA -> "Berga"'), SHOUTED)
 })
 
 test('no phone, extension or CLI text spells Berga in capitals', () => {
@@ -48,7 +56,7 @@ test('no phone, extension or CLI text spells Berga in capitals', () => {
     assert.ok(files(pattern).length > 0, `nothing matched ${pattern}`)
   }
   const shouted = SOURCES.flatMap(files).filter((path) =>
-    SHOUTED.test(visible(readFileSync(`${root}${path}`, 'utf8'))),
+    SHOUTED.test(readable(path, readFileSync(`${root}${path}`, 'utf8'))),
   )
 
   assert.deepEqual(shouted, [])

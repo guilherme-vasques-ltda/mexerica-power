@@ -28,9 +28,6 @@ export async function bindSlackAgentThread(data: {
   // addressing judge can tell a reply to the alert from teammates discussing
   // it — without this, a notification thread's first reply has no history.
   rootText?: string
-  // Untruncated text handed to the thread's own first turn. Set only when
-  // sessionId is a fresh fork that has no transcript to read from.
-  notificationContext?: string
 }): Promise<SlackAgentThread> {
   // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
   await guardExternalLink(data.sessionId)
@@ -82,9 +79,6 @@ export async function bindSlackAgentThread(data: {
             },
           ],
         }
-      : {}),
-    ...(data.notificationContext?.trim()
-      ? { notificationContext: data.notificationContext.trim() }
       : {}),
     createdAt: now,
     lastActiveAt: now,

@@ -8,7 +8,6 @@ import {
   createSkybergaFixtures,
   FIXTURE_NOW,
 } from '../../../../../packages/skyberga/src/fixtures.ts'
-import { SKYBERGA_MAX_PINS } from '../../../../../packages/skyberga/src/v1.3.ts'
 import {
   isConnectionTest,
   isCropUrl,
@@ -150,7 +149,7 @@ test('the files a window runs never reach for the stand-ins or the fixtures', ()
   const production = fs
     .readdirSync(here)
     .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-    .filter((file) => !/^memory-|^index\.ts$/.test(file))
+    .filter((file) => !/^memory-/.test(file))
 
   assert.ok(production.includes('SkybergaHudApp.tsx') && production.includes('preload-adapter.ts'))
   for (const file of production) {
@@ -162,17 +161,14 @@ test('the files a window runs never reach for the stand-ins or the fixtures', ()
   }
 })
 
-test('a v2 pause says whether it can be resumed; one that does not say cannot', () => {
+test('a v2 pause says whether it can be resumed; one that does not say is dropped', () => {
   const paused = fixtures.paused_human as Extract<SessionSnapshot, { state: 'paused_human' }>
   const { canResume: _said, ...silent } = paused
 
   assert.equal(readSnapshot({ ...paused, canResume: true })?.state, 'paused_human')
   assert.deepEqual(readSnapshot({ ...paused, canResume: false }), { ...paused, canResume: false })
-  // As an older main would send it: the pause is shown, with Resume off.
-  assert.deepEqual(readSnapshot(silent), { ...paused, canResume: false })
-  assert.deepEqual(readSnapshot({ ...silent, canResume: 'yes' }), { ...paused, canResume: false })
-  // No other state is repaired, and a pause that is wrong elsewhere is dropped.
-  assert.equal(readSnapshot({ ...silent, pauseReason: 'whatever' }), null)
+  assert.equal(readSnapshot(silent), null)
+  assert.equal(readSnapshot({ ...paused, pauseReason: 'whatever' }), null)
   assert.equal(readSnapshot({ ...fixtures.acting, mode: 'show' }), null)
   assert.equal(readSnapshot({ ...fixtures.idle, key: SECRET }), null)
   assert.equal(readSnapshot(null), null)
@@ -435,20 +431,6 @@ const say = (value: unknown) => JSON.stringify(value)?.slice(0, 90) ?? String(va
 // argument, and a guard that takes one would read it.
 const passed = (list: unknown[], guard: (value: unknown) => boolean) =>
   list.filter((value) => guard(value)).length
-
-/** A guard with a second parameter of its own, as one of main's may have. */
-const alone = (_value: unknown, more?: unknown) => more === undefined
-
-// Regression (E.3.1 review): `list.filter(guard)` handed each guard the index as a second
-// argument, which a guard that takes one (as main's `isConnectionTest` may) read as real.
-test('a guard is asked about the value alone, never with its place in the list', () => {
-  const given: number[] = []
-  const counting = (...args: unknown[]) => given.push(args.length) > 0
-
-  assert.equal(passed(['a', 'b', 'c'], counting), 3)
-  assert.deepEqual(given, [1, 1, 1])
-  assert.equal(passed([0, 1, 2], alone), 3, 'a second parameter is never filled by the index')
-})
 
 /** Every limit main checks, one value on each side of it. */
 function wireCases() {
@@ -1179,7 +1161,6 @@ test('the snapshots of 1.1 are read as main sends them, and no more than five pi
       index: at + 1,
     }))
 
-  assert.equal(SKYBERGA_MAX_PINS, 5)
   assert.ok(readSnapshot({ ...pointFixtures.dragging, pins: more(5) }))
   for (const wrong of [
     { pins: more(6) },

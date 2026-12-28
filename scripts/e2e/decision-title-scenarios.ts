@@ -4,7 +4,7 @@
 import { must } from './binding-access-scenarios.ts'
 import { calledTool } from './computer-scenarios.ts'
 import { artifacts } from './processes.ts'
-import { newTask, send } from './ui.ts'
+import { newTask, send, waitForDecisionClickHold } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Locator } from 'playwright-core'
@@ -148,6 +148,7 @@ export const decisionTitleScenarios: Scenario[] = [
         await card.getByRole('button', { name: 'Yes' }).waitFor()
         const shot = `${artifacts}/decision-body-${String(index)}`
 
+        await waitForDecisionClickHold(page)
         await settled(card)
         await card.screenshot({ path: `${shot}-collapsed.png` })
         const collapsed = await clippedLines(card)
@@ -195,7 +196,7 @@ export const decisionTitleScenarios: Scenario[] = [
 
       await hidden.waitFor({ state: 'attached' })
       must(!(await hidden.isVisible()), 'the card to arrive while its conversation is hidden')
-      await page.getByRole('tab', { name: 'Tasks' }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
       // Its own title: an earlier task still waiting on a question sorts above it (#4394).
       await page
         .locator('[data-sidebar-row]')
@@ -205,6 +206,7 @@ export const decisionTitleScenarios: Scenario[] = [
       const card = page.locator(`[data-decision-question="${question}"]:visible`).last()
 
       await card.getByRole('button', { name: 'Yes' }).waitFor()
+      await waitForDecisionClickHold(page)
       await settled(card)
       await card.screenshot({ path: `${artifacts}/decision-body-hidden-collapsed.png` })
       const more = card.getByRole('button', { name: 'Show more' })

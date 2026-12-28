@@ -65,31 +65,6 @@ export function fail(message: string): never {
   process.exit(1)
 }
 
-const CREDS_PRESETS: Record<string, (keyof CredentialOptions)[]> = {
-  // Every provider that can carry a Kubernetes cluster — the selection needs,
-  // and the one most cluster work wants.
-  k8s: [
-    'awsRoles',
-    'gcpServiceAccounts',
-    'tencentAccounts',
-    'aliyunAccounts',
-    'linodeAccounts',
-    'volcengineAccounts',
-    'azureAccounts',
-  ],
-  none: [],
-}
-
-type CredentialOptions = {
-  awsRoles: { roleId: string }[]
-  gcpServiceAccounts: { serviceAccountId: string }[]
-  tencentAccounts: { accountId: string }[]
-  aliyunAccounts: { accountId: string }[]
-  linodeAccounts: { accountId: string }[]
-  volcengineAccounts: { accountId: string }[]
-  azureAccounts: { accountId: string }[]
-}
-
 const SELECTION_KEY: Record<string, string> = {
   awsRoles: 'awsRoleIds',
   gcpServiceAccounts: 'gcpServiceAccountIds',
@@ -98,6 +73,13 @@ const SELECTION_KEY: Record<string, string> = {
   linodeAccounts: 'linodeAccountIds',
   volcengineAccounts: 'volcengineAccountIds',
   azureAccounts: 'azureAccountIds',
+}
+
+const CREDS_PRESETS: Record<string, string[]> = {
+  // Every provider that can carry a Kubernetes cluster — the selection needs,
+  // and the one most cluster work wants.
+  k8s: Object.keys(SELECTION_KEY),
+  none: [],
 }
 
 /** The id field is named per provider; take whichever one the entry carries. */

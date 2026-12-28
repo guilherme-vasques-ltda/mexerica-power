@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
+import { useInviteRoster } from '../../mexerica/groups/useInviteRoster'
 import { toast } from '../ui/toast'
 
 import { agentPeople, leaveSession } from './channelPeople'
 import { TIMELINE_CHANGED_EVENT, announceTimelineChange } from './panel/timelineEvents'
 import { SessionParticipantsPopup } from './SessionParticipantsPopup'
-import { useComputerSharing } from './useComputerSharing'
+import { said, useComputerSharing } from './useComputerSharing'
 import { useJoinableBots } from './useJoinableBots'
 import {
   bridgeCall,
@@ -24,7 +25,6 @@ import type {
   GeneralAccess,
 } from '../../api/agent-types'
 import type { ConversationAccessState } from '../../api/window-session-access'
-import type { TeamMember } from '../../types'
 
 /**
  * The session's people, and the Share card that decides who else sees it.
@@ -56,7 +56,8 @@ export function SessionParticipants({
   const [access, apply] = useState<ConversationAccessState | null>(null)
   // Removal leaves their use of the computer as it is; a notice names whoever keeps it.
   const sharing = useComputerSharing({ sessionId, teamId, apply, onOpenComputers }, channel)
-  const [members, setMembers] = useState<TeamMember[] | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const { members, retryMembers } = useInviteRoster(teamId, pickerOpen)
   // Teammates' public Bots may join a chat too, like the viewer's own.
   const addable = useJoinableBots(teamId, currentUserId, channel?.agents ?? [], Boolean(channel))
   const externalBots = useExternalBots(teamId)
@@ -105,14 +106,10 @@ export function SessionParticipants({
   }, [sessionId, teamId])
 
   const onOpenChange = (open: boolean) => {
+    setPickerOpen(open)
     if (!open) return
     setPicked([])
     setAdded(null)
-    if (members) return
-    api
-      .atlasListTeamMembers(teamId)
-      .then(setMembers)
-      .catch((err: unknown) => toast.apiError(t('Failed to load team members'), err))
   }
 
   const togglePicked = (member: Pickable) =>
@@ -186,7 +183,7 @@ export function SessionParticipants({
 
   const remove = (person: AgentConversationParticipant) => {
     const { id, name } = person
-    const failed = (err: unknown) => toast.apiError(t('Failed to remove {name}', { name }), err)
+    const failed = said(t('Failed to remove {name}', { name }))
 
     setPending(id)
     const externalId = externalMentionId(id)
@@ -211,12 +208,14 @@ export function SessionParticipants({
     api
       .agentSetConversationGeneralAccess(sessionId, teamId, value)
       .then(apply)
-      .catch((err: unknown) => toast.apiError(t('Failed to change general access'), err))
+      .catch(said(t('Failed to change general access')))
       .finally(() => setPending(null))
   }
 
   const undo = () => {
     if (!added) return
+    const failed = said(t('Failed to undo'))
+
     setPending('undo')
     // Undo takes them out of the chat only; whoever is still in stays on the receipt.
     if (added.some((item) => item.externalLinkId)) {
@@ -224,7 +223,7 @@ export function SessionParticipants({
         added.map((item) =>
           item.externalLinkId
             ? bridgeCall(teamId, { kind: 'revoke', id: item.externalLinkId, channel: sessionId })
-            : sharing.removeEach([item], (err) => toast.apiError(t('Failed to undo'), err)),
+            : sharing.removeEach([item], failed),
         ),
       )
         .then(() => {
@@ -232,13 +231,13 @@ export function SessionParticipants({
           channel?.onAgentsChange()
           void externalBots.refresh()
         })
-        .catch((err) => toast.apiError(t('Failed to undo'), err))
+        .catch(failed)
         .finally(() => setPending(null))
 
       return
     }
     void sharing
-      .removeEach(added, (err) => toast.apiError(t('Failed to undo'), err))
+      .removeEach(added, failed)
       .then((left) => {
         if (left.length) return setAdded(left)
         setPicked(added)
@@ -288,6 +287,7 @@ export function SessionParticipants({
         participants,
         canPick,
         members,
+        retryMembers,
         invitable,
         picked,
         togglePicked,

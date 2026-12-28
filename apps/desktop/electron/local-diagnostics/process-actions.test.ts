@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { ProcessActions, parseAction } from './process-actions.ts'
 import { LocalProcessRegistry } from './process-registry.ts'
 
-import type { LocalProcessAction } from '../../src/api/local-diagnostics-types.ts'
+import type { LocalProcessAction } from '../../shared/types/local-diagnostics-types.ts'
 import type { Listener } from './ports.ts'
 import type { TerminationDetails } from './process-actions.ts'
 

@@ -28,7 +28,7 @@ const updateSchema = z.object({
   names,
   overwriteEdited: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   /** The latest commit the person reviewed for each named skill. */
-  commits: z.record(sha),
+  commits: z.record(z.string(), sha),
   /** The update list the person reviewed. */
   reviewId,
 })

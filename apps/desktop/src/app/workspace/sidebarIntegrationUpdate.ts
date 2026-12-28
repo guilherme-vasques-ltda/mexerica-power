@@ -1,10 +1,31 @@
 import { DEFAULT_GITHUB_NAV } from '../../lib/appRoutes'
+import { connectorParentScope } from '../../lib/connectorScopeCrumb'
 import { DEFAULT_GITLAB_NAV } from '../../views/gitlabNav'
 
+import type { ConnectorParentKind } from '../../lib/connectorScopeCrumb'
 import type { Scope } from '../../types'
 import type { GitlabNavState } from '../../views/gitlabNav'
 import type { WorkspaceTabState } from '../workspaceTabState'
 import type { SidebarTeamMaps } from './sidebarKeyTabUpdate'
+
+/** The connector each provider's sidebar row opens, and its landing page. */
+const CONNECTOR_PLACES: Record<string, { kind: ConnectorParentKind; active: string }> = {
+  aws: { kind: 'aws-account', active: 'aws.clusters' },
+  gcp: { kind: 'gcp-project', active: 'gcp.clusters' },
+  'gcp-monitoring': { kind: 'gcp-project', active: 'gcp.metrics' },
+  cloudflare: { kind: 'cloudflare-account', active: 'cloudflare.zones' },
+  linode: { kind: 'linode-account', active: 'linode.instances' },
+  hetzner: { kind: 'hetzner-account', active: 'hetzner.servers' },
+  betterstack: { kind: 'betterstack-integration', active: 'betterstack.monitors' },
+  'uptime-kuma': { kind: 'uptime-kuma-instance', active: 'uptime-kuma.monitors' },
+  mongodb: { kind: 'database-connection', active: 'database.overview' },
+  tailscale: { kind: 'tailscale-client', active: 'tailscale.devices' },
+  tencent: { kind: 'tencent-account', active: 'tencent.clusters' },
+  aliyun: { kind: 'aliyun-account', active: 'aliyun.clusters' },
+  volcengine: { kind: 'volcengine-account', active: 'volcengine.clusters' },
+  azure: { kind: 'azure-subscription', active: 'azure.apps' },
+  zeabur: { kind: 'zeabur-provider', active: 'zeabur.projects' },
+}
 
 export function sidebarIntegrationTabUpdate(
   provider: string,
@@ -97,147 +118,23 @@ export function sidebarIntegrationTabUpdate(
       sshTerminal: null,
     }
   }
+  const place = CONNECTOR_PLACES[provider] ?? CONNECTOR_PLACES.zeabur
+  // Compliance bindings are no connector parent, so their scope is spelled out.
   const next: { scope: Scope; active: string } =
-    provider === 'aws'
+    provider === 'secureframe' || provider === 'vanta'
       ? {
-          scope: { kind: 'aws-account' as const, teamId: tab.scope.teamId, accountId: id },
-          active: 'aws.clusters',
+          scope: {
+            kind: 'compliance-integration',
+            teamId: tab.scope.teamId,
+            provider,
+            integrationId: id,
+          },
+          active: 'compliance.tests',
         }
-      : provider === 'gcp'
-        ? {
-            scope: {
-              kind: 'gcp-project' as const,
-              teamId: tab.scope.teamId,
-              projectId: id,
-            },
-            active: 'gcp.clusters',
-          }
-        : provider === 'gcp-monitoring'
-          ? {
-              scope: {
-                kind: 'gcp-project' as const,
-                teamId: tab.scope.teamId,
-                projectId: id,
-              },
-              active: 'gcp.metrics',
-            }
-          : provider === 'cloudflare'
-            ? {
-                scope: {
-                  kind: 'cloudflare-account' as const,
-                  teamId: tab.scope.teamId,
-                  accountId: id,
-                },
-                active: 'cloudflare.zones',
-              }
-            : provider === 'linode'
-              ? {
-                  scope: {
-                    kind: 'linode-account' as const,
-                    teamId: tab.scope.teamId,
-                    accountId: id,
-                  },
-                  active: 'linode.instances',
-                }
-              : provider === 'hetzner'
-                ? {
-                    scope: {
-                      kind: 'hetzner-account' as const,
-                      teamId: tab.scope.teamId,
-                      accountId: id,
-                    },
-                    active: 'hetzner.servers',
-                  }
-                : provider === 'betterstack'
-                  ? {
-                      scope: {
-                        kind: 'betterstack-integration' as const,
-                        teamId: tab.scope.teamId,
-                        integrationId: id,
-                      },
-                      active: 'betterstack.monitors',
-                    }
-                  : provider === 'uptime-kuma'
-                    ? {
-                        scope: {
-                          kind: 'uptime-kuma-instance' as const,
-                          teamId: tab.scope.teamId,
-                          instanceId: id,
-                        },
-                        active: 'uptime-kuma.monitors',
-                      }
-                    : provider === 'mongodb'
-                      ? {
-                          scope: {
-                            kind: 'database-connection' as const,
-                            teamId: tab.scope.teamId,
-                            connectionId: id,
-                          },
-                          active: 'database.overview',
-                        }
-                      : provider === 'secureframe' || provider === 'vanta'
-                        ? {
-                            scope: {
-                              kind: 'compliance-integration' as const,
-                              teamId: tab.scope.teamId,
-                              provider,
-                              integrationId: id,
-                            },
-                            active: 'compliance.tests',
-                          }
-                        : provider === 'tailscale'
-                          ? {
-                              scope: {
-                                kind: 'tailscale-client' as const,
-                                teamId: tab.scope.teamId,
-                                clientId: id,
-                              },
-                              active: 'tailscale.devices',
-                            }
-                          : provider === 'tencent'
-                            ? {
-                                scope: {
-                                  kind: 'tencent-account' as const,
-                                  teamId: tab.scope.teamId,
-                                  accountId: id,
-                                },
-                                active: 'tencent.clusters',
-                              }
-                            : provider === 'aliyun'
-                              ? {
-                                  scope: {
-                                    kind: 'aliyun-account' as const,
-                                    teamId: tab.scope.teamId,
-                                    accountId: id,
-                                  },
-                                  active: 'aliyun.clusters',
-                                }
-                              : provider === 'volcengine'
-                                ? {
-                                    scope: {
-                                      kind: 'volcengine-account' as const,
-                                      teamId: tab.scope.teamId,
-                                      accountId: id,
-                                    },
-                                    active: 'volcengine.clusters',
-                                  }
-                                : provider === 'azure'
-                                  ? {
-                                      scope: {
-                                        kind: 'azure-subscription' as const,
-                                        teamId: tab.scope.teamId,
-                                        subscriptionId: id,
-                                      },
-                                      active: 'azure.apps',
-                                    }
-                                  : {
-                                      scope: {
-                                        kind: 'zeabur-provider' as const,
-                                        teamId: tab.scope.teamId,
-                                        zeaburId: id,
-                                      },
-                                      active: 'zeabur.projects',
-                                    }
+      : {
+          scope: connectorParentScope({ kind: place.kind, id }, tab.scope.teamId),
+          active: place.active,
+        }
 
   return {
     ...tab,

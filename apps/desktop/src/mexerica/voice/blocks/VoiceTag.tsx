@@ -54,7 +54,7 @@ export function VoiceOptionLines({
   keys,
   note,
 }: {
-  standard?: { name: string; tag: string }
+  standard: { name: string; tag: string }
   providers: VoiceModelProvider[]
   keys: ModelKey[] | undefined
   /** A plain sentence under a provider, such as what it does with the audio. */
@@ -66,12 +66,10 @@ export function VoiceOptionLines({
         {t('Providers')}
       </summary>
       <ul className="mt-2 space-y-1">
-        {standard && (
-          <li className="flex items-center justify-between gap-3 text-[12px] text-secondary">
-            <span>{standard.name}</span>
-            <VoiceTag tone="good">{standard.tag}</VoiceTag>
-          </li>
-        )}
+        <li className="flex items-center justify-between gap-3 text-[12px] text-secondary">
+          <span>{standard.name}</span>
+          <VoiceTag tone="good">{standard.tag}</VoiceTag>
+        </li>
         {providers.map((provider) => (
           <li key={provider} className="space-y-0.5">
             <div className="flex items-center justify-between gap-3 text-[12px] text-secondary">

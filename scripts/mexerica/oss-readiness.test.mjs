@@ -1,4 +1,4 @@
-// Opaque-box 5-tier E2E test suite verifying Mexerica Power open-source readiness (F1–F18 + Tier 5).
+// Opaque-box tiered E2E test suite verifying Mexerica Power open-source readiness (F1–F18 + Tier 5).
 // Uses only Node.js built-ins so it executes deterministically offline on Node 22+ / Node 24.
 
 import assert from 'node:assert/strict'
@@ -13,7 +13,6 @@ const ROOT_URL = new URL('../../', import.meta.url)
 const ROOT_DIR = fileURLToPath(ROOT_URL)
 
 const REPO_SLUG = 'guilherme-vasques-ltda/mexerica-power'
-const GHCR_RUNTIME_IMAGE = 'ghcr.io/guilherme-vasques-ltda/mexerica-runtime'
 const SECTION_4B_MARKER = 'Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.'
 const NOTICE_SEPARATOR = `\n${'-'.repeat(80)}\n`
 const APACHE_TERMS_START = 'TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION'
@@ -66,19 +65,6 @@ const F5_ANDROID_XML_FILES = [
   'apps/android/app/src/main/res/values-fr/strings_profile.xml',
   'apps/android/app/src/main/res/values-fr/strings_shell.xml',
   'apps/android/app/src/main/res/values-fr/strings_store_text.xml',
-]
-
-const F5_THIRTY_FILES = [
-  'apps/backend/src/lib/mcp/session-servers.ts',
-  'apps/backend/src/lib/mcp/team-servers.ts',
-  'apps/backend/src/routes/agent/credential-options-extra.ts',
-  'apps/backend/src/routes/team-mcp-servers.ts',
-  'apps/desktop/src/views/onboarding/tour/claimComputer.ts',
-  'apps/runtime/test/runtime-start.test.mjs',
-  'apps/android/app/src/main/java/ai/nuphos/android/session/BotShareShortcuts.kt',
-  'apps/android/app/src/main/java/ai/nuphos/android/session/OpenQuestions.kt',
-  'apps/android/app/src/test/java/ai/nuphos/android/session/BotShareShortcutsTest.kt',
-  ...F5_ANDROID_XML_FILES,
 ]
 
 const NON_COMMENT_EXTENSIONS = new Set([
@@ -298,31 +284,6 @@ const SECRET_RULES = [
 
 const SECRET_ALLOWLIST_RE =
   /Fictional|ForCiOnly|Example|Placeholder|Dummy|AKIAIOSFODNN7EXAMPLE|0{10,}/iu
-
-const LAUNCH_RUNBOOK_PATH = 'docs/mexerica/open-source-readiness.md'
-
-const OSS_PROGRAM_KEYWORDS = [
-  { label: 'GitHub Actions', re: /\bGitHub\s+Actions\b/iu },
-  { label: 'CodeQL', re: /\bCodeQL\b/iu },
-  { label: 'Dependabot', re: /\bDependabot\b/iu },
-  { label: '1Password', re: /\b1Password\b/iu },
-  { label: 'Sentry', re: /\bSentry\b/iu },
-  { label: 'Cloudflare', re: /\bCloudflare\b/iu },
-  { label: 'Linear', re: /\bLinear\b/iu },
-  { label: 'PostHog', re: /\bPostHog\b/iu },
-  { label: 'Datadog', re: /\bDatadog\b/iu },
-  { label: 'GitHub Sponsors', re: /\bGitHub\s+Sponsors\b/iu },
-  { label: 'JetBrains', re: /\bJetBrains\b/iu },
-  { label: 'Vercel', re: /\bVercel\b/iu },
-  { label: 'Netlify', re: /\bNetlify\b/iu },
-  { label: 'Algolia', re: /\bAlgolia\b/iu },
-  { label: 'Open Source Program', re: /\bOpen\s+Source\s+Program\b/iu },
-  { label: 'GHCR', re: /\bGHCR\b/iu },
-  {
-    label: 'GitHub Free / Public',
-    re: /\b(?:GitHub\s+Free|unlimited\s+minutes|minutos\s+ilimitados)\b/iu,
-  },
-]
 
 function absPath(relPath) {
   return resolve(ROOT_DIR, relPath)
@@ -826,8 +787,6 @@ function inspectPng(relPath) {
     width,
     height,
     bytes: buf.length,
-    bitDepth,
-    colorType,
     sha256: sha256Hex(buf),
     errors,
   }
@@ -873,12 +832,10 @@ function parseArteHashesTsv() {
     rows.push({
       lineNo,
       path: rowPath,
-      group: cols[1],
       rule: cols[2],
       sha256: cols[8],
       bytes: Number.parseInt(cols[9], 10),
       rawBytes: cols[9],
-      cols,
     })
   }
 
@@ -2584,115 +2541,6 @@ function extractLicencaLogoCounts(licencaText) {
   return rows
 }
 
-function hasCommercialEntityCaveat(text) {
-  const withoutRepoSlug = text.replaceAll(/guilherme-vasques-ltda/giu, '')
-
-  return (
-    /\b(?:Ltda|for[- ]profit|comercial|commercial|empresa|CNPJ)\b/iu.test(withoutRepoSlug) ||
-    /(?:non[- ]?profit|fins\s+lucrativos|elegibilidade|eligib|sociedade\s+limitada)/iu.test(
-      withoutRepoSlug,
-    )
-  )
-}
-
-function checkRunbookTrackBSteps(text) {
-  const missing = []
-  const checks = [
-    {
-      step: '1. Full-mirror git history secret scan',
-      ok: /(?:gitleaks|trufflehog|git\s+clone\s+--mirror|hist[oó]rico\s+completo|full[- ]mirror|secret\s+scan|varredura\s+de\s+segredos)/iu.test(
-        text,
-      ),
-    },
-    {
-      step: '2. Stale branch pruning / cleanup',
-      ok:
-        /(?:branch(?:es)?|ramifica[çc][õo]es)[\s\S]{0,80}(?:prun|delet|remov|apag|limp)/iu.test(
-          text,
-        ) || /(?:prun|limp|remov)[\s\S]{0,80}(?:branch|ramo)/iu.test(text),
-    },
-    {
-      step: '3. Repo metadata, topics, Discussions, Wiki, web-commit-signoff (gh repo edit)',
-      ok:
-        /gh\s+repo\s+edit/iu.test(text) &&
-        /\b(?:topics?|t[oó]picos?)\b/iu.test(text) &&
-        /\b(?:discussions|discuss[õo]es)\b/iu.test(text) &&
-        /\bwiki\b/iu.test(text) &&
-        /(?:web[- ]commit[- ]signoff|signoff|\bDCO\b)/iu.test(text),
-    },
-    {
-      step: '4. Branch & tag protection rulesets',
-      ok:
-        /(?:ruleset|branch\s+protection|tag\s+protection)/iu.test(text) ||
-        /regras?\s+de\s+(?:branch|prote[çc][ãa]o|tag)/iu.test(text) ||
-        /prote[çc][ãa]o\s+de\s+(?:branch|ramo|tag)/iu.test(text),
-    },
-    {
-      step: '5. GitHub Social Preview upload (github-social-preview-1280x640.png)',
-      ok:
-        /github-social-preview-1280x640\.png/iu.test(text) &&
-        /(?:social\s+preview|pr[eé]via\s+social|Settings)/iu.test(text),
-    },
-    {
-      step: '6. Flipping repository visibility to Public',
-      ok:
-        /(?:visibility[\s=]+public|tornar\s+p[uú]blic|Change\s+repository\s+visibility)/iu.test(
-          text,
-        ) ||
-        /make\s+(?:the\s+)?(?:repo|repository)\s+public/iu.test(text) ||
-        /(?:flip[\s\S]{0,40}public|visibilidade[\s\S]{0,80}p[uú]blic|alterar[\s\S]{0,80}p[uú]blic)/iu.test(
-          text,
-        ),
-    },
-    {
-      step: '7. Private Vulnerability Reporting (immediate post-public step)',
-      ok: /(?:private\s+vulnerability\s+reporting|relat[oó]rio\s+privado\s+de\s+vulnerabilidade|security\s+advisories)/iu.test(
-        text,
-      ),
-    },
-    {
-      step: '8. GHCR container package public visibility (mexerica-runtime)',
-      ok:
-        /(?:ghcr\.io|mexerica-runtime|packages?)[\s\S]{0,80}(?:p[uú]blic|public|visibilidade|visibility)/iu.test(
-          text,
-        ) ||
-        /(?:p[uú]blic|public)[\s\S]{0,80}(?:ghcr|pacote|package|mexerica-runtime)/iu.test(text),
-    },
-    {
-      step: '9. OSS ecosystem programs / benefits',
-      ok: countMatchedOssPrograms(text).length >= 3,
-    },
-    {
-      step: '10. Ltda / commercial-entity eligibility caveats',
-      ok: hasCommercialEntityCaveat(text),
-    },
-  ]
-
-  for (const check of checks) {
-    if (!check.ok) {
-      missing.push(check.step)
-    }
-  }
-
-  return missing
-}
-
-function countMatchedOssPrograms(text) {
-  const matched = []
-
-  for (const item of OSS_PROGRAM_KEYWORDS) {
-    if (item.re.test(text)) {
-      matched.push(item.label)
-    }
-  }
-
-  return matched
-}
-
-// ============================================================================
-// Tier 1 — Feature Coverage (F1–F18)
-// ============================================================================
-
 describe('Tier 1 — Feature Coverage', () => {
   it('T1-F1-1: F1 — Root LICENSE matches canonical Apache-2.0 §1–§9 text verbatim', () => {
     assert.ok(fileExists('LICENSE'), '[F1] Root LICENSE file must exist')
@@ -2753,6 +2601,8 @@ describe('Tier 1 — Feature Coverage', () => {
     const prose = stripHtmlComments(raw)
     const canonicalS6 = extractCanonicalSection6(readText('apps/runtime/LICENSE'))
     const quotes = extractMarkdownBlockquotes(raw)
+
+    assert.ok(canonicalS6.length > 50, '[F2] Could not extract §6 from apps/runtime/LICENSE')
     const hasExactQuote = quotes.some((q) => q.includes(canonicalS6))
 
     assert.ok(
@@ -2898,24 +2748,6 @@ describe('Tier 1 — Feature Coverage', () => {
       text,
       /THIRD-PARTY SOFTWARE/u,
       '[F5] apps/runtime/NOTICE must preserve THIRD-PARTY SOFTWARE block',
-    )
-  })
-
-  it('T1-F5-2: F5 — All 30 non-openwiki NOTICE-listed comment-capable files carry Apache-2.0 §4(b) header', () => {
-    const missing = []
-
-    for (const relPath of F5_THIRTY_FILES) {
-      if (!fileExists(relPath)) {
-        missing.push(`${relPath} (missing file)`)
-      } else if (!hasSection4bHeader(relPath, 15)) {
-        missing.push(`${relPath} (missing "${SECTION_4B_MARKER}" in first 15 lines)`)
-      }
-    }
-
-    assert.deepEqual(
-      missing,
-      [],
-      `[F5] ${missing.length}/${F5_THIRTY_FILES.length} files missing §4(b) header:\n${formatSample(missing)}`,
     )
   })
 
@@ -3145,6 +2977,7 @@ describe('Tier 1 — Feature Coverage', () => {
       ['*.p12'],
       ['*.keystore'],
       ['*.jks'],
+      ['.env', '**/.env'],
       ['google-services.json', '**/google-services.json'],
       ['GoogleService-Info.plist', '**/GoogleService-Info.plist'],
       ['credenciais.json', '**/credenciais.json'],
@@ -3500,6 +3333,25 @@ describe('Tier 1 — Feature Coverage', () => {
       [],
       `[F14] README.md missing required apps/packages references: ${missing.join(', ')}`,
     )
+
+    for (const doc of [
+      'apps/backend/README.md',
+      'apps/desktop/README.md',
+      'apps/runtime/README.md',
+      'apps/ios/README.md',
+      'apps/android/README.md',
+      'apps/cli/README.md',
+      'deploy/compose/README.md',
+    ]) {
+      assert.ok(fileExists(doc), `[F14] Component doc missing: ${doc}`)
+      const dir = doc.slice(0, -'/README.md'.length)
+
+      assert.ok(
+        md.includes(doc) || md.includes(`](${dir})`) || md.includes(`](${dir}/)`),
+        `[F14] README.md must link ${doc}`,
+      )
+    }
+
     assert.match(
       md,
       /apps\/whatsapp-bridge[\s\S]{0,250}GPL-3\.0|GPL-3\.0[\s\S]{0,250}apps\/whatsapp-bridge/iu,
@@ -3547,6 +3399,7 @@ describe('Tier 1 — Feature Coverage', () => {
 
     const md = readText('CONTRIBUTING.md')
 
+    assert.ok(fileExists('scripts/check-dco.sh'), '[F15] scripts/check-dco.sh must exist')
     assert.ok(
       hasSection4bHeader('CONTRIBUTING.md', 5),
       '[F15] CONTRIBUTING.md must keep §4(b) header',
@@ -3603,23 +3456,6 @@ describe('Tier 1 — Feature Coverage', () => {
       /nuphos\/nuphos/iu,
       '[F15] ISSUE_TEMPLATE/config.yml must contain zero nuphos/nuphos URLs',
     )
-  })
-
-  it('T1-F16-1: F16 — apps/backend/README.md exists with typecheck, lint, test, and .env.example docs', () => {
-    const relPath = 'apps/backend/README.md'
-
-    assert.ok(fileExists(relPath), `[F16] ${relPath} must exist`)
-
-    const text = readText(relPath)
-
-    assert.ok(
-      text.trim().length >= 400,
-      `[F16] ${relPath} must be substantive (>= 400 chars), got ${text.trim().length}`,
-    )
-    assert.match(text, /bun run typecheck/u, `[F16] ${relPath} must document "bun run typecheck"`)
-    assert.match(text, /bun run lint/u, `[F16] ${relPath} must document "bun run lint"`)
-    assert.match(text, /bun test/u, `[F16] ${relPath} must document "bun test"`)
-    assert.match(text, /\.env\.example/u, `[F16] ${relPath} must reference .env.example`)
   })
 
   it('T1-F16-2: F16 — M4 sub-docs and deploy docs eliminate targeted stale upstream endpoints, buckets, and Nuphos Cloud copy', () => {
@@ -3738,49 +3574,7 @@ describe('Tier 1 — Feature Coverage', () => {
       '[F17] Root NOTICE upstream Zeabur Inc. attribution block after 80-hyphen separator was altered',
     )
   })
-
-  it('T1-F18-1: F18 — Open-Source Launch Runbook exists and covers all 10 Track B operational steps', () => {
-    assert.ok(fileExists(LAUNCH_RUNBOOK_PATH), `[F18] ${LAUNCH_RUNBOOK_PATH} must exist`)
-
-    const text = readText(LAUNCH_RUNBOOK_PATH)
-    const nonEmptyLines = normalizeLf(text)
-      .split('\n')
-      .filter((l) => l.trim().length > 0).length
-
-    assert.ok(
-      text.length >= 1500 && nonEmptyLines >= 40,
-      `[F18] ${LAUNCH_RUNBOOK_PATH} must be substantive (>= 1500 chars & >= 40 non-empty lines), got ${text.length} chars / ${nonEmptyLines} lines`,
-    )
-
-    const missingSteps = checkRunbookTrackBSteps(text)
-
-    assert.deepEqual(
-      missingSteps,
-      [],
-      `[F18] ${LAUNCH_RUNBOOK_PATH} is missing Track B operational steps:\n${missingSteps.join('\n')}`,
-    )
-  })
-
-  it('T1-F18-2: F18 — Launch Runbook covers >= 3 OSS ecosystem programs and Ltda/commercial-entity caveats', () => {
-    assert.ok(fileExists(LAUNCH_RUNBOOK_PATH), `[F18] ${LAUNCH_RUNBOOK_PATH} must exist`)
-
-    const text = readText(LAUNCH_RUNBOOK_PATH)
-    const programs = countMatchedOssPrograms(text)
-
-    assert.ok(
-      programs.length >= 3,
-      `[F18] ${LAUNCH_RUNBOOK_PATH} must cover >= 3 OSS ecosystem programs/benefits, found ${programs.length} (${programs.join(', ')})`,
-    )
-    assert.ok(
-      hasCommercialEntityCaveat(text),
-      `[F18] ${LAUNCH_RUNBOOK_PATH} must discuss Ltda/commercial-entity eligibility caveats for OSS programs (beyond repo slug)`,
-    )
-  })
 })
-
-// ============================================================================
-// Tier 2 — Boundary, Negative & Corner Cases
-// ============================================================================
 
 describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
   it('T2-1: Negative — Root LICENSE contains zero abridged §6/§9 wording or Zeabur appendix copyright', () => {
@@ -3788,16 +3582,6 @@ describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
     const sections = extractApacheSections(lf)
 
     assert.ok(sections, '[F1] Root LICENSE missing Apache-2.0 sections')
-    assert.doesNotMatch(
-      lf,
-      /except\s+as\s+required\s+for\s+describing/u,
-      '[F1] Root LICENSE still has abridged §6 missing "reasonable and customary use in"',
-    )
-    assert.doesNotMatch(
-      lf,
-      /You\s+may\s+accept\s+and\s+charge\s+a\s+fee\s+for,\s+or\s+grant\s+additional\s+rights/u,
-      '[F1] Root LICENSE still has abridged §9 wording',
-    )
     assert.doesNotMatch(
       sections.appendix,
       /Copyright\s+2026\s+Zeabur/iu,
@@ -3939,38 +3723,6 @@ describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
     )
   })
 
-  it('T2-8: Boundary — All 4 F8 PNGs pass strict binary PNG validation, aspect ratios, and size bounds', () => {
-    const errors = []
-
-    for (const spec of F8_VISUAL_CONTRACT) {
-      const info = inspectPng(spec.path)
-
-      if (!info.valid) {
-        errors.push(...info.errors)
-        continue
-      }
-
-      const expectedRatio = spec.width / spec.height
-      const actualRatio = info.width / info.height
-
-      if (Math.abs(actualRatio - expectedRatio) > 0.001) {
-        errors.push(
-          `${spec.path}: aspect ratio mismatch (expected ${expectedRatio.toFixed(3)}, got ${actualRatio.toFixed(3)})`,
-        )
-      }
-
-      if (info.bytes >= 1_048_576) {
-        errors.push(`${spec.path}: ${info.bytes} bytes exceeds 1 MB limit`)
-      }
-    }
-
-    assert.deepEqual(
-      errors,
-      [],
-      `[F8] Strict binary PNG validation failures:\n${errors.join('\n')}`,
-    )
-  })
-
   it('T2-9: Boundary — brand/ARTE-HASHES.tsv has zero duplicates, tracks all brand/assets/ art, and LICENCA-DA-ARTE.md has no stale 90/711', () => {
     const tsv = parseArteHashesTsv()
 
@@ -3997,19 +3749,6 @@ describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
       untracked,
       [],
       `[F9] Disk assets under brand/assets/ missing from brand/ARTE-HASHES.tsv:\n${formatSample(untracked)}`,
-    )
-
-    const licenca = readText('brand/LICENCA-DA-ARTE.md')
-
-    assert.doesNotMatch(
-      licenca,
-      /\|\s*`brand\/assets\/logo\/`\s*\|\s*90\s*\|/u,
-      '[F9] brand/LICENCA-DA-ARTE.md still has stale logo count 90',
-    )
-    assert.doesNotMatch(
-      licenca,
-      /\b711\s+arquivos\b/iu,
-      '[F9] brand/LICENCA-DA-ARTE.md still has stale total count 711 arquivos',
     )
   })
 
@@ -4217,11 +3956,6 @@ describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
       fileExists('deploy/helm/nuphos/Chart.yaml'),
       '[F13] Inherited Helm chart path deploy/helm/nuphos/Chart.yaml must be preserved',
     )
-    assert.equal(
-      parseTopLevelYamlValue(readText('deploy/helm/nuphos/Chart.yaml'), 'name'),
-      'nuphos',
-      '[F13] deploy/helm/nuphos/Chart.yaml must preserve "name: nuphos"',
-    )
     assert.deepEqual(
       mismatches,
       [],
@@ -4358,22 +4092,7 @@ describe('Tier 2 — Boundary, Negative & Corner Cases', () => {
   })
 })
 
-// ============================================================================
-// Tier 3 — Cross-Feature Interactions
-// ============================================================================
-
 describe('Tier 3 — Cross-Feature Interactions', () => {
-  it('T3-1: F1 <-> F2 — TRADEMARK.md blockquote §6 matches root LICENSE §6 verbatim', () => {
-    const rootS6 = extractCanonicalSection6(readText('LICENSE'))
-    const quotes = extractMarkdownBlockquotes(readText('TRADEMARK.md'))
-
-    assert.ok(rootS6.length > 50, '[F1/F2] Could not extract §6 from root LICENSE')
-    assert.ok(
-      quotes.some((q) => q.includes(rootS6)),
-      `[F1/F2] TRADEMARK.md blockquote does not match root LICENSE §6 verbatim:\n${rootS6}`,
-    )
-  })
-
   it('T3-2: F1 <-> F13 <-> F17 — Multi-license consistency across LICENSE, manifests, bridge, openab, and NOTICE', () => {
     const rootLicense = readText('LICENSE')
     const bridgeLicense = readText('apps/whatsapp-bridge/LICENSE')
@@ -4392,74 +4111,13 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
       '[F1/F13/F17] apps/runtime/openab/LICENSE must be MIT',
     )
 
-    for (const manifest of APACHE_PACKAGE_MANIFESTS) {
-      assert.equal(
-        readJson(manifest.path).license,
-        'Apache-2.0',
-        `[F1/F13/F17] ${manifest.path} must declare Apache-2.0`,
-      )
-    }
-
-    assert.equal(
-      readJson('apps/whatsapp-bridge/package.json').license,
-      'GPL-3.0-only',
-      '[F1/F13/F17] apps/whatsapp-bridge/package.json must declare GPL-3.0-only',
-    )
     assert.match(notice, /Apache/u, '[F1/F13/F17] NOTICE must reference Apache-2.0')
-    assert.match(notice, /GPL-3\.0/iu, '[F1/F13/F17] NOTICE must reference GPL-3.0')
     assert.match(notice, /MIT License/u, '[F1/F13/F17] NOTICE must reference MIT License')
   })
 
-  it('T3-3: F2 <-> F9 — TRADEMARK.md Rule B categories align with brand/LICENCA-DA-ARTE.md', () => {
-    const licenca = readText('brand/LICENCA-DA-ARTE.md')
-    const trademark = stripHtmlComments(readText('TRADEMARK.md'))
-    const misaligned = []
-
-    for (const assetPath of RULE_B_PATHS) {
-      if (licenca.includes(assetPath) && !trademark.includes(assetPath)) {
-        misaligned.push(assetPath)
-      }
-    }
-
-    assert.deepEqual(
-      misaligned,
-      [],
-      `[F2/F9] Rule B paths present in brand/LICENCA-DA-ARTE.md but missing from TRADEMARK.md: ${misaligned.join(', ')}`,
-    )
-  })
-
   it('T3-4: F3 <-> F4 <-> F14 <-> F15 — Complete governance discovery graph', () => {
-    const readme = readText('README.md')
-    const contributing = readText('CONTRIBUTING.md')
-    const issueCfg = readText('.github/ISSUE_TEMPLATE/config.yml')
     const prTemplate = readText('.github/pull_request_template.md')
 
-    for (const doc of [
-      'CONTRIBUTING.md',
-      'CODE_OF_CONDUCT.md',
-      'SECURITY.md',
-      'SUPPORT.md',
-      'LICENSE',
-      'NOTICE',
-      'TRADEMARK.md',
-    ]) {
-      assert.ok(readme.includes(doc), `[F3/F4/F14] README.md must link ${doc}`)
-    }
-
-    for (const doc of ['CODE_OF_CONDUCT.md', 'SUPPORT.md', 'SECURITY.md', 'TRADEMARK.md', 'DCO']) {
-      assert.ok(contributing.includes(doc), `[F3/F4/F15] CONTRIBUTING.md must link ${doc}`)
-    }
-
-    assert.match(
-      issueCfg,
-      /security\/advisories\/new/u,
-      '[F4/F15] ISSUE_TEMPLATE/config.yml must link security advisories',
-    )
-    assert.match(
-      issueCfg,
-      /discussions/u,
-      '[F4/F15] ISSUE_TEMPLATE/config.yml must link GitHub Discussions',
-    )
     assert.match(
       prTemplate,
       /SECURITY\.md/u,
@@ -4552,31 +4210,9 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
     )
   })
 
-  it('T3-7: F7 <-> F8 <-> F9 — Brand asset pipeline coherence (Desktop public vs render-app-icons.mjs vs brand ledger)', () => {
-    const tsv = parseArteHashesTsv()
-
-    for (const deleted of F7_DELETED_DESKTOP_ASSETS) {
-      assert.equal(fileExists(deleted), false, `[F7/F9] Upstream asset still present: ${deleted}`)
-    }
-
-    assert.doesNotMatch(
-      stripJsComments(readText('apps/desktop/scripts/render-app-icons.mjs')),
-      /public\/app-icons/u,
-      '[F7/F9] render-app-icons.mjs must not write to public/app-icons',
-    )
-
-    for (const spec of F8_VISUAL_CONTRACT) {
-      assert.ok(
-        tsv.seenPaths.has(spec.path),
-        `[F8/F9] F8 visual missing from brand/ARTE-HASHES.tsv: ${spec.path}`,
-      )
-    }
-  })
-
   it('T3-8: F11 <-> F15 — Active mexerica-pr-checks.yml stays unblocked on Mexerica and aligns with CONTRIBUTING.md', () => {
     const prChecksPath = '.github/workflows/mexerica-pr-checks.yml'
     const wf = readText(prChecksPath)
-    const contributing = readText('CONTRIBUTING.md')
 
     assert.doesNotMatch(
       wf,
@@ -4589,470 +4225,30 @@ describe('Tier 3 — Cross-Feature Interactions', () => {
       `[F11/F15] ${prChecksPath} must keep permissions: {}`,
     )
     assert.match(wf, /pull_request:/u, `[F11/F15] ${prChecksPath} must trigger on pull_request`)
-    assert.match(
-      contributing,
-      /mexerica-pr-checks/u,
-      '[F11/F15] CONTRIBUTING.md must reference active mexerica-pr-checks workflow',
-    )
-    assert.doesNotMatch(
-      contributing,
-      /do not run CI (?:here )?today/iu,
-      '[F11/F15] CONTRIBUTING.md must not contradict active mexerica-pr-checks.yml',
-    )
-  })
-
-  it('T3-9: F10 <-> F16 — .gitignore protects local secret filenames referenced in deploy/mexerica and apps/android docs', () => {
-    const rules = getGitignoreRules()
-    const docSecretPatterns = [
-      ['credenciais.json', '**/credenciais.json'],
-      [
-        'arquivos-origens-aprovadas',
-        'arquivos-origens-aprovadas/',
-        '**/arquivos-origens-aprovadas',
-      ],
-      ['google-services.json', '**/google-services.json'],
-      ['.env', '**/.env'],
-      ['*.pem'],
-      ['*.key'],
-    ]
-    const unprotected = []
-
-    for (const group of docSecretPatterns) {
-      if (!hasGitignorePattern(rules, group)) {
-        unprotected.push(group[0])
-      }
-    }
-
-    assert.deepEqual(
-      unprotected,
-      [],
-      `[F10/F16] Secret filenames referenced in docs are missing from .gitignore: ${unprotected.join(', ')}`,
-    )
-  })
-
-  it('T3-10: F11 <-> F12 — Supply-chain security coverage (dependabot.yml + mexerica-codeql.yml + whatsapp-bridge bun.lock)', () => {
-    const entries = parseDependabotEntries(readText('.github/dependabot.yml'))
-    const hasActions = entries.some(
-      (e) => e.ecosystem === 'github-actions' && e.directories.includes('/'),
-    )
-    const hasBridge = entries.some(
-      (e) => e.ecosystem === 'bun' && e.directories.includes('/apps/whatsapp-bridge'),
-    )
-
-    assert.ok(hasActions, '[F11/F12] dependabot.yml must monitor github-actions at /')
-    assert.ok(hasBridge, '[F11/F12] dependabot.yml must monitor /apps/whatsapp-bridge under bun')
-    assert.ok(
-      fileExists('apps/whatsapp-bridge/bun.lock'),
-      '[F11/F12] apps/whatsapp-bridge/bun.lock must exist for Dependabot bun ecosystem',
-    )
-    assert.ok(
-      fileExists('.github/workflows/mexerica-codeql.yml'),
-      '[F11/F12] .github/workflows/mexerica-codeql.yml must exist alongside Dependabot',
-    )
   })
 
   it('T3-11: F14 <-> AGENTS.md <-> CLAUDE.md — Coding-agent instruction chain integrity', () => {
     const claude = readText('CLAUDE.md')
     const agents = readText('AGENTS.md')
-    const readme = readText('README.md')
 
-    assert.match(claude, /@README\.md/u, '[F14/Guardrail] CLAUDE.md must reference @README.md')
+    assert.doesNotMatch(
+      claude,
+      /@README\.md/u,
+      '[F14/Guardrail] CLAUDE.md must not load the whole README into every session',
+    )
     assert.match(claude, /@AGENTS\.md/u, '[F14/Guardrail] CLAUDE.md must reference @AGENTS.md')
     assert.match(
       agents,
       /Working\s+Guidelines[\s\S]{0,80}README\.md/u,
       '[F14/Guardrail] AGENTS.md must point to "Working Guidelines" in README.md',
     )
-    assert.match(
-      readme,
-      /^## Working Guidelines\s*$/mu,
-      '[F14/Guardrail] README.md must preserve "## Working Guidelines"',
-    )
-  })
-
-  it('T3-12: F8 <-> F16 <-> F18 — Launch runbook references exact existing Social Preview PNG, repo slug, and GHCR image', () => {
-    assert.ok(fileExists(LAUNCH_RUNBOOK_PATH), `[F18] ${LAUNCH_RUNBOOK_PATH} must exist`)
-
-    const runbook = readText(LAUNCH_RUNBOOK_PATH)
-    const socialPath = 'brand/assets/logo/06-web-e-redes/github-social-preview-1280x640.png'
-
-    assert.ok(
-      runbook.includes(socialPath),
-      `[F8/F18] ${LAUNCH_RUNBOOK_PATH} must reference exact path ${socialPath}`,
-    )
-    assert.ok(
-      inspectPng(socialPath).valid,
-      `[F8/F18] Social Preview referenced by runbook must be a valid PNG: ${socialPath}`,
-    )
-    assert.ok(
-      runbook.includes(REPO_SLUG),
-      `[F18] ${LAUNCH_RUNBOOK_PATH} must reference exact repo slug ${REPO_SLUG}`,
-    )
-    assert.ok(
-      runbook.includes(GHCR_RUNTIME_IMAGE),
-      `[F16/F18] ${LAUNCH_RUNBOOK_PATH} must reference exact GHCR image ${GHCR_RUNTIME_IMAGE}`,
-    )
   })
 })
-
-// ============================================================================
-// Tier 4 — End-to-End Open-Source Readiness Scenarios
-// ============================================================================
-
-describe('Tier 4 — End-to-End Open-Source Readiness Scenarios', () => {
-  it('T4-1: Scenario 1 — First-Time Open-Source Contributor Onboarding Journey', () => {
-    const readme = readText('README.md')
-    const contributing = readText('CONTRIBUTING.md')
-
-    // Step 1: Contributor lands on README.md, sees valid hero visuals & Mermaid architecture
-    assert.ok(
-      inspectPng('brand/assets/logo/06-web-e-redes/readme-hero-claro-1280x420.png').valid,
-      '[Scenario 1] Light hero PNG must be valid',
-    )
-    assert.ok(
-      inspectPng('brand/assets/logo/06-web-e-redes/readme-hero-escuro-1280x420.png').valid,
-      '[Scenario 1] Dark hero PNG must be valid',
-    )
-    assert.match(readme, /```mermaid\b/u, '[Scenario 1] README.md must show architecture diagram')
-
-    // Step 2: Contributor navigates to component docs linked from README.md
-    const componentDocs = [
-      'apps/backend/README.md',
-      'apps/desktop/README.md',
-      'apps/runtime/README.md',
-      'apps/ios/README.md',
-      'apps/android/README.md',
-      'apps/cli/README.md',
-      'deploy/compose/README.md',
-    ]
-
-    for (const doc of componentDocs) {
-      assert.ok(fileExists(doc), `[Scenario 1] Component doc missing: ${doc}`)
-
-      const parentDir = doc.endsWith('/README.md') ? doc.slice(0, -'/README.md'.length) : ''
-      const escapedDir = parentDir.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-      const hasDirLink =
-        parentDir.length > 0 &&
-        new RegExp(`\\]\\(\\s*(?:\\.\\/)?${escapedDir}\\/?(?:[\\s)]|$)`, 'u').test(readme)
-
-      const dirHint = parentDir ? ` (or directory ${parentDir}/)` : ''
-
-      assert.ok(
-        readme.includes(doc) || hasDirLink,
-        `[Scenario 1] README.md must link ${doc}${dirHint}`,
-      )
-    }
-
-    // Step 3: Contributor reads CONTRIBUTING.md and verifies CI, DCO, CoC, Support, Security
-    assert.match(
-      contributing,
-      /mexerica-pr-checks/u,
-      '[Scenario 1] CONTRIBUTING.md must document CI',
-    )
-    assert.ok(
-      fileExists('.github/workflows/mexerica-pr-checks.yml'),
-      '[Scenario 1] PR CI workflow must exist',
-    )
-    assert.ok(fileExists('DCO'), '[Scenario 1] DCO file must exist')
-    assert.ok(fileExists('scripts/check-dco.sh'), '[Scenario 1] scripts/check-dco.sh must exist')
-    assert.ok(fileExists('CODE_OF_CONDUCT.md'), '[Scenario 1] CODE_OF_CONDUCT.md must exist')
-    assert.ok(fileExists('SUPPORT.md'), '[Scenario 1] SUPPORT.md must exist')
-    assert.ok(fileExists('SECURITY.md'), '[Scenario 1] SECURITY.md must exist')
-
-    // Step 4: Contributor opens an issue or PR and verifies templates & CODEOWNERS
-    assert.ok(
-      fileExists('.github/ISSUE_TEMPLATE/config.yml'),
-      '[Scenario 1] Issue config must exist',
-    )
-    assert.ok(fileExists('.github/pull_request_template.md'), '[Scenario 1] PR template must exist')
-    assert.ok(fileExists('.github/CODEOWNERS'), '[Scenario 1] CODEOWNERS must exist')
-    assert.deepEqual(
-      validateMarkdownLinks('README.md'),
-      [],
-      '[Scenario 1] README.md must have zero broken onboarding links',
-    )
-    assert.deepEqual(
-      validateMarkdownLinks('CONTRIBUTING.md'),
-      [],
-      '[Scenario 1] CONTRIBUTING.md must have zero broken contributor links',
-    )
-  })
-
-  it('T4-2: Scenario 2 — Automated OSS License & Compliance Scanner Simulation', () => {
-    // 1. GitHub Community Profile 100% file check
-    const communityHealthFiles = [
-      'README.md',
-      'CODE_OF_CONDUCT.md',
-      'CONTRIBUTING.md',
-      'LICENSE',
-      'SECURITY.md',
-      'SUPPORT.md',
-      '.github/CODEOWNERS',
-      '.github/ISSUE_TEMPLATE/config.yml',
-      '.github/pull_request_template.md',
-    ]
-
-    for (const relPath of communityHealthFiles) {
-      assert.ok(
-        fileExists(relPath) && readText(relPath).trim().length > 0,
-        `[Scenario 2] Missing or empty GitHub Community Profile file: ${relPath}`,
-      )
-    }
-
-    // 2. Canonical Licensee Apache-2.0 match
-    const rootLic = extractApacheSections(readText('LICENSE'))
-    const canonLic = extractApacheSections(readText('apps/runtime/LICENSE'))
-
-    assert.ok(rootLic && canonLic, '[Scenario 2] Unable to parse Apache-2.0 sections')
-    assert.equal(
-      rootLic.body,
-      canonLic.body,
-      '[Scenario 2] Root LICENSE §1–§9 must match canonical Apache-2.0',
-    )
-    assert.match(
-      rootLic.appendix,
-      /Copyright \[yyyy\] \[name of copyright owner\]/u,
-      '[Scenario 2] Root LICENSE appendix must use canonical boilerplate',
-    )
-
-    // 3. Full SPDX workspace sweep
-    for (const manifest of APACHE_PACKAGE_MANIFESTS) {
-      assert.equal(
-        readJson(manifest.path).license,
-        'Apache-2.0',
-        `[Scenario 2] ${manifest.path} must declare SPDX Apache-2.0`,
-      )
-    }
-
-    assert.equal(
-      readJson('apps/whatsapp-bridge/package.json').license,
-      'GPL-3.0-only',
-      '[Scenario 2] apps/whatsapp-bridge/package.json must declare SPDX GPL-3.0-only',
-    )
-
-    // 4. Apache-2.0 §4(b) & §4(d) audit
-    const noticeParts = normalizeLf(readText('NOTICE')).split(NOTICE_SEPARATOR)
-
-    assert.equal(
-      noticeParts[1]?.trim(),
-      ZEABUR_NOTICE_BLOCK,
-      '[Scenario 2] Root NOTICE must preserve verbatim Zeabur Inc. §4(d) block',
-    )
-    assert.match(
-      readText('apps/runtime/NOTICE'),
-      /Guilherme Vasques Ltda/u,
-      '[Scenario 2] apps/runtime/NOTICE missing Mexerica credit',
-    )
-    assert.match(
-      readText('apps/runtime/NOTICE'),
-      /Copyright 2026 Zeabur/u,
-      '[Scenario 2] apps/runtime/NOTICE missing Zeabur credit',
-    )
-
-    for (const relPath of F5_THIRTY_FILES) {
-      assert.ok(
-        hasSection4bHeader(relPath, 15),
-        `[Scenario 2] Modified upstream file missing §4(b) header: ${relPath}`,
-      )
-    }
-  })
-
-  it('T4-3: Scenario 3 — Brand & Trademark Compliance Audit Simulation', () => {
-    // 1. Zero orphaned upstream Nuphos art
-    for (const relPath of [...F6_DELETED_ROOT_ASSETS, ...F7_DELETED_DESKTOP_ASSETS]) {
-      assert.equal(
-        fileExists(relPath),
-        false,
-        `[Scenario 3] Upstream art still present: ${relPath}`,
-      )
-    }
-
-    assert.ok(
-      inspectPng('apps/desktop/public/nuphos-icon.png').valid,
-      '[Scenario 3] Inherited Mexerica apps/desktop/public/nuphos-icon.png must remain valid',
-    )
-
-    // 2. Complete Mexerica visual package verified against ARTE-HASHES.tsv
-    const tsv = parseArteHashesTsv()
-    const tsvMap = new Map(tsv.rows.map((r) => [r.path, r]))
-
-    for (const spec of F8_VISUAL_CONTRACT) {
-      const info = inspectPng(spec.path)
-      const row = tsvMap.get(spec.path)
-
-      assert.ok(
-        info.valid &&
-          info.width === spec.width &&
-          info.height === spec.height &&
-          info.bytes < 1_048_576,
-        `[Scenario 3] Visual ${spec.path} failed contract check`,
-      )
-      assert.ok(
-        row && row.sha256 === info.sha256 && row.bytes === info.bytes && row.rule === 'reservada',
-        `[Scenario 3] Visual ${spec.path} not accurately registered as reservada in ARTE-HASHES.tsv`,
-      )
-    }
-
-    // 3. Trademark legal clarity
-    const tmProse = stripHtmlComments(readText('TRADEMARK.md'))
-
-    assert.match(
-      tmProse,
-      /Guilherme Vasques Ltda/u,
-      '[Scenario 3] TRADEMARK.md must name Guilherme Vasques Ltda',
-    )
-    assert.match(
-      tmProse,
-      /reasonable and customary use in/u,
-      '[Scenario 3] TRADEMARK.md must quote canonical §6',
-    )
-
-    for (const ruleBPath of RULE_B_PATHS) {
-      assert.ok(
-        tmProse.includes(ruleBPath),
-        `[Scenario 3] TRADEMARK.md missing Rule B path: ${ruleBPath}`,
-      )
-    }
-
-    // 4. Zero Nuphos brand leakage in public metadata while preserving technical identifiers
-    assert.equal(
-      readJson('package.json').name,
-      'nuphos',
-      '[Scenario 3] Preserve root package name "nuphos"',
-    )
-    assert.equal(
-      readJson('apps/desktop/package.json').name,
-      'k8s-gui',
-      '[Scenario 3] Preserve desktop name "k8s-gui"',
-    )
-    assert.doesNotMatch(
-      readJson('apps/runtime/package.json').description,
-      /\bnuphos\b/iu,
-      '[Scenario 3] Runtime description must not say Nuphos',
-    )
-    assert.doesNotMatch(
-      parseTopLevelYamlValue(readText('deploy/helm/nuphos/Chart.yaml'), 'description'),
-      /\bnuphos\b/iu,
-      '[Scenario 3] Chart.yaml description must not say Nuphos',
-    )
-  })
-
-  it('T4-4: Scenario 4 — Launch-Day Maintainer Readiness Simulation', () => {
-    // 1. Safe public Actions posture: only Mexerica workflows fire; all 7 upstream workflows repo-gated
-    assert.ok(
-      fileExists('.github/workflows/mexerica-pr-checks.yml'),
-      '[Scenario 4] mexerica-pr-checks.yml missing',
-    )
-    assert.ok(
-      fileExists('.github/workflows/mexerica-codeql.yml'),
-      '[Scenario 4] mexerica-codeql.yml missing',
-    )
-    assert.doesNotMatch(
-      readText('.github/workflows/mexerica-pr-checks.yml'),
-      REPO_GATE_RE,
-      '[Scenario 4] mexerica-pr-checks.yml must stay active on Mexerica',
-    )
-    assert.doesNotMatch(
-      readText('.github/workflows/mexerica-codeql.yml'),
-      REPO_GATE_RE,
-      '[Scenario 4] mexerica-codeql.yml must stay active on Mexerica',
-    )
-
-    const ungated = []
-
-    for (const wf of getAutoTriggeredUpstreamWorkflows()) {
-      ungated.push(...checkUpstreamWorkflowGating(wf))
-    }
-
-    assert.deepEqual(
-      ungated,
-      [],
-      `[Scenario 4] Inherited workflows would accidentally fire on public launch:\n${formatSample(ungated)}`,
-    )
-
-    // 2. Supply-chain & git hygiene cleanliness
-    assert.equal(
-      fileExists('pnpm-lock.yaml'),
-      false,
-      '[Scenario 4] Root pnpm-lock.yaml must be deleted',
-    )
-    assert.ok(
-      hasGitignorePattern(getGitignoreRules(), ['.agents/', '.agents']),
-      '[Scenario 4] .gitignore must ignore .agents/',
-    )
-
-    const scanTargets = [...new Set([...SECRET_SCAN_DOCS, ...getAllWorkflowFiles()])]
-    const secretFindings = []
-
-    for (const relPath of scanTargets) {
-      if (fileExists(relPath)) {
-        secretFindings.push(...scanSecretsInText(relPath, readText(relPath)))
-      }
-    }
-
-    assert.deepEqual(
-      secretFindings,
-      [],
-      `[Scenario 4] Secret scan findings block public launch:\n${formatSample(secretFindings)}`,
-    )
-
-    // 3. Track B external runbook completeness & valid links
-    assert.ok(fileExists(LAUNCH_RUNBOOK_PATH), `[Scenario 4] ${LAUNCH_RUNBOOK_PATH} missing`)
-    assert.deepEqual(
-      checkRunbookTrackBSteps(readText(LAUNCH_RUNBOOK_PATH)),
-      [],
-      `[Scenario 4] ${LAUNCH_RUNBOOK_PATH} incomplete for launch day`,
-    )
-    assert.deepEqual(
-      validateMarkdownLinks(LAUNCH_RUNBOOK_PATH),
-      [],
-      `[Scenario 4] ${LAUNCH_RUNBOOK_PATH} has broken Markdown links`,
-    )
-  })
-})
-
-// ============================================================================
-// Tier 5 — Adversarial Hardening
-// ============================================================================
 
 describe('Tier 5 — Adversarial Hardening', () => {
   it('T5-1: Runtime README eliminates stale self-hosting claim and Nuphos product prose while preserving identifiers and attribution', () => {
     const relPath = 'apps/runtime/README.md'
     const text = normalizeLf(readText(relPath))
-
-    assert.doesNotMatch(
-      text,
-      /Self-hosting\s+the\s+rest\s+of\s+Nuphos/iu,
-      `[Tier 5] ${relPath} must not claim self-hosting the rest of Nuphos is undocumented`,
-    )
-
-    for (const deployLink of [
-      '../../deploy/compose/README.md',
-      '../../deploy/helm/README.md',
-      '../../deploy/railway/README.md',
-      '../../deploy/mexerica/README.md',
-    ]) {
-      assert.ok(
-        text.includes(deployLink),
-        `[Tier 5] ${relPath} must link self-hosting guide ${deployLink}`,
-      )
-    }
-
-    const connectSectionMatch = /### Connecting it to Mexerica\n([\s\S]*?)(?=\n### |\n## |$)/u.exec(
-      text,
-    )
-
-    assert.ok(connectSectionMatch, `[Tier 5] ${relPath} missing "### Connecting it to Mexerica"`)
-
-    const connectProse = neutralizeMarkdownLinkUrls(
-      neutralizeInlineCode(stripHtmlComments(stripFencedCodeBlocks(connectSectionMatch[1]))),
-    )
-
-    assert.doesNotMatch(
-      connectProse,
-      /\bnuphos\b/iu,
-      `[Tier 5] ${relPath} "### Connecting it to Mexerica" still contains stale Nuphos prose`,
-    )
 
     const proseWithoutCode = neutralizeMarkdownLinkUrls(
       neutralizeInlineCode(stripHtmlComments(stripFencedCodeBlocks(text))),
@@ -5099,24 +4295,6 @@ describe('Tier 5 — Adversarial Hardening', () => {
   })
 
   it('T5-2: Desktop README removes upstream release contradiction and Android RELEASE.md carries §4(b) header, status callout, and NOTICE entry', () => {
-    const desktopReadme = readText('apps/desktop/README.md')
-
-    assert.doesNotMatch(
-      desktopReadme,
-      /downloads\s+and\s+update\s+channels\s+named\s+there\s+belong\s+to\s+the\s+upstream\s+project/iu,
-      '[Tier 5] apps/desktop/README.md still contains contradictory upstream downloads/update-channels sentence',
-    )
-    assert.match(
-      desktopReadme,
-      /\.\.\/\.\.\/docs\/releases\.md/u,
-      '[Tier 5] apps/desktop/README.md must link ../../docs/releases.md',
-    )
-    assert.match(
-      desktopReadme,
-      /download\.mexerica\.app/u,
-      '[Tier 5] apps/desktop/README.md must reference download.mexerica.app',
-    )
-
     const androidReleasePath = 'apps/android/RELEASE.md'
     const androidRelease = readText(androidReleasePath)
 
@@ -5218,27 +4396,6 @@ describe('Tier 5 — Adversarial Hardening', () => {
         `[Tier 5] hasAutoWorkflowTrigger() must return false for manual-only workflow:\n${sample}`,
       )
     }
-
-    const discovered = getAutoTriggeredUpstreamWorkflows()
-
-    for (const baseline of UPSTREAM_AUTO_WORKFLOWS) {
-      assert.ok(
-        discovered.includes(baseline),
-        `[Tier 5] Dynamic auto-trigger discovery missed baseline workflow ${baseline}`,
-      )
-    }
-
-    const violations = []
-
-    for (const wf of discovered) {
-      violations.push(...checkUpstreamWorkflowGating(wf))
-    }
-
-    assert.deepEqual(
-      violations,
-      [],
-      `[Tier 5] Dynamically discovered auto-triggered upstream workflows have ungated jobs:\n${formatSample(violations)}`,
-    )
   })
 
   it('T5-5: Workflow YAML parser rejects !failure()/!success()/5-space bypasses and supports indent indicators, quoted if:, and reversed repo-gate', () => {

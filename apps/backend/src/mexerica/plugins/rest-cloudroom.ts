@@ -38,7 +38,7 @@ const events = z.object({
         sequence: z.number().int().nonnegative(),
         session_id: z.string().max(200).optional(),
         kind: z.string().max(80),
-        data: z.unknown(),
+        data: z.unknown().optional(),
       }),
     )
     .max(pageSize),

@@ -80,7 +80,6 @@ export type LinearItemLink = {
   taskStart?: LinearTaskStart
   provider?: 'github' | 'gitlab' | 'url' | 'mexerica'
   url?: string
-  title?: string
   attachmentId?: string | null
   sessionId?: string
   opKey?: string

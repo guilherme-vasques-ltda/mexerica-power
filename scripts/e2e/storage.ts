@@ -1,7 +1,10 @@
-// The file-transfer and skills stores: the RustFS image the compose stack runs, on this computer only.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The file-transfer and skills stores, on this computer only.
 import { spawnSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 
-import { spawn, until } from './processes.ts'
+import { artifacts, installed, spawn, until } from './processes.ts'
 
 // Keep the tag in step with deploy/compose/docker-compose.yml and the e2e workflow's pull.
 export const STORAGE_IMAGE = 'rustfs/rustfs:1.0.0'
@@ -36,24 +39,47 @@ function createBucket(endpoint: string, bucket: string): boolean {
   return status === '200' || status === '409'
 }
 
+/** A rustfs on this computer (RUSTFS names it), else the image the compose stack runs. */
+function spawnStorage(address: string) {
+  const rustfs = process.env.RUSTFS ?? 'rustfs'
+
+  if (installed(rustfs)) {
+    const data = join(artifacts, 'storage')
+
+    mkdirSync(data, { recursive: true })
+    spawn('storage', [rustfs, 'server', data], {
+      env: {
+        RUSTFS_ACCESS_KEY: ACCESS_KEY,
+        RUSTFS_SECRET_KEY: SECRET_KEY,
+        RUSTFS_ADDRESS: address,
+        // Its console would listen on every interface.
+        RUSTFS_CONSOLE_ENABLE: 'false',
+      },
+    })
+  } else {
+    spawn('storage', [
+      'docker',
+      'run',
+      '--rm',
+      '-e',
+      `RUSTFS_ACCESS_KEY=${ACCESS_KEY}`,
+      '-e',
+      `RUSTFS_SECRET_KEY=${SECRET_KEY}`,
+      '-e',
+      'RUSTFS_ADDRESS=0.0.0.0:9000',
+      '-p',
+      `${address}:9000`,
+      STORAGE_IMAGE,
+    ])
+  }
+}
+
 /** Starts the store and returns the backend's settings for it. */
 export async function startStorage(port: number): Promise<Record<string, string>> {
-  const endpoint = `http://127.0.0.1:${String(port)}`
+  const address = `127.0.0.1:${String(port)}`
+  const endpoint = `http://${address}`
 
-  spawn('storage', [
-    'docker',
-    'run',
-    '--rm',
-    '-e',
-    `RUSTFS_ACCESS_KEY=${ACCESS_KEY}`,
-    '-e',
-    `RUSTFS_SECRET_KEY=${SECRET_KEY}`,
-    '-e',
-    'RUSTFS_ADDRESS=0.0.0.0:9000',
-    '-p',
-    `127.0.0.1:${String(port)}:9000`,
-    STORAGE_IMAGE,
-  ])
+  spawnStorage(address)
   for (const bucket of [BUCKET, SKILLS_BUCKET])
     await until(`the ${bucket} bucket to exist`, async () => createBucket(endpoint, bucket))
 

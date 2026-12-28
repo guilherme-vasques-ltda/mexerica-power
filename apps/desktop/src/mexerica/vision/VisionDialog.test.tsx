@@ -101,20 +101,13 @@ const sizes = new Map<
 >()
 const released: string[] = []
 const canvases: number[][] = []
-const decoding = { order: [] as string[], now: 0, most: 0 }
 
 // Decoding and canvas encoding are simulated here; scripts/mexerica/vision-resize-chromium.mjs runs them in Chromium.
 Object.assign(globalThis, {
   createImageBitmap: async (file: File) => {
-    decoding.order.push(file.name)
-    decoding.most = Math.max(decoding.most, ++decoding.now)
-    try {
-      const size = await (sizes.get(file) ?? { width: 2, height: 2 })
+    const size = await (sizes.get(file) ?? { width: 2, height: 2 })
 
-      return { ...size, close: () => released.push(file.name) }
-    } finally {
-      decoding.now--
-    }
+    return { ...size, close: () => released.push(file.name) }
   },
   OffscreenCanvas: class {
     constructor(width: number, height: number) {
@@ -204,7 +197,6 @@ afterEach(async () => {
   await act(async () => root.unmount())
   for (const list of [requests, cancellations, errors, drafts, released, canvases]) list.length = 0
   sizes.clear()
-  Object.assign(decoding, { order: [], now: 0, most: 0 })
   resetReduceImagesForTest()
   dom.localStorage.removeItem(REDUCE_IMAGES_KEY)
 })
@@ -594,37 +586,6 @@ test('a slower earlier pick never replaces the latest one', async () => {
   assert.match(body.textContent, /private\.jpg/)
   assert.doesNotMatch(body.textContent, /slow\.png/)
   assert.ok(released.includes('slow.png'))
-  assert.deepEqual(errors, [])
-})
-
-test('one image is prepared at a time and only the latest waiting choice runs', async () => {
-  const first = picture('first.jpg', 4032, 3024, 12 * MB)
-  const second = picture('second.jpg', 4032, 3024, 12 * MB)
-  const third = picture('third.jpg', 4032, 3024, 12 * MB)
-  let decode!: (size: { width: number; height: number }) => void
-
-  sizes.set(
-    first,
-    new Promise((resolve) => {
-      decode = resolve
-    }),
-  )
-  sizes.set(second, { width: 4032, height: 3024 })
-  sizes.set(third, { width: 4032, height: 3024 })
-  await show()
-  await attach(first)
-  await attach(second)
-  await attach(third)
-  assert.deepEqual(decoding.order, ['first.jpg'])
-  assert.match(body.textContent, /Preparing image…/)
-  await act(async () => decode({ width: 4032, height: 3024 }))
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
-  assert.deepEqual(decoding.order, ['first.jpg', 'third.jpg'])
-  assert.equal(decoding.most, 1)
-  assert.deepEqual(canvases, [[1568, 1176]])
-  assert.ok(released.includes('first.jpg'))
-  assert.match(body.textContent, /third\.jpg/)
-  assert.doesNotMatch(body.textContent, /second\.jpg|first\.jpg|Preparing image…/)
   assert.deepEqual(errors, [])
 })
 

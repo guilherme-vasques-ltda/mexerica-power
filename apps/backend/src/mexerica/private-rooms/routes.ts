@@ -14,6 +14,8 @@ import { listVaultDevices } from '@/lib/vault'
 import { botLike } from '@/mexerica/berga/full-access'
 import { requireAuth } from '@/middleware/auth/core'
 
+import { json, parsed } from '../bot-storage/http'
+
 import { dispatchPrivatePacket } from './dispatch'
 import {
   appendPacket,
@@ -57,22 +59,6 @@ const unavailable = (): never => {
   throw new AppError(404, 'mexerica_private_rooms_disabled', 'This server does not support this')
 }
 
-async function json(c: Context): Promise<unknown> {
-  try {
-    return (await c.req.json()) as unknown
-  } catch {
-    throw new AppError(400, 'invalid_request', 'Invalid request')
-  }
-}
-
-function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value)
-
-  if (!result.success) throw new AppError(400, 'invalid_request', 'Invalid request')
-
-  return result.data
-}
-
 /**
  * A signed-in person: an app session, or the owner's own personal CLI token —
  * the CLI creates rooms too. An agent/run token, and a bot's CLI token, are
@@ -94,7 +80,7 @@ const wrappedKey = z
 const createRoomBody = z
   .object({
     // The room id binds the wrapped key and every packet (the vault's AAD).
-    roomId: z.string().uuid().optional(),
+    roomId: z.guid().optional(),
     botSessionId: z.string().min(1).max(128),
     // The vault device on the bot's computer that opens packets; the runtime
     // device id is never sent by the client, it comes from the bot.

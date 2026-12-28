@@ -8,7 +8,6 @@ import {
   providerModelList,
 } from './catalog.ts'
 import { PENDING_PI_PROVIDERS } from './piCatalog.ts'
-import { VERCEL_TOKEN_PASS_MODELS } from './vercelTokenPass.ts'
 
 const provider = (id: string) => {
   const entry = CONNECT_AI_PROVIDERS.find((row) => row.id === id)
@@ -26,27 +25,11 @@ test('Concentrate offers neither Argon nor an automatic replacement as a fallbac
   assert.ok(!fallback.includes('gemini-4-carbon'))
 })
 
-test('every provider family in the pinned catalog is represented without duplicate aliases', () => {
+test('no provider id appears twice across the active and pending lists', () => {
   const active = CONNECT_AI_PROVIDERS.map(({ id }) => id)
   const pending = PENDING_PI_PROVIDERS.map(([id]) => id)
 
   assert.equal(new Set([...active, ...pending]).size, active.length + pending.length)
-  const appExtras = new Set([
-    'maritaca',
-    'glm',
-    'verboo',
-    'experiential-labs',
-    'impossibl',
-    'concentrate',
-  ])
-  const separateQwenPlanVariantsCoveredByTheirEndpoint = 2
-
-  assert.equal(
-    active.filter((id) => !appExtras.has(id)).length +
-      pending.length +
-      separateQwenPlanVariantsCoveredByTheirEndpoint,
-    43,
-  )
 })
 
 test('account-specific cards accept only the published HTTPS endpoint shapes', () => {
@@ -109,11 +92,4 @@ test('known public catalogues use only their fixed, authenticated key checks', (
     url: 'https://generativelanguage.googleapis.com/v1beta/models',
     format: 'google',
   })
-})
-
-test('the Vercel card saves Token Pass models first and marks its scoped key proof', () => {
-  const vercel = provider('vercel-ai-gateway')
-
-  assert.deepEqual(vercel.models, VERCEL_TOKEN_PASS_MODELS)
-  assert.equal(vercel.keyProofScoped, true)
 })

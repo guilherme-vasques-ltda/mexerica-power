@@ -72,6 +72,18 @@ class SessionMentionTest {
         assertEquals("https://web.mexerica.app/teams/team/agent/review", SessionMention.pickedLink(source, "review"))
     }
 
+    @Test fun aCitationIsSeparateFromCallingAnotherBotWithTheSameTitle() {
+        val one = ChannelAgent("first", "Review", ownerId = "1", ownerName = "Ana", mentionModes = true)
+        val two = one.copy(sessionId = "second", ownerName = "Omar")
+        val text = one.mentionLabel(true) + " " + two.mentionLabel(false)
+        val picks = SessionMention.botMentions(text, listOf(one, two), emptyMap())
+        assertEquals(listOf("first" to "reference", "second" to "wake"), picks.values.toList())
+        assertEquals(listOf("first" to "reference"),
+            SessionMention.botMentions(one.mentionLabel(true), emptyList(), picks).values.toList())
+        assertTrue(SessionMention.botMentions("@Review", listOf(one, two), picks).isEmpty())
+        assertTrue(SessionMention.botMentions(text, listOf(one.copy(mentionModes = false)), emptyMap()).isEmpty())
+    }
+
     @Test fun picksAreSentAsTheirLinks() {
         val links = mapOf("@Notes" to "https://web.mexerica.app/teams/t/agent/s1", "@Notes v2" to "https://web.mexerica.app/teams/t/agent/s2")
         assertEquals("ask https://web.mexerica.app/teams/t/agent/s1 and https://web.mexerica.app/teams/t/agent/s2 ",

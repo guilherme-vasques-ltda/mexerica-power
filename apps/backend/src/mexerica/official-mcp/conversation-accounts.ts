@@ -1,10 +1,10 @@
 import { config } from '@/config'
-import { isBot } from '@/lib/agent/db/read-state'
 
 import { botSourceOf } from '../bot-topics/bot-source'
 
 import { providerAvailable } from './availability'
 import { connectionView } from './grants'
+import { accountGate } from './kept-accounts'
 import { officialMcpProvider } from './providers'
 import { officialMcpConnections, ready } from './store'
 
@@ -42,7 +42,7 @@ export async function officialConversationAccounts(input: {
   const source = await botSourceOf(input.conversationId)
 
   if (!source || source.userId !== input.userId) return []
-  const bot = isBot(source) ? source.sessionId : null
+  const open = await accountGate(source)
   const seen = new Map<string, number>()
 
   return connections.flatMap((connection) => {
@@ -50,7 +50,7 @@ export async function officialConversationAccounts(input: {
 
     if (!provider || !providerAvailable(provider)) return []
     if (connection.status !== 'active' && !provider.signInLapses) return []
-    if (bot && !connection.botIds.includes(bot)) return []
+    if (!open(connection)) return []
     const position = (seen.get(provider.id) ?? 0) + 1
 
     seen.set(provider.id, position)

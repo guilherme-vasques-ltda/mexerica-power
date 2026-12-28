@@ -58,9 +58,6 @@ hetznerAccountsRoutes.post(
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
     const { label, token } = c.req.valid('json')
 
-    // Refuse before the credential round trips below: a workspace at its
-    // plan's environment limit shouldn't finish a bind it can't keep.
-
     await verifyHetznerToken({ token }).catch((err: unknown) => {
       if (err instanceof HetznerApiError && err.status === 401) {
         throw new AppError(

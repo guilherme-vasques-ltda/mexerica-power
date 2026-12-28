@@ -8,7 +8,6 @@ export type CitationSource =
       startLine?: number
       endLine?: number
       section?: string
-      language?: string
     }
   | {
       kind: 'diff'
@@ -16,7 +15,6 @@ export type CitationSource =
       startLine: number
       endLine: number
       side?: 'old' | 'new' | 'unified'
-      language?: string
     }
   | {
       kind: 'plan'
@@ -148,7 +146,6 @@ function normalizeSource(source: CitationSource): CitationSource {
       startLine,
       endLine,
       ...(source.side ? { side: source.side } : {}),
-      ...(source.language ? { language: source.language } : {}),
     }
   }
 
@@ -163,7 +160,6 @@ function normalizeSource(source: CitationSource): CitationSource {
       startLine,
       endLine,
       ...(section ? { section } : {}),
-      ...(source.language ? { language: source.language } : {}),
     }
   }
 
@@ -171,7 +167,6 @@ function normalizeSource(source: CitationSource): CitationSource {
     kind: 'file',
     filePath,
     ...(section ? { section } : {}),
-    ...(source.language ? { language: source.language } : {}),
   }
 }
 

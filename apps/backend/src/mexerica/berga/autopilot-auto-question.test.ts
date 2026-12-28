@@ -15,7 +15,7 @@ import {
   WORKSPACE_TOOLS,
 } from './autopilot-turn-tools'
 import { deliverAutopilotReply } from './autopilot-deliver'
-import { AUTOPILOT_AUTO_SENDER_ID } from './autopilot-deliver'
+import { AUTOPILOT_AUTO_SENDER_ID } from './autopilot-deliver-turn'
 import { autopilotProposalId } from './autopilot-store'
 
 import type { RecordAutopilotAuditInput } from './autopilot-audit'

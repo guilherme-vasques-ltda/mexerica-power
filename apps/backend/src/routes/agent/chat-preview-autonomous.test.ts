@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useSessionReleased } from '@/lib/test/doubles/session-released'
 
 import { createClaudeCodeAutonomousUpdateHandler } from './chat-preview-autonomous'
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
@@ -20,6 +21,17 @@ useAgentDb({
     persistedParts.push(args.message.parts)
 
     return persist()
+  },
+})
+
+/** The queue told that a turn of this conversation ended. */
+const queueTold: string[] = []
+let told = { startedAt: 0, endedAt: 0 }
+
+useSessionReleased({
+  runtimeTurnEnded: async (userId, sessionId, turn) => {
+    queueTold.push(`${userId}/${sessionId}`)
+    told = turn
   },
 })
 
@@ -268,6 +280,39 @@ test('actual output opens a turn, and idle closes it without waiting for storage
   }
 })
 
+test('the queue is told that the turn ended once its reply is stored, or could not be', async () => {
+  for (const settle of ['stored', 'failed'] as const) {
+    const h = harness()
+    const storage = Promise.withResolvers<boolean>()
+
+    persist = () => storage.promise
+    queueTold.length = 0
+    try {
+      const began = Date.now()
+
+      await h.handler.update({ ...context, update: { kind: 'text', text: 'Done' } })
+      await Bun.sleep(5)
+      const ended = Date.now()
+
+      await h.handler.update({ ...context, update: { kind: 'complete' } })
+      await Bun.sleep(10)
+      // The run is over already; a message queued behind it would not find the reply yet.
+      expect(h.calls).toEqual(['emit', 'finish'])
+      expect(queueTold).toEqual([])
+
+      if (settle === 'stored') storage.resolve(true)
+      else storage.reject(new Error('storage is gone'))
+      await Bun.sleep(10)
+      expect(queueTold).toEqual(['owner-1/conversation-1'])
+      // When the clients saw it start and end, not when its reply was stored.
+      expect(told.startedAt - began).toBeWithin(0, 4)
+      expect(told.endedAt - ended).toBeWithin(0, 9)
+    } finally {
+      persist = async () => false
+    }
+  }
+})
+
 test('runtime status broadcasts do not invent autonomous transcript turns', async () => {
   const h = harness()
 
@@ -311,6 +356,7 @@ test('persisted autonomous message keeps the identity sent with its start event'
 
 test('a completed autonomous placeholder is not appended as an answer', async () => {
   const before = persistedIds.length
+  const toldBefore = queueTold.length
   const h = harness()
 
   await h.handler.update({ ...context, update: { kind: 'text', text: '_(no response)_' } })
@@ -319,6 +365,7 @@ test('a completed autonomous placeholder is not appended as an answer', async ()
     update: { kind: 'complete', origin: { kind: 'task-notification' } },
   })
   expect(persistedIds).toHaveLength(before)
+  expect(queueTold.length).toBeGreaterThan(toldBefore)
   expect(h.calls).toEqual(['emit', 'finish'])
 })
 test('a placeholder cannot hide an autonomous runtime interruption', async () => {

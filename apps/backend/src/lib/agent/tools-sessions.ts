@@ -1,12 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { chatSettingsAvailable } from '@/mexerica/chat-settings/catalog-base'
 import { tool } from 'ai'
 import { z } from 'zod'
 
 import { isBergaSession } from '@/mexerica/berga/marker'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
-import { reservedRootOf, isReserved } from '@/mexerica/reserved-bots/boundary'
+import { isReserved, projectBotOfSession, reservedRootOf } from '@/mexerica/reserved-bots/boundary'
 import { reservedStub } from '@/mexerica/reserved-bots/stub'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
 import { ownersWordMissing } from '@/mexerica/owners-word'
@@ -219,7 +220,9 @@ export function createSessionTools(
   }
   const update_self = withLabel(
     tool({
-      description: UPDATE_SELF_DESCRIPTION,
+      description: chatSettingsAvailable()
+        ? 'Finish active setup with onboardingComplete and the exact persisted instructions after all answers. For changes use mexerica_settings_propose and its approval card.'
+        : UPDATE_SELF_DESCRIPTION,
       inputSchema: z.object(updateSelfShape),
       execute: async ({ name, avatar, instructions, onboardingComplete }) => {
         if (onboardingComplete && !instructions?.trim())
@@ -276,6 +279,12 @@ export function createSessionTools(
       execute: async ({ name, avatar, instructions, public: visible = false }) => {
         if (await isBotTopicSession(conversationId))
           return { error: 'A private topic cannot create a Bot.' }
+        // Mexerica (MEP-1974): it would be born outside the project, without the project's limits.
+        if (await projectBotOfSession(conversationId))
+          return {
+            error:
+              'A project’s Bot, and the work it opened, cannot create another Bot. Use create_thread: that work stays in the project.',
+          }
         const refused = visible && (await ownersWordMissing({ sessionId: conversationId, teamId }))
 
         if (refused) return { error: refused }
@@ -284,13 +293,14 @@ export function createSessionTools(
           getSessionBypass(conversationId, userId),
           credentialSourceOf(conversationId),
         ])
-        const bot = await createBotFromMaker(maker, userId, teamId, bypass, {
-          source: { via: 'create_bot', sessionId: conversationId },
+        const made = {
+          source: { via: 'create_bot' as const, sessionId: conversationId },
           credentialAccess: maker?.credentialAccess ?? null,
           title: name,
           avatar,
           public: visible,
-        })
+        }
+        const bot = await createBotFromMaker(maker, userId, teamId, bypass, made, conversationId)
         const saved =
           !instructions || (await updateBotSelf(bot.sessionId, userId, teamId, { instructions }))
 

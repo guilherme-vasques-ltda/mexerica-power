@@ -7,11 +7,12 @@ import { closeDb, connectDb } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 import { personalCredentials } from '@/models'
 
-import { bergaBrief, setupBergaBrief, updateBergaBrief } from './brief'
+import { bergaBrief, updateBergaBrief } from './brief'
 import { noteBergaComposioEvent, noteBergaResourceEvent } from './brief-signals'
-import { briefPreferences, briefSignals } from './brief-store'
+import { briefPreferences, briefSignals, setupBriefIndexes } from './brief-store'
 
-import type { BriefDeps, BriefOptions } from './brief'
+import type { BriefOptions } from './brief'
+import type { BriefDeps } from './brief-types'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { PullHealth } from '@/lib/agent/github-pull-health'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -97,7 +98,7 @@ const meetingTitled = async (minutes: number, title: string) =>
 describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
   beforeAll(async () => {
     await connectDb()
-    await setupBergaBrief()
+    await setupBriefIndexes()
     await agentConversations().insertOne({
       sessionId: aliceSession,
       userId: alice,

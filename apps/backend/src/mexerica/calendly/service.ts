@@ -3,26 +3,12 @@
 // keeps to the person's own Calendly user, even when the key could see a whole organization.
 import { AppError } from '@/lib/errors'
 
-import {
-  allows,
-  calendlyId,
-  checkWindow,
-  MAX_TIMES_DAYS,
-  MAX_WINDOW_DAYS,
-  usableAccount,
-  withKey,
-} from './access'
-import { calendlyCall, calendlyList, idOf, uriOf } from './api'
+import { allows, calendlyId, checkWindow, MAX_WINDOW_DAYS, usableAccount, withKey } from './access'
+import { calendlyCall, calendlyList, idOf } from './api'
 import { accountsOf } from './connections'
 
 import type { CalendlyActor } from './access'
-import type {
-  CalendlyAvailableTime,
-  CalendlyEventType,
-  CalendlyFetch,
-  CalendlyInvitee,
-  CalendlyScheduledEvent,
-} from './api'
+import type { CalendlyFetch, CalendlyInvitee, CalendlyScheduledEvent } from './api'
 import type { CalendlyDeps, Owner } from './connections'
 import type { CalendlyConnection } from './store'
 

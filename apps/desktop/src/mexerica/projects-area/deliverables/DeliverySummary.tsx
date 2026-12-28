@@ -10,13 +10,15 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { deliverySummarySession } from '../model'
+import { useTeamConversations } from '../useTeamConversations'
 
 import { openDeliverablesPage } from './navigation'
-import { deliverablesListQuery, useDeliverablesEnabled, useDeliverySessions } from './queries'
+import { deliverablesListQuery, useDeliverablesEnabled } from './queries'
 import {
   conversationCanAskDeliverables,
   newestWalkthrough,
   requestDeliverySummary,
+  sendFailure,
 } from './summary'
 
 import type { ButtonProps } from '../../../components/ui/button'
@@ -67,8 +69,11 @@ function DeliverySummary({
     requestDeliverySummary(teamId, sessionId)
       .then(
         () => toast.success(t('Walkthrough requested from the Bot.')),
-        (error: unknown) =>
-          toast.apiError(t('Could not ask for the walkthrough. Try again.'), error),
+        (error: unknown) => {
+          const title = sendFailure(error, t('Could not ask for the walkthrough. Try again.'))
+
+          toast.apiError(title, error, { fallback: '' })
+        },
       )
       .finally(() => {
         busy.current = false
@@ -117,7 +122,7 @@ export function DeliverableSummaryAction({
   item: Pick<DeliverableSummary, 'kind' | 'projectId' | 'source'>
 } & Look) {
   const sessionId = item.kind === 'walkthrough' ? undefined : item.source.sessionId
-  const sessions = useDeliverySessions(teamId, Boolean(sessionId))
+  const sessions = useTeamConversations(teamId, Boolean(sessionId))
 
   if (!sessionId) return null
   const conversation = sessions?.find((row) => row.sessionId === sessionId)

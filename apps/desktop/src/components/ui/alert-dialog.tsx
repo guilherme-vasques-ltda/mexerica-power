@@ -8,6 +8,7 @@ import { parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
 import { reportFrontendError } from '../../lib/frontendErrorReporter'
 import { MODAL_FOOTER_CLASS } from '../../mexerica/dialog/ModalLayout'
+import { errorLine } from '../../mexerica/serverErrors'
 
 import { Button } from './button'
 
@@ -63,7 +64,7 @@ export function AppAlertDialog({
       const { message } = parseAtlasError(err)
 
       reportFrontendError({ source: 'alert_dialog', phase: 'confirm_failed', message }, err)
-      setError(message)
+      setError(errorLine(err))
     } finally {
       setPending(false)
     }

@@ -123,7 +123,6 @@ export function buildSegmentBody(events: AuditEvent[]): {
 }
 
 export function buildSegmentManifest(input: {
-  kind: 'events' | 'inventory'
   segmentId: string
   prevSegmentHash: string
   sealedAt: string
@@ -133,7 +132,7 @@ export function buildSegmentManifest(input: {
 }): SignedSegmentManifest {
   const manifest: SegmentManifest = {
     v: SEGMENT_SCHEMA_VERSION,
-    kind: input.kind,
+    kind: 'events',
     segmentId: input.segmentId,
     prevSegmentHash: input.prevSegmentHash,
     sealedAt: input.sealedAt,

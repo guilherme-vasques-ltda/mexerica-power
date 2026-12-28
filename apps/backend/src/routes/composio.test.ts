@@ -129,6 +129,8 @@ useIdentity({
 const fakeSeal = (plaintext: string) => ({ plaintext }) as unknown as EncryptedSecret
 
 useByosSecrets({
+  decryptGoogleOAuthClientSecret: (e: EncryptedSecret) =>
+    (e as unknown as { plaintext: string }).plaintext,
   encryptLinearSecret: fakeSeal,
   decryptLinearSecret: (e: EncryptedSecret) => (e as unknown as { plaintext: string }).plaintext,
 })
@@ -915,15 +917,6 @@ describe('agents running tools through Composio', () => {
     thread()
     expect((await execute(automated, reply)).status).toBe(200)
     expect(sends()).toBe(2)
-  })
-
-  test('a reply with message_body runs', async () => {
-    const res = await execute(await turn('owner', true), {
-      tool: 'GMAIL_REPLY_TO_THREAD',
-      arguments: { thread_id: 't1', recipient_email: 'a@b.test', message_body: 'hello' },
-    })
-
-    expect(res.status).toBe(200)
   })
 
   test('Composio execute requires a choice when direct and managed identities coexist', async () => {

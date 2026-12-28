@@ -87,7 +87,6 @@ enum CredentialScopeTests {
         draftDropsStaleResults(withResend)
         allSwitchTicksOnlyItsScope()
         anAllSelectionReachesLaterCredentials()
-        print("Credential scope tests passed")
     }
 
     /// The picker's All switch: on ticks every usable row of its own scope and sets only that

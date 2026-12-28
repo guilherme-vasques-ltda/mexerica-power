@@ -2,6 +2,11 @@
 import type { ChannelAgent, ChannelMention } from './agent-types.ts'
 import type { ChannelReplyPayload } from './mention-types.ts'
 import type { BotGuestChat, BotGuestMessage, TeamDirectoryMember } from './bot-directory-types.ts'
+import type {
+  MigrationPreview,
+  MigrationPick,
+  MigrationFailure,
+} from '../../shared/mexerica/bot-migration'
 import type { EntityRef, ResolvedEntityRef } from './entity-ref-types.ts'
 import type {
   BotImportPreview,
@@ -9,16 +14,19 @@ import type {
   BotImportStart,
   BotImportTarget,
   BotTemplate,
-  StarterBotOptions,
 } from './bot-import-types'
 
 /** Channels: places where people and agents talk. */
 export type WindowChannelsApi = {
-  agentGetBotImportStatus(target: BotImportTarget, id: string): Promise<BotImportPreview>
-  agentPreviewStarterBot(
-    target: BotImportTarget,
-    options: StarterBotOptions,
+  agentInspectBotMigration(teamId: string): Promise<MigrationPreview | MigrationFailure | null>
+  agentStageBotMigration(
+    target: BotImportStart,
+    id: string,
+    pick: MigrationPick,
+    newCopy?: boolean,
   ): Promise<BotImportPreview>
+  agentDiscardBotMigration(id: string): Promise<void>
+  agentGetBotImportStatus(target: BotImportTarget, id: string): Promise<BotImportPreview>
   agentChooseBotImport(
     target: BotImportStart,
     newCopy?: boolean | string,
@@ -89,11 +97,20 @@ export type WindowChannelsApi = {
   agentSetVisibleSessions(sessionIds: string[]): Promise<void>
   agentNotifyMention(args: {
     messageId: string
+    byBot?: boolean
     title: string
     body: string
     sessionId: string
     teamId?: string
     owner?: string
+  }): Promise<void>
+  agentNotifyBotPost(args: {
+    activitySeq: number
+    title: string
+    body: string
+    sessionId: string
+    teamId: string
+    owner: string
   }): Promise<void>
   agentPostChannelMessage(
     channelId: string,

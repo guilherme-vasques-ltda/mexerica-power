@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import type { DashboardPanelOutput, DashboardPanelKind } from '@/models'
@@ -26,7 +27,7 @@ const chartOutput = z.object({
   description: z.string().max(2_000).optional(),
   xKey: z.string().min(1).max(120),
   series: z.array(seriesSpec).min(1).max(12),
-  data: z.array(z.record(cell)).min(1).max(1_000),
+  data: z.array(z.record(z.string(), cell)).min(1).max(1_000),
   // Stack the series (whole-and-parts, e.g. total split by account) instead of
   // overlaying independent fills. Use for by-account / by-service breakdowns.
   stacked: z.boolean().optional(),
@@ -54,7 +55,7 @@ const tableOutput = z.object({
     )
     .min(1)
     .max(20),
-  rows: z.array(z.record(cell)).max(1_000),
+  rows: z.array(z.record(z.string(), cell)).max(1_000),
 })
 
 export const panelOutputSchema = z

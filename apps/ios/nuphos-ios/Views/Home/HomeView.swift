@@ -112,6 +112,12 @@ struct HomeView: View {
                         .sheet(item: Bindable(PushNotifications.shared).pendingPlan) { target in
                             PlanLinkSheet(target: target) { PushNotifications.shared.pendingPlan = nil }
                         }
+                        .sheet(item: Bindable(PushNotifications.shared).pendingDrive) { page in
+                            MexericaDriveLinkView(token: store.token, userId: user.id, page: page, capabilities: home.storage) {
+                                PushNotifications.shared.pendingDrive = nil
+                            }
+                            .toggleStyle(SwitchColor())
+                        }
                         .environment(store)
                         .environment(plans)
                         .environment(connectors)
@@ -211,7 +217,7 @@ struct HomeView: View {
             }
             .onAppear { if TwoFactorView.takeResume() { resumeTwoFactor = true; showProfile = true } }
             .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
-                ProfileSheet(user: user, openTwoFactor: resumeTwoFactor)
+                ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
             }
             // Asked for from Areas and from the shortcuts drawer.
             .sheet(isPresented: $showTeamPicker) {
@@ -643,7 +649,7 @@ struct HomeView: View {
             show(.agent)
         case .runtimes: workspacePage = .runtimes
         case .plugins: workspacePage = .connectors
-        case .mcp, .mail, .notes, .people, .tower, .vault: mexericaSheet = destination
+        case .automations, .mcp, .mail, .drive, .notes, .people, .tower, .vault: mexericaSheet = destination
         case .switchTeam: showTeamPicker = true
         case .settings: showProfile = true
         case .signOut: session.signOut()
@@ -654,6 +660,23 @@ struct HomeView: View {
     private func mexericaDestinationView(_ destination: MexericaAccountSheet.Destination, store: AgentStore) -> some View {
         let teamId = store.selectedTeam?.id ?? ""
         switch destination {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        case .automations:
+            AutomationsView(
+                token: store.token,
+                teamId: teamId,
+                places: home.capabilities.placeAutomations,
+                bots: store.automationBots,
+                title: { store.automationTarget($0) },
+                openAgenda: { mexericaSheet = nil; openAccount(.agenda) },
+                openConversation: { id in
+                    mexericaSheet = nil
+                    if !openListed(id) {
+                        openChat = .init(session: store.session(sessionId: id, title: store.automationTarget(id) ?? String(localized: "Conversation")))
+                    }
+                }
+            ) { mexericaSheet = nil }
+        #endif
         case .mcp:
             MexericaMcpView(
                 token: store.token,
@@ -665,6 +688,9 @@ struct HomeView: View {
                 MexericaMailView(store: mail, openConnectors: { mexericaSheet = nil; workspacePage = .connectors }) { mexericaSheet = nil }
                     .id(ObjectIdentifier(mail))
             }
+        case .drive:
+            MexericaDriveView(token: store.token, teamId: teamId, userId: user.id, capabilities: home.storage) { mexericaSheet = nil }
+                .id(teamId)
         case .notes:
             MexericaNotesView(token: store.token, teamId: teamId, userId: user.id) { mexericaSheet = nil }
         case .people:

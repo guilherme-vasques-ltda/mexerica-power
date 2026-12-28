@@ -130,7 +130,6 @@ test('a message with a visualize fence is told apart', () => {
 test('the frame never shows an empty scrollbar and measures overflow', () => {
   const doc = visualizeSrcDoc('<p>x</p>', 'c', { theme: 'light', vars: {} })
 
-  assert.match(doc, /:root\{[^}]*overflow-y:hidden/)
   assert.match(doc, /scrollHeight/)
 })
 

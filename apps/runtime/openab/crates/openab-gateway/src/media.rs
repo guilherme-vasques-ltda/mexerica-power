@@ -56,15 +56,103 @@ pub fn audio_extension(content_type: &str) -> &'static str {
     }
 }
 
-/// Check if a filename has a text-like extension suitable for reading as UTF-8.
-pub fn is_text_extension(filename: &str) -> bool {
+/// Check if a file name has a text-like extension, or is a well-known text file,
+/// so its content can be read as UTF-8.
+pub fn is_text_file(filename: &str) -> bool {
     const TEXT_EXTS: &[&str] = &[
         "txt", "csv", "log", "md", "json", "jsonl", "yaml", "yml", "toml", "xml", "rs", "py", "js",
-        "ts", "jsx", "tsx", "go", "java", "c", "cpp", "h", "hpp", "rb", "sh", "bash", "sql",
-        "html", "css", "ini", "cfg", "conf",
+        "ts", "jsx", "tsx", "go", "java", "c", "cpp", "h", "hpp", "rb", "sh", "bash", "zsh",
+        "fish", "ps1", "bat", "sql", "html", "css", "scss", "less", "ini", "cfg", "conf", "env",
+        "swift", "kt", "scala", "r", "pl", "lua", "graphql", "tsv",
     ];
-    let ext = filename.rsplit('.').next().unwrap_or("").to_lowercase();
-    TEXT_EXTS.contains(&ext.as_str())
+    const TEXT_NAMES: &[&str] = &[
+        "dockerfile", "makefile", "justfile", "rakefile", "gemfile", "procfile", "vagrantfile",
+        ".gitignore", ".dockerignore", ".editorconfig",
+    ];
+    let name = filename.to_lowercase();
+    let ext = name.rsplit('.').next().unwrap_or("");
+    TEXT_EXTS.contains(&ext) || TEXT_NAMES.contains(&name.as_str())
+}
+
+/// Why a download was refused: the size known so far and the attachment status text.
+pub type Refusal = (u64, String);
+
+fn check_size(size: u64, max: u64) -> Result<(), Refusal> {
+    if size > max {
+        let reason = format!(
+            "size exceeded: {} exceeds {}",
+            format_bytes(size),
+            format_bytes(max)
+        );
+        return Err((size, reason));
+    }
+    Ok(())
+}
+
+/// Send a download request and refuse any non-success status. Some platforms put the bot
+/// token in the URL, so the logs here and below leave it out.
+pub async fn open_download(request: reqwest::RequestBuilder) -> Result<reqwest::Response, Refusal> {
+    let resp = request.send().await.map_err(|e| {
+        tracing::warn!(error = %e.without_url(), "media download request failed");
+        (0, "download failed: network error".to_string())
+    })?;
+    check_status(resp)
+}
+
+pub fn check_status(resp: reqwest::Response) -> Result<reqwest::Response, Refusal> {
+    if resp.status().is_success() {
+        Ok(resp)
+    } else {
+        Err((
+            0,
+            format!("download failed: HTTP {}", resp.status().as_u16()),
+        ))
+    }
+}
+
+/// Refuse an oversized body before buffering it, when the server announces its length.
+fn check_content_length(resp: &reqwest::Response, max: u64) -> Result<(), Refusal> {
+    let length = resp.headers().get(reqwest::header::CONTENT_LENGTH);
+    match length.map(|cl| cl.to_str().unwrap_or("0").parse::<u64>()) {
+        Some(Ok(size)) => check_size(size, max),
+        _ => Ok(()),
+    }
+}
+
+/// Read a body of at most `max` bytes. Content-Length may be absent or wrong, so the
+/// real size is checked too.
+pub async fn read_limited(resp: reqwest::Response, max: u64) -> Result<axum::body::Bytes, Refusal> {
+    check_content_length(&resp, max)?;
+    let bytes = resp.bytes().await.map_err(body_read_error)?;
+    check_size(bytes.len() as u64, max)?;
+    Ok(bytes)
+}
+
+/// Like [`read_limited`], but stops reading as soon as the body passes `max`.
+pub async fn read_limited_chunks(
+    mut resp: reqwest::Response,
+    max: u64,
+) -> Result<Vec<u8>, Refusal> {
+    check_content_length(&resp, max)?;
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await.map_err(body_read_error)? {
+        body.extend_from_slice(&chunk);
+        check_size(body.len() as u64, max)?;
+    }
+    Ok(body)
+}
+
+fn body_read_error(e: reqwest::Error) -> Refusal {
+    tracing::warn!(error = %e.without_url(), "media download body read failed");
+    (0, "download failed: body read error".to_string())
+}
+
+/// [`open_download`] followed by [`read_limited`].
+pub async fn fetch_limited(
+    request: reqwest::RequestBuilder,
+    max: u64,
+) -> Result<axum::body::Bytes, Refusal> {
+    read_limited(open_download(request).await?, max).await
 }
 
 /// Format a byte count as a human-readable string (B / KB / MB).
@@ -78,9 +166,67 @@ pub fn format_bytes(n: u64) -> String {
     }
 }
 
+/// Collects this thread's logs until the guard drops.
+#[cfg(test)]
+pub(crate) fn capture_logs() -> (
+    std::sync::Arc<std::sync::Mutex<Vec<u8>>>,
+    tracing::subscriber::DefaultGuard,
+) {
+    #[derive(Clone)]
+    struct Sink(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Sink {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let logs = std::sync::Arc::default();
+    let sink = Sink(std::sync::Arc::clone(&logs));
+    let subscriber = tracing_subscriber::fmt()
+        .with_ansi(false)
+        .with_writer(move || sink.clone())
+        .finish();
+    (logs, tracing::subscriber::set_default(subscriber))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn failed_downloads_are_logged_without_their_url() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            // The first request gets no answer, the second a body cut short.
+            drop(listener.accept().await.unwrap());
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let _ = socket.read(&mut [0; 1024]).await;
+            let _ = socket
+                .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\ncut")
+                .await;
+        });
+        let client = crate::http_client::client_builder()
+            .no_proxy()
+            .retry(reqwest::retry::never())
+            .build()
+            .unwrap();
+        let url = format!("http://{address}/file/botfixture-token/a.txt");
+        let (logs, _guard) = capture_logs();
+
+        assert!(fetch_limited(client.get(&url), 100).await.is_err());
+        assert!(fetch_limited(client.get(&url), 100).await.is_err());
+
+        let logs = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+        assert!(logs.contains("media download request failed"), "{logs}");
+        assert!(logs.contains("media download body read failed"), "{logs}");
+        assert!(!logs.contains("fixture-token"), "{logs}");
+    }
 
     #[test]
     fn gif_under_limit_passes_through() {
@@ -125,11 +271,16 @@ mod tests {
     }
 
     #[test]
-    fn text_extension_check() {
-        assert!(is_text_extension("main.rs"));
-        assert!(is_text_extension("data.csv"));
-        assert!(!is_text_extension("archive.zip"));
-        assert!(!is_text_extension("photo.jpg"));
+    fn text_file_check() {
+        assert!(is_text_file("main.rs"));
+        assert!(is_text_file("data.csv"));
+        assert!(is_text_file("MAIN.PY"));
+        assert!(is_text_file("App.swift"));
+        assert!(is_text_file("Dockerfile"));
+        assert!(is_text_file(".gitignore"));
+        assert!(!is_text_file("archive.zip"));
+        assert!(!is_text_file("photo.jpg"));
+        assert!(!is_text_file("doc.pdf"));
     }
 
     #[test]

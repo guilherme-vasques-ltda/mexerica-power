@@ -5,6 +5,7 @@ export const ottoMocks = (params: URLSearchParams) => ({
       params.get('otto') === 'accounts'
         ? {
             available: true,
+            botAccess: true,
             maxAccounts: 10,
             accounts: [
               {
@@ -31,10 +32,11 @@ export const ottoMocks = (params: URLSearchParams) => ({
                 pages: [{ id: '1001', name: 'Pomar Doces' }],
                 canPublish: true,
                 botIds: ['bot-anuncios'],
+                newBots: false,
                 createdAt: '2026-12-19T12:00:00.000Z',
               },
             ],
           }
-        : { available: true, maxAccounts: 10, accounts: [] },
+        : { available: true, botAccess: true, maxAccounts: 10, accounts: [] },
     ),
 })

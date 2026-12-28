@@ -117,7 +117,7 @@ function ApproveDialog({
 
 /** Pending requests to share a member's own connection, for an administrator to decide. */
 export function ShareRequests({ teamId }: { teamId: string }) {
-  const requests = useShareRequests(teamId, true)
+  const requests = useShareRequests(teamId)
   const members = useTeamMembers(teamId)
   const [reviewing, setReviewing] = useState<ShareRequest | null>(null)
   const nameOf = (id: string) => {

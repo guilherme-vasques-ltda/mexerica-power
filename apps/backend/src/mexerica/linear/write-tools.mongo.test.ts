@@ -1482,7 +1482,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear native write tools on Mon
 
   test('enforces 300 calls per hour per account in MongoDB', async () => {
     const accountId = 'key:cccccccccccccccccccccccc'
-    const now = Date.UTC(2026, 11, 19, 12, 0, 0)
+    const now = Date.now()
 
     for (let i = 0; i < 300; i++)
       await consumeLinearToolCall({ teamId, sessionId, turnKey: `turn-${i}` }, accountId, now)

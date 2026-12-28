@@ -1,10 +1,11 @@
 import { useEffect, useMemo } from 'react'
 
 import { Avatar } from '../../components/Avatar'
+import { Timestamp } from '../../components/Timestamp'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { ColorDot, LinearPageMessage, Timestamp } from './linearParts'
+import { ColorDot, LinearPageMessage } from './linearParts'
 import { LinearReconnectPrompt } from './LinearReconnect'
 import { useLinearTeamIssues } from './useLinearTeamIssues'
 

@@ -4,6 +4,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+import type { Document } from 'mongodb'
 
 export const APPROVAL_RETENTION_MS = 7 * 24 * 60 * 60_000
 export const approvalCutoff = (now = new Date()) => new Date(now.getTime() - APPROVAL_RETENTION_MS)
@@ -36,6 +37,16 @@ export type ApprovalCard = {
 
 export type CardScope = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>
 type WaitAddress = Pick<PreviewWait, 'sessionId' | 'userId' | 'waitId'>
+
+/**
+ * Chats with a card that matches, for the minute sweeps. A match means the list has an entry, and
+ * saying so is what lets MongoDB use the sweeps' index, which leaves out chats without a card.
+ * `card` names a status: the index starts with it.
+ */
+export const chatsWithCard = (card: Document) => ({
+  'approvalCards.0': { $exists: true },
+  approvalCards: { $elemMatch: card },
+})
 
 const waitingCard = (wait: WaitAddress) => ({
   waitId: wait.waitId,
@@ -167,7 +178,7 @@ export async function pruneClosedApprovalCards(now = new Date()) {
   const expired = { status: 'timed_out', resolvedAt: { $lte: cutoff } }
 
   await agentConversations().updateMany(
-    { approvalCards: { $elemMatch: expired } },
+    chatsWithCard(expired),
     {
       $set: {
         'approvalCards.$[card].status': 'finished',
@@ -182,10 +193,7 @@ export async function pruneClosedApprovalCards(now = new Date()) {
     delivery: { $ne: 'pending' },
   }
 
-  await agentConversations().updateMany(
-    { approvalCards: { $elemMatch: closed } },
-    { $pull: { approvalCards: closed } },
-  )
+  await agentConversations().updateMany(chatsWithCard(closed), { $pull: { approvalCards: closed } })
 }
 
 export async function finishApprovalInChat(

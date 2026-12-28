@@ -168,7 +168,12 @@ struct SelectorBoxHeader: View {
     var offline = false
     /// Controls beside the name, such as the Runtimes page's Update chip and actions menu.
     var accessory: AnyView? = nil
-    private var metrics: AgentDevice.Metrics? { metricsUnavailable ? nil : box.device?.liveMetrics }
+    private var metrics: AgentDevice.Metrics? { metricsUnavailable || box.device?.stockSuspended == true ? nil : box.device?.liveMetrics }
+    private var cloudState: String? {
+        guard let device = box.device, device.isStockBox else { return nil }
+        if device.stockSuspended { return String(localized: "Suspended") }
+        return device.running ? String(localized: "Online") : String(localized: "Offline")
+    }
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             LucideIcon(systemName: box.isComputer ? "laptopcomputer" : box.id == "cloud" ? "cloud" : "shippingbox")
@@ -181,7 +186,8 @@ struct SelectorBoxHeader: View {
                             if current { Text("Current").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted) }
                         }
                         Group {
-                            if offline { Text("Offline · open Mexerica on that computer") }
+                            if let cloudState { Text(verbatim: "Mexerica Cloud · \(cloudState)") }
+                            else if offline { Text("Offline · open Mexerica on that computer") }
                             else { Text("\(box.agents.count) runtimes") }
                         }
                         .font(.system(size: 12)).foregroundStyle(Theme.muted)
@@ -213,7 +219,7 @@ struct SelectorBoxHeader: View {
         .frame(minHeight: 48).contentShape(Rectangle())
         // Its controls stay their own elements.
         .accessibilityElement(children: accessory == nil ? .combine : .contain)
-        .accessibilityLabel(box.label + (current ? ", current computer" : ""))
+        .accessibilityLabel(box.label + (cloudState.map { ", \($0)" } ?? (current ? ", current computer" : "")))
     }
     @ViewBuilder private func meters(_ metrics: AgentDevice.Metrics) -> some View {
         SelectorMeter(title: "CPU", value: metrics.cpuPercent)

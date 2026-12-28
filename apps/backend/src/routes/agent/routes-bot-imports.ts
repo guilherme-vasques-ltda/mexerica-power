@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { withBotImportAdmission } from '@/lib/agent/bot-import/admission'
 import { applyImportBatch, assertImportSelection } from '@/lib/agent/bot-import/batch'
 import { BUNDLE_LIMITS } from '@/lib/agent/bot-import/manifest'
@@ -24,6 +25,9 @@ import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { assertRuntimeFileImportSupported } from '@/lib/claude-code-preview/runtime-file-import-capability'
 import { AppError } from '@/lib/errors'
+import { fromSignedInApp } from '@/mexerica/berga/guard'
+import { checkMigrationModels, requireMigrationAccess } from '@/mexerica/bot-migration/admission'
+import { isMigration } from '@/mexerica/bot-migration/contract'
 import { brandForModel } from '@/mexerica/model-brand'
 import { requireAuth } from '@/middleware/auth'
 
@@ -96,6 +100,12 @@ async function ownerOf(
   return { userId, teamId, runtimeId, agentRuntime }
 }
 
+botImportRoutes.get('/bot-imports/capabilities', (c) => {
+  c.header('Cache-Control', 'no-store')
+
+  return c.json({ migration: config.agent.botMigration && fromSignedInApp(c) ? 1 : null })
+})
+
 botImportRoutes.get('/bot-imports/export-skill', async (c) => {
   const content = await readFile(
     join(getBuiltinSkillsDirectory(), 'grok-bot-export', 'SKILL.md'),
@@ -117,10 +127,10 @@ botImportRoutes.post('/bot-imports/preview', (c) =>
     if (!bytes) throw new AppError(413, 'import_size_limit', 'Choose a ZIP smaller than 100 MB')
     const copy = c.req.query('copyId') ?? ''
 
-    if (copy && !z.string().uuid().safeParse(copy).success)
+    if (copy && !z.guid().safeParse(copy).success)
       throw new AppError(400, 'invalid_request', 'copyId must identify an explicit new copy')
     try {
-      const staged = await stageBotBundle(owner, bytes, copy)
+      const staged = await stageBotBundle(owner, bytes, copy, fromSignedInApp(c))
 
       if (staged.manifest.bots.some((bot) => bot.files.length > 0))
         await assertRuntimeFileImportSupported(owner.teamId, owner.userId, owner.runtimeId)
@@ -147,6 +157,11 @@ const selection = z
     botKeys: z.array(z.string().max(64)).max(100),
     chatKeys: z.array(z.string().max(64)).max(100),
     enableSchedules: z.boolean(),
+    models: z
+      .array(z.strictObject({ key: z.string().max(64), model: z.string().min(1).max(129) }))
+      .min(1)
+      .max(100)
+      .optional(),
     scheduleActivationConfirmed: z.boolean().default(false),
   })
   .strict()
@@ -167,8 +182,11 @@ botImportRoutes.post('/bot-imports/:batchId/apply', (c) =>
     const claimed = await claimBotImport(c.req.param('batchId'), owner)
 
     try {
+      if (isMigration(claimed.batch.manifest)) requireMigrationAccess(fromSignedInApp(c))
       assertImportSelection(claimed.batch, parsed.data)
+      await checkMigrationModels(claimed.batch, parsed.data)
       await claimed.select({
+        ...(parsed.data.models ? { models: parsed.data.models } : {}),
         botKeys: parsed.data.botKeys,
         chatKeys: parsed.data.chatKeys,
         enableSchedules: parsed.data.enableSchedules,
@@ -177,7 +195,13 @@ botImportRoutes.post('/bot-imports/:batchId/apply', (c) =>
       // A task or agent token is refused before this (`cli-token-access`); were one let
       // through, its Bots would still start without Full Access.
       const fullAccess = !c.get('agentRun') && c.get('cliToken')?.kind !== 'agent'
-      const operations = importOperations(claimed.batch, archive, claimed.save, fullAccess)
+      const operations = importOperations(
+        claimed.batch,
+        archive,
+        claimed.save,
+        fullAccess,
+        fromSignedInApp(c),
+      )
 
       await applyImportBatch(claimed.batch, owner, parsed.data, operations)
 

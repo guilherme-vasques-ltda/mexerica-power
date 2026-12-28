@@ -9,7 +9,6 @@ import type { ObjectId } from 'mongodb'
 
 export {
   ASANA_API_BASE_URL,
-  AsanaApiError,
   AsanaOAuthNotConfigured,
   buildAuthorizeUrl,
   exchangeCodeForTokens,
@@ -19,7 +18,6 @@ export {
   parseTokenResponse,
   revokeGrant,
 } from './asana-oauth'
-export type { AsanaAccount, AuthorizeUrlInput, ExchangedTokens } from './asana-oauth'
 
 // ── Token refresh on demand (credential handout) ──
 

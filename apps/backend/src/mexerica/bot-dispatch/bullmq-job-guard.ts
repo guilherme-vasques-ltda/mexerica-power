@@ -15,8 +15,6 @@ export const ACTIVE_ADMITTED_JOB_STATES = new Set([
   'waiting-children',
 ])
 
-export const CONCLUSIVE_ADMITTED_JOB_STATES = new Set([...ACTIVE_ADMITTED_JOB_STATES, 'completed'])
-
 export type QueuedJobExecutionResult =
   | {
       executed: true

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { logError } from '@/lib/observability'
@@ -75,9 +76,9 @@ export async function startBotOnboarding(
         'Post only a short introduction of what you can help with, then call request_user_decision with category preference, one focused question to learn their goal (with coordination work, the work they want you to coordinate), and a one-sentence body saying why you ask. ' +
         'Write the introduction, the card title and body, and every option in the person’s language (the locale of this turn); never default to English. ' +
         'Generate 2–4 concise, relevant choices in the options field; the card also accepts a free-text answer. Do not just say you can coordinate and stop, and do not replace the interactive card with a prose list. ' +
-        'Wait for the answer and end this turn after creating the card. Follow-up turns should acknowledge the answer in the original chat, save confirmed responsibilities through update_self, and ask the next necessary scope question through the same card mechanism. ' +
+        'Wait for the answer and end this turn after creating the card. Follow-up turns should acknowledge the answer in the original chat, propose confirmed responsibilities through the current Bot settings flow, and ask the next necessary scope question through the same card mechanism. ' +
         'Do not ask them to write a prompt or repeat setup. Do not start executing unrelated work. ' +
-        'Save responsibilities and preferences with update_self as the conversation establishes them. This is a one-time introduction.',
+        'With settings cards enabled, use update_self only to finish setup after the confirmed instructions are saved. This is a one-time introduction.',
       'agent.resource',
       {
         version: 1,

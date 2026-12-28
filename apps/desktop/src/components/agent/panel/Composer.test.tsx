@@ -16,6 +16,7 @@ const dom = new Window({ url: 'https://composer.test/' })
 const globals: Record<string, unknown> = {
   window: dom,
   Event: dom.Event,
+  CustomEvent: dom.CustomEvent,
   KeyboardEvent: dom.KeyboardEvent,
   MouseEvent: dom.MouseEvent,
   navigator: dom.navigator,
@@ -183,7 +184,7 @@ async function mount(ui: ReactNode) {
 }
 
 for (const surface of ['Chat', 'Home', 'Berga']) {
-  test(`${surface} opens on two lines with every control on the row under the text, inside the card`, async () => {
+  test(`${surface} keeps sending inside the card and model settings underneath`, async () => {
     const home = surface === 'Home'
     const permissions = ownsPermissionMode({ sessionId: surface, berga: surface === 'Berga' })
       ? bypass
@@ -215,7 +216,9 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       const box = host.querySelector('.composer-surface')
 
       assert.ok(box)
-      assert.equal(box.nextElementSibling, null, 'nothing hangs below the card')
+      const settings = box.nextElementSibling
+
+      assert.ok(settings)
       const card = box.querySelector('.composer-two-lines')
       const [text, footer] = [card?.firstElementChild, card?.lastElementChild]
 
@@ -224,10 +227,11 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       assert.equal(footer.firstElementChild?.getAttribute('aria-label'), 'Add attachment')
       for (const label of ['Add attachment', 'Voice input', 'Send'])
         assert.ok(footer.querySelector(`[aria-label="${label}"]`), label)
-      const model = footer.querySelector('[data-model-chip]')
+      const model = settings.querySelector('[data-model-chip]')
 
       assert.equal(model?.getAttribute('aria-label'), 'Model settings: Astra Medium')
       assert.ok(model?.querySelector('svg'))
+      assert.ok(settings.querySelector('[data-quick-effort]'))
       const meter = footer.querySelector('[role=meter]')
 
       assert.equal(meter?.children.length, 8)
@@ -244,7 +248,7 @@ for (const surface of ['Chat', 'Home', 'Berga']) {
       for (const label of ['Credentials', 'Computers']) {
         assert.equal(Boolean(footer.querySelector(`[aria-label="${label}"]`)), surface !== 'Berga')
       }
-      const ring = footer.querySelector('[aria-label*="conversation space used"]')
+      const ring = settings.querySelector('[aria-label*="conversation space used"]')
 
       assert.equal(Boolean(ring), !home)
       if (!home) {
@@ -432,7 +436,10 @@ test('keyboard focus opens token and quota details and permissions remain select
         target.focus()
       })
       assert.match(document.querySelector('[data-base-ui-portal]')?.textContent ?? '', detail)
-      await act(async () => target.blur())
+      await act(async () => {
+        target.blur()
+        await new Promise((resolve) => setTimeout(resolve, 300))
+      })
     }
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label="Authorization mode"]')?.click(),
@@ -958,5 +965,227 @@ test('a pending paste counts as an attached file in the composer and never enter
     clearComposerDrafts()
     delete api.getPathForFile
     delete api.savePastedAttachments
+  }
+})
+
+// What each chat hands its composer: a Bot's chat or group lists no commands of the agent.
+for (const [surface, props] of Object.entries({
+  'a Bot chat or group': { runtimeState: undefined, modelSession: undefined },
+  'a job or topic': {
+    runtimeState: { ...idle, commands: [{ name: 'compact', description: 'Summarize' }] },
+  },
+  'a working AI': {
+    runtimeState: { ...idle, state: 'active', actions: { ...idle.actions, send: false } },
+  },
+}))
+  test(`/compact in ${surface} runs the action and sends no message`, async () => {
+    const compact = mock(async () => ({ results: [{ sessionId: 'chat', result: 'compacted' }] }))
+
+    Object.assign(window.api, { mexericaCompact: compact })
+    send.mockClear()
+    const { host, close } = await mount(
+      <Composer {...chat} {...props} mentionScope={{ teamId: 'team', sessionId: 'chat' }} />,
+    )
+    const box = host.querySelector<HTMLElement>('[aria-label="Message"]')
+
+    assert.ok(box)
+    const type = async (text: string) =>
+      act(async () => {
+        box.textContent = text
+        const node = box.firstChild
+
+        if (node) window.getSelection()?.collapse(node, text.length)
+        box.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+    const press = async (key: string) =>
+      act(async () => {
+        box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      })
+
+    try {
+      await type('/compact')
+      await press('Enter')
+      assert.deepEqual(compact.mock.calls, [['chat', 'team']])
+      assert.equal(box.textContent, '')
+      await type('/comp')
+      await press('ArrowDown')
+      await press('Enter')
+      assert.equal(compact.mock.calls.length, 2)
+      if (surface !== 'a working AI') {
+        await type('/compact')
+        await press('Escape')
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.click())
+        assert.equal(compact.mock.calls.length, 3)
+        assert.equal(send.mock.calls.length, 0)
+        await type('what does /compact do?')
+        await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.click())
+        assert.equal(send.mock.calls.length, 1)
+        assert.equal(compact.mock.calls.length, 3)
+      } else assert.equal(send.mock.calls.length, 0)
+    } finally {
+      await close()
+    }
+  })
+
+for (const kind of ['job', 'bot']) {
+  test(`the ${kind} suggestion is a placeholder until right arrow accepts it without sending`, async () => {
+    const first = 'Show me the latest changes'
+    const replies =
+      kind === 'bot' ? { teamId: 'team', id: 'last', options: [first, 'Compare them'] } : undefined
+    const onSend = mock(() => true)
+    const { host, close } = await mount(
+      <Composer
+        {...chat}
+        onSend={onSend}
+        draftKey={`inline-${kind}`}
+        replies={replies}
+        promptSuggestion={replies ? null : first}
+      />,
+    )
+
+    try {
+      const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+      assert.ok(editor)
+      assert.equal(editor.getAttribute('aria-placeholder'), first)
+      assert.equal(editor.textContent, '')
+      assert.ok(host.querySelector('[aria-label="Send"]')?.hasAttribute('disabled'))
+      assert.ok(
+        ![...host.querySelectorAll('button')].some((button) => button.textContent === first),
+      )
+      if (replies) assert.ok(host.textContent?.includes('Compare them'))
+      const arrow = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      })
+
+      await act(async () => {
+        editor.focus()
+        editor.dispatchEvent(arrow)
+      })
+      assert.equal(arrow.defaultPrevented, true)
+      assert.equal(editor.textContent, first)
+      const moveCaret = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      })
+
+      await act(async () => {
+        editor.dispatchEvent(moveCaret)
+      })
+      assert.equal(moveCaret.defaultPrevented, false)
+      assert.equal(editor.textContent, first)
+      assert.equal(onSend.mock.calls.length, 0)
+    } finally {
+      await close()
+    }
+  })
+}
+
+test('quick effort changes only effort without opening the model list', async () => {
+  const select = mock(noop)
+  const { host, close } = await mount(
+    <Composer {...common} newChat newConversationModelControl={{ ...picker, select }} />,
+  )
+
+  try {
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-quick-effort]')?.click())
+    assert.equal(document.querySelector('[aria-label="Search models"]'), null)
+    const high = [...document.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((row) =>
+      row.textContent.includes('High'),
+    )
+
+    assert.ok(high)
+    await act(async () => high.click())
+    assert.deepEqual(
+      select.mock.calls.map((call) => call[0]),
+      [{ configId: 'effort', value: 'high' }],
+    )
+  } finally {
+    await close()
+  }
+})
+
+test('Apply waits for the conversation model before writing the selected effort', async () => {
+  const writes: string[] = []
+  const original = window.api.agentSetSessionConfig
+
+  window.api.agentSetSessionConfig = async (_session, _team, change) => {
+    writes.push(change.configId)
+
+    return {
+      ...picker.data!,
+      options: picker.data!.options.map((option) =>
+        option.id === change.configId ? { ...option, currentValue: change.value } : option,
+      ),
+    }
+  }
+  const { host, close } = await mount(
+    <Composer {...chat} runtimeControl={{ ...control, onSelect: noop }} />,
+  )
+
+  try {
+    await act(async () => host.querySelector<HTMLButtonElement>('[data-model-chip]')?.click())
+    const press = async (selector: string, text: string) => {
+      const button = [...document.querySelectorAll<HTMLElement>(selector)].find((el) =>
+        el.textContent.includes(text),
+      )
+
+      assert.ok(button, text)
+      await act(async () => button.click())
+    }
+
+    await press('[role=option]', 'Small')
+    await press('[role=radio]', 'High')
+    assert.deepEqual(writes, [])
+    await press('button', 'Apply')
+    assert.deepEqual(writes, ['model', 'effort'])
+  } finally {
+    window.api.agentSetSessionConfig = original
+    await close()
+  }
+})
+
+test('the suggestion request waits for an empty editor outside composition, including after a draft restore', async () => {
+  claimComposerDrafts('u')
+  saveComposerDraft('with-file', { text: '', filePaths: ['note.txt'], folderPaths: [] })
+  let ready: string | undefined
+  const composer = (key: string) => (
+    <Composer
+      {...chat}
+      draftKey={key}
+      onReplyReady={(value) => {
+        ready = value
+      }}
+    />
+  )
+  const { host, close, render } = await mount(composer('no-file'))
+
+  try {
+    assert.equal(ready, 'no-file')
+    const editor = host.querySelector<HTMLElement>('[role=textbox]')
+
+    assert.ok(editor)
+    const fire = async (event: string, value = '') =>
+      act(async () => {
+        editor.textContent = value
+        editor.dispatchEvent(new Event(event, { bubbles: true }))
+      })
+
+    await fire('input', ' ')
+    assert.equal(ready, undefined)
+    await fire('input')
+    assert.equal(ready, 'no-file')
+    await fire('compositionstart')
+    assert.equal(ready, undefined)
+    await fire('compositionend')
+    assert.equal(ready, 'no-file')
+    await render(composer('with-file'))
+    assert.equal(ready, undefined)
+  } finally {
+    await close()
+    clearComposerDrafts()
   }
 })

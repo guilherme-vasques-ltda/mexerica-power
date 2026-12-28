@@ -66,7 +66,6 @@ export type McpProbeInput = {
 
 export type McpProbeDeps = {
   post?: McpPost
-  fetch?: typeof pinnedFetch
   timeoutMs?: number
   maxBytes?: number
   now?: () => number
@@ -216,7 +215,6 @@ export async function probeRemoteMcpServer(
 
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const maxBytes = deps.maxBytes ?? DEFAULT_MAX_BYTES
-  const fetchUpstream = deps.fetch ?? pinnedFetch
   const deadline = AbortSignal.timeout(timeoutMs)
   const protectedValues = input.headers.map((header) => header.value)
 
@@ -226,7 +224,7 @@ export async function probeRemoteMcpServer(
     deps.post ??
     (async (url, headers, body) => {
       deadline.throwIfAborted()
-      const response = await fetchUpstream(url, {
+      const response = await pinnedFetch(url, {
         method: 'POST',
         headers: {
           ...headers,

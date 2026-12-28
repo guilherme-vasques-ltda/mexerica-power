@@ -19,7 +19,7 @@ import type { PreviewToolModule } from '../preview-tool-context'
 const label = z.string().trim().min(1).max(200)
 const bind = z.object({ label, resource: sessionResourceInput }).strict()
 
-export const sessionResourceListArgs = z.object({ label }).strict()
+const sessionResourceListArgs = z.object({ label }).strict()
 const unlink = z.object({ label, resourceId: z.string().trim().min(1).max(300) }).strict()
 
 // A refusal such as a GitHub rate limit is the answer the agent needs, so it gets
@@ -38,7 +38,7 @@ export function sessionResourceToolModule(): PreviewToolModule {
       {
         name: 'bind_session_resource',
         description:
-          'Link a GitHub PR or issue, GitLab merge request or Linear issue to this conversation after creating or adopting it. The backend verifies the resource through a selected integration. GitHub PR events, and new comments on a GitHub issue from people who can push to its repository, automatically wake this same conversation with its existing permissions, and restore it if archived. GitLab merge requests and Linear issues are linked for navigation only; their state is rechecked while the conversation is open. Linking the same resource again keeps one link and refreshes its title and state. Only the conversation owner or a manager can bind.',
+          'Link a GitHub PR or issue, GitLab merge request or Linear issue to this conversation after creating or adopting it. The backend verifies the resource through a selected integration. GitHub PR events, a GitHub issue being assigned, closed or reopened, and new comments on it from people who can push to its repository, automatically wake this same conversation with its existing permissions, and restore it if archived. GitLab merge requests and Linear issues are linked for navigation only; their state is rechecked while the conversation is open. Linking the same resource again keeps one link and refreshes its title and state. Only the conversation owner or a manager can bind.',
         inputSchema: toolInputJsonSchema(bind),
       },
       {
@@ -70,7 +70,7 @@ export function sessionResourceToolModule(): PreviewToolModule {
         return answer(
           resourceConversation(ctx).then(async (conversation) =>
             withResourceTitleNote({
-              resources: await sessionResources(conversation, ctx.resourceReadOptions?.signal),
+              resources: await sessionResources(conversation),
             }),
           ),
         )

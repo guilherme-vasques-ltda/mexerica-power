@@ -15,9 +15,6 @@ static DIRECTIVE_RE: LazyLock<Regex> =
 /// Parsed control directives from a session's first message.
 #[derive(Debug, Clone, Default)]
 pub struct SessionMetadata {
-    /// Resolved canonical workspace path (None = use default working_dir).
-    #[allow(dead_code)]
-    pub workspace: Option<PathBuf>,
     /// Thread title override (None = use generated title).
     pub title: Option<String>,
     /// Raw directives map for forward-compatible unknown keys.
@@ -67,7 +64,6 @@ pub fn parse_directives(input: &str) -> ParseResult {
 
     let prompt = remaining.trim().to_string();
     let metadata = SessionMetadata {
-        workspace: None, // resolved later by resolve_workspace
         title: raw.get("title").cloned(),
         raw,
     };
@@ -271,15 +267,6 @@ mod tests {
     }
 
     #[test]
-    fn resolve_nonexistent_path() {
-        let tmp = TempDir::new().unwrap();
-        let aliases = HashMap::new();
-        let result = resolve_workspace("~/does_not_exist", &aliases, tmp.path());
-        assert!(result.is_err());
-        assert!(result.unwrap_err().contains("does not exist"));
-    }
-
-    #[test]
     fn parse_directives_leading_spaces_on_newline() {
         let input = "[[ws:@openab]]\n  [[title:Fix CI]]\nhelp me debug";
         let result = parse_directives(input);
@@ -310,5 +297,6 @@ mod tests {
         // Error should contain both the original and expanded path
         assert!(err.contains("~/no_such_dir"));
         assert!(err.contains(&tmp.path().display().to_string()));
+        assert!(err.contains("does not exist"));
     }
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -196,6 +197,7 @@ export const portableSchemas = {
       timeZone: text.optional(),
       messageTemplate: text,
       stopPoints: z.array(text).optional(),
+      itemJobs: z.boolean().optional(),
       expiresAt: date.optional(),
       minIntervalSeconds: z.number().optional(),
       payloadFilters: z.unknown().optional(),
@@ -245,7 +247,7 @@ export const portableSchemas = {
           }),
         ),
         nodeStyles: z
-          .record(z.object({ hidden: z.boolean().optional(), color: text.optional() }))
+          .record(z.string(), z.object({ hidden: z.boolean().optional(), color: text.optional() }))
           .optional(),
       }),
     ),

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api'
+import { parseAtlasError } from '../api/errors.ts'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n/index.ts'
+import { pollWhileVisible } from '../lib/pollWhileVisible'
 
 import { diffDesignOps, mergeDesign } from './designOps'
 
@@ -45,11 +47,25 @@ export function useDesignSync({
 }: Args) {
   const [saveState, setSaveState] = useState<SaveState>('idle')
   // Bumped when a save lands, so edits made while it was in flight get their own
-  // flush. A failed save waits for the next local edit instead of retrying forever.
+  // flush. A failed save waits for the next local edit, or for Try again, instead of
+  // retrying forever.
   const [settled, setSettled] = useState(0)
   // The last document the server confirmed. Local edits are diffed against it.
   const baselineRef = useRef<Design>(initial)
   const savingRef = useRef(false)
+  // The edit that waits out the pause below, and whether the design was closed.
+  const waitingRef = useRef<(() => void) | undefined>(undefined)
+  const closedRef = useRef(false)
+
+  // Before the effect that saves: closing the design ends the wait, not the edit.
+  useEffect(() => {
+    closedRef.current = false
+
+    return () => {
+      closedRef.current = true
+      waitingRef.current?.()
+    }
+  }, [])
 
   // --- flush local edits ---------------------------------------------------
   useEffect(() => {
@@ -61,7 +77,8 @@ export function useDesignSync({
       return
     }
     setSaveState('saving')
-    const timer = setTimeout(() => {
+    const save = () => {
+      waitingRef.current = undefined
       if (savingRef.current) return
       const sent = designRef.current
       const pending = diffDesignOps(baselineRef.current, sent)
@@ -77,17 +94,34 @@ export function useDesignSync({
           setDesign((local) => (local === sent ? saved : mergeDesign(sent, local, saved)))
           setSaveState('saved')
           setSettled((n) => n + 1)
+          // Nothing draws a closed design again to send what changed during this save.
+          const rest = closedRef.current ? diffDesignOps(sent, designRef.current) : []
+
+          return rest.length > 0 ? api.designsApplyOps(teamId, sent.id, rest) : undefined
         })
         .catch((e: unknown) => {
           setSaveState('error')
-          toast.apiError(t('Failed to save design'), e)
+          // Without an answer the edit still waits: closing the design sends it once more.
+          if (parseAtlasError(e).code === undefined) waitingRef.current = save
+          toast.apiError(
+            t('Failed to save design'),
+            e,
+            // The design says it itself while it is open.
+            closedRef.current ? { fallback: t('Check your connection and try again.') } : undefined,
+          )
         })
         .finally(() => {
           savingRef.current = false
         })
-    }, SAVE_DEBOUNCE_MS)
+    }
+    const timer = setTimeout(save, SAVE_DEBOUNCE_MS)
 
-    return () => clearTimeout(timer)
+    waitingRef.current = save
+
+    return () => {
+      clearTimeout(timer)
+      waitingRef.current = undefined
+    }
   }, [design, settled, teamId, designRef, setDesign])
 
   // A link to an open design resets the breadcrumb to a placeholder without
@@ -98,7 +132,7 @@ export function useDesignSync({
 
   // --- pick up remote edits -------------------------------------------------
   useEffect(() => {
-    const poll = setInterval(() => {
+    const poll = () => {
       if (savingRef.current || busyRef.current) return
       const base = baselineRef.current
 
@@ -129,9 +163,9 @@ export function useDesignSync({
           if (merged.name !== local.name) onRenameRef.current?.(merged.name)
         })
         .catch(() => {})
-    }, POLL_MS)
+    }
 
-    return () => clearInterval(poll)
+    return pollWhileVisible(poll, POLL_MS)
   }, [teamId, initial.id, designRef, busyRef, onRenameRef, setDesign])
 
   // Direct text edits use a conditional PUT; adopting its response must not
@@ -150,5 +184,5 @@ export function useDesignSync({
     setSaveState('saved')
   }
 
-  return { saveState, adopt }
+  return { saveState, adopt, retry: () => setSettled((n) => n + 1) }
 }

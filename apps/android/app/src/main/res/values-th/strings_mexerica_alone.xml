@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">โหลดเพิ่มเติม</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">วันนี้</string>
+    <string name="mexerica_alone_my_tasks">งานของฉัน</string>
+    <string name="mexerica_alone_field_priority">ลำดับความสำคัญ</string>
+    <string name="mexerica_alone_field_date">วันที่</string>
+    <string name="mexerica_alone_priority_none">ไม่มีลำดับความสำคัญ</string>
+    <string name="mexerica_alone_priority_low">ต่ำ</string>
+    <string name="mexerica_alone_priority_normal">ปกติ</string>
+    <string name="mexerica_alone_priority_high">สูง</string>
+    <string name="mexerica_alone_task_updated">อัปเดตงานแล้ว: %1$s</string>
 </resources>

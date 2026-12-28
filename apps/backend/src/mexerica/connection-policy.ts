@@ -18,12 +18,15 @@ export type PolicyView = {
   mode: ConnectionPolicyMode | 'unset'
   effects: ConnectionEffect[]
   revision: number
+  inherited?: true
 }
 
 export type ConnectionPolicy = {
   mode: ConnectionPolicyMode
   effects: ConnectionEffect[]
   revision: number
+  /** The bot has no choice of its own: this is its owner's choice for all their bots, at revision 0. */
+  inherited?: true
 }
 
 /**
@@ -70,7 +73,7 @@ function policyDenial(policy: ConnectionPolicy | null): ConnectionDenial | null 
   if (
     !(policy.mode === 'selected' || policy.mode === 'all') ||
     !Number.isSafeInteger(revision) ||
-    revision < 1 ||
+    revision < (policy.inherited ? 0 : 1) ||
     !Array.isArray(policy.effects) ||
     !policy.effects.every((effect) => CONNECTION_EFFECTS.includes(effect))
   ) {

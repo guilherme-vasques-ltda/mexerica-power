@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { redactSecretsInText, sanitizeHeaders } from '../shared/sensitive'
+import { redactSecretsInText } from '../shared/sensitive'
 
 export type ConsoleEntry = {
   at: number
@@ -16,12 +16,10 @@ export type NetworkEntry = {
   status: number | null
   mime?: string
   failed?: string
-  headers?: Record<string, string>
   body?: string
 }
 
 type TabWatchState = {
-  since: number
   inflight: Map<string, { frameId: string; loaderId: string }>
   lastActivity: number
   console: ConsoleEntry[]
@@ -41,7 +39,6 @@ export class NetworkDevtoolsTracker {
 
     if (!state) {
       state = {
-        since: now,
         inflight: new Map(),
         lastActivity: now,
         console: [],
@@ -69,8 +66,7 @@ export class NetworkDevtoolsTracker {
 
     if (method === 'Network.requestWillBeSent') {
       const requestId = String(params.requestId ?? '')
-      const req = params.request as
-        { url?: string; method?: string; headers?: Record<string, string> } | undefined
+      const req = params.request as { url?: string; method?: string } | undefined
 
       if (!requestId || !req?.url) return
       state.inflight.set(requestId, {
@@ -85,7 +81,6 @@ export class NetworkDevtoolsTracker {
         url: req.url.slice(0, 1000),
         type: String(params.type ?? 'Other'),
         status: null,
-        headers: sanitizeHeaders(req.headers),
       }
 
       state.byId.set(requestId, entry)
@@ -206,7 +201,6 @@ export class NetworkDevtoolsTracker {
     tabId: number,
     filter?: string,
   ): {
-    since: number
     console: ConsoleEntry[]
     requests: NetworkEntry[]
   } {
@@ -214,7 +208,6 @@ export class NetworkDevtoolsTracker {
     const needle = filter?.trim().toLowerCase()
 
     return {
-      since: state.since,
       console: needle
         ? state.console.filter((c) => c.text.toLowerCase().includes(needle))
         : [...state.console],

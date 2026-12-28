@@ -3,17 +3,20 @@ import {
   parseDiscoverPreview,
   parseDiscoverSkills,
 } from '../../shared/mexerica/skills-discover.ts'
-import { call } from '../atlas/client'
+import { isRouteNotFound, parseAtlasError } from '../../src/api/errors.ts'
+import { call } from '../atlas/client.ts'
 
 import type { DiscoverScope } from '../../shared/mexerica/skills-discover.ts'
 
 const base = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/mexerica-skills-discover`
 
-/** The categories the server offers; an old server, or any failure, offers none. */
+/** The categories the server offers; an old server offers none. */
 async function readDiscoverCapabilities(teamId: string): Promise<string[] | null> {
   try {
     return parseDiscoverCapabilities(await call('GET', `${base(teamId)}/capabilities`))
-  } catch {
+  } catch (error) {
+    if (!isRouteNotFound(parseAtlasError(error))) throw error
+
     return null
   }
 }

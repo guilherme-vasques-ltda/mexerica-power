@@ -163,7 +163,7 @@ export function appendSupabaseIntegrationLines(
   lines.push('', `Supabase integrations (read-only, via ${PLUGINS_BRAND_NAME}):`)
   for (const integration of supabaseIntegrations) {
     lines.push(
-      `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; handle=${safePromptField(integration.handle)}; executeCommand="bash skills/supabase/scripts/composio.sh ${teamId} ${integration.integrationId} TOOL"; use the supabase skill to read files, nodes, rendered images and comments. Never print credentials.`,
+      `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; handle=${safePromptField(integration.handle)}; executeCommand="bash skills/supabase/scripts/composio.sh ${teamId} ${integration.integrationId} TOOL"; use the supabase skill to read projects, table schemas, rows through read-only SQL, logs, functions, migrations and advisors. Never print credentials.`,
     )
   }
 }
@@ -177,7 +177,7 @@ export function appendVercelIntegrationLines(
   lines.push('', `Vercel integrations (read-only, via ${PLUGINS_BRAND_NAME}):`)
   for (const integration of vercelIntegrations) {
     lines.push(
-      `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; handle=${safePromptField(integration.handle)}; executeCommand="bash skills/vercel/scripts/composio.sh ${teamId} ${integration.integrationId} TOOL"; use the vercel skill to read files, nodes, rendered images and comments. Never print credentials.`,
+      `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; handle=${safePromptField(integration.handle)}; executeCommand="bash skills/vercel/scripts/composio.sh ${teamId} ${integration.integrationId} TOOL"; use the vercel skill to read projects, deployments, build and runtime logs, and domains. Never print credentials.`,
     )
   }
 }

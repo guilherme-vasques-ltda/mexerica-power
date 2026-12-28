@@ -7,6 +7,7 @@ import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 
 import { canSeeProject } from './access'
+import { projectLimitOf } from './held-limit'
 import { reposForBots } from './schema'
 import { mongoProjectStore } from './store'
 
@@ -24,18 +25,19 @@ export type GithubScope = {
  * opens never reaches more than the Bot. Only the same owner's ancestors count, as with
  * credentials.
  */
-async function projectIdOf(sessionId: string) {
+export async function projectIdOf(sessionId: string) {
   const seen = new Set<string>()
   let current = await getConversationBySessionId(sessionId)
 
   while (current && !seen.has(current.sessionId)) {
     const { teamId, userId, parentSessionId, mexericaProjectId } = current
+    const projectId = mexericaProjectId ?? (await projectLimitOf(current.sessionId))
 
-    if (teamId && mexericaProjectId) return { teamId, userId, projectId: mexericaProjectId }
+    if (teamId && projectId) return { teamId, userId, projectId }
     seen.add(current.sessionId)
     const parent = parentSessionId ? await getConversationBySessionId(parentSessionId) : null
 
-    current = parent?.userId === userId && parent.teamId === teamId ? parent : null
+    current = parent && parent.userId === userId && parent.teamId === teamId ? parent : null
   }
 
   return null
@@ -58,8 +60,8 @@ export async function githubScopeOf(sessionId: string | undefined): Promise<Gith
 
 /**
  * Refuses to nest a conversation where it would work for another project, or for none. One that
- * is in a project by its own field stays there wherever it is nested, and one in no project may
- * go anywhere.
+ * is in a project, or held to one, by its own field stays there wherever it is nested, and one in
+ * no project may go anywhere.
  */
 export async function assertStaysInProject(
   owner: { userId: string; teamId: string | undefined },
@@ -68,8 +70,8 @@ export async function assertStaysInProject(
 ): Promise<void> {
   const conversation = await getConversationBySessionId(sessionId)
 
-  if (!conversation || conversation.mexericaProjectId || conversation.userId !== owner.userId)
-    return
+  if (!conversation || conversation.userId !== owner.userId) return
+  if (conversation.mexericaProjectId || (await projectLimitOf(sessionId))) return
   const from = await projectIdOf(sessionId)
 
   if (!from || (owner.teamId && from.teamId !== owner.teamId)) return

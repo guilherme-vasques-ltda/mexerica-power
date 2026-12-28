@@ -108,6 +108,36 @@ test('a heading written inside a message cannot pass for who is open', () => {
   assert.deepEqual(names('Messenger', [['AXHeading', 'Bia'], ['AXHeading', 'Ana'], field]), [])
 })
 
+test('among several headings, the one the message field says too is who is open', () => {
+  const page = (field: object, windowTitle = 'Chats', first = 'Chats') =>
+    openNames({
+      bundleId: 'com.apple.Safari',
+      appName: 'Safari',
+      windowTitle,
+      nodes: [
+        { role: 'AXHeading', title: first },
+        { role: 'AXHeading', title: 'Bia' },
+        { role: 'AXTextArea', ...field },
+        { role: 'AXTextField', description: 'smart search field' },
+      ].map((node, index) => ({ ...node, index, parent_index: null })),
+    } as unknown as AxSnapshot)
+
+  assert.deepEqual(page({ description: 'Write to Bia' }), ['bia'])
+  assert.deepEqual(page({ title: 'Message @Bia' }), ['bia'])
+  assert.deepEqual(page({ description: 'Write a message' }), [])
+  assert.deepEqual(page({ description: 'Write to Ana Bia' }, 'Chats', 'Ana Bia'), [])
+  assert.deepEqual(page({ description: 'Write to Ana Bia' }), [])
+  assert.deepEqual(page({ description: 'Reply to Caio about Bia' }), [])
+  assert.deepEqual(page({ description: 'Write to Bia', title: 'Message Caio' }), [])
+  assert.deepEqual(page({ description: 'Escreva para Bia' }), ['bia'])
+  assert.deepEqual(page({ description: 'Write to Bia' }, 'Chats', 'Caio'), [])
+  assert.deepEqual(page({ description: 'Write to Caio' }), [])
+  // What is typed in the field, and a search box, name nobody.
+  assert.deepEqual(page({ label: 'Say hi to Bia' }), [])
+  assert.deepEqual(page({ description: 'Search in Bia' }), [])
+  assert.deepEqual(page({ description: 'Write to Bia' }, 'Caio - Chats - Safari'), [])
+})
+
 test('text waits to be sent through other clicks and calls, and a search does not', () => {
   const type = (label: string, role = 'AXTextField') => ({
     action: 'type',
@@ -205,4 +235,25 @@ test('a name typed in a search box is not an address, and a lone message is not 
     { name: 'ana', form: false },
   )
   assert.deepEqual(first(type('', 'Hi', 'AXTextArea'), send('form')), { name: null, form: false })
+})
+
+test('Return starts a new line in an app for writing, and sends in any other', () => {
+  const note = { action: 'type', role: 'AXTextArea', text: 'one' }
+  const steps = readWorkSteps([note, { action: 'keys', keys: 'return' }])!
+
+  assert.equal(steps[1]!.ends, 'send')
+  assert.equal(sendsOnReturn(steps, NO_DRAFTS, 'com.apple.Notes')[1]!.ends, null)
+  assert.equal(sendsOnReturn(steps, NO_DRAFTS, 'com.apple.MobileSMS')[1]!.ends, 'send')
+})
+
+test('Return in a search box searches, also when it was marked as sending a form', () => {
+  const type = (label: string) => ({ action: 'type', role: 'AXTextField', label, text: 'apple' })
+  const enter = { action: 'keys', keys: 'return', ends: 'send', what: 'form' }
+  const ends = (...steps: object[]) => readWorkSteps(steps)!.at(-1)!.ends
+
+  assert.equal(ends(type('Search'), enter), null)
+  assert.equal(ends(type('Message'), enter), 'send')
+  assert.equal(ends(type('Search'), { ...enter, to: 'Bia' }), 'send')
+  assert.equal(ends(type('Search'), { ...enter, what: 'message' }), 'send')
+  assert.equal(ends(type('Search'), { ...enter, keys: 'cmd+return' }), 'send')
 })

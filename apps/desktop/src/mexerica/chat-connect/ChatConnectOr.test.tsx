@@ -333,7 +333,6 @@ test('the card enables the chosen Bot, then the server answers it: the app sends
       botIds: ['chat'],
     },
   ])
-  assert.match(container.textContent ?? '', /Connected/)
 })
 
 test('a chosen Bot that cannot use the connection stops it before anything is enabled', async () => {

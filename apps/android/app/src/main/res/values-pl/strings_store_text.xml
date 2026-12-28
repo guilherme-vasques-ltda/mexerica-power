@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Nie udało się wczytać Connectors.</string>
+    <string name="storetext_connectors_load_failed">Nie udało się wczytać konektorów.</string>
     <string name="storetext_connectors_check_fields">Sprawdź wyróżnione pola.</string>
-    <string name="storetext_connectors_saved">Connector zapisany i zweryfikowany.</string>
-    <string name="storetext_connectors_save_unverified">Nie udało się zweryfikować odpowiedzi. Odśwież Connectors.</string>
-    <string name="storetext_connectors_save_interrupted">Zapis przerwany. Odśwież Connectors.</string>
+    <string name="storetext_connectors_saved">Konektor zapisany i zweryfikowany.</string>
+    <string name="storetext_connectors_save_unverified">Nie udało się zweryfikować odpowiedzi. Odśwież konektory.</string>
+    <string name="storetext_connectors_save_interrupted">Zapis przerwany. Odśwież konektory.</string>
     <string name="storetext_connectors_save_unconfirmed">Zapis niepotwierdzony. Formularz zachowano.</string>
     <string name="storetext_connectors_save_rejected">Serwer odrzucił ustawienia (%1$d). Sprawdź pola.</string>
     <string name="storetext_connectors_start_failed">Nie udało się rozpocząć autoryzacji.</string>
-    <string name="storetext_connectors_auth_canceled">Autoryzacja anulowana. Odświeżone Connectors pokazują stan.</string>
+    <string name="storetext_connectors_auth_canceled">Autoryzacja anulowana. Odświeżone konektory pokazują stan.</string>
     <string name="storetext_connectors_auth_expired">Autoryzacja wygasła. Odśwież i spróbuj ponownie.</string>
     <string name="storetext_connectors_no_pending">Brak pasującej oczekującej autoryzacji.</string>
     <string name="storetext_connectors_auth_other_team">Autoryzacja należy do innego zespołu.</string>
-    <string name="storetext_connectors_auth_missing">Brak oczekiwanego Connector. Odśwież listę.</string>
-    <string name="storetext_connectors_auth_unconfirmed">Nie udało się potwierdzić autoryzacji. Sprawdź Connectors.</string>
+    <string name="storetext_connectors_auth_missing">Brak oczekiwanego konektora. Odśwież listę.</string>
+    <string name="storetext_connectors_auth_unconfirmed">Nie udało się potwierdzić autoryzacji. Sprawdź konektory.</string>
     <string name="storetext_personal_credential_no_code">Dostawca nie zwrócił kodu potwierdzenia.</string>
     <string name="storetext_connectors_linked_slack">Połączone kanały Slack</string>
     <plurals name="storetext_connectors_linked_channels">

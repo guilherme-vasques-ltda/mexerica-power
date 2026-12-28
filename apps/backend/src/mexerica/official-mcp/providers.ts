@@ -1,10 +1,17 @@
 import { config } from '@/config'
 
+import { pilots } from './pilots'
 import { blingProviders } from './providers-bling'
+import { clerkProviders } from './providers-clerk'
+import { confluenceProviders } from './providers-confluence'
 import { contyHimetricaDinzoProviders } from './providers-conty-himetrica-dinzo'
 import { keepaProviders } from './providers-keepa'
 import { monidProviders } from './providers-monid'
+import { neonProviders } from './providers-neon'
 import { rankAgentsProviders } from './providers-rankagents'
+import { sheetsProviders } from './providers-sheets'
+import { tregProviders } from './providers-treg'
+import { trelloProviders } from './providers-trello'
 import titanosReadTools from './titanos-read-tools.json'
 
 import type { OfficialMcpProvider, OfficialMcpProviderId } from './provider-types'
@@ -15,11 +22,6 @@ const TITANOS_ORIGIN = 'https://www.titanos.com.br'
 const HELIUM10_ISSUER = 'https://h10api.pacvue.com/authhub/api/scenarios/mcp'
 const HELIUM10_AUTH = 'https://members.helium10.com/authhub/api/scenarios/mcp'
 
-/**
- * The official remote MCP servers a person can sign in to with their own account (MEP-1032).
- * Every address and endpoint is fixed here: discovery at sign-in only confirms the provider still
- * publishes exactly these, and nothing a client sends can point the flow anywhere else.
- */
 export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, OfficialMcpProvider>> =
   {
     titanos: {
@@ -259,10 +261,17 @@ export const OFFICIAL_MCP_PROVIDERS: Readonly<Record<OfficialMcpProviderId, Offi
       ]),
     },
     ...keepaProviders,
+    ...confluenceProviders,
     ...rankAgentsProviders,
     ...blingProviders,
     ...monidProviders,
+    ...clerkProviders,
+    ...neonProviders,
+    ...tregProviders,
     ...contyHimetricaDinzoProviders,
+    ...trelloProviders,
+    ...pilots,
+    ...sheetsProviders,
   }
 
 export const OFFICIAL_MCP_PROVIDER_IDS = Object.keys(

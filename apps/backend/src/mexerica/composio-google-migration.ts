@@ -26,7 +26,7 @@ import {
 import { gmailInitialName } from './connection-name-sources'
 
 import type { ComposioConnection } from './composio-connections'
-import type { GoogleCatalogFlags, GoogleCatalogService } from './composio-google-toolkits'
+import type { GoogleCatalogService } from './composio-google-toolkits'
 import type { PersonalCredential } from '@/models'
 import type { ClientSession } from 'mongodb'
 
@@ -35,8 +35,6 @@ const SERVICE_NAMES: Record<GoogleCatalogService['toolkit'], string> = {
   googlecalendar: 'Google Calendar',
   gmail: 'Gmail',
 }
-
-export const MIGRATION_ACTOR = 'google-catalog-migration'
 
 type NameEntry = { id: string; name: string | null; number: number | null }
 
@@ -128,13 +126,8 @@ async function insertOnce(
  * A move never takes a member past the cap of catalog connections, counted under the same
  * lock as every other connection write: what does not fit stays on the older path.
  */
-export async function migrateGooglePersonal(
-  teamId: string,
-  userId: string,
-  options: { flags?: GoogleCatalogFlags; authConfigId?: typeof composioAuthConfigId } = {},
-): Promise<void> {
-  const services = migratedGoogleServices(options.flags)
-  const authConfig = options.authConfigId ?? composioAuthConfigId
+export async function migrateGooglePersonal(teamId: string, userId: string): Promise<void> {
+  const services = migratedGoogleServices()
 
   if (!services.length) return
   const credentials = (
@@ -174,7 +167,7 @@ export async function migrateGooglePersonal(
       return {
         credential,
         service,
-        authConfigId: await authConfig(service.toolkit),
+        authConfigId: await composioAuthConfigId(service.toolkit),
         name: await inheritedName(credential),
       }
     }),
@@ -188,7 +181,7 @@ export async function migrateGooglePersonal(
 
       if (membership.state !== 'active' || membership.entries !== 1) return
       let count = await composioConnections().countDocuments(
-        { ...owner, ...countedCatalogRows(migratedGoogleToolkits(options.flags)) },
+        { ...owner, ...countedCatalogRows(migratedGoogleToolkits()) },
         { session },
       )
 

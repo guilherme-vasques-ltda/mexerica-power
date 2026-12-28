@@ -8,7 +8,11 @@ import { claimComposerDrafts } from '../components/agent/panel/composerDrafts'
 import { startSidebarAccount } from '../components/sidebar/sidebarModeStore'
 import { identifyUser } from '../lib/analytics'
 
-import { setStorageAccount } from './accountStorage'
+import { returnKeptMeeting } from '../mexerica/meetings/meetingOwner'
+
+import { readLocalStorage, writeLocalStorage } from './localStorage'
+import { setStorageAccount, showsUser } from './accountStorage'
+import { reloadForNextAccount } from './leaveAccount'
 
 import type { AccountSummary, UserInfo } from '../types'
 
@@ -29,6 +33,7 @@ function enterWithAccounts(user: UserInfo, accounts: AccountSummary[]): AuthStat
   startSidebarAccount(account)
   identifyUser(user)
   claimComposerDrafts(user.id)
+  void returnKeptMeeting(user.id)
 
   return { status: 'authenticated', user }
 }
@@ -38,6 +43,10 @@ function enterWithAccounts(user: UserInfo, accounts: AccountSummary[]): AuthStat
  * the workspace reads anything stored for it.
  */
 export async function enterAs(user: UserInfo): Promise<AuthState> {
+  // This page showed somebody else until the server ended their sign-in.
+  if (!showsUser(user.id) && (await reloadForNextAccount()))
+    return { status: 'anonymous', accounts: [] }
+
   return enterWithAccounts(user, await readAccounts())
 }
 
@@ -46,6 +55,10 @@ async function readStartup(): Promise<AuthState> {
 
   if (boot) {
     if (boot.firstLaunch) {
+      if (readLocalStorage('atlas.theme') === null) {
+        writeLocalStorage('atlas.theme', 'light')
+        window.dispatchEvent(new Event('mexerica:first-theme'))
+      }
       void import('../lib/firstLaunchIntro').then((m) => m.showFirstLaunchIntro())
     }
     if (boot.status.loggedIn) return enterWithAccounts(boot.status.user, boot.accounts)

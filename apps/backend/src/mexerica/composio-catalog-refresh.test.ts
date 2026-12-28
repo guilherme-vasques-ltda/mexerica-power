@@ -6,14 +6,10 @@ import { errorHandler } from '@/lib/errors'
 import { createComposioCatalog } from './composio-catalog'
 import { createCatalogIndex, keptLogoUrl } from './composio-catalog-index'
 import { fetchProviderLogo, logoSource } from './composio-catalog-logos'
-import {
-  CATALOG_REFRESH_MS,
-  catalogRefreshDue,
-  createCatalogRefresh,
-  readProviderCatalog,
-} from './composio-catalog-refresh'
+import { createCatalogRefresh, readProviderCatalog } from './composio-catalog-refresh'
 import { createComposioCatalogRoutes } from './composio-catalog-routes'
 import { memoryCatalogStore } from './composio-catalog-store-testing'
+import { DAILY_REFRESH_MS, dailyRefreshDue } from './daily-refresh'
 
 import type { StoredLogo } from './composio-catalog-store'
 
@@ -257,8 +253,8 @@ test('the daily check finds a missing or day-old copy due, and a fresher one not
   const store = memoryCatalogStore()
   const clock = 1_000_000
 
-  expect(await catalogRefreshDue(store, clock)).toBe(true)
+  expect(await dailyRefreshDue(store, clock)).toBe(true)
   await store.save([], new Date(clock))
-  expect(await catalogRefreshDue(store, clock + CATALOG_REFRESH_MS - 1)).toBe(false)
-  expect(await catalogRefreshDue(store, clock + CATALOG_REFRESH_MS)).toBe(true)
+  expect(await dailyRefreshDue(store, clock + DAILY_REFRESH_MS - 1)).toBe(false)
+  expect(await dailyRefreshDue(store, clock + DAILY_REFRESH_MS)).toBe(true)
 })

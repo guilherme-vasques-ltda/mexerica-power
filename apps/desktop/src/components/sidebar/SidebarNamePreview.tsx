@@ -69,7 +69,7 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
       <div className="flex min-h-0 flex-1">
         <AppRail
           tabs={{ page: 0, onPage: noop, counts: [0, 0, 0] }}
-          connectors={{ open: false, onOpen: noop }}
+          catalog={{ active: false, onOpen: noop }}
           user={user}
           onLogout={noop}
         />

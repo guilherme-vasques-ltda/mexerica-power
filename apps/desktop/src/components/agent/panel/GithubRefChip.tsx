@@ -17,9 +17,9 @@ import { ChatLink } from '../MessageResponse'
 
 import { useGithubRef } from './githubRefStore'
 
+import type { GithubRefState, GithubRefSummary } from '../../../../shared/types/github-pr-detail'
 import type { GithubRef } from './githubRefs'
 import type { OpenLink } from './LocalUrlChip'
-import type { GithubRefState, GithubRefSummary } from '../../../types/github-pr-detail'
 import type { LucideIcon } from 'lucide-react'
 import type { MouseEvent, ReactNode } from 'react'
 

@@ -18,7 +18,7 @@ struct ActAloneSettingsSection: View {
                     if !settings.off {
                         Text("Always ask first").font(.footnote).foregroundStyle(Theme.muted).accessibilityAddTraits(.isHeader)
                             .listRowSeparator(.hidden, edges: .bottom)
-                        ForEach(AloneKind.allCases, id: \.self) { kind in
+                        ForEach(settings.kinds, id: \.self) { kind in
                             Toggle(kind.label, isOn: Binding(
                                 get: { settings.ask.contains(kind) }, set: { ask in Task { await model.askFirst(kind, ask) } }))
                                 .disabled(model.saving)

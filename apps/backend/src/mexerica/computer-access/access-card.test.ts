@@ -36,7 +36,7 @@ describe('computer access card', () => {
       cardText: 'timed out',
     })
     const approved = await askAccessCard(
-      { ctx, deviceId: 'mac-b', kind: 'apps', toolLabel: 'Computer Use', label: 'MacBook' },
+      { ctx, deviceId: 'mac-b', kind: 'apps', label: 'MacBook' },
       deps,
     )
 
@@ -64,15 +64,12 @@ describe('computer access card', () => {
 
     expect(
       await askAccessCard(
-        { ctx, deviceId: 'mac-b', kind: 'screen', toolLabel: 'Computer Use', label: 'MacBook' },
+        { ctx, deviceId: 'mac-b', kind: 'screen', label: 'MacBook' },
         refused.deps,
       ),
     ).toBe(false)
     expect(
-      await askAccessCard(
-        { ctx, deviceId: 'mac-b', kind: 'screen', toolLabel: 'Computer Use', label: 'MacBook' },
-        deps,
-      ),
+      await askAccessCard({ ctx, deviceId: 'mac-b', kind: 'screen', label: 'MacBook' }, deps),
     ).toBe(true)
   })
 })
@@ -121,10 +118,7 @@ describe('computer access card replay (MEP-393 round 3)', () => {
       timeoutMs: 1_000,
     }
     const ask = () =>
-      askAccessCard(
-        { ctx, deviceId: 'mac-b', kind: 'apps', toolLabel: 'Computer Use', label: 'MacBook' },
-        deps,
-      )
+      askAccessCard({ ctx, deviceId: 'mac-b', kind: 'apps', label: 'MacBook' }, deps)
 
     expect(await ask()).toBe(true)
     // Switching off / stopping between the questions must not resurrect the old yes.

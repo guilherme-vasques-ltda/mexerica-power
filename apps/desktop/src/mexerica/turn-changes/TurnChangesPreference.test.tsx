@@ -3,9 +3,10 @@ import assert from 'node:assert/strict'
 
 import { beforeEach, test } from 'bun:test'
 
+import { renderUi } from '../project-workspaces/ui-test-fixtures.tsx'
+
 import { TURN_CHANGES_ENABLED_KEY, setTurnChangesEnabled } from './preference.ts'
 import { TurnChangesPreference } from './TurnChangesPreference.tsx'
-import { renderUi } from './ui-test-fixtures.tsx'
 
 beforeEach(() => {
   setTurnChangesEnabled(true)

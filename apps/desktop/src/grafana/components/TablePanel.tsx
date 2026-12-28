@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 
+import { t } from '../../i18n'
 import { formatValue } from '../format'
 import { buildTable, thresholdColor } from '../table'
 
@@ -20,7 +21,7 @@ export function TablePanel({ frames, panel }: Props) {
   if (model.rows.length === 0) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-tertiary text-[12px]">
-        No data
+        {t('No data')}
       </div>
     )
   }

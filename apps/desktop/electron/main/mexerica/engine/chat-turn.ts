@@ -23,6 +23,7 @@ export const initialize = {
       'dev.openab/sessionAuthority': 2,
       'dev.openab/credentialRefresh': true,
       'ai.mexerica/toollessTurn': 1,
+      'ai.mexerica/replyDecision': 1,
     },
   },
 }
@@ -124,7 +125,7 @@ export function toollessTurn(
   params: Fields,
 ) {
   const meta = fields(fields(params._meta)['dev.openab/sessionMeta'])
-  const { scope, systemPrompt, model, toolless } = chatContext(
+  const { scope, systemPrompt, model, toolless, env } = chatContext(
     meta,
     session.model ?? runtime.model,
     runtime.readModels().available,
@@ -138,10 +139,14 @@ export function toollessTurn(
     !systemPrompt
   )
     throw unavailable()
-  runtime.checkChatModel(model)
+  const decision = env.MEXERICA_REPLY_DECISION
+
+  if (decision !== undefined && (typeof decision !== 'string' || !decision)) throw unavailable()
+  if (!decision) runtime.checkChatModel(model)
   const stop = new AbortController()
 
   return {
+    decision,
     request: {
       conversation: session.id,
       model,

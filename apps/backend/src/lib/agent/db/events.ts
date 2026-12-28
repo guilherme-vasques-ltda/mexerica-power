@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { replicaId } from '@/lib/redis'
+import { setupProjectBotIndex } from '@/mexerica/projects/bot-marker'
 
 import { setupLinkIndexes } from './resource-links'
 import { agentConversations, agentEvents, agentMessages } from './shared'
@@ -63,6 +64,8 @@ export async function setupAgentIndexes(): Promise<void> {
       { teamId: 1, reservedFromBots: 1 },
       { background: true, partialFilterExpression: { reservedFromBots: true } },
     )
+    // Mexerica (MEP-1974): the projects' own Bots, which every agent request leaves out.
+    await setupProjectBotIndex()
     await c.createIndex(
       { teamId: 1, reservedMemberId: 1 },
       { background: true, partialFilterExpression: { reservedMemberId: { $exists: true } } },
@@ -100,6 +103,25 @@ export async function setupAgentIndexes(): Promise<void> {
     // or teamId, so none of them can serve an unscoped range on lastActiveAt.
     await c.createIndex({ lastActiveAt: 1 }, { background: true })
     await dropLegacyConversationTtlIndex()
+    // The minute sweeps of decision cards and message receipts find the few that are due among
+    // every conversation (`chatsWithCard`, `chatsWithReceipt`). Not awaited, as below: until they
+    // exist each sweep only reads the whole collection.
+    c.createIndexes([
+      {
+        key: {
+          'approvalCards.status': 1,
+          'approvalCards.runtimeReleased': 1,
+          'approvalCards.resolvedAt': 1,
+        },
+        partialFilterExpression: { 'approvalCards.0': { $exists: true } },
+      },
+      {
+        key: { 'composerCardReceipts.done': 1, 'composerCardReceipts.acceptedAt': 1 },
+        partialFilterExpression: { 'composerCardReceipts.0': { $exists: true } },
+      },
+    ]).catch((err: unknown) => {
+      logError('agent.db.decision_sweep_indexes_failed', err)
+    })
     await m.createIndex({ userId: 1, sessionId: 1, index: 1 }, { unique: true, background: true })
     await m.createIndex(
       { userId: 1, sessionId: 1, messageId: 1 },

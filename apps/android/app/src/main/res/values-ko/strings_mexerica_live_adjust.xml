@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">음성과 말하기 속도</string>
+    <string name="mexerica_live_pace">말하는 속도</string>
+    <string name="mexerica_live_pace_gemini">Gemini에서는 말하기 속도를 바꿀 수 없습니다.</string>
+    <string name="mexerica_live_pace_changing">말하기 속도를 바꾸는 중…</string>
+    <string name="mexerica_live_pace_refused">속도가 바뀌지 않았습니다. 통화는 계속됩니다.</string>
+    <string name="mexerica_live_pace_not_kept">이번 통화의 속도는 바뀌었지만 다음 통화용으로 저장되지 않았습니다.</string>
+    <string name="mexerica_live_pace_kept">이 Bot과의 다음 통화에도 적용됩니다.</string>
+    <string name="mexerica_live_pace_once">이번 통화에만 적용됩니다.</string>
+    <string name="mexerica_live_voice_next_bot">이 Bot과의 다음 통화부터 적용됩니다.</string>
+    <string name="mexerica_live_voice_next_usual">다음 통화부터 적용됩니다. 평소 사용하는 음성이므로 자체 음성이 없는 Bot에서도 바뀝니다.</string>
+    <string name="mexerica_live_voice_not_saved">음성을 저장할 수 없습니다</string>
+    <string name="mexerica_live_voices_failed">음성을 불러올 수 없습니다</string>
+</resources>

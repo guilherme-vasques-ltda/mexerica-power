@@ -5,6 +5,7 @@ import {
   canAccessDatabaseConnection,
   databaseAgentPolicyAllows,
   databaseConnectionHealthIsStorable,
+  parseDatabaseConnection,
 } from '@/lib/database-connections'
 import { decryptDatabaseCredential } from '@/lib/database-credentials'
 import { resolveDatabaseNetwork, savedNetwork } from '@/lib/database-network'
@@ -76,6 +77,21 @@ export function requireConversationDatabasePolicy(
 
 export function conversationDatabaseSessionId(c: unknown): string | null {
   return (c as ConversationDatabaseContext).get('conversationAgent')?.sessionId ?? null
+}
+
+/** `parseDatabaseConnection` for a URI a person typed: a bad one is their error. */
+export function parseSubmittedConnection(
+  ...args: Parameters<typeof parseDatabaseConnection>
+): ReturnType<typeof parseDatabaseConnection> {
+  try {
+    return parseDatabaseConnection(...args)
+  } catch (error) {
+    throw new AppError(
+      400,
+      'invalid_database_connection_uri',
+      error instanceof Error ? error.message : 'Invalid database connection URI',
+    )
+  }
 }
 
 export function publicView(connection: DatabaseConnection, userId: string, teamRole: string) {

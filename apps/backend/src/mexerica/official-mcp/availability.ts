@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 
 import { OFFICIAL_MCP_PROVIDER_IDS, isClassified, officialMcpProvider } from './providers'
 import { sealAvailable } from './seal'
+import { sheetsClient } from './providers-sheets'
 
 import type { OfficialMcpProvider, OfficialMcpProviderId } from './providers'
 
@@ -23,8 +24,8 @@ export function callbackUri(provider: OfficialMcpProvider): string | null {
 }
 
 /**
- * Offered when the server names no provider. Keepa waits for the apps to open its sign-in, and
- * Rank Agents and Bling each have their own switch.
+ * Offered when the server names no provider. Keepa waits for the apps to open its sign-in, Neon
+ * for its sign-in to be proven with a real account, and Rank Agents and Bling each have their own switch.
  */
 const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'titanos',
@@ -33,6 +34,11 @@ const READY: ReadonlySet<OfficialMcpProviderId> = new Set([
   'conty',
   'himetrica',
   'dinzo',
+  'clerk',
+  'confluence',
+  'trello',
+  'treg',
+  'googlesheets',
 ])
 
 function selected(id: OfficialMcpProviderId, settings: typeof config.mexericaOfficialMcp) {
@@ -63,7 +69,9 @@ export function providerAvailable(
 ): boolean {
   return (
     settings.enabled &&
+    (provider.id !== 'googlesheets' || !!sheetsClient(settings)) &&
     selected(provider.id, settings) &&
+    (!provider.pilot || !!provider.writeTools?.size) &&
     isClassified(provider) &&
     sealAvailable(settings) &&
     callbackUri(provider) !== null

@@ -17,7 +17,8 @@ import {
   registerOwnMeetingCredentialsResolver,
   resolveMeetingBotCredentials,
 } from './bot-store'
-import { chatInMeeting, handleRecallEvent, joinMeeting, leaveMeetingByBotId } from './meetings'
+import { leaveMeetingByBotId } from './leave'
+import { chatInMeeting, handleRecallEvent, joinMeeting } from './meetings'
 import * as recall from './recall'
 import { finalizeMeetingBot, ORPHAN_GRACE_MS, reconcileMeetingBots } from './reconciler'
 

@@ -13,13 +13,6 @@ import Foundation
         precondition(MexericaTwoFactorAvailability.isStorageRefusal(serverCode: "credential_key_unavailable"))
         precondition(!MexericaTwoFactorAvailability.isStorageRefusal(serverCode: "mfa_already_enabled"))
         precondition(!MexericaTwoFactorAvailability.isStorageRefusal(serverCode: nil))
-        // The status decodes with and without the new field.
-        let json = Data(#"{"enabled":false,"enabledAt":null,"recoveryCodesRemaining":0}"#.utf8)
-        let withField = Data(#"{"enabled":false,"available":false,"enabledAt":null,"recoveryCodesRemaining":0}"#.utf8)
-        precondition(try! JSONDecoder().decode(MexericaTwoFactorStatusProbe.self, from: json).available == nil)
-        precondition(try! JSONDecoder().decode(MexericaTwoFactorStatusProbe.self, from: withField).available == false)
         print("Two-factor availability check passed")
     }
 }
-
-private struct MexericaTwoFactorStatusProbe: Decodable { let enabled: Bool; var available: Bool? = nil }

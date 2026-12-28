@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
@@ -116,7 +117,8 @@ test('every collection the catalog gives a domain is one it erases', () => {
 })
 
 test('a collection with no eraser yet holds every job of its kind', () => {
-  expect(pendingCollections('team')).toContain('agent_conversations')
+  expect(pendingCollections('team')).not.toContain('agent_conversations')
+  expect(pendingCollections('team')).toContain('team_byos_bindings')
   expect(pendingCollections('team')).toContain('agent_todos')
   expect(pendingCollections('team')).not.toContain('boards')
   expect(pendingCollections('account')).toContain('personal_credentials')

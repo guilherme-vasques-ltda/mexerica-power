@@ -8,6 +8,7 @@ import { authenticateToken, getNuphosUserForCredential } from '@/lib/identity'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
 import { bergaRouteGuard, isAgentCaller } from '@/mexerica/berga/guard'
 import { reservedRouteGuard } from './reserved-guard'
+import { stockDenial } from '@/mexerica/cloud-binding/gate'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
 import { requireAuth } from '@/middleware/auth'
 
@@ -19,6 +20,7 @@ import type { MiddlewareHandler } from 'hono'
 export type DeviceCredentialAuthDeps = {
   findDevice: (credentialHash: string) => Promise<AgentDevice | null>
   getUser: (userId: string, issuedAt: Date) => Promise<NuphosUser | null>
+  denial?: typeof stockDenial
 }
 
 const liveDeviceDeps: DeviceCredentialAuthDeps = {
@@ -45,6 +47,11 @@ export async function liveDevice(
 
   if (!device || (!device.box && !user))
     throw new AppError(401, 'unauthorized', 'Invalid device credential')
+  const denial = await (deps.denial ?? stockDenial)(device)
+
+  if (denial === 'ended') throw new AppError(401, 'unauthorized', 'Invalid device credential')
+  // Not 401 or 403: the computer keeps its credential and dials again later.
+  if (denial) throw new AppError(423, 'computer_suspended', 'The use of this computer is suspended')
 
   return { device, user }
 }
@@ -59,7 +66,8 @@ export async function stillSignedIn(
   deps = liveDeviceDeps,
 ): Promise<boolean> {
   const live = await liveDevice(header, deps).catch((error: unknown) => {
-    if (error instanceof AppError) return false
+    // A suspension ends no sign-in; closing what is open is the suspension's own step.
+    if (error instanceof AppError) return error.status === 423
     throw error
   })
 

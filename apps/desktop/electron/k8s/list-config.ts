@@ -4,9 +4,8 @@ import {
   mapPersistentVolumeClaimRow,
   mapPersistentVolumeRow,
   mapSecretRow,
-  mapStorageClassRow,
 } from './rows-config'
-import { mapEndpointSliceRow, mapIngressRow, mapNetworkPolicyRow } from './rows-network'
+import { mapEndpointSliceRow, mapNetworkPolicyRow } from './rows-network'
 import {
   mapClusterRoleBindingRow,
   mapClusterRoleRow,
@@ -16,17 +15,6 @@ import {
 } from './rows-rbac'
 
 import type * as k8s from '@kubernetes/client-node'
-
-export function listIngresses(context: string, namespace: string | null) {
-  return withAuthRetry(context, async () => {
-    const { networkingApi } = getClients(context)
-    const res = namespace
-      ? await networkingApi.listNamespacedIngress({ namespace })
-      : await networkingApi.listIngressForAllNamespaces()
-
-    return res.items.map(mapIngressRow)
-  })
-}
 
 export function listNetworkPolicies(context: string, namespace: string | null) {
   return withAuthRetry(context, async () => {
@@ -75,15 +63,6 @@ export function listSecrets(context: string, namespace: string | null) {
       : await coreApi.listSecretForAllNamespaces()
 
     return res.items.map(mapSecretRow)
-  })
-}
-
-export function listStorageClasses(context: string) {
-  return withAuthRetry(context, async () => {
-    const { storageApi } = getClients(context)
-    const res = await storageApi.listStorageClass()
-
-    return res.items.map(mapStorageClassRow)
   })
 }
 

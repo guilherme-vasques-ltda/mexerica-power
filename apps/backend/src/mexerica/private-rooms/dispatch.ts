@@ -5,8 +5,6 @@ import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 
-import type { DeviceRuntimeSocketDeps } from '@/lib/agent/devices/local-runtime/socket'
-
 export type PrivateFrame = { t: 'private'; room: string; packet?: string }
 
 /** The part of a tunnel stream this file uses; DeviceRuntimeSocket in production. */
@@ -18,7 +16,6 @@ export type PrivateTunnelSocket = {
 }
 
 export type PrivateSocketDeps = {
-  runtime?: DeviceRuntimeSocketDeps
   /** Opens the stream; a test hands in its own. */
   open?: (ownerId: string, teamId: string, hostDeviceId: string) => PrivateTunnelSocket
   /** How long one request waits for the host's answer, in milliseconds. */
@@ -53,7 +50,7 @@ function socketFor(
 
   return new DeviceRuntimeSocket(
     { userId: ownerId, actorId: ownerId, deviceId: hostDeviceId, teamId, purpose: 'private' },
-    deps.runtime ?? { bus: tunnelBus(), presence: runtimePresenceStore() },
+    { bus: tunnelBus(), presence: runtimePresenceStore() },
   )
 }
 

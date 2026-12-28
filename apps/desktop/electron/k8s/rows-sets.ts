@@ -2,28 +2,21 @@ import { jobPhase } from './job-status'
 import { ZERO_RESOURCES } from './rows-workloads'
 import { ageOf } from './utils'
 
+import type {
+  CronJobItem,
+  CronJobJobItem,
+  DaemonSetItem,
+  JobItem,
+  ReplicaSetItem,
+  StatefulSetItem,
+} from '../../shared/types/k8s-workloads.ts'
 import type { WorkloadResources } from './rows-workloads'
 import type * as k8s from '@kubernetes/client-node'
-
-export type ReplicaSetRow = {
-  namespace: string
-  name: string
-  desired: number
-  current: number
-  ready: number
-  age: string | null
-  cpu: number | null
-  memory: number | null
-  cpu_request: number | null
-  memory_request: number | null
-  cpu_limit: number | null
-  memory_limit: number | null
-}
 
 export function mapReplicaSetRow(
   r: k8s.V1ReplicaSet,
   resources?: WorkloadResources | null,
-): ReplicaSetRow {
+): ReplicaSetItem {
   const res = resources ?? ZERO_RESOURCES
 
   return {
@@ -42,25 +35,10 @@ export function mapReplicaSetRow(
   }
 }
 
-export type StatefulSetRow = {
-  namespace: string
-  name: string
-  ready: string
-  service: string
-  update_strategy: string
-  age: string | null
-  cpu: number | null
-  memory: number | null
-  cpu_request: number | null
-  memory_request: number | null
-  cpu_limit: number | null
-  memory_limit: number | null
-}
-
 export function mapStatefulSetRow(
   s: k8s.V1StatefulSet,
   resources?: WorkloadResources | null,
-): StatefulSetRow {
+): StatefulSetItem {
   const desired = s.spec?.replicas ?? 0
   const r = resources ?? ZERO_RESOURCES
 
@@ -80,28 +58,10 @@ export function mapStatefulSetRow(
   }
 }
 
-export type DaemonSetRow = {
-  namespace: string
-  name: string
-  desired: number
-  current: number
-  ready: number
-  available: number
-  up_to_date: number
-  update_strategy: string
-  age: string | null
-  cpu: number | null
-  memory: number | null
-  cpu_request: number | null
-  memory_request: number | null
-  cpu_limit: number | null
-  memory_limit: number | null
-}
-
 export function mapDaemonSetRow(
   d: k8s.V1DaemonSet,
   resources?: WorkloadResources | null,
-): DaemonSetRow {
+): DaemonSetItem {
   const status = d.status
   const res = resources ?? ZERO_RESOURCES
 
@@ -124,21 +84,6 @@ export function mapDaemonSetRow(
   }
 }
 
-export type JobRow = {
-  namespace: string
-  name: string
-  completions: string
-  status: string
-  duration: string | null
-  age: string | null
-  cpu: number | null
-  memory: number | null
-  cpu_request: number | null
-  memory_request: number | null
-  cpu_limit: number | null
-  memory_limit: number | null
-}
-
 // Wall-clock runtime of a Job: end - startTime, where end is completionTime
 // for succeeded Jobs, the Failed/Complete condition's transition time for
 // finished Jobs that never set completionTime (failed Jobs typically don't),
@@ -157,7 +102,7 @@ function jobDuration(j: k8s.V1Job): string | null {
   return sec < 60 ? `${String(sec)}s` : `${String(Math.floor(sec / 60))}m ${String(sec % 60)}s`
 }
 
-export function mapJobRow(j: k8s.V1Job, resources?: WorkloadResources | null): JobRow {
+export function mapJobRow(j: k8s.V1Job, resources?: WorkloadResources | null): JobItem {
   const desired = j.spec?.completions ?? 1
   const succeeded = j.status?.succeeded ?? 0
   const res = resources ?? ZERO_RESOURCES
@@ -178,18 +123,7 @@ export function mapJobRow(j: k8s.V1Job, resources?: WorkloadResources | null): J
   }
 }
 
-export type CronJobRow = {
-  namespace: string
-  name: string
-  schedule: string
-  time_zone: string | null
-  suspend: boolean
-  active: number
-  last_schedule: string | null
-  age: string | null
-}
-
-export function mapCronJobRow(cj: k8s.V1CronJob): CronJobRow {
+export function mapCronJobRow(cj: k8s.V1CronJob): CronJobItem {
   return {
     namespace: cj.metadata?.namespace ?? '',
     name: cj.metadata?.name ?? '',
@@ -202,21 +136,7 @@ export function mapCronJobRow(cj: k8s.V1CronJob): CronJobRow {
   }
 }
 
-// A single Job spawned by a CronJob, summarised for the CronJob detail's
-// Jobs section. Mirrors the columns Aptakube surfaces (status / succeeded /
-// failures / duration / age) without the per-pod resource aggregation the
-// main Jobs list carries.
-export type CronJobJobRow = {
-  namespace: string
-  name: string
-  status: string
-  failed: number
-  completions: string
-  duration: string | null
-  age: string | null
-}
-
-export function mapCronJobJobRow(j: k8s.V1Job): CronJobJobRow {
+export function mapCronJobJobRow(j: k8s.V1Job): CronJobJobItem {
   const desired = j.spec?.completions ?? 1
   const succeeded = j.status?.succeeded ?? 0
 
@@ -229,27 +149,4 @@ export function mapCronJobJobRow(j: k8s.V1Job): CronJobJobRow {
     duration: jobDuration(j),
     age: ageOf(j.metadata?.creationTimestamp),
   }
-}
-
-export type CronJobDetail = {
-  namespace: string
-  name: string
-  age: string | null
-  labels: [string, string][]
-  annotations: [string, string][]
-  schedule: string
-  time_zone: string | null
-  suspend: boolean
-  concurrency_policy: string
-  last_schedule: string | null
-  last_successful: string | null
-  active: number
-  successful_jobs_history_limit: number | null
-  failed_jobs_history_limit: number | null
-  starting_deadline_seconds: number | null
-  jobs: CronJobJobRow[]
-  // Set when the CronJob itself was readable but listing its Jobs failed
-  // (e.g. RBAC grants `cronjobs` but not `jobs`). The UI uses this to show a
-  // "couldn't load Jobs" state instead of a misleading empty-state.
-  jobs_error: string | null
 }

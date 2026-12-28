@@ -1,6 +1,6 @@
 import { AddressInUseDetector, RecentConflicts } from './address-in-use.ts'
 
-import type { AddressConflict } from '../../src/api/local-diagnostics-types.ts'
+import type { AddressConflict } from '../../shared/types/local-diagnostics-types.ts'
 import type { ConflictEndpoint } from './address-in-use.ts'
 import type { PageOwner } from './process-registry.ts'
 

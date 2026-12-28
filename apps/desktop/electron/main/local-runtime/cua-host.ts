@@ -98,17 +98,10 @@ export class CuaHost {
     this.session = session
     this.env = env
     this.inputCleanup = inputCleanup
-    this.transport = new CuaTransport(
-      session,
-      config,
-      env,
-      inputCleanup,
-      () => this.turn,
-      () => {
-        clearTimeout(this.idle)
-        onExit()
-      },
-    )
+    this.transport = new CuaTransport(config, env, inputCleanup, () => {
+      clearTimeout(this.idle)
+      onExit()
+    })
     this.resetIdle()
   }
 

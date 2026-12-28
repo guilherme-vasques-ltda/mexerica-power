@@ -7,6 +7,7 @@ import { dispatcherModule } from '@/lib/claude-code-preview/preview-tools/antigr
 import { logEvent } from '@/lib/observability'
 import { BERGA_ALWAYS_LOADED, alwaysLoaded } from '@/mexerica/berga/always-loaded'
 import { leaderTools } from '@/mexerica/berga/tools'
+import { CHECK_ITEMS_TOOL } from '@/mexerica/item-jobs/tool-name'
 import { NO_NEWS_TOOL } from '@/mexerica/news-only/tool-name'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
@@ -14,10 +15,10 @@ import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-c
 export const LEAN_TOOLS_RUNTIMES: ReadonlySet<string> = new Set(['opencode', 'codex'])
 
 /** Codex is lean only while MEXERICA_LEAN_TOOLS_CODEX is on; off, it declares every tool. */
-export function isLeanRuntime(agentRuntime?: string, codex = config.mexericaLeanToolsCodex) {
+export function isLeanRuntime(agentRuntime?: string) {
   if (!agentRuntime || !LEAN_TOOLS_RUNTIMES.has(agentRuntime)) return false
 
-  return agentRuntime !== 'codex' || codex
+  return agentRuntime !== 'codex' || config.mexericaLeanToolsCodex
 }
 
 /**
@@ -34,6 +35,7 @@ export const EAGER_TOOLS: ReadonlySet<string> = new Set([
   'memory_get',
   'render_artifact',
   'create_thread',
+  CHECK_ITEMS_TOOL,
   NO_NEWS_TOOL,
 ])
 
@@ -44,6 +46,13 @@ const DESCRIPTION =
   'you do not see declared, it is reached through here.'
 
 const nameOf = (definition: unknown) => (definition as { name?: unknown }).name
+const SCREEN_TOOLS = new Set([
+  'skyberga_show',
+  'skyberga_act',
+  'skyberga_steps',
+  'skyberga_ink',
+  'chrome_extension',
+])
 
 function only(module: PreviewToolModule, keep: (name: unknown) => boolean): PreviewToolModule {
   return { ...module, definitions: module.definitions.filter((entry) => keep(nameOf(entry))) }
@@ -110,14 +119,23 @@ export function leanToolModules(
   agentRuntime?: string,
   berga = false,
   epoch = LEAN_TOOLS_EPOCH,
-  codex = config.mexericaLeanToolsCodex,
+  skyberga = false,
 ): PreviewToolModule[] {
-  if (!berga && (!agentRuntime || !isLeanRuntime(agentRuntime, codex))) return modules
-  const eager = berga ? bergaEagerTools() : EAGER_TOOLS
+  const screen =
+    skyberga &&
+    !berga &&
+    (agentRuntime !== 'codex' || isLeanRuntime(agentRuntime)) &&
+    modules.some((m) => m.definitions.some((d) => nameOf(d) === 'skyberga_steps'))
+
+  if (!berga && !screen && !isLeanRuntime(agentRuntime)) return modules
+  const eager = screen ? SCREEN_TOOLS : berga ? bergaEagerTools() : EAGER_TOOLS
   const deferred = modules.map((module) => only(module, (name) => !eager.has(String(name))))
 
   if (deferred.every((module) => module.definitions.length === 0)) return modules
-  const dispatcher = observed(dispatcherModule(deferred), agentRuntime ?? 'berga')
+  const dispatcher = observed(
+    dispatcherModule(deferred),
+    agentRuntime ?? (screen ? 'skyberga' : 'berga'),
+  )
   const [definition] = dispatcher.definitions as [Record<string, unknown>]
   const lean = { ...definition, description: DESCRIPTION, _meta: { 'mexerica/epoch': epoch } }
 

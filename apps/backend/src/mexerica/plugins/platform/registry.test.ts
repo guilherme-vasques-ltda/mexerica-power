@@ -1,6 +1,7 @@
 import { manifestFixture } from '@mexerica/plugin-sdk/testing'
 import { describe, expect, test } from 'bun:test'
 
+import { MAIL_ID } from '../../mail/manifest'
 import { providers } from '../contract'
 
 import {
@@ -14,16 +15,17 @@ import {
 const byName = (a: string, b: string) => a.localeCompare(b)
 
 describe('official registry', () => {
-  test('lists the six delegations, WhatsApp as a channel and Gmail as a connector', () => {
+  test('lists the six delegations, WhatsApp as a channel, Gmail as a connector and E-mail as a page', () => {
     const { entries, rejected } = officialRegistry()
 
     expect(rejected).toEqual([])
     expect(entries.map((e) => e.id).toSorted(byName)).toEqual(
-      [...providers.map((p) => `mexerica.${p}`), WHATSAPP_ID, GMAIL_ID].toSorted(byName),
+      [...providers.map((p) => `mexerica.${p}`), WHATSAPP_ID, GMAIL_ID, MAIL_ID].toSorted(byName),
     )
     expect(entries.filter((e) => e.kind.includes('delegation'))).toHaveLength(6)
     expect(entries.find((e) => e.id === WHATSAPP_ID)?.kind).toEqual(['channel'])
     expect(entries.find((e) => e.id === GMAIL_ID)?.kind).toEqual(['connector'])
+    expect(entries.find((e) => e.id === MAIL_ID)?.kind).toEqual(['page'])
   })
 
   test('every official plugin is built-in and carries no secret or host', () => {

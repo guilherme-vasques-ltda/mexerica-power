@@ -69,7 +69,9 @@ export type Command =
   | { kind: 'list.move'; id: string; baseRev: number; direction: 'up' | 'down' }
   | { kind: 'list.delete'; id: string; baseRev: number; moveToInbox: boolean }
 export type Operation = Command & { opId: string }
-export type Request = { kind: 'capability' | 'snapshot' } | { kind: 'apply'; operation: Operation }
+/** `list` asks for the whole list as saved, next to the revision; an older server ignores it. */
+export type Request =
+  { kind: 'capability' | 'snapshot' } | { kind: 'apply'; operation: Operation; list?: true }
 export type Reply =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; offsets?: string[] }
 

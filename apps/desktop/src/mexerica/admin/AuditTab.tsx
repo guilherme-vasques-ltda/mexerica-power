@@ -1,6 +1,4 @@
-import { Button } from '../../components/ui/button'
-
-import { Block, Loaded, Table } from './parts'
+import { Block, Loaded, LoadMore, Table } from './parts'
 import { adminText, adminTime, shortId } from './text'
 import { useAdminAudit } from './use-admin'
 
@@ -34,19 +32,7 @@ export function AuditTab() {
                   String(entry.status),
                 ])}
               />
-              {audit.hasNextPage && (
-                <div className="mt-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    disabled={audit.isFetchingNextPage}
-                    onClick={() => void audit.fetchNextPage()}
-                  >
-                    {adminText('loadMore')}
-                  </Button>
-                </div>
-              )}
+              <LoadMore query={audit} />
             </>
           )
         }

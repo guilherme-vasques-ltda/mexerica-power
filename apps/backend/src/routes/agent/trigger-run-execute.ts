@@ -16,12 +16,13 @@ import { logError } from '@/lib/observability'
 import { classifyTurn } from '@/lib/push/turn-outcome'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { assertNotBlocked } from '@/mexerica/account-standing'
+import { compactionTurnKey } from '@/mexerica/auto-compaction/active-turn'
 import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
 import { isPauseNote } from '@/mexerica/turn-pause/actor'
-import { chatDrawsCard } from '@/mexerica/turn-pause/chat'
+import { latestChatClient } from '@/mexerica/chat-ui/channel-client'
 import { TurnPaused } from '@/mexerica/turn-pause/guard'
 
 import { ensurePreviewChannelCredentialsSafe } from './chat-preview-credentials'
@@ -79,10 +80,10 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     HUMAN_SENDER_SOURCES.has(source) ||
     (source === 'agent.resource' && userId !== conversationOwnerUserId)
   const locale = params.locale ?? 'en-US'
-  const requestId = randomUUID()
-  const streamId = randomUUID()
   // Callers hold the session's run claim before an existing conversation runs.
   const compact = source === IDLE_COMPACTION_SOURCE
+  const requestId = compact ? compactionTurnKey() : randomUUID()
+  const streamId = randomUUID()
   const topicQuestion = Boolean(params.botTopicQuestionIds?.length)
   const stored = await getConversationBySessionId(sessionId)
   const publicSearch = !topicQuestion && isHeadlessPublicSearch(messages, stored, compact)
@@ -122,8 +123,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
 
   if (!topicQuestion) await restoreArchivedForTurn(existingConversation, params)
   // A conversation opened over MCP starts with the app's default selection, as a
-  // new chat does; a Task under a Bot uses the Bot's instead.
-  const mcpFirstTurn = source === 'mcp' && !existingConversation && !params.parentSessionId
+  // new chat does; a Task under a Bot uses the Bot's instead, and one an agent opens its opener's.
+  const mcpFirstTurn =
+    source === 'mcp' && !existingConversation && !params.parentSessionId && !params.openedByAgent
 
   const chatSpan = startTraceSpan({
     name: 'turn',
@@ -158,6 +160,9 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   const run = createAgentRun(conversationOwnerUserId, sessionId, streamId, runTrace, {
     channelIds: params.channelIds,
     channelWoken: params.channelWoken,
+    humanTurn,
+    // MEP-1981: a compaction's key says what it is to the replica that carries it on.
+    ...(compact ? { executionId: requestId } : {}),
   })
 
   // Every caller of this function is headless — nobody on the other end can
@@ -185,7 +190,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
         teamId &&
         userId === conversationOwnerUserId &&
         (await runRestrictedTopicAnswer(
-          { sessionId, userId, teamId, turnKey: requestId, locale },
+          { sessionId, userId, teamId, turnKey: run.executionId ?? requestId, locale },
           { ...chatRuntime.endpoint, provider: chatRuntime.runtime },
           params.botTopicQuestionIds,
           run.abortController.signal,
@@ -265,6 +270,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
         via: source === 'mcp' ? 'mcp_ask' : 'trigger',
         ...(params.client?.name ? { client: params.client.name.slice(0, 80) } : {}),
       })
+    const client = await latestChatClient(params.channelIds)
     const ended = await runClaudeCodePreviewChatTurn({
       run,
       sessionId,
@@ -279,6 +285,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
       compactionTarget: params.compactionTarget,
+      onManualCompaction: params.onManualCompaction,
       ...(params.trigger?.kind ? { triggerKind: params.trigger.kind } : {}),
       observeRepeatedFailures: observeRepeatedFailures(source, params),
       // Only bridges whose actor is the verified human sender act as that sender;
@@ -286,11 +293,13 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       humanTurn,
       // The app that pressed a pause's button draws the card, so the same loop can pause again.
       // In a chat, the app its last person wrote in says whether it draws it (MEP-1787).
+      uiCatalog: client.uiCatalog,
+      chartTypes: client.chartTypes,
       turnPauseClient:
         isPauseNote({
           source,
           metadata: messages.at(-1)?.metadata as MessageMetadata | undefined,
-        }) || (await chatDrawsCard(params.channelIds)),
+        }) || client.turnPauseClient === true,
       messages,
       firstMessage,
       locale,
@@ -367,7 +376,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     chatSpan.end()
     if (!activeRun.done) {
       if (!activeRun.abortController.signal.aborted) {
-        if (failed) appendAgentRunError(activeRun, err)
+        if (failed && !params.onManualCompaction) appendAgentRunError(activeRun, err)
         appendAgentRunDone(activeRun)
       }
       finishAgentRun(activeRun)

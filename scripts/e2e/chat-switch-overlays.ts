@@ -20,8 +20,7 @@ const DETAILS = 'Control+KeyI'
 export const overlayFailed: string[] = []
 export const overlayLines: string[] = []
 
-const panels = (page: Page) =>
-  page.getByRole('complementary', { name: 'Task summary', exact: true })
+const panels = (page: Page) => page.getByRole('complementary', { name: 'Job summary', exact: true })
 const visibleMenus = (page: Page) => page.getByRole('menu').filter({ visible: true }).count()
 const onScreen = (page: Page, chat: Chat) =>
   page.getByText(chat.text).filter({ visible: true }).count()
@@ -123,10 +122,7 @@ async function floatingDetails(page: Page, a: Chat, b: Chat) {
 async function openMenu(page: Page, a: Chat, b: Chat) {
   await openRow(page, b)
   await openRow(page, a)
-  await page
-    .getByRole('button', { name: /^Runtime:/ })
-    .filter({ visible: true })
-    .click()
+  await page.getByRole('button', { name: /^AI:/ }).filter({ visible: true }).click()
   await until('the menu open', async () => (await visibleMenus(page)) > 0, 10_000)
   await page.keyboard.press(BACK)
   const switched = await until(

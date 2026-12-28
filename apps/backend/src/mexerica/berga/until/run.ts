@@ -11,7 +11,7 @@ import {
   eligibleBot,
   reasonOf,
   refuseStep,
-  reportedForOthers,
+  requestMarks,
   scopeOf,
   stopTask,
 } from '../dispatch-deps'
@@ -93,7 +93,7 @@ async function startAttempt(doc: BergaRequestDoc, step: Repeating, failed: strin
     targetSessionId: step.sessionId,
     messageId: `delegation-${step.sessionId}-attempt-${String(number)}`,
     prompt: attemptBrief(step, { number, max: step.until.maxAttempts, failed }),
-    ...(await reportedForOthers(doc)),
+    ...(await requestMarks(doc)),
   })
 }
 

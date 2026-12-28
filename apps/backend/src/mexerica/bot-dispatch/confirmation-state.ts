@@ -65,7 +65,7 @@ export async function claimBotDispatchConfirmation(
         kind: 'claimed',
         leaseToken,
         needsReconcile: Boolean(before.confirmationAttempted),
-        attemptedAt: before.confirmationAttemptedAt ?? before.createdAt,
+        attemptedAt: before.createdAt,
       }
     : { kind: 'skip' }
 }

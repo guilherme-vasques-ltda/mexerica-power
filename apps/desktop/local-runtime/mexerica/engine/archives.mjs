@@ -27,9 +27,26 @@ export function checked(bytes, expected) {
 async function download(url, hash) {
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(60000) })
 
-  if (!response.ok) throw new Error('Could not fetch engine source')
+  if (!response.ok) throw new Error(`Could not fetch engine source ${url}: HTTP ${response.status}`)
 
   return checked(Buffer.from(await response.arrayBuffer()), hash)
+}
+
+// Kept in the repository: cold builds failed when raw.githubusercontent.com answered with an error.
+// The version in the name stops an upgrade until its license is added. Git on Windows may add CR.
+export async function license(repo, version, name, hash) {
+  const file = `licenses/${path.basename(repo)}-${version}-${name}`
+  let text
+
+  try {
+    text = await readFile(new URL(file, import.meta.url), 'utf8')
+  } catch (cause) {
+    const source = `https://raw.githubusercontent.com/${repo}/v${version}/${name}`
+
+    throw new Error(`Could not read engine/${file}. Add it from ${source}`, { cause })
+  }
+
+  return checked(Buffer.from(text.replaceAll('\r\n', '\n')), hash)
 }
 
 // Extract only known inputs from a digest-verified npm archive, without installing packages.
@@ -89,8 +106,10 @@ async function unpack(root, name, { version, sha256 }) {
 }
 
 export async function collectSources(root) {
-  const pi = await download(
-    `https://raw.githubusercontent.com/earendil-works/pi/v${engineVersion}/LICENSE`,
+  const pi = await license(
+    'earendil-works/pi',
+    engineVersion,
+    'LICENSE',
     enginePackage.piLicenseSha256,
   )
   const roll = buildTools.resolve('rolldown/package.json')
@@ -98,10 +117,7 @@ export async function collectSources(root) {
 
   if (buildTools('rolldown/package.json').version !== version)
     throw new Error('Review the engine helper licenses before changing Rolldown versions')
-  const credits = await download(
-    `https://raw.githubusercontent.com/rolldown/rolldown/v${version}/THIRD-PARTY-LICENSE`,
-    creditsSha256,
-  )
+  const credits = await license('rolldown/rolldown', version, 'THIRD-PARTY-LICENSE', creditsSha256)
   const text = [
     'Mexerica Engine third-party notices',
     'Rolldown module helpers',

@@ -29,12 +29,15 @@ const body = z
   .object({
     decision: z.enum(['allow', 'reject']),
     waitId: z.string().min(1).max(128).optional(),
-    resolutionId: z.string().uuid().optional(),
+    resolutionId: z.guid().optional(),
     duration: z.literal('sevenDays').optional(),
   })
   .strict()
 
-/** Reads the acting user's pending approval details without recording them in the run frames. */
+/**
+ * Reads the acting user's pending approval details without recording them in the run frames: the
+ * native summary, and the call itself for an app that opened the chat after its card was asked.
+ */
 agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
   if (c.req.method !== 'GET')
     throw new AppError(405, 'method_not_allowed', 'Use GET to read the approval details')
@@ -49,11 +52,16 @@ agent.get('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => {
     throw new AppError(400, 'invalid_request', 'A tool call id is required')
   const wait = await findPendingPreviewWait({ userId, sessionId, waitId })
 
-  if (!wait?.nativeCuaSummary) throw new AppError(404, 'not_found', 'No pending approval summary')
-  await recordNativeCuaSummaryRead(wait)
+  const summary = wait?.nativeCuaSummary
+  // Any other request keeps its stream open, so its card is there to be read.
+  const call = wait?.kind === 'authorization-rule' && !isAgentCaller(c) ? wait.toolCall : undefined
+
+  if (!wait || (!summary && !call))
+    throw new AppError(404, 'not_found', 'No pending approval summary')
+  if (summary) await recordNativeCuaSummaryRead(wait)
   c.header('Cache-Control', 'no-store')
 
-  return c.json({ summary: wait.nativeCuaSummary })
+  return c.json({ summary, call })
 })
 
 /**

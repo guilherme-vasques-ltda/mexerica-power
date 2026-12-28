@@ -6,7 +6,6 @@ import { useDb } from '@/lib/test/doubles/db'
 
 const inserted: Record<string, unknown>[] = []
 const deleted: Record<string, unknown>[] = []
-const indexCalls: { keys: Record<string, unknown>; options: Record<string, unknown> }[] = []
 let duplicateMode = false
 let insertError: Error | undefined
 
@@ -31,27 +30,17 @@ useDb({
 
         return Promise.resolve({ deletedCount: 1 })
       },
-      createIndex: (keys: Record<string, unknown>, options: Record<string, unknown>) => {
-        indexCalls.push({ keys, options })
-
-        return Promise.resolve('ok')
-      },
+      createIndex: () => Promise.resolve('ok'),
     }),
   }),
 })
 
-const {
-  WEBHOOK_REPLAY_TTL_MS,
-  claimWebhookDelivery,
-  normalizeDeliveryId,
-  releaseWebhookDelivery,
-  setupWebhookReplayIndexes,
-} = await import('./replay-store')
+const { WEBHOOK_REPLAY_TTL_MS, claimWebhookDelivery, normalizeDeliveryId, releaseWebhookDelivery } =
+  await import('./replay-store')
 
 beforeEach(() => {
   inserted.length = 0
   deleted.length = 0
-  indexCalls.length = 0
   duplicateMode = false
   insertError = undefined
 })
@@ -119,27 +108,6 @@ describe('claimWebhookDelivery and releaseWebhookDelivery', () => {
       {
         triggerId: 'trig-1',
         deliveryId: `sha256:${createHash('sha256').update(longId, 'utf8').digest('hex')}`,
-      },
-    ])
-  })
-})
-
-describe('setupWebhookReplayIndexes', () => {
-  test('creates unique compound index and 0-second TTL index', async () => {
-    await setupWebhookReplayIndexes()
-
-    expect(indexCalls).toEqual([
-      {
-        keys: { triggerId: 1, deliveryId: 1 },
-        options: { unique: true, background: true, name: 'webhook_delivery_trigger_id_unique' },
-      },
-      {
-        keys: { expiresAt: 1 },
-        options: {
-          expireAfterSeconds: 0,
-          background: true,
-          name: 'webhook_delivery_expires_at_ttl',
-        },
       },
     ])
   })

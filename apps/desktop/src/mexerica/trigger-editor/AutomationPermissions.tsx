@@ -16,6 +16,7 @@ import { HomeError } from '../home/client'
 import { FOLDER_NOT_FOUND } from './automationAction'
 import { kindLabel } from './kindLabel'
 import { LeftOutSteps } from './LeftOutSteps'
+import { permissionFailed } from './permission-failed'
 import { allowAction, permissionsQuery, removePermission } from './permissions'
 
 import type { AutomationAction, PermissionKind } from './automationAction'
@@ -82,7 +83,7 @@ function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Pe
                     'Enter the full path of one folder. Home, system and hidden folders are not accepted.',
                   ),
             )
-          else toast.apiError(t('Could not allow it. Try again.'), error)
+          else permissionFailed(t('Could not allow it. Try again.'), error)
 
           return false
         },
@@ -90,7 +91,7 @@ function PermissionList({ teamId, triggerId, unsaved, data }: Props & { data: Pe
   const remove = (id: string) =>
     change.mutate(() => removePermission(teamId, triggerId, id), {
       onSuccess: () => section.current?.focus(),
-      onError: (error) => toast.apiError(t('Could not remove it. It is still allowed.'), error),
+      onError: (error) => permissionFailed(t('Could not remove it. It is still allowed.'), error),
     })
 
   return (

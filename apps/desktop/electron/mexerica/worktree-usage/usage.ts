@@ -1,14 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { constants } from 'node:fs'
-import { lstat, open, opendir, realpath } from 'node:fs/promises'
+import { lstat, open, opendir } from 'node:fs/promises'
 import path from 'node:path'
 
-import {
-  expectedRoot,
-  folderIdentity,
-  requireUuid,
-  setRootPath,
-} from '../../project-workspaces/paths.ts'
+import { expectedRoot, folderIdentity } from '../../project-workspaces/paths.ts'
+import { verifyStorageParents } from '../../project-workspaces/worktree-cleanup.ts'
 
 import type { StoredWorktree } from '../../project-workspaces/registry.ts'
 
@@ -22,24 +18,6 @@ export const defaultLimits: UsageLimits = {
 }
 
 const cacheSize = 200
-
-/** The folders above a copy must be real directories, not links, or the copy is not measured. */
-async function verifyStorageParents(directory: string, record: StoredWorktree) {
-  const parents = record.setId
-    ? [directory, path.join(directory, 'sets'), setRootPath(directory, requireUuid(record.setId))]
-    : [
-        directory,
-        path.join(directory, 'worktrees'),
-        path.join(directory, 'worktrees', record.repositoryId),
-      ]
-
-  for (const parent of parents) {
-    const physical = await lstat(parent)
-
-    if (!physical.isDirectory() || (await realpath(parent)) !== parent)
-      throw new Error('Worktree storage identity changed')
-  }
-}
 
 class Limiter {
   private running = 0

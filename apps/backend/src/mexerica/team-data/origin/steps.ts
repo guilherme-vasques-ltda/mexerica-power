@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A domain made of exact filters: each step deletes the rows its filter matches, or pulls the
 // target's entries out of a document that must stay (MEP-183). Nothing widens a filter.
 import { db } from '@/lib/db'
@@ -18,6 +19,12 @@ export const collection = (name: string) => db().collection(name)
 
 /** A team id in a string field: the same ObjectId in any letter case, and nothing longer. */
 export const sameId = sameTeam
+
+export const idsOf = async (name: string, filter: Document, field = '_id') => {
+  const cursor = collection(name).find(filter, { projection: { [field]: 1 } })
+
+  return (await cursor.toArray()).flatMap((row) => (row[field] as unknown) ?? [])
+}
 
 export async function countSteps(steps: Step[]) {
   const counts: Record<string, number> = {}

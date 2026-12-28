@@ -192,12 +192,6 @@ enum ListRowMetrics {
     static let avatar: CGFloat = 40
     /// The state's column, before the avatar.
     static let gutter: CGFloat = 24
-
-    /// A state in the gutter: unread, waiting, or a background task. Always plain
-    /// ink; a Bot list carries no red, and the label names the state.
-    static func dot() -> some View {
-        Circle().fill(Theme.unread).frame(width: 10.7, height: 10.7)
-    }
 }
 
 /// Which agent answers in a conversation, as the desktop sidebar's
@@ -223,34 +217,12 @@ struct RuntimeMark: View {
     }
 }
 
-/// Avatar for a conversation owner, which is a lighter record than
-/// `NuphosUser`.
-struct OwnerAvatar: View {
-    let owner: AgentConversation.Owner?
-    var size: CGFloat = 28
-
-    var body: some View {
-        AvatarView(
-            user: NuphosUser(
-                id: owner?.id ?? "",
-                email: owner?.email ?? "",
-                name: owner?.name ?? "",
-                username: "",
-                avatarURL: owner?.avatarURL ?? "",
-                removed: owner?.removed == true
-            ),
-            size: size
-        )
-    }
-}
-
 #Preview {
     List {
         ConversationRow(conversation: AgentConversation(
             sessionId: "1", title: "Check the staging cluster", messageCount: 14,
             createdAt: .now.addingTimeInterval(-86400 * 3), lastActiveAt: .now.addingTimeInterval(-3600 * 5),
-            owner: .init(id: "u", name: "Bruce Wayne", email: "bruce@example.com", avatarURL: nil, deactivated: nil),
-            tokenUsage: .init(costUsd: 0.42)
+            owner: .init(id: "u", name: "Bruce Wayne", email: "bruce@example.com", avatarURL: nil, deactivated: nil)
         ))
         ConversationRow(conversation: AgentConversation(
             sessionId: "2", title: "", firstMessage: "why is the api pod restarting", messageCount: 0,

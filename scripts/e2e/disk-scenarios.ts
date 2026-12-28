@@ -26,14 +26,14 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-disk')
         await page.getByText('ACK E2E_DELIVERY:before-disk').waitFor()
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await page
-          .getByText(`moved this task from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
         const banner = page.getByRole('status').filter({
-          hasText: `${LAPTOP}’s disk is almost full (93%). Bots and tasks on it may fail.`,
+          hasText: `${LAPTOP}’s disk is almost full (93%). Bots and jobs on it may fail.`,
         })
 
         await banner.waitFor()
@@ -42,7 +42,7 @@ export const diskScenarios: Scenario[] = [
         // message clear of it. A short, narrow window makes the transcript scroll and the reason
         // wrap, so the banner has something to cover.
         const last = page
-          .getByText(`moved this task from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .last()
         const resize = await sizeWindow(page)
@@ -108,14 +108,14 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-box-disk')
         await page.getByText('ACK E2E_DELIVERY:before-box-disk').waitFor()
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, BOX, /Claude Code/)
         await page
-          .getByText(`moved this task from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
         const banner = page.getByRole('status').filter({
-          hasText: `${BOX}’s disk is almost full (93%). Bots and tasks on it may fail.`,
+          hasText: `${BOX}’s disk is almost full (93%). Bots and jobs on it may fail.`,
         })
 
         await banner.getByRole('button', { name: 'Free space' }).click()
@@ -124,7 +124,7 @@ export const diskScenarios: Scenario[] = [
         await confirm
           .getByText('Workspaces, sign-ins, Docker images and volumes are kept.')
           .waitFor()
-        await confirm.getByText('Running Tasks aren’t stopped', { exact: false }).waitFor()
+        await confirm.getByText('Running Jobs aren’t stopped', { exact: false }).waitFor()
         await page.waitForTimeout(500)
         await page.screenshot({ path: join(artifacts, 'disk-box-confirm.png') })
         await confirm.getByRole('button', { name: 'Cancel' }).click()
@@ -170,7 +170,7 @@ export const diskScenarios: Scenario[] = [
         const notice = page.getByRole('status').filter({ hasText: MEMORY })
 
         await notice
-          .getByText('Run fewer Bots, Tasks, builds or browsers at once', { exact: false })
+          .getByText('Run fewer Bots, Jobs, builds or browsers at once', { exact: false })
           .waitFor()
         await page.evaluate(() => {
           document.documentElement.classList.remove('dark')

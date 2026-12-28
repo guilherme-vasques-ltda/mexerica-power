@@ -16,6 +16,12 @@ const OPEN = 1
 const CLOSE_SUPERSEDED = 4000
 const CLOSE_REVOKED = 4003
 const RECONNECT_BACKOFF_MS = [500, 1_000, 2_000, 5_000, 10_000]
+/** The backend gives up a silent computer after 15-20s, counted from up to 5s after the last frame
+ * heard here. Past this, its side is gone and waiting for a ping is waiting for nothing. */
+const GONE_AFTER_MS = 30_000
+/** Wi-Fi often returns seconds after the wake, so for a while the redials stay close together. */
+const WAKE_WINDOW_MS = 30_000
+const WAKE_BACKOFF_MS = [500, 1_000, 2_000]
 
 /** The backend pings every 5s; silence this long means the socket is dead. */
 export const TUNNEL_IDLE_TIMEOUT_MS = 12_000
@@ -29,7 +35,7 @@ export function tunnelIdleTimeout(heartbeatMs: unknown): number {
 }
 
 /** The socket in use, with the time of the last frame it received; unset until it opens. */
-type Live = { socket: SocketLike; lastFrameAt?: number; idleMs?: number }
+type Live = { socket: SocketLike; dialedAt: number; lastFrameAt?: number; idleMs?: number }
 
 /** One reconnecting backend tunnel; agent runtime listeners stay on loopback. */
 export class RuntimeTunnelClient {
@@ -44,6 +50,7 @@ export class RuntimeTunnelClient {
   /** Another app on this computer took the tunnel; dial back only once it is gone. */
   private superseded = false
   private attempt = 0
+  private wokeAt = -Infinity
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined
   private idleTimer: ReturnType<typeof setTimeout> | undefined
   private dropped: TunnelDrop | undefined // why the last live socket was given up
@@ -75,14 +82,21 @@ export class RuntimeTunnelClient {
    * The computer woke or was unlocked, so the tunnel may have been away with it. A tunnel
    * that is still answering is left alone: replacing it would end every stream on it, and
    * silence is already what says a tunnel is gone. Only the window it is given to prove
-   * itself restarts, counted from the wake rather than from before the computer slept. With
+   * itself restarts, counted from the wake rather than from before the computer slept. One
+   * silent for longer than the backend waits is already closed there, so it is redialed. With
    * no socket there is nothing to wait for, so the backoff is skipped and it dials at once.
    */
   reconnectNow(): void {
     if (!this.running) return
-    if (this.live) return this.armIdle(this.live)
+    const live = this.live
+    const now = Date.now()
+
+    if (live && now - (live.lastFrameAt ?? live.dialedAt) < GONE_AFTER_MS) return this.armIdle(live)
     this.attempt = 0
-    this.connect()
+    this.wokeAt = now
+    if (!live) return this.connect()
+    this.drop('idle')
+    this.lost()
   }
 
   /** Re-announces the runtime's state, e.g. after the claude login changed. */
@@ -188,7 +202,7 @@ export class RuntimeTunnelClient {
 
       return
     }
-    const live: Live = { socket }
+    const live: Live = { socket, dialedAt: Date.now() }
 
     this.live = live
     this.armIdle(live)
@@ -231,7 +245,9 @@ export class RuntimeTunnelClient {
 
   private scheduleReconnect(): void {
     if (!this.running) return
-    const delay = RECONNECT_BACKOFF_MS[Math.min(this.attempt, RECONNECT_BACKOFF_MS.length - 1)]
+    const woke = Date.now() - this.wokeAt < WAKE_WINDOW_MS
+    const waits = woke ? WAKE_BACKOFF_MS : RECONNECT_BACKOFF_MS
+    const delay = waits[Math.min(this.attempt, waits.length - 1)]
 
     this.attempt += 1
     clearTimeout(this.reconnectTimer)

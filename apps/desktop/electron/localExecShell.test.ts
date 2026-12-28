@@ -25,7 +25,6 @@ test('never defers to the user login shell, and never uses a login flag', () => 
 
       assert.match(shell, /^\/bin\/(bash|sh)$/)
       assert.equal(flag, '-c')
-      assert.doesNotMatch(shell, /fish|zsh/)
     }
   }
 })

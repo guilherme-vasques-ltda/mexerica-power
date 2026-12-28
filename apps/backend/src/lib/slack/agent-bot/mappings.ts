@@ -59,21 +59,6 @@ export async function getSlackChannelMappingByExternalChat(
   return await slackChannelMappings().findOne({ externalChatId, enabled: true })
 }
 
-// A Slack Connect channel keeps the same channel id in every workspace it is
-// shared with, so a mention arriving through one workspace's installation can
-// detect that the channel is already served by another installation. Used only
-// to point the user at the right bot — never to pick an execution context.
-export async function getCrossWorkspaceChannelMapping(
-  slackChannelId: string,
-  excludeWorkspaceId: string,
-): Promise<SlackChannelMapping | null> {
-  return await slackChannelMappings().findOne({
-    slackChannelId,
-    slackWorkspaceId: { $ne: excludeWorkspaceId },
-    enabled: true,
-  })
-}
-
 export async function listSlackChannelMappings(teamId: string): Promise<SlackChannelMapping[]> {
   return await slackChannelMappings().find({ teamId }).sort({ updatedAt: -1 }).toArray()
 }

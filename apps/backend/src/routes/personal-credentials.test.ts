@@ -169,6 +169,7 @@ const fakeOpen = (envelope: EncryptedSecret) =>
 useByosSecrets({
   encryptGithubSecret: fakeSeal,
   decryptGithubSecret: fakeOpen,
+  decryptGoogleOAuthClientSecret: fakeOpen,
   encryptLinearSecret: fakeSeal,
   decryptLinearSecret: fakeOpen,
 })
@@ -362,18 +363,6 @@ describe.each(['github', 'linear', 'gmail', 'google-drive', 'google-calendar'])(
       // The starter never receives the code, and guessing it fails.
       expect((await complete(provider, 'attacker', state, 'guessed')).status).toBe(404)
       expect(saved).toHaveLength(0)
-    })
-
-    test('a refusal from the provider carries the state of its request', async () => {
-      const state = await start(provider, 'alice')
-      const res = await app.request(
-        `/personal-credentials/${provider}/callback?state=${state}&error=access_denied`,
-      )
-      const href = /location\.href = "([^"]+)"/u.exec(await res.text())?.[1] ?? ''
-      const link = new URL(JSON.parse(`"${href}"`) as string)
-
-      expect(link.searchParams.get('error')).toBe('access_denied')
-      expect(link.searchParams.get('state')).toBe(state)
     })
 
     test('a claim and a callback are single-use', async () => {

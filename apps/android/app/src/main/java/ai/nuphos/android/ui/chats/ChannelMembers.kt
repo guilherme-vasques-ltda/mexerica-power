@@ -105,6 +105,9 @@ internal fun ChannelMembersSheet(members: ChannelMembers, title: String, agents:
     var pending by remember { mutableStateOf<String?>(null) }
     val swipes = remember { ConversationRowInteractions() }
     LaunchedEffect(members) { members.load() }
+    LaunchedEffect(members, page) {
+        if (page == MembersPage.AddPeople) members.load()
+    }
     LaunchedEffect(members.left) { if (members.left) onLeft() }
     // Each failure once, with Retry; the retry outlives the snackbar it came from.
     members.failure?.let { failure ->
@@ -178,7 +181,7 @@ internal fun ChannelMembersSheet(members: ChannelMembers, title: String, agents:
     ComputerUseDialog(members.sharing) { scope.launch { members.confirmComputer(); if (members.failure == null) page = MembersPage.Members } }
     if (leaving) LeaveDialog(members, title, onDismiss = { leaving = false }) {
         leaving = false
-        run("leave") { members.leave() }
+        run("leave") { members.leave { leaving = true } }
     }
 }
 
@@ -203,8 +206,8 @@ private fun LazyListScope.membersPage(members: ChannelMembers, agents: List<Chan
                             AgentAvatar(agent.sessionId, agent.provider, Grouped.avatar)
                             // Why it cannot reply and what next: its owner fixes it, anyone else asks the owner (#6838).
                             val owner = members.people.firstOrNull { it.id == agent.ownerId }?.displayName
-                            Name(agent.title, agent.presence?.note(BotPresence.Viewer(yours, owner), now))
-                            if (pending == agent.sessionId) Spinner() else agent.presence?.let { PresenceTag(it) }
+                            Name(agent.title, if (agent.inactiveGuest) stringResource(R.string.mex_team_inactive) else agent.presence?.note(BotPresence.Viewer(yours, owner), now))
+                            if (pending == agent.sessionId) Spinner() else if (!agent.inactiveGuest) agent.presence?.let { PresenceTag(it) }
                         }
                     }
                     RowDivider(Grouped.avatar + Grouped.gap)
@@ -255,10 +258,16 @@ private fun LazyListScope.membersPage(members: ChannelMembers, agents: List<Chan
 private fun addPeople(members: ChannelMembers, teamName: String?, search: String, pending: String?, onAdd: (TeamMember) -> Unit) {
     val sharing = members.sharing
     val invitable = sharing.invitable(search)
-    Group(teamName, top = Grouped.firstGap, card = sharing.members == null || sharing.membersError != null || invitable.isNotEmpty()) {
+    val scope = rememberCoroutineScope()
+    Group(teamName, top = Grouped.firstGap) {
         when {
-            sharing.membersError != null -> Line { Text(sharing.membersError.orEmpty(), style = IosText.body, color = LocalMuted.current) }
+            sharing.loading -> Line { Spinner() }
+            sharing.membersError != null || sharing.loadError != null -> Line {
+                Text(stringResource(R.string.chats_members_load_failed), Modifier.weight(1f), color = LocalMuted.current)
+                TextButton(onClick = { scope.launch { members.load() } }) { Text(stringResource(R.string.chats_members_retry)) }
+            }
             sharing.members == null -> Line { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Spinner() } }
+            invitable.isEmpty() -> Line { Text(stringResource(R.string.chat_share_no_teammates), color = LocalMuted.current) }
             else -> invitable.forEachIndexed { i, member ->
                 // The invite list's separators run from the face, as iOS draws them there.
                 if (i > 0) RowDivider(0.dp)

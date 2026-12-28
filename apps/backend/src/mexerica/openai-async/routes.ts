@@ -48,12 +48,6 @@ export const routeDeps = {
   enabled: openAIAsyncAvailable,
   hooked: () => config.mexericaOpenAIAsync.webhookSecret,
   member: currentEntry,
-  submit,
-  find,
-  listNotices,
-  markSeen,
-  requestAction,
-  open: (job: Job) => openField(job, 'output'),
   webhook: receiveWebhook,
 }
 
@@ -97,34 +91,34 @@ export function createOpenAIAsyncRoutes(
 
     if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
     const scope = c.get('taskScope')
-    const job = await deps.submit(scope, body.data)
+    const job = await submit(scope, body.data)
 
     if (job.membership !== scope.membership) throw notFound()
 
     return c.json(view(job), 202)
   })
   app.get(`${base}/jobs/:id`, async (c) => {
-    const job = await deps.find(c.get('taskScope'), jobId(c))
+    const job = await find(c.get('taskScope'), jobId(c))
 
     if (!job) throw notFound()
 
-    return c.json({ ...view(job), ...(job.output ? { items: deps.open(job) } : {}) })
+    return c.json({ ...view(job), ...(job.output ? { items: openField(job, 'output') } : {}) })
   })
   app.post(`${base}/jobs/:id/cancel`, async (c) => {
-    await deps.requestAction(c.get('taskScope'), jobId(c), 'cancel')
+    await requestAction(c.get('taskScope'), jobId(c), 'cancel')
 
     return c.body(null, 202)
   })
   app.delete(`${base}/jobs/:id`, async (c) => {
-    await deps.requestAction(c.get('taskScope'), jobId(c), 'delete')
+    await requestAction(c.get('taskScope'), jobId(c), 'delete')
 
     return c.body(null, 202)
   })
   app.get(`${base}/notices`, async (c) =>
-    c.json({ notices: await deps.listNotices(c.get('taskScope')) }),
+    c.json({ notices: await listNotices(c.get('taskScope')) }),
   )
   app.post(`${base}/notices/:id/seen`, async (c) => {
-    await deps.markSeen(c.get('taskScope'), jobId(c))
+    await markSeen(c.get('taskScope'), jobId(c))
 
     return c.body(null, 204)
   })

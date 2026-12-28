@@ -117,19 +117,6 @@ else:
       expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).toContain(
         `github-${env.TEST_ACCOUNT}`,
       )
-
-      // Personal flow purges github.com without touching session isolation and points to server-side proxies (MEP-900).
-      const personalResult = spawnSync(
-        'bash',
-        [join(skills, 'github/scripts/setup-credentials.sh'), team, 'personal'],
-        { env: effectiveEnv, encoding: 'utf8', stdio: 'pipe' },
-      )
-
-      expect(personalResult.status).not.toBe(0)
-      expect(personalResult.stderr).toContain('personal-credentials/github/write')
-      expect(readFileSync(join(env.GH_CONFIG_DIR, 'hosts.yml'), 'utf8')).not.toContain(
-        `github-${env.TEST_ACCOUNT}`,
-      )
     }
     for (const env of [b, a, legacy]) {
       const active = readFileSync(join(env.CLOUDSDK_CONFIG, 'active_config'), 'utf8')

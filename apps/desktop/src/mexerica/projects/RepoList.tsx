@@ -3,6 +3,7 @@ import { FolderGit2, Search, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import {
@@ -18,6 +19,7 @@ import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { LoadFailed } from '../../views/settings/shared'
 import { foldForSearch } from '../search/inboxMatch'
 
 import { PROJECT_LIMITS } from './contract'
@@ -28,30 +30,50 @@ import type { ProjectRepo } from './contract'
 
 type Choice = { fullName: string; defaultBranch: string }
 
-/** Every repository the team's GitHub App installations reach, to pick from. */
+/** The app was taken out of that GitHub account, or an administrator keeps it from this person: reading it again answers the same. */
+const NOTHING_TO_RETRY = new Set([
+  'github_installation_not_found',
+  'github_installation_access_denied',
+])
+
+/** Every repository the team's GitHub App installations reach, to pick from, and whether some could not be read. */
 function useTeamRepositories(teamId: string, enabled: boolean) {
-  return useQuery(
+  const read = useQuery(
     {
       queryKey: [...queryKeys.team(teamId), 'mexerica-projects', 'github-repositories'],
-      queryFn: async (): Promise<Choice[]> => {
+      queryFn: async (): Promise<{ choices: Choice[]; failed: boolean }> => {
         const installations = await api.atlasListGithubInstallations(teamId)
+        let failed = false
         const lists = await Promise.all(
           installations.map((item) =>
-            api.atlasListGithubRepositories(teamId, item.installationId).catch(() => []),
+            api.atlasListGithubRepositories(teamId, item.installationId).catch((error: unknown) => {
+              if (!NOTHING_TO_RETRY.has(parseAtlasError(error).code ?? '')) failed = true
+
+              return []
+            }),
           ),
         )
-
-        return lists
+        const choices = lists
           .flat()
           .filter((repo) => !repo.archived)
           .map((repo) => ({ fullName: repo.fullName, defaultBranch: repo.defaultBranch ?? 'main' }))
           .sort((a, b) => a.fullName.localeCompare(b.fullName))
+
+        return { choices, failed }
       },
       staleTime: 60_000,
       enabled,
     },
     queryClient,
   )
+
+  return {
+    choices: read.data?.choices ?? [],
+    loading: read.isLoading,
+    // Offline the read waits for the network (paused), and runs on its own once it is back.
+    failed: read.isError || read.isPaused || read.data?.failed === true,
+    retry: () => void read.refetch(),
+  }
 }
 
 /** A project's repositories, one branch each, and a picker for the rest the team reaches. */
@@ -71,12 +93,11 @@ export function RepoList({
   const change = (index: number, patch: Partial<ProjectRepo>) =>
     onChange(repos.map((item, i) => (i === index ? { ...item, ...patch } : item)))
   const listed = new Set(repos.map((repo) => repo.fullName.toLowerCase()))
-  const choices = (repositories.data ?? []).filter(
-    (repo) => !listed.has(repo.fullName.toLowerCase()),
-  )
+  const choices = repositories.choices.filter((repo) => !listed.has(repo.fullName.toLowerCase()))
+  const linking = editable && repos.length < PROJECT_LIMITS.repos
   let placeholder = t('Link a GitHub repository')
 
-  if (repositories.isLoading) placeholder = t('Loading repositories…')
+  if (repositories.loading) placeholder = t('Loading repositories…')
   else if (!choices.length)
     placeholder = t('No more repositories. Connect GitHub in Settings to see more.')
 
@@ -133,7 +154,7 @@ export function RepoList({
           )}
         </p>
       )}
-      {editable && repos.length < PROJECT_LIMITS.repos && (
+      {linking && (choices.length > 0 || !repositories.failed) && (
         <RepoPicker
           placeholder={placeholder}
           choices={choices}
@@ -141,6 +162,9 @@ export function RepoList({
             onChange([...repos, { fullName: picked.fullName, branch: picked.defaultBranch }])
           }
         />
+      )}
+      {linking && repositories.failed && (
+        <LoadFailed message={t("Couldn't load from GitHub")} onRetry={repositories.retry} />
       )}
     </div>
   )

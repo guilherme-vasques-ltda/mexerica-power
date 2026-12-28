@@ -150,7 +150,6 @@ test('progress names the step in progress and the next one', () => {
       total: 5,
       done: 1,
       step: 2,
-      current: 'Passo 2',
       next: 'Passo 3',
       finished: false,
     },
@@ -178,7 +177,6 @@ test('a single step has no next, and a finished list has no current step', () =>
     total: 2,
     done: 2,
     step: null,
-    current: null,
     next: null,
     finished: true,
   })

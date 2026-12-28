@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">Ñe\'ẽ ha ritmo</string>
+    <string name="mexerica_live_pace">Ñe’ẽ pya’ekue</string>
+    <string name="mexerica_live_pace_gemini">Gemini-pe noñemoambuéi ñe’ẽ pya’ekue.</string>
+    <string name="mexerica_live_pace_changing">Oñemoambue hína ñe’ẽ pya’ekue…</string>
+    <string name="mexerica_live_pace_refused">Noñemoambuéi ñe’ẽ pya’ekue. Pe ñehenói oku’e gueteri.</string>
+    <string name="mexerica_live_pace_not_kept">Oñemoambue ñe’ẽ pya’ekue ko ñehenóipe, ha katu noñeñongatúi umi oútavape g̃uarã.</string>
+    <string name="mexerica_live_pace_kept">Oiko avei umi ñehenói oútavape g̃uarã ko Bot ndive.</string>
+    <string name="mexerica_live_pace_once">Ko ñehenóipe añoite.</string>
+    <string name="mexerica_live_voice_next_bot">Oñepyrũta ambue ehenóivo ko Bot ndive.</string>
+    <string name="mexerica_live_voice_next_usual">Oñepyrũta ambue ehenóivo. Ha\'e ne ñe\'ẽ eiporúva jepi: iñambuéta avei umi Bot ndorekóivape iñe\'ẽ tee.</string>
+    <string name="mexerica_live_voice_not_saved">Ndaikatúi osalva pe ñe’ẽ</string>
+    <string name="mexerica_live_voices_failed">Ndaikatúi okargá umi ñe’ẽ</string>
+</resources>

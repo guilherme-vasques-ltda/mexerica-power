@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createWriteStream } from 'node:fs'
-import { Readable } from 'node:stream'
+import { Readable, Transform } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 
 import type { LocalEntry } from './types'
 
@@ -22,20 +23,33 @@ export function safeZipEntryName(rel: string, fallback: string): string {
 
 // Zip the collected entries into a temp file, preserving relPath structure and
 // UTF-8 filename flags (cross-platform). Used for the folder / multi-file path.
-export async function zipEntriesToFile(entries: LocalEntry[], dest: string): Promise<void> {
+export async function zipEntriesToFile(
+  entries: LocalEntry[],
+  dest: string,
+  signal?: AbortSignal,
+  maxBytes = 100 * 1024 * 1024,
+): Promise<void> {
+  signal?.throwIfAborted()
   const { ZipArchive } = await import('archiver')
-  const output = createWriteStream(dest)
   const archive = new ZipArchive({ zlib: { level: 6 } })
-  const done = new Promise<void>((resolve, reject) => {
-    output.on('close', () => resolve())
-    archive.on('error', reject)
-    output.on('error', reject)
+  let size = 0
+  const limit = new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      size += chunk.length
+      if (size > maxBytes) return done(new Error('File too large'))
+      done(null, chunk)
+    },
   })
 
-  archive.pipe(output)
-  for (const e of entries) {
-    archive.file(e.path, { name: e.relPath })
+  archive.on('warning', (error) => archive.destroy(error))
+  for (const e of entries) archive.file(e.path, { name: e.relPath })
+  const finished = pipeline(archive, limit, createWriteStream(dest), { signal })
+
+  try {
+    await Promise.all([finished, archive.finalize()])
+  } catch (error) {
+    archive.abort()
+    await finished.catch(() => {})
+    throw error
   }
-  await archive.finalize()
-  await done
 }

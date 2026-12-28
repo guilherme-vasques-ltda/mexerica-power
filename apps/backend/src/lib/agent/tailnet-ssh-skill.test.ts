@@ -92,17 +92,6 @@ describe('tailnet-ssh connect.sh', () => {
     expect(connect).toContain('*.ts.net')
   })
 
-  // A block left behind after disconnect points every later tailnet ssh at a
-  // ProxyCommand whose socket is gone.
-  test('delimits the ssh config block so disconnect can remove exactly it', () => {
-    const disconnect = readFileSync(path.join(scriptsDir, 'disconnect.sh'), 'utf8')
-
-    expect(connect).toContain('SSH_CONFIG_MARKER=')
-    expect(connect).toContain('SSH_CONFIG_END=')
-    expect(disconnect).toContain('>>> nuphos-tailnet-ssh >>>')
-    expect(disconnect).toContain('<<< nuphos-tailnet-ssh <<<')
-  })
-
   test('derives a short shared socket path under a 97-char session HOME', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'ts-sock-test-'))
     const padLen = Math.max(1, 97 - root.length - 1)

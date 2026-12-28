@@ -27,7 +27,9 @@ let caller: Record<string, unknown>
 // What each turn was started with.
 let turns: { signedIn?: boolean; humanTurn?: boolean }[]
 
-useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
+useDb({
+  db: () => ({ collection: () => ({ findOne: async () => null, updateOne: async () => {} }) }),
+})
 useAuthMiddleware({
   requireAuth: async (c: { set: (k: string, v: unknown) => void }, next: () => Promise<void>) => {
     c.set('userId', USER)

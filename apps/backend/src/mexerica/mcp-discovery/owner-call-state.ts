@@ -42,6 +42,7 @@ const fields = new Map<string, ReadonlyMap<string, DisplayableArgument>>([
       ['limit', 'number'],
     ]),
   ],
+  ['search_mintlify', new Map([['query', 'string']])],
 ])
 
 export const agentOf = ({ actorId, sessionId, turnId }: DiscoveryAudience) => ({

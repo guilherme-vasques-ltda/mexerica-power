@@ -216,7 +216,7 @@ vaultRoutes.put(
       // 64 KiB of plaintext, base64 with nonce and tag.
       ciphertext: base64(90_000),
       keys: z
-        .array(z.object({ deviceId: z.string().uuid(), wrapped }))
+        .array(z.object({ deviceId: z.guid(), wrapped }))
         .min(1)
         .max(MAX_DEVICES),
       /** The item's `updatedAt` as the writer read it, null for a new item. */

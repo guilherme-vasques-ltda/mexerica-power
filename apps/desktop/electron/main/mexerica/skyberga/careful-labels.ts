@@ -52,6 +52,18 @@ const DELETES = pattern(
   `,
 )
 
+// Asked for in the person's own words, never read on a screen.
+const PAYS = pattern(
+  `
+  pay(?!\\p{L}) purchase buy(?!\\p{L}) order(?!\\p{L}) checkout transfer(?!\\p{L})
+  pagar pague paga(?!\\p{L}) compre(?!\\p{L}) comprar compra(?!\\p{L}) transfira transferir
+  achet achèt payer paye(?!\\p{L}) command(?:e|er)(?!\\p{L}) acquist compra(?:re|lo|la)(?!\\p{L})
+  bayar beli kaufe kaufen bezahl bestell überweis оплат купи заказать закажи заплат сплат замов
+  zapłać kup(?!\\p{L}) kupić zamów भुगतान खरीद পেমেন্ট কিনুন কিনে ادائیگی خرید
+  `,
+  '支払 購入 注文 送金 買って 결제 구매 주문 송금 จ่าย ชำระ ซื้อ 支付 付款 购买 购买 转账 下单 購買 轉帳',
+)
+
 // Where deleted things go. In Russian and Ukrainian the word is also a shopping cart.
 const TRASHES = pattern(
   `
@@ -85,6 +97,7 @@ const DENIES = new RegExp(
 
 export const careOf = (text: string) => ({
   sends: SENDS.test(text),
+  pays: PAYS.test(text),
   deletes: DELETES.test(text),
   trashes: TRASHES.test(text),
   undoes: UNDOES.test(text),

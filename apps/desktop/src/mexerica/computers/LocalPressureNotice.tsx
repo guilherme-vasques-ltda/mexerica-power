@@ -9,7 +9,7 @@ import { t } from '../../i18n'
 import { LocalPortsPanel } from './LocalPortsPanel'
 import { LocalProcessActions } from './LocalProcessActions'
 
-import type { LocalDiagnosticsState } from '../../api/local-diagnostics-types'
+import type { LocalDiagnosticsState } from '../../../shared/types/local-diagnostics-types'
 
 const SHOW_NOTICE = 'mexerica:local-diagnostics'
 

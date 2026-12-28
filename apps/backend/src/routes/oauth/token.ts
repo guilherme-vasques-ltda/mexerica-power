@@ -18,10 +18,35 @@ import { ACCESS_TOKEN_TTL_SEC, baseUrl } from '@/routes/oauth/shared'
 
 import type { Context, Hono } from 'hono'
 
-// ─── Token endpoint ─────────────────────────────────────────────────────────
-
 function tokenError(c: Context, error: string, description: string) {
   return c.json({ error, error_description: description }, 400)
+}
+
+type Grant = { userId: string; clientId: string; resource: string; scope: string }
+
+async function issueTokens(c: Context, record: Grant) {
+  const accessToken = signAccessToken({
+    userId: record.userId,
+    clientId: record.clientId,
+    resource: record.resource,
+    issuer: baseUrl(),
+    scope: record.scope,
+    ttlSec: ACCESS_TOKEN_TTL_SEC,
+  })
+  const refreshToken = await issueRefreshToken({
+    clientId: record.clientId,
+    userId: record.userId,
+    scope: record.scope,
+    resource: record.resource,
+  })
+
+  return c.json({
+    access_token: accessToken,
+    token_type: 'Bearer',
+    expires_in: ACCESS_TOKEN_TTL_SEC,
+    refresh_token: refreshToken,
+    scope: record.scope,
+  })
 }
 
 export function registerOauthTokenRoute(oauthRoutes: Hono) {
@@ -98,28 +123,7 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
       if (isMexericaDisposableEmail(account.email))
         return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
-      const accessToken = signAccessToken({
-        userId: record.userId,
-        clientId: record.clientId,
-        resource: record.resource,
-        issuer: baseUrl(),
-        scope: record.scope,
-        ttlSec: ACCESS_TOKEN_TTL_SEC,
-      })
-      const refreshToken = await issueRefreshToken({
-        clientId: record.clientId,
-        userId: record.userId,
-        scope: record.scope,
-        resource: record.resource,
-      })
-
-      return c.json({
-        access_token: accessToken,
-        token_type: 'Bearer',
-        expires_in: ACCESS_TOKEN_TTL_SEC,
-        refresh_token: refreshToken,
-        scope: record.scope,
-      })
+      return issueTokens(c, record)
     }
 
     if (grantType === 'refresh_token') {
@@ -139,29 +143,8 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
       if (isMexericaDisposableEmail(account.email))
         return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
-      const accessToken = signAccessToken({
-        userId: record.userId,
-        clientId: record.clientId,
-        resource: record.resource,
-        issuer: baseUrl(),
-        scope: record.scope,
-        ttlSec: ACCESS_TOKEN_TTL_SEC,
-      })
       // Rotate: issue a fresh refresh token, invalidating the consumed one.
-      const rotated = await issueRefreshToken({
-        clientId: record.clientId,
-        userId: record.userId,
-        scope: record.scope,
-        resource: record.resource,
-      })
-
-      return c.json({
-        access_token: accessToken,
-        token_type: 'Bearer',
-        expires_in: ACCESS_TOKEN_TTL_SEC,
-        refresh_token: rotated,
-        scope: record.scope,
-      })
+      return issueTokens(c, record)
     }
 
     return tokenError(c, 'unsupported_grant_type', `Unsupported grant_type: ${grantType}`)

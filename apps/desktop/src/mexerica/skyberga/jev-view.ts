@@ -22,8 +22,6 @@ type SourceCopy = {
   name: SkyKey
   /** The name on the panel, where there is little room. */
   short: SkyKey
-  /** Who receives what is sent, as the end of "the labels go to …". */
-  receiver: SkyKey
   icon: Exclude<JevIcon, 'shield'>
 }
 
@@ -31,18 +29,16 @@ export const SOURCE_COPY: Record<JevSource, SourceCopy> = {
   cloud: {
     name: 'Mexerica Cloud',
     short: 'Mexerica Cloud',
-    receiver: 'Mexerica Cloud|to',
     icon: 'cloud',
   },
-  byok: { name: 'TypeSafe key', short: 'TypeSafe', receiver: 'TypeSafe|to', icon: 'key' },
+  byok: { name: 'TypeSafe key', short: 'TypeSafe', icon: 'key' },
   openrouter: {
     name: 'OpenRouter',
     short: 'OpenRouter',
-    receiver: 'OpenRouter|to',
     icon: 'route',
   },
-  gemini: { name: 'Gemini Decisions', short: 'Gemini', receiver: 'Google|to', icon: 'spark' },
-  openai: { name: 'OpenAI Decisions', short: 'OpenAI', receiver: 'OpenAI|to', icon: 'orbit' },
+  gemini: { name: 'Gemini Decisions', short: 'Gemini', icon: 'spark' },
+  openai: { name: 'OpenAI Decisions', short: 'OpenAI', icon: 'orbit' },
 }
 
 export type HudJev = {

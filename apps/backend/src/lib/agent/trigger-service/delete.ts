@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { eraseTriggerItemsOf } from '@/mexerica/item-jobs/store'
 import { removeAutomationPermissions } from '@/mexerica/automation-permissions/store'
 import { revokeReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
 
@@ -53,6 +54,10 @@ export async function deleteTrigger(triggerId: string, actor: TriggerActor): Pro
       triggerId,
       trigger.teamId ? { userId: trigger.userId, teamId: trigger.teamId } : undefined,
     ).catch(() => undefined)
+  // Mexerica (MEP-1783): the record of its items goes with it; a failure leaves them to expire.
+  await eraseTriggerItemsOf(triggerId).catch((err: unknown) => {
+    logError('agent.trigger.delete_items_failed', err, { trigger_id: triggerId })
+  })
   // After the row, which the endpoint routes by: a late event then finds nothing to wake.
   await releaseComposioInstance(trigger.composio, trigger._id)
   if (trigger.triggerType === 'cron') {

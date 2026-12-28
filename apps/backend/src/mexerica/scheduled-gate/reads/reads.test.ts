@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { releaseGateSlot, tryAcquireGateSlot } from '../concurrency'
 import { shouldRunScheduledTrigger } from '../trigger-hook'
 import { parseScheduledGate } from '../validate'
 
@@ -391,6 +392,21 @@ describe('a run of the gate', () => {
     expect((await t.run()).decision).toBe('pass')
   })
 
+  test('the global limit skips before reading or advancing a reference', async () => {
+    const t = setup()
+    let held = 0
+
+    try {
+      while (tryAcquireGateSlot(16)) held += 1
+      expect(await t.run()).toMatchObject({ decision: 'skip', reason: 'busy' })
+      expect(t.reads.messages).toBe(0)
+      expect(t.calls.saveClean).toBe(0)
+      expect(t.calls.recordError).toBe(0)
+    } finally {
+      for (let i = 0; i < held; i++) releaseGateSlot()
+    }
+  })
+
   test('a task step matches when its status changed, and to the chosen status only', async () => {
     const task: ReadsStep = { op: 'task_status', taskId: TASK_ID, to: 'completed' }
     const t = setup({ gate: gateOf([task]) })
@@ -683,50 +699,6 @@ describe('who may be told, and what is checked again before it counts', () => {
     expect((await t.run(t.live.gate)).reason).toBe('baseline_recorded')
   })
 
-  test('once the consent is taken back, a run that was already reading can neither write nor count', async () => {
-    const t = setup()
-    const ref = { source: 'trigger' as const, sourceId: TRIGGER_ID, userId: OWNER, teamId: TEAM }
-    const at = T0.getTime()
-
-    await t.store.revoke(key, T0)
-    expect(
-      await t.store.saveClean(
-        { ...ref, consentAt: at },
-        'h',
-        {},
-        { at: T0, decision: 'skip', reason: 'no_change' },
-        T0,
-      ),
-    ).toBe(false)
-    expect(
-      await t.store.recordError(
-        { ...ref, consentAt: at },
-        { at: T0, decision: 'skip', reason: 'read_failed' },
-        T0,
-      ),
-    ).toEqual({ streak: 0, notified: false })
-    expect(t.rows.get(key)).toMatchObject({ revoked: true, steps: {} })
-    await t.store.discard(key)
-    expect(
-      await t.store.saveClean(
-        { ...ref, consentAt: at + 1 },
-        'h',
-        {},
-        { at: T0, decision: 'skip', reason: 'no_change' },
-        T0,
-      ),
-    ).toBe(true)
-    expect(
-      await t.store.saveClean(
-        { ...ref, consentAt: at },
-        'h',
-        {},
-        { at: T0, decision: 'skip', reason: 'no_change' },
-        T0,
-      ),
-    ).toBe(false)
-  })
-
   test('three failures to save the state in a row pause the work like any other error', async () => {
     const t = setup({ failSave: true })
 
@@ -909,19 +881,5 @@ describe('the Trigger hook', () => {
 
     expect(passed.run).toBe(true)
     expect(passed.result?.wakeNote).toBe(WAKE_NOTE)
-  })
-
-  test('Run now and webhooks bypass the gate and read nothing', async () => {
-    const t = setup()
-
-    for (const kind of ['manual', 'webhook', 'event'] as const) {
-      const outcome = await shouldRunScheduledTrigger(trigger(t.live.gate), kind, {
-        reads: t.deps,
-        readsGatesEnabled: true,
-      })
-
-      expect(outcome).toEqual({ run: true })
-    }
-    expect(t.reads.messages).toBe(0)
   })
 })

@@ -20,7 +20,6 @@ import {
 } from './typed-guard-rules.ts'
 
 export { TYPED_LINE_CAP } from './typed-guard-rules.ts'
-export { withoutShellExpansions } from './typed-guard-shell.ts'
 export type SelfLaunchVerdict = 'deny' | 'confirm'
 
 const MAX_NESTING_DEPTH = 3
@@ -270,7 +269,7 @@ export class TypedLineTracker {
     target: { appPid: number; windowId: number },
     keys: string,
     certain: boolean,
-    shellTarget: boolean,
+    shellTarget: () => boolean,
   ): void {
     const scopeKey = scopeKeyOf(target)
     const effect = keyEffect(keys)
@@ -279,16 +278,12 @@ export class TypedLineTracker {
     else if (certain && effect.types) this.commit(scopeKey, effect.types)
     else if (effect.types || effect.clears || effect.unread) {
       if (effect.types && !/[\b\n]/u.test(effect.types)) this.commit(scopeKey, effect.types)
-      if (shellTarget)
+      if (shellTarget())
         this.store(scopeKey, { ...(this.scopes.get(scopeKey) ?? EMPTY), unread: true })
     }
   }
 
   clear(): void {
     this.scopes.clear()
-  }
-
-  current(scopeKey: string): string {
-    return this.scopes.get(scopeKey)?.buffer ?? ''
   }
 }

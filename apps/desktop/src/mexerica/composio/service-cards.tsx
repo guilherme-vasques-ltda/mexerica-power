@@ -1,6 +1,8 @@
+import { isGoogle } from '../../types/personal-credentials'
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 
+import { personalSource } from './card-source'
 import { CatalogPersonal } from './CatalogPersonal'
 import { ServiceRow } from './CatalogServiceRow'
 import { ConnectionLogo } from './ConnectionLogo'
@@ -17,6 +19,7 @@ export function serviceCards(grid: CatalogGridState, services: readonly Service[
   return services.map((service) => ({
     key: `plugins-${service.slug}`,
     name: service.name,
+    source: 'plugins',
     ...grid.flags(service.slug),
     node: (
       <ServiceRow
@@ -30,7 +33,7 @@ export function serviceCards(grid: CatalogGridState, services: readonly Service[
             toolkit={service.slug}
             name={service.name}
             logoUrl={service.logoUrl}
-            size={16}
+            size={30}
             lazyImage
           />
         }
@@ -41,7 +44,7 @@ export function serviceCards(grid: CatalogGridState, services: readonly Service[
   }))
 }
 
-/** The member's own accounts of a category as cards of the grid; never shared with the team. */
+/** The member's own accounts of a category with any shared Google account on the same card. */
 export function personalCards({
   grid,
   items,
@@ -56,10 +59,15 @@ export function personalCards({
   return items.map((item) => ({
     key: item.provider,
     name: nameOf(item.provider),
+    source:
+      grid.googleRoute(item.provider)?.direct.length === 0
+        ? 'plugins'
+        : personalSource(item.provider, grid.googleClient),
     connected:
+      (isGoogle(item.provider) && grid.nativeShared(item.provider)) ||
       credentialsFor(credentials, item.provider, grid.teamId).length > 0 ||
       (grid.googleRoute(item.provider)?.plugin.length ?? 0) > 0,
-    shared: false,
+    shared: isGoogle(item.provider) && grid.nativeShared(item.provider),
     node: (
       <CatalogPersonal
         key={item.provider}

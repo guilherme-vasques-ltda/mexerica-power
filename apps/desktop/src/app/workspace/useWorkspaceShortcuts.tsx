@@ -156,7 +156,5 @@ export function useWorkspaceShortcuts(a: Args) {
   const chatShortcutsLive =
     paneActive && !settingsOpen && !onboardingActive && !createOrJoinOpen && !invitationTakeoverOpen
 
-  return { reopenLastClosedTab, chatShortcutsLive }
+  return { chatShortcutsLive }
 }
-
-export type WorkspaceShortcutsResult = ReturnType<typeof useWorkspaceShortcuts>

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { client } from './binding-access-scenarios.ts'
 import { artifacts, logPath, until } from './processes.ts'
 
@@ -111,14 +111,13 @@ export function conversationWith(stack: Stack, name: string) {
   const found = inDatabase(
     stack.mongoUri,
     `const c = await db.collection('agent_conversations').findOne({ firstMessage: { $regex: process.argv[2] } })
-    console.log(JSON.stringify(c ? { sessionId: c.sessionId, runtimeId: c.runtimeId, messageCount: c.messageCount ?? 0 } : null))`,
+    console.log(JSON.stringify(c ? { sessionId: c.sessionId, runtimeId: c.runtimeId } : null))`,
     marker(name),
   )
 
   return JSON.parse(found || 'null') as {
     sessionId: string
     runtimeId: string
-    messageCount: number
   } | null
 }
 

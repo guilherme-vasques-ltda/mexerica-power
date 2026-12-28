@@ -5,9 +5,6 @@ import { createDeepLinkDelivery, DEEP_LINK_EXPIRY_MS } from './deep-link-deliver
 
 import type { DeepLinkEnvelope, DeepLinkTarget } from './deep-link-delivery.ts'
 
-// Run with: pnpm test
-// (node --experimental-strip-types --experimental-test-module-mocks --test ...)
-//
 // Cover for deep links that open the app but never navigate. Gating delivery on
 // main's own idea of whether a renderer is listening loses the payload whenever
 // that idea is wrong — a second window loading, a remount, a logout/login — and
@@ -48,8 +45,7 @@ test('keeps retrying until a listener is attached, then delivers exactly once', 
   const delivery = createDeepLinkDelivery(() => fake.target)
   const fake = fakeTarget((id) => delivery.ack(id))
 
-  // The renderer is up but has not attached its deep-link listener yet — the
-  // exact state the old readiness flag mistook for "gone forever".
+  // The renderer is up but has not attached its deep-link listener yet.
   delivery.enqueue('deep-link:app-open', { path: '/teams/t/agent/s1' })
   t.mock.timers.tick(30_000)
   assert.ok(fake.sent.length > 1, 'unacked payloads must be retried')

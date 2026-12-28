@@ -23,5 +23,5 @@ export const atlasApiOperations = [
   ...reminderApiOperations,
 ] as const
 
-export { assertApiOperationSchemas, byOperationId, routePathForMount } from './registry'
-export type { ApiOperation, ApiAuth, HttpMethod } from './registry'
+export { assertApiOperationSchemas, routePathForMount } from './registry'
+export type { ApiOperation } from './registry'

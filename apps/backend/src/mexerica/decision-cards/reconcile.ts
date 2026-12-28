@@ -7,7 +7,12 @@ import {
 } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
 
-import { finishApprovalWait, markApprovalRuntimeReleased, persistApprovalDecision } from './store'
+import {
+  chatsWithCard,
+  finishApprovalWait,
+  markApprovalRuntimeReleased,
+  persistApprovalDecision,
+} from './store'
 
 // An active waiter polls every 500 ms. Give it a minute past its deadline to
 // consume the winning runtime decision before taking over abandoned cleanup.
@@ -18,16 +23,16 @@ export async function reconcileApprovalWaits(now = new Date()) {
   const cutoff = new Date(now.getTime() - WAIT_GRACE_MS)
   const legacyCutoff = new Date(cutoff.getTime() - LEGACY_WAIT_MS)
   const due = {
+    status: { $exists: true },
     runtimeReleased: { $ne: true },
     $or: [
       { deadlineAt: { $lte: cutoff } },
       { deadlineAt: { $exists: false }, askedAt: { $lte: legacyCutoff } },
     ],
   }
-  const rows = agentConversations().find(
-    { approvalCards: { $elemMatch: due } },
-    { projection: { sessionId: 1, approvalCards: 1 } },
-  )
+  const rows = agentConversations().find(chatsWithCard(due), {
+    projection: { sessionId: 1, approvalCards: 1 },
+  })
 
   for await (const { sessionId, approvalCards } of rows)
     for (const card of approvalCards ?? []) {

@@ -1,11 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { mentionedChipOffsets, parseMentionSpans } from './draftMentionSpans.ts'
+import { parseMentionSpans } from './draftMentionSpans.ts'
 import { parseMentions } from './messageMentionText.ts'
 
 import type { AgentMessageMention } from '../../../api/agent-types'
 import type { DraftMentionSpan } from './draftMentionSpans.ts'
-
-export { mentionedChipOffsets }
 
 export type ComposerDraft = {
   text: string

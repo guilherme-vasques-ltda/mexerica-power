@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { Age } from '../../components/Age'
 import { LeafDetailPanel } from '../../components/LeafDetailPanel'
@@ -10,20 +10,27 @@ import { useResourceList } from '../useResourceList'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter } from './shared'
 
-import type { CommonProps } from './shared'
+import type { Column } from '../../components/Table'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { AliyunEcsInstance } from '../../types'
+import type { CommonProps } from './shared'
 
-// Aliyun ECS servers — read-only list + click-through detail panel, mirroring
-// TencentCvmInstancesView / EC2InstancesView (browse-only, no SSH/actions).
-export function AliyunEcsInstancesView({
+// ECS servers — read-only list + click-through detail panel (browse-only, no
+// SSH/actions). Memoized filtered/columns/rowKey + poll-pause so 1000+ row lists
+// don't jank the modal.
+export function EcsInstancesView({
   loader,
   filter,
   refreshKey,
   onCount,
   onLoading,
+  storageKey,
+  stateClass,
 }: CommonProps & {
   loader: ResourceListLoader<AliyunEcsInstance>
+  storageKey: string
+  /** Colours a state; each provider spells its states its own way. */
+  stateClass: (state: string) => string
 }) {
   const [detail, setDetail] = useState<AliyunEcsInstance | null>(null)
   const { pollTick } = useWorkspaceTab()
@@ -50,15 +57,96 @@ export function AliyunEcsInstancesView({
     onCount(filtered.length)
   }, [filtered.length, onCount])
 
-  if (error) return <ErrorBlock message={error} />
-
-  function specLabel(i: AliyunEcsInstance): string {
+  const specLabel = useCallback((i: AliyunEcsInstance): string => {
     if (i.cpu == null && i.memoryGb == null) return '—'
     const cpu = i.cpu != null ? `${String(i.cpu)} vCPU` : ''
     const mem = i.memoryGb != null ? `${String(i.memoryGb)} GB` : ''
 
     return [cpu, mem].filter(Boolean).join(' · ')
-  }
+  }, [])
+
+  const rowKey = useCallback((r: AliyunEcsInstance) => r.instanceId, [])
+
+  const columns = useMemo<Column<AliyunEcsInstance>[]>(
+    () => [
+      {
+        key: 'instanceId',
+        header: t('Instance ID'),
+        width: 190,
+        sortAccessor: (r) => r.instanceId,
+        render: (r) => <span className="font-mono text-[12px]">{r.instanceId}</span>,
+      },
+      {
+        key: 'name',
+        header: t('Name'),
+        width: 180,
+        sortAccessor: (r) => r.name,
+        render: (r) => <span className="text-secondary">{r.name}</span>,
+      },
+      {
+        key: 'instanceType',
+        header: t('Type'),
+        width: 150,
+        sortAccessor: (r) => r.instanceType,
+        render: (r) => (
+          <span className="font-mono text-[12px] text-secondary">{r.instanceType}</span>
+        ),
+      },
+      {
+        key: 'state',
+        header: t('State'),
+        width: 110,
+        sortAccessor: (r) => r.state,
+        render: (r) => <span className={stateClass(r.state)}>{r.state}</span>,
+      },
+      {
+        key: 'zone',
+        header: t('Zone'),
+        width: 150,
+        sortAccessor: (r) => r.zone,
+        render: (r) => <span className="text-secondary">{r.zone || '—'}</span>,
+      },
+      {
+        key: 'publicIp',
+        header: t('Public IP'),
+        width: 140,
+        sortAccessor: (r) => r.publicIp ?? '',
+        render: (r) => (
+          <span className="font-mono text-[12px] text-secondary">{r.publicIp ?? '—'}</span>
+        ),
+      },
+      {
+        key: 'privateIp',
+        header: t('Private IP'),
+        width: 140,
+        sortAccessor: (r) => r.privateIp ?? '',
+        render: (r) => (
+          <span className="font-mono text-[12px] text-secondary">{r.privateIp ?? '—'}</span>
+        ),
+      },
+      {
+        key: 'spec',
+        header: t('Spec'),
+        width: 140,
+        sortAccessor: (r) => r.cpu ?? 0,
+        render: (r) => <span className="text-secondary">{specLabel(r)}</span>,
+      },
+      {
+        key: 'age',
+        header: t('Age'),
+        width: 100,
+        sortAccessor: (r) => r.createdAt ?? '',
+        render: (r) => (
+          <span className="text-tertiary">
+            <Age value={r.createdAt} />
+          </span>
+        ),
+      },
+    ],
+    [specLabel, stateClass],
+  )
+
+  if (error) return <ErrorBlock message={error} />
 
   return (
     <>
@@ -87,94 +175,26 @@ export function AliyunEcsInstancesView({
       <Table<AliyunEcsInstance>
         loading={loading}
         rows={filtered}
-        rowKey={(r) => r.instanceId}
+        rowKey={rowKey}
         onPrimaryAction={setDetail}
-        storageKey="aliyun.ecs-instances"
-        columns={[
-          {
-            key: 'instanceId',
-            header: t('Instance ID'),
-            width: 190,
-            sortAccessor: (r) => r.instanceId,
-            render: (r) => <span className="font-mono text-[12px]">{r.instanceId}</span>,
-          },
-          {
-            key: 'name',
-            header: t('Name'),
-            width: 180,
-            sortAccessor: (r) => r.name,
-            render: (r) => <span className="text-secondary">{r.name}</span>,
-          },
-          {
-            key: 'instanceType',
-            header: t('Type'),
-            width: 150,
-            sortAccessor: (r) => r.instanceType,
-            render: (r) => (
-              <span className="font-mono text-[12px] text-secondary">{r.instanceType}</span>
-            ),
-          },
-          {
-            key: 'state',
-            header: t('State'),
-            width: 110,
-            sortAccessor: (r) => r.state,
-            render: (r) => {
-              const s = r.state
-              let cls = 'text-secondary'
-
-              if (s === 'Running') cls = 'text-status-success'
-              else if (s === 'Stopped') cls = 'text-error'
-              else if (/Pending|Starting|Stopping/.test(s)) cls = 'text-status-warning'
-
-              return <span className={cls}>{s}</span>
-            },
-          },
-          {
-            key: 'zone',
-            header: t('Zone'),
-            width: 150,
-            sortAccessor: (r) => r.zone,
-            render: (r) => <span className="text-secondary">{r.zone || '—'}</span>,
-          },
-          {
-            key: 'publicIp',
-            header: t('Public IP'),
-            width: 140,
-            sortAccessor: (r) => r.publicIp ?? '',
-            render: (r) => (
-              <span className="font-mono text-[12px] text-secondary">{r.publicIp ?? '—'}</span>
-            ),
-          },
-          {
-            key: 'privateIp',
-            header: t('Private IP'),
-            width: 140,
-            sortAccessor: (r) => r.privateIp ?? '',
-            render: (r) => (
-              <span className="font-mono text-[12px] text-secondary">{r.privateIp ?? '—'}</span>
-            ),
-          },
-          {
-            key: 'spec',
-            header: t('Spec'),
-            width: 140,
-            sortAccessor: (r) => r.cpu ?? 0,
-            render: (r) => <span className="text-secondary">{specLabel(r)}</span>,
-          },
-          {
-            key: 'age',
-            header: t('Age'),
-            width: 100,
-            sortAccessor: (r) => r.createdAt ?? '',
-            render: (r) => (
-              <span className="text-tertiary">
-                <Age value={r.createdAt} />
-              </span>
-            ),
-          },
-        ]}
+        storageKey={storageKey}
+        columns={columns}
       />
     </>
+  )
+}
+
+function aliyunStateClass(state: string): string {
+  if (state === 'Running') return 'text-status-success'
+  if (state === 'Stopped') return 'text-error'
+
+  return /Pending|Starting|Stopping/.test(state) ? 'text-status-warning' : 'text-secondary'
+}
+
+export function AliyunEcsInstancesView(
+  props: CommonProps & { loader: ResourceListLoader<AliyunEcsInstance> },
+) {
+  return (
+    <EcsInstancesView {...props} storageKey="aliyun.ecs-instances" stateClass={aliyunStateClass} />
   )
 }

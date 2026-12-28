@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 
-import { currentEntry } from '../official-mcp/membership'
+import { currentOwner, personSession } from '../official-mcp/person'
 
 import { requireLinear } from './availability'
 import { connectAccount } from './connect'
@@ -20,6 +20,7 @@ import { confirmLinearTask, previewLinearTask } from './task-service'
 
 import type { LinearDeps, Owner } from './connections'
 import type { AuthVariables } from '@/lib/identity/request-variables'
+import type { Context } from 'hono'
 
 const keyBody = z.object({ key: z.string().min(1).max(4096) }).strict()
 const nameBody = z.object({ name: z.string().trim().max(64).nullable() }).strict()
@@ -28,18 +29,7 @@ const verbsBody = z.object({ verbs: z.array(z.unknown()).max(20) }).strict()
 type Vars = { Variables: AuthVariables & { teamId: string } }
 
 /** Only the person signed in to the app manages their Linear accounts; tokens never self-grant. */
-const personOnly = createMiddleware<Vars>(async (c, next) => {
-  if (
-    !c.get('sessionId') ||
-    c.get('cliToken') ||
-    c.get('agentRun') ||
-    c.get('previewConversationOwnerUserId') ||
-    c.get('previewCredentialLimit')
-  ) {
-    throw new AppError(403, 'linear_not_allowed', 'Only the person, in the app, can do this')
-  }
-  await next()
-})
+const personOnly = personSession('linear_not_allowed')
 
 const requireEnabled = createMiddleware(async (_c, next) => {
   requireLinear()
@@ -56,15 +46,11 @@ export function createLinearRoutes(deps: LinearDeps = {}) {
   })
   team.use('*', personOnly)
 
-  const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
-    const teamId = c.get('teamId')
-    const userId = c.get('userId')
-    const membership = await currentEntry(teamId, userId)
+  const owner = async (c: Context<Vars>): Promise<Owner> => {
+    const person = await currentOwner(c)
+    const member = await getTeamMembership(person.userId, person.teamId)
 
-    if (membership === null) throw new AppError(403, 'forbidden', 'Only a member of this team')
-    const member = await getTeamMembership(userId, teamId)
-
-    return { teamId, userId, membership, teamRole: member?.role }
+    return { ...person, teamRole: member?.role }
   }
 
   team.get('/', async (c) => c.json(await linearStatus(await owner(c))))

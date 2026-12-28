@@ -60,8 +60,7 @@ export function useWorkspaceRowLink(): WorkspaceRowLinkValue {
 
 // Hook used by table views. Given a function that maps a row to a link, returns
 // a builder that emits the two universal context-menu items (Copy link, Open in
-// chat) for that row. Returns `null` items when the row has no link, so views
-// can `.filter(Boolean)` them out.
+// chat) for that row, or an empty list when the row has no link.
 export function useRowLinkActions<T>(
   getLink: ((row: T) => string | null) | null | undefined,
 ): (row: T) => ContextMenuItem[] {

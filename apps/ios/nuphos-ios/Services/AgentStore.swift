@@ -20,6 +20,18 @@ final class AgentStore {
     private var lastTeamKey: String { "nuphos.workspace.lastTeamId.\(LaunchCache.accountKey(token))" }
 
     private(set) var teams: [Team] = []
+    var joinedTeamNotice: String?
+
+    func selectJoinedTeam(_ team: Team, proposedRole: String? = nil, alreadyMember: Bool = false) {
+        select(team: team)
+        let role = team.role.flatMap(TeamRole.init(rawValue:))?.title
+        let before = proposedRole.flatMap(TeamRole.init(rawValue:))?.title
+        let label = !alreadyMember && before != nil && before != role ? [before, role].compactMap { $0 }.joined(separator: " → ") : role
+        let message = alreadyMember ? String(localized: "Already a member") : String(localized: "Joined")
+        let adjusted = !alreadyMember && proposedRole == "ADMINISTRATOR" && team.role == "EDITOR"
+        let reason = adjusted ? String(localized: "Only a current administrator can grant administrator access.") : nil
+        joinedTeamNotice = [message, team.name, label, reason].compactMap { $0 }.joined(separator: " · ")
+    }
     private(set) var teamsPhase: Phase = .idle
     /// The share extension posts to this team's Bots (#5732).
     private(set) var selectedTeam: Team? { didSet { publishSharingContext() } }
@@ -518,26 +530,13 @@ final class AgentStore {
         return id
     }
 
-    /// New Group Chat: the chat, then its people and Bots, as Desktop's dialog adds them.
-    /// Throws only when no chat was made, so the sheet keeps its name and picks. Once
-    /// it exists the chat opens anyway, saying when anyone could not be added.
-    func createGroupChat(title: String, people: [String], bots: [String]) async throws -> ChannelSession? {
+    /// A group remains a group even with one Bot and no title.
+    func createGroupChat(title: String) async throws -> ChannelSession? {
         guard let teamId = selectedTeam?.id else { return nil }
         let scope = workspaceScope
         let id = try await AgentChatAPI.createChannel(token: token, teamId: teamId, group: true, title: title)
-        let chat = channel(sessionId: id, title: title, teamId: teamId)
-        var missed = false
-        if !people.isEmpty {
-            struct Invite: Encodable { let userIds: [String]; let grantComputerUse: Bool }
-            do { _ = try await chat.access("POST", body: Invite(userIds: people, grantComputerUse: false)) } catch { missed = true }
-        }
-        for bot in bots {
-            do { try await chat.addAgent(bot) } catch { missed = true }
-        }
         guard scope == workspaceScope else { return nil }
-        if missed { chat.notice = String(localized: "Some people or Bots couldn’t be added. Add them from Members.") }
-        await loadChannels()
-        return chat
+        return channel(sessionId: id, title: title, teamId: teamId)
     }
 
     /// "Make this a Bot" or "Turn into a Task". Whether it was saved.
@@ -726,7 +725,7 @@ final class AgentStore {
             let config = try JSONDecoder().decode(SessionConfigState.self, from: data)
             guard newModelRequest == request, selectedTeam?.id == team.id, newConversationRuntime?.id == runtime.id else { return }
             newModelConfig = config
-            newModelError = config.options.isEmpty ? "No models available. Try again." : nil
+            newModelError = config.options.isEmpty ? String(localized: "No models available. Try again.") : nil
         } catch {
             guard newModelRequest == request, selectedTeam?.id == team.id, newConversationRuntime?.id == runtime.id,
                   !Task.isCancelled else { return }
@@ -799,8 +798,6 @@ final class AgentStore {
         (botsById[sessionId] ?? historyById[sessionId])?.title
     }
 
-    /// The viewer's own sessions whose title or first message contains
-    /// `query`, newest first, other than `excluded` — what an `@` offers.
     /// The viewer's own Bots and Tasks, every page, listed before an `@` so typing only filters them.
     private var mentionable: (teamId: String, rows: [AgentConversation])?
 
@@ -829,7 +826,12 @@ final class AgentStore {
     /// Mexerica (MEP-1429): the mode new conversations start in when nobody picked one.
     @ObservationIgnored lazy var approvalDefault = ApprovalDefaultModel(
         storage: UserDefaults.standard, keys: .init(account: LaunchCache.accountKey(token))
-    ) { [token] in try await NuphosAPI.botCapabilities(token: token) }
+    ) { [token] in
+        let answer = try await NuphosAPI.botCapabilities(token: token)
+        // Chats read this answer; the question itself always goes to the server (`ApprovalDefault.confirm`).
+        ReplyFailureOffers.shared.learn(answer, token: token)
+        return answer
+    }
 
     private var credentials = CredentialDraft()
     var credentialCatalog: CredentialCatalog? { credentials.catalog }
@@ -938,6 +940,7 @@ final class AgentStore {
 
     func select(team: Team) {
         guard team != selectedTeam else { return }
+        joinedTeamNotice = nil
         selectedTeam = team
         Analytics.shared.track("team_switched", teamID: team.id)
         UserDefaults.standard.set(team.id, forKey: lastTeamKey)
@@ -1018,7 +1021,7 @@ final class AgentStore {
             }
             rowActionFailure = RowActionFailure(
                 title: "Couldn't refresh jobs",
-                message: afterChange ? "Your change was saved, but the list could not refresh." : error.localizedDescription,
+                message: afterChange ? String(localized: "Your change was saved, but the list could not refresh.") : error.localizedDescription,
                 retry: { [weak self] in await self?.reload() }
             )
         }

@@ -526,19 +526,23 @@ class AgentStore(
         fun current() = !disposed && hasAiAccess() && AiAccess.revision == consent &&
             selectedTeam?.id == team && workspaceRevision == workspace
         val chat = BotActions.createChannel(token, team, group = true, title = title)
-        var missed = false
-        if (people.isNotEmpty()) try {
-            ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { missed = true }
-        for (bot in bots) try {
-            BotActions.addBot(token, team, chat, bot)
-        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { missed = true }
+        if (!current()) return null
+        addGroupMembers(team, chat, people, bots)
         if (!current()) return null
         loadChannels()
-        if (!current()) return null
-        val session = channelSession(chat, title.takeIf { it.isNotEmpty() })
-        if (missed) session?.notice = strings.getString(R.string.chats_new_group_partial)
-        return chat
+        return chat.takeIf { current() }
+    }
+
+    /** The roster read after these writes decides who is missing, including on uncertain replies. */
+    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>) {
+        if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
+        if (people.isNotEmpty()) try {
+            ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
+        for (bot in bots) try {
+            if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
+            BotActions.addBot(token, team, chat, bot)
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
     }
 
     suspend fun loadChannels() {
@@ -890,6 +894,13 @@ class AgentStore(
     /** A Bot by id: from the history, or from the Bots listing when its page isn't loaded yet. */
     fun botRow(botId: String) = conversations.firstOrNull { it.sessionId == botId } ?: bots.firstOrNull { it.sessionId == botId }
 
+    /** The server already saved these instructions: shows them without sending anything. */
+    fun instructionsRestored(botId: String, instructions: String) {
+        fun updated(rows: List<AgentConversation>) = rows.map { if (it.sessionId == botId) it.copy(instructions = instructions) else it }
+        bots = updated(bots)
+        conversations = updated(conversations)
+    }
+
     /** Saves what changed in Edit Bot; sends only modified fields and updates local state. */
     suspend fun saveBot(
         botId: String,
@@ -1110,7 +1121,11 @@ class AgentStore(
     /** Mexerica (MEP-1429): the mode new conversations start in when nobody picked one. */
     val approvalDefault = ai.nuphos.android.mexerica.approvaldefault.ApprovalDefaultModel(
         ai.nuphos.android.mexerica.approvaldefault.PrefsModeStorage(prefs),
-    ) { ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token) }
+    ) {
+        ai.nuphos.android.data.AgentChatApi.send("GET", ai.nuphos.android.mexerica.approvaldefault.ApprovalDefault.CAPABILITIES_PATH, token)
+            // The first chat then opens without asking for the same answer. Nothing here is read back for the mode.
+            .also { ai.nuphos.android.mexerica.replyfailure.ReplyFailure.servers.learn(NuphosApi.baseUrl(token), it) }
+    }
     var permissionMode by mutableStateOf(approvalDefault.current())
         private set
     var pendingPrompt: ai.nuphos.android.model.ComposerSubmission? = null

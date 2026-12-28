@@ -22,8 +22,8 @@ import type { Context } from 'hono'
 const params = z.object({
   connection: z.string().regex(/^[a-f0-9]{24}$/u),
   botId: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/u),
-  selection: z.string().uuid(),
-  step: z.union([z.literal('prepare'), z.string().uuid()]),
+  selection: z.guid(),
+  step: z.union([z.literal('prepare'), z.guid()]),
 })
 const denied = () => new AppError(403, 'forbidden', 'This transfer is not available')
 

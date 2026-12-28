@@ -48,14 +48,6 @@ type Props = {
   /** When true, show a fold/expand chevron in the header that collapses the
    *  card down to just its header. For inline cards in the conversation. */
   foldable?: boolean
-  /**
-   * When true, render the plan as a stack of separate rounded cards floating on
-   * a transparent background — one card per block (header, decisions, steps,
-   * cost, risk) — instead of one bordered card with internal dividers.
-   * Used by the chat side pane so the plan reads as part of the conversation
-   * rather than a split-off window. Implies `embedded` layout (fills its host).
-   */
-  floating?: boolean
 }
 
 export const PlanTool = memo(function PlanTool({
@@ -66,7 +58,6 @@ export const PlanTool = memo(function PlanTool({
   embedded = false,
   headerAction,
   foldable = false,
-  floating = false,
 }: Props) {
   const [folded, setFolded] = useState(foldable)
   const draftKey = useCitationDraftKey()
@@ -92,7 +83,7 @@ export const PlanTool = memo(function PlanTool({
   )
   const showBuildingPlan = status === 'proposed' && !planComplete
 
-  const stepsOl = <PlanStepsList steps={payload.steps} progress={progress} floating={floating} />
+  const stepsOl = <PlanStepsList steps={payload.steps} progress={progress} />
 
   const body = (
     <>
@@ -127,74 +118,12 @@ export const PlanTool = memo(function PlanTool({
       status={status}
       totalJobs={totalJobs}
       totalCommands={totalCommands}
-      floating={floating}
       foldable={foldable}
       folded={folded}
       onToggleFold={() => setFolded((v) => !v)}
       headerAction={headerAction}
     />
   )
-
-  // Floating layout: each block is its own rounded card, stacked with gaps on
-  // the host's (transparent) background. No outer card chrome, no dividers — so
-  // the plan reads as part of the conversation, not a split-off window.
-  if (floating) {
-    // Linear-style cards: solid surface (one rung brighter than the page),
-    // generous radius, a hairline border plus a faint shadow for lift.
-    const cardClass = 'rounded-lg surface-raised bg-surface-raised overflow-hidden'
-
-    return (
-      <div ref={rootRef} className="flex h-full min-h-0 flex-col">
-        <div className="t-scroll-fade min-h-0 flex-1 overflow-auto scrollbar-thin">
-          <div className="flex flex-col gap-3 p-3">
-            <div className={cardClass}>{header}</div>
-            {showBuildingPlan && (
-              <div className={cardClass}>
-                <PlanBuildingView payload={payload} />
-              </div>
-            )}
-            {payload.decisions && payload.decisions.length > 0 && (
-              <div className={cardClass}>
-                <PlanDecisionsView decisions={payload.decisions} floating />
-              </div>
-            )}
-            {payload.databaseActions?.map((action) => (
-              <div key={action.id} className={cardClass}>
-                <PlanDatabaseActionView action={action} floating />
-              </div>
-            ))}
-            {isPreparingExecution && (
-              <div className={cardClass}>
-                <PlanExecutionPreparingView />
-              </div>
-            )}
-            {status === 'failed' && executionError && (
-              <div className={cardClass}>
-                <PlanExecutionErrorView message={executionError} />
-              </div>
-            )}
-            {payload.steps.length > 0 && <div className={cardClass}>{stepsOl}</div>}
-            {payload.cost && (
-              <div className={cardClass}>
-                <PlanCostView cost={payload.cost} floating />
-              </div>
-            )}
-            {payload.risk && (
-              <div className={cardClass}>
-                <PlanRiskView risk={payload.risk} floating />
-              </div>
-            )}
-          </div>
-        </div>
-        <SelectionCiteToolbar
-          rootRef={rootRef}
-          draftKey={draftKey}
-          target={{ kind: 'plan', planTitle: payload.title }}
-          active={!folded}
-        />
-      </div>
-    )
-  }
 
   return (
     <div

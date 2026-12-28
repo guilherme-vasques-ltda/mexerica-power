@@ -14,9 +14,6 @@ import { parseSseDataPayload } from '@/routes/agent-stream-watchdog'
 
 import type { SlackRunTerminal } from '@/lib/slack/stream-sink/helpers'
 
-export { splitSlackText } from '@/lib/slack/stream-sink/helpers'
-export type { SlackRunTerminal } from '@/lib/slack/stream-sink/helpers'
-
 // Posts one Slack thread reply. Success = resolved promise; a rejection is
 // logged and the chunk is dropped (Slack delivery is best-effort by contract).
 export type SlackUtterancePoster = (text: string) => Promise<unknown>

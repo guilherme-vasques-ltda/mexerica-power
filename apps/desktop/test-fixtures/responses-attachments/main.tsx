@@ -15,8 +15,6 @@ saveStyle(params.get('style') === 'classic' ? 'classic' : 'mexerica')
 
 Object.assign(window, {
   api: {
-    appGetAppIcon: () => Promise.resolve('padrao'),
-    appSetAppIcon: () => Promise.resolve(),
     appSetNativeTheme: () => Promise.resolve(),
     mexericaLocalVideoAction: () => Promise.resolve('cancelled'),
   },

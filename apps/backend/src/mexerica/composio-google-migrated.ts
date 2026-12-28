@@ -145,7 +145,7 @@ const ORPHAN_BATCH = 100
  * failed transaction): a moved row whose older record no longer names its account goes, and
  * its account is queued unless another record still holds it. Each under its member's lock.
  */
-export async function queueOrphanedCopies(limit = ORPHAN_BATCH) {
+export async function queueOrphanedCopies() {
   const orphans = await composioConnections()
     .aggregate<ComposioConnection>([
       { $match: { 'migratedFrom.id': { $exists: true }, 'migratedFrom.kind': PERSONAL_MOVE } },
@@ -167,7 +167,7 @@ export async function queueOrphanedCopies(limit = ORPHAN_BATCH) {
         },
       },
       { $match: { origin: { $size: 0 } } },
-      { $limit: limit },
+      { $limit: ORPHAN_BATCH },
       { $project: { origin: 0 } },
     ])
     .toArray()

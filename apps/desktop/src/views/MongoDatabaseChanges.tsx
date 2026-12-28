@@ -50,8 +50,7 @@ export function MongoDatabaseChanges({
       })
   }, [connection.id, teamId])
 
-  // `load` is kicked from the effect below, so the error reset it used to do
-  // lives here instead; the retry button does it inline.
+  // load() does not clear the error, so callers do.
   useResetOnKey(`${teamId}|${connection.id}`, () => setError(null))
 
   useEffect(() => {

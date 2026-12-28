@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { cssValue, cssVariable, themes } from '../../../../packages/design-tokens/src/tokens.mjs'
+import { graphite, porcelain } from '../mexerica/theme/classicPalettes.ts'
 import { hex } from '../mexerica/theme/contrast.ts'
 import { mexericaLight } from '../mexerica/theme/lightPalette.ts'
 
@@ -136,6 +137,21 @@ for (const [theme, tokens] of [
   ['dark', darkTokens],
   ['light', lightTokens],
 ] as const) {
+  test(`${theme} Drive folder symbols stay legible on the orange tab`, () => {
+    const background = resolveColor(tokens, cssVariable('line.brand'))
+    const ink = resolveColor(
+      tokens,
+      cssVariable(theme === 'light' ? 'text.primary' : 'text.inverse'),
+    )
+
+    const classic = theme === 'light' ? porcelain : graphite
+    const tab = hex(classic['line.brand'] as string)
+    const symbol = hex(classic['text.inverse'] as string)
+
+    assert.ok(contrast(tint(ink, background, 0.8), background) >= 3)
+    assert.ok(contrast(tint(symbol, tab, 0.8), tab) >= 3)
+  })
+
   test(`${theme} theme text tokens meet AA contrast`, () => {
     const background = resolveColor(tokens, '--color-background-base')
     const foregrounds = [

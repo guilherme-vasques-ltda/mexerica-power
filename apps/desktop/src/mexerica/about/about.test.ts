@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import {
-  ABOUT_UPDATES_SECTION,
-  copyDesktopAboutVersion,
-  openDesktopAboutLink,
-  readDesktopAboutVersion,
-} from './about.ts'
+import { copyDesktopAboutVersion, openDesktopAboutLink, readDesktopAboutVersion } from './about.ts'
 
 test('reads the installed app version, not remote release or account metadata', async () => {
   assert.equal(await readDesktopAboutVersion(async () => '0.176.0'), '0.176.0')
@@ -15,7 +10,6 @@ test('reads the installed app version, not remote release or account metadata', 
     await readDesktopAboutVersion(() => Promise.reject(new Error('native bridge unavailable'))),
     null,
   )
-  assert.equal(ABOUT_UPDATES_SECTION, 'device.updates')
 })
 
 test('uses the external opener only for a listed destination and handles refusal', async () => {

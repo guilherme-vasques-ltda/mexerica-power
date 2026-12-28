@@ -24,8 +24,6 @@ export type ConformanceHarness = {
    * true while the item is live in the provider's real store; false once
    * hard-deleted or tombstoned out of every live surface. */
   existsInRealStore(id: string): Promise<boolean>
-  /** Runs fn with the provider's backing store failing. */
-  withFaultInjection<T>(fn: () => Promise<T>): Promise<T>
   cleanup(): Promise<void>
   /** Optional (item 11): every collection name the provider's store touched.
    * Absent ⇒ the collection-prefix integration check is skipped. */
@@ -42,8 +40,6 @@ export type ConformanceContext = {
     opts?: { observer?: MemoryObserver },
   ) => Promise<string>
 }
-
-export const abortOpts = () => ({ signal: new AbortController().signal })
 
 export const viewerOf = (tenant: ConformanceTenant): MemoryViewer => ({
   userId: tenant.userId,

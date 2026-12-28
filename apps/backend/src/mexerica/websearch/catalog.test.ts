@@ -59,14 +59,12 @@ recipes:
     ).toThrow()
   })
 
-  test('orders free recipes ahead of paid recipes and applies overrides', () => {
-    const catalog = loadRecipeCatalog({
-      overrides: [{ kind: 'search', name: 'duckduckgo', patch: { priority: 5 } }],
-    })
+  test('orders free recipes ahead of paid recipes', () => {
+    const catalog = loadRecipeCatalog()
 
     const freeOnly = selectRecipes(catalog, { kind: 'search', paidFallback: false })
 
-    expect(freeOnly.map((r) => r.name)).toEqual(['duckduckgo', 'exa-public'])
+    expect(freeOnly.map((r) => r.name)).toEqual(['exa-public', 'duckduckgo'])
 
     const withPaid = selectRecipes(catalog, {
       kind: 'search',

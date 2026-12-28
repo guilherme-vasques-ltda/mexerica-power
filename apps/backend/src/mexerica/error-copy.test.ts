@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   ERROR_COPY,
-  LOCALIZED_ERROR_CODES,
   SUPPORTED_LANGUAGES,
   isRtlLanguage,
   languageFromAcceptLanguage,
@@ -162,13 +161,25 @@ describe('localizedErrorMessage', () => {
   })
 
   test('every catalogued code has copy in every shipped language', () => {
-    expect(LOCALIZED_ERROR_CODES).toEqual(Object.keys(ERROR_COPY))
     for (const entry of Object.values(ERROR_COPY)) {
       for (const language of SUPPORTED_LANGUAGES) {
         expect(entry[language]?.length).toBeGreaterThan(0)
       }
     }
     expect(SUPPORTED_LANGUAGES).toHaveLength(21)
+  })
+
+  test('distinguishes a GitHub outage and a team Google client that needs attention', () => {
+    for (const language of SUPPORTED_LANGUAGES) {
+      expect(localizedErrorMessage('github_unavailable', '503', language)).toContain('GitHub')
+      for (const code of ['credential_key_mismatch', 'credential_envelope_unsupported']) {
+        const message = localizedErrorMessage(code, 'Google OAuth client secret', language)
+
+        expect(message).toContain('Google')
+        expect(message).not.toContain('secret')
+        expect(localizedErrorMessage(code, 'other credentials', language)).toBe('other credentials')
+      }
+    }
   })
 })
 

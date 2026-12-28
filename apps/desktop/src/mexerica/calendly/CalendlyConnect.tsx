@@ -6,26 +6,10 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+import { ConnectStep } from '../connector-accounts/ConnectStep'
 
 import { calendlyScopeText } from './copy'
 import { useConnectCalendly } from './use-calendly'
-
-function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span
-        aria-hidden
-        className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-surface-sunken text-[12px] font-semibold text-main"
-      >
-        {n}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-[13px] font-medium text-main">{title}</p>
-        {children}
-      </div>
-    </li>
-  )
-}
 
 /** The three steps to connect with a personal key: create it, tick the permissions, paste it. */
 export function CalendlyConnect({
@@ -51,7 +35,7 @@ export function CalendlyConnect({
 
   return (
     <ol className="space-y-4 rounded-xl border border-line-control/60 bg-surface-sheet px-4 py-4">
-      <Step n={1} title={t('Open Calendly and create a personal key')}>
+      <ConnectStep n={1} title={t('Open Calendly and create a personal key')}>
         <Button
           type="button"
           size="sm"
@@ -66,8 +50,8 @@ export function CalendlyConnect({
             'In Calendly, open Integrations › API and webhooks and create a personal key. It shows only once: copy it right away.',
           )}
         </p>
-      </Step>
-      <Step n={2} title={t('Tick these permissions')}>
+      </ConnectStep>
+      <ConnectStep n={2} title={t('Tick these permissions')}>
         <ul className="grid gap-1 sm:grid-cols-2">
           {scopes.map((scope) => (
             <li key={scope} className="flex items-baseline gap-2 text-[12.5px]">
@@ -83,8 +67,8 @@ export function CalendlyConnect({
             </li>
           ))}
         </ul>
-      </Step>
-      <Step n={3} title={t('Paste the key here')}>
+      </ConnectStep>
+      <ConnectStep n={3} title={t('Paste the key here')}>
         <form
           className="flex flex-wrap items-center gap-2"
           onSubmit={(event) => {
@@ -112,7 +96,7 @@ export function CalendlyConnect({
             'The key goes straight to the Mexerica server, is kept protected and never comes back to the app or to the Bots.',
           )}
         </p>
-      </Step>
+      </ConnectStep>
     </ol>
   )
 }

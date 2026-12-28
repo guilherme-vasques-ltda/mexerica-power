@@ -20,7 +20,7 @@ export {
   getEnabledRegions,
   sanitizeSessionName,
 } from './aws-sts'
-export type { AssumeOptions, TempCredentials } from './aws-sts'
+export type { TempCredentials } from './aws-sts'
 
 export type AwsListError = { region?: string; message: string }
 

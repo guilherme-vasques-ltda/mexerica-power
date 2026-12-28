@@ -30,8 +30,7 @@ const react = z
     emoji: z.string().min(1).max(32).describe('One emoji, e.g. 👍, ✅, 👀 or 🎉.'),
     action: z.enum(['add', 'remove']).describe('add your reaction, or remove one you added.'),
     channelId: z
-      .string()
-      .uuid()
+      .guid()
       .optional()
       .describe('The channel the message is in. Omit for a message in this conversation.'),
   })

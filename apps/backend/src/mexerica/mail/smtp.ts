@@ -10,7 +10,7 @@ import { mailErrors } from './errors'
 import { NETWORK_TIMEOUT_MS, dialPublic, openSocket } from './network'
 
 import type { ImapRow } from './accounts'
-import type { ReplySource } from './drafts'
+import type { DraftContent, ReplySource } from './drafts'
 import type { MailDial } from './network'
 import type { MailRun } from './plugin'
 
@@ -28,13 +28,15 @@ export type SmtpOutcome =
 
 export type Sender<Row> = {
   /** Checked before the draft is taken, so a failure here leaves it as it was. */
-  ready: (row: Row, run: MailRun) => Promise<void>
+  ready: (row: Row, run: MailRun, raw: Buffer) => Promise<void>
   send: (
     row: Row,
     raw: Buffer,
     to: string[],
     signal: AbortSignal,
-    reply?: ReplySource,
+    reply: ReplySource | undefined,
+    /** The same message before it was put together, for a provider that takes large files apart. */
+    apart: { content: DraftContent; bytes: Buffer[]; guard: MailRun['guard'] },
   ) => Promise<SmtpOutcome>
 }
 

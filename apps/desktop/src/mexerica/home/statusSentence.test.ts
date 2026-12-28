@@ -59,7 +59,6 @@ test('the seal shows the time when the count is from today in the viewer zone', 
   })?.seal
 
   assert.equal(seal, "From this team's conversations you can open · updated at 12:30")
-  assert.match(seal ?? '', /^From this team's conversations you can open/u)
 })
 
 test('across a time-zone midnight the seal names the date of an earlier day', () => {

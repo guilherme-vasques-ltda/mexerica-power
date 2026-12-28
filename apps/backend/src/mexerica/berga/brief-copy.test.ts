@@ -59,7 +59,7 @@ const CARDS: Record<BergaBriefItem['kind'], (words: BriefWords) => (Draft | null
         DEFAULT_PREFERENCES,
         now,
         words,
-        { bullets: ['Nota'], sourceNoteIds: ['n'], truncated: false },
+        { bullets: ['Nota'] },
       ),
     ),
   meeting_changed: (words) => [

@@ -95,7 +95,6 @@ export function RuntimeSelector({
   sessionId,
   onAddAgent,
   confirm,
-  hero = false,
   emptyLabel,
   onClear,
   asRow,
@@ -106,8 +105,6 @@ export function RuntimeSelector({
   /** Lets the composer open the list, e.g. from the agent-status banner. */
   menuOpen?: boolean
   onMenuOpenChange?: (open: boolean) => void
-  /** Sized like the hero composer's other controls; compact otherwise. */
-  hero?: boolean
   /** Shown when no agent is chosen, in place of "Choose runtime". */
   emptyLabel?: string
   /** Offers a first item that clears the choice, labelled with emptyLabel. */
@@ -198,7 +195,6 @@ export function RuntimeSelector({
               quotas,
               loading,
               unavailable,
-              hero,
               asField,
               label,
               title,

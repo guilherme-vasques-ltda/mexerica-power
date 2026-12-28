@@ -1,27 +1,24 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import {
-  Download,
-  File,
-  FileArchive,
-  FileCode,
-  FileSpreadsheet,
-  FileText,
-  FileX,
-  Loader2,
-} from 'lucide-react'
+import { Download, FileX, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { filePreviewKind } from '../../../lib/filePreviews'
 import { isXlsxFile } from '../../../lib/xlsxPreview'
+import { extension, fileKind } from '../../../mexerica/files/fileKind'
 import { Button } from '../../ui/button'
 
-import { openFilePreview, openSpreadsheetPreview, prefetchFilePreview } from './filePreview'
+import {
+  openFilePreview,
+  openPdfPreview,
+  openSpreadsheetPreview,
+  prefetchFilePreview,
+} from './filePreview'
 import { formatTransferBytes } from './transferDownloads'
 
 import type { FileTransferGroup } from '../../../types'
-import type { LucideIcon } from 'lucide-react'
 
 // One file: type tile, name, "PDF · 237.9 KB", and its actions. Rows in a group
 // get icon-only buttons so a long list doesn't repeat "Download". An HTML,
@@ -43,7 +40,7 @@ export function FileRow({
   compact: boolean
   busy: string | null
   onDownload: () => void
-  /** Where the file resolves, to open it in the dock; HTML, Markdown and XLSX files use it. */
+  /** Where the file resolves, to open it in the dock; HTML, Markdown, XLSX, DOCX and PDF files use it. */
   preview?: { teamId: string; groupId: string; channelId?: string }
 }) {
   const [previewing, setPreviewing] = useState(false)
@@ -51,7 +48,12 @@ export function FileRow({
   const ready = !expired && f.status === 'ready' && Boolean(preview)
   const spreadsheet = ready && isXlsxFile(f.fileName, f.contentType)
   const text = ready && !spreadsheet && filePreviewKind(f.fileName) !== null
-  const canPreview = text || spreadsheet
+  const pdf =
+    ready &&
+    !spreadsheet &&
+    !text &&
+    (/\.pdf$/i.test(f.fileName.trim()) || f.contentType === 'application/pdf')
+  const canPreview = text || spreadsheet || pdf
   const source = text && preview ? { ...preview, fileId: f.id } : null
   const prefetch = () => {
     if (source) prefetchFilePreview(source)
@@ -60,8 +62,10 @@ export function FileRow({
   const row = usePrefetchWhenShown(source && small ? prefetch : null, f.id)
   const openPreview = () => {
     if (!preview || previewing) return
-    if (spreadsheet) {
-      openSpreadsheetPreview({ ...preview, fileId: f.id, fileName: f.fileName, size: f.size })
+    if (spreadsheet || pdf) {
+      const open = pdf ? openPdfPreview : openSpreadsheetPreview
+
+      open({ ...preview, fileId: f.id, fileName: f.fileName, size: f.size })
 
       return
     }
@@ -176,55 +180,7 @@ function usePrefetchWhenShown(prefetch: (() => void) | null, key: string) {
   return setNode
 }
 
-function extension(fileName: string): string {
-  const dot = fileName.lastIndexOf('.')
-
-  return dot > 0 ? fileName.slice(dot + 1).toLowerCase() : ''
-}
-
 // "PDF · 237.9 KB"
 function fileMeta(fileName: string, size: number | null): string {
   return [extension(fileName).toUpperCase(), formatTransferBytes(size)].filter(Boolean).join(' · ')
-}
-
-const KINDS: { exts: string[]; Icon: LucideIcon; color: string }[] = [
-  {
-    exts: ['zip', 'tar', 'gz', 'tgz', '7z', 'rar'],
-    Icon: FileArchive,
-    color: 'text-status-warning',
-  },
-  { exts: ['pdf'], Icon: FileText, color: 'text-status-danger' },
-  {
-    exts: ['xlsx', 'xls', 'csv', 'tsv', 'numbers'],
-    Icon: FileSpreadsheet,
-    color: 'text-status-success',
-  },
-  { exts: ['md', 'txt', 'doc', 'docx', 'rtf'], Icon: FileText, color: 'text-data-1' },
-  {
-    exts: [
-      'ts',
-      'tsx',
-      'js',
-      'jsx',
-      'py',
-      'go',
-      'rs',
-      'sh',
-      'json',
-      'yaml',
-      'yml',
-      'toml',
-      'sql',
-      'html',
-      'css',
-    ],
-    Icon: FileCode,
-    color: 'text-secondary',
-  },
-]
-
-function fileKind(fileName: string): { Icon: LucideIcon; color: string } {
-  const ext = extension(fileName)
-
-  return KINDS.find((k) => k.exts.includes(ext)) ?? { Icon: File, color: 'text-tertiary' }
 }

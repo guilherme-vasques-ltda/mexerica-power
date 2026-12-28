@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">Solo io</string>
     <string name="mexerica_catalog_project_confirmed">Progetto confermato</string>
     <string name="mexerica_catalog_remove_title">Rimuovere questa connessione?</string>
-    <string name="mexerica_catalog_remove_body">Bots perde immediatamente l\'accesso a %1$s e l\'account viene disconnesso dal servizio.</string>
+    <string name="mexerica_catalog_remove_body">I Bot perdono immediatamente l\'accesso a %1$s e l\'account viene disconnesso dal servizio.</string>
     <string name="mexerica_catalog_remove_failed">Impossibile rimuovere la connessione</string>
     <string name="mexerica_catalog_remove_changed">La connessione è cambiata; elenco ricaricato. Riprova.</string>
     <string name="mexerica_catalog_stays_private">Account trasferito dalla connessione diretta a Google: rimane solo con te.</string>

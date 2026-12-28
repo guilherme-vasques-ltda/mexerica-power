@@ -8,6 +8,7 @@ import { OutboundBlockedError, pinnedRequest, privateHostReason } from '@/lib/ne
 import { resolveCheckedTarget } from '@/mexerica/trigger-precheck-http'
 
 import { releaseGateSlot, tryAcquireGateSlot } from './concurrency'
+import { errorSkip } from './error-skip'
 import { isPrivateOrLocalHostname } from './guards'
 import { MAX_GATE_OUTPUT_BYTES } from './types'
 import { clampGateTimeoutMs } from './validate'
@@ -34,16 +35,16 @@ export async function runHttpGate(
   try {
     parsed = new URL(gate.url)
   } catch {
-    return errorSkip('invalid_url', startedAt)
+    return errorSkip('http', 'invalid_url', startedAt)
   }
   if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
-    return errorSkip('invalid_url', startedAt)
+    return errorSkip('http', 'invalid_url', startedAt)
   }
   if (isPrivateOrLocalHostname(parsed.hostname) || privateHostReason(parsed)) {
-    return errorSkip('blocked_private_host', startedAt)
+    return errorSkip('http', 'blocked_private_host', startedAt)
   }
   if (!tryAcquireGateSlot(options.maxConcurrent)) {
-    return errorSkip('concurrency_limit', startedAt)
+    return errorSkip('http', 'concurrency_limit', startedAt)
   }
 
   const timeoutMs = clampGateTimeoutMs(gate.timeoutMs)
@@ -112,12 +113,12 @@ export async function runHttpGate(
       ...(keep > 0 && text ? { excerpt: text.slice(0, keep).replace(/[\uD800-\uDBFF]$/, '') } : {}),
     }
   } catch (error) {
-    if (controller.signal.aborted) return errorSkip('timeout', startedAt)
+    if (controller.signal.aborted) return errorSkip('http', 'timeout', startedAt)
     if (error instanceof OutboundBlockedError && error.status === 400) {
-      return errorSkip('blocked_private_host', startedAt)
+      return errorSkip('http', 'blocked_private_host', startedAt)
     }
 
-    return errorSkip('http_error', startedAt)
+    return errorSkip('http', 'http_error', startedAt)
   } finally {
     clearTimeout(timer)
     releaseGateSlot()
@@ -168,14 +169,4 @@ async function readBodyCapped(
   }
 
   return { text: Buffer.concat(chunks).toString('utf8'), bytes, truncated }
-}
-
-function errorSkip(reason: string, startedAt: number): GateEvaluationResult {
-  return {
-    decision: 'skip',
-    kind: 'http',
-    reason,
-    errored: true,
-    durationMs: Date.now() - startedAt,
-  }
 }

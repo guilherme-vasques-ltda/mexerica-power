@@ -6,10 +6,9 @@ export type LoadState =
       kind: 'ready'
       enabled: boolean
       memories: AgentMemoryItem[]
-      nextCursor: string | null
       hasMore: boolean
     }
-  | { kind: 'error'; message: string }
+  | { kind: 'error' }
 
 export type MenuState = {
   memory: AgentMemoryItem

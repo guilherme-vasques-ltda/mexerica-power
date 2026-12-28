@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { countUnreadConversations, getConversationBySessionId } from '@/lib/agent/db'
 import { findProposedPlanNumberForConversation } from '@/lib/agent/plans'
 import { users } from '@/lib/identity/shared'
-import { logError } from '@/lib/observability'
+import { getTeamMembership } from '@/lib/identity'
+import { logError, logEvent } from '@/lib/observability'
 import { mayRing } from '@/mexerica/silence/ring'
 
 import { apnsCredentials, sendApns } from './apns'
@@ -41,6 +43,11 @@ function defaultNotifier() {
     now: Date.now,
     onCard: showingOnCard,
     mayRing,
+    trial: {
+      member: getTeamMembership,
+      admitted: () => logEvent('info', 'push.reply_admitted', { eligible: 1 }),
+      report: (sample) => logEvent('info', 'push.reply_window', sample),
+    },
   })
 
   return notifier

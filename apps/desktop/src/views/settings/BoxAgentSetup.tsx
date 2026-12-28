@@ -110,7 +110,10 @@ export function BoxAgentSetup({
       else if (custom) await saveProvider(custom, agent)
       else setCreated(agent)
     } catch (cause) {
-      if (!left.current) toast.apiError(t('Could not add {name}', { name: label }), cause)
+      if (!left.current)
+        toast.apiError(t('Could not add {name}', { name: label }), cause, {
+          fallback: t('Check your connection and try again.'),
+        })
     } finally {
       setCreating(false)
     }

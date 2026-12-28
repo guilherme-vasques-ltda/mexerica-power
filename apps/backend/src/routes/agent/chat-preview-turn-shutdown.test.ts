@@ -11,6 +11,7 @@ import { RunHandoff } from '@/lib/lifecycle'
 import { useChatPreviewFinish } from '@/lib/test/doubles/chat-preview-finish'
 import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { restartedToolText } from '@/mexerica/turn-restart/tool-text'
 
 const ENDPOINT = { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', authKey: 'k' }
 const seen = {
@@ -122,7 +123,7 @@ test('shutdown hands a running turn off instead of ending it', async () => {
     expect.objectContaining({
       toolCallId: 'tool-running',
       state: 'output-error',
-      errorText: expect.stringContaining('kept running'),
+      errorText: restartedToolText('zh-TW'),
     }),
   ])
 })

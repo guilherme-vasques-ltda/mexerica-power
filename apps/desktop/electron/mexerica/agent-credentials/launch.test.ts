@@ -48,7 +48,7 @@ const launch = (extra: Record<string, unknown> = {}) =>
 describe('credential counter at launch', () => {
   it('hands a local agent the socket and a key, nothing else of the counter', async () => {
     const { broker } = setup()
-    const { process, starts } = fakeProcess()
+    const { process, starts, exit } = fakeProcess()
 
     await withAgentCredentials(process, broker, () => '/app/helper.cjs').start(launch())
     const env = starts[0]?.secretEnv as Record<string, string>
@@ -59,7 +59,7 @@ describe('credential counter at launch', () => {
       'MEXERICA_CREDENTIAL_KEY',
       'MEXERICA_CREDENTIAL_SOCKET',
     ])
-    broker.closeAll()
+    exit()
   })
 
   it('hands a remote (Mexerica-made) machine nothing', async () => {

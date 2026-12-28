@@ -23,6 +23,8 @@ struct MexericaPrivateRoomView: View {
     @State private var messages: [Line] = []
     @State private var draft = ""
     @State private var after = 0
+    /// Messages sent; each one restarts the poll, so only one ever runs.
+    @State private var sent = 0
     @State private var busy = false
     @State private var failure: String?
     @State private var acknowledged = false
@@ -173,7 +175,13 @@ struct MexericaPrivateRoomView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
         }
-        .task { await poll() }
+        // The bot's answer is stored later: ask again every 3 s while the chat is up.
+        .task(id: sent) {
+            while !Task.isCancelled {
+                await poll()
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
     }
 
     // MARK: - Flow
@@ -309,7 +317,6 @@ struct MexericaPrivateRoomView: View {
             roomKey = key
             myDeviceId = myDevice.id
             after = 0
-            await poll()
         } catch {
             failure = String(localized: "Could not create the private conversation.")
         }
@@ -319,13 +326,19 @@ struct MexericaPrivateRoomView: View {
         guard let roomId, let roomKey, let myDeviceId else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        // Each message here is an AI session of its own, so /compact is explained and never sent.
+        guard CompactCommand.read(text) == nil else {
+            failure = String(localized: "In incognito every message starts fresh, so there is nothing to compact.")
+            return
+        }
+        failure = nil
         busy = true
         defer { busy = false }
         do {
             let sealed = try MexericaPrivateRoomCrypto.seal(itemKey: roomKey, name: roomId, value: Data(text.utf8))
             try await MexericaPrivateRoomAPI.sendPacket(token: token, roomId: roomId, senderDeviceId: myDeviceId, packet: sealed, kind: "user")
             draft = ""
-            await poll()
+            sent += 1
         } catch {
             failure = String(localized: "Could not send the message.")
         }

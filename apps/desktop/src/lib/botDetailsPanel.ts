@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useSyncExternalStore } from 'react'
 
 // One choice for every Bot chat, kept across launches: switching Bots keeps the panel as it was.
@@ -34,16 +35,22 @@ function notify() {
 }
 
 export function isBotDetailsOpen(bot: string): boolean {
-  if (narrow.has(bot)) return peek === bot
-
-  return saved() && dismissedFor !== bot
+  return peek === bot || (!narrow.has(bot) && saved() && dismissedFor !== bot)
 }
 
-/** Tells the store whether this Bot's chat has room for its details; either way they close. */
+/** A manual peek stays open when the companion yields space, without saving a new preference. */
 export function setBotDetailsNarrow(bot: string, next: boolean): void {
   if (next === narrow.has(bot)) return
   if (next) narrow.add(bot)
   else narrow.delete(bot)
+  if (next && peek === bot) peek = null
+  notify()
+}
+
+export function releaseBotDetails(bot: string): void {
+  const wasNarrow = narrow.delete(bot)
+
+  if (!wasNarrow && peek !== bot) return
   if (peek === bot) peek = null
   notify()
 }
@@ -55,6 +62,7 @@ export function setBotDetailsOpen(bot: string, next: boolean): void {
 
     return
   }
+  if (peek === bot) peek = null
   open = next
   dismissedFor = null
   try {
@@ -68,8 +76,8 @@ export function setBotDetailsOpen(bot: string, next: boolean): void {
 /** Closes a floating popover as a press outside does: in this Bot's chat only, saving nothing. */
 export function dismissBotDetails(bot: string): void {
   // Narrow, only the look closes: wide again, the details are back as saved.
-  if (narrow.has(bot)) peek = null
-  else dismissedFor = bot
+  if (peek === bot) peek = null
+  if (!narrow.has(bot)) dismissedFor = bot
   notify()
 }
 

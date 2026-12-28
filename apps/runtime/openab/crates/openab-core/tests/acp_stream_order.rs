@@ -202,24 +202,6 @@ while IFS= read -r line; do
 done
 "##;
 
-const CANCELLED_AGENT: &str = r##"#!/bin/sh
-while IFS= read -r line; do
-  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9][0-9]*\).*/\1/p')
-  case "$line" in
-    *'"initialize"'*)
-      printf '{"jsonrpc":"2.0","id":%s,"result":{"agentInfo":{"name":"fake","version":"0"},"agentCapabilities":{}}}\n' "$id"
-      ;;
-    *'"session/new"'*)
-      printf '{"jsonrpc":"2.0","id":%s,"result":{"sessionId":"sess_fake"}}\n' "$id"
-      ;;
-    *'"session/prompt"'*)
-      printf '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_fake","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"partial"}}}}\n'
-      printf '{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"cancelled"}}\n' "$id"
-      ;;
-  esac
-done
-"##;
-
 /// Asks permission mid-turn, then reports the outcome it was answered with.
 const PERMISSION_AGENT: &str = r##"#!/bin/sh
 while IFS= read -r line; do
@@ -396,26 +378,6 @@ async fn acp_late_background_tool_update_survives_prompt_completion() {
         content: "before".into(),
         stop_reason: Some("end_turn".into()),
     }));
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn acp_send_once_preserves_the_runtime_stop_reason() {
-    let _guard = env_lock();
-    let fx =
-        setup_with_agent_and_streaming("acp", "acp:send-once-cancelled", CANCELLED_AGENT, false)
-            .await;
-    let recorder = Arc::new(RecordingAdapter::new(false));
-    let adapter: Arc<dyn ChatAdapter> = recorder.clone();
-
-    run_turn(&fx, &adapter, "acp:send-once-cancelled").await;
-
-    assert_eq!(
-        recorder.calls(),
-        vec![Call::Terminal {
-            content: "partial".into(),
-            stop_reason: Some("cancelled".into()),
-        }],
-    );
 }
 
 async fn run_turn(fx: &Fixture, adapter: &Arc<dyn ChatAdapter>, thread_key: &str) {

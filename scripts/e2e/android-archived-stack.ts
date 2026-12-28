@@ -5,30 +5,17 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { rest } from './leave-helpers.ts'
 import { artifacts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
 
 const stack = await startStack()
-const api = async (method: string, path: string, body?: object) => {
-  const response = await fetch(`${stack.apiUrl}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-    body: body && JSON.stringify({ teamId: stack.teamId, ...body }),
-  })
-
-  if (!response.ok) throw new Error(`${method} ${path} answered ${String(response.status)}`)
-
-  return (await response.json()) as Record<string, unknown>
-}
+const call = rest(stack, stack.token)
+const api = async (method: string, path: string, body?: object) =>
+  call<Record<string, unknown>>(method, path, body && { teamId: stack.teamId, ...body })
 
 // The phone app reads AI features only after its user accepted their terms (AccountApi.AI_CONSENT_VERSION).
-const consent = await fetch(`${stack.apiUrl}/auth/ai-consent`, {
-  method: 'PUT',
-  headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-  body: JSON.stringify({ version: '2026-11-23', accepted: true }),
-})
-
-if (!consent.ok) throw new Error(`Consent answered ${String(consent.status)}`)
+await call('PUT', '/auth/ai-consent', { version: '2026-11-23', accepted: true })
 
 /** A Task as another device leaves it: an imported local session whose one message is its brief. */
 const task = async (title: string) => {

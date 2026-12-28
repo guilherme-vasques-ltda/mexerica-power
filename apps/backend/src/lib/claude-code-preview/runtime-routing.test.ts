@@ -99,6 +99,7 @@ describe('resolveConversationAgentRuntime', () => {
 
   test('uses the Team default only for an unstamped conversation', () => {
     expect(resolveConversationAgentRuntime(null, 'claude-code')).toBe('claude-code')
+    expect(resolveConversationAgentRuntime(null, 'codex')).toBe('codex')
   })
 
   test('different conversations in one workspace can select different runtimes', () => {
@@ -138,20 +139,6 @@ describe('resolveConversationAgentRuntime', () => {
 })
 
 describe('Codex conversation routing', () => {
-  test('new conversations use the selected provider; old conversations retain theirs', () => {
-    expect(resolveConversationAgentRuntime(null, 'codex')).toBe('codex')
-    expect(resolveConversationAgentRuntime({ agentRuntime: 'codex' }, 'claude-code')).toBe('codex')
-    expect(resolveConversationAgentRuntime({ agentRuntime: 'claude-code' }, 'codex')).toBe(
-      'claude-code',
-    )
-    expect(resolveConversationAgentRuntime(LEGACY_NUPHOS_CONVERSATION, 'codex')).toBe('claude-code')
-    expect(
-      resolveConversationAgentRuntime(
-        { claudeCodePreview: { openabSessionId: 'old', runtimeUrl: 'wss://old/acp' } },
-        'codex',
-      ),
-    ).toBe('claude-code')
-  })
   test('Codex setup and runtime failures never fall through to the classic loop', () => {
     expect(() => setupRequired('codex')).toThrow('Codex is not set up')
     expect(() => selectClaudeCodeChatEndpoint('codex', [])).toThrow('Codex agent')
@@ -275,13 +262,6 @@ describe('isServerAuthoritativeTranscript', () => {
 // writes that value any more, so the only requirement is that reading one back
 // keeps working.
 describe('a conversation left stamped with the retired runtime', () => {
-  test('resolves onto Claude Code instead of throwing', () => {
-    expect(resolveConversationAgentRuntime(LEGACY_NUPHOS_CONVERSATION, 'codex')).toBe('claude-code')
-    expect(
-      resolveConversationAgentRuntime(LEGACY_NUPHOS_CONVERSATION, 'claude-code', 'codex'),
-    ).toBe('claude-code')
-  })
-
   test('is treated as pinned, so no creation-time runtime id can move it', () => {
     expect(resolveConversationRuntimeId(LEGACY_NUPHOS_CONVERSATION, 'runtime-b')).toBeUndefined()
   })

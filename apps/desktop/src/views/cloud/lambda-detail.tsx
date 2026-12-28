@@ -60,16 +60,16 @@ export function LambdaFunctionDetailView({
   scope: string
   fn: AwsLambdaFunction
   detailLoader: (fn: AwsLambdaFunction) => Promise<AwsLambdaFunctionDetail>
-  metricsLoader?: (fn: AwsLambdaFunction, rangeMinutes: number) => Promise<AwsLambdaMetricsResponse>
-  eventsLoader?: (group: AwsLogGroup) => Promise<AwsLogGroupEvents>
-  searchEvents?: (group: AwsLogGroup, options: AwsLogSearchOptions) => Promise<AwsLogSearchResult>
-  listStreams?: (group: AwsLogGroup, nextToken?: string) => Promise<AwsLogStreamListing>
-  invoke?: (fn: AwsLambdaFunction, payload: string) => Promise<AwsLambdaInvokeResult>
-  updateConfig?: (
+  metricsLoader: (fn: AwsLambdaFunction, rangeMinutes: number) => Promise<AwsLambdaMetricsResponse>
+  eventsLoader: (group: AwsLogGroup) => Promise<AwsLogGroupEvents>
+  searchEvents: (group: AwsLogGroup, options: AwsLogSearchOptions) => Promise<AwsLogSearchResult>
+  listStreams: (group: AwsLogGroup, nextToken?: string) => Promise<AwsLogStreamListing>
+  invoke: (fn: AwsLambdaFunction, payload: string) => Promise<AwsLambdaInvokeResult>
+  updateConfig: (
     fn: AwsLambdaFunction,
     updates: { memoryMb?: number; timeoutSec?: number; environment?: Record<string, string> },
   ) => Promise<void>
-  triggersLoader?: (fn: AwsLambdaFunction) => Promise<AwsLambdaTriggers>
+  triggersLoader: (fn: AwsLambdaFunction) => Promise<AwsLambdaTriggers>
   filter: string
   refreshKey: number
   onCount: (n: number) => void
@@ -115,37 +115,30 @@ export function LambdaFunctionDetailView({
           <span className={`shrink-0 ${lambdaStateClass(detail.state)}`}>{detail.state}</span>
         )}
         <div className="ml-1 flex items-center gap-1 shrink-0">
-          {LAMBDA_TABS.map((name) => {
-            if (name === 'Logs' && !eventsLoader) return null
-            if (name === 'Metrics' && !metricsLoader) return null
-            if (name === 'Test' && !invoke) return null
-            if (name === 'Triggers' && !triggersLoader) return null
-
-            return (
-              <button
-                key={name}
-                type="button"
-                onPointerDown={(event) => {
-                  if (event.button !== 0) return
-                  setTab(name)
-                }}
-                onClick={(event) => {
-                  if (event.detail !== 0) return
-                  setTab(name)
-                }}
-                className={`h-6 px-2 rounded text-[11.5px] font-medium ${
-                  tab === name
-                    ? 'bg-state-selected text-primary'
-                    : 'text-tertiary hover:text-main hover:bg-state-hover'
-                }`}
-              >
-                {TAB_LABELS[name]}
-              </button>
-            )
-          })}
+          {LAMBDA_TABS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              onPointerDown={(event) => {
+                if (event.button !== 0) return
+                setTab(name)
+              }}
+              onClick={(event) => {
+                if (event.detail !== 0) return
+                setTab(name)
+              }}
+              className={`h-6 px-2 rounded text-[11.5px] font-medium ${
+                tab === name
+                  ? 'bg-state-selected text-primary'
+                  : 'text-tertiary hover:text-main hover:bg-state-hover'
+              }`}
+            >
+              {TAB_LABELS[name]}
+            </button>
+          ))}
         </div>
         <div className="ml-auto flex items-center gap-2 shrink-0">
-          {tab === 'Overview' && updateConfig && detail && (
+          {tab === 'Overview' && detail && (
             <button
               type="button"
               onClick={() => setEditOpen(true)}
@@ -187,7 +180,7 @@ export function LambdaFunctionDetailView({
           <LambdaOverviewPanel detail={detail} />
         ) : null)}
 
-      {tab === 'Logs' && eventsLoader && (
+      {tab === 'Logs' && (
         <div className="flex-1 min-h-0 flex flex-col">
           <LogGroupEventsView
             group={logGroup}
@@ -202,7 +195,7 @@ export function LambdaFunctionDetailView({
         </div>
       )}
 
-      {tab === 'Metrics' && metricsLoader && (
+      {tab === 'Metrics' && (
         <LambdaMetricsPanel
           scope={scope}
           fn={fn}
@@ -212,9 +205,9 @@ export function LambdaFunctionDetailView({
         />
       )}
 
-      {tab === 'Test' && invoke && <LambdaTestPanel fn={fn} invoke={invoke} onCount={onCount} />}
+      {tab === 'Test' && <LambdaTestPanel fn={fn} invoke={invoke} onCount={onCount} />}
 
-      {tab === 'Triggers' && triggersLoader && (
+      {tab === 'Triggers' && (
         <LambdaTriggersPanel
           scope={scope}
           fn={fn}
@@ -225,7 +218,7 @@ export function LambdaFunctionDetailView({
         />
       )}
 
-      {editOpen && detail && updateConfig && (
+      {editOpen && detail && (
         <LambdaConfigEditModal
           fn={fn}
           detail={detail}

@@ -123,9 +123,8 @@ export function readablePlanStages(viewerId: string): Document[] {
 export async function listPlans(options: {
   teamId?: string
   createdBy?: string
-  sourceConversationId?: string
   /** Only plans this user may read; see readablePlanStages. */
-  viewerId?: string
+  viewerId: string
   limit?: number
   cursor?: string
 }): Promise<{ plans: PlanDTO[]; nextCursor: string | null; hasMore: boolean }> {
@@ -133,7 +132,6 @@ export async function listPlans(options: {
   const base: Record<string, unknown> = {}
 
   if (options.createdBy) base.createdBy = options.createdBy
-  if (options.sourceConversationId) base.sourceConversationId = options.sourceConversationId
   if (options.cursor) {
     // The cursor is a client-supplied query param. A malformed value would
     // become an Invalid Date and make Mongo behave unpredictably, so ignore it
@@ -143,20 +141,14 @@ export async function listPlans(options: {
     if (!Number.isNaN(cursorDate.getTime())) base.createdAt = { $lt: cursorDate }
   }
   const query = withTeamScope(base, options.teamId)
-  const rows = options.viewerId
-    ? await plans()
-        .aggregate<Plan>([
-          { $match: query },
-          { $sort: { createdAt: -1 } },
-          ...readablePlanStages(options.viewerId),
-          { $limit: limit + 1 },
-        ])
-        .toArray()
-    : await plans()
-        .find(query)
-        .sort({ createdAt: -1 })
-        .limit(limit + 1)
-        .toArray()
+  const rows = await plans()
+    .aggregate<Plan>([
+      { $match: query },
+      { $sort: { createdAt: -1 } },
+      ...readablePlanStages(options.viewerId),
+      { $limit: limit + 1 },
+    ])
+    .toArray()
   const hasMore = rows.length > limit
 
   if (hasMore) rows.pop()

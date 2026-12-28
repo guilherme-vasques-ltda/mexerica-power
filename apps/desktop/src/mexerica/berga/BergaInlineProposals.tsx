@@ -12,6 +12,7 @@ import { mexeriquinhaArt } from '../mexeriquinhas'
 
 import { answerProposal } from './client'
 import { BergaInlineLoopProposals } from './LoopProposal'
+import { proposalFailed } from './proposal-failed'
 import { bergaKeys, towerQuery } from './queries'
 
 import type { BergaProposal } from './contract'
@@ -165,7 +166,7 @@ export function BergaInlineProposals({
       if (accept) toast.success(t('Loop updated'))
     } catch (error) {
       await queryClient.invalidateQueries({ queryKey: bergaKeys.tower(teamId, userId) })
-      toast.apiError(t('Could not answer the proposal'), error)
+      proposalFailed(error)
     } finally {
       setBusyIds((prev) => {
         const next = new Set(prev)
@@ -203,7 +204,7 @@ export function BergaInlineProposals({
           })
         } else toast.success(title)
       }
-      if (firstError) toast.apiError(t('Could not answer the proposal'), firstError)
+      if (firstError) proposalFailed(firstError)
     } finally {
       setBusyIds((prev) => {
         const next = new Set(prev)

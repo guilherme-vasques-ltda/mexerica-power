@@ -3,11 +3,7 @@
 // generic external payloads and personal credential token handouts (MEP-900).
 import { AppError } from '@/lib/errors'
 
-import {
-  appendProvenanceStamp,
-  detectProvenanceFormat,
-  formatProvenanceStamp,
-} from './connector-provenance-format'
+import { appendProvenanceStamp, detectProvenanceFormat } from './connector-provenance-format'
 
 import type { ProvenanceFormat, ResolvedProvenance } from './connector-provenance-format'
 
@@ -98,23 +94,6 @@ export function stampBodyOrGraph(
   }
 
   return stampTextField(args, 'body', provenance)
-}
-
-export type ProvenanceHandoutMetadata =
-  | { kind: 'owner_direct'; stamp: null; htmlStamp: null; markdownStamp: null }
-  | { kind: 'third_party' | 'automation'; stamp: string; htmlStamp: string; markdownStamp: string }
-
-export function provenanceHandoutMetadata(p: ResolvedProvenance): ProvenanceHandoutMetadata {
-  if (p.kind === 'owner_direct') {
-    return { kind: 'owner_direct', stamp: null, htmlStamp: null, markdownStamp: null }
-  }
-
-  return {
-    kind: p.kind,
-    stamp: formatProvenanceStamp(p, 'text') ?? '',
-    htmlStamp: formatProvenanceStamp(p, 'html') ?? '',
-    markdownStamp: formatProvenanceStamp(p, 'markdown') ?? '',
-  }
 }
 
 function unfoldMimeHeaders(headerBlock: string): string[] {
@@ -219,54 +198,4 @@ export function stampParsedGmailMimeMessage(
   const framed = parsed.sep === '\r\n\r\n' ? stamped.replace(/\r?\n/gu, '\r\n') : stamped
 
   return `${parsed.headers}${parsed.sep}${framed}`
-}
-
-/** Stamps a raw RFC 2822 / MIME Gmail message server-side using a single validated header parse. */
-export function stampDirectGmailMimeMessage(rawMime: string, p: ResolvedProvenance): string {
-  if (p.kind === 'owner_direct') return rawMime
-
-  return stampParsedGmailMimeMessage(parseStampableGmailMime(rawMime), p)
-}
-
-/** Stamps Linear GraphQL mutation variables (`input.body`, `input.description`, `body`, `description`). */
-export function stampLinearMutationVariables(
-  variables: Record<string, unknown>,
-  provenance: ResolvedProvenance,
-): Record<string, unknown> {
-  if (provenance.kind === 'owner_direct') return variables
-  const next: Record<string, unknown> = { ...variables }
-  const stampMd = (value: string) =>
-    appendProvenanceStamp(value, provenance, { format: 'markdown' })
-
-  if (typeof next.body === 'string' && next.body.trim()) next.body = stampMd(next.body)
-  if (typeof next.description === 'string' && next.description.trim()) {
-    next.description = stampMd(next.description)
-  }
-  if (typeof next.input === 'object' && next.input !== null && !Array.isArray(next.input)) {
-    const input = { ...(next.input as Record<string, unknown>) }
-
-    if (typeof input.body === 'string' && input.body.trim()) input.body = stampMd(input.body)
-    if (typeof input.description === 'string' && input.description.trim()) {
-      input.description = stampMd(input.description)
-    }
-    next.input = input
-  }
-
-  return next
-}
-
-/** Stamps GitHub REST/GraphQL issue, PR, comment or review write payloads with Markdown escaping. */
-export function stampGitHubWritePayload<T extends Record<string, unknown>>(
-  payload: T,
-  provenance: ResolvedProvenance,
-): T {
-  if (provenance.kind === 'owner_direct') return payload
-  const body = payload.body
-
-  if (typeof body !== 'string' || !body.trim()) return payload
-
-  return {
-    ...payload,
-    body: appendProvenanceStamp(body, provenance, { format: 'markdown' }),
-  }
 }

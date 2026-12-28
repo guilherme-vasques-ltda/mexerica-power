@@ -72,6 +72,11 @@ useModels({
 
       return { acknowledged: true }
     },
+    findOneAndDelete: async (filter: { _id: string; provider: string }) => {
+      const index = staged.findIndex((r) => r._id === filter._id && r.provider === filter.provider)
+
+      return index < 0 ? null : staged.splice(index, 1)[0]
+    },
   }),
   teamByosBindings: () => ({
     findOne: async () => ({ trelloIntegrations: stored }),
@@ -280,6 +285,15 @@ describe('Trello managed OAuth lifecycle', () => {
     await app().request(`/trello-app/setup?state=${state}&status=success`)
     expect(staged).toHaveLength(0)
     expect(calls).toContain('/api/v3.1/connected_accounts/ca_fixture')
+  })
+  test('cancel after the approval discards the staged connection too', async () => {
+    const { state } = await start()
+
+    await app().request(`/trello-app/setup?state=${state}&status=success`)
+    expect(staged).toHaveLength(1)
+    await app().request(`/trello-integrations/start-oauth/${state}`, { method: 'DELETE' })
+    expect(staged).toHaveLength(0)
+    expect(deleted).toEqual(['/api/v3.1/connected_accounts/ca_fixture'])
   })
   test('reconnecting preserves the selected binding and explicit ACL', async () => {
     const draft = {

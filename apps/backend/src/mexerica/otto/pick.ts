@@ -1,13 +1,9 @@
 // Which Otto account a Bot's call is about (MEP-1289): one the Bot is allowed on.
 import { AppError } from '@/lib/errors'
 
-import type { Owner } from './connections'
 import type { OttoConnection } from './store'
 
 export type Call = {
-  owner: Owner
-  botId: string
-  turnKey: string
   accounts: OttoConnection[]
   pick: (accountId?: string) => OttoConnection
 }

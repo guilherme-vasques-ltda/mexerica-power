@@ -26,6 +26,7 @@ describe('which connector a call used', () => {
 
   test('our tools name their connector; listing connections and other tools do not count', () => {
     expect(nativeToolConnector('linear_create_issue')).toBe('linear')
+    expect(nativeToolConnector('todoist_create_task')).toBe('todoist')
     expect(nativeToolConnector('calendar_events')).toBe('google-calendar')
     for (const tool of ['linear_accounts', 'calendar_sources', 'slack_list_destinations'])
       expect(nativeToolConnector(tool)).toBeNull()

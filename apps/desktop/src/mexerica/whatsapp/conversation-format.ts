@@ -5,7 +5,9 @@ import { waText } from './texts'
 import type { WhatsappContact } from './contacts'
 
 export const contactName = (contact: WhatsappContact) =>
-  contact.name ?? contact.maskedNumber ?? waText.contactUnnamed()
+  contact.group && contact.groupCode
+    ? [`${waText.group()} #${contact.groupCode}`, contact.name].filter(Boolean).join(' · ')
+    : (contact.name ?? contact.maskedNumber ?? waText.contactUnnamed())
 
 export const shortTime = (at: string) => {
   const date = new Date(at)

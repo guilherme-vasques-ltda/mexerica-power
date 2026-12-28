@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import kotlinx.coroutines.test.runTest
@@ -50,6 +51,8 @@ class WorkspaceApiTest {
         try { api.join(id); fail() } catch (_: NuphosApi.Failure.Unauthorized) { }
     }
     @Test fun onlyExactAlreadyMemberCodeHasMembershipRefreshMeaning() = runTest {
+        status = 200; response = """{"alreadyMember":true,"team":{"id":"$id","role":"VIEWER"}}"""
+        try { api.join(id); fail() } catch (_: WorkspaceAlreadyMember) { }
         status = 409; response = """{"error":{"code":"already_member","message":"Already joined"}}"""
         try { api.join(id); fail() } catch (_: WorkspaceAlreadyMember) { }
         response = """{"error":{"code":"other_conflict","message":"Already joined"}}"""

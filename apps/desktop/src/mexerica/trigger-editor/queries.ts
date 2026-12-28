@@ -5,6 +5,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences'
+import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
 
 import type {
   AgentTrigger,
@@ -27,6 +28,24 @@ export const triggerQuery = (teamId: string, id: string) =>
     refetchOnMount: 'always' as const,
   })
 
+export const triggerItemsQuery = (teamId: string, id: string) =>
+  queryOptions({
+    queryKey: queryKeys.triggerItems(teamId, id),
+    queryFn: () => api.agentTriggerItems(id, teamId),
+    refetchOnMount: 'always' as const,
+  })
+
+export function useItemAgain(teamId: string, triggerId: string) {
+  const client = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ itemId, again }: { itemId: string; again: boolean }) =>
+      api.agentTriggerItemAgain(triggerId, itemId, again, teamId),
+    onSuccess: (items) => client.setQueryData(queryKeys.triggerItems(teamId, triggerId), items),
+    onError: (error) => toast.apiError(t('Could not update the item'), error),
+  })
+}
+
 export function useCreateTrigger(teamId: string) {
   const client = useQueryClient()
 
@@ -45,6 +64,7 @@ export function useUpdateTrigger(teamId: string) {
     mutationFn: ({ id, patch }: { id: string; patch: UpdateAgentTriggerInput }) =>
       api.agentUpdateTrigger(id, patch, teamId),
     onSuccess: (updated, { id, patch }) => {
+      clearFailureNotice(`trigger:${id}`)
       client.setQueriesData<AgentTrigger[]>({ queryKey: queryKeys.triggerList(teamId) }, (rows) =>
         rows?.map((row) => {
           if (row.id !== id) return row
@@ -61,6 +81,7 @@ export function useUpdateTrigger(teamId: string) {
             expiresAt: updated.expiresAt,
             timeoutSeconds: updated.timeoutSeconds,
             stopPoints: updated.stopPoints,
+            itemJobs: updated.itemJobs,
             notifyMode: updated.notifyMode,
             newsRuns: updated.newsRuns,
             scheduledGate: updated.scheduledGate,
@@ -82,6 +103,12 @@ export function useUpdateTrigger(teamId: string) {
       )
       void client.invalidateQueries({ queryKey: queryKeys.triggers(teamId) })
     },
-    onError: (error) => toast.apiError(t('Could not update triggers. Try again.'), error),
+    onError: (error, { id }) =>
+      keepFailureNotice(
+        `trigger:${id}`,
+        toast.apiError(t('Could not update triggers. Try again.'), error, {
+          fallback: t('Check your connection and try again.'),
+        }),
+      ),
   })
 }

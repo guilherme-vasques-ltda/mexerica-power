@@ -151,6 +151,13 @@ export async function moveConversationRuntime(
     // Every agent on one computer works in the same home, so a move between them leaves none.
     const sameComputer =
       from !== undefined && from.userId === to?.userId && from.deviceId === to.deviceId
+    // The folder it works in is there too. A person's move names it; a fallback or a Bot does not.
+    const placed = latest?.workspace
+    const workspace =
+      options.workspace ??
+      (sameComputer && placed && placed.runtimeId === conversation.runtimeId
+        ? { ...placed, runtimeId: target.id }
+        : undefined)
     const by: SettingsChangeBy = {
       ...(options.by ??
         (options.reason
@@ -173,7 +180,7 @@ export async function moveConversationRuntime(
       {
         $set: {
           ...(pick ? { initialSessionConfig: pick } : {}),
-          ...(options.workspace ? { workspace: options.workspace } : {}),
+          ...(workspace ? { workspace } : {}),
           runtimeId: target.id,
           runtimeLabel: target.label,
           agentRuntime: target.provider,

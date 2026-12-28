@@ -1,9 +1,9 @@
-// A device as its clients see it: never its credential hash, and for a Box what instabox says of it.
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { deviceOwner } from '@/lib/agent/devices/box-access'
 import { boxUpdatingSince } from '@/lib/agent/devices/box-updating'
 import { teamUse } from '@/lib/agent/devices/device-grants'
 import { idleView } from '@/mexerica/box-idle/policy'
+import { stockDenial } from '@/mexerica/cloud-binding/gate'
 
 import type { AgentDeviceRouteDependencies } from './routes-devices'
 import type { DeviceAccessLevel } from '@/lib/agent/devices/box-access'
@@ -69,6 +69,7 @@ export async function deviceView(
             ...(device.box.sandboxId ? { sandboxId: device.box.sandboxId } : {}),
             ...(device.box.accountId ? { instaboxAccountId: device.box.accountId } : {}),
             state,
+            ...((await stockDenial(device)) === 'suspended' ? { suspended: true } : {}),
             ...(pausedBy ? { pausedBy } : {}),
             // Its host restarting for an update: offline on purpose, and back on its own.
             ...(updating ? { updateStartedAt: updating.toISOString() } : {}),

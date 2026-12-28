@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The sidebar's Archived reads the archive afresh each time it opens (#4604), and lists
+// The Archive page reads the archive afresh each time it opens (#4604), and lists
 // what Tasks would have: a Bot's work stays with the Bot (#4605).
 import { randomUUID } from 'node:crypto'
 
 import { rest } from './leave-helpers.ts'
 import { artifacts } from './processes.ts'
+import { openFromSearch, openJobs } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
@@ -41,26 +42,15 @@ export async function archivedTask(stack: Stack, title: string, parentSessionId?
   return sessionId
 }
 
-/** Opens the archived list from the rail's Settings menu, without waiting for a row. */
-export async function showArchived(page: Page) {
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Archive', exact: true }).click()
+async function openArchived(page: Page, title: string) {
+  await openFromSearch(page, 'Archive')
+  const archive = page
+    .getByRole('main')
+    .filter({ has: page.getByRole('button', { name: 'Unarchive', exact: true }) })
 
-  return page.locator('.sidebar-archive-overlay')
-}
+  await archive.getByText(title, { exact: true }).waitFor({ timeout: 15_000 })
 
-/** Opens the sidebar's Archived and waits for its list to show `title`. */
-export async function openArchived(page: Page, title: string) {
-  const popover = await showArchived(page)
-
-  await popover.getByText(title, { exact: true }).waitFor({ timeout: 15_000 })
-
-  return popover
-}
-
-export async function closeArchived(page: Page) {
-  await page.keyboard.press('Escape')
-  await page.locator('.sidebar-archive-overlay').waitFor({ state: 'detached' })
+  return archive
 }
 
 export const archivePopoverScenarios: Scenario[] = [
@@ -72,16 +62,18 @@ export const archivePopoverScenarios: Scenario[] = [
       // Captures for the PR are in the light theme.
       await page.evaluate(() => document.documentElement.classList.replace('dark', 'light'))
       await openArchived(page, FIRST)
-      await closeArchived(page)
+      await openJobs(page)
       // The window stays open; the archive changes behind it.
       await archivedTask(stack, LATER)
-      await openArchived(page, LATER)
-      await page.screenshot({ path: `${artifacts}/archive-popover-reloaded.png` })
-      await closeArchived(page)
+      const archive = await openArchived(page, LATER)
+
+      await archive.getByText(FIRST, { exact: true }).waitFor()
+      await page.screenshot({ path: `${artifacts}/archived-page-reopened.png` })
+      await openJobs(page)
     },
   },
   {
-    name: 'Archived leaves out the Tasks a Bot dispatched, in the popover and on the full page',
+    name: 'Archived leaves out the Tasks a Bot dispatched on the Archive page',
     run: async (page, stack) => {
       const bot = await rest(stack, stack.token)<{ sessionId: string }>('POST', '/agent/bots', {
         teamId: stack.teamId,
@@ -93,18 +85,13 @@ export const archivePopoverScenarios: Scenario[] = [
       await archivedTask(stack, BOTS, bot.sessionId)
       await archivedTask(stack, MINE)
       await page.evaluate(() => document.documentElement.classList.replace('dark', 'light'))
-      const popover = await openArchived(page, MINE)
+      const archive = await openArchived(page, MINE)
 
       // Both came in the same page of the archive, so the Bot's Task is left out, not late.
-      if ((await popover.getByText(BOTS, { exact: true }).count()) > 0)
-        throw new Error("the popover lists the Bot's Task")
-      await page.screenshot({ path: `${artifacts}/archive-popover-bot-work.png` })
-      await popover.getByRole('button', { name: 'View all' }).click()
-      await closeArchived(page)
-      await page.getByText(MINE, { exact: true }).waitFor({ timeout: 15_000 })
-      if ((await page.getByText(BOTS, { exact: true }).count()) > 0)
+      if ((await archive.getByText(BOTS, { exact: true }).count()) > 0)
         throw new Error("the Archived page lists the Bot's Task")
       await page.screenshot({ path: `${artifacts}/archived-page-bot-work.png` })
+      await openJobs(page)
     },
   },
 ]

@@ -5,7 +5,7 @@ import { twMerge } from 'tailwind-merge'
 
 import { capCenterClass } from './input-group'
 
-export type ButtonVariant = 'primary' | 'neutral' | 'secondary' | 'ghost' | 'destructive'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive'
 export type ButtonSize = 'icon-sm' | 'xs' | 'sm' | 'md' | 'lg'
 
 export type ButtonProps = Omit<BaseButton.Props, 'className'> & {
@@ -43,8 +43,6 @@ const primary = `bg-action-primary text-inverse shadow-[0_1px_2px_rgba(0,0,0,0.1
 const variantClasses: Record<ButtonVariant, string> = {
   // The one primary action in a view: burnt orange in light, orange in dark (`action.primary`).
   primary,
-  // Kept as a name for existing call sites; it is the same primary fill.
-  neutral: primary,
   // Paper: a raised surface with a hairline, for secondary actions.
   secondary:
     'bg-surface-raised text-primary shadow-[0_0_0_1px_rgb(var(--color-line-control)),0_1px_2px_rgba(0,0,0,0.04)] ' +

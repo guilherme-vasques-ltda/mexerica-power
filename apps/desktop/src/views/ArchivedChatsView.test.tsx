@@ -158,7 +158,7 @@ test('a server that does not offer it keeps the action off and is never asked', 
   show(async () => {
     assert.deepEqual(
       buttons('Delete…').map((b) => b.disabled),
-      [true, true, true],
+      [true],
     )
     assert.ok(body.textContent.includes('Deleting archived items isn’t available.'))
     assert.deepEqual(asked, [])
@@ -169,12 +169,16 @@ test('only the person’s own Bot can be deleted, once its name is typed', async
   await show(async () => {
     assert.deepEqual(
       buttons('Delete…').map((b) => b.disabled),
-      [false, true, true],
+      [false],
     )
     await click(buttons('Delete…')[0])
     const dialog = body.querySelector('[role="dialog"]')!
 
     assert.ok(dialog.textContent.includes('Delete Suporte?'))
+    assert.ok(dialog.textContent.includes('There is no undo.'))
+    assert.ok(dialog.textContent.includes('Jobs, groups and shared files stay.'))
+    assert.ok(!dialog.textContent.includes('Will be deleted'))
+    await click(buttons('View details')[0])
     assert.ok(dialog.textContent.includes('3 · 2.5 MB'))
     assert.ok(dialog.textContent.includes('The Bot’s documents2 · 1.5 MB'))
     assert.ok(dialog.textContent.includes('Personal documents it could open1'))
@@ -188,8 +192,8 @@ test('only the person’s own Bot can be deleted, once its name is typed', async
     await settle()
     assert.equal(asked.filter(({ kind }) => kind === 'confirm').length, 1)
     assert.ok(body.textContent.includes('Deleting Suporte…'))
-    assert.ok(!body.textContent.includes('Space freed'))
-    assert.equal(buttons('Unarchive Bot').length, 1)
+    assert.ok(!body.textContent.includes('freed'))
+    assert.equal(buttons('Unarchive').length, 2)
   })
 })
 
@@ -205,7 +209,7 @@ test('a refusal is said in the dialog and nothing leaves the list', async () => 
         .querySelector('[role="alert"]')!
         .textContent.includes('This Bot is still working. Try again when it stops.'),
     )
-    assert.equal(buttons('Unarchive Bot').length, 2)
+    assert.equal(buttons('Unarchive').length, 3)
   })
 })
 
@@ -227,7 +231,7 @@ test('the space freed shows once the deletion is over, and a wait says why', asy
   ]
   await show(async () => {
     assert.ok(body.textContent.includes('Suporte was deleted'))
-    assert.ok(body.textContent.includes('Space freed: 2.5 MB (3 files)'))
-    assert.ok(body.textContent.includes('Waiting for your computer to turn on'))
+    assert.ok(body.textContent.includes('2.5 MB freed'))
+    assert.ok(body.textContent.includes('Waiting for your computer to turn on.'))
   })
 })

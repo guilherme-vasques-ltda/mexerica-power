@@ -10,6 +10,8 @@ import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution
 import { PlanStrip } from '../../../mexerica/bot-plan/PlanStrip'
 import { liveTurnPlan } from '../../../mexerica/bot-plan/read'
 import { useRefusedSend } from '../../../mexerica/bot-topics/refusedSend'
+import { useBotTopicName } from '../../../mexerica/bot-topics/topics'
+import { ReplyAnnouncement } from '../../../mexerica/chat/ReplyAnnouncement'
 import { QuoteBanner } from '../../../mexerica/chat-quote/QuoteBanner'
 import { useConversationQuote } from '../../../mexerica/chat-quote/useConversationQuote'
 import { ChatUiTeamContext } from '../../../mexerica/chat-ui/chatUiTeam'
@@ -27,7 +29,6 @@ import { ConversationHeldMessages } from '../../../mexerica/held-messages/HeldMe
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { firstSteerableQueuedId } from '../../../mexerica/queue/sendFirstQueued'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
-import { ConversationControl } from '../../../mexerica/skyberga/ConversationControl'
 import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
 import { TurnPauseSlot } from '../../../mexerica/turn-pause/TurnPauseSlot'
 import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
@@ -36,8 +37,8 @@ import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
 import { useTaskWhereYouLeftOff } from '../../../mexerica/where-you-left-off/TaskWhereYouLeftOff'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
+import { unsentPlace } from '../../../views/inbox/unsentAnswers'
 import { cardAnswers } from '../../../views/inbox/useInbox'
-import { PermissionResumeContext } from '../permissionResumeContext'
 import { VisualizePromptContext, useLocalPromptSeed } from '../visualize/visualizePromptContext'
 
 import { ChatColumn } from './ChatColumn'
@@ -55,16 +56,16 @@ import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { cardReplyId } from './replyTarget'
+import { matchInputRequest } from './replyTarget'
 import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
 import { latestFailedPart } from './turnRetry'
 import { ConversationRefreshContext } from './turnRetryContext'
+import { useCardSend } from './useCardSend'
 import { useOfferedSend } from './useOfferedSend'
 import { useOfflineOutbox } from './useOfflineOutbox'
 import { useSignInHold } from './useSignInHold'
-import { useSkybergaCropHost } from './useSkybergaCropHost'
 import { useTurnFailureActions } from './useTurnFailureActions'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
@@ -87,7 +88,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     forkConversation,
     onDockToSidebar,
     handleMessageFeedback,
-    isSidebarMode,
     isTeamAdmin,
     loadEarlierMessages,
     onOpenNuphosLink,
@@ -98,7 +98,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     moveQueuedUp,
     retractLatest,
     steerQueued,
-    resumePermissionTurn,
     selectBypassMode,
     sendInActive,
     setTabs,
@@ -106,12 +105,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     switchingConversation,
     teamId,
     url,
-    variant,
     conversationCredentialSelector,
     visibleConversationCredentialSelector,
   } = c
-
-  useSkybergaCropHost(c)
 
   const { runtimeControl, topicRepick } = useConversationRuntimeControl(c)
   const signInHold = useSignInHold(activeTab)
@@ -169,6 +165,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const handleLoadEarlier = useStableCallback((tabId: string) => void loadEarlierMessages(tabId))
   const hasActiveTab = activeTab !== null
   const activeSessionId = activeTab?.sessionId ?? ''
+  const savedSessionId =
+    activeTab && serverHasConversation(activeTab) ? activeTab.sessionId : undefined
   const activeReadOnly = activeTab?.readOnly
   const quote = useConversationQuote({
     sessionId: activeSessionId,
@@ -192,12 +190,14 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       ),
   })
   const activeForeign = activeTab?.foreign
+  const cardSend = useCardSend(activeSessionId, questions, sendInActive)
   const connectCardValue = useMemo<ConnectCardContextValue>(
     () => ({
       credentials: activeReadOnly ? undefined : conversationCredentialSelector,
-      send: (text, card) =>
-        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)) === true,
+      send: cardSend,
       answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
+      unsent: (card) =>
+        unsentPlace(teamId, activeSessionId, questions && matchInputRequest(card, questions)),
       // Offered only on a card that can be answered, so `answer` already gates it.
       ...(hasActiveTab
         ? cardAsides(
@@ -219,10 +219,10 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       activeReadOnly,
       activeSessionId,
       canReply,
+      cardSend,
       conversationCredentialSelector,
       hasActiveTab,
       questions,
-      stableSendInActive,
       teamId,
     ],
   )
@@ -238,9 +238,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     [currentUserId, editableSessionId, foreignChat, fork],
   )
   const modelSession =
-    activeTab?.sessionId && !activeTab.foreign && teamId && serverHasConversation(activeTab)
+    activeTab && savedSessionId && !activeTab.foreign && teamId
       ? {
-          sessionId: activeTab.sessionId,
+          sessionId: savedSessionId,
           teamId,
           runtimeId: activeTab.runtimeId,
           settingsAt: activeTab.timelineEvents?.findLast(
@@ -256,7 +256,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const ownMode = activeTab && ownsPermissionMode(activeTab) ? activeTab : undefined
   // Mexerica: on but suspended by a voice request; only what is shown changes (voice/VoiceSuspendedNotice).
   // Read for whoever looks at the conversation; the control below is only its owner's.
-  const voiceSuspension = useVoiceSuspension(activeTab?.sessionId, activeTab?.streaming ?? false)
+  const voiceSuspension = useVoiceSuspension(savedSessionId, activeTab?.streaming ?? false)
   const bypassControl = suspendedControl(
     ownMode
       ? { active: bypassBySession[ownMode.sessionId], onSelect: selectBypassMode }
@@ -268,7 +268,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const shown = activeTab && !switchingConversation ? activeTab : null
   const conversationRefresh = useMemo(
     () =>
-      shown && currentUserId && c.visible && !c.hideTranscript && !shown.streaming
+      shown && currentUserId && c.visible && !shown.streaming
         ? {
             scope: JSON.stringify([currentUserId, teamId, shown.id, shown.sessionId]),
             sessionId: shown.sessionId,
@@ -280,7 +280,6 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
           }
         : null,
     [
-      c.hideTranscript,
       c.refreshConversation,
       c.visible,
       currentUserId,
@@ -343,7 +342,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     tab: shown,
     teamId,
     userId: currentUserId,
-    visible: c.visible && c.showingConversationPage && !c.hideTranscript,
+    visible: c.visible && c.showingConversationPage,
     questions,
     box: composer,
   })
@@ -372,28 +371,65 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const heldMessages = shown && !shown.readOnly && teamId && (
     <ConversationHeldMessages teamId={teamId} sessionId={shown.sessionId} />
   )
-  const queued = offline.items.length ? (
+  const queued = (
     <>
-      <OfflineQueuedStrip
-        items={offline.items}
-        offline={offline.isOffline}
-        busy={offline.busy}
-        onTry={offline.retry}
-        onDiscard={offline.discard}
-      />
-      {serverQueue}
-      {heldRecovery}
-      {heldMessages}
-      {voiceHeld}
-    </>
-  ) : (
-    <>
+      {offline.items.length > 0 && (
+        <OfflineQueuedStrip
+          items={offline.items}
+          offline={offline.isOffline}
+          busy={offline.busy}
+          onTry={offline.retry}
+          onDiscard={offline.discard}
+        />
+      )}
       {serverQueue}
       {heldRecovery}
       {heldMessages}
       {voiceHeld}
     </>
   )
+  // What the empty chat's composer and a started one share.
+  const latest = shown?.messages.at(-1)
+  const topicName = useBotTopicName(
+    teamId ?? '',
+    teamId ? shown?.botTopicOf : undefined,
+    shown?.sessionId ?? null,
+  )
+  const composerProps = shown && {
+    outbox: localDelivery,
+    placeholder: shown.berga ? t('Ask Berga') : undefined,
+    aboveStatus,
+    onSend: quote.sendWithQuote,
+    onStop: stopActive,
+    onSendFirstQueued: sendFirstQueued,
+    autoFocus: focusComposerOnOpen,
+    runtimeState: shown.runtimeState,
+    queueWhileAwaitingApproval: canQueuePastApproval(shown.approvalCards),
+    readOnly: shown.readOnly,
+    readOnlyNotice,
+    queued,
+    activitySource: shown.activitySource,
+    slackThread: shown.slackThread,
+    credentialSelector: visibleConversationCredentialSelector,
+    runtimeControl,
+    agentMenu,
+    modelSession,
+    videoDestination: shown.botTopicOf ? ('topic' as const) : ('turn' as const),
+    modelLocked:
+      shown.botTopicOf && !topicRepick
+        ? t('This topic keeps the model it was started with.')
+        : undefined,
+    bypassControl,
+    pendingSeed: prompt.seed,
+    onSeedConsumed: prompt.consumed,
+    dropRegisterRef: conversationDropRef,
+    draftKey: composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId),
+    conversationLabel: shown.berga ? t('Berga') : topicName || shown.title || t('New conversation'),
+    voiceVisible: c.visible && !c.homeShown,
+    onOpenConversation: () => void c.openConversation(shown.sessionId, shown.title),
+    mentionScope: teamId ? { teamId, sessionId: inviteSessionId } : undefined,
+    imageScope,
+  }
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -403,217 +439,135 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
           onNewChat={c.startNewChat}
         />
       )}
-      <PermissionResumeContext.Provider value={resumePermissionTurn}>
-        <AuthorizationActionContext.Provider value={authorizationContextValue}>
-          <div
-            className={clsx(
-              'relative grid min-h-0 flex-1 grid-cols-1',
-              c.hideTranscript ? 'grid-rows-[0_auto]' : 'grid-rows-[1fr_auto]',
-              !shown && 'hidden',
-            )}
-          >
-            {/* Keep the transcript above the composer as its height changes. */}
-            <div
-              className={clsx(
-                'col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden',
-                c.hideTranscript && 'hidden',
-              )}
-            >
-              <ConnectCardContext.Provider value={connectCardValue}>
-                <TurnSwitchAgentContext.Provider value={turnSwitch}>
-                  <ConversationRefreshContext.Provider value={conversationRefresh}>
-                    <VisualizePromptContext.Provider value={prompt.actions}>
-                      <ChatUiTeamContext.Provider value={teamId}>
-                        <CitationDraftKeyContext.Provider
-                          value={
-                            shown
-                              ? composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)
-                              : undefined
-                          }
-                        >
-                          <ContinueReplyContext.Provider value={continuing}>
-                            <RetainedConversations
-                              tabs={c.tabs}
-                              shown={shown}
-                              visible={c.visible && c.showingConversationPage}
-                              teamId={teamId}
-                              isTeamAdmin={isTeamAdmin}
-                              currentUrl={url}
-                              sidebar={isSidebarMode}
-                              composer={composer}
-                              onLoadEarlier={handleLoadEarlier}
-                              onMessageFeedback={handleMessageFeedback}
-                              // Only show docking where a sidebar host exists.
-                              onDockToSidebar={
-                                variant === 'page' && onDockToSidebar
-                                  ? dockCurrentSession
-                                  : undefined
-                              }
-                              activePlanCanAct={activePlanCanAct}
-                              onOpenNuphosLink={onOpenNuphosLink}
-                              onOpenAgentSettings={onOpenAgentSettings}
-                              onEditMessage={editMessage}
-                              onSendPrompt={(text) => stableSendInActive(text, [])}
-                              onQuote={quote.handleQuoteSelection}
-                            />
-                          </ContinueReplyContext.Provider>
-                        </CitationDraftKeyContext.Provider>
-                      </ChatUiTeamContext.Provider>
-                    </VisualizePromptContext.Provider>
-                  </ConversationRefreshContext.Provider>
-                </TurnSwitchAgentContext.Provider>
-              </ConnectCardContext.Provider>
-            </div>
-            <div
-              ref={setComposer}
-              className="col-start-1 row-start-2 z-10"
-              onKeyDown={quote.handleComposerKeyDown}
-            >
-              {shown && (
-                <ChatColumn key={shown.sessionId} sidebar={isSidebarMode}>
-                  {c.visible &&
-                    c.showingConversationPage &&
-                    teamId &&
-                    editableSessionId === shown.sessionId &&
-                    !foreignChat &&
-                    !switchingConversation && (
-                      <ConversationControl
-                        key={shown.sessionId}
-                        teamId={teamId}
-                        conversationId={shown.sessionId}
-                        send={stableSendInActive}
-                      />
-                    )}
-                  {import.meta.env.DEV &&
-                    teamId &&
-                    shown.streaming &&
-                    !shown.foreign &&
-                    !shown.readOnly && (
-                      <McpCatalogApproval teamId={teamId} sessionId={shown.sessionId} />
-                    )}
-                  {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
-                    <>
-                      <McpElicitationPanel
-                        teamId={teamId}
-                        sessionId={shown.sessionId}
-                        streaming={shown.streaming}
-                      />
-                      <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
-                      <MethodProposalDock
-                        teamId={teamId}
-                        sessionId={shown.sessionId}
-                        enabled={c.visible && c.showingConversationPage}
-                        active={shown.streaming}
-                      />
-                    </>
-                  )}
-                  <MexericaLiveCall tab={shown} panel={c} />
-                  <TurnPauseSlot
-                    streamId={shown.streamId}
-                    sessionId={shown.sessionId}
-                    teamId={teamId}
-                  />
-                  <TurnGuardNotice streamId={shown.streamId} />
-                  {shown.messages.length === 0 ? (
-                    <DelayedPanelReveal>
-                      <Composer
-                        outbox={localDelivery}
-                        aboveStatus={aboveStatus}
-                        onSend={quote.sendWithQuote}
-                        onStop={stopActive}
-                        onSendFirstQueued={sendFirstQueued}
-                        autoFocus={focusComposerOnOpen}
-                        runtimeState={shown.runtimeState}
-                        queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
-                        executing={runtimeIsExecuting(shown.runtimeState)}
-                        readOnly={shown.readOnly}
-                        readOnlyNotice={readOnlyNotice}
-                        queued={queued}
-                        activitySource={shown.activitySource}
-                        slackThread={shown.slackThread}
-                        credentialSelector={visibleConversationCredentialSelector}
-                        runtimeControl={runtimeControl}
-                        agentMenu={agentMenu}
-                        modelSession={modelSession}
-                        videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
-                        modelLocked={
-                          shown.botTopicOf && !topicRepick
-                            ? t('This topic keeps the model it was started with.')
+      <AuthorizationActionContext.Provider value={authorizationContextValue}>
+        <div
+          className={clsx(
+            'relative grid min-h-0 flex-1 grid-cols-1 grid-rows-[1fr_auto]',
+            !shown && 'hidden',
+          )}
+        >
+          {/* Keep the transcript above the composer as its height changes. */}
+          <div className="col-start-1 row-start-1 flex min-h-0 flex-col overflow-hidden">
+            <ConnectCardContext.Provider value={connectCardValue}>
+              <TurnSwitchAgentContext.Provider value={turnSwitch}>
+                <ConversationRefreshContext.Provider value={conversationRefresh}>
+                  <VisualizePromptContext.Provider value={prompt.actions}>
+                    <ChatUiTeamContext.Provider value={teamId}>
+                      <CitationDraftKeyContext.Provider
+                        value={
+                          shown
+                            ? composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)
                             : undefined
                         }
-                        bypassControl={bypassControl}
-                        pendingSeed={prompt.seed}
-                        onSeedConsumed={prompt.consumed}
-                        sidebar={isSidebarMode}
-                        dropRegisterRef={conversationDropRef}
-                        draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
-                        conversationLabel={shown.title || t('New conversation')}
-                        voiceVisible={c.visible && !c.homeShown}
-                        onOpenConversation={() =>
-                          void c.openConversation(shown.sessionId, shown.title)
-                        }
-                        recall={{ retract: retractLatest, history: [] }}
-                        mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
-                        imageScope={imageScope}
-                      />
-                    </DelayedPanelReveal>
-                  ) : (
-                    <Composer
-                      outbox={localDelivery}
-                      aboveStatus={aboveStatus}
-                      onSend={quote.sendWithQuote}
-                      onStop={stopActive}
-                      onSendFirstQueued={sendFirstQueued}
-                      promptSuggestion={
-                        shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
-                          ? null
-                          : shown.promptSuggestion
-                      }
-                      promptSuggestionId={
-                        shown.nextPrompt?.suggestionId ?? shown.messages.at(-1)?.id
-                      }
-                      nextPrompt={shown.isBot ? undefined : shown.nextPrompt}
-                      autoFocus={focusComposerOnOpen}
-                      runtimeState={shown.runtimeState}
-                      queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
-                      canStop={canStopTurn(shown)}
-                      readOnly={shown.readOnly}
-                      readOnlyNotice={readOnlyNotice}
-                      queued={queued}
-                      activitySource={shown.activitySource}
-                      slackThread={shown.slackThread}
-                      credentialSelector={visibleConversationCredentialSelector}
-                      runtimeControl={runtimeControl}
-                      agentMenu={agentMenu}
-                      modelSession={modelSession}
-                      videoDestination={shown.botTopicOf ? 'topic' : 'turn'}
-                      modelLocked={
-                        shown.botTopicOf && !topicRepick
-                          ? t('This topic keeps the model it was started with.')
-                          : undefined
-                      }
-                      bypassControl={bypassControl}
-                      pendingSeed={prompt.seed}
-                      onSeedConsumed={prompt.consumed}
-                      sidebar={isSidebarMode}
-                      dropRegisterRef={conversationDropRef}
-                      draftKey={composerDraftKey(teamId, c.composerDraftId ?? shown.sessionId)}
-                      conversationLabel={shown.title || t('New conversation')}
-                      voiceVisible={c.visible && !c.homeShown}
-                      onOpenConversation={() =>
-                        void c.openConversation(shown.sessionId, shown.title)
-                      }
-                      recall={{ retract: retractLatest, history }}
-                      mentionScope={teamId ? { teamId, sessionId: inviteSessionId } : undefined}
-                      imageScope={imageScope}
-                    />
-                  )}
-                </ChatColumn>
-              )}
-            </div>
+                      >
+                        <ContinueReplyContext.Provider value={continuing}>
+                          <RetainedConversations
+                            tabs={c.tabs}
+                            shown={shown}
+                            visible={c.visible && c.showingConversationPage}
+                            teamId={teamId}
+                            isTeamAdmin={isTeamAdmin}
+                            currentUrl={url}
+                            composer={composer}
+                            onLoadEarlier={handleLoadEarlier}
+                            onMessageFeedback={handleMessageFeedback}
+                            // Only show docking where a sidebar host exists.
+                            onDockToSidebar={onDockToSidebar ? dockCurrentSession : undefined}
+                            activePlanCanAct={activePlanCanAct}
+                            onOpenNuphosLink={onOpenNuphosLink}
+                            onOpenAgentSettings={onOpenAgentSettings}
+                            onEditMessage={editMessage}
+                            onSendPrompt={(text) => stableSendInActive(text, [])}
+                            onQuote={quote.handleQuoteSelection}
+                          />
+                        </ContinueReplyContext.Provider>
+                      </CitationDraftKeyContext.Provider>
+                    </ChatUiTeamContext.Provider>
+                  </VisualizePromptContext.Provider>
+                </ConversationRefreshContext.Provider>
+              </TurnSwitchAgentContext.Provider>
+            </ConnectCardContext.Provider>
           </div>
-        </AuthorizationActionContext.Provider>
-      </PermissionResumeContext.Provider>
+          <div
+            ref={setComposer}
+            className="col-start-1 row-start-2 z-10"
+            onKeyDown={quote.handleComposerKeyDown}
+          >
+            {shown && composerProps && (
+              <ChatColumn key={shown.sessionId}>
+                {c.visible && c.showingConversationPage && (
+                  <ReplyAnnouncement
+                    name={composerProps.conversationLabel}
+                    running={Boolean(running)}
+                    reply={
+                      latest?.role === 'assistant' &&
+                      !latest.stoppedByUser &&
+                      !shown.error &&
+                      shown.runtimeState?.phase !== 'failed' &&
+                      latest.parts.some((part) => part.type === 'text' && part.text.trim())
+                        ? latest.id
+                        : undefined
+                    }
+                  />
+                )}
+                {import.meta.env.DEV &&
+                  teamId &&
+                  shown.streaming &&
+                  !shown.foreign &&
+                  !shown.readOnly &&
+                  savedSessionId && (
+                    <McpCatalogApproval teamId={teamId} sessionId={savedSessionId} />
+                  )}
+                {teamId && !shown.foreign && !shown.readOnly && serverHasConversation(shown) && (
+                  <>
+                    <McpElicitationPanel
+                      teamId={teamId}
+                      sessionId={shown.sessionId}
+                      streaming={shown.streaming}
+                    />
+                    <GmailReviewPanel teamId={teamId} sessionId={shown.sessionId} />
+                    <MethodProposalDock
+                      teamId={teamId}
+                      sessionId={shown.sessionId}
+                      enabled={c.visible && c.showingConversationPage}
+                      active={shown.streaming}
+                    />
+                  </>
+                )}
+                <MexericaLiveCall tab={shown} panel={c} />
+                <TurnPauseSlot
+                  streamId={shown.streamId}
+                  sessionId={shown.sessionId}
+                  teamId={teamId}
+                />
+                <TurnGuardNotice streamId={shown.streamId} />
+                {shown.messages.length === 0 ? (
+                  <DelayedPanelReveal>
+                    <Composer
+                      {...composerProps}
+                      executing={runtimeIsExecuting(shown.runtimeState)}
+                      recall={{ retract: retractLatest, history: [] }}
+                    />
+                  </DelayedPanelReveal>
+                ) : (
+                  <Composer
+                    {...composerProps}
+                    promptSuggestion={
+                      shown.isBot || shown.streaming || runtimeIsExecuting(shown.runtimeState)
+                        ? null
+                        : shown.promptSuggestion
+                    }
+                    promptSuggestionId={shown.nextPrompt?.suggestionId ?? shown.messages.at(-1)?.id}
+                    nextPrompt={shown.isBot ? undefined : shown.nextPrompt}
+                    canStop={canStopTurn(shown)}
+                    recall={{ retract: retractLatest, history }}
+                  />
+                )}
+              </ChatColumn>
+            )}
+          </div>
+        </div>
+      </AuthorizationActionContext.Provider>
     </div>
   )
 }

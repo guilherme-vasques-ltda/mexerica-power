@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -43,7 +44,7 @@ const createSchema = z.object({
   provider: z.enum(LOCAL_AGENT_PROVIDERS).exclude(['custom']),
   label: z.string().trim().min(1).max(100).optional(),
   // A retry keeps the same id, so a lost response never creates a duplicate.
-  instanceId: z.string().uuid().optional(),
+  instanceId: z.guid().optional(),
 })
 
 // An empty label gives the agent back its default name.
@@ -237,7 +238,7 @@ export function createDeviceAgentRoutes(
   routes.delete('/devices/:deviceId/agents/:agent', async (c) => {
     const id = c.req.param('agent')
     const provider = z.enum(LOCAL_AGENT_PROVIDERS).safeParse(id)
-    const agent: RemovableAgent | undefined = z.string().uuid().safeParse(id).success
+    const agent: RemovableAgent | undefined = z.guid().safeParse(id).success
       ? { instanceId: id }
       : provider.success
         ? { provider: provider.data }

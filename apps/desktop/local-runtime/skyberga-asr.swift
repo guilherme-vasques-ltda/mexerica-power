@@ -2,9 +2,10 @@
 // On-device Apple Speech recognition helper for Skyberga local voice on macOS.
 // Audio stays strictly in memory (`requiresOnDeviceRecognition = true`); never writes to disk.
 //
-// One line of JSON per message. In: start, stop (keep what was said) and cancel. Out: ready (the
-// microphone is open), partial, final (`cut` when it went past the longest request), level, end
-// (nothing more will come) and error.
+// One line of JSON per message. In: start, hurry (`text` is already a whole command), stop
+// (keep what was said) and cancel. Out: ready (the
+// microphone is open), partial, final (`cut` when it went past the longest request or its last words
+// may be missing), level, end (nothing more will come) and error.
 import AVFoundation
 import Carbon
 import Foundation
@@ -42,6 +43,8 @@ private func dialects(for requested: String, supported: [String], region: String
 
 /// Silence after the last new word that closes one request, with the microphone left open.
 private let utteranceGap: TimeInterval = 1.5
+/// The same, when what was heard is already a whole command, such as "scroll down".
+private let commandGap: TimeInterval = 0.6
 /// The longest one request goes on. What goes past it is marked as cut, and nobody acts on half of it.
 private let requestAtMost: TimeInterval = 15
 /// A take that is being closed never waits longer than this for its last words.
@@ -101,6 +104,8 @@ private final class Intake: @unchecked Sendable {
 private struct Heard {
     private var closed = ""
     private(set) var text = ""
+    /// Whether the recognizer finished with everything it heard so far.
+    var whole: Bool { text == closed }
 
     mutating func take(_ next: String, closes: Bool) {
         guard !next.isEmpty else { return }
@@ -295,14 +300,21 @@ private final class LocalAsrHost: @unchecked Sendable {
                 if continuous && open { closeAfterGap(answered) }
             }
         }
+        if failed && !last && !continuous && !heard.whole { cut = true }
         if last || failed { settle(failed: failed) }
     }
 
-    private func closeAfterGap(_ of: Int) {
+    /// Closes sooner, unless more words came since the ones that made a whole command.
+    func hurry(_ text: String) {
+        guard open, continuous, !text.isEmpty, heard.text == text else { return }
+        closeAfterGap(turn, wait: commandGap)
+    }
+
+    private func closeAfterGap(_ of: Int, wait: TimeInterval = utteranceGap) {
         guard request != nil else { return }
         gap?.cancel()
         let now = DispatchTime.now()
-        let quiet = now + utteranceGap
+        let quiet = now + wait
         let limit = (began ?? now) + requestAtMost
         began = began ?? now
         let work = DispatchWorkItem { [weak self] in
@@ -321,6 +333,8 @@ private final class LocalAsrHost: @unchecked Sendable {
     private func giveUp(_ of: Int) {
         DispatchQueue.main.asyncAfter(deadline: .now() + finishWait) { [weak self] in
             guard let self, self.turn == of else { return }
+            // Let go, and the last words never came: what there is may be only the beginning.
+            if !self.open && !self.heard.whole { self.cut = true }
             self.settle(failed: false)
         }
     }
@@ -406,8 +420,9 @@ private func selfTest() {
     heard.take("Skyberga", closes: false)
     heard.take("Skyberga abre", closes: true)
     heard.take("", closes: false)
-    precondition(heard.text == "Skyberga abre")
+    precondition(heard.text == "Skyberga abre" && heard.whole)
     heard.take("a agenda", closes: false)
+    precondition(!heard.whole)
     heard.take("a agenda de amanhã", closes: true)
     precondition(heard.text == "Skyberga abre a agenda de amanhã")
     heard.take("Skyberga abre a agenda de amanhã", closes: true)
@@ -427,6 +442,8 @@ private func run(_ json: [String: Any], on host: LocalAsrHost) {
             continuous: json["continuous"] as? Bool ?? false,
             ask: json["ask"] as? Bool ?? false,
             hints: json["hints"] as? [String] ?? [])
+    case "hurry":
+        host.hurry(json["text"] as? String ?? "")
     case "stop":
         host.stop()
     case "cancel":

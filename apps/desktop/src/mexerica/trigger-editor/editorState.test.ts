@@ -144,6 +144,22 @@ test('stop points are never sent to an old server or a channel post', () => {
     )
 })
 
+test('one job per item is sent only when it changed, and never to an old server or a channel post', () => {
+  const before = { ...trigger, itemJobs: false }
+  const on = { ...initialTriggerDraft(before), itemJobs: true }
+
+  assert.deepEqual(triggerEditPatch(before, initialTriggerDraft(before), now), { patch: {} })
+  assert.deepEqual(triggerEditPatch(before, on, now), { patch: { itemJobs: true } })
+  assert.deepEqual(
+    triggerEditPatch({ ...before, itemJobs: true }, { ...on, itemJobs: false }, now),
+    {
+      patch: { itemJobs: false },
+    },
+  )
+  assert.deepEqual(triggerEditPatch(trigger, on, now), { patch: {} })
+  assert.deepEqual(triggerEditPatch({ ...before, timeoutEditable: false }, on, now), { patch: {} })
+})
+
 test('the news switch is sent only when changed, and never to an older server', () => {
   const always = { ...trigger, notifyMode: 'always' as const }
   const draft = initialTriggerDraft(always)

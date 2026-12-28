@@ -60,6 +60,7 @@ export function chatSidebarItem({
     awaitsToolApproval(runtimeState)
   const dot = waiting ? 'waiting' : unread ? 'unread' : rowDot(conversation, runtimeState, unread)
   const status = <ChatRowStatus runtimeState={runtimeState} />
+  const foldedIndicator = chatRowIndicator(runtimeState, false)
 
   return {
     key: `agent-session:${conversation.sessionId}`,
@@ -116,7 +117,9 @@ export function chatSidebarItem({
         }
       : {}),
     ...chatRowAccess(conversation),
-    ...(conversation.watching !== undefined ? { watching: conversation.watching } : {}),
+    ...(!conversation.external && conversation.watching !== undefined
+      ? { watching: conversation.watching }
+      : {}),
     // A Bot stands on its own: even one an agent nested is a top-level Bot, never a sub-task.
     ...(conversation.parentSessionId && !isBot
       ? { parentKey: `agent-session:${conversation.parentSessionId}` }
@@ -139,8 +142,8 @@ export function chatSidebarItem({
       ) : (
         <PhoneViewingBadge sessionId={conversation.sessionId} />
       ),
-    // Only a status that shows: a folded parent shows the first one.
-    foldedStatus: chatRowIndicator(runtimeState, false) === 'none' ? undefined : status,
+    foldedStatus: foldedIndicator === 'none' ? undefined : status,
+    foldedIndicator,
     dot,
     failed: runFailed(runtimeState),
     taskState:

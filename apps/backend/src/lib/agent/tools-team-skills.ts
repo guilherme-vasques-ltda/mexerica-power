@@ -163,7 +163,7 @@ export function createTeamSkillTools(
           if (rel === 'SKILL.md') {
             return { ok: false, error: 'invalid_input: put SKILL.md content in body, not files[]' }
           }
-          const body = decodeSkillFileContent(file.path, file.content, file.encoding)
+          const body = decodeSkillFileContent(file.content, file.encoding)
           const secret = await skillFileSecret(body)
 
           if (secret) return { ok: false, error: `unsafe_content: ${secret}` }
@@ -245,7 +245,7 @@ export function createTeamSkillTools(
           const skillName = validateSkillName(parts[1])
 
           await assertSkillNameNotBuiltinOverlay(skillName)
-          const body = decodeSkillFileContent(file.key, file.content, file.encoding)
+          const body = decodeSkillFileContent(file.content, file.encoding)
           const secret = await skillFileSecret(body)
 
           if (secret) return { ok: false, error: `unsafe_content: ${secret}` }

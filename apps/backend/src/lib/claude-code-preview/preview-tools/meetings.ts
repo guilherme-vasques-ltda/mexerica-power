@@ -82,8 +82,7 @@ const leave = z
   .object({
     label,
     threadId: z
-      .string()
-      .uuid()
+      .guid()
       .optional()
       .describe("The threadId meeting_join returned; omit inside the meeting's own Task."),
   })

@@ -7,10 +7,8 @@ import { decideErrorToast, isNetworkError, isSessionRejected } from './api.ts'
 
 // Run with: pnpm test  (node --experimental-strip-types --test; Node >= 22.6)
 
-// These are transient connectivity failures — a failed background refresh must
-// NEVER pop a toast for them. If someone edits isNetworkError and drops one of
-// these phrasings, CI goes red here instead of the user seeing a stray toast
-// (which has now happened enough times to warrant a lock).
+// These phrasings must classify as connectivity loss, or a dropped connection
+// is reported as an app error and not retried.
 const NETWORK_ERRORS = [
   'fetch failed',
   'Failed to fetch',

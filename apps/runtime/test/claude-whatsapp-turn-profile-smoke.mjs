@@ -33,10 +33,9 @@ appendFileSync(process.argv[2], 'started\\n');
 `
 
 const run = (patched, root, turn) => `
-import { appendFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
-import { readFileSync } from 'node:fs';
 import { ClaudeAcpAgent } from ${JSON.stringify(patched.href)};
 const root = ${JSON.stringify(root)};
 const tls = { key: readFileSync(root + '/tls/key.pem'), cert: readFileSync(root + '/tls/cert.pem') };

@@ -1,3 +1,4 @@
+import { LocalStream } from './local-stream.ts'
 import {
   PageScreen,
   ZrleEncoder,
@@ -8,10 +9,7 @@ import {
 } from './rfb-encode.ts'
 import { PageInput, clientMessageLength } from './rfb-input.ts'
 
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { WebContents } from 'electron'
-
-type Listener = (event: SocketEvent) => void
 
 /** What the stream needs of a dock tab's page. */
 export type ViewedPage = Pick<
@@ -58,9 +56,7 @@ const clampSide = (value: unknown) =>
  * Pull model: one update goes out per request, holding everything that changed
  * since the last one, so a slow phone sees the present instead of a queue.
  */
-export class BrowserViewStream implements SocketLike {
-  readyState = 0
-  private readonly listeners = new Map<string, Set<Listener>>()
+export class BrowserViewStream extends LocalStream {
   private readonly watch: WatchTab
   private page: ViewedPage | undefined
   private stopWatching: (() => void) | undefined
@@ -80,19 +76,8 @@ export class BrowserViewStream implements SocketLike {
   private later: ReturnType<typeof setTimeout> | undefined
 
   constructor(watch: WatchTab) {
+    super()
     this.watch = watch
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: Listener): void {
-    const listeners = this.listeners.get(type) ?? new Set<Listener>()
-
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
   }
 
   send(data: string): void {
@@ -273,18 +258,10 @@ export class BrowserViewStream implements SocketLike {
     if (this.readyState === 1) this.emit('message', { data: bytes })
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     clearTimeout(this.later)
     if (this.page && !this.page.isDestroyed()) this.page.endFrameSubscription()
     this.stopWatching?.()
     this.zrle.close()
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

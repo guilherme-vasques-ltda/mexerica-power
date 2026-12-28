@@ -4,7 +4,6 @@
 // may only propose. And no Bot tool changes or deletes an item the owner
 // wrote or approved, whoever is at the turn.
 export type MemoryTurn = 'attended' | 'unattended'
-export type MemoryAction = 'write' | 'delete' | 'propose'
 export type MemoryOwner = 'user' | 'bot'
 
 export type MemoryVerdict = { allow: true } | { allow: false; reason: string }
@@ -26,10 +25,8 @@ export const ownerOfRecord = (record: MemoryRecordOrigin): MemoryOwner =>
 
 export function guardMemoryChange(change: {
   turn: MemoryTurn
-  action: MemoryAction
   targetOwner?: MemoryOwner
 }): MemoryVerdict {
-  if (change.action === 'propose') return { allow: true }
   if (change.targetOwner === 'user') return { allow: false, reason: OWNER_ITEM }
   if (change.turn === 'unattended') return { allow: false, reason: UNATTENDED }
 
@@ -43,7 +40,6 @@ export function refuseOwnerLockedTarget(
   if (!target) return null
   const verdict = guardMemoryChange({
     turn: 'attended',
-    action: 'write',
     targetOwner: ownerOfRecord(target),
   })
 

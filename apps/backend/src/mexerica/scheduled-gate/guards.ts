@@ -118,19 +118,6 @@ export function isPrivateOrLocalHostname(hostname: string): boolean {
   return false
 }
 
-export function isPrivateOrLocalIp(ip: string): boolean {
-  const normalized = ip
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/g, '')
-  const version = isIP(normalized)
-
-  if (version === 4) return isPrivateIPv4(normalized)
-  if (version === 6) return isPrivateIPv6(normalized)
-
-  return true
-}
-
 function isPrivateIPv4(ip: string): boolean {
   const parts = ip.split('.').map(Number)
 

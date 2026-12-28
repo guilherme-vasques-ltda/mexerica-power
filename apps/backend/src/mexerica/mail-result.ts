@@ -37,7 +37,7 @@ const opaqueRfc822 = (value: string) =>
 
 function projectFile(row: Output, context: Message, depth: number): Output {
   const { budget } = context
-  const out = attachment(row, context, budget, depth) as Output
+  const out = attachment(row, context, depth) as Output
 
   if (embeddedMail(row)) return out
   Object.assign(out, binaryMailAttachment(row, budget))
@@ -100,14 +100,12 @@ function projectContent(
   const { budget } = context
 
   if (key === 'payload' && mailRecord(raw)) out[key] = projectMime(raw, context, depth)
-  else if (NESTED_BODY.has(key) && mailRecord(raw))
-    out[key] = nestedBody(raw, depth, context, budget)
+  else if (NESTED_BODY.has(key) && mailRecord(raw)) out[key] = nestedBody(raw, depth, context)
   else if (MAIL_HEADERS.has(key))
     out[key] = readMailHeaders(raw, budget, depth, context.add, context.headers)
   else if (MAIL_ADDRESSES.has(key)) projectAddressMember(out, key, raw, context, depth)
-  else if (ATTACHMENTS.has(key)) out[key] = attachment(raw, context, budget, depth)
-  else if (URL_FIELDS.has(key) && Array.isArray(raw))
-    out[key] = projectLinks(raw, context, budget, depth)
+  else if (ATTACHMENTS.has(key)) out[key] = attachment(raw, context, depth)
+  else if (URL_FIELDS.has(key) && Array.isArray(raw)) out[key] = projectLinks(raw, context, depth)
   else if (typeof raw === 'string' && kind && !opaqueRfc822(raw)) {
     context.add(
       raw,

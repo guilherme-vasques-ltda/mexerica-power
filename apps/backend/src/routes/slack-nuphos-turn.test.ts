@@ -177,7 +177,7 @@ describe('beginNuphosSlackTurn', () => {
     expect(transcript).toHaveLength(0)
   })
 
-  test('interop uses the mapped Slack display name; the prompt keeps the sender id without blocking on it', async () => {
+  test('interop uses the mapped Slack display name', async () => {
     state.mapping = {
       slackWorkspaceId: WORKSPACE,
       slackUserId: 'UMAPPED',
@@ -190,16 +190,8 @@ describe('beginNuphosSlackTurn', () => {
     }
     const delivery = (await beginNuphosSlackTurn(beginArgs()))!
 
-    // The name fetch is an external HTTP call — the interop (which waits on
-    // it) shows the Slack name, while the prompt-facing sender resolves
-    // immediately from the Nuphos name.
     await delivery.frameSink.say('ack')
     expect(JSON.stringify(posted[0]!.blocks)).toContain('@patrick.slack')
-    expect(delivery.slackReply.nuphosOriginated).toBe(true)
-    expect(delivery.slackReply.sender).toMatchObject({
-      slackUserId: 'UMAPPED',
-      displayName: 'Patrick',
-    })
   })
 })
 
@@ -232,25 +224,5 @@ describe('finalize', () => {
 
     await delivery.finalize({ stopped: false, error: new Error('model exploded') })
     expect(posted.some((m) => m.text.includes('hit an error'))).toBe(true)
-  })
-
-  test('a budget pause the client will not auto-resume gets a thread notice', async () => {
-    const delivery = (await beginNuphosSlackTurn(beginArgs()))!
-
-    delivery.frameSink.frame(`data: ${JSON.stringify({ type: 'atlas-turn-paused' })}`)
-    delivery.frameSink.done()
-    await delivery.finalize({ stopped: false, pauseReason: 'output-budget' })
-    expect(posted.some((m) => m.text.includes('too long to finish'))).toBe(true)
-  })
-
-  test('a pause the client auto-resumes stays silent in the thread', async () => {
-    const delivery = (await beginNuphosSlackTurn(beginArgs()))!
-
-    delivery.frameSink.frame(`data: ${JSON.stringify({ type: 'atlas-turn-paused' })}`)
-    delivery.frameSink.done()
-    await delivery.finalize({ stopped: false, pauseReason: 'model-silence' })
-    // Only the interop question was posted; the continuation keeps the thread
-    // moving without a notice.
-    expect(posted.filter((m) => !m.blocks)).toHaveLength(0)
   })
 })

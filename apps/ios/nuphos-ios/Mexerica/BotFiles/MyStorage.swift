@@ -319,7 +319,7 @@ nonisolated extension BotStorageAPI {
         let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.int64Value ?? 0
         var body: [String: Any] = ["folder": folder, "name": name, "size": size]
         if let contentType { body["contentType"] = contentType }
-        let (path, query) = try BotStoragePaths.at(bot: bot, teamId: teamId, "files")
+        let (path, query) = try at("files")
         guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
         let answer = try await Self.send(session, Self.json(Self.request(url, method: "POST", token: token, clientHeader: clientHeader,
                                                                          consentVersion: consentVersion), body))

@@ -12,8 +12,6 @@ import type { DesignNote, DesignText } from '../schema'
 import type { NodeProps } from '@xyflow/react'
 import type { CSSProperties } from 'react'
 
-// --- Text and notes -----------------------------------------------------------
-
 export function TextNode({ data, selected }: NodeProps) {
   const { object: text } = data as DesignNodeData<DesignText>
   const canvas = useDesignCanvas()

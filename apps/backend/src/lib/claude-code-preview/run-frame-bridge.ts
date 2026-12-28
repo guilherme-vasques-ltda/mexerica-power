@@ -112,8 +112,7 @@ export function createPreviewFrameBridge(host: () => Promise<RunHost>) {
           logNonStringToolError(frame, 'relayed')
           if (consumers.get(run.key)?.(frame)) return
         } catch {
-          // Invalid bridge payloads retain the old behavior and reach the run;
-          // the ordinary SSE parser will surface or ignore them as before.
+          // An unparseable payload is still appended; the SSE parser decides what to do with it.
         }
         runs.appendFrame(run, `data: ${message}\n\n`)
       })

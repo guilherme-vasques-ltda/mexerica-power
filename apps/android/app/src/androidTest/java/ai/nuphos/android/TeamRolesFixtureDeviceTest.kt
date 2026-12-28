@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +56,7 @@ class TeamRolesFixtureDeviceTest {
         override suspend fun resend(invitationId: String) = true
         override suspend fun cancel(invitationId: String) {}
         override suspend fun setRole(memberId: String, role: String) { writes += "role:$memberId:$role" }
+        override suspend fun transfer(memberId: String) {}
         override suspend fun remove(memberId: String) {}
         override suspend fun leave() {}
     }
@@ -76,7 +78,7 @@ class TeamRolesFixtureDeviceTest {
             team = InvitationTeam("507f1f77bcf86cd799439011", "Fixture Alpha"), inviteeEmail = "me@example.com", role = role)
         val invitations = object : InvitationsTransport {
             override suspend fun pending() = listOf(invitation)
-            override suspend fun accept(id: String) {}
+            override suspend fun accept(id: String): Boolean { return false }
             override suspend fun reject(id: String) {}
         }
         val teams = object : WorkspaceTransport {

@@ -31,11 +31,6 @@ export function WorkloadLogsTab({
   name: string
 }) {
   const context = useRequiredKubeContext()
-  // Render-side log row: identical to the backend's WorkloadLogLine plus a
-  // monotonic id assigned at ingestion. We need the id as a stable React
-  // key — the rolling cap evicts from the front, so an index-based key
-  // would shift identity for every retained row whenever the buffer is
-  // trimmed.
   const [lines, setLines] = useState<LogRow[]>([])
   const nextLogId = useRef(0)
   const [tailLines, setTailLines] = useState(200)
@@ -54,16 +49,13 @@ export function WorkloadLogsTab({
   const [previousLoading, setPreviousLoading] = useState(false)
   // Track stick-to-bottom in a ref (the single source of truth) so the
   // scroll-pin effect always reads the freshest value, and mirror into
-  // state only for the header indicator. Writing to a ref during render
-  // is OK because it's idempotent and only happens when the indicator
-  // flips state — not on every line append.
+  // state only for the header indicator.
   const stickRef = useRef(true)
   const [stickIndicator, setStickIndicator] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
-  // Latch used to ignore scroll events that we triggered ourselves —
-  // setting `scrollTop` fires the scroll event synchronously, which would
-  // otherwise immediately flip `stickRef` based on a transient measurement
-  // before layout has fully settled.
+  // Latch used to ignore scroll events that we triggered ourselves:
+  // setting `scrollTop` queues a scroll event that would otherwise flip
+  // `stickRef`.
   const programmaticScrollRef = useRef(false)
 
   useResetOnKey(

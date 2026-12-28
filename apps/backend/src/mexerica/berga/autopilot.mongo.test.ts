@@ -28,12 +28,12 @@ import {
 import { runAutonomousNudges } from './autopilot-auto'
 import { fixedAutoReply } from './autopilot-auto-policy'
 import { autopilotMessageId, deliverAutopilotReply } from './autopilot-deliver'
+import { scanDueAutopilot } from './autopilot-scheduler'
 import {
   CLAIM_LEASE_MS,
   claimDueAutopilotSchedule,
   finishScheduledClaim,
-  scanDueAutopilot,
-} from './autopilot-scheduler'
+} from './autopilot-scheduler-store'
 import {
   autopilotSettings,
   readAutopilotSettings,
@@ -616,7 +616,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
         now: due,
         nextScanAt: expiry,
         scansDay: '2026-12-13',
-        nextScansToday: 1,
         consumedBudget: true,
         scanned: true,
       })
@@ -674,7 +673,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     const midnight = new Date('2026-12-14T03:00Z')
     const today = await claimDueAutopilotSchedule(midnight)
     const nextScanAt = new Date('2026-12-14T05:00Z')
-    const spend = { scope, nextScanAt, nextScansToday: 1, consumedBudget: true, scanned: true }
+    const spend = { scope, nextScanAt, consumedBudget: true, scanned: true }
 
     await finishScheduledClaim({
       ...spend,
@@ -808,7 +807,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
       now: dueAt,
       nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
       scansDay: '2026-12-13',
-      nextScansToday: 1,
       consumedBudget: true,
       scanned: true,
     })
@@ -874,7 +872,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
         now: midnight,
         nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
         scansDay: nextDay,
-        nextScansToday: 1,
         consumedBudget: true,
         scanned: true,
       }),
@@ -884,7 +881,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
         now: midnight,
         nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
         scansDay: nextDay,
-        nextScansToday: 1,
         consumedBudget: true,
         scanned: true,
       }),

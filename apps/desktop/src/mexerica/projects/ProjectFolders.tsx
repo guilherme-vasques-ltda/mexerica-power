@@ -30,7 +30,7 @@ import type { ProjectSectionProps } from './project-sections'
 const CLONE_POLL_MS = 2000
 
 /** The Folders section of a project: this computer and the person's others. */
-export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
+export function ProjectFolders({ teamId, project, onSaved }: ProjectSectionProps) {
   const userId = useCurrentUser()?.id ?? ''
   const base = [...projectKeys.all(teamId, userId), 'folders', project.id] as const
   const thisKey = [...base, 'this'] as const
@@ -197,6 +197,7 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
           onChoose={() => choose.mutate()}
           onDefault={() => defaultFolder.mutate()}
           clone={clone}
+          onSaved={onSaved}
           onCloneStarted={() => void queryClient.invalidateQueries({ queryKey: clonesKey })}
           localRepos={cloneEnabled ? (localRepos.data ?? []) : []}
           onPublish={setPublishing}
@@ -210,6 +211,7 @@ export function ProjectFolders({ teamId, project }: ProjectSectionProps) {
           project={project}
           folderName={publishing}
           onClose={() => setPublishing(null)}
+          onSaved={onSaved}
           onPublished={async () => {
             await Promise.all([
               queryClient.invalidateQueries({ queryKey: localReposKey }),

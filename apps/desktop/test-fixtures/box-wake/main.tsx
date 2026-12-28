@@ -8,7 +8,6 @@ const params = new URLSearchParams(location.search)
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 // Nothing leaves this page: every desktop call stays pending, and Try again only restarts the steps.
 // The fourth Box's resume is never answered, as a slow provider: its steps count from the click.
@@ -32,7 +31,6 @@ const { BoxRow } = await import('../../src/views/settings/BoxRow')
 const { boxRestarts } = await import('../../src/views/settings/boxRestartStore')
 
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
 
 const box = (deviceId: string, label: string) =>
   ({

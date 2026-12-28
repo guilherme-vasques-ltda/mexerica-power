@@ -28,22 +28,35 @@ const deps = (
   conversation: DirectChatConversation | null = chat,
   humanTurn = true,
   member = true,
+  chatTurn = false,
 ): DirectChatDeps => ({
   conversation: async () => conversation,
   humanTurn: async () => humanTurn,
+  chatTurn: async () => chatTurn,
   member: async () => member,
 })
 
 describe('the calendar only answers the owner in their direct chat with the Bot', () => {
   test('the direct chat, on the person’s own typed message, passes', async () => {
     expect(await directChat(ctx, deps())).toEqual({ botId: 'bot-1' })
+    expect(await directChat({ ...ctx, bergaRole: 'specialist' }, deps())).toEqual({
+      botId: 'bot-1',
+    })
+  })
+
+  test('the person’s own post in their private chat with the Bot passes', async () => {
+    const woken = { ...ctx, turnOrigin: 'trigger' as const, bergaRole: 'specialist' as const }
+
+    expect(await directChat(woken, deps(chat, false, true, true))).toEqual({ botId: 'bot-1' })
   })
 
   const refused: [string, PreviewToolContext, DirectChatDeps][] = [
     ['an automation', { ...ctx, turnOrigin: 'automation' as never }, deps()],
+    ['a chat’s wake that is not the person’s own', { ...ctx, turnOrigin: 'trigger' }, deps()],
+    ['a chat’s post in a turn typed directly', ctx, deps(chat, false, true, true)],
     ['no live turn', { ...ctx, turnKey: undefined }, deps()],
     ['someone else’s conversation', { ...ctx, conversationOwnerUserId: 'bruno' }, deps()],
-    ['a Berga role', { ...ctx, bergaRole: 'specialist' }, deps()],
+    ['Berga', { ...ctx, bergaRole: 'leader' }, deps()],
     ['a group chat', ctx, deps({ ...chat, group: true })],
     ['a channel', ctx, deps({ ...chat, kind: 'channel' })],
     ['a chat with other people', ctx, deps({ ...chat, participantIds: ['ana', 'bruno'] })],
@@ -53,6 +66,8 @@ describe('the calendar only answers the owner in their direct chat with the Bot'
     ['a Slack or Telegram chat', ctx, deps({ ...chat, external: 'slack' })],
     ['not a Bot', ctx, deps({ ...chat, avatar: undefined })],
     ['another person’s Bot', ctx, deps({ ...chat, userId: 'bruno' })],
+    ['a Bot under another conversation', ctx, deps({ ...chat, parentSessionId: 'task-1' })],
+    ['a project’s Bot', ctx, deps({ ...chat, projectBotOf: 'project-1' })],
     ['an archived Bot', ctx, deps({ ...chat, archivedAt: new Date() })],
     ['a message the person did not type in the app', ctx, deps(chat, false)],
     ['someone who left the team', ctx, deps(chat, true, false)],

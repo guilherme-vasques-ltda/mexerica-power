@@ -123,7 +123,7 @@ function main(
   return { raw, session, clock, pinCommands, replyCommands, asked, answers }
 }
 
-async function mount(side: ReturnType<typeof main>, strict = false) {
+async function mount(side: ReturnType<typeof main>, strict = false, more: Partial<Props> = {}) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -135,6 +135,7 @@ async function mount(side: ReturnType<typeof main>, strict = false) {
     onSend: () => null,
     onClose: () => null,
     onOpenSettings: () => null,
+    ...more,
   }
 
   mounted.push(root)
@@ -196,7 +197,7 @@ test('while pointing, the pinned targets are numbered chips, with the area being
   assert.equal(view.container.querySelector('[data-dragging]')?.getAttribute('role'), 'status')
   assert.equal(
     view.container.querySelector('[data-pin-hint]')?.textContent,
-    'Shift+click pins more targets • drag to crop an area',
+    'Click what you want, or drag over an area. Esc leaves.',
   )
   assert.equal(view.all('section[aria-label="Check before sending"]').length, 0)
   assert.ok(view.button('Remove target 1: Enviar, in Safari'))
@@ -213,8 +214,8 @@ test('an area is called an area, whatever label main gave it; the words are in P
   )
   assert.equal(SKY_PT_BR['Selected area'], 'Área selecionada')
   assert.equal(
-    SKY_PT_BR['Shift+click pins more targets • drag to crop an area'],
-    'Shift+clique fixa mais alvos • arraste para recortar uma área',
+    SKY_PT_BR['Click what you want, or drag over an area. Esc leaves.'],
+    'Clique no que você quer, ou arraste sobre uma área. Esc sai.',
   )
   assert.equal(SKY_PT_BR.Copy, 'Copiar')
   assert.equal(SKY_PT_BR.Copied, 'Copiado')
@@ -823,4 +824,42 @@ test('the reply card alone, told it is in Background, asks its host for no paste
   await settled(() => named('Paste into the app').click())
   await settled(() => named('Copy').click())
   assert.deepEqual(asked, ['copy'])
+})
+
+test('the bar says how to point beside its button, the example once, and each problem with a way out', async () => {
+  const { NO_ACTIVITY } = await import('./bar-view.ts')
+  const { POINT_PROBLEMS } = await import('../../../../../packages/skyberga/src/bar.ts')
+  const acts: string[] = []
+  const show = (snapshot: Snapshot, help?: object) =>
+    mount(main(snapshot), false, {
+      bar: {
+        update: { ...NO_ACTIVITY, ...(help && { point: help as never }) },
+        onMove() {},
+        onPoint: (act) => void acts.push(act),
+      },
+    })
+  const idle = skybergaFixtures.idle as Snapshot
+  const how = await show(idle, { problem: null, lesson: false })
+
+  assert.match(how.container.textContent, /Hold Control \+ Shift and click what you want\./)
+  assert.ok(!how.container.textContent.includes('For example'))
+  await settled(() => how.button('Point')?.click())
+  const first = await show(idle, { problem: null, lesson: true })
+
+  assert.match(first.container.textContent, /For example: click a button and ask/)
+  await settled(() => first.button('Got it')?.click())
+  for (const problem of POINT_PROBLEMS) {
+    const view = await show(idle, { problem, lesson: false })
+    const system = problem === 'accessibility' || problem === 'screen'
+
+    assert.ok(view.container.querySelector(`[data-point-help="${problem}"] [role="alert"]`))
+    await settled(() => view.button(system ? 'Open System Settings' : 'Point')?.click())
+  }
+  assert.deepEqual(acts, ['start', 'seen', 'fix', 'fix', 'start', 'start', 'start', 'start'])
+  const pointing = await show(point.dragging)
+
+  assert.match(
+    pointing.container.textContent,
+    /Click what you want, or drag over an area\. Esc leaves\./,
+  )
 })

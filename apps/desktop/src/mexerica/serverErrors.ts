@@ -1,8 +1,10 @@
-import { parseAtlasError } from '../api/errors.ts'
+import { isUnansweredChange, parseAtlasError } from '../api/errors.ts'
 import { t } from '../i18n/index.ts'
 
 import { drivePlaceError } from './drive/place.ts'
+import { storageRefusal } from './files/storage-refusal.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
+import { pagesRefusal } from './pages/refusal.ts'
 import { skillProblemText } from './skill-problem.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
 import { transcriptionErrorText } from './voice/transcription-text.ts'
@@ -28,6 +30,11 @@ export function localizedServerError(code: string | undefined, message: string):
   if (code === 'google_in_use')
     return t('That Google account is already connected to another account.')
   if (code === 'google_already_linked') return t('Google is already connected to this account.')
+  if (code === 'bridge_bell_invalid_url')
+    return t('Copy the webhook address from the Grok routine.')
+  if (code === 'bridge_bell_invalid_key') return t('Copy the webhook key from the Grok routine.')
+  if (code === 'bridge_bell_encryption_unavailable')
+    return t('The server is not set up to store the routine key.')
 
   // The backend's stable codes in the app's language (MEP-402), login and
   // session failures first. The specific cases above win where they apply;
@@ -50,16 +57,30 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Too many codes requested — try again later')
     case 'unauthorized':
       return t('Invalid or expired session. Sign in again.')
+    // From this app's main process, for a failure no server put in words (electron/mexerica/failure-text.ts).
+    case 'server_unreachable':
+      return t('Check your connection and try again.')
+    case 'request_failed':
+      return t('Something went wrong. Try again.')
+    case 'project_changed':
+      return t('Someone else changed this project. Open it again to see the changes before saving.')
     case 'runtime_offline':
       return t('The computer is offline. Open it and try again.')
     case 'validation_error':
       return t('Invalid input')
     case 'internal_error':
       return t('Internal server error')
-    case 'forbidden':
-      return message.startsWith('Requires one of: ')
-        ? t('You do not have access to this.')
-        : t('You are not a member of this team')
+    case 'forbidden': {
+      // Also what a member without the right for one action gets, in many words and languages:
+      // only the server's own sentence says that someone is out of the team.
+      const outOfTeam = t('You are not a member of this team')
+
+      return message === outOfTeam ? outOfTeam : t('You do not have access to this.')
+    }
+    case 'bot_not_found':
+      return t('This Bot is no longer available in this team.')
+    case 'project_bot_shared':
+      return t('Bots other people talk to can only join projects the whole team sees.')
     case 'sign_in_failed':
       return t('Sign-in failed. Use your existing sign-in method or try again.')
     case 'invalid_state':
@@ -76,6 +97,8 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Your account no longer exists')
     case 'username_taken':
       return t('This username is already in use')
+    case 'profile_name_offensive':
+      return t('Choose a name and username without offensive language.')
     case 'invalid_user_code':
       return t('This code is wrong or has expired')
     case 'email_not_configured':
@@ -95,6 +118,8 @@ export function localizedServerError(code: string | undefined, message: string):
 
   return (
     drivePlaceError(code) ??
+    storageRefusal(code) ??
+    pagesRefusal(code) ??
     transcriptionErrorText(code) ??
     voiceErrorText(code, message) ??
     message
@@ -104,6 +129,8 @@ export function localizedServerError(code: string | undefined, message: string):
 /** The line a failed request shows inside a form or dialog, never the raw text the IPC layer wraps. */
 export function errorLine(e: unknown): string {
   const { code, message } = parseAtlasError(e)
+
+  if (code === undefined && isUnansweredChange(e)) return t('Check your connection and try again.')
   const line = localizedServerError(code, message).replace(
     /^Error invoking remote method '[^']+':\s*(Error:\s*)?/i,
     '',

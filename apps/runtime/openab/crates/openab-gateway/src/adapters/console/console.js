@@ -50,7 +50,6 @@
       const code = data && data.error;
       const error = new Error(ERRORS[code] || `Request failed (${response.status})`);
       error.code = code;
-      error.status = response.status;
       throw error;
     }
     return data;

@@ -14,6 +14,7 @@ export type SidebarHeaderProps = TopBarProps & {
 /** The header the list drew before the top bar: the 44px strip and the team switcher. */
 export function SidebarOwnHeader({
   teamSegment,
+  teamId: _teamId,
   onOpenComputers: _computers,
   onOpenSettings,
   onOpenMyPreferences: _preferences,

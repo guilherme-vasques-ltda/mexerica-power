@@ -12,8 +12,6 @@ import { buildPanelQueryGroups } from './panelQuery.ts'
 
 import type { Panel, Variable } from './types.ts'
 
-// Run with: pnpm test  (node --experimental-strip-types --test; Node >= 22.6)
-
 function variable(p: Partial<Variable>): Variable {
   return {
     name: 'v',

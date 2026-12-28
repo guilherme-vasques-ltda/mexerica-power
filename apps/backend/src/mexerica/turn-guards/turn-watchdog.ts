@@ -66,6 +66,8 @@ export function createTurnWatchdog(
   const timers = options.timers ?? realTimers
   const toolsInFlight = new Set<string>()
   let humanWaits = 0
+  // The window running when a person answers began before the answer, so its end proves nothing.
+  let answeredInWindow = false
   let lastEventAt = now()
   let quiet = false
   let stalled = false
@@ -99,6 +101,7 @@ export function createTurnWatchdog(
       if (tool && FINISHED.has(tool.status)) toolsInFlight.delete(tool.toolCallId)
       if (!progress && !tool) return
       lastEventAt = now()
+      answeredInWindow = false
       setQuiet(false)
       schedule()
     },
@@ -113,12 +116,17 @@ export function createTurnWatchdog(
         if (released) return
         released = true
         humanWaits--
+        answeredInWindow = true
         lastEventAt = now()
         schedule()
       }
     },
     checkStall: () => {
-      if (humanWaits > 0) return 'exempt'
+      if (humanWaits > 0 || answeredInWindow) {
+        answeredInWindow = false
+
+        return 'exempt'
+      }
       if (toolsInFlight.size > 0) {
         setQuiet(true)
 

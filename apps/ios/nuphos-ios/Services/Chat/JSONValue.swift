@@ -74,16 +74,4 @@ enum JSONValue: Codable, Equatable, Hashable, Sendable {
         guard let data = text.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(JSONValue.self, from: data)
     }
-
-    static func from(_ any: Any) -> JSONValue {
-        switch any {
-        case is NSNull: return .null
-        case let b as Bool: return .bool(b)
-        case let n as NSNumber: return .number(n.doubleValue)
-        case let s as String: return .string(s)
-        case let a as [Any]: return .array(a.map(from))
-        case let o as [String: Any]: return .object(o.mapValues(from))
-        default: return .string(String(describing: any))
-        }
-    }
 }

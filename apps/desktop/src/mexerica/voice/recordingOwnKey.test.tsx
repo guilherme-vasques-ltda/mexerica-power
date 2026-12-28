@@ -100,6 +100,7 @@ mock.module('../personal-notes/actions', () => ({
 }))
 mock.module('../../lib/analytics', () => ({ activeTeam: () => 'team-a' }))
 mock.module('../../components/ui/toast', () => ({
+  toastManager: { close: () => {} },
   toast: {
     info: (title: string, text?: string) => infos.push([title, text]),
     error: (title: string, text?: string) => errors.push([title, text]),

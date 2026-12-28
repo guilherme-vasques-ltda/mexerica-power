@@ -178,6 +178,13 @@ test('enabled handlers bind only a live device grant and stop on revocation', as
     'skyberga_steps',
     'skyberga_ink',
   ])
+  // It opens a page and cannot read it back, so the Bot is not told of it.
+  expect(module.definitions).toMatchObject([
+    { name: 'skyberga_show' },
+    { name: 'skyberga_act' },
+    { name: 'skyberga_steps' },
+    { name: 'skyberga_ink' },
+  ])
   const input = { action: 'show', args: {}, target: skybergaFixtures.observing.overlay }
 
   expect((await handlers.skyberga_show!(input)).structuredContent).toMatchObject({

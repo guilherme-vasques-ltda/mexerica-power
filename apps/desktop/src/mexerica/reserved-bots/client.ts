@@ -1,4 +1,4 @@
-import { offer } from '../whatsapp/client.ts'
+import { nullOn404, offer } from '../whatsapp/client.ts'
 import { ID, record } from '../whatsapp/contract.ts'
 
 import type { WhatsappRequest } from '../whatsapp/client.ts'
@@ -108,12 +108,12 @@ export async function setReserved(
 /** Null when the server answers 404: an older one, the mode off, or a Bot that is not the caller's own. */
 export async function readReserved(request: ReservedRequest, teamId: string, botId: string) {
   if (!ID.test(botId)) throw new Error('Invalid bot')
-  try {
-    return record(await request('GET', `${PATH}/bots/${botId}?${team(teamId)}`)).reserved === true
-  } catch (error) {
-    if ((error as { status?: unknown } | null)?.status === 404) return null
-    throw error
-  }
+
+  return nullOn404(
+    request('GET', `${PATH}/bots/${botId}?${team(teamId)}`).then(
+      (value) => record(value).reserved === true,
+    ),
+  )
 }
 
 export async function readReservedArchived(request: ReservedRequest, teamId: string) {

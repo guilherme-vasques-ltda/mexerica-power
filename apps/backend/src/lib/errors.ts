@@ -184,7 +184,7 @@ export const errorHandler: ErrorHandler = (err, c) => {
 // The signed-in account's saved language wins (requireAuth sets `user`), then
 // the locale the client sent on this request. Unauthenticated errors (login)
 // only have the request side, which is why clients send Accept-Language.
-function requestLanguage(c: Context): ReturnType<typeof resolveLanguage> {
+export function requestLanguage(c: Context): ReturnType<typeof resolveLanguage> {
   const user: unknown = c.get('user')
   const rawLanguage =
     typeof user === 'object' && user !== null && 'language' in user
@@ -225,9 +225,9 @@ function captureHttpError(err: unknown, c: Context, status: number, code: string
   if (status < 500) return
   const userId = c.get('userId')
 
-  // A feature this deployment never set up is not a server fault, so it stays
-  // out of error-level alerting and Error Tracking.
-  if (code.endsWith('_not_configured')) {
+  // A feature this deployment never set up, or GitHub being down, is not a
+  // server fault, so it stays out of error-level alerting and Error Tracking.
+  if (code.endsWith('_not_configured') || code === 'github_unavailable') {
     logError('http.request.error', err, { context: c, status, error_code: code }, 'warn')
 
     return

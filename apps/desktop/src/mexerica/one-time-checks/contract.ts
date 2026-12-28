@@ -16,8 +16,6 @@ export type CheckOutcome = 'match' | 'no_match' | 'error'
 
 export type CheckHttp = {
   url: string
-  method: string
-  expectStatus: number
   expectBodyContains: string | null
 }
 
@@ -40,13 +38,10 @@ const text = (value: unknown): value is string => typeof value === 'string'
 function parseHttp(value: unknown): CheckHttp | null {
   const http = value as Partial<CheckHttp> | null
 
-  if (!http || !text(http.url) || !text(http.method) || typeof http.expectStatus !== 'number')
-    return null
+  if (!http || !text(http.url)) return null
 
   return {
     url: http.url,
-    method: http.method,
-    expectStatus: http.expectStatus,
     expectBodyContains: text(http.expectBodyContains) ? http.expectBodyContains : null,
   }
 }
@@ -129,6 +124,16 @@ export type NewCheck = {
 export type DraftProblem = 'missing' | 'url' | 'time' | 'consent'
 
 const MIN_LEAD_MS = 45_000
+/** What a suggested time leaves for filling in the form. */
+const FILL_MS = 5 * 60_000
+
+/** The next full hour on this computer's clock that leaves time to fill in the form, as it keeps it. */
+export function suggestedTime(now: Date): string {
+  const at = new Date(now.getTime() + 3_600_000 + FILL_MS)
+  const two = (value: number) => String(value).padStart(2, '0')
+
+  return `${String(at.getFullYear())}-${two(at.getMonth() + 1)}-${two(at.getDate())}T${two(at.getHours())}:00`
+}
 
 /** The request a filled form makes, or what is still wrong with it. */
 export function checkInput(

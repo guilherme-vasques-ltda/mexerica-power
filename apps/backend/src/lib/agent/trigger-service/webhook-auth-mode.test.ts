@@ -91,7 +91,7 @@ describe('webhookAuthMode and webhookSigningSecret in trigger-service', () => {
         webhookAuthMode: 'stripe',
         webhookSigningSecret: firstSecret,
       },
-      { userId, teamId, source: 'user', credentialMode: 'all' },
+      { userId, teamId, source: 'user' },
     )
 
     expect(created.webhookAuthMode).toBe('stripe')
@@ -147,7 +147,7 @@ describe('webhookAuthMode and webhookSigningSecret in trigger-service', () => {
         messageTemplate: 'Run',
         webhookAuthMode: 'stripe',
       },
-      { userId, teamId, source: 'user', credentialMode: 'all' },
+      { userId, teamId, source: 'user' },
     )
 
     await expect(
@@ -170,7 +170,7 @@ describe('webhookAuthMode and webhookSigningSecret in trigger-service', () => {
           messageTemplate: 'Run',
           webhookAuthMode: 'github',
         },
-        { userId, teamId, source: 'user', credentialMode: 'all' },
+        { userId, teamId, source: 'user' },
       ),
     ).rejects.toMatchObject({ status: 400, code: 'invalid_webhook_auth_mode' })
 
@@ -184,7 +184,7 @@ describe('webhookAuthMode and webhookSigningSecret in trigger-service', () => {
           webhookAuthMode: 'auto',
           webhookSigningSecret: 'whsec_test',
         },
-        { userId, teamId, source: 'user', credentialMode: 'all' },
+        { userId, teamId, source: 'user' },
       ),
     ).rejects.toMatchObject({ status: 400, code: 'invalid_webhook_signing_secret' })
 
@@ -197,7 +197,7 @@ describe('webhookAuthMode and webhookSigningSecret in trigger-service', () => {
           messageTemplate: 'Run',
           webhookAuthMode: 'unknown-provider' as never,
         },
-        { userId, teamId, source: 'user', credentialMode: 'all' },
+        { userId, teamId, source: 'user' },
       ),
     ).rejects.toMatchObject({ status: 400, code: 'invalid_webhook_auth_mode' })
   })

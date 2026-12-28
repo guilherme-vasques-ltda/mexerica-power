@@ -15,6 +15,10 @@ import { fields } from './settings-wire.ts'
 import type { SessionOwner } from './session-controller.ts'
 import type { createBotInk } from './bot-ink.ts'
 import type { SkybergaStepWork } from './step-work.ts'
+import type { ShowResult } from './result-delivery.ts'
+import { chromeStep } from './chrome-step.ts'
+import type { OpenDownload } from './open-download.ts'
+import type { SkybergaHold } from './hold.ts'
 import { readWorkSteps } from './work-step.ts'
 
 export type Binding = SessionOwner & { teamId: string }
@@ -29,6 +33,8 @@ export function matches(owner: SessionOwner, other: SessionOwner | null) {
 
 /** Shorter than the server waits for one answer. */
 const STEPS_WAIT_MS = 15_000
+/** Shorter than the server waits for the quickest answers. */
+const BACK_MS = 2000
 const isTurnId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9._:-]{1,128}$/.test(value)
 const isMoment = (value: unknown): value is number =>
@@ -40,6 +46,10 @@ type Options = {
   current: (grant: SkybergaGrant) => boolean
   ink?: ReturnType<typeof createBotInk>
   steps?: SkybergaStepWork
+  pointer?: boolean
+  hold?: Pick<SkybergaHold, 'wait'>
+  openDownload?: OpenDownload
+  showResult?: ShowResult
   liveMint?: (grant: unknown, config: unknown, claim: boolean, streamId: unknown) => boolean
   voiceVault?: (
     op: 'live-voice-vault-claim' | 'live-voice-vault-status',
@@ -48,6 +58,8 @@ type Options = {
     streamId: unknown,
     offerId: unknown,
   ) => boolean
+  /** False when a lost connection still holds the session after `ms`. */
+  returned?: (ms: number) => Promise<boolean>
   cloudConsent: () => boolean
   prepareBrowser?: (grant: SkybergaGrant, origin: string, signal: AbortSignal) => Promise<unknown>
   browserAllowed: (
@@ -61,7 +73,16 @@ export function desktopRequest(options: Options) {
   const { runtime } = options
   const denied = { kind: 'policy_denied', status: 403 } as const
 
+  /** Failing makes the server ask again. A refusal would end the request. */
+  async function back(ms: number) {
+    if (options.returned && !(await options.returned(Math.max(0, ms))))
+      throw new Error('Skyberga is reconnecting')
+  }
+
   return async (body: Record<string, unknown>) => {
+    const until = performance.now() + STEPS_WAIT_MS
+
+    if (body.op !== 'steps-stop') await back(body.op === 'steps-wait' ? STEPS_WAIT_MS : BACK_MS)
     const grant = runtime.controller.grant()
     const binding = options.binding()
 
@@ -72,7 +93,7 @@ export function desktopRequest(options: Options) {
       !matches(grant, binding) ||
       !fields(body.owner, ['conversationId', 'deviceId', 'userId']) ||
       !matches(grant, body.owner as SessionOwner) ||
-      !options.current(grant)
+      (body.op !== 'steps-stop' && !options.current(grant))
     )
       return null
     switch (body.op) {
@@ -95,7 +116,10 @@ export function desktopRequest(options: Options) {
           grant,
           cloudConsent: options.cloudConsent(),
           // `recipients`: a message only goes to who the Bot named. The server asks for both.
-          ...(options.steps && { steps: true, recipients: true }),
+          ...(options.steps && { steps: true, recipients: true, pointer: options.pointer ?? true }),
+          ...(options.hold && { countdown: true }),
+          ...(options.openDownload && { openDownload: true }),
+          ...(options.steps && options.showResult && { stepResult: 1 }),
           ...(options.ink && { contractVersion: '1.5', inkEnabled: options.ink.supported(grant) }),
         }
       case 'steps': {
@@ -112,12 +136,42 @@ export function desktopRequest(options: Options) {
         )
           return null
 
-        return options.steps.start(grant, body.turnId, body.work, steps, body.asked)
+        const messageId =
+          body.stepResult === 1 && isTurnId(body.messageId) ? body.messageId : undefined
+
+        return options.steps.start(grant, body.turnId, body.work, steps, body.asked, messageId)
+      }
+      case 'steps-result': {
+        const { turnId, messageId, work } = body
+
+        if (
+          !options.steps ||
+          !options.showResult ||
+          !fields(
+            body,
+            ['method', 'op', 'owner', 'teamId', 'turnId', 'grant', 'messageId', 'work'],
+            false,
+          ) ||
+          !isSkybergaGrant(body.grant) ||
+          !sameGrant(grant, body.grant) ||
+          !isTurnId(turnId) ||
+          !isTurnId(messageId) ||
+          !isTurnId(work)
+        )
+          return null
+
+        return options.showResult({ grant, turnId, messageId, work }, options.steps)
       }
       // The grant changes at each pause, so the work itself is what is asked for.
       case 'steps-wait': {
         if (!options.steps || !isTurnId(body.work)) return null
-        const report = await options.steps.wait(body.work, STEPS_WAIT_MS, grant.sessionId)
+        const report = await options.steps.wait(
+          body.work,
+          until - performance.now(),
+          grant.sessionId,
+        )
+
+        await back(until - performance.now())
         const next = runtime.controller.grant()
 
         return next && next.sessionId === grant.sessionId && options.current(next) ? report : null
@@ -129,6 +183,11 @@ export function desktopRequest(options: Options) {
         })
 
         return true
+      case 'countdown':
+      case 'open-download':
+        return isSkybergaGrant(body.grant) && sameGrant(grant, body.grant)
+          ? chromeStep(options, grant, body)
+          : null
       case 'ink-frame':
       case 'ink':
         if (
@@ -215,11 +274,14 @@ export async function cloudRequest(
   connected: boolean,
   body?: string,
   signal?: AbortSignal,
+  resultFor?: string,
 ) {
   const auth = authSession.context()
 
   if (!auth.token || auth.userId !== b.userId || !connected) throw new Error('Offline')
   const query = new URLSearchParams({ conversationId: b.conversationId, deviceId: b.deviceId })
+
+  if (resultFor) query.set('resultFor', resultFor)
   const endpoint = body ? 'decide' : 'status?' + query.toString()
   const url = auth.api + '/teams/' + encodeURIComponent(b.teamId) + '/skyberga/' + endpoint
 

@@ -54,18 +54,13 @@ export const skillEditBlocked = () =>
   new AppError(403, 'skill_edit_blocked', 'Only an administrator can change this team skill')
 
 /**
- * Called by the store before it writes a skill. Only a skill new to a team store is subject:
- * a change to one that exists, a personal skill and a global one pass as before.
+ * Called for a skill new to a team store, before it is written. A personal skill and a global one
+ * pass as before.
  */
-export async function gateNewTeamSkill(
-  scope: string,
-  name: string,
-  isNew: boolean,
-  actor: Actor,
-): Promise<void> {
+export async function gateNewTeamSkill(scope: string, name: string, actor: Actor): Promise<void> {
   const teamId = teamOfSkillScope(scope)
 
-  if (!isNew || !teamId || !active.enabled()) return
+  if (!teamId || !active.enabled()) return
   const policy = await active.store.policy(teamId)
 
   if (policy === 'block') throw skillPolicyBlocked()
@@ -107,7 +102,7 @@ export async function gateTeamSkillWrite(
 ): Promise<HeldObject[] | null> {
   const isNew = Object.keys(before).length === 0
 
-  if (isNew) await gateNewTeamSkill(scope, name, true, actor)
+  if (isNew) await gateNewTeamSkill(scope, name, actor)
   const teamId = teamOfSkillScope(scope)
 
   if (isNew || !teamId || !active.enabled()) return null

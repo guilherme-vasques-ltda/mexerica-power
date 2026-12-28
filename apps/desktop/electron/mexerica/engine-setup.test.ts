@@ -97,8 +97,6 @@ mock.module('../main/local-runtime/index.ts', {
       current: () => state.catalog.current(),
       share: () => state.operations.push('share'),
     },
-    commitLocalAgent: () => state.operations.push('commit'),
-    discardLocalAgent: () => state.operations.push('discard'),
     getLocalRuntimeState: assert.fail,
     setLocalCustomProvider: () => state.operations.push('copy-key'),
   },
@@ -113,12 +111,6 @@ mock.module('./connect-ai.ts', {
 })
 const { engineChannels } = await import('./engine-choice.ts')
 const change = () => engineChannels['agent:engineChange'](event, state.input)
-
-test('a capable server never causes an external install for an embedded profile', async (t) => {
-  state = await fixture(t)
-  await assert.rejects(change(), /Connect a compatible provider/)
-  await checkUnchanged()
-})
 
 async function checkUnchanged() {
   assert.deepEqual(state.operations, [])

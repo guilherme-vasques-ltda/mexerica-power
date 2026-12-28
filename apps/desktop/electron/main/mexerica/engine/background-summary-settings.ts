@@ -1,8 +1,9 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { lstatSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { lstatSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { validSummaryLimits } from '../../../../shared/mexerica/openai-background-summary.ts'
+import { replaceAtomically } from '../json-file.ts'
 
 import type { SummaryLimits } from '../../../../shared/mexerica/openai-background-summary.ts'
 
@@ -47,22 +48,11 @@ export function readSummarySettings(folder: string, scope: Scope) {
 }
 
 function writeDecision(folder: string, scope: Scope, decision: Decision) {
-  const temporary = path.join(folder, `background-summary-${randomUUID()}.tmp`)
-
-  try {
-    writeFileSync(
-      temporary,
-      JSON.stringify({
-        model: scope.model,
-        revision: scope.revision,
-        ...decision,
-      }),
-      { flag: 'wx', mode: 0o600 },
-    )
-    renameSync(temporary, location(folder, scope))
-  } finally {
-    rmSync(temporary, { force: true })
-  }
+  replaceAtomically(location(folder, scope), {
+    model: scope.model,
+    revision: scope.revision,
+    ...decision,
+  })
 }
 
 export function saveSummarySettings(folder: string, scope: Scope, limits: SummaryLimits | null) {

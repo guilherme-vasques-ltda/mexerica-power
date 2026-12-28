@@ -44,6 +44,12 @@ export function parse(data: unknown): LiveEvent | undefined {
   }
 }
 
+/**
+ * How soon the voice says it is on a request it handed over: long enough for the server's own note
+ * to arrive first and silence it, when what was said may answer a card.
+ */
+const ACKNOWLEDGE_MS = 300
+
 /** The one `session.start` a call sends: fixed by the server, never stored by OpenAI. */
 export const sessionStart = (options: {
   model: string
@@ -59,7 +65,7 @@ export const sessionStart = (options: {
       format: { type: 'audio/pcm', rate: OPENAI_LIVE_RATE },
       output: { voice: options.voice },
     },
-    delegation: { type: 'client', acknowledgement_delay_ms: 800 },
+    delegation: { type: 'client', acknowledgement_delay_ms: ACKNOWLEDGE_MS },
     store: false,
     ...(options.before?.length ? { input: options.before.map(historyItem) } : {}),
   },

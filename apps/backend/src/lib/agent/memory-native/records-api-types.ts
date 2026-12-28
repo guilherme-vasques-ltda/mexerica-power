@@ -1,6 +1,6 @@
 // Wire DTOs — field-for-field what the desktop expects
-// (apps/desktop/src/api.ts:1992-2037). Formerly defined in the xtrace-backed
-// lib/agent/memory.ts; compatibility is maintained additively in this file.
+// (apps/desktop/src/api/agent-audit-types.ts); compatibility is maintained
+// additively in this file.
 
 export type MemoryScope = 'personal' | 'team'
 
@@ -83,10 +83,4 @@ export type MemoryIngestEventItem = {
   scopes: MemoryScope[]
   createdAt: string
   updatedAt: string
-}
-
-export type MemoryIngestEventPage = {
-  enabled: boolean
-  status?: 'pending' | 'ok'
-  memories: MemoryIngestEventItem[]
 }

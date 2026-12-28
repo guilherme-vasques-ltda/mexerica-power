@@ -99,30 +99,30 @@ enum ConnectorsAPI {
     }
 
     static func send<B: Encodable, T: Decodable>(
-        _ method: String, _ path: String, token: String, body: B?, timeout: TimeInterval = 30
+        _ method: String, _ path: String, token: String, body: B?
     ) async throws -> T {
-        let data = try await raw(method, path, token: token, body: body, timeout: timeout)
+        let data = try await raw(method, path, token: token, body: body)
         do { return try JSONDecoder().decode(T.self, from: data) } catch { throw NuphosAPI.Failure.invalidResponse }
     }
 
     /// For the binds and teardowns whose response the app never reads — several
     /// of them answer 204, which no decoder can turn into a value.
     static func sendIgnoringResponse<B: Encodable>(
-        _ method: String, _ path: String, token: String, body: B?, timeout: TimeInterval = 30
+        _ method: String, _ path: String, token: String, body: B?
     ) async throws {
-        _ = try await raw(method, path, token: token, body: body, timeout: timeout)
+        _ = try await raw(method, path, token: token, body: body)
     }
 
     static func raw<B: Encodable>(
-        _ method: String, _ path: String, token: String, body: B?, timeout: TimeInterval
+        _ method: String, _ path: String, token: String, body: B?
     ) async throws -> Data {
         try await StepUp.retrying(token: token) {
-            try await rawOnce(method, path, token: token, body: body, timeout: timeout)
+            try await rawOnce(method, path, token: token, body: body)
         }
     }
 
     private static func rawOnce<B: Encodable>(
-        _ method: String, _ path: String, token: String, body: B?, timeout: TimeInterval
+        _ method: String, _ path: String, token: String, body: B?
     ) async throws -> Data {
         var request = URLRequest(url: NuphosAPI.baseURL(for: token).appending(path: path))
         request.httpMethod = method
@@ -132,7 +132,7 @@ enum ConnectorsAPI {
         request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
-        request.timeoutInterval = timeout
+        request.timeoutInterval = 30
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONEncoder().encode(body)

@@ -24,7 +24,6 @@ const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { voiceKey } = await import('./use-voice')
 const { BotVoiceSection } = await import('./BotVoiceSection')
-const { BotVoiceBadge } = await import('./BotVoiceBadge')
 
 const USER = 'user-1'
 const TEAM = 'team-1'
@@ -188,15 +187,6 @@ test('team voice areas replace the legacy settings with a link to the authoritat
     assert.doesNotMatch(html, /No voice|This Bot can speak|Who pays|role="switch"/)
   }
   assert.equal(show(modern, legacy, false), '')
-})
-
-test('each badge says in a few words what the Bot can do', () => {
-  const text = (badge: 'live' | 'read-aloud' | 'none') =>
-    renderToStaticMarkup(createElement(BotVoiceBadge, { badge }))
-
-  assert.ok(text('live').includes('Reads aloud and takes calls'))
-  assert.ok(text('read-aloud').includes('Reads aloud, no calls'))
-  assert.ok(text('none').includes('No voice'))
 })
 
 test('the block tells reading aloud apart from calling, and each control says what it does', () => {

@@ -54,6 +54,3 @@ export async function mirrorBindingRename(
     })
   }
 }
-
-export const mirrorFigmaRename = (teamId: string, userId: string, rename: ConnectionRename) =>
-  mirrorBindingRename('figma', teamId, userId, rename)

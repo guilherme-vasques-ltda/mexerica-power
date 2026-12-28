@@ -65,6 +65,7 @@ function Harness() {
         archiveChat: () => Promise.resolve(),
         confirmArchiveBot: ignore,
         confirmLeaveTask: ignore,
+        confirmLeaveChat: ignore,
         unlinkChat: () => Promise.resolve(),
       }),
   )
@@ -82,6 +83,7 @@ async function withDom(
     window: dom,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
     Node: dom.Node,
     ResizeObserver: dom.ResizeObserver,
     MutationObserver: dom.MutationObserver,
@@ -119,6 +121,8 @@ test('a pinned Bot right-click shows all the normal Bot menu actions', async () 
     const button = container.querySelector('[data-bot-pin-key]')
 
     assert.ok(button)
+    assert.equal(button.getAttribute('aria-label'), bot.label)
+    assert.equal(button.hasAttribute('title'), false)
     await act(() => {
       button.dispatchEvent(
         new dom.MouseEvent('contextmenu', {

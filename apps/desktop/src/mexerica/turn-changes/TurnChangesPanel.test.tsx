@@ -3,11 +3,10 @@ import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
 
-import { record } from '../project-workspaces/ui-test-fixtures.tsx'
+import { record, renderUi } from '../project-workspaces/ui-test-fixtures.tsx'
 
 import { setTurnChangesEnabled } from './preference.ts'
 import { TurnChangesPanel } from './TurnChangesPanel.tsx'
-import { renderUi } from './ui-test-fixtures.tsx'
 
 import type { ChangedFileView, TaskChanges } from '../project-workspaces/contract.ts'
 
@@ -186,11 +185,14 @@ test('shows empty state, omitted file messages and the truncation notice', async
 
 test('preference off turns the panel off', async () => {
   await renderUi(
-    <TurnChangesPanel teamId="team" worktreeId={worktreeId} visible />,
+    () => {
+      setTurnChangesEnabled(false)
+
+      return Promise.resolve(<TurnChangesPanel teamId="team" worktreeId={worktreeId} visible />)
+    },
     async ({ body }) => {
       assert.match(body.textContent ?? '', /This panel is turned off in Settings\./)
     },
     () => Promise.resolve(ready([file])),
-    () => setTurnChangesEnabled(false),
   )
 })

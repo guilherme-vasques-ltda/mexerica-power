@@ -95,23 +95,19 @@ function relaySecret(): string {
  * shown once, at enrolment, and re-issued by rotating rather than by reading it
  * back — we keep no copy.
  */
-export function mintRelayAgentToken(clusterKey: string, now = new Date()): string {
+export function mintRelayAgentToken(clusterKey: string): string {
   return signRelayToken(relaySecret(), {
     k: clusterKey,
     p: 'agent',
-    exp: Math.floor(now.getTime() / 1000) + AGENT_TOKEN_TTL_DAYS * 24 * 60 * 60,
+    exp: Math.floor(Date.now() / 1000) + AGENT_TOKEN_TTL_DAYS * 24 * 60 * 60,
   })
 }
 
-export function mintRelaySessionToken(
-  clusterKey: string,
-  sessionId: string,
-  now = new Date(),
-): string {
+export function mintRelaySessionToken(clusterKey: string, sessionId: string): string {
   return signRelayToken(relaySecret(), {
     k: clusterKey,
     p: 'session',
-    exp: Math.floor(now.getTime() / 1000) + SESSION_TOKEN_TTL_HOURS * 60 * 60,
+    exp: Math.floor(Date.now() / 1000) + SESSION_TOKEN_TTL_HOURS * 60 * 60,
     s: sessionId,
   })
 }
@@ -122,8 +118,8 @@ export function mintRelaySessionToken(
  * into — so kubectl authenticates to the relay with no client-side glue, and the
  * TLS session underneath stays end-to-end with the customer's API server.
  */
-export function relayProxyUrl(clusterKey: string, sessionId: string, now = new Date()): string {
-  const token = mintRelaySessionToken(clusterKey, sessionId, now)
+export function relayProxyUrl(clusterKey: string, sessionId: string): string {
+  const token = mintRelaySessionToken(clusterKey, sessionId)
   const endpoint = config.relay.proxyEndpoint
 
   if (!endpoint) {

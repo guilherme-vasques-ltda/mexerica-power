@@ -1,10 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+
+import { QueryObserver } from '@tanstack/react-query'
 
 import { applyChange, pushed } from './agentChanges.ts'
 
 const { createQueryClient } = await import('../../lib/query/client.ts')
 const { queryKeys } = await import('../../lib/query/keys.ts')
+const settle = () => new Promise((resolve) => setImmediate(resolve))
 
 test('a change reads that chat again; a reconnect reads every chat of the team again', async () => {
   const client = createQueryClient()
@@ -21,6 +25,58 @@ test('a change reads that chat again; a reconnect reads every chat of the team a
   assert.deepEqual(stale(), [true, false, false], 'only the chat that changed')
   applyChange(client, { teamId: 't', sessionId: null })
   assert.deepEqual(stale(), [true, true, false], 'every chat of that team, no other')
+  client.clear()
+})
+
+test('changes closer together than a read takes do not cancel it, so the chat keeps up', async () => {
+  const client = createQueryClient()
+  const queryKey = queryKeys.channel('t', 'busy')
+  const reads: { behind: boolean; land: (revision: string) => void }[] = []
+  const queryFn = () =>
+    new Promise<{ revision: string }>((resolve) =>
+      reads.push({
+        behind: client.getQueryData<{ revision: string }>(queryKey)?.revision === '',
+        land: (revision) => resolve({ revision }),
+      }),
+    )
+  const shown = new QueryObserver(client, { queryKey, queryFn, retry: false })
+  const leave = shown.subscribe(() => {})
+
+  reads[0].land('r0')
+  await settle()
+  for (let post = 0; post < 5; post++) applyChange(client, { teamId: 't', sessionId: 'busy' })
+  assert.equal(reads.length, 2, 'five posts during one read ask for it once')
+  reads[1].land('r3')
+  await settle()
+  assert.equal(reads.length, 3, 'then once more, for the posts that read missed')
+  assert.equal(reads[2].behind, true, 'all of it at once, without a probe first')
+  reads[2].land('r5')
+  await settle()
+  assert.equal(shown.getCurrentResult().data?.revision, 'r5')
+  assert.equal(reads.length, 3)
+  leave()
+  client.clear()
+})
+
+test('the push coming or going replaces a read under way, which may be on a dead connection', async () => {
+  const client = createQueryClient()
+  const queryKey = queryKeys.channel('drop', 'a')
+  let reads = 0
+  const shown = new QueryObserver(client, {
+    queryKey,
+    queryFn: () => (++reads === 1 ? { revision: 'r' } : new Promise(() => {})),
+  })
+  const leave = shown.subscribe(() => {})
+
+  await settle()
+  applyChange(client, { teamId: 'drop', sessionId: 'a' })
+  applyChange(client, { teamId: 'drop', sessionId: 'a' })
+  assert.equal(reads, 2, 'joined')
+  applyChange(client, { teamId: 'drop', sessionId: null, connected: true })
+  assert.equal(reads, 3)
+  applyChange(client, { teamId: 'drop', sessionId: null, connected: false })
+  assert.equal(reads, 4)
+  leave()
   client.clear()
 })
 

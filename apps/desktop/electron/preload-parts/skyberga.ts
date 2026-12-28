@@ -1,5 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createChatBridge } from './skyberga-chat.ts'
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
+import { STEP_RESULT_IPC, isStepResult } from '../../shared/mexerica/skyberga-result.ts'
+import type { StepResult } from '../../shared/mexerica/skyberga-result.ts'
 import { isEngineStatus } from '../../../../packages/skyberga/src/engine-status.ts'
 import {
   SKYBERGA_IPC,
@@ -234,6 +237,7 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
           return 'bridge'
         }
       },
+      ...createChatBridge(ipc, listen),
       request(value: PanelRequest) {
         if (isPanelRequest(value)) void ipc.invoke(HOST_IPC, value).catch(() => {})
       },
@@ -246,6 +250,8 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
         return isQuickRunError(result) ? result : null
       },
       onRequest: (listener: (event: HostEvent) => void) => listen(isHostEvent, listener),
+      onStepResult: (listener: (result: StepResult | null) => void) =>
+        listen(isStepResult, listener, STEP_RESULT_IPC),
       voice(sessionId: string, value: VoiceUpdate) {
         if (typeof sessionId === 'string' && isVoiceUpdate(value))
           void ipc.invoke(HOST_IPC, value, sessionId).catch(() => {})

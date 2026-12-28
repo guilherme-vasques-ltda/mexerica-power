@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
-import { Gauge } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
 
 import { VOICE_PACES } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import { toast } from '../../../components/ui/toast'
@@ -11,6 +11,7 @@ import { useBotArea } from '../use-bot-voice-areas'
 
 import { keepPace, keepsPace } from './keep-pace'
 import { liveCalls } from './store'
+import { CallVoiceChoices } from './VoiceControl'
 
 import type { Pace } from '../../../../shared/mexerica/voice/bot-voice-areas'
 import type { CallPace, CallState } from './state'
@@ -85,37 +86,47 @@ function CallPaceChoices({ sessionId, pace }: { sessionId: string; pace: CallPac
   )
 }
 
+const heading = 'm-0 text-[13px] font-semibold text-main'
+
 /**
- * The pace of the call in progress. A Gemini call says it cannot change; a call whose server does
- * not offer it shows nothing.
+ * The pace and the voice of the call in progress. The pace changes now: a Gemini call says it
+ * cannot, and a call whose server does not offer it leaves it out. The voice waits for the next call.
  */
 export function PaceControl({ state }: { state: CallState }) {
   const { pace, phase, provider, sessionId } = state
 
-  if (phase !== 'live' || (!pace && provider !== 'google')) return null
+  if (phase !== 'live') return null
 
   return (
     <Popover.Root>
       <Popover.Trigger
         className="flex h-7 w-7 items-center justify-center rounded-md text-secondary hover:bg-state-hover hover:text-main"
-        title={t('Speaking pace')}
-        aria-label={t('Speaking pace')}
+        title={t('Voice and pace')}
+        aria-label={t('Voice and pace')}
       >
-        <Gauge className="h-4 w-4" />
+        <SlidersHorizontal className="h-4 w-4" />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="top" align="end" sideOffset={8} className="z-floating">
-          <Popover.Popup className="flex w-64 max-w-[calc(100vw-16px)] flex-col gap-2 rounded-lg border border-line-control/60 bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow)] outline-none">
-            <Popover.Title className="m-0 text-[13px] font-semibold text-main">
-              {t('Speaking pace')}
-            </Popover.Title>
-            {pace ? (
-              <CallPaceChoices sessionId={sessionId} pace={pace} />
-            ) : (
-              <p className="m-0 text-[12px] text-secondary">
-                {t('Gemini does not let the speaking pace change.')}
-              </p>
+          <Popover.Popup
+            aria-label={t('Voice and pace')}
+            className="flex w-64 max-w-[calc(100vw-16px)] flex-col gap-2 rounded-lg border border-line-control/60 bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow)] outline-none"
+          >
+            {(pace || provider === 'google') && (
+              <>
+                <h3 className={heading}>{t('Speaking pace')}</h3>
+                {pace ? (
+                  <CallPaceChoices sessionId={sessionId} pace={pace} />
+                ) : (
+                  <p className="m-0 text-[12px] text-secondary">
+                    {t('Gemini does not let the speaking pace change.')}
+                  </p>
+                )}
+                <div className="border-t border-line-control/60" />
+              </>
             )}
+            <h3 className={heading}>{t('Voice')}</h3>
+            <CallVoiceChoices state={state} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

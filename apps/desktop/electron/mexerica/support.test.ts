@@ -77,7 +77,6 @@ test('edits go only with a send, trimmed, and never with a dismiss', async () =>
   calls.length = 0
   await supportChannels['mexerica:supportDecide'](null, ID, 'dismiss', undefined, edits)
   assert.deepEqual(calls[0]?.body, {})
-  assert.equal(supportChannels['mexerica:supportDecide'].length, 5)
 })
 
 test('invalid edits are rejected before anything leaves', async () => {

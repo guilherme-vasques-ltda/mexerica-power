@@ -21,6 +21,7 @@ import type { ChatAnswerDeps } from './chat-connect-answer'
 import { mcpServerSelectedForBot } from './chat-connect-mcp-select'
 import { deliver } from './chat-connect-publisher'
 import { managedConnections } from './connection-policy-routes'
+import { decideConnectionAction } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -362,5 +363,57 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
     ])
     expect(turns).toEqual([expect.stringContaining('Bots verified as enabled: 1.')])
     expect(await waiting()).toEqual([])
+  })
+
+  test('the asking Bot gets the server with the effects saved for it, and each later save decides anew', async () => {
+    const id = await addServer('fifth')
+    const pair = { teamId, botId: sessionId, connection: `mcp:${id}` }
+    const save = (effects: ('read' | 'edit')[], revision: number) =>
+      mongoConnectionPolicyStore.save(pair, { mode: 'selected', effects }, revision, userId)
+    const allows = async (effect: 'read' | 'edit') =>
+      decideConnectionAction(await mongoConnectionPolicyStore.read(pair), {
+        effects: [effect],
+        verified: true,
+      }).allowed
+
+    await agentConversations().updateOne({ sessionId }, {
+      $push: {
+        inputRequests: {
+          id: 'card-5',
+          category: 'preference',
+          question: 'Connect your MCP server?',
+          mexericaConnect: {},
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+    } as never)
+    await save(['read'], 0)
+    const answered = await answerChatConnect(
+      {
+        sessionId,
+        requestId: 'card-5',
+        connection: pair.connection,
+        botIds: [sessionId],
+        userId,
+        teamId,
+        role: 'ADMINISTRATOR',
+      },
+      {
+        ...defaultChatAnswerDeps,
+        ownBot: async () => true,
+        managedConnections,
+        store: mongoConnectionPolicyStore,
+        publish: async (args) => {
+          await args.answer(left('card-5'))
+        },
+      },
+    )
+
+    expect(answered.forThisBot).toBe(true)
+    expect(await ids(sessionId)).toContain(id)
+    expect([await allows('read'), await allows('edit')]).toEqual([true, false])
+    await save(['edit'], 1)
+    expect([await allows('read'), await allows('edit')]).toEqual([false, true])
   })
 })

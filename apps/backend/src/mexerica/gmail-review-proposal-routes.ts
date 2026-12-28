@@ -17,7 +17,7 @@ import type { GmailReviewService } from './gmail-review-service'
 
 const proposalSchema = z
   .object({
-    requestId: z.string().uuid(),
+    requestId: z.guid(),
     connectionId: z.string().min(1).max(40).optional(),
     recipient_email: z.string(),
     subject: z.string(),

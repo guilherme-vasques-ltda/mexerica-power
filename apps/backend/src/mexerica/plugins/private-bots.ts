@@ -2,6 +2,7 @@
 // Self-contained on purpose: the room and team helpers of the origin call it before they write.
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
@@ -10,7 +11,7 @@ import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 
 import { closeArchivedChats, keepsHistory, privateHistory } from './private-history'
-import { guarding, markedBots, otherMembers } from './private-marks'
+import { guarding, markedBots, otherMembers, teamHasMarks } from './private-marks'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -161,8 +162,10 @@ export async function teamWideMarkedRooms(teamId: string) {
     .limit(ROOM_SCAN + 1)
     .toArray()
 
-  // Too many to read through: treat them all as holding one.
-  if (rooms.length > ROOM_SCAN) return rooms
+  // Too many to read through: treat them all as holding one, unless plugins are off and the team
+  // has no mark: what another team's Bot read is no reason to hold this one.
+  if (rooms.length > ROOM_SCAN)
+    return config.byos.linear.encryptionKey || (await teamHasMarks(teamId)) ? rooms : []
   const marked = await markedBots(rooms.flatMap((r) => r.agentSessionIds ?? []))
 
   return rooms.filter((r) => (r.agentSessionIds ?? []).some((id) => marked.has(id)))

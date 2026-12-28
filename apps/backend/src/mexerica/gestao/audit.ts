@@ -8,7 +8,10 @@ import { logError } from '@/lib/observability'
 import type { GestaoRole } from './contract'
 import type { ObjectId } from 'mongodb'
 
-export type GestaoAuditTarget = { kind: 'account' | 'team' | 'operator' | 'ticket'; id: string }
+export type GestaoAuditTarget = {
+  kind: 'account' | 'team' | 'operator' | 'machine' | 'report' | 'publication_review' | 'ticket'
+  id: string
+}
 
 export type GestaoAuditEntry = {
   _id?: ObjectId

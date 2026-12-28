@@ -184,11 +184,6 @@ export function admitSessionResumeGeneration(
   return true
 }
 
-/** Removes a single session's cached resume rank (e.g. when the session closes). */
-export function evictSessionResumeGeneration(scopeKey: string): void {
-  sessionResumeRanks.delete(scopeKey)
-}
-
 /** Current number of tracked session/resume rank entries (for tests/diagnostics). */
 export function sessionResumeRankCount(): number {
   return sessionResumeRanks.size

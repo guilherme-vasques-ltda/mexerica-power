@@ -77,5 +77,4 @@ export type Brief = {
   /** Some notice may interrupt now. */
   interrupt: boolean
   cadence: { everyDays: number; ignored: number }
-  generatedAt: string
 }

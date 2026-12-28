@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -43,4 +44,21 @@ test('a throwing action becomes an error result', async () => {
 
   assert.equal(sent[0]?.result.isError, true)
   assert.equal(sent[0]?.result.content[0]?.text, 'boom')
+})
+
+test('a structured call normalizes its protected target and aborts when disconnected', async () => {
+  let call: BrowserCall | undefined
+  const stream = new LocalBrowserStream(async (input) => {
+    call = input
+
+    return { content: [] }
+  })
+
+  await tick()
+  stream.send(JSON.stringify({ t: 'call', action: 'look', team: 't', structuredTab: 7 }))
+  assert.equal(call?.tab, 7)
+  assert.equal(call?.signal, stream.browserSignal)
+  assert.equal(call?.signal?.aborted, false)
+  stream.close()
+  assert.equal(call?.signal?.aborted, true)
 })

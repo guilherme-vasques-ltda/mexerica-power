@@ -36,11 +36,11 @@ export function GcpIamPermissionsView({
   onClose,
 }: CommonProps & {
   projectId: string
-  serviceAccountId?: string
+  serviceAccountId: string
   /** Whether the service account being viewed is itself a permission-admin SA. */
   isRetiredBinding?: boolean
   onAccessChanged?: (access: BindingAccess) => void
-  onClose?: () => void
+  onClose: () => void
 }) {
   const query = useQuery({
     ...gcpPermissionsQuery(teamId, projectId, serviceAccountId),
@@ -83,9 +83,7 @@ export function GcpIamPermissionsView({
           </div>
         )}
         {visibleData && (
-          <LoadedDetailContentReveal
-            revealKey={`gcp:${visibleData.projectId}:${serviceAccountId ?? visibleData.serviceAccountEmail}`}
-          >
+          <LoadedDetailContentReveal revealKey={`gcp:${visibleData.projectId}:${serviceAccountId}`}>
             {isRetiredBinding && <RetiredBindingNotice principal="service account" />}
             <Warnings warnings={visibleData.warnings} />
             <section className="px-6 py-4">
@@ -132,23 +130,15 @@ export function GcpIamPermissionsView({
                 />
               )}
             </section>
-            {serviceAccountId ? (
-              <BindingAccessSection
-                teamId={teamId}
-                provider="gcp"
-                resourceId={projectId}
-                secondaryId={serviceAccountId}
-                principal={visibleData.serviceAccountEmail}
-                refreshKey={refreshKey}
-                onAccessChanged={onAccessChanged}
-              />
-            ) : (
-              <section className="px-6 py-4 border-t border-line-control/60">
-                <EmptyHint
-                  message={t('Open a specific service account to manage who can use it.')}
-                />
-              </section>
-            )}
+            <BindingAccessSection
+              teamId={teamId}
+              provider="gcp"
+              resourceId={projectId}
+              secondaryId={serviceAccountId}
+              principal={visibleData.serviceAccountEmail}
+              refreshKey={refreshKey}
+              onAccessChanged={onAccessChanged}
+            />
           </LoadedDetailContentReveal>
         )}
       </div>

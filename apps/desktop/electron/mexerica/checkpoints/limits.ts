@@ -18,8 +18,6 @@ export const LIMITS = {
   blobGraceMs: 60 * MINUTE,
 }
 
-export type Limits = typeof LIMITS
-
 /** Folders a scan never enters: tools rebuild them, and a repository keeps its own history. */
 export const SKIPPED_NAMES = new Set([
   '.git',

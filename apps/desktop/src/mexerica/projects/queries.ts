@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { locale } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
@@ -11,6 +12,7 @@ import {
   listProjects,
   projectCapabilities,
 } from './client'
+import { openProjectBot } from './home-client'
 
 import type { ProjectCapabilities } from './client'
 import type { ServerProject } from './contract'
@@ -33,8 +35,11 @@ export const projectCapabilitiesQuery = (teamId: string, userId: string) =>
     retry: false,
   })
 
-/** One thing this team's server announces; an older server, a signed-out window or a failure say no. */
-function useCapability(teamId: string | undefined, key: keyof ProjectCapabilities): boolean {
+/**
+ * One thing this team's server announces. An older server and a signed-out window say no, and so
+ * does a check that never got an answer; one that fails later keeps the last answer.
+ */
+export function useCapability(teamId: string | undefined, key: keyof ProjectCapabilities): boolean {
   const userId = useCurrentUser()?.id ?? ''
   const check = useQuery(
     { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
@@ -133,6 +138,25 @@ export function refreshProjects(teamId: string, userId: string) {
 export function useProjectsAreaEnabled(teamId: string | undefined): boolean {
   return useCapability(teamId, 'area')
 }
+
+/** Whether each project opens on its own Bot here (MEP-1974); an older server says no. */
+export function useProjectBotEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'bot')
+}
+
+/** Whether this server keeps a project's rules (MEP-1974); an older one says no. */
+export function useProjectRulesEnabled(teamId: string | undefined): boolean {
+  return useCapability(teamId, 'rules')
+}
+
+/** The project's own Bot. Asking again answers the same one, so it is read once and kept. */
+export const projectBotQuery = (teamId: string, userId: string, projectId: string) =>
+  queryOptions({
+    queryKey: [...projectKeys.all(teamId, userId), 'bot', projectId] as const,
+    queryFn: () => openProjectBot(teamId, projectId, locale),
+    staleTime: Infinity,
+    retry: false,
+  })
 
 /** Whether this server has the page that manages projects (MEP-1293); an older one says no. */
 export function useProjectManagementEnabled(teamId: string | undefined): boolean {

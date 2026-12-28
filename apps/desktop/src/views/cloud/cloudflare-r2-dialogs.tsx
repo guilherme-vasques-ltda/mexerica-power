@@ -7,6 +7,8 @@ import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
 
+import { DialogFooter } from './cf-shared'
+
 export function R2CredentialsGate({
   onBind,
 }: {
@@ -103,18 +105,13 @@ function BindR2CredentialsDialog({
           />
         </label>
       </div>
-      <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control">
-        <button
-          onClick={onClose}
-          disabled={saving}
-          className="px-3 py-1.5 rounded-md text-secondary hover:text-main text-[12.5px] disabled:opacity-50"
-        >
-          {t('Cancel')}
-        </button>
-        <Button size="sm" onClick={() => void bind()} disabled={saving}>
-          {saving ? t('Verifying…') : t('Bind')}
-        </Button>
-      </div>
+      <DialogFooter
+        saving={saving}
+        onCancel={onClose}
+        onSave={() => void bind()}
+        label={t('Bind')}
+        savingLabel={t('Verifying…')}
+      />
     </Modal>
   )
 }

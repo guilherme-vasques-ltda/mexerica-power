@@ -196,6 +196,11 @@ fun PrivateRoomSheet(
         val name = id
         val plain = text.trim()
         if (plain.isEmpty()) return
+        // Each message here is an AI session of its own, so /compact is explained and never sent.
+        if (ai.nuphos.android.mexerica.compact.Compact.read(plain) != null) {
+            ai.nuphos.android.mexerica.compact.Compact.toast(context)(R.string.mexerica_compact_private, null)
+            return
+        }
         scope.launch {
             try {
                 val packet = withContext(Dispatchers.IO) {

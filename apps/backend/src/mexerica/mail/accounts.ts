@@ -13,7 +13,9 @@ import type {
   AccountColor,
   ConnectBody,
   ConnectGmailBody,
+  MailAccess,
   MailAccount,
+  SignInProvider,
   UpdateAccountBody,
 } from './contract'
 import type { MailScope } from './plugin'
@@ -22,7 +24,7 @@ import type { Filter } from 'mongodb'
 
 export const ACCOUNTS = 'mexerica_mail_accounts'
 /** Which key seals the credential, for the store and for key rotation. */
-export const ACCOUNT_SEALED = { sealer: 'linear', fields: ['secret'] } as const
+export const ACCOUNT_SEALED = { sealer: 'linear', fields: ['secret', 'direct'] } as const
 
 type CommonRow = {
   _id: string
@@ -43,9 +45,25 @@ export type ImapRow = CommonRow & {
   smtp: ConnectBody['smtp']
   secret: EncryptedSecret
 }
-/** Only the address: the connection, and what it may do, stay with the person's connected accounts. */
-export type GmailRow = CommonRow & { provider: 'gmail' }
-export type AccountRow = ImapRow | GmailRow
+/** What the provider gave when the person signed in here. */
+export type DirectGrant = {
+  /** The provider's own id for the account, never its address. */
+  subject: string
+  access: MailAccess[]
+  /** The tokens. Gone once the provider refused them, until the person signs in again. */
+  secret?: EncryptedSecret
+  /** New on every write of the tokens; a renewal that began on an older one is dropped. */
+  version: string
+  lease?: { id: string; until: Date }
+}
+/**
+ * Only the address: the connection, and what it may do, stay with the person's connected accounts.
+ * With `direct` the account uses that sign-in and nothing else, so it never has two ways out.
+ */
+export type GmailRow = CommonRow & { provider: 'gmail'; direct?: DirectGrant }
+/** Only ever signed in to here. */
+export type OutlookRow = CommonRow & { provider: 'outlook'; direct: DirectGrant }
+export type AccountRow = ImapRow | GmailRow | OutlookRow
 
 export const mailAccounts = () => db().collection<AccountRow>(ACCOUNTS)
 const sealer = sealers[ACCOUNT_SEALED.sealer]
@@ -55,6 +73,7 @@ function indexes() {
   ready ??= Promise.all([
     mailAccounts().createIndex({ teamId: 1, ownerUserId: 1, address: 1 }, { unique: true }),
     mailAccounts().createIndex({ ownerUserId: 1 }),
+    mailAccounts().createIndex({ 'direct.subject': 1 }, { sparse: true }),
   ]).catch((error: unknown) => {
     ready = undefined
     throw error
@@ -92,6 +111,7 @@ export const accountView = (row: AccountRow): MailAccount => ({
   displayName: row.displayName,
   color: row.color,
   status: row.status,
+  ...(row.provider !== 'imap' && row.direct ? { direct: row.direct.access } : {}),
 })
 
 export async function listAccounts(scope: MailScope): Promise<AccountRow[]> {
@@ -158,6 +178,25 @@ export const newGmailAccount = async (
   body: ConnectGmailBody,
 ): Promise<GmailRow> => ({ ...(await commonRow(scope, body)), provider: 'gmail' })
 
+/** Not stored yet: an account the person just signed in to, with its tokens sealed for it. */
+export async function newDirectAccount(
+  scope: MailScope,
+  provider: SignInProvider,
+  body: ConnectGmailBody,
+  { tokens, ...grant }: Pick<DirectGrant, 'subject' | 'access'> & { tokens: unknown },
+): Promise<GmailRow | OutlookRow> {
+  const row = await commonRow(scope, body)
+  const secret = sealFor(scope, row._id, tokens)
+
+  return { ...row, provider, direct: { ...grant, version: randomUUID(), secret } }
+}
+
+/** A sealed value opens only in its own account, so it is sealed again for the one that stays. */
+const directFor = (scope: MailScope, id: string, { _id, direct }: GmailRow | OutlookRow) => ({
+  ...direct!,
+  ...(direct?.secret ? { secret: sealFor(scope, id, openFor(scope, _id, direct.secret)) } : {}),
+})
+
 /** Connecting an address again replaces its servers and credential and keeps its id, name and color. */
 export async function saveAccount(row: AccountRow): Promise<AccountRow> {
   await indexes()
@@ -176,6 +215,8 @@ export async function saveAccount(row: AccountRow): Promise<AccountRow> {
     }
   }
   if (same.provider !== row.provider) throw mailErrors.exists()
+  if (row.provider === 'gmail' && same.provider === 'gmail' && same.direct && !row.direct)
+    throw mailErrors.exists()
   const saved = await mailAccounts().findOneAndUpdate(
     { ...owned(scope), _id: same._id, provider: row.provider },
     {
@@ -187,7 +228,9 @@ export async function saveAccount(row: AccountRow): Promise<AccountRow> {
               smtp: row.smtp,
               secret: sealFor(scope, same._id, passwordOf(row)),
             }
-          : {}),
+          : row.direct
+            ? { direct: directFor(scope, same._id, row) }
+            : {}),
         status: 'connected',
         ...(row.displayName ? { displayName: row.displayName } : {}),
       },
@@ -239,8 +282,10 @@ export const markReconnect = (row: AccountRow) =>
 
 export const eraseMailAccounts = (filter: Filter<AccountRow>) => mailAccounts().deleteMany(filter)
 
-export async function removeAccount(scope: MailScope, id: string): Promise<void> {
-  const { deletedCount } = await mailAccounts().deleteOne({ ...owned(scope), _id: id })
+export async function removeAccount(scope: MailScope, id: string): Promise<AccountRow> {
+  const row = await mailAccounts().findOneAndDelete({ ...owned(scope), _id: id })
 
-  if (!deletedCount) throw mailErrors.notFound()
+  if (!row) throw mailErrors.notFound()
+
+  return row
 }

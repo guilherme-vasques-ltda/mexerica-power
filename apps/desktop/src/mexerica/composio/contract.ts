@@ -52,7 +52,7 @@ export type CatalogCapabilities = {
   genericKeys?: true
   personalKeys?: ('posthog' | 'brave_search')[]
   braveQuery?: true
-  mcpQueryProfiles?: ('context7' | 'firecrawl')[]
+  mcpQueryProfiles?: ('context7' | 'firecrawl' | 'mintlify_search')[]
   /**
    * Team connections and share requests (MEP-96), who shared each one and reconnecting a stopped
    * one in place; an older server announces none of them.
@@ -67,6 +67,8 @@ export type CatalogCapabilities = {
   pages?: true
   /** With `pages`, the first few services of every category in one answer (`per`). */
   preview?: true
+  /** The owner says which Bots use an account before it connects, and changes it for all at once. */
+  botAccess?: true
 }
 
 export const queryCatalogCards = [
@@ -127,7 +129,7 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
     (toolkit) => connections && Array.isArray(hosted) && hosted.includes(toolkit),
   )
   const teamConnections = connections && body?.composioTeamConnections === 1
-  const mcpQueryProfiles = (['context7', 'firecrawl'] as const).filter(
+  const mcpQueryProfiles = (['context7', 'firecrawl', 'mintlify_search'] as const).filter(
     (profile) => Array.isArray(mcp) && mcp.includes(profile),
   )
 
@@ -142,6 +144,7 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
       : {}),
     ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
     ...(teamConnections ? { teamConnections: true } : {}),
+    ...(connections && body?.composioBotAccess === 1 ? { botAccess: true } : {}),
     ...(catalog && body?.composioCatalogIndex === 1 ? { index: true } : {}),
     ...(connections && body?.composioCatalogPages === 1 ? { pages: true } : {}),
     ...(connections && body?.composioCatalogPages === 1 && body?.composioCatalogPreview === 1

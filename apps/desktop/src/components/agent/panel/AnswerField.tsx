@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { isMac } from '../../../lib/platform'
 import { Button } from '../../ui/button'
@@ -30,6 +31,8 @@ export function AnswerField({
   maxLength,
   voiceTeamId,
   autoFocus = true,
+  asked,
+  onDictating,
 }: {
   text: string
   onText: (text: string) => void
@@ -47,16 +50,22 @@ export function AnswerField({
   voiceTeamId?: string
   /** It takes the caret as it opens; false for one shown from the start, as a form's "Reply…". */
   autoFocus?: boolean
+  /** Which question it answers: ↑ pressed for an earlier one leaves its transcript in the field. */
+  asked?: number
+  /** Words started, or stopped, being dictated in it. */
+  onDictating?: (on: boolean) => void
 }) {
   const field = useRef<HTMLInputElement>(null)
+  const sendFor = useRef(asked)
   const voice = useVoiceDictation({
     teamId: voiceTeamId,
     meter: true,
+    retry: true,
     onText: (spoken, { send }) => {
       const next = text + dictationInsert(spoken, text)
 
       onText(next)
-      if (send && next.trim()) onSend(next.trim())
+      if (send && sendFor.current === asked && next.trim()) onSend(next.trim())
     },
   })
 
@@ -70,6 +79,15 @@ export function AnswerField({
     else if (focusNext.current) field.current?.focus()
   }, [idle])
 
+  const dictating = useStableCallback((on: boolean) => onDictating?.(on))
+
+  useEffect(() => {
+    if (idle) return
+    dictating(true)
+
+    return () => dictating(false)
+  }, [idle, dictating])
+
   if (!idle)
     return (
       <DictationBar
@@ -78,7 +96,10 @@ export function AnswerField({
         levels={voice.levels}
         onCancel={voice.cancel}
         onStop={() => voice.stop()}
-        onSend={() => voice.stop({ send: true })}
+        onSend={() => {
+          sendFor.current = asked
+          voice.stop({ send: true })
+        }}
       />
     )
 

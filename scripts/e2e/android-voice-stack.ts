@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
+import { inDatabase } from './database.ts'
+import { rest } from './leave-helpers.ts'
 import { artifacts, freePorts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
 
@@ -36,30 +38,14 @@ const stack = await startStack({
 })
 
 // The phone app reads AI features only after its user accepted their terms (AccountApi.AI_CONSENT_VERSION).
-const consent = await fetch(`${stack.apiUrl}/auth/ai-consent`, {
-  method: 'PUT',
-  headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-  body: JSON.stringify({ version: '2026-11-23', accepted: true }),
-})
-
-if (!consent.ok) throw new Error(`Consent answered ${String(consent.status)}`)
+await rest(stack, stack.token)('PUT', '/auth/ai-consent', { version: '2026-11-23', accepted: true })
 
 // The stack runs with a billing service, so the team needs a plan of its own to transcribe.
-const plan = Bun.spawnSync(
-  [
-    'bun',
-    '-e',
-    `import { MongoClient, ObjectId } from 'mongodb'
-     const client = await MongoClient.connect(process.argv[1])
-     await client.db('nuphos_e2e').collection('teams').updateOne({ _id: new ObjectId(process.argv[2]) }, { $set: { boxVcpuLimit: 2 } })
-     await client.close()`,
-    stack.mongoUri,
-    stack.teamId,
-  ],
-  { cwd: resolve(import.meta.dirname, '../../apps/backend'), stderr: 'inherit' },
+inDatabase(
+  stack.mongoUri,
+  `await db.collection('teams').updateOne({ _id: new ObjectId(process.argv[2]) }, { $set: { boxVcpuLimit: 2 } })`,
+  stack.teamId,
 )
-
-if (plan.exitCode !== 0) throw new Error('Could not give the E2E team a plan')
 
 writeFileSync(
   join(artifacts, 'voice.json'),

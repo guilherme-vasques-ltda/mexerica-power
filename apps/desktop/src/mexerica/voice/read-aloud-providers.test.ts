@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { isVoiceKeyOwnerRequest, parseVoiceCapabilities, parseVoiceKeys } from './contract.ts'
-import { readAloudVoice } from './read-aloud-voice.ts'
 
 const offer = {
   version: 1,
@@ -31,13 +30,4 @@ test('ElevenLabs reads aloud where the server offers it; an older server without
 test('an ElevenLabs key is shown, tested and removed like the others', () => {
   assert.deepEqual(parseVoiceKeys({ keys: [key] }), [key])
   assert.equal(isVoiceKeyOwnerRequest('DELETE', '/mexerica-voice/keys/elevenlabs'), true)
-})
-
-test('ElevenLabs reads only while offered and with a working key', () => {
-  const voice = parseVoiceCapabilities({ voice: offer })
-  const older = parseVoiceCapabilities({ voice: { ...offer, tts: ['google'] } })
-
-  assert.equal(readAloudVoice('elevenlabs', voice, [key]), 'elevenlabs')
-  assert.equal(readAloudVoice('elevenlabs', voice, [{ ...key, status: 'invalid' }]), 'device')
-  assert.equal(readAloudVoice('elevenlabs', older, [key]), 'device')
 })

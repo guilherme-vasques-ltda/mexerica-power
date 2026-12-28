@@ -6,8 +6,6 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import type { EntryWrite } from './store'
 
-// Run with: cd apps/backend && bun test src/mexerica/vault-entries/routes.test.ts
-
 const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const ID = '123e4567-e89b-42d3-a456-426614174000'
 const DEVICE = '223e4567-e89b-42d3-a456-426614174000'
@@ -160,12 +158,16 @@ test('capabilities announce the Vault password unless it is switched off', async
   enabled = false
   switches('false', 'false')
   delete process.env.MEXERICA_VAULT_PASSWORD
-  expect(await (await call('/capabilities')).json()).toEqual({ vaultPassword: 1 })
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultPassword: 1,
+    vaultPasswordWraps: 1,
+  })
   switches('true', 'true', 'true')
   expect(await (await call('/capabilities')).json()).toEqual({
     vaultApproval: 2,
     vaultRestart: 1,
     vaultPassword: 1,
+    vaultPasswordWraps: 1,
   })
   switches('false', 'false', 'false')
   expect(await (await call('/capabilities')).json()).toEqual({})

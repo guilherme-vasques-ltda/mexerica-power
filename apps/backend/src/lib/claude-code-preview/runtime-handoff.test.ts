@@ -590,7 +590,11 @@ test('crash adoption saves output replayed inside session/resume, under the dura
       },
     },
   ]
-  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now()),
+    abandonedStreamId: 'dead-stream',
+    humanTurn: true,
+  })
   await until(() => persisted.length > 0)
   expect(persisted).toEqual([
     {
@@ -604,19 +608,31 @@ test('crash adoption saves output replayed inside session/resume, under the dura
 
 test('crash adoption skips a conversation moved away from its attachment', async () => {
   hasAttachment = false
-  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now()),
+    abandonedStreamId: 'dead-stream',
+    humanTurn: true,
+  })
   expect(loads).toEqual([])
 })
 
 test('crash adoption never takes output from a newer live run', async () => {
   activeStream = 'new-stream'
-  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now()),
+    abandonedStreamId: 'dead-stream',
+    humanTurn: true,
+  })
   expect(loads).toEqual([])
 })
 
 test('crash adoption skips an owner restored after failover without its active guard', async () => {
   restoredOwner = true
-  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  await adoptRuntimeHandoff({
+    ...handoff(Date.now()),
+    abandonedStreamId: 'dead-stream',
+    humanTurn: true,
+  })
   expect(loads).toEqual([])
   expect(acquire).not.toHaveBeenCalled()
 })

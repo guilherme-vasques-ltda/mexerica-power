@@ -29,48 +29,6 @@ function mockRangeRect(
   })
 }
 
-test('resolveViewerSelection extracts line ranges from [data-line] elements', () => {
-  const root = dom.document.createElement('div')
-
-  root.innerHTML = [
-    '<div data-line="10">alpha</div>',
-    '<div data-line="11">beta</div>',
-    '<div data-line="12">gamma</div>',
-  ].join('')
-  dom.document.body.appendChild(root)
-
-  const lines = root.querySelectorAll('[data-line]')
-  const range = dom.document.createRange()
-
-  range.setStart(lines[0].firstChild!, 0)
-  range.setEnd(lines[1].firstChild!, 4)
-  mockRangeRect(range)
-
-  const sel = dom.getSelection()!
-
-  sel.removeAllRanges()
-  sel.addRange(range)
-
-  const resolved = resolveViewerSelection(
-    root as unknown as HTMLElement,
-    sel as unknown as Selection,
-    { kind: 'diff', filePath: 'src/index.ts', side: 'new' },
-    { width: 1280, height: 720 },
-  )
-
-  assert.ok(resolved)
-  assert.deepEqual(resolved.source, {
-    kind: 'diff',
-    filePath: 'src/index.ts',
-    startLine: 10,
-    endLine: 11,
-    side: 'new',
-  })
-  assert.equal(resolved.excerpt, 'alphabeta')
-
-  root.remove()
-})
-
 test('resolveViewerSelection extracts line ranges from pre/code text offsets', () => {
   const root = dom.document.createElement('pre')
   const code = dom.document.createElement('code')
@@ -110,7 +68,7 @@ test('resolveViewerSelection extracts line ranges from pre/code text offsets', (
   root.remove()
 })
 
-test('resolveViewerSelection extracts plan section from heading or data-plan-section', () => {
+test('resolveViewerSelection extracts plan section from heading', () => {
   const root = dom.document.createElement('div')
 
   root.innerHTML = '<h2>Deployment</h2><p>Roll out to canary first.</p>'

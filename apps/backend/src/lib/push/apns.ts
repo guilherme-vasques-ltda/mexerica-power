@@ -126,20 +126,32 @@ function resetSession(host: string): void {
   session.close()
 }
 
-const http2Transport: ApnsTransport = (host, headers, body) =>
+/** Only tests pass `timeoutMs`. */
+export const http2Transport = (
+  host: string,
+  headers: Record<string, string>,
+  body: string,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<ApnsResponse> =>
   new Promise((resolve, reject) => {
-    const request = http2Session(host).request({
+    const session = http2Session(host)
+    const request = session.request({
       [constants.HTTP2_HEADER_METHOD]: 'POST',
       ...headers,
     })
     let status = 0
     let data = ''
 
-    request.setEncoding('utf8')
-    request.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    // Not request.setTimeout: in Bun it is one timer for the whole connection, and
+    // each new push restarts it. A connection can die without closing, so the next
+    // push dials again, unless another one already did.
+    const timer = setTimeout(() => {
       request.close(constants.NGHTTP2_CANCEL)
+      if (sessions.get(host) === session) resetSession(host)
       reject(new Error('APNs request timed out'))
-    })
+    }, timeoutMs)
+
+    request.setEncoding('utf8')
     request.on('response', (responseHeaders) => {
       status = Number(responseHeaders[constants.HTTP2_HEADER_STATUS] ?? 0)
     })
@@ -147,6 +159,7 @@ const http2Transport: ApnsTransport = (host, headers, body) =>
       data += chunk
     })
     request.on('end', () => {
+      clearTimeout(timer)
       let reason: string | undefined
 
       try {
@@ -156,7 +169,10 @@ const http2Transport: ApnsTransport = (host, headers, body) =>
       }
       resolve({ status, reason })
     })
-    request.on('error', reject)
+    request.on('error', (error) => {
+      clearTimeout(timer)
+      reject(error)
+    })
     request.end(body)
   })
 
@@ -211,6 +227,10 @@ function failureCode(error: unknown): string {
 
   return typeof code === 'string' ? code : 'unknown'
 }
+
+/** What failed, safe to log: a raw transport error can contain credentials. */
+export const apnsFailure = (error: unknown): Error =>
+  new Error(`${error instanceof Error ? error.name : 'Error'}: ${failureCode(error)}`)
 
 /** The cached session goes before the wait, so the retry is not on it. */
 async function retryAfter(host: string, attempt: number, code: string): Promise<void> {

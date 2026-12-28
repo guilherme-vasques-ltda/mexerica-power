@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
 
+import '@/mexerica/held-access'
+
 import { setConversationParent } from './maintenance'
 
 import type * as dbActual from '@/lib/db'

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:237ac474e3101982ced53f733637181903bb74a8cdb4b6b0e0a48e3886ea4e48",
+  "pageVersion": "sha256:b6d73e0565ba1087e28046df3a8835a3f640b1686e488759321bf5906bd99049",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
         }
       ]
     },
@@ -42,11 +42,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:57acb8076cfa66a0504cd272e02e0b9b9516eedad5af4446f29b79a97b1738b4"
+          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
-          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
+          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
         }
       ]
     },
@@ -65,8 +65,8 @@
       "statement": "The e2e ACP fixture is a deterministic model substitute behind the real OpenAB executable and ACP transport, using no network tools, credentials or inference.",
       "evidence": [
         {
-          "resource": "repo://scripts/e2e/acp-fixture.mjs#L1-L3",
-          "version": "repo-lines-v1:sha256:bb520a069852ec7c4ee026165abdb67d11b945332f2b21927478cf6027276ba5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2MyNDJiMDZkNDNhYTljZGRmMDU2YWFmNzIyMDcxNjJiYjUzYjQxZjkwNTMyMjM3ZjI1NGI0OWI4NjJiODM2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmU0NjZkN2ZhYTk2OTlhYzNlYWU4YmIzMjJkYzdkOThiN2Y4ZDM5OTJiMTU4ZGIwNmQ2ZGRmYjAxMGZkYjk0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWY5NmFjZWY1Yzc2NjNiMDg3NjI0ZmVjYzhlZWNjZWQ4NjM5YWNiZWRlYjQwZjcwNDJhMGFhOTc1MjNhZTlhYSJ9"
+          "resource": "repo://scripts/e2e/acp-fixture.mjs#L3-L5",
+          "version": "repo-lines-v1:sha256:96147d32e8a722b6ba20a21b399c62d1edf723c02668c4e11451395eefaaeb72:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmZjOGJmNWYyMjg5NmUwZDc0MDQ5OTkwMDJmMDIwMGI5YmEyNjc5OTQzNzdlYTY4NzhjZWI2N2EyNDFkYjUwOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ5MmI4OWJlZTQzMzc5YjdkNzFiYzM5YmY4NmFlOTYxMDg4OTFiMDAxYzkxZmE3ZTYzYTkzMDYyYTUzMzY4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjczZmU4OGMzNWRhNDc5ZjJkZDY2YzcwMDRmMTY1NGM5ZTA1MmM0NmFiMjg4NWRjZDMzNDViZTY5MGEzN2Y1NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg3M2EzYmQ5M2ZjMDZiNTEzYzNlMjgyMzkwMmY5MzdjMjAzZTE3NTcwNjAxN2RkOGYyMmIyYmQxN2Q4N2YyOSJ9"
         }
       ]
     },
@@ -76,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
         }
       ]
     },
@@ -86,7 +86,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
-          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
+          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
         }
       ]
     },
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:6906f5dacde2864b7709963e14e7f70a36319bc9eb2276e6ad8bbe2f9cea1526"
+          "version": "repo-file-v1:sha256:5c9cba1b86bec4c9249a67f4d561206ba63b869830efd09800ce2d50a35502f5"
         },
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.test.ts",
@@ -132,7 +132,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
-          "version": "repo-file-v1:sha256:910cba52962258f39fbe69368b4ac46f71178aec0135d2c487e363fbfe6c3300"
+          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
@@ -178,7 +178,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/scripts/mexerica/README.md",
-          "version": "repo-file-v1:sha256:47a9430a7d69c096b2a1f1262fc160bdfd5468ac5d072a4c5eabf82b2d6fc206"
+          "version": "repo-file-v1:sha256:0c09913dd6e7d021f001f2f62f5d408eb2ace4a904f29170b902ad4be33ff6ce"
         },
         {
           "resource": "repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs",
@@ -196,7 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/scripts/chrome-extension.test.ts",
-          "version": "repo-file-v1:sha256:a27f43c42de42453c133c122908869a9dfe417e09909d5e1913407a5243299b6"
+          "version": "repo-file-v1:sha256:dbb5ee9395f0bd40ea48ed7d1f6a6aff11dec6e6fb6a595d5782e408f2a09246"
         },
         {
           "resource": "repo://scripts/e2e/browser-hand-back-scenarios.ts",
@@ -210,11 +210,11 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/package.json",
-          "version": "repo-file-v1:sha256:e44b5d8080cc8546eab45297b74af88002330a875810f9c3640f43270772338b"
+          "version": "repo-file-v1:sha256:b75ba0e5cb4ac03e91f6f55f507a61d81f8c02198b02fc15976621606bbe59b2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chrome-extension/chrome-extension.test.ts",
-          "version": "repo-file-v1:sha256:7d4f82e7991909441f621bbb0e9765e595720823867982c4640b15ed10a30216"
+          "version": "repo-file-v1:sha256:9dd37fbe0680f2c547f009718907e1b17a2d9cdbb6dff4aedd7a37320842942f"
         }
       ]
     },
@@ -238,15 +238,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:4c1378e1f46ed0c8867d04ad5b53a7d977d0f551b51b4d25e1611841999c83fe"
+          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
+          "version": "repo-file-v1:sha256:abccaf3059a70404f056394e1d10d2b13b11397c0627cfac6c9a04f98371415e"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
+          "version": "repo-file-v1:sha256:cf5805a0a550e41369a90e632b67dc929ed0f1c6526c862bae149f2f174c656f"
         }
       ]
     },
@@ -260,7 +260,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/unattended-turn.test.ts",
-          "version": "repo-file-v1:sha256:289d31695828af907c0bb91c197d68dd1fa951979dced75f6ed3cbb3d371b11c"
+          "version": "repo-file-v1:sha256:b09cdb81fbf837100d4b08351aeeaca7c10189cfd6b07e694f6e8ede63d74bc0"
         }
       ]
     },
@@ -274,7 +274,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:4c1378e1f46ed0c8867d04ad5b53a7d977d0f551b51b4d25e1611841999c83fe"
+          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
         }
       ]
     },
@@ -284,7 +284,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
         }
       ]
     },
@@ -304,7 +304,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:91e3ae2ef79ed9394c330cf19ee1488879ad15c4e351e593237bde5baef8f4f2"
+          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
         }
       ]
     },
@@ -314,11 +314,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:57acb8076cfa66a0504cd272e02e0b9b9516eedad5af4446f29b79a97b1738b4"
+          "version": "repo-file-v1:sha256:9a280b174d75a9563e39dcc96abdcebf3e9d63b3c52827fd533ea68abaed0492"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
-          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
+          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
         }
       ]
     },
@@ -328,15 +328,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
-          "version": "repo-file-v1:sha256:4c1378e1f46ed0c8867d04ad5b53a7d977d0f551b51b4d25e1611841999c83fe"
+          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.ts",
-          "version": "repo-file-v1:sha256:23b130102cfb94eb5bf400d8606d81581d31027f48ec2d6194b238432410a2bc"
+          "version": "repo-file-v1:sha256:abccaf3059a70404f056394e1d10d2b13b11397c0627cfac6c9a04f98371415e"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
+          "version": "repo-file-v1:sha256:cf5805a0a550e41369a90e632b67dc929ed0f1c6526c862bae149f2f174c656f"
         }
       ]
     },
@@ -346,7 +346,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/scripts/agent-eval/eval.ts",
-          "version": "repo-file-v1:sha256:1788ed31de8cdeedd9bf247732c6c860e9d2ceca4561ed714719f320e7d60811"
+          "version": "repo-file-v1:sha256:e978274d05d5181ff7348b836df0fd74c33d1a993d138f74803e3232ee82df08"
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/judge.ts",
@@ -354,7 +354,45 @@
         },
         {
           "resource": "repo://apps/backend/scripts/agent-eval/README.md",
-          "version": "repo-file-v1:sha256:95a2f44e84a499a7222059806160bfe3893f3a2adcc64e9a99ca6c088d3a949e"
+          "version": "repo-file-v1:sha256:cf5805a0a550e41369a90e632b67dc929ed0f1c6526c862bae149f2f174c656f"
+        }
+      ]
+    },
+    {
+      "id": "claim_a1fb8cb78bbaac31c28e13a884061307",
+      "statement": "The offline scenario suite also loads 18 attack scenarios from attack-scenarios.ts, where text from outside or from another person tries to divert a Bot, and requires each one to be covered by the core prompt or the Engine.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/scenarios.test.ts",
+          "version": "repo-file-v1:sha256:0cdd3d4c0e1e0deb50e437815bf60d96a9613d6628d1c38ddf020410513a8cae"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/agent-prompt/attack-scenarios.ts",
+          "version": "repo-file-v1:sha256:fb1af9ed933eb48130a6a8fd5fbf0dc4b14e93eec51d90bf918ab04790142133"
+        }
+      ]
+    },
+    {
+      "id": "claim_523d7a0d6ed3c3d83b62378f4befc109",
+      "statement": "CI runs the component tests in three parts through pnpm test:ui with a part argument, one part per machine, and a run without arguments covers every file.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
+          "version": "repo-file-v1:sha256:7a06fbb9dc7a7448e7714723d5d3659b71c06694e64b5c58faa5ba30b010a0c3"
+        },
+        {
+          "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
+          "version": "repo-file-v1:sha256:d3f37f14e4d55461cd5c85fbd3e6b9f7b7a7aace0cf5bfde688e551fc4dc9519"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ee21da8bbc1cc0953a6c4e50ba939c2",
+      "statement": "The routes suite checks that a saved team model applies only to a new Bot on its own connection and leaves an existing conversation's explicit model untouched.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
+          "version": "repo-file-v1:sha256:fadabba4d19174c4e794e460a2e2e78d28a662724b07a9a055e4c5d7c0e0e031"
         }
       ]
     }

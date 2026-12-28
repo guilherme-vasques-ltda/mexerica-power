@@ -1,11 +1,11 @@
 // #4157: an agent reads a Slack channel the app has joined, one of its threads and the
 // screenshots posted there through slack_read, and finds its members to mention through
 // slack_members, the way it posts there; a channel the app is not in stays closed.
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { agentLog } from '../agent-log.ts'
+import { mongo } from '../database.ts'
 import { addSlackChannel, sealSlackToken, SLACK_SCREENSHOT, slackFileUrl } from '../slack-stub.ts'
 import { newTask, send } from '../ui.ts'
 
@@ -13,27 +13,8 @@ import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 import type { Page } from 'playwright-core'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
 const WORKSPACE = 'TE2EREAD'
 const PANEL_JOB = resolve(import.meta.dirname, '../../../apps/runtime/image/panel-job.mjs')
-
-/** Runs `body` against the e2e database with `args`; prints what it returns. */
-function mongo(stack: Stack, body: string, args: unknown): unknown {
-  const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    const args = JSON.parse(process.argv[2])
-    const result = await (async () => { ${body} })()
-    console.log(JSON.stringify(result ?? null))
-    await client.close()`
-  const out = execFileSync('bun', ['-e', script, stack.mongoUri, JSON.stringify(args)], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-
-  return JSON.parse(out.toString()) as unknown
-}
 
 let reads = 0
 

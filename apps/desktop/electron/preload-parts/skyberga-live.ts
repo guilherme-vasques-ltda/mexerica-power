@@ -23,7 +23,7 @@ type LiveFeed = SkybergaLiveBridge & {
   onUnreadable: (listener: () => void) => () => void
   /** Caption lines main pushes beside the snapshots. A line that cannot be read is dropped. */
   onCaption: (listener: (caption: LiveCaption) => void) => () => void
-  /** Opens the macOS Screen Recording list, for a Live paused without that grant. */
+  /** Opens the System Settings list that the pause of Live asks for, and nothing without one. */
   openScreenSettings: () => Promise<void>
 }
 

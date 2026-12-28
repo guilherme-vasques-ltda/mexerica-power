@@ -3,7 +3,11 @@ import type { BotTemplateCard } from './botTemplates'
 const fold = (text: string) => text.toLocaleLowerCase()
 
 /** The templates whose name, category, summary, highlights or integrations hold every word typed. */
-export function filterBotTemplates(templates: BotTemplateCard[], query: string) {
+export function filterBotTemplates<
+  T extends Pick<BotTemplateCard, 'name' | 'category' | 'summary' | 'author' | 'highlights'> & {
+    integrations: { name: string }[]
+  },
+>(templates: T[], query: string) {
   const words = fold(query).split(/\s+/).filter(Boolean)
 
   if (words.length === 0) return templates

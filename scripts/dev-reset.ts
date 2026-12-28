@@ -1,6 +1,8 @@
 // Wiping the shared stack under a loopback-listener lock: binding is atomic and
 // the OS frees it when the holder exits, so no stale lock exists to clean up.
-import { connect, createServer } from 'node:net'
+import { createServer } from 'node:net'
+
+import { leaseOwner } from './dev-instance.ts'
 
 export const RESET_LOCK_PORT = 48_871
 const IDENTITY = 'nuphos-dev-reset\n'
@@ -17,23 +19,8 @@ export function acquireResetLock(port = RESET_LOCK_PORT): Promise<(() => void) |
   })
 }
 
-export function resetInProgress(port = RESET_LOCK_PORT): Promise<boolean> {
-  return new Promise((resolve) => {
-    const client = connect({ host: '127.0.0.1', port })
-    let reply = ''
-    const done = (held: boolean) => {
-      client.destroy()
-      resolve(held)
-    }
-
-    client.setTimeout(500, () => done(false))
-    client.on('error', () => done(false))
-    client.on('data', (chunk: Buffer) => {
-      reply += chunk.toString()
-      if (reply.includes('\n')) done(reply === IDENTITY)
-    })
-    client.on('end', () => done(reply === IDENTITY))
-  })
+export async function resetInProgress(port = RESET_LOCK_PORT): Promise<boolean> {
+  return (await leaseOwner(port)) === IDENTITY.trim()
 }
 
 export type ResetDeps = {

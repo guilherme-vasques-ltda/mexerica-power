@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">รายงานข้อความ</string>
+    <string name="moderation_report_member">รายงานสมาชิก</string>
+    <string name="moderation_report_page">รายงานหน้า</string>
+    <string name="moderation_reason">เหตุผล</string>
+    <string name="moderation_send">ส่งรายงาน</string>
+    <string name="moderation_received">ได้รับรายงานแล้ว</string>
+    <string name="moderation_block">บล็อกสมาชิก</string>
+    <string name="moderation_unblock">เลิกบล็อกสมาชิก</string>
+    <string name="moderation_blocked">การติดต่อโดยตรงถูกบล็อกในทีมนี้</string>
+    <string name="moderation_page_link">ลิงก์สาธารณะของหน้า</string>
+    <string name="moderation_message_info">ฝ่ายช่วยเหลือจะได้รับเหตุผล ข้อความบางส่วน และข้อมูลอ้างอิงบัญชีกับการสนทนา โดยไม่ส่งไฟล์แนบหรือประวัติการสนทนา</string>
+    <string name="moderation_member_info">ฝ่ายช่วยเหลือจะได้รับเหตุผลและข้อมูลอ้างอิงของสมาชิก ทีม และบัญชีคุณ โดยไม่ส่งข้อความ</string>
+    <string name="moderation_page_info">ฝ่ายช่วยเหลือจะได้รับเหตุผล ลิงก์สาธารณะ และข้อมูลอ้างอิงบัญชีคุณ</string>
+    <string name="moderation_block_info">ในทีมนี้ คุณทั้งสองจะส่งข้อความหรือคำเชิญให้คุยโดยตรงถึงกันไม่ได้ และจะไม่ได้รับการแจ้งเตือน @กล่าวถึงจากอีกฝ่าย ประวัติ กลุ่ม และบทบาทในทีมจะไม่เปลี่ยน คุณทั้งสองจะเพิ่มคนหรือ Bot ในแชตโดยตรงที่ถูกบล็อกไม่ได้</string>
+    <string name="moderation_unblock_info">ยกเลิกการบล็อกของคุณ ข้อความโดยตรง คำเชิญ และการแจ้งเตือน @กล่าวถึงจะกลับมาเฉพาะเมื่ออีกฝ่ายไม่ได้บล็อกคุณ</string>
+    <string name="moderation_unavailable">รายการนี้ไม่พร้อมใช้งานแล้ว</string>
+    <string name="moderation_rate_limit">ส่งรายงานมากเกินไป ลองอีกครั้งภายหลัง</string>
+    <string name="moderation_failed">ดำเนินการไม่สำเร็จ ลองอีกครั้ง</string>
+    <string name="moderation_close">ปิด</string>
+</resources>

@@ -16,8 +16,7 @@ export const disclosureControlClass =
   '-mx-1.5 rounded-md px-1.5 py-0.5 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus'
 
 /**
- * Extended thinking: a shimmer line while the model is mid-
- * thought, a folded "Thinking" disclosure once the block is complete —
+ * Extended thinking: a folded "Thinking" disclosure once the block is complete —
  * same visual language as the journal panel's Reasoning fold.
  */
 export function ThinkingPartView({ text, live }: { text: string; live: boolean }) {
@@ -106,13 +105,10 @@ export function CollapsedWorkView({
             'inline-flex flex-shrink-0 items-center gap-1 text-[13px] text-tertiary hover:text-main/80',
           )}
         >
-          {/* 'Activity' doubles as the fold's id above, so it is translated only here. */}
-          {label === 'Activity'
-            ? t('Activity')
-            : (label ??
-              (seconds === null
-                ? t('Worked')
-                : t('Worked for {duration}', { duration: formatWorkDuration(seconds) })))}
+          {label ??
+            (seconds === null
+              ? t('Worked')
+              : t('Worked for {duration}', { duration: formatWorkDuration(seconds) }))}
           <ChevronRight
             className={clsx('h-3.5 w-3.5 transition-transform', open && 'rotate-90')}
             strokeWidth={2}

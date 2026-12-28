@@ -4,6 +4,7 @@ import {
   listOfficialMcp,
   renameOfficialMcpAccount,
   setOfficialMcpAccountBot,
+  setOfficialMcpNewBots,
 } from './official-mcp'
 
 export const officialMcpChannels = {
@@ -31,4 +32,11 @@ export const officialMcpChannels = {
     botId: string,
     allowed: boolean,
   ) => setOfficialMcpAccountBot(teamId, provider, connection, botId, allowed),
+  'mexerica:officialMcpSetNewBots': (
+    _e: unknown,
+    teamId: string,
+    provider: string,
+    connection: string,
+    allowed: boolean,
+  ) => setOfficialMcpNewBots(teamId, provider, connection, allowed),
 }

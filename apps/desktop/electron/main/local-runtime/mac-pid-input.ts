@@ -210,7 +210,6 @@ export class MacPidInput {
     const budget = Math.min(MAX_INPUT_MS, DEADLINE_MS + (args.text?.length ?? 0) * 8)
     const request = {
       operation: 'input',
-      directed: true, // Legacy v1 helpers need this even for foreground input.
       pid: target.pid,
       expectedBundleId: target.bundleId,
       expectedLaunchTime: target.launchTime,

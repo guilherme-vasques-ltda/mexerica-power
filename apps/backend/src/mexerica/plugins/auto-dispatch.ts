@@ -24,7 +24,6 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 
 type TurnFacts = Partial<PreviewToolContext>
 type Checks = {
-  held?: (sessionId: string) => Promise<boolean>
   store?: typeof autoStore
   onlyReads?: typeof turnOnlyReads
   records?: ReturnType<typeof turnRecords>

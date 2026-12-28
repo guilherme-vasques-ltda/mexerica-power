@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">Proyectos</string>
     <string name="mexerica_projects_leave">Salir del proyecto</string>
     <string name="mexerica_projects_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="mexerica_projects_changed">Otra persona cambió este proyecto. Ábrelo de nuevo para ver los cambios antes de guardar.</string>
     <string name="mexerica_projects_empty">Todavía no hay proyectos. Un proyecto reúne los repositorios de GitHub del equipo, cada uno con una rama, e instrucciones para cada trabajo.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repositorio</item>
@@ -33,7 +34,7 @@
     <string name="mexerica_projects_create">Crear proyecto</string>
     <string name="mexerica_projects_save">Guardar</string>
     <string name="mexerica_projects_delete_title">¿Eliminar %1$s?</string>
-    <string name="mexerica_projects_delete_body">Sus trabajos y Bots se mantienen, sin el proyecto. Los clones que ya están en las computadoras no se eliminan. Se cancelan las ejecuciones de flujos de trabajo que sigan abiertas.</string>
+    <string name="mexerica_projects_delete_body">Si el proyecto tiene su propio Bot, ese Bot y los trabajos que abrió se archivan, aunque sigan en curso. Los demás trabajos y Bots se mantienen, sin el proyecto. Los clones que ya están en las computadoras no se eliminan. Se cancelan las ejecuciones de flujos de trabajo que sigan abiertas.</string>
     <string name="mexerica_projects_bot_menu">Proyecto</string>
     <string name="mexerica_projects_bot_title">Proyecto de %1$s</string>
     <string name="mexerica_projects_none">Sin proyecto</string>

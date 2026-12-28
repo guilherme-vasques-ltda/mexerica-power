@@ -1,21 +1,17 @@
-import { MongoServerError, ObjectId } from 'mongodb'
+import { MongoServerError } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
-import { parseObjectId } from '@/lib/objectid'
 import { emptyTeamByosBindings, teamByosBindings } from '@/models'
 
 import type { BindingCollection } from '@/lib/byos/access-routes'
 import type { TeamByosBindings } from '@/models/team'
-import type { Filter, UpdateFilter } from 'mongodb'
+import type { Filter, ObjectId, UpdateFilter } from 'mongodb'
 
 export async function appendEnvironmentBinding(
-  teamIdInput: string | ObjectId,
+  teamId: ObjectId,
   duplicateFilter: Filter<TeamByosBindings>,
   update: UpdateFilter<TeamByosBindings>,
 ): Promise<boolean> {
-  const teamId =
-    teamIdInput instanceof ObjectId ? teamIdInput : parseObjectId(teamIdInput, 'teamId')
-
   try {
     await teamByosBindings().updateOne(
       { _id: teamId },

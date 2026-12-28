@@ -116,6 +116,19 @@ export function memoryOrders(): ImageOrderStore & { rows: Map<string, ImageOrder
   }
 }
 
+/** Reversible and unsealed: a test reads back what it stored. */
+export const fakeSealer = {
+  seal: (plaintext: string) => ({
+    v: 1 as const,
+    alg: 'A256GCM' as const,
+    keyId: 'test',
+    iv: '',
+    authTag: '',
+    ciphertext: Buffer.from(plaintext).toString('base64'),
+  }),
+  open: (envelope: { ciphertext: string }) => Buffer.from(envelope.ciphertext, 'base64').toString(),
+}
+
 export function memoryUsage(): ImageUsageStore & { days: Map<string, number> } {
   const days = new Map<string, number>()
 
@@ -150,23 +163,11 @@ export function imageWorld(
   const calls: FalRequest[] = []
   const logs: unknown[] = []
   const frames: Record<string, unknown>[] = []
-  const saved = new Map<string, { file: ImageFile; bytes: Uint8Array; whole: boolean }>()
-  const sealer = {
-    seal: (plaintext: string) => ({
-      v: 1 as const,
-      alg: 'A256GCM' as const,
-      keyId: 'test',
-      iv: '',
-      authTag: '',
-      ciphertext: Buffer.from(plaintext).toString('base64'),
-    }),
-    open: (envelope: { ciphertext: string }) =>
-      Buffer.from(envelope.ciphertext, 'base64').toString(),
-  }
+  const saved = new Map<string, { file: ImageFile; bytes: Uint8Array }>()
   const key: StoredVoiceKey = {
     userId: bot.userId,
     provider: 'fal',
-    secret: sealer.seal(KEY),
+    secret: fakeSealer.seal(KEY),
     revision: 'key-1',
     last4: '6789',
     status: 'ok',
@@ -219,7 +220,7 @@ export function imageWorld(
     deletionPending: () => Promise.resolve(state.leaving),
     choices: { bots: () => Promise.resolve(state.bots) },
     keys,
-    sealer,
+    sealer: fakeSealer,
     ...stores,
     files: {
       room: () => Promise.resolve(state.room),
@@ -228,11 +229,11 @@ export function imageWorld(
         const file = { id: crypto.randomUUID(), name, type }
 
         if (!(await begun(file))) return null
-        saved.set(file.id, { file, bytes, whole: true })
+        saved.set(file.id, { file, bytes })
 
         return file
       },
-      saved: (_bot, { id }) => Promise.resolve(saved.get(id)?.whole ?? false),
+      saved: (_bot, { id }) => Promise.resolve(saved.has(id)),
       drop: (_bot, { id }) => {
         saved.delete(id)
 
@@ -260,7 +261,7 @@ export function imageWorld(
     state.now = new Date(state.now.getTime() + ms)
   }
 
-  return { deps, state, keys, sealer, calls, logs, frames, saved, count, pass }
+  return { deps, state, keys, sealer: fakeSealer, calls, logs, frames, saved, count, pass }
 }
 
 export const makerCtx = (

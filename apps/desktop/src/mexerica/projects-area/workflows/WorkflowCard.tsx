@@ -12,7 +12,7 @@ import { queryClient } from '../../../lib/query/client'
 import { removeWorkflow, setWorkflowEnabled, startWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
 import { orderRuns } from './labels'
-import { refreshWorkflows } from './queries'
+import { refreshWorkflows, rereadWorkflows } from './queries'
 import { repairsAutomation } from './repair'
 import { RunCard } from './RunCard'
 import { StartRepairModal } from './StartRepairModal'
@@ -55,7 +55,15 @@ export function WorkflowCard({
         setChoosing(false)
         await refresh()
       },
-      onError: (error: unknown) => notifyWorkflowError(error, t('Could not start a run')),
+      // The run may have started with its answer lost: the button waits for the list that shows it.
+      onError: async (error: unknown) => {
+        notifyWorkflowError(error, t('Could not start a run'))
+        const list = await rereadWorkflows(teamId, userId, projectId)
+        const known = new Set(runs.map((run) => run.id))
+
+        if (list?.runs.some((run) => run.workflowId === workflow.id && !known.has(run.id)))
+          setChoosing(false)
+      },
     },
     queryClient,
   )

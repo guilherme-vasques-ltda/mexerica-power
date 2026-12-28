@@ -101,7 +101,7 @@ const signature = (ok: boolean) =>
     })) as never
 const WRITES = ['reply', 'notify', 'status']
 
-function panel(options: { recordFails?: boolean | number } = {}) {
+function panel(options: { recordFails?: boolean | number; moderationOperator?: string } = {}) {
   const entry = setup({
     ...options,
     data: { tickets: ticketOperations({ verify: signature(true) }) },
@@ -213,7 +213,11 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     mails.length = 0
     provider = () => Response.json({ id: 'mail' })
     Object.assign(config.email, { resendApiKey: 're_simulated', from: 'no-reply@example.test' })
-    Object.assign(config.mexericaSupportTickets, { enabled: true, publicUrl: OFFICIAL_API_URL })
+    Object.assign(config.mexericaSupportTickets, {
+      enabled: true,
+      chatEnabled: true,
+      publicUrl: OFFICIAL_API_URL,
+    })
     Object.assign(config.mexericaGestao, { enabled: true, listenHost: 'entry', entry: {} })
     globalThis.fetch = (async (
       url: string,
@@ -403,7 +407,7 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     provider = () => Response.json({ id: 'mail' })
     mails.length = 0
     expect((await announced()).supportChat).toBe(1)
-    config.mexericaSupportTickets.enabled = false
+    config.mexericaSupportTickets.chatEnabled = false
     expect(await announced()).not.toHaveProperty('supportChat')
     for (const [path, body] of [
       ['list', {}],
@@ -433,12 +437,30 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
     expect(mails).toEqual([])
     expect(await kept()).toEqual(before)
 
-    config.mexericaSupportTickets.enabled = true
+    config.mexericaSupportTickets.chatEnabled = true
     expect((await ticket('notify', { id, message: failed.id })).messages[1]!.email?.state).toBe(
       'sent',
     )
     expect(await sendNotice(waiting._id, NOW)).toBe(true)
     expect(mails).toHaveLength(2)
+  })
+
+  test('the designated operator gets the ticket area only when opted in, not the viewer', async () => {
+    const { app, post } = panel({ moderationOperator: STAFF.toHexString() })
+    const me = async (session: string) => app.fetch(signedRequest('/v1/me', { session }))
+
+    expect(await (await me(OPERATOR)).json()).toMatchObject({
+      capabilities: expect.arrayContaining(['tickets.read', 'tickets.write']),
+    })
+    expect((await post('list', {})).status).toBe(200)
+    expect((await me(VIEWER)).status).toBe(403)
+    expect((await post('list', {}, VIEWER)).status).toBe(403)
+
+    config.mexericaSupportTickets.chatEnabled = false
+    expect(await (await me(OPERATOR)).json()).toMatchObject({
+      capabilities: ['self.read', 'moderation.read', 'moderation.decide'],
+    })
+    expect((await post('list', {})).status).toBe(404)
   })
 
   test('each reason a notice fails is told apart, and a try cut short can be repeated', async () => {

@@ -32,7 +32,6 @@ export function requireTrelloIntegration(): MiddlewareHandler<{
       )
     }
     c.set('trelloIntegrationId', param)
-    c.set('trelloIntegrationLabel', binding.label)
     c.set('trelloAccess', binding.access)
     c.set('trelloBinding', binding)
     await next()

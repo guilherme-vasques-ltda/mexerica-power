@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { X as XIcon, Smartphone, Star } from 'lucide-react'
 
@@ -34,6 +35,8 @@ type WorkspaceTabItemProps = {
   dragging: boolean
   dragOffsetX: number
   previewOffset: number | undefined
+  /** The address the star saves; null when this tab cannot be starred. */
+  favoriteHref: string | null
   isFavorited: (teamId: string, appHref: string) => boolean
   toggleFavorite: (teamId: string, appHref: string, title: string) => boolean
   handleClose: (id: string) => void
@@ -56,6 +59,7 @@ export function WorkspaceTabItem({
   dragging,
   dragOffsetX,
   previewOffset,
+  favoriteHref,
   isFavorited,
   toggleFavorite,
   handleClose,
@@ -72,8 +76,8 @@ export function WorkspaceTabItem({
   // An Overview page is already a permanent sidebar row, so there is
   // nothing to pin — only tabs the sidebar can't otherwise reach
   // (chats, drill-downs, filtered pages) get the star.
-  const canFavorite = !isPermanentSidebarPage(meta.location.href)
-  const favorited = canFavorite && isFavorited(tab.scope.teamId, meta.location.href)
+  const canFavorite = favoriteHref !== null && !isPermanentSidebarPage(favoriteHref)
+  const favorited = canFavorite && isFavorited(tab.scope.teamId, favoriteHref)
   // A phone watching this tab is never silent: its glyph takes the favorite's slot, and stops it.
   const watch = useWatchedDockTab(tab.id)
   const viewedFromPhone = watch !== undefined && !watch.agent
@@ -96,7 +100,12 @@ export function WorkspaceTabItem({
         if (el) tabRefs.current.set(tab.id, el)
         else tabRefs.current.delete(tab.id)
       }}
-      className="titlebar-no-drag t-tab"
+      className={clsx(
+        'titlebar-no-drag t-tab @container/tab',
+        !selected && '!basis-[112px] @[380px]/strip:!basis-[200px]',
+        !selected &&
+          (browser ? '!min-w-[104px]' : trailingSlot ? '!min-w-[80px]' : '!min-w-[56px]'),
+      )}
       data-active={selected ? 'true' : undefined}
       data-dragging={dragging ? 'true' : undefined}
       data-preview-shift={previewOffset ? (previewOffset > 0 ? 'right' : 'left') : undefined}
@@ -164,16 +173,16 @@ export function WorkspaceTabItem({
               y: event.clientY,
             })
           }}
+          aria-current={selected ? 'page' : undefined}
+          title={meta.title}
           data-page-path={meta.location.href}
           className={clsx(
-            'titlebar-no-drag h-[30px] w-full min-w-0 select-none cursor-grab active:cursor-grabbing flex items-center gap-1.5 text-[12.5px] transition-colors outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0',
-            // Reserve the trailing slots up front so revealing them on
-            // hover never reflows the title.
+            'titlebar-no-drag h-[30px] w-full min-w-0 select-none cursor-grab active:cursor-grabbing flex items-center gap-1.5 text-[12.5px] transition-colors outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus focus-visible:ring-offset-0',
             'ps-2.5',
             padding[trailingCount],
             'rounded-[9px]',
             selected
-              ? 'bg-state-selected text-main'
+              ? 'bg-state-selected font-semibold text-main'
               : 'bg-transparent text-tertiary hover:bg-state-hover hover:text-main focus-visible:bg-state-hover',
           )}
         >
@@ -186,10 +195,10 @@ export function WorkspaceTabItem({
             {meta.icon}
           </span>
           <span
-            title={meta.title}
             className={clsx(
               'truncate flex-1 text-start transition-opacity',
-              !selected && 'opacity-70 group-hover:opacity-100',
+              !selected &&
+                'sr-only @[108px]/tab:not-sr-only @[108px]/tab:truncate group-hover:text-main',
             )}
           >
             {meta.title}
@@ -211,7 +220,7 @@ export function WorkspaceTabItem({
                 api.stopDockTabWatch(tab.id)
               }}
               className={clsx(
-                'titlebar-no-drag t-workspace-tab-action absolute top-1/2 z-10 -translate-y-1/2 w-[18px] h-[18px] rounded flex items-center justify-center text-secondary hover:bg-state-hover hover:text-primary outline-none focus-visible:outline-none',
+                'titlebar-no-drag t-workspace-tab-action absolute top-1/2 z-10 -translate-y-1/2 w-[18px] h-[18px] rounded flex items-center justify-center text-secondary hover:bg-state-hover hover:text-primary outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
                 showClose ? 'end-6' : 'end-1',
               )}
               aria-label={t('Stop viewing from iPhone')}
@@ -232,7 +241,7 @@ export function WorkspaceTabItem({
             }}
             onClick={(e) => {
               e.stopPropagation()
-              toggleFavorite(tab.scope.teamId, meta.location.href, meta.title)
+              toggleFavorite(tab.scope.teamId, favoriteHref, meta.title)
             }}
             className={clsx(
               'titlebar-no-drag t-workspace-tab-action absolute top-1/2 z-10 -translate-y-1/2 w-[18px] h-[18px] rounded flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 outline-none focus-visible:outline-none hover:bg-state-hover',
@@ -275,7 +284,7 @@ export function WorkspaceTabItem({
               handleClose(tab.id)
             }}
             className={clsx(
-              'titlebar-no-drag t-workspace-tab-action absolute end-1 top-1/2 z-10 -translate-y-1/2 w-[18px] h-[18px] rounded flex items-center justify-center text-tertiary hover:bg-state-hover hover:text-main group-hover:opacity-100 focus:opacity-100 outline-none focus-visible:outline-none',
+              'titlebar-no-drag t-workspace-tab-action absolute end-1 top-1/2 z-10 -translate-y-1/2 w-[18px] h-[18px] rounded flex items-center justify-center text-tertiary hover:bg-state-hover hover:text-main group-hover:opacity-100 focus:opacity-100 outline-none focus-visible:ring-1 focus-visible:ring-line-focus',
               selected ? 'opacity-100' : 'opacity-0',
             )}
             aria-label={t('Close tab {title}', { title: meta.title })}

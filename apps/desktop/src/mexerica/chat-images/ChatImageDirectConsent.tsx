@@ -1,32 +1,23 @@
-import { LoaderCircle } from 'lucide-react'
-
-import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { ModalBody } from '../dialog/ModalLayout'
 
+import { ChatImageConsentFooter } from './ChatImageConsent'
 import { chatImageModelLabel, chatImageQualityLabel } from './chatImageCopy'
 import { CHAT_IMAGE_PROVIDER_NAMES, chatImageUsd } from './chatImageDirect'
 
+import type { ChatImageConsentFooterProps } from './ChatImageConsent'
 import type { ChatImageQuote } from './chatImageDirect'
 
 /** The explicit ok before a direct request: who pays, how much, and what leaves this computer. */
 export function ChatImageDirectConsent({
   quote,
   prompt,
-  editing,
-  running,
-  onBack,
-  onStop,
-  onSend,
-}: {
+  ...footer
+}: ChatImageConsentFooterProps & {
   quote: ChatImageQuote
   prompt: string
-  editing: boolean
-  running: boolean
-  onBack: () => void
-  onStop: () => void
-  onSend: () => void
 }) {
+  const { editing } = footer
   const provider = CHAT_IMAGE_PROVIDER_NAMES[quote.provider]
   const price = chatImageUsd(quote.usdMicros)
   const ceiling = quote.basis === 'conservative'
@@ -79,29 +70,7 @@ export function ChatImageDirectConsent({
           </p>
         </div>
       </ModalBody>
-      <ModalFooter
-        status={
-          running && (
-            <span role="status" className="flex items-center gap-2">
-              <LoaderCircle aria-hidden className="size-3.5 motion-safe:animate-spin" />
-              {editing ? t('Editing the image…') : t('Creating the image…')}
-            </span>
-          )
-        }
-      >
-        {running ? (
-          <Button variant="ghost" size="sm" onClick={onStop}>
-            {t('Stop')}
-          </Button>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={onBack}>
-            {t('Back')}
-          </Button>
-        )}
-        <Button size="sm" disabled={running} onClick={onSend}>
-          {t('Accept the charge and send')}
-        </Button>
-      </ModalFooter>
+      <ChatImageConsentFooter {...footer} />
     </>
   )
 }

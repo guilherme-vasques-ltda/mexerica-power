@@ -42,7 +42,6 @@ export function googleOccurrences(
   events: readonly GoogleCalendarEvent[],
   start: Date,
   end: Date,
-  colorOf: (event: GoogleCalendarEvent) => string = googleSourceKey,
 ): GoogleOccurrence[] {
   return events.flatMap((google) => {
     const span = googleSpan(google)
@@ -62,7 +61,7 @@ export function googleOccurrences(
         start: at,
         allDay: google.allDay,
         status: 'scheduled' as const,
-        color: colorOf(google),
+        color: googleSourceKey(google),
       },
     ]
   })

@@ -19,7 +19,7 @@ struct QuestionConnect: View {
     @State private var selection = CredentialSelection()
 
     var body: some View {
-        InboxOption(title: label, primary: true, height: height, size: size, fill: fill) { Task { await connect() } }
+        InboxOption(title: label, height: height, size: size, fill: fill) { Task { await connect() } }
             .sheet(isPresented: $connecting, onDismiss: save) {
                 CredentialPickerSheet(selection: $selection, providers: question.request.providers).presentationDetents([.medium, .large])
             }

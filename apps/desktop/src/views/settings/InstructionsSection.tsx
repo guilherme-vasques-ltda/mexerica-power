@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
+import { ContextSwitches } from '../../mexerica/memory-center/ContextSwitches'
 
 import { api } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -64,7 +65,9 @@ export function InstructionsSection({
       await api.atlasUpdateInstruction(team.id, instruction.id, { enabled })
       refresh()
     } catch (err) {
-      toast.apiError(t('Couldn’t update the instruction'), err)
+      toast.apiError(t('Couldn’t update the instruction'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setBusyId(null)
     }
@@ -88,13 +91,23 @@ export function InstructionsSection({
       toast.success(t('Instruction deleted'))
       refresh()
     } catch (err) {
-      toast.apiError(t('Couldn’t delete the instruction'), err)
+      toast.apiError(t('Couldn’t delete the instruction'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     }
   }
 
   return (
     <div>
       <SectionHeader title={GROUPS[scope].header} description={GROUPS[scope].headerDescription} />
+      {team && listing && (
+        <ContextSwitches
+          key={team.id}
+          teamId={team.id}
+          scope={scope}
+          admin={team.role === 'ADMINISTRATOR'}
+        />
+      )}
       {scope === 'personal' && (
         <p className="mb-4 text-[12.5px] text-secondary">
           {t(

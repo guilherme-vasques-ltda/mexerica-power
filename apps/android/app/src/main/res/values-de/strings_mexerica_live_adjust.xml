@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">Stimme und Tempo</string>
+    <string name="mexerica_live_pace">Sprechtempo</string>
+    <string name="mexerica_live_pace_gemini">Bei Gemini lässt sich das Sprechtempo nicht ändern.</string>
+    <string name="mexerica_live_pace_changing">Sprechtempo wird geändert…</string>
+    <string name="mexerica_live_pace_refused">Das Tempo hat sich nicht geändert. Der Anruf läuft weiter.</string>
+    <string name="mexerica_live_pace_not_kept">Das Tempo wurde für diesen Anruf geändert, aber nicht für die nächsten gespeichert.</string>
+    <string name="mexerica_live_pace_kept">Gilt auch für die nächsten Anrufe mit diesem Bot.</string>
+    <string name="mexerica_live_pace_once">Nur für diesen Anruf.</string>
+    <string name="mexerica_live_voice_next_bot">Ab dem nächsten Anruf mit diesem Bot.</string>
+    <string name="mexerica_live_voice_next_usual">Ab dem nächsten Anruf. Das ist deine übliche Stimme: Sie ändert sich auch bei Bots ohne eigene Stimme.</string>
+    <string name="mexerica_live_voice_not_saved">Die Stimme konnte nicht gespeichert werden</string>
+    <string name="mexerica_live_voices_failed">Die Stimmen konnten nicht geladen werden</string>
+</resources>

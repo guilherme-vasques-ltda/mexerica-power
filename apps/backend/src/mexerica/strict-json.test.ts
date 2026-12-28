@@ -14,6 +14,11 @@ describe('hasDuplicateKeys', () => {
     expect(hasDuplicateKeys('{"a":"{\\"a\\":1}","b":{"a":1}}')).toBe(false)
   })
 
+  test('ends on text that is not valid JSON', () => {
+    for (const text of ['{"a', '"', '{"a\\', '{"a":"b', '{"a":1,"'])
+      expect(hasDuplicateKeys(text)).toBe(false)
+  })
+
   test('the MCP reader still refuses a body that repeats a key', () => {
     expect(readUniqueMcpMessages(bytes('{"method":"a","method":"b"}'))).toBeNull()
     expect(readUniqueMcpMessages(bytes('[{"method":"a"}]'))).toEqual({

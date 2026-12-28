@@ -7,7 +7,8 @@
 
 import { createHash } from 'node:crypto'
 
-import { readIfThere, saveAtomically } from './json-file.ts'
+import { readIfThere, saveAtomically } from '../json-file.ts'
+
 import { failure } from './protocol.ts'
 
 import type { DeviceAppsResult, HelperRequest } from './protocol.ts'

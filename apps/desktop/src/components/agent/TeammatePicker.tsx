@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Loader2, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { t } from '../../i18n'
+import { Button } from '../ui/button'
 import { InputGroup, InputGroupInput } from '../ui/input-group'
 
 import { PersonFace } from './PersonFace'
@@ -24,11 +26,13 @@ function matches(member: Pickable, query: string) {
  */
 export function TeammatePicker({
   members,
+  retryMembers,
   invitable,
   picked,
   disabled,
   onToggle,
 }: {
+  retryMembers?: () => void
   members: Pickable[] | null
   invitable: Pickable[]
   picked: Pickable[]
@@ -79,6 +83,7 @@ export function TeammatePicker({
             <button
               type="button"
               className="rounded-full p-0.5 text-tertiary hover:text-main"
+              disabled={disabled}
               aria-label={t('Unpick {name}', { name: member.name })}
               onClick={() => onToggle(member)}
             >
@@ -89,6 +94,7 @@ export function TeammatePicker({
         <InputGroupInput
           ref={inputRef}
           value={query}
+          disabled={disabled}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}
           placeholder={picked.length === 0 ? t('Search teammates') : t('Add more…')}
@@ -96,7 +102,18 @@ export function TeammatePicker({
           className="min-w-[96px] px-1 text-[12px] text-main placeholder:text-tertiary"
         />
       </InputGroup>
-      {!members && (
+      {retryMembers && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 px-1 text-[12px] text-secondary"
+        >
+          {t('Failed to load team members')}
+          <Button type="button" variant="secondary" size="sm" onClick={retryMembers}>
+            {t('Retry')}
+          </Button>
+        </div>
+      )}
+      {!members && !retryMembers && (
         <div className="flex items-center gap-2 px-1 text-[12px] text-tertiary">
           <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
           {t('Loading members…')}

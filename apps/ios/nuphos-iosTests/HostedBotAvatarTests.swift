@@ -16,6 +16,5 @@ struct HostedBotAvatarTests {
                     "https://user@api.example.com" + path, "01-vermeer-girl", "https://api.example.com/avatars/not-a-bot/a.webp"] {
             #expect(BotAvatars.uploadedURL(raw, apiBase: api) == nil, Comment(rawValue: raw))
         }
-        print("Hosted Bot avatar trust tests passed")
     }
 }

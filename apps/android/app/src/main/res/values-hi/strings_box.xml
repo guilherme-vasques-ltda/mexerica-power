@@ -23,7 +23,7 @@
     <string name="box_state_connecting">जुड़ रहा है</string>
     <string name="box_state_paused">रुका हुआ</string>
     <string name="box_state_error">शुरू नहीं हुआ</string>
-    <string name="box_resume">बायोडाटा</string>
+    <string name="box_resume">फिर से शुरू करें</string>
     <string name="box_create_failed">कंप्यूटर नहीं बना सके</string>
     <string name="box_refresh_failed">कंप्यूटर ताज़ा नहीं हो सके। फिर से प्रयास करें।</string>
     <string name="box_resume_failed">कंप्यूटर फिर से शुरू नहीं हो सका। फिर से प्रयास करें।</string>

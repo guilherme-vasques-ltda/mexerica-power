@@ -64,9 +64,9 @@
     <string name="composer_no_runtimes_body">Відкрийте Nuphos на комп’ютері, щоб додати Box або підключити свій комп’ютер.</string>
     <string name="composer_manage_runtimes">Керуйте комп’ютерами та інструментами ШІ</string>
     <string name="composer_refresh_runtimes">Оновити рушії ШІ</string>
-    <string name="composer_move_to">Перейти до %1$s?</string>
+    <string name="composer_move_to">Перемістити на %1$s?</string>
     <string name="composer_move_local_body">Цей рушій ШІ працює на вашому комп’ютері. Після перенесення відповідати зможуть лише ті, хто може користуватися цим комп’ютером; інші зможуть читати.</string>
-    <string name="composer_move">рухатися</string>
+    <string name="composer_move">Перемістити</string>
     <string name="composer_changes_not_applied">Зміни не застосовано.</string>
     <string name="composer_updating_model">Оновлення налаштувань моделі…</string>
     <string name="composer_changes_after_reply">Зміни застосовуються після цієї відповіді.</string>

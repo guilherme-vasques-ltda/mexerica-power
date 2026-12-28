@@ -1,9 +1,9 @@
 import { LoaderCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { useSecondsLeft } from '../dialog/useSecondsLeft'
 
 import { ceilingText, coverageText, metaPdfIssueText, sizeText } from './copy'
 
@@ -29,21 +29,6 @@ export function Row({
       </dd>
     </div>
   )
-}
-
-function useSecondsLeft(deadline: number, now: () => number) {
-  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((deadline - now()) / 1000)))
-
-  useEffect(() => {
-    const tick = () => setLeft(Math.max(0, Math.ceil((deadline - now()) / 1000)))
-
-    tick()
-    const id = setInterval(tick, 1000)
-
-    return () => clearInterval(id)
-  }, [deadline, now])
-
-  return left
 }
 
 /** Exactly what goes to Meta for this one PDF, and what Meta may keep, before Send. */

@@ -27,6 +27,17 @@ struct BotQuestion: Identifiable, Equatable, Sendable {
         return request.category != "credential" || (request.secretName == nil && !(request.options ?? []).isEmpty)
     }
 
+    /// A yes or no that lets something happen, a plan's included.
+    var approval: Bool { request.planId != nil || request.category == "approval" }
+
+    /// Whether an answer that could not be sent stays for the question to come back with: a plain
+    /// `preference` alone, as on the desktop. Never an approval, a risk, a plan, a secret or a card that
+    /// asks for more than an answer.
+    var keepsAnswer: Bool {
+        request.category == "preference" && request.planId == nil && request.secretName == nil
+            && request.mexericaConnect == nil && request.mexericaSettings == nil
+    }
+
     /// A secret request as its tool call carries it in the transcript, so the secure input card
     /// draws from the listing too; nil unless the question names a secret.
     var secretPart: ChatPart.ToolPart? {
@@ -205,13 +216,28 @@ struct QuestionForm: Equatable {
     var picked: [[String]]
     var other: [Bool]
     var words: [String]
+    /// It came back with an answer that could not be sent: its words show without taking the keyboard.
+    private(set) var back = false
 
-    /// `typed`, a question with nothing to pick is answered in words from the start.
-    init(_ questions: [AgentConversation.DecisionQuestion], typed: Bool) {
+    /// `typed`, a question with nothing to pick is answered in words from the start. `unsent` is its
+    /// answer that could not be sent, which it opens with.
+    init(_ questions: [AgentConversation.DecisionQuestion], typed: Bool, unsent: DecisionAnswer? = nil) {
         self.questions = questions
         picked = questions.map { _ in [] }
         other = questions.map { typed && ($0.options ?? []).isEmpty }
         words = questions.map { _ in "" }
+        guard let unsent else { return }
+        let given = unsent.questions ?? [unsent]
+        guard given.count == questions.count else { return }
+        back = true
+        for (index, one) in given.enumerated() {
+            if let text = one.text {
+                guard typed else { continue }
+                (other[index], words[index]) = (true, text)
+            } else {
+                picked[index] = (questions[index].options ?? []).filter { one.choices?.contains($0) == true }
+            }
+        }
     }
 
     /// One question with one answer: a tap answers it, and there is nothing to send.
@@ -238,6 +264,7 @@ struct QuestionForm: Equatable {
     }
 
     mutating func pickOther(at index: Int) {
+        back = false
         other[index].toggle()
         if other[index] { picked[index] = [] }
     }

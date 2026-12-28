@@ -49,8 +49,8 @@ fun BotArchiveIssueDialog(store: AgentStore) {
     val partial = issue.result as? BotArchive.Result.Partial
     val reason = when (val result = issue.result) {
         is BotArchive.Result.Partial -> result.reason
-        is BotArchive.Result.NotChanged -> result.reason.orEmpty()
-        BotArchive.Result.Archived -> ""
+        is BotArchive.Result.NotChanged -> result.reason
+        BotArchive.Result.Archived -> null
     }
     val leftArchived = partial?.chats?.values?.count { it == BotArchive.State.Archived } ?: 0
     val leftUnknown = partial?.chats?.values?.count { it == BotArchive.State.Unknown } ?: 0
@@ -59,7 +59,7 @@ fun BotArchiveIssueDialog(store: AgentStore) {
         onDismissRequest = {},
         title = { Text(stringResource(if (partial != null) R.string.agent_archive_bot_unfinished else if (restored) R.string.agent_chats_restored else R.string.agent_bot_not_archived)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(reason)
+            reason?.let { Text(stringResource(it)) }
             if (partial != null) {
                 Text(stringResource(R.string.agent_bot_archive_state, issue.botTitle, partial.bot.words()), style = MaterialTheme.typography.bodyMedium)
                 if (leftArchived + leftUnknown > 0) Text(when {

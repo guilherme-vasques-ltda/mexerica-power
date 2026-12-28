@@ -101,7 +101,7 @@ test('the rail uses the selected token instead of the hover token for its active
 
   assert.match(
     css,
-    /\.sidebar-page-indicator\.is-active,\s*\[data-app-rail\] \[data-rail-page\]\[aria-pressed='true'\] \{\s*background: var\(--sidebar-overlay-active\);/,
+    /\.sidebar-page-indicator\.is-active \{\s*background: var\(--sidebar-overlay-active\);/,
   )
   assert.notDeepEqual(tile(themes.light, 'state.selected'), tile(themes.light, 'state.hover'))
   assert.notDeepEqual(
@@ -217,10 +217,7 @@ test('the rail draws inactive icons in the token measured above', () => {
     new RegExp(`color: rgb\\(var\\(--color-${RAIL_ICON_INACTIVE_TOKEN.replace('.', '-')}\\)\\)`),
   )
 
-  for (const file of [
-    '../shell/RailButton.tsx',
-    '../../components/sidebar/SidebarStatsButton.tsx',
-  ]) {
+  for (const file of ['../shell/RailButton.tsx']) {
     const source = readFileSync(new URL(file, import.meta.url), 'utf8')
 
     assert.match(

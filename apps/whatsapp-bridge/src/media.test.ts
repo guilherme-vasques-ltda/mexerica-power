@@ -400,6 +400,25 @@ describe('media upload', () => {
     expect(() => accounts.media('bot_1', 1, [], '7')).toThrow('invalid revision')
   })
 
+  test('the same choice is taken again after every number stops and starts', async () => {
+    const { accounts, sockets, open, receive, upload } = harness()
+
+    await open()
+    accounts.media('bot_1', 1, ['audio'], 3)
+    await accounts.stopAll()
+    await accounts.start('bot_1', 1)
+    const socket = sockets[1]!
+
+    socket.fire('connection.update', { connection: 'open' })
+    receive(socket, 'A1', voiceNote)
+    await expect(upload('A1')).rejects.toMatchObject({ code: 'media_gone' })
+    expect(accounts.media('bot_1', 1, ['audio'], 2)).toEqual({ types: [], rev: 3 })
+    expect(() => accounts.media('bot_1', 1, ['video'], 3)).toThrow('another list')
+    expect(accounts.media('bot_1', 1, ['audio'], 3)).toEqual({ types: ['audio'], rev: 3 })
+    receive(socket, 'A2', voiceNote)
+    await upload('A2')
+  })
+
   test('another attempt, a stop, a declared size over the limit or a bad address is refused', async () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()

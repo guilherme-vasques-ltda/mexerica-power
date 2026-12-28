@@ -27,12 +27,15 @@ import { channelFacesField } from '@/lib/agent/channel-faces'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
+import { botMentions } from '@/mexerica/channel-mentions'
+import { assertDirectChannelContact } from '@/mexerica/moderation/blocks'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
-import { announcesTurnPause } from '@/mexerica/turn-pause/chat'
+import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
+import { chatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { refuseAgentIntoReserved } from './reserved-guard'
@@ -84,12 +87,16 @@ function requireText(value: unknown, name: string, max: number): string {
 async function agentsResponse(channel: AgentConversation | null) {
   const found = channelOrNotFound(channel)
 
-  return { agents: await withPresence(found.teamId, await listChannelAgents(found)) }
+  return {
+    agents: await withPresence(found.teamId, await listChannelAgents(found), found.sessionId),
+  }
 }
 
 channelRoutes.post('/channels', async (c) => {
   const body = await readBody(c)
   const teamId = await requireTeam(c, body)
+
+  await refuseMakingOutsideProject(c)
   // A chat may go unnamed: each member then sees it called by the others in it.
   const title = typeof body.title === 'string' ? body.title.trim() : ''
 
@@ -186,6 +193,7 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
 
   const joins = !found.agentSessionIds?.includes(agentSessionId)
 
+  if (joins) await assertDirectChannelContact(found)
   // A Bot's 1:1 chat stays 1:1, matching `isShareable` on participants (#7239).
   if (joins && isBotChat(found))
     throw new AppError(403, 'not_shareable', 'A 1-on-1 Bot chat cannot add another Bot')
@@ -264,6 +272,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
 
   if (channel.externalBotDirectLink)
     throw new AppError(403, 'bridge_direct', 'Send through the linked external Bot.')
+  await assertDirectChannelContact(channel)
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload
@@ -287,6 +296,8 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   ])
 
   if (mentions.length > 0) metadata.mentions = mentions
+  if (Array.isArray(body.botMentions) && body.botMentions.length)
+    metadata.botMentions = botMentions(body.botMentions, channel.agentSessionIds ?? [])
   // A reply quotes what it answers, as the server read it; an unknown id is no reply.
   const replyTo = await replyQuote(channel, body.replyTo)
 
@@ -297,7 +308,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     metadata,
     files: upload ? [upload] : [],
     signedIn: Boolean(c.get('sessionId')),
-    turnPause: announcesTurnPause(body),
+    chatClient: chatClient(body.clientCapabilities),
     topicReply: ownerTopicReply(c.req.header('X-Atlas-Locale'), !token && !c.get('agentRun')),
   })
   // Speaking in a channel is joining it, as it is anywhere else.

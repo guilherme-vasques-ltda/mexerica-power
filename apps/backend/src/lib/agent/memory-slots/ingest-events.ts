@@ -54,11 +54,6 @@ export async function getIngestEventSnapshot(
   return ingestEventSnapshots().findOne({ conversationId, turnKey })
 }
 
-/** A6 erasure — same join as purgeConversationAttribution. */
-export async function purgeConversationIngestEvents(conversationId: string): Promise<void> {
-  await ingestEventSnapshots().deleteMany({ conversationId })
-}
-
 export async function setupMemoryIngestEventIndexes(): Promise<void> {
   // Unique turn key doubles as the session-prefix read index for the route
   // and the purge join.

@@ -1,6 +1,8 @@
 // DOM helpers for Desktop Broadcast Mode (MEP-1203).
 
-import { findBroadcastRanges, hasBroadcastMatch } from './broadcastPatterns.ts'
+import { hasBroadcastMatch } from './broadcastPatterns.ts'
+
+import type { BroadcastRange } from './broadcastPatterns.ts'
 
 export const HIGHLIGHT_NAME = 'broadcast'
 export const STYLE_ATTR = 'data-broadcast-style'
@@ -17,7 +19,7 @@ export type HighlightRegistryLike = {
   set(name: string, highlight: unknown): void
   delete(name: string): boolean
 }
-type HighlightCtor = new (...ranges: AbstractRange[]) => unknown
+type HighlightCtor = new () => { add(range: AbstractRange): unknown }
 type StaticRangeCtor = new (init: StaticRangeInit) => AbstractRange
 
 export function getHighlightRegistry(doc: Document): HighlightRegistryLike | null {
@@ -119,26 +121,25 @@ export function collectBlockTextNodes(container: Element): Text[] {
   return nodes
 }
 
+/** Maps `matches`, sorted by start, onto the text nodes they cover. */
 export function mapRangesToDom(
   doc: Document,
   segments: Segment[],
-  joined: string,
+  matches: BroadcastRange[],
   rangesOut: AbstractRange[],
   fallbackMaskElements: Set<Element>,
   useHighlights: boolean,
 ) {
-  for (const match of findBroadcastRanges(joined)) {
-    let startSeg: Segment | null = null
-    let endSeg: Segment | null = null
+  let first = 0
 
-    for (const seg of segments) {
-      if (!startSeg && match.start >= seg.start && match.start < seg.end) startSeg = seg
-      if (match.end > seg.start && match.end <= seg.end) {
-        endSeg = seg
-        break
-      }
-    }
-    if (!startSeg || !endSeg) continue
+  for (const match of matches) {
+    while (segments[first].end <= match.start) first += 1
+    let last = first
+
+    while (segments[last].end < match.end) last += 1
+    const startSeg = segments[first]
+    const endSeg = segments[last]
+
     if (useHighlights) {
       const range = makeRange(
         doc,
@@ -149,9 +150,12 @@ export function mapRangesToDom(
       )
 
       if (range) rangesOut.push(range)
-    } else if (startSeg.node.parentElement) {
-      fallbackMaskElements.add(startSeg.node.parentElement)
-      if (endSeg.node.parentElement) fallbackMaskElements.add(endSeg.node.parentElement)
+    } else {
+      for (let i = first; i <= last; i += 1) {
+        const parent = segments[i].node.parentElement
+
+        if (parent) fallbackMaskElements.add(parent)
+      }
     }
   }
 }

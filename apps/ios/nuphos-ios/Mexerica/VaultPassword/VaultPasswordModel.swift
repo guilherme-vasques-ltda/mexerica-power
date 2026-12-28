@@ -43,14 +43,14 @@ final class VaultPasswordModel {
 
     func newRecoveryKey() -> String { VaultPasswordCrypto.newRecoveryKey() }
 
-    private func run(_ work: (VaultPasswordService) async throws -> Void) async -> Bool {
+    private func run(_ work: (VaultPasswordService) async throws -> Bool) async -> Bool {
         guard let service, !busy else { return false }
         busy = true
         failure = nil
         defer { busy = false }
         do {
-            try await work(service)
-            lastSync = Date()
+            // A pass that did not go through leaves the next one due.
+            lastSync = try await work(service) ? Date() : nil
             await load()
             return true
         } catch VaultDeviceKey.Failure.cancelled {

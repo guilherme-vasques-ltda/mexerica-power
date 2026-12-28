@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { useEffect, useMemo, useState } from 'react'
 
 import { api } from '../../api'
@@ -37,17 +36,15 @@ import type { EditableWorkloadEnvKind } from './workload-summary'
 import type { ConfigMapItem, DeploymentEnvContainer, SecretItem } from '../../types'
 
 export function DeploymentEnvTab({
-  kind = 'Deployment',
+  kind,
   namespace,
   name,
   onNavigate,
-  embedded = false,
 }: {
-  kind?: EditableWorkloadEnvKind
+  kind: EditableWorkloadEnvKind
   namespace: string
   name: string
   onNavigate?: (target: DetailTarget) => void
-  embedded?: boolean
 }) {
   const context = useRequiredKubeContext()
   const cacheKey = `workload-env:${context}\0${kind}\0${namespace}\0${name}`
@@ -67,7 +64,7 @@ export function DeploymentEnvTab({
   const [savingKey, setSavingKey] = useState<string | null>(null)
   const [editingCell, setEditingCell] = useState<EnvEditingCell | null>(null)
 
-  async function reload(preferredKey?: string | null) {
+  async function reload(preferredKey: string) {
     setActionError(null)
     setActionNotice(null)
     const detail = await api.getDeploymentEnv(context, kind, namespace, name)
@@ -233,13 +230,12 @@ export function DeploymentEnvTab({
   }
 
   return (
-    <div className={clsx('flex flex-col', !embedded && 'min-h-full bg-surface-canvas')}>
+    <div className="flex flex-col">
       <EnvTabHeader
         containers={containers}
         selectedKey={selectedKey}
         dirtyKeys={dirtyKeys}
         unsavedStatus={unsavedStatus}
-        embedded={embedded}
         saving={savingKey === selectedKey}
         changed={changed}
         onSelect={setSelectedKey}
@@ -270,7 +266,7 @@ export function DeploymentEnvTab({
           {actionNotice}
         </div>
       )}
-      <div className={embedded ? '' : 'p-6'}>
+      <div>
         <div className="mb-6 min-h-[180px]">
           <Table
             columns={envColumns}

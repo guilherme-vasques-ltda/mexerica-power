@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { BACKFILL_STATE_ID, isSearchBackfillPending, runMessageSearchBackfill } from './backfill'
-import { indexMessageBatch, scheduleMessagesIndexSync } from './indexer'
+import { indexMessageBatch } from './indexer'
 
 import type { MessageSearchDoc, SearchBackfillStateDoc } from './types'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
@@ -16,7 +16,7 @@ const brokenCol = () =>
   }) as never
 
 describe('indexer fail-soft behavior', () => {
-  test('indexMessageBatch propagates errors when awaited, while scheduleMessagesIndexSync never throws', async () => {
+  test('indexMessageBatch propagates errors', async () => {
     await expect(
       indexMessageBatch(
         {
@@ -40,15 +40,6 @@ describe('indexer fail-soft behavior', () => {
         },
       ),
     ).rejects.toThrow('mongo unavailable')
-
-    expect(() =>
-      scheduleMessagesIndexSync({
-        teamId: 'team-1',
-        sessionId: 's1',
-        ownerUserId: 'u1',
-        messages: [],
-      }),
-    ).not.toThrow()
   })
 })
 

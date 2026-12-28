@@ -2,8 +2,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { visibleModels } from '../../../electron/main/mexerica/engine/model-visibility.ts'
-
 import { claim, evidence, expiresAt, makeProof, now, scenario } from './fixtures.test-data.ts'
 import { resolveCapability } from './index.ts'
 
@@ -54,17 +52,8 @@ test('all public operations resolve only on the exact provider, channel, model a
   }
 })
 
-test('observation compares with the existing menu without changing the saved choice', () => {
+test('an observation answers only for its exact identity', () => {
   const saved = Object.freeze({ provider: 'provider-a', channel: 'api-a', model: 'model-a-old' })
-  const legacyMenu = {
-    showNew: true,
-    available: [saved.model, 'model-specialist'],
-    seen: [
-      { id: saved.model, visible: false },
-      { id: 'model-specialist', visible: true },
-    ],
-  }
-  const before = { saved, categories: visibleModels(legacyMenu) }
   const specialist = scenario('generate')
   const selectedChat = scenario('chat')
   const partial = {
@@ -89,8 +78,6 @@ test('observation compares with the existing menu without changing the saved cho
     'unknown',
     'publication-unknown',
   )
-  assert.deepEqual({ saved, categories: visibleModels(legacyMenu) }, before)
-  assert.equal(saved.model, 'model-a-old')
 })
 
 test('partial omission is not removal and complete omission does not broaden account access', () => {

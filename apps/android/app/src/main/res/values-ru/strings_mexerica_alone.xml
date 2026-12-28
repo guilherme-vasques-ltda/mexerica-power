@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">Загрузить больше</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">Сегодня</string>
+    <string name="mexerica_alone_my_tasks">Мои задачи</string>
+    <string name="mexerica_alone_field_priority">Приоритет</string>
+    <string name="mexerica_alone_field_date">Дата</string>
+    <string name="mexerica_alone_priority_none">Нет приоритета</string>
+    <string name="mexerica_alone_priority_low">Низкий</string>
+    <string name="mexerica_alone_priority_normal">Нормальный</string>
+    <string name="mexerica_alone_priority_high">Высокий</string>
+    <string name="mexerica_alone_task_updated">Задача обновлена: %1$s</string>
 </resources>

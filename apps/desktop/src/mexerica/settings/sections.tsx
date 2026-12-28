@@ -20,8 +20,10 @@ import { mergePages } from '../berga/tower-model'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
 import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
+import { ContactDialog } from '../contact/ContactDialog'
 import { FilesSettings } from '../files/FilesSettings'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
+import { MyPages } from '../pages/MyPages'
 import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
@@ -35,19 +37,27 @@ import {
   CONNECTED_APPS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
+  PAGES_SECTION,
   APPEARANCE_SECTION,
   HELP_SECTION,
   PROJECTS_SECTION,
 } from './catalog'
 
+import type { BotEditorRoute } from '../bot-settings/route'
 import type { ComponentType, ReactNode } from 'react'
 
 export type SectionContext = {
   anchor?: string
+  /** The Bot editor asked for, when Settings opened on one. */
+  botEditor?: BotEditorRoute
+  /** Changes each time a page is picked, so picking Bot settings again returns to its list. */
+  visit?: number
+  onClose?: () => void
   teamId: string | undefined
+  teamName?: string
   userId: string
   onSelect: (section: string) => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenConversation?: (sessionId: string, teamId?: string) => void
   onOpenShortcutsHelp?: () => void
 }
 
@@ -114,6 +124,7 @@ function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
   const help = useHelpMenu(onOpenShortcutsHelp)
   const { changelog, update } = help
   const { markSeen, unread } = changelog
+  const [contactOpen, setContactOpen] = useState(false)
 
   const [support, setSupport] = useState<'closed' | 'open' | 'left'>('closed')
 
@@ -147,6 +158,12 @@ function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
           focused={support === 'left'}
           onOpen={() => setSupport('open')}
         />
+        <div className={ROW}>
+          <span className="text-[13px] text-main">{t('Talk to the people who make Mexerica')}</span>
+          <Button size="sm" variant="secondary" onClick={() => setContactOpen(true)}>
+            {t('Open')}
+          </Button>
+        </div>
         {onOpenShortcutsHelp && (
           <div className={ROW}>
             <span className="flex items-center gap-2 text-[13px] text-main">
@@ -185,6 +202,7 @@ function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
         </div>
       </div>
       {help.dialogs}
+      {contactOpen && <ContactDialog onClose={() => setContactOpen(false)} />}
     </div>
   )
 }
@@ -204,6 +222,7 @@ export function MexericaSettingsSection({
   const Screen = SCREENS_WITHOUT_CONTEXT[section]
 
   if (Screen) return <Screen />
+  if (section === PAGES_SECTION) return <MyPages onOpenConversation={context.onOpenConversation} />
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
@@ -214,6 +233,7 @@ export function MexericaSettingsSection({
     return (
       <AppearanceWithParts
         teamId={teamId}
+        teamName={context.teamName}
         userId={context.userId}
         anchor={context.anchor}
         appearance={fallback}
@@ -225,7 +245,15 @@ export function MexericaSettingsSection({
     return <FilesSection teamId={teamId} anchor={context.anchor} />
   if (teamId && section === PROJECTS_SECTION) return <ProjectManagement teamId={teamId} embedded />
   if (teamId && section === BOTS_SECTION)
-    return <BotsSettings teamId={teamId} onOpenConversation={context.onOpenConversation} />
+    return (
+      <BotsSettings
+        key={context.visit}
+        teamId={teamId}
+        opened={context.botEditor}
+        onLeave={context.onClose}
+        onOpenConversation={context.onOpenConversation}
+      />
+    )
 
   return <>{fallback}</>
 }

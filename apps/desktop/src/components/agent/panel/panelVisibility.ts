@@ -1,6 +1,6 @@
-/** The panel is on screen unless its host says otherwise; a page defaults to shown. */
-export function panelVisible(variant: 'page' | 'panel', open: boolean | undefined): boolean {
-  return open ?? variant === 'page'
+/** The panel is on screen unless its host says otherwise. */
+export function panelVisible(open: boolean | undefined): boolean {
+  return open ?? true
 }
 
 /** The home is what the user sees: an on-screen panel not showing a conversation. */

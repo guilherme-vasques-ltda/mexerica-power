@@ -54,13 +54,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         }
     }
 
-    struct TokenUsage: Codable, Equatable, Hashable, Sendable {
-        let costUsd: Double?
-    }
-
     struct ActivitySource: Codable, Equatable, Hashable, Sendable {
         let origin: String
-        let linkedSlackThread: Bool?
     }
 
     /// A reply running right now, on any client.
@@ -164,7 +159,6 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     let canManage: Bool
     /// The owner archives it for everyone; someone else in a Task, for themselves.
     let canArchive: Bool
-    let tokenUsage: TokenUsage?
     let activitySource: ActivitySource?
     /// `nuphos` | `claude-code` | `codex` | `grok` | `antigravity` | `opencode` | `dsh`.
     let agentRuntime: String?
@@ -200,6 +194,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     struct Workspace: Codable, Equatable, Hashable, Sendable { var path: String? }
     /// A Bot's face, e.g. `05-rembrandt`; nil for a Task (#1691).
     var avatar: String?
+    var reservedFromBots: Bool?
     /// The tint a Bot's face sits on, e.g. `sky`; nil for none (#3504).
     var avatarBackground: String?
     /// The face was picked for its looks: it says nothing of what the Bot does.
@@ -279,7 +274,6 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         readOnly = try c.decodeIfPresent(Bool.self, forKey: .readOnly)
         canManage = try c.decodeIfPresent(Bool.self, forKey: .canManage) ?? (isOwner == true && readOnly != true)
         canArchive = try c.decodeIfPresent(Bool.self, forKey: .canArchive) ?? canManage
-        tokenUsage = try c.decodeIfPresent(TokenUsage.self, forKey: .tokenUsage)
         activitySource = try c.decodeIfPresent(ActivitySource.self, forKey: .activitySource)
         agentRuntime = try c.decodeIfPresent(String.self, forKey: .agentRuntime)
         runtimeId = try c.decodeIfPresent(String.self, forKey: .runtimeId)
@@ -298,6 +292,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         agentSessionIds = try? c.decodeIfPresent([String].self, forKey: .agentSessionIds)
         workspace = try? c.decodeIfPresent(Workspace.self, forKey: .workspace)
         avatar = try? c.decodeIfPresent(String.self, forKey: .avatar)
+        reservedFromBots = try? c.decodeIfPresent(Bool.self, forKey: .reservedFromBots)
         avatarBackground = try? c.decodeIfPresent(String.self, forKey: .avatarBackground)
         visualOnlyAvatar = try? c.decodeIfPresent(Bool.self, forKey: .visualOnlyAvatar)
         lastMessage = try? c.decodeIfPresent(LastMessage.self, forKey: .lastMessage)
@@ -312,7 +307,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         sessionId: String, teamId: String? = nil, title: String, firstMessage: String = "",
         messageCount: Int, createdAt: Date, lastActiveAt: Date,
         owner: Owner? = nil, isOwner: Bool? = true, readOnly: Bool? = false,
-        tokenUsage: TokenUsage? = nil, activitySource: ActivitySource? = nil,
+        activitySource: ActivitySource? = nil,
         agentRuntime: String? = nil, runtimeId: String? = nil, runtimeLabel: String? = nil,
         activeRun: ActiveRun? = nil, runtimeState: JSONValue? = nil,
         activitySeq: Int? = nil, readSeq: Int? = nil, parentSessionId: String? = nil
@@ -329,7 +324,6 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         self.readOnly = readOnly
         canManage = isOwner == true && readOnly != true
         canArchive = canManage
-        self.tokenUsage = tokenUsage
         self.activitySource = activitySource
         self.agentRuntime = agentRuntime
         self.runtimeId = runtimeId

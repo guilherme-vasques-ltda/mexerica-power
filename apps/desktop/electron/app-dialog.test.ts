@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
@@ -110,6 +111,23 @@ test('only the isolated document can confirm; no renderer preload or scripts', a
   assert.equal(win.destroyed, false)
   navigate(win, 'https://nuphos-dialog.invalid/confirm?')
   assert.equal(await result, true)
+})
+
+test('a separate choice requires a label and is never a regular approval', async () => {
+  const { showAppChoice } = await import('./app-dialog.ts')
+  const labels = { ...opts, alternateLabel: 'View <only>' }
+  const alternate = 'https://nuphos-dialog.invalid/alternate'
+  const read = showAppChoice(null, labels)
+
+  navigate(FakeWindow.windows[0], alternate)
+  assert.equal(await read, 'alternate')
+  assert.match(appDialogHtml(labels), /View &lt;only&gt;/)
+  const normal = showAppDialog(null, opts)
+
+  navigate(FakeWindow.windows[1], alternate)
+  assert.equal(FakeWindow.windows[1].isDestroyed(), false)
+  FakeWindow.windows[1].destroy()
+  assert.equal(await normal, false)
 })
 
 test('closing or Escape cancels and never authorizes', async () => {

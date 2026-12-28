@@ -8,7 +8,7 @@ import { BOT_AVATARS, derivedAvatar } from '@/lib/agent/bot-avatars'
 import { MEXERIQUINHA_IDS } from '@/lib/agent/mexeriquinhas'
 
 import { eventText, faceJpeg, joinWords } from './meetings'
-import { verifyRecallSignature } from './recall'
+import { verifyRecallSignature } from './webhook-auth'
 
 import type { RecallEvent } from './meetings'
 

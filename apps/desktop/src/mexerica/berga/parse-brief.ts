@@ -109,7 +109,6 @@ export function parseBrief(value: unknown): Brief {
     quiet: value.quiet === true,
     interrupt: value.interrupt === true || items.some((item) => item.urgent),
     cadence: { everyDays: count(cadence.everyDays, 1), ignored: count(cadence.ignored, 0) },
-    generatedAt: text(value.generatedAt) ?? '',
   }
 }
 

@@ -41,12 +41,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routing-catalog.ts
   - id: openwiki-source-b710d6ef95089a941ba5d66d
     resource: repo://apps/backend/src/mexerica/bot-bridge/channel.mongo.test.ts
-  - id: openwiki-source-c17568425f77cb1ecee29ff2
-    resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
-  - id: openwiki-source-b215886f407eca9a35f4591a
-    resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
   - id: openwiki-source-e2a8d529e61967f17ac4037d
     resource: repo://apps/backend/src/mexerica/follow-up-end-sweep.test.ts
   - id: openwiki-source-8fc2cd31872928f067643534
@@ -81,10 +77,6 @@ sources:
     resource: repo://apps/desktop/src/components/sidebar/SidebarPageList.tsx
   - id: openwiki-source-37f00a6007c5953a79399e47
     resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
-  - id: openwiki-source-b7264d1be0efe5fc16411e1c
-    resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
-  - id: openwiki-source-0d6b34dbae8b03562813a4d6
-    resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.ts
   - id: openwiki-source-42703c7a91fd15e7bd43e019
     resource: repo://apps/desktop/src/mexerica/BotConnectionPolicies.test.tsx
   - id: openwiki-source-d16492cd7672df249d26c0bb
@@ -103,12 +95,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/connection-policy-view.test.ts
   - id: openwiki-source-28f461bbe011450ea021e9fd
     resource: repo://apps/desktop/src/mexerica/connection-policy-view.ts
-  - id: openwiki-source-a619b69877389858cc5e42ca
-    resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
-  - id: openwiki-source-a5d824f4c17a2fae7cdda9ec
-    resource: repo://apps/desktop/src/mexerica/home/SessionDropTarget.tsx
   - id: openwiki-source-4de85e20d47b4d20d51dea43
     resource: repo://apps/desktop/src/mexerica/home/moveToItems.test.tsx
   - id: openwiki-source-01086d93e3991de3c04de29f
@@ -241,7 +229,7 @@ For eligible accounts, **Connect external Bot** links the original Bot
 rather than importing a copy. Its account and tools stay in Grok. The
 original Bot checks for messages manually. Desktop distinguishes a private
 chat from a directed group mention. Pausing the Bot in one group does not
-pause the private chat. See [bridge availability](../operations/self-hosting-deployment.md#external-bot-bridge).
+pause the private chat.
 
 ## Channels
 
@@ -313,12 +301,9 @@ same team. A failed note does not prevent the trigger from stopping.
 See [follow-up notices](../operations/self-hosting-deployment.md#follow-up-notices).
 
 Sessions in the Bots list organize session IDs into named, collapsible groups.
-On Desktop, **New Session** sits beside the creation menu in the Bots heading.
-An empty Session shows only its heading and count. Drag a Bot over the heading
-to highlight the destination, then release to move it.
-Drag a pinned Bot onto a Session or use **Move to**. Both paths
-unpin the Bot so it appears in the destination. Dropping it on **No session**
-also unpins it and removes its group assignment.
+On Desktop, the Bots heading has a **New Session** button, and it shows how many
+Sessions there are. Drag a pinned Bot onto a Session or use **Move to**. Both paths
+unpin the Bot so it appears in the destination.
 After **Move to** succeeds, the screen reader announces the Bot and its
 destination once. A failed move shows an error instead of announcing success.
 Desktop sends a revision with layout changes; refresh before retrying a conflict.

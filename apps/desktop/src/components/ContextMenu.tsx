@@ -53,9 +53,8 @@ type Props = {
 }
 
 /**
- * Cursor-anchored action menu. Public API ({ x, y, items, onClose }) is
- * unchanged so all call sites keep working; internally it now composes the
- * shared Base UI `Menu` with a virtual anchor at the cursor, which gives us
+ * Cursor-anchored action menu, built on the shared Base UI `Menu` with a
+ * virtual anchor at the cursor, which gives us
  * collision-aware positioning, outside-click / Escape dismissal, and keyboard
  * navigation for free.
  */

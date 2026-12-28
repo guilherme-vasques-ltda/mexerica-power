@@ -10,7 +10,8 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { memoryDeps } from '@/mexerica/voice/test-doubles'
 import { requireAuth } from '@/middleware/auth'
 
-import { createTranscriptionRoutes, transcriptionCapabilities } from './routes'
+import { transcriptionCapabilities } from './capabilities'
+import { createTranscriptionRoutes } from './routes'
 
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { Upstream } from '@/mexerica/voice/keys'

@@ -199,8 +199,11 @@ export class Accounts {
   private readonly queues = new Map<string, Promise<unknown>>()
   /** The media types the server lets each running number keep; none by default. */
   private readonly mediaTypes = new Map<string, Set<MediaType>>()
-  /** The newest choice revision each number's attempt applied. */
-  private readonly mediaRevs = new Map<string, { generation: number; rev: number }>()
+  /** The newest choice each number's attempt applied; kept while the number is stopped. */
+  private readonly mediaRevs = new Map<
+    string,
+    { generation: number; rev: number; types: Set<MediaType> }
+  >()
   /** Media downloaded and waiting for the server's `media.put`, by one-time token. */
   private readonly held = new Map<string, Held>()
   /** Downloads and PUTs in flight; revoking a type or stopping the number cancels them. */
@@ -544,20 +547,19 @@ export class Accounts {
       throw new ProtocolError('bad_request', 'invalid revision')
     const account = this.running(id, generation)
     const last = this.mediaRevs.get(account.id)
-    const held = this.mediaTypes.get(account.id) ?? new Set<MediaType>()
 
     if (last?.generation === generation && rev < last.rev)
-      return { types: [...held], rev: last.rev }
+      return { types: [...(this.mediaTypes.get(account.id) ?? [])], rev: last.rev }
     const allowed = mediaTypesOf(types)
 
-    if (last?.generation === generation && rev === last.rev) {
-      if (allowed.size !== held.size || [...allowed].some((type) => !held.has(type))) {
-        throw new ProtocolError('stale', 'this revision already holds another list')
-      }
-
-      return { types: [...held], rev }
+    if (
+      last?.generation === generation &&
+      rev === last.rev &&
+      (allowed.size !== last.types.size || [...allowed].some((type) => !last.types.has(type)))
+    ) {
+      throw new ProtocolError('stale', 'this revision already holds another list')
     }
-    this.mediaRevs.set(account.id, { generation, rev })
+    this.mediaRevs.set(account.id, { generation, rev, types: allowed })
 
     if (allowed.size) this.mediaTypes.set(account.id, allowed)
     else this.mediaTypes.delete(account.id)

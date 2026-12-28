@@ -11,7 +11,6 @@ import {
   getProposalChanges,
   proposalSummaryLabel,
 } from '@/lib/agent/permission-grants'
-import { notePreviewDecision } from '@/lib/claude-code-preview/preview-decision-notes'
 import { AppError } from '@/lib/errors'
 import { requireTeamRole } from '@/middleware/auth'
 
@@ -82,7 +81,6 @@ permissionGrantProposalsRoutes.post('/:id/approve', requireTeamRole('ADMINISTRAT
       ? new AppError(404, 'proposal_not_found', result.message)
       : new AppError(409, 'proposal_not_pending', result.message)
   }
-  await notePreviewDecision('permission-grant', c.req.param('id'), 'approved', c.get('userId'))
 
   return c.json(serialize(result.proposal))
 })
@@ -99,7 +97,6 @@ permissionGrantProposalsRoutes.post('/:id/reject', requireTeamRole('ADMINISTRATO
       ? new AppError(404, 'proposal_not_found', result.message)
       : new AppError(409, 'proposal_not_pending', result.message)
   }
-  await notePreviewDecision('permission-grant', c.req.param('id'), 'rejected', c.get('userId'))
 
   return c.json(serialize(result.proposal))
 })

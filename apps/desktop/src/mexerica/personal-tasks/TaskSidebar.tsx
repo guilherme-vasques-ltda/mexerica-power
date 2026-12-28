@@ -1,13 +1,19 @@
 import { Inbox, List as ListIcon, Plus } from 'lucide-react'
+import { useMemo } from 'react'
 
 import { t } from '../../i18n'
 
 import { INBOX } from './contract'
 import { filters, history } from './filters'
+import { filterCounts } from './groups'
 
 import type { Feature, Item, List } from './contract'
 
 export function TaskSidebar({
+  today,
+  zone,
+  search,
+  setSearch,
   show,
   items,
   lists,
@@ -17,6 +23,10 @@ export function TaskSidebar({
   setFilter,
   newList,
 }: {
+  today: string
+  zone: string
+  search: string
+  setSearch: (search: string) => void
   show: string
   items: readonly Item[]
   lists: readonly List[]
@@ -26,13 +36,15 @@ export function TaskSidebar({
   setFilter: (key: string) => void
   newList: () => void
 }) {
+  const counts = useMemo(() => filterCounts(items, today, zone), [items, today, zone])
   const historyFilters = history().filter(
     ({ key }) => key !== 'archived' || features.has('archive'),
   )
   const navButton = ({ key, label, icon: Icon }: ReturnType<typeof filters>[number]) => (
     <button type="button" key={key} aria-pressed={show === key} onClick={() => setFilter(key)}>
       <Icon size={17} aria-hidden />
-      {label}
+      <span>{label}</span>
+      <small>{counts[key]}</small>
     </button>
   )
 
@@ -42,6 +54,13 @@ export function TaskSidebar({
       <p className="personal-task-context">
         {contextName ? t('Private · {team}', { team: contextName }) : t('Private in this team')}
       </p>
+      <input
+        type="search"
+        aria-label={t('Search')}
+        placeholder={t('Search')}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
       {filters().map(navButton)}
       <div className="personal-task-lists-heading">
         <h3>{t('Lists')}</h3>

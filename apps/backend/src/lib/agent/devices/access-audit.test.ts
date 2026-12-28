@@ -109,7 +109,10 @@ test('a failed write is logged and never thrown at the change it describes', asy
   })
 
   expect(await recordDeviceAccessChange(entry)).toBeUndefined()
-  expect(failures).toEqual(['agent.device_access_audit.write_failed'])
+  // Another test's log line can still be arriving in the same process.
+  expect(failures.filter((event) => event.startsWith('agent.device_access_audit'))).toEqual([
+    'agent.device_access_audit.write_failed',
+  ])
   unavailable = false
 })
 

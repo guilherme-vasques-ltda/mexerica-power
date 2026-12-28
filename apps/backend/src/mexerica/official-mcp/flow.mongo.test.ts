@@ -3,15 +3,17 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { setConversationParent } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { revokeDepartedMember } from '@/lib/byos/departing-member'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
 import { botPacksForTurn } from '../bot-packs/context'
 import { eraseBotPacks, mongoPackStore } from '../bot-packs/store'
 import { botPacksToolModule } from '../bot-packs/tools'
+import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
 import { officialMcpProviders } from './availability'
 import {
@@ -27,7 +29,10 @@ import { reconcileDepartures, revokeOfficialMcpOnDeparture, sweepOfficialMcp } f
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { sweepAbandoned } from './grants'
 import { fakeKeepaProtocol } from './keepa-protocol.fixture'
+import { keptAccounts } from './kept-accounts'
+import '../held-access'
 import { fakeProvider } from './provider.fixture'
+import { sheetsAllowed } from './sheets'
 import { OFFICIAL_MCP_PROVIDERS } from './providers'
 import { createOfficialMcpProxyHandler } from './proxy'
 import { officialConversationMcpServers } from './session'
@@ -36,6 +41,7 @@ import { mediaAccess } from './titanos-upload-route'
 import { accessTokenFor } from './tokens'
 
 import type { PackStates } from '../bot-packs/model'
+import type { ConnectionEffect } from '../connection-policy'
 import type { OfficialMcpPending } from './store'
 import type { AgentRef } from '@/lib/agents/identity'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -43,7 +49,7 @@ import type { McpProxyFetch } from '@/lib/mcp/proxy'
 
 const helium = OFFICIAL_MCP_PROVIDERS.helium10
 const titanos = OFFICIAL_MCP_PROVIDERS.titanos
-const { conty, himetrica, dinzo, monid } = OFFICIAL_MCP_PROVIDERS
+const { conty, himetrica, dinzo, monid, trello, treg } = OFFICIAL_MCP_PROVIDERS
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
 const otherId = new ObjectId().toHexString()
@@ -148,6 +154,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     config.mexericaOfficialMcp = {
       enabled: true,
       providers: ['helium10', 'titanos', 'visor'],
+      sheetsClientId: undefined,
+      sheetsClientSecret: undefined,
       rankAgents: false,
       bling: false,
       titanosStudioRead: false,
@@ -161,9 +169,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     fake = fakeProvider(helium)
     titanosFake = fakeProvider(titanos)
     newProviders = new Map(
-      [conty, himetrica, dinzo, monid].map((provider) => [provider.issuer, fakeProvider(provider)]),
+      [conty, himetrica, dinzo, monid, trello, treg].map((provider) => [
+        provider.issuer,
+        fakeProvider(provider),
+      ]),
     )
     newProviders.set(new URL(monid.resource).origin, newProviders.get(monid.issuer)!)
+    for (const url of [trello.resource, trello.issuer])
+      newProviders.set(new URL(url).origin, newProviders.get(trello.issuer)!)
   })
 
   afterEach(async () => {
@@ -180,12 +193,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
     test('the new cards are listed without a grant even when sign-in is unavailable', async () => {
       const catalog = await listForPerson({ teamId, userId })
 
-      expect(catalog.slice(-3)).toEqual(
-        [conty, himetrica, dinzo].map(({ id, name, broadOnly }) => ({
+      expect(catalog.slice(-4)).toEqual(
+        [conty, himetrica, dinzo, trello].map(({ id, name, broadOnly }) => ({
           id,
           name,
           broadOnly,
           available: false,
+          botAccess: true as const,
           connections: [],
         })),
       )
@@ -205,10 +219,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         'titanos',
         'helium10',
         'junglescout',
+        'confluence',
         'rankagents',
+        'clerk',
+        'treg',
         'conty',
         'himetrica',
         'dinzo',
+        'trello',
       ])
       config.mexericaOfficialMcp = { ...named, providers: [], encryptionKey: undefined }
       expect(officialMcpProviders()).toEqual([])
@@ -219,6 +237,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(officialMcpProviders()).not.toContain('monid')
       config.mexericaOfficialMcp.providers = ['monid']
       expect(officialMcpProviders()).toEqual(['monid'])
+    })
+
+    test('Treg is offered by default, and left out by a list without it', () => {
+      config.mexericaOfficialMcp.providers = []
+      expect(officialMcpProviders()).toContain('treg')
+      config.mexericaOfficialMcp.providers = ['titanos']
+      expect(officialMcpProviders()).toEqual(['titanos'])
     })
 
     test('a provider nobody can turn on is left out of the list', async () => {
@@ -315,6 +340,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(await finishCallback('helium10', fake.approve(started.authorizeUrl), deps())).toEqual({
         error: 'official_mcp_exchange_failed',
       })
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
+    })
+
+    test('Treg: a wider grant is refused and revoked, and nothing is stored', async () => {
+      config.mexericaOfficialMcp.providers = ['treg']
+      const upstream = newProviders.get(treg.issuer)!
+
+      upstream.state.grantScope = 'treg:catalog treg:call treg:read treg:table'
+      const started = await startSignIn({ teamId, userId, provider: 'treg', initiator }, deps())
+
+      expect(await finishCallback('treg', upstream.approve(started.authorizeUrl), deps())).toEqual({
+        error: 'official_mcp_exchange_failed',
+      })
+      expect(upstream.state.revoked).toEqual(['rt-3', 'at-3'])
+      expect(await officialMcpConnections().countDocuments()).toBe(0)
     })
 
     test('completion needs the same person, team, code and app instance', async () => {
@@ -574,6 +615,95 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       expect(await officialMcpConnections().findOne({ _id: row._id })).toBeNull()
     })
 
+    test('at another provider, a renewal with a wider grant is refused and the account stays as it was', async () => {
+      const row = await expired()
+
+      fake.state.refreshAnswer = Response.json({
+        access_token: 'at-wide',
+        refresh_token: 'rt-wide',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        scope: 'mcp:tools mcp:admin',
+      })
+      for (const calls of [1, 2]) {
+        await expect(accessTokenFor(row._id, { fetch: fetchAll, ...later })).rejects.toMatchObject({
+          status: 503,
+          code: 'official_mcp_busy',
+        })
+        expect(fake.state.refreshCalls).toBe(calls)
+      }
+      expect(fake.state.revoked).toEqual([])
+      expect(await officialMcpConnections().findOne({ _id: row._id })).toEqual(row)
+    })
+
+    test('Treg: an unreadable renewal stops the account, and a refusal page does not', async () => {
+      config.mexericaOfficialMcp.providers = ['treg']
+      const upstream = newProviders.get(treg.issuer)!
+      const { id } = await connect(treg)
+      const row = await officialMcpConnections().findOne({ _id: new ObjectId(id) })
+      const renew = () => accessTokenFor(row!._id, { fetch: fetchAll, ...later })
+
+      upstream.state.refreshAnswer = new Response('<html></html>', { status: 403 })
+      await expect(renew()).rejects.toMatchObject({ code: 'official_mcp_busy' })
+      expect((await officialMcpConnections().findOne({ _id: row!._id }))?.status).toBe('active')
+
+      upstream.state.refreshAnswer = new Response('<html></html>', { status: 200 })
+      await expect(renew()).rejects.toMatchObject({ code: 'official_mcp_reconnect' })
+      expect(upstream.state.revoked).toEqual([])
+      const after = await officialMcpConnections().findOne({ _id: row!._id })
+
+      expect(after?.status).toBe('reconnect')
+      expect(after?.grant).toBeUndefined()
+    })
+
+    for (const [name, scope] of [
+      ['adds a permission', 'treg:catalog treg:call treg:read treg:table'],
+      ['names no permission', undefined],
+    ] as const) {
+      test(`Treg: a renewal that ${name} is revoked, and only that account signs in again`, async () => {
+        config.mexericaOfficialMcp.providers = ['treg']
+        const upstream = newProviders.get(treg.issuer)!
+        const first = await connect(treg)
+        const second = await connect(treg, userId, teamId, { kind: 'add' })
+        const [row, other] = await Promise.all(
+          [first, second].map(({ id }) =>
+            officialMcpConnections().findOne({ _id: new ObjectId(id) }),
+          ),
+        )
+
+        upstream.state.refreshAnswer = Response.json({
+          access_token: 'at-wide',
+          refresh_token: 'rt-wide',
+          token_type: 'Bearer',
+          expires_in: 3600,
+          ...(scope ? { scope } : {}),
+        })
+        for (let attempt = 0; attempt < 2; attempt += 1)
+          await expect(
+            accessTokenFor(row!._id, { fetch: fetchAll, ...later }),
+          ).rejects.toMatchObject({ status: 409, code: 'official_mcp_reconnect' })
+        expect(upstream.state.refreshCalls).toBe(1)
+        expect(upstream.state.revoked).toEqual(['rt-wide', 'at-wide'])
+        const after = await officialMcpConnections().findOne({ _id: row!._id })
+
+        expect(after).toMatchObject({ status: 'reconnect', scopes: [...treg.scopes] })
+        expect(after?.grant).toBeUndefined()
+        expect(await officialMcpConnections().findOne({ _id: other!._id })).toEqual(other!)
+
+        const shown = (await listForPerson({ teamId, userId })).find(({ id }) => id === 'treg')
+
+        expect(shown?.connections.map(({ status }) => status)).toEqual(['reconnect', 'active'])
+        upstream.state.refreshAnswer = null
+        const again = await connect(treg, userId, teamId, {
+          kind: 'replace',
+          connectionId: first.id,
+        })
+
+        expect(again).toMatchObject({ status: 'active', scopes: [...treg.scopes] })
+        expect(again.botIds).toEqual([])
+      })
+    }
+
     test('a renewal that ends after a disconnect restores nothing and is revoked', async () => {
       const row = await expired()
       let open!: () => void
@@ -622,8 +752,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       ] as never)
     }
 
-    function app(agent: AgentRef, member = true) {
+    function app(agent: AgentRef, member = true, sheets?: typeof sheetsAllowed) {
       const handler = createOfficialMcpProxyHandler({
+        sheetsAllowed: sheets,
         upstream: fetchAll,
         fetch: fetchAll,
         membership: (async () => (member ? { role: 'MEMBER' } : null)) as never,
@@ -652,6 +783,108 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       id: 9,
       method: 'tools/call',
       params: { name, arguments: {} },
+    })
+
+    test('Sheets reads and appends once, only for an enabled Bot and approved values', async () => {
+      await seed()
+      const provider = OFFICIAL_MCP_PROVIDERS.googlesheets
+      const google = fakeProvider(provider)
+      const rows = [['Example', 1]]
+      const fetchGoogle = google.fetch
+
+      google.state.meta.as.token_endpoint_auth_methods_supported = ['client_secret_post']
+      google.fetch = async (url, init) => {
+        if (url === 'https://openidconnect.googleapis.com/v1/userinfo')
+          return Response.json({ sub: 'fixture-user' })
+        if (url === provider.token) {
+          const form = new URLSearchParams(init.body)
+
+          expect(form.get('client_secret')).toBe('fixture')
+          expect(form.has('resource')).toBe(false)
+          form.set('resource', provider.resource)
+
+          return fetchGoogle(url, { ...init, body: form.toString() })
+        }
+        if (url !== provider.resource) return fetchGoogle(url, init)
+        await fetchGoogle(url, init)
+        const { params } = JSON.parse(google.state.mcpBodies.at(-1)!) as {
+          params: { name: string; arguments: { values: string[][]; spreadsheetId: string } }
+        }
+
+        if (params.arguments.spreadsheetId !== 'sample') return new Response(null, { status: 403 })
+        if (params.name === 'append_values') rows.push(...params.arguments.values)
+
+        return Response.json({
+          jsonrpc: '2.0',
+          id: 9,
+          result: { structuredContent: { values: rows } },
+        })
+      }
+      for (const url of [
+        provider.issuer,
+        provider.resource,
+        provider.token,
+        'https://openidconnect.googleapis.com',
+      ])
+        newProviders.set(new URL(url).origin, google)
+      Object.assign(config.mexericaOfficialMcp, {
+        providers: [provider.id],
+        sheetsClientId: 'test-agent',
+        sheetsClientSecret: 'fixture',
+      })
+      const account = await connect(provider)
+      const route = `${provider.id}/${account.id}`
+      const target = { spreadsheetId: 'sample', range: 'Sales!A1:B5' }
+      const read = { ...call('get_values'), params: { name: 'get_values', arguments: target } }
+      const write = {
+        ...call('append_values'),
+        params: { name: 'append_values', arguments: { ...target, values: [['Example', 2]] } },
+      }
+      let approved = false
+      const run = app({ userId, sessionId: bot }, true, (who, body, scopes) =>
+        sheetsAllowed(who, body, scopes, async (_, line) => {
+          expect(JSON.parse(line)).toEqual(write.params.arguments)
+
+          return approved
+        }),
+      )
+
+      expect((await run(read, route)).status).toBe(403)
+      await setAccountBot({
+        teamId,
+        userId,
+        provider: provider.id,
+        connection: account.id,
+        botId: bot,
+        allowed: true,
+      })
+      expect(await (await run(read, route)).json()).toMatchObject({
+        result: { structuredContent: { values: [['Example', 1]] } },
+      })
+      expect(await (await run(write, route)).json()).toHaveProperty('error')
+      expect(await (await run([write, write], route)).json()).toHaveProperty('error')
+      expect(google.state.mcpBodies).toHaveLength(1)
+      approved = true
+      expect((await run(write, route)).status).toBe(200)
+      expect(await (await run(read, route)).json()).toMatchObject({
+        result: {
+          structuredContent: {
+            values: [
+              ['Example', 1],
+              ['Example', 2],
+            ],
+          },
+        },
+      })
+      expect(google.state.mcpBodies).toHaveLength(3)
+      target.spreadsheetId = 'other'
+      expect((await run(read, route)).status).toBe(403)
+      expect(await officialMcpClients().countDocuments({ provider: provider.id })).toBe(0)
+      const again = await connect(provider, userId, teamId, { kind: 'add' })
+
+      expect(again.id).toBe(account.id)
+      expect(again.botIds).toContain(bot)
+      expect(google.state.revoked).toHaveLength(0)
     })
 
     test('Keepa local protocol preserves account and Bot boundaries', async () => {
@@ -757,11 +990,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
       }
     })
 
+    test('Trello: an allowed Bot reads and writes, within the choice saved for it', async () => {
+      await seed()
+      config.mexericaOfficialMcp.providers = ['trello']
+      const upstream = newProviders.get(trello.issuer)!
+      const person = { teamId, userId, provider: trello.id }
+      const account = await connect(trello)
+      const asBot = app({ userId, sessionId: bot })
+      const run = (name: string) => asBot(call(name), `trello/${account.id}`)
+      const pair = { teamId, botId: bot, connection: 'official-mcp:trello' }
+      const choose = (effects: ConnectionEffect[], revision: number) =>
+        mongoConnectionPolicyStore.save(pair, { mode: 'selected', effects }, revision, userId)
+
+      expect((await run('trelloWriteCard')).status).toBe(403)
+      await setAccountBot({ ...person, connection: account.id, botId: bot, allowed: true })
+      expect((await run('trelloReadCard')).status).toBe(200)
+      expect((await run('trelloWriteCard')).status).toBe(200)
+      expect(await (await run('trelloDeleteCard')).json()).toMatchObject({
+        error: { code: -32001 },
+      })
+      expect(upstream.state.mcpBodies).toHaveLength(2)
+
+      await choose(['read'], 0)
+      expect((await run('trelloReadCard')).status).toBe(200)
+      expect((await run('trelloWriteCard')).status).toBe(403)
+      await choose(['read', 'create', 'edit'], 1)
+      expect((await run('trelloWriteCard')).status).toBe(200)
+      expect(upstream.state.mcpBodies).toHaveLength(4)
+      await db().collection('mexerica_connection_policies').deleteMany({ teamId })
+    })
+
     for (const [provider, scope, read, write] of [
       [conty, 'campaigns:read', 'listar_campanhas', 'criar_campanha'],
       [himetrica, 'mcp', 'get_analytics', 'create_funnel'],
       [dinzo, 'dinzo:read', 'saldo_previsto', 'criar_meta'],
       [monid, 'openid offline_access user:org:read', 'monid_discover', 'monid_run'],
+      [treg, 'treg:catalog treg:call treg:read', 'catalog_search', 'call'],
     ] as const) {
       test(`${provider.name}: browser consent, isolated Bot reads, and disconnect`, async () => {
         await seed()
@@ -871,6 +1135,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
         expect((await asBot(call('get_listing_score'))).status).toBe(200)
       } finally {
         await eraseBotPacks({ teamId })
+      }
+    })
+
+    test('a Task out of its Bot reads only the accounts that Bot had, under the same choice', async () => {
+      const sent = (task: string) => app({ userId, sessionId: task })(call('get_listing_score'))
+      const task = async (sessionId: string) => {
+        await agentConversations().insertOne({
+          userId,
+          teamId,
+          sessionId,
+          parentSessionId: bot,
+          createdAt: new Date(),
+        } as never)
+
+        return sessionId
+      }
+
+      await seed()
+      await connect()
+      const shut = await task('task-shut')
+
+      expect((await sent(shut)).status).toBe(403)
+      await setConversationParent(shut, userId, teamId, null)
+      await setBots({ teamId, userId, provider: 'helium10', botIds: [bot] })
+      const [open, chosen] = [await task('task-open'), await task('task-chosen')]
+
+      expect((await sent(open)).status).toBe(200)
+      await setConversationParent(open, userId, teamId, null)
+      const choices = db().collection('mexerica_connection_policies')
+
+      try {
+        await choices.insertOne({
+          teamId,
+          botId: bot,
+          connection: 'official-mcp:helium10',
+          mode: 'none',
+          effects: [],
+          revision: 1,
+        })
+        await setConversationParent(chosen, userId, teamId, null)
+
+        expect((await sent(shut)).status).toBe(403)
+        expect((await sent(open)).status).toBe(200)
+        expect((await sent(chosen)).status).toBe(403)
+      } finally {
+        await choices.deleteMany({ teamId })
+        await keptAccounts().deleteMany({ teamId })
       }
     })
 

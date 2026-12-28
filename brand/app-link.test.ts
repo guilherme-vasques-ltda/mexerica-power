@@ -73,7 +73,7 @@ test('production sources do not reintroduce public Nuphos link literals', () => 
       'apps/ios/nuphos-ios',
       'apps/runtime/image',
     ],
-    { cwd: fileURLToPath(root), encoding: 'utf8' },
+    { cwd: fileURLToPath(root), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   )
   const residual = paths
     .split('\0')

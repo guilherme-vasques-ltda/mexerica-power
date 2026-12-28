@@ -26,7 +26,7 @@ const RELEASE = join(artifacts, 'tunnel-release')
 /** Adds Claude Code to `label` as a person does (the installer is the fixture's), and starts a Task there. */
 export async function newTaskOn(page: Page, label: string) {
   await openComputers(page)
-  await page.getByRole('button', { name: `New runtime on ${label}` }).click()
+  await page.getByRole('button', { name: `New AI on ${label}` }).click()
   await page.getByRole('menuitem', { name: 'Claude Code', exact: true }).click()
   await page.getByRole('button', { name: 'Continue' }).click()
   // Claude Code offers its account, an API key or a Vault token first.
@@ -44,7 +44,7 @@ export async function newTaskOn(page: Page, label: string) {
 
   await newTask(page)
   // The computer's row opens its runtimes, named by agent alone.
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await pickInRow(page, label, /^Claude Code/)
 }
 

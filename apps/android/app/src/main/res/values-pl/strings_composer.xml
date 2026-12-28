@@ -21,7 +21,7 @@
     <string name="composer_loading_computers">Wczytywanie komputerów…</string>
     <string name="composer_computer_pick_failed">Wybór komputera niedostępny. IAM nie zostało zmienione.</string>
     <string name="composer_reading_files">Odczytywanie plików…</string>
-    <string name="composer_model">Modelka</string>
+    <string name="composer_model">Model</string>
     <string name="composer_credentials">Poświadczenia</string>
     <string name="composer_credentials_count">Dane dostępowe · %1$d</string>
     <string name="composer_computers_count">Komputery · %1$d</string>
@@ -66,7 +66,7 @@
     <string name="composer_refresh_runtimes">Odśwież silniki AI</string>
     <string name="composer_move_to">Przenieść do %1$s?</string>
     <string name="composer_move_local_body">Ten silnik AI działa na Twoim komputerze. Po przeniesieniu osoby w tym zleceniu będą mogły odpowiadać tylko, jeśli mogą używać tego komputera; inni nadal mogą czytać.</string>
-    <string name="composer_move">Rusz się</string>
+    <string name="composer_move">Przenieś</string>
     <string name="composer_changes_not_applied">Zmiany nie zostały zastosowane.</string>
     <string name="composer_updating_model">Aktualizowanie ustawień modelu…</string>
     <string name="composer_changes_after_reply">Zmiany obowiązują po tej odpowiedzi.</string>

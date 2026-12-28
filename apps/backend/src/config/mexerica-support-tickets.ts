@@ -10,6 +10,8 @@ import { bool, optional } from './env'
 export function mexericaSupportTicketsConfig() {
   return {
     enabled: bool('MEXERICA_SUPPORT_TICKETS', true),
+    chatEnabled: bool('MEXERICA_SUPPORT_CHAT_ENABLED', false),
+    moderationEnabled: bool('MEXERICA_MODERATION', true),
     publicUrl: optional('MEXERICA_PUBLIC_BACKEND_URL'),
     linear: {
       apiKey: optional('MEXERICA_SUPPORT_LINEAR_API_KEY'),
@@ -23,10 +25,11 @@ export function mexericaSupportTicketsConfig() {
  * the management area open, where the team reads and answers.
  */
 export const supportChatAvailable = (
-  settings: Pick<MexericaSupportTicketsSettings, 'enabled' | 'publicUrl'>,
+  settings: Pick<MexericaSupportTicketsSettings, 'enabled' | 'chatEnabled' | 'publicUrl'>,
   gestao: { enabled: boolean; listenHost?: string; entry: unknown },
 ) =>
   settings.enabled &&
+  settings.chatEnabled &&
   isOfficialServer(settings.publicUrl) &&
   gestao.enabled &&
   Boolean(gestao.listenHost && gestao.entry)
@@ -43,7 +46,9 @@ export function isOfficialServer(publicUrl: string | undefined): boolean {
 }
 
 /** Whether this server takes reports: on, the official server, and the team's destination set. */
-export const supportTicketsAvailable = (settings: MexericaSupportTicketsSettings) =>
+export const supportTicketsAvailable = (
+  settings: Pick<MexericaSupportTicketsSettings, 'enabled' | 'publicUrl' | 'linear'>,
+) =>
   settings.enabled &&
   isOfficialServer(settings.publicUrl) &&
   Boolean(settings.linear.apiKey && settings.linear.teamId)

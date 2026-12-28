@@ -47,7 +47,7 @@ export function rowDot(
 }
 
 /**
- * A sidebar row's gutter dot: its own, or else the first among the rows it
+ * A sidebar row's gutter dot: its own, or else the most important among the rows it
  * folds away. Only conversation and project rows keep a gutter (undefined).
  */
 export function gutterDot(
@@ -56,5 +56,12 @@ export function gutterDot(
 ): RowDot | undefined {
   if (!row.key.startsWith('agent-session:') && !row.project) return undefined
 
-  return row.dot ?? folded.find((kid) => kid.dot)?.dot ?? null
+  return (
+    row.dot ??
+    (folded.some((kid) => kid.dot === 'waiting')
+      ? 'waiting'
+      : folded.some((kid) => kid.dot === 'unread')
+        ? 'unread'
+        : null)
+  )
 }

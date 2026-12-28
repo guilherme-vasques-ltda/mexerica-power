@@ -1,14 +1,16 @@
 import { call } from './client'
 
-import type { DatabaseQueryResult } from './database-types'
+import type { MongoDatabaseCatalog } from '../../shared/types/database.ts'
 import type {
+  DatabaseQueryResult,
   MongoCollectionCatalog,
   MongoCollectionDetail,
-  MongoDatabaseCatalog,
   MongoMonitoringHistory,
   MongoMonitoringSample,
   MongoReadQueryInput,
-} from './mongo-types'
+} from '../../shared/types/mongo-monitoring.ts'
+
+export type { MongoReadQueryInput } from '../../shared/types/mongo-monitoring'
 
 export async function getMongoDatabaseCatalog(
   teamId: string,

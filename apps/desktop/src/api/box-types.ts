@@ -6,7 +6,8 @@ import type { BoxState } from './device-types.ts'
 export type BoxAccess = { everyone: boolean; userIds: string[] }
 
 export type BoxStatus = {
-  provider: 'instabox'
+  provider: 'instabox' | 'stock'
+  suspended?: true
   /** Only for those who manage the Box. */
   access?: BoxAccess
   /** Set once the machine exists. */

@@ -3,11 +3,13 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentEvents, agentLog } from './agent-log.ts'
+import { completeFixtureBotSetup } from './bot-setup.ts'
 import { botAccessScenarios } from './bot-access-scenarios.ts'
 import {
   computerWithUsage,
   loadingFree,
   pickRuntime,
+  poster,
   shootChipResets,
   shootRuntimeLine,
   shootUsageResets,
@@ -44,24 +46,8 @@ export const channelScenarios: Scenario[] = [
     // #2949: channel_read in a woken turn returned the page the notice had shown, not the rest.
     name: 'a Bot woken by more than a page of posts reads on to the newest one',
     run: async (page, stack) => {
-      const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
-      const post = async (text: string) => {
-        const response = await fetch(
-          `${stack.apiUrl}/agent/conversations/${channelId ?? ''}/channel-messages`,
-          {
-            method: 'POST',
-            headers: {
-              authorization: `Bearer ${stack.token}`,
-              'content-type': 'application/json',
-            },
-            body: JSON.stringify({ teamId: stack.teamId, text }),
-          },
-        )
+      const post = poster(stack)
 
-        if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
-      }
-
-      if (!channelId) throw new Error('The Bot has not answered in its chat yet')
       // The first keeps the Bot busy, so the next 52 wait for one notice of more than a page.
       await post('Hold on E2E_SLOW E2E_DELIVERY:slow')
       for (let n = 0; n < 51; n++) await post(`Burst ${String(n)}`)
@@ -81,22 +67,7 @@ export const channelScenarios: Scenario[] = [
     // #4654: a Bot answering the newest post with replyTo lands right under it, so it quotes nothing.
     name: "a Bot's answer to the newest post does not quote it",
     run: async (page, stack) => {
-      const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
-
-      if (!channelId) throw new Error('The Bot has not answered in its chat yet')
-      const response = await fetch(
-        `${stack.apiUrl}/agent/conversations/${channelId}/channel-messages`,
-        {
-          method: 'POST',
-          headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({
-            teamId: stack.teamId,
-            text: 'Which regions are down? E2E_REPLY_TO E2E_DELIVERY:reply',
-          }),
-        },
-      )
-
-      if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
+      await poster(stack)('Which regions are down? E2E_REPLY_TO E2E_DELIVERY:reply')
       await transcriptPost(page, 'POSTED E2E_DELIVERY:reply').waitFor()
       // A quote above the answer would be a button titled with the post it answers.
       if ((await page.locator('button[title^="Which regions are down? E2E_REPLY_TO"]').count()) > 0)
@@ -132,13 +103,7 @@ export const channelScenarios: Scenario[] = [
       }
 
       // Setup has its own status line. Finish it before checking an established Bot's dots.
-      await send(
-        page,
-        'Confirmed: review releases. E2E_ONBOARDING_COMPLETE E2E_DELIVERY:busy-bot-setup',
-      )
-      await until('the Bot setup turn to finish', async () =>
-        agentEvents(stack).includes('finish E2E_DELIVERY:busy-bot-setup'),
-      )
+      await completeFixtureBotSetup(page, stack, 'busy-bot-setup')
       await row.getByText('Getting started', { exact: true }).waitFor({ state: 'hidden' })
       // The chat and its sidebar row side by side, typing → posts → idle (#3522).
       const stop = await screencast(page, 'bot-row-typing-sync')
@@ -173,6 +138,13 @@ export const channelScenarios: Scenario[] = [
     // #3319: a Bot's chat kept a name of its own, so a renamed Bot still showed its old one.
     name: "renaming a Bot's chat renames the Bot, and every place it shows follows",
     run: async (page, stack) => {
+      await page.getByRole('tab', { name: 'Bots' }).click()
+      const rows = page.locator('[data-sidebar-row]')
+
+      await rows
+        .filter({ hasText: /E2E Bot/ })
+        .first()
+        .click()
       const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
       const rename = async (title: string) => {
         const response = await fetch(
@@ -193,11 +165,9 @@ export const channelScenarios: Scenario[] = [
       if (!channelId) throw new Error('The Bot has not answered in its chat yet')
       await rename('E2E Scout')
       try {
-        const rows = page.locator('[data-sidebar-row]')
-
         await rows.filter({ hasText: 'E2E Scout' }).first().waitFor()
         await page.locator('.workspace-agent-titlebar').getByText('E2E Scout').first().waitFor()
-        await page.getByText('Message E2E Scout', { exact: true }).waitFor()
+        await page.locator('[aria-placeholder="Message E2E Scout"]').waitFor()
         await page
           .locator('[data-post-id]:visible')
           .filter({ hasText: 'E2E Scout' })
@@ -217,7 +187,7 @@ export const channelScenarios: Scenario[] = [
         // Later scenarios find the Bot by its name.
         await rename('E2E Bot')
       }
-      await page.getByText('Message E2E Bot', { exact: true }).waitFor()
+      await page.locator('[aria-placeholder="Message E2E Bot"]').waitFor()
       // Renamed from outside the app, the Bot's sidebar row follows on its own, with no reload.
       await page
         .locator('[data-sidebar-row]')

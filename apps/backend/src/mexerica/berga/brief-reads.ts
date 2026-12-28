@@ -238,7 +238,7 @@ async function readSources(
 async function readMeetingPrep(scope: BriefScope): Promise<PreMeetingPrep> {
   const server = config.auth.publicBaseUrl
 
-  if (!server) return { bullets: [], sourceNoteIds: [], truncated: false }
+  if (!server) return { bullets: [] }
   const owner = ownerKey({ server, teamId: scope.teamId, userId: scope.userId })
   const rows = await db()
     .collection<{

@@ -6,6 +6,7 @@ import {
   readSessionHistory,
   syncSessionHistory,
 } from '../../lib/sessionHistory.ts'
+import { listedConversation } from '../channels/channelShared.ts'
 
 import type { AgentConversation } from '../../api.ts'
 import type { SessionVisit } from '../../lib/sessionHistory.ts'
@@ -63,7 +64,8 @@ export function useSearchResults(
       } else if (recent) {
         // Start from local IDs immediately so a slow or hung backend call never delays ⌘K,
         // then refresh in place once synced recents settle. Use the raw detail API so
-        // previewing a result doesn't mark its messages read.
+        // previewing a result doesn't mark its messages read. A chat the sidebar lists, polled
+        // every few seconds, is shown from its row: only the others are asked for.
         const localVisits = readSessionHistory(userId, teamId)
         const syncPromise = syncSessionHistory(userId, teamId).catch(() => localVisits)
         const resolvedById = new Map<string, AgentConversation>()
@@ -71,7 +73,8 @@ export function useSearchResults(
         const loadVisits = async (visits: SessionVisit[]) => {
           const results = await Promise.allSettled(
             visits.map(async (visit) => {
-              const existing = resolvedById.get(visit.sessionId)
+              const existing =
+                resolvedById.get(visit.sessionId) ?? listedConversation(teamId, visit.sessionId)
               const conversation =
                 existing ??
                 (await window.api.agentGetConversation(visit.sessionId, teamId, {

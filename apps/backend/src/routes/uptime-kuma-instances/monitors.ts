@@ -1,5 +1,3 @@
-import { z } from 'zod'
-
 import {
   createUptimeKumaMonitor,
   deleteUptimeKumaMonitor,
@@ -13,35 +11,14 @@ import { zv } from '@/lib/validate'
 import { requireUptimeKumaMemberAccess, requireTeamRole } from '@/middleware/auth'
 import {
   handleFromBinding,
+  monitorCreateSchema,
   monitorIdParam,
+  monitorPatchSchema,
   uptimeKumaError,
 } from '@/routes/uptime-kuma-instances/shared'
 
 import type { UptimeKumaInstanceVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
-
-const monitorCreateSchema = z
-  .object({
-    name: z.string().trim().min(1),
-    type: z.string().trim().min(1).optional(),
-    url: z.string().trim().min(1).optional(),
-    acceptedStatusCodes: z.array(z.string()).optional(),
-    accepted_statuscodes: z.array(z.string()).optional(),
-  })
-  .passthrough()
-
-const monitorPatchSchema = z
-  .object({
-    name: z.string().trim().min(1).optional(),
-    type: z.string().trim().min(1).optional(),
-    url: z.string().trim().min(1).optional(),
-    acceptedStatusCodes: z.array(z.string()).optional(),
-    accepted_statuscodes: z.array(z.string()).optional(),
-  })
-  .passthrough()
-  .refine((value) => Object.keys(value).length > 0, {
-    message: 'Provide at least one monitor setting to update',
-  })
 
 export function registerUptimeKumaMonitorRoutes(
   instanceScoped: Hono<{ Variables: UptimeKumaInstanceVariables }>,

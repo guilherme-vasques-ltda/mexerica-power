@@ -23,6 +23,10 @@ sources:
     resource: repo://apps/backend/src/lib/byos/linear-oauth.ts
   - id: openwiki-source-da1a70c74cec6681c2a304da
     resource: repo://apps/backend/src/lib/byos/redact-url.ts
+  - id: openwiki-source-3c9464e8b4de88acbe8231a9
+    resource: repo://apps/backend/src/lib/claude-code-preview/credential-hints.test.ts
+  - id: openwiki-source-51e586eaee5287eb9ed128fb
+    resource: repo://apps/backend/src/lib/claude-code-preview/credential-hints.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
     resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
   - id: openwiki-source-6c15b1b3b2663b55a96fdf44
@@ -55,6 +59,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/linear/api.ts
   - id: openwiki-source-270a57ffcb21adfd3f3771f7
     resource: repo://apps/backend/src/mexerica/linear/connect.ts
+  - id: openwiki-source-b2effaa73a478438b3486f93
+    resource: repo://apps/backend/src/mexerica/linear/connections.ts
   - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
     resource: repo://apps/backend/src/mexerica/linear/grants.ts
   - id: openwiki-source-a9bdd0d167f64b8ab7139382
@@ -135,10 +141,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
-  - id: openwiki-source-00ffae9114e20712eb163e42
-    resource: repo://apps/backend/src/mexerica/voice/consent.ts
-  - id: openwiki-source-35699f0dba3be4312ae957e0
-    resource: repo://apps/backend/src/mexerica/voice/live-calls.ts
+  - id: openwiki-source-ed6b013dd1292d1ca06caaeb
+    resource: repo://apps/backend/src/mexerica/voice/relay/socket.ts
   - id: openwiki-source-811b0c1903e4a68bd2c98d89
     resource: repo://apps/backend/src/middleware/auth/binding-access.ts
   - id: openwiki-source-f4f224046b0368af21311859
@@ -153,12 +157,16 @@ sources:
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.test.ts
   - id: openwiki-source-c178a85fe33e26512e962dc4
     resource: repo://apps/backend/src/routes/agent/routes-suggestions.ts
+  - id: openwiki-source-90dc5f9cae0203a2a7b72ba7
+    resource: repo://apps/desktop/electron/mexerica/official-mcp.ts
   - id: openwiki-source-39f43b4c4937e3480feaf218
     resource: repo://apps/desktop/electron/mexerica/plugin-component-release.ts
   - id: openwiki-source-8ceee3298347b9e9f4206ad5
     resource: repo://apps/desktop/electron/mexerica/plugin-components.test.ts
   - id: openwiki-source-b5484da4df1d81b5cbf734e2
     resource: repo://apps/desktop/electron/mexerica/plugin-components.ts
+  - id: openwiki-source-51a2aea8ccb89be86bd14e4d
+    resource: repo://apps/desktop/shared/mexerica/official-mcp.ts
   - id: openwiki-source-474be2efcda39f51064f98a0
     resource: repo://apps/desktop/shared/mexerica/plugin-components.ts
   - id: openwiki-source-b78eb51927461706d72972ff
@@ -187,8 +195,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/composio/use-catalog-source.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
     resource: repo://apps/desktop/src/mexerica/device-apps/AccessChoice.tsx
+  - id: openwiki-source-0b364e5c43ea7e406513b972
+    resource: repo://apps/desktop/src/mexerica/official-mcp/OfficialMcpCards.test.tsx
+  - id: openwiki-source-45242b7dadf62e8d8700f1a9
+    resource: repo://apps/desktop/src/mexerica/official-mcp/OfficialMcpCards.tsx
   - id: openwiki-source-ec602fc27f5652055786f6ae
     resource: repo://apps/desktop/src/mexerica/plugins/BotGrants.tsx
+  - id: openwiki-source-8b846aa84ab1cc269e7945ff
+    resource: repo://apps/desktop/src/mexerica/plugins/ComponentTile.tsx
   - id: openwiki-source-3b1c504e05cd7f43ac1a8060
     resource: repo://apps/desktop/src/mexerica/plugins/ConnectForm.tsx
   - id: openwiki-source-edbf9466714cd29479061c77
@@ -211,6 +225,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
   - id: openwiki-source-04b9334d838c4b34074d80f9
     resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
+  - id: openwiki-source-53dca0cbc9ac76fc68b39a12
+    resource: repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -299,9 +315,8 @@ Clouds use identity federation rather than stored long-lived keys where possible
 
 - **AWS** (`lib/byos/aws-sts.ts`, `aws-oidc.ts`): the backend is an OIDC issuer
   (`/.well-known` routes in `index-app.ts`) and calls
-  `sts:AssumeRoleWithWebIdentity` with a Mexerica-issued token for the team. An
-  optional inline session policy narrows the role, and the session name encodes
-  agent/member/grant provenance for CloudTrail. A role not yet bound with OIDC
+  `sts:AssumeRoleWithWebIdentity` with a Mexerica-issued token for the team. The
+  session name encodes agent/member/grant provenance for CloudTrail. A role not yet bound with OIDC
   is refused with instructions to configure its trust.
 - **GCP** (`lib/byos/gcp-wif.ts`): workload identity federation where the pool
   lives in Mexerica's own project, so the customer only grants Token Creator to
@@ -418,7 +433,7 @@ the policy layer checks which connections a conversation may use. See
 Open **Connectors** from the Desktop sidebar, not Settings. Source tags
 distinguish **Mexerica Native** from **Mexerica Plugins**. Desktop loads
 logos on demand. The grid has tabs for all, connected and shared connectors,
-and a category side list. Cards sort by name, or show connected ones first.
+and category filters. Cards sort by name, or show connected ones first.
 Connectors load one page at a time with server totals, and selecting a category
 shows its whole list. Catalog descriptions are in English.
 
@@ -459,8 +474,7 @@ The Plugins page shows a grid with logos and tabs. A downloadable component,
 such as WhatsApp, can be installed from the page when the server offers it.
 WhatsApp appears in a Bot's panel only after its plugin is installed.
 The Plugins grid also lists the app areas, in place of a temporary section under Settings.
-Six official MCP connectors appear as cards in the catalog. Bot editing is hidden
-for them, and the sign-in host is checked before sign-in starts.
+Official MCP connectors appear as cards in the catalog. Sign-in starts only after the authorize URL passes the host check.
 
 ### Downloadable plugin components
 
@@ -591,9 +605,8 @@ Mexerica (see [MCP endpoints](mcp-server.md)).
 
 ## Voice and account scope
 
-Voice calls have their own consent and live-call checks. Keep the conversation's
-team when starting a call and distinguish an existing call from other limits.
-For account cleanup, check the team-data registry rather than assuming a
+A voice call resolves the conversation's team when it starts, and its request
+limit is separate from the server's call limits. For account cleanup, check the team-data registry rather than assuming a
 disconnected integration has erased all associated records.
 
 ## Native Linear accounts (Mexerica)
@@ -602,12 +615,14 @@ disconnected integration has erased all associated records.
 
 ### Per Bot permissions and the single access calculation
 
-Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in `mexerica_linear_grants`: `read`, `create`, `edit` and `comment`; there is no delete. A Bot without its own row gets the account's default row (`botId: '*'`), which is all four verbs until the person turns new Bots off; turning it off first writes a row for each live Bot so nobody loses access. Only live Bots of the person are accepted. `access.ts` is the one calculation tools and routes use: the switch, the requester's membership, the acting live Bot, the active account, the verb, then the audience. Key and personal OAuth accounts are used only in the owner's direct chat with the Bot (the calendar's direct-chat rule); a team workspace only when every reader of the conversation may use that binding, and never in external chats, guest Bots or calls. The conversation's credential selection is respected. `withLinearAccount` opens the token only for one call; a 401 marks the account for reconnecting and a 429 becomes `linear_rate_limited`. The personal Linear OAuth flow now sends PKCE (S256) and `prompt=consent`.
+Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in `mexerica_linear_grants`: `read`, `create`, `edit` and `comment`; there is no delete. A Bot without its own row gets the account's default row (`botId: '*'`), which is all four verbs until the person turns new Bots off; turning it off first writes a row for each live Bot so nobody loses access. A Bot migrated from another app starts with no verbs until the person chooses them, and a Bot that was a project's own uses only the personal account chosen for it by name. Only live Bots of the person are accepted. `access.ts` is the one calculation tools and routes use: the switch, the requester's membership, the acting live Bot, the active account, the verb, then the audience. Key and personal OAuth accounts are used only in the owner's direct chat with the Bot (the calendar's direct-chat rule); a team workspace only when every reader of the conversation may use that binding, and never in external chats, guest Bots or calls. The conversation's credential selection is respected. `withLinearAccount` opens the token only for one call; a 401 marks the account for reconnecting and a 429 becomes `linear_rate_limited`. The personal Linear OAuth flow now sends PKCE (S256) and `prompt=consent`.
 
 ### Native Linear tools for Bots
+
+A Claude Code or ACP runtime gets a personal Linear credential hint that says to use the native Linear tools and that raw personal tokens stay server-side; the hint does not name `linear_accounts`.
 
 `mexerica/linear/tools.ts` and `tool-definitions.ts` give Bots server-side `linear_*` tools, registered in the preview tool modules. Each tool runs a fixed GraphQL document written in `queries.ts` (explicit `first`, at most 50); the model never sends GraphQL and never sees a token. Every call goes through `usableLinearAccounts` for its verb, so a turn with no usable account, no verb for the Bot or the wrong audience gets no Linear tool definitions at all, and the everyday prompt text is byte-identical with and without Linear. Read tools: `linear_accounts`, `linear_search_issues`, `linear_get_issue`, `linear_list_comments`, `linear_my_issues`, `linear_team_context`, `linear_list_projects`, `linear_get_project`, `linear_list_cycles`. Linear content returns marked as outside data. Limits are 30 calls per turn and 300 per hour per account; Linear's 429 and 401 become `linear_rate_limited` and `linear_reconnect`.
 
 ### Native Linear write tools and the closed legacy path
 
-Write tools: `linear_create_issue`, `linear_create_label`, `linear_project_update` (create), `linear_comment` (comment), and `linear_update_issue`, `linear_set_status`, `linear_set_labels`, `linear_set_cycle_project`, `linear_link_pr`, `linear_relate_issues`, `linear_link_conversation` (edit). Each write has an operation key (account, target, operation and call number in the turn) in `mexerica_linear_item_links`, so a retried call returns the same item and a partial result resumes; the same collection keeps PR to issue associations and the attachment id of the conversation link, which uses the app's internal conversation address, never a share link. Outside a direct chat, creating and commenting carry the provenance stamp and state, label, cycle, relation and attachment changes are refused. A team workspace write needs a verified turn actor. While `MEXERICA_LINEAR` is on, the legacy `/linear/graphql` proxy (personal and team mounts) refuses native accounts, the credential hint points to `linear_accounts` and the `linear` skill is hidden; turning the switch off restores the previous behavior. Session resources for a native account resolve by organization and issue UUID without storing the credential (`native-resources.ts`).
+Write tools: `linear_create_issue`, `linear_create_label`, `linear_project_update` (create), `linear_comment` (comment), and `linear_update_issue`, `linear_set_status`, `linear_set_labels`, `linear_set_cycle_project`, `linear_link_pr`, `linear_relate_issues`, `linear_link_conversation` (edit). Each write has an operation key (account, target, operation and call number in the turn) in `mexerica_linear_item_links`, so a retried call returns the same item and a partial result resumes; the same collection keeps PR to issue associations and the attachment id of the conversation link, which uses the app's internal conversation address, never a share link. Outside a direct chat, creating and commenting carry the provenance stamp and state, label, cycle, relation and attachment changes are refused. A team workspace write needs a verified turn actor. While `MEXERICA_LINEAR` is on, the legacy `/linear/graphql` proxy (personal and team mounts) refuses native accounts, the credential hint no longer points to the `linear` skill, and the `linear` skill is hidden; turning the switch off restores the previous behavior. Session resources for a native account resolve by organization and issue UUID without storing the credential (`native-resources.ts`).

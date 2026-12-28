@@ -91,7 +91,12 @@ beforeEach(() => {
 
 test('a new session snapshots the conversation’s picks into native session metadata', async () => {
   defaults = { model: 'b', fast: 'off', effort: 'high' }
-  expect(await attach()).toEqual({ openabSessionId: 'new-session', fresh: true, defaults })
+  expect(await attach()).toEqual({
+    openabSessionId: 'new-session',
+    fresh: true,
+    created: true,
+    defaults,
+  })
   expect(calls).toEqual([
     { method: 'create', runtime: { provider: 'codex', env: { NUPHOS_TOKEN: 'scoped' }, defaults } },
   ])

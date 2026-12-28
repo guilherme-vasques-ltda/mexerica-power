@@ -27,7 +27,7 @@ use serde_json::{json, Value};
 
 use crate::api::{Api, Method};
 use crate::cli::Ctx;
-use crate::mexerica::lang;
+use crate::mexerica::{compact, lang};
 use crate::render::clean;
 use crate::vault::{self, Device, PrivateKey, PublicKey};
 
@@ -352,6 +352,10 @@ impl Chat {
     }
 
     async fn send(&mut self, api: &Api, text: &str) -> Result<()> {
+        // Each message here is an AI session of its own, so /compact is explained and never sent.
+        if compact::typed(text).is_some() {
+            bail!(lang::tr(compact::PRIVATE, &[]));
+        }
         if text.len() > MAX_TEXT {
             bail!(lang::tr("A message holds at most {size} KiB.", &[("size", &(MAX_TEXT / 1024).to_string())]));
         }
@@ -525,6 +529,10 @@ pub async fn command(ctx: &Ctx, args: PrivateArgs) -> Result<i32> {
             let text = line.trim();
             if text.is_empty() {
                 chat.next(&api).await?.iter().for_each(labelled);
+                continue;
+            }
+            if compact::typed(text).is_some() {
+                eprintln!("{}", lang::tr(compact::PRIVATE, &[]));
                 continue;
             }
             chat.send(&api, text).await?;
@@ -876,6 +884,9 @@ mod tests {
             assert_eq!(s.room["keys"][1]["deviceId"], "box");
         }
         let mut chat = Chat::new(room, "laptop");
+        for text in ["/compact", "/compact now"] {
+            assert!(chat.send(&api, text).await.is_err(), "{text} went out as a message");
+        }
         chat.send(&api, "olá, só entre nós").await.unwrap();
         {
             let s = state.lock().unwrap();

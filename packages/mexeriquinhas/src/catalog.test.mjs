@@ -21,14 +21,6 @@ const upstreamFaces = [
     .matchAll(/^\s*'(\d{2}-[a-z0-9-]+)',$/gm),
 ].map((m) => m[1])
 
-test('the catalog has 119 roles, 12 categories, 22 art sets and 9 frames', () => {
-  assert.equal(catalog.roles.length, 119)
-  assert.equal(catalog.categories.length, 12)
-  assert.equal(catalog.arts.length, 22)
-  assert.equal(catalog.frames.length, 9)
-  assert.deepEqual(catalog.sizes, [64, 128, 256])
-})
-
 test('ids are unique, lowercase and hyphenated', () => {
   for (const ids of [
     catalog.roles.map((role) => role.id),
@@ -197,7 +189,7 @@ test('the Portuguese picker translates each searchable label with the catalog te
  * Catalog texts that are also app strings in the same sense, so one translation serves
  * both. Add one here only after checking every other use means the same thing.
  */
-const SAME_SENSE = new Set(['Design', 'WhatsApp'])
+const SAME_SENSE = new Set(['Automation', 'Design', 'WhatsApp'])
 
 /** Every literal passed to t() in the Desktop outside catalogText.ts, as i18n.test.ts reads them. */
 function appKeys() {

@@ -76,18 +76,26 @@ export async function returnAbandoned(
   return next !== null
 }
 
+/** What a server that stopped left reserved for its turn; another server's live turn has some too. */
+async function reservedElsewhere(userId: string, sessionId: string) {
+  const stored = await tryRedis((c) => c.hgetall(claimsKey(userId, sessionId)))
+  const mine = heldFields(userId, sessionId)
+
+  return Object.entries(stored ?? {})
+    .filter(([field]) => !mine.has(field))
+    .map(([field, value]) => ({ field, claim: JSON.parse(value) as TakeClaim }))
+    .filter(({ claim }) => claim.turn)
+}
+
+/** Whether claiming the session may put a message back ahead of those waiting (recoverAbandoned). */
+export const mayRecoverAbandoned = async (userId: string, sessionId: string) =>
+  (await reservedElsewhere(userId, sessionId)).length > 0
+
 /**
  * Called by whoever just claimed the session: no other turn runs, so what one still holds was left
  * by a server that stopped. It goes back before anything that arrived later runs.
  */
 export async function recoverAbandoned(userId: string, sessionId: string): Promise<void> {
-  const stored = await tryRedis((c) => c.hgetall(claimsKey(userId, sessionId)))
-  const mine = heldFields(userId, sessionId)
-
-  for (const [field, value] of Object.entries(stored ?? {})) {
-    if (mine.has(field)) continue
-    const claim = JSON.parse(value) as TakeClaim
-
-    if (claim.turn) await returnAbandoned(userId, sessionId, field, claim)
-  }
+  for (const { field, claim } of await reservedElsewhere(userId, sessionId))
+    await returnAbandoned(userId, sessionId, field, claim)
 }

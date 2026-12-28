@@ -1,5 +1,5 @@
 // The composer picker's columns (MEP-1111): engines, the chosen engine's models, and the model's
-// effort. Another engine's models are read before the chat moves; picking one moves it.
+// effort. Another engine's models are read before the chat moves; Apply moves it.
 import { useMemo, useState } from 'react'
 
 import { splitProvider } from '../../components/agent/panel/modelSelectorParts'
@@ -8,6 +8,7 @@ import { openAgentSetup } from '../../views/onboarding/setup/agentSetupStore'
 import { cardName } from '../connect-ai/cardName'
 import { useConnectAiLinks } from '../connect-ai/state'
 
+import { ApplyModel } from './ApplyModel'
 import { ChatEffortColumn } from './ChatEffortColumn'
 import { ChatEngineRail, FAVORITES_VIEW } from './ChatEngineRail'
 import { chatEngines } from './chatEngines'
@@ -45,7 +46,7 @@ export function ChatPickerColumns({
   model: SessionConfigOption
   effort?: SessionConfigOption
   blocked: boolean
-  onSelect: (value: string) => void
+  onSelect: (value: string, nextEffort?: string) => void
   onSelectEffort: (configId: string, value: string) => void
   runtimeId?: string
   teamId?: string
@@ -64,14 +65,22 @@ export function ChatPickerColumns({
       ? undefined
       : engines.find((choice) => choice.key === view)
   const onConnect = control.onAddAgent ?? (() => openAgentSetup(control.teamId ?? teamId))
-  const currentModel = model.options.find((choice) => choice.value === model.currentValue)
+  const [draft, setDraft] = useState<{ model?: string; effort?: string }>({})
+  const currentModel = model.options.find(
+    (choice) => choice.value === (draft.model ?? model.currentValue),
+  )
+  const level = effort?.options.find((choice) => choice.value === draft.effort)
+  const viewEngine = (key: string) => {
+    setDraft({})
+    setView(key)
+  }
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-96 @[540px]/picker:min-h-64 flex-1 flex-col @[540px]/picker:flex-row">
       <ChatEngineRail
         engines={engines}
         view={shown ? shown.key : view === FAVORITES_VIEW ? FAVORITES_VIEW : current.key}
-        onView={setView}
+        onView={viewEngine}
         onConnect={() => {
           close()
           onConnect()
@@ -84,7 +93,7 @@ export function ChatPickerColumns({
           teamId={control.teamId ?? teamId}
           disabled={Boolean(control.selectDisabled) || !control.onSelect}
           searchRef={searchRef}
-          onEngine={setView}
+          onEngine={viewEngine}
           onMove={(id, picks) => {
             holdEnginePick(control.sessionId, id, picks)
             close()
@@ -92,22 +101,43 @@ export function ChatPickerColumns({
           }}
         />
       ) : (
-        <>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <ChatModelChoices
-              {...{ model, blocked, onSelect, runtimeId, teamId, searchRef }}
-              modelEngine={current}
-              favoritesOnly={view === FAVORITES_VIEW}
-              onEngine={(key) => setView(key)}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col @[540px]/picker:flex-row">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <ChatModelChoices
+                {...{ blocked, runtimeId, teamId, searchRef }}
+                model={draft.model ? { ...model, currentValue: draft.model } : model}
+                onSelect={(value) => setDraft({ ...draft, model: value })}
+                modelEngine={current}
+                favoritesOnly={view === FAVORITES_VIEW}
+                onEngine={viewEngine}
+              />
+            </div>
+            <ChatEffortColumn
+              effort={effort && level ? { ...effort, currentValue: level.value } : effort}
+              modelName={
+                currentModel ? splitProvider(modelChoiceLabel(currentModel))[1] : undefined
+              }
+              disabled={blocked}
+              onSelect={(_, value) => setDraft({ ...draft, effort: value })}
             />
           </div>
-          <ChatEffortColumn
-            effort={effort}
-            modelName={currentModel ? splitProvider(modelChoiceLabel(currentModel))[1] : undefined}
-            disabled={blocked}
-            onSelect={onSelectEffort}
+          <ApplyModel
+            model={currentModel}
+            effort={level}
+            disabled={
+              blocked || (!level && (!currentModel || currentModel.value === model.currentValue))
+            }
+            onApply={() => {
+              if (currentModel && currentModel.value !== model.currentValue)
+                onSelect(currentModel.value, level?.value)
+              else if (effort && level) {
+                onSelectEffort(effort.id, level.value)
+                close()
+              }
+            }}
           />
-        </>
+        </div>
       )}
     </div>
   )

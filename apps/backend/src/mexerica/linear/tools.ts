@@ -2,6 +2,7 @@
 // account and Bot allow them. A tool appears only while an account is usable for its verb.
 import { AppError } from '@/lib/errors'
 
+import { mayHaveLinearAccount } from './access'
 import { linearEnabled } from './availability'
 import { consumeLinearToolCall } from './limits'
 import {
@@ -256,6 +257,7 @@ function definitionsFor(specs: Spec[]) {
 async function availableVerbs(ctx: PreviewToolContext, deps: LinearToolDeps) {
   const verbs = new Set<LinearVerb>()
 
+  if (!deps.accounts && !(await mayHaveLinearAccount(ctx))) return verbs
   for (const verb of ['read', 'create', 'edit', 'comment'] as const) {
     if ((await accountsFor(ctx, verb, deps)).length) verbs.add(verb)
   }
@@ -288,11 +290,3 @@ export async function linearToolModuleFor(
       Object.fromEntries(visible.map((spec) => [spec.name, wrap(handlersCtx, deps, spec)])),
   }
 }
-
-export const LINEAR_TOOL_MODULE = { linearToolModuleFor }
-
-// Re-exported for the surface tests that inspect the exact names.
-export { LINEAR_TOOLS }
-export const LINEAR_READ_TOOL_COUNT = READ_SPECS.length
-
-export { wrap as linearToolHandlerForTests }

@@ -88,9 +88,10 @@ describe('the round key of a chat turn', () => {
     expect(b).toBe(runTurnKey(second.run))
     expect(a).not.toBe(b)
     expect(prompts.map((prompt) => prompt.turnKey)).toEqual([
-      'x-request-id-chosen',
-      'x-request-id-chosen',
+      first.run.executionId,
+      second.run.executionId,
     ])
+    expect(prompts.map((prompt) => prompt.turnKey)).not.toContain('x-request-id-chosen')
     expect(
       turnUndoContext({ ...prompts[0]!, teamId: 't', conversationId: 'c', userId: 'u' }).turnKey,
     ).toBe(a)

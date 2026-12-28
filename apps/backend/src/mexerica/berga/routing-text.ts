@@ -62,12 +62,9 @@ const PT = {
   spend: (used: string, max: string) => `gasto medido ${used} de ${max}`,
   usageLimit: 'limite de uso atingido',
   notListed: 'não está entre as suas máquinas neste time.',
-  blockedDisabled: 'a máquina está desativada.',
-  blockedUnreachable: 'a máquina não responde agora.',
   blockedOffline: 'o computador está desligado ou desconectado. Dá para retomar quando ele voltar.',
   blockedSignedOut: 'o agente está sem login nesse computador.',
   blockedRefused: 'o provedor recusou o login do agente no último turno.',
-  blockedDeleting: 'a máquina está sendo removida.',
   specialist: 'Bot especialista',
 }
 
@@ -103,12 +100,9 @@ const EN: typeof PT = {
   spend: (used, max) => `measured spend ${used} of ${max}`,
   usageLimit: 'usage limit reached',
   notListed: 'it is not one of your machines in this team.',
-  blockedDisabled: 'the machine is disabled.',
-  blockedUnreachable: 'the machine is not answering right now.',
   blockedOffline: 'the computer is off or disconnected. It can resume once it is back.',
   blockedSignedOut: 'the agent is signed out on that computer.',
   blockedRefused: "the provider refused the agent's sign-in on its last turn.",
-  blockedDeleting: 'the machine is being removed.',
   specialist: 'Specialist Bot',
 }
 

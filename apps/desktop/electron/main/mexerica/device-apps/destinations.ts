@@ -10,16 +10,15 @@ import {
   isSystemStatus,
 } from '../../../../src/mexerica/device-apps/contract.ts'
 import { t } from '../../i18n.ts'
+import { readIfThere, saveAtomically } from '../json-file.ts'
 
-import { readIfThere, saveAtomically } from './json-file.ts'
-
-import type { HelperRun } from './helper.ts'
-import type { HelperRequest } from './protocol.ts'
 import type {
   DeviceDestination,
   DeviceDestinationApp,
   DeviceDestinations,
 } from '../../../../src/mexerica/device-apps/contract.ts'
+import type { HelperRun } from './helper.ts'
+import type { HelperRequest } from './protocol.ts'
 
 export type Released = Record<DeviceDestinationApp, string[]>
 

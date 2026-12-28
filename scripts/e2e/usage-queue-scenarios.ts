@@ -3,12 +3,35 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentEvents, agentLog } from './agent-log.ts'
+import { rest } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
-import { client, createTrigger, taskWith } from './trigger-scenarios.ts'
+import { createTrigger, taskWith } from './trigger-scenarios.ts'
 import { newTask, pickAgent, send } from './ui.ts'
 
 import type { Trigger } from './trigger-scenarios.ts'
+import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
+import type { Page } from 'playwright-core'
+
+/** Queues `refused` behind a turn that then ends, and waits until the agent has refused it. The
+ *  markers are `<name>-ahead` and `<name>-held`. */
+async function refuseQueued(page: Page, stack: Stack, name: string, refused: string) {
+  const release = join(artifacts, 'release')
+
+  await newTask(page)
+  await pickAgent(page, 'E2E fixture agent')
+  await send(page, `Work until released E2E_WAIT_RELEASE E2E_DELIVERY:${name}-ahead`)
+  await until('the agent to start the turn ahead', async () =>
+    agentEvents(stack).includes(`start E2E_DELIVERY:${name}-ahead`),
+  )
+  await send(page, `${refused} E2E_DELIVERY:${name}-held`)
+  await page.getByText('Runs after the turn ahead').waitFor()
+  // The turn ahead ends by itself, so the server runs the queued message and keeps it.
+  writeFileSync(release, '')
+  await until('the queued message to be refused', async () =>
+    agentEvents(stack).includes(`start E2E_DELIVERY:${name}-held`),
+  )
+}
 
 export const usageQueueScenarios: Scenario[] = [
   {
@@ -19,7 +42,7 @@ export const usageQueueScenarios: Scenario[] = [
       await send(page, 'Home of the waiting fires E2E_DELIVERY:usage-home')
       await page.getByText('ACK E2E_DELIVERY:usage-home').waitFor()
       const sessionId = await taskWith(stack, 'E2E_DELIVERY:usage-home')
-      const api = client(stack)
+      const api = rest(stack, stack.token)
       const markers = ['usage-1', 'usage-2', 'usage-3'].map((m) => `E2E_DELIVERY:${m}`)
       const triggers: Trigger[] = []
 
@@ -59,7 +82,7 @@ export const usageQueueScenarios: Scenario[] = [
       if (/turn-interrupted|usage limit/.test(before))
         throw new Error('A fire refused for usage was recorded as failed instead of kept waiting')
       // #5355: the fires came from a Trigger, not this person, and the Task still says why it waits.
-      await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+      await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
       await page.screenshot({ path: `${artifacts}/usage-held-fires.png` })
 
       // Moved to an agent with usage left: every fire runs there.
@@ -103,20 +126,8 @@ export const usageQueueScenarios: Scenario[] = [
 
       rmSync(release, { force: true })
       try {
-        await newTask(page)
-        await pickAgent(page, 'E2E fixture agent')
-        await send(page, 'Work until released E2E_WAIT_RELEASE E2E_DELIVERY:usage-ahead')
-        await until('the agent to start the turn ahead', async () =>
-          agentEvents(stack).includes('start E2E_DELIVERY:usage-ahead'),
-        )
-        await send(page, 'Out of usage E2E_USAGE_LIMIT E2E_DELIVERY:usage-held')
-        await page.getByText('Runs after the turn ahead').waitFor()
-        // The turn ahead ends by itself, so the server runs the queued message and keeps it.
-        writeFileSync(release, '')
-        await until('the queued message to be refused for usage', async () =>
-          agentEvents(stack).includes('start E2E_DELIVERY:usage-held'),
-        )
-        await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+        await refuseQueued(page, stack, 'usage', 'Out of usage E2E_USAGE_LIMIT')
+        await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
         await page.screenshot({ path: `${artifacts}/usage-held-queue.png` })
         if (await page.getByText('Runs after the turn ahead').isVisible())
           throw new Error('A queue held by the usage limit says it runs after the turn ahead')
@@ -127,7 +138,7 @@ export const usageQueueScenarios: Scenario[] = [
         await until(
           'the transcript to leave out a message the usage limit holds',
           async () => {
-            const { messages } = await client(stack)<{ messages: unknown[] }>(
+            const { messages } = await rest(stack, stack.token)<{ messages: unknown[] }>(
               'GET',
               `/agent/conversations/${sessionId}?teamId=${stack.teamId}`,
             )
@@ -165,19 +176,8 @@ export const usageQueueScenarios: Scenario[] = [
 
       rmSync(release, { force: true })
       try {
-        await newTask(page)
-        await pickAgent(page, 'E2E fixture agent')
-        await send(page, 'Work until released E2E_WAIT_RELEASE E2E_DELIVERY:key-ahead')
-        await until('the agent to start the turn ahead', async () =>
-          agentEvents(stack).includes('start E2E_DELIVERY:key-ahead'),
-        )
-        await send(page, 'Spent key E2E_KEY_LIMIT E2E_DELIVERY:key-held')
-        await page.getByText('Runs after the turn ahead').waitFor()
-        writeFileSync(release, '')
-        await until('the queued message to be refused for the key limit', async () =>
-          agentEvents(stack).includes('start E2E_DELIVERY:key-held'),
-        )
-        await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+        await refuseQueued(page, stack, 'key', 'Spent key E2E_KEY_LIMIT')
+        await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
         await page.screenshot({ path: `${artifacts}/key-limit-held-queue.png` })
         if (await page.getByText('Request failed').isVisible())
           throw new Error('A message refused for a spent key shows as a failed request')
@@ -214,27 +214,16 @@ export const usageQueueScenarios: Scenario[] = [
       const release = join(artifacts, 'release')
 
       rmSync(release, { force: true })
-      await newTask(page)
-      await pickAgent(page, 'E2E fixture agent')
-      await send(page, 'Work until released E2E_WAIT_RELEASE E2E_DELIVERY:compact-ahead')
-      await until('the agent to start the turn ahead', async () =>
-        agentEvents(stack).includes('start E2E_DELIVERY:compact-ahead'),
-      )
-      await send(page, 'Compact first E2E_COMPACTION_LIMIT E2E_DELIVERY:compact-held')
-      await page.getByText('Runs after the turn ahead').waitFor()
-      writeFileSync(release, '')
-      await until('the agent to be refused while compacting', async () =>
-        agentEvents(stack).includes('start E2E_DELIVERY:compact-held'),
-      )
+      await refuseQueued(page, stack, 'compact', 'Compact first E2E_COMPACTION_LIMIT')
       rmSync(release, { force: true })
-      await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+      await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
       await send(page, 'Then this E2E_DELIVERY:compact-next')
       await new Promise((resolve) => setTimeout(resolve, 8_000))
       await page.screenshot({ path: `${artifacts}/usage-compaction-held.png` })
       if (agentEvents(stack).includes('start E2E_DELIVERY:compact-next'))
         throw new Error('The turn queued behind a usage limit ran before usage reset')
       const sessionId = await taskWith(stack, 'E2E_DELIVERY:compact-ahead')
-      const { messages } = await client(stack)<{ messages: unknown[] }>(
+      const { messages } = await rest(stack, stack.token)<{ messages: unknown[] }>(
         'GET',
         `/agent/conversations/${sessionId}?teamId=${stack.teamId}`,
       )

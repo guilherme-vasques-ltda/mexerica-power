@@ -95,7 +95,7 @@ export const jsonDepth = (value: unknown, limit: number, depth = 1): boolean => 
 }
 
 const boundedSchema = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .refine((value) => JSON.stringify(value).length <= LIMITS.schemaBytes, 'schema too large')
   .refine((value) => jsonDepth(value, LIMITS.schemaDepth), 'schema too deep')
 
@@ -198,7 +198,7 @@ export const manifestSchema = z
     events: z
       .object({ publish: list(eventName).default([]), subscribe: list(eventName).default([]) })
       .strict()
-      .default({}),
+      .prefault({}),
     routes: list(route).default([]),
     jobs: list(job).default([]),
   })

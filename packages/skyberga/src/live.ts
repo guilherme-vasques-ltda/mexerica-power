@@ -224,6 +224,8 @@ export const isLiveCommand = union(
     { voiceConnectionConsent: isVoiceConnectionConsent },
   ),
   record({ ...scope, type: literal('bargeIn'), cause: isLiveBargeInCause }),
+  /** One step more for this session, over the cap the person was shown. */
+  record({ ...scope, type: literal('raiseCap'), capMicroUsd: counter }),
 )
 export type LiveCommand = Infer<typeof isLiveCommand>
 

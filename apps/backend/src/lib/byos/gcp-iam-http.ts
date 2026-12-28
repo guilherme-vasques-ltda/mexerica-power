@@ -59,30 +59,18 @@ export async function verifyGcpWifImpersonation(
       'GCP workload identity federation is not configured on this server.',
     )
   }
-  let lastErr: unknown
+  try {
+    await impersonateWithRetry(serviceAccountEmail, teamId, backoffMs)
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e)
 
-  for (let attempt = 0; attempt <= backoffMs.length; attempt++) {
-    try {
-      const impersonated = await impersonateSa(serviceAccountEmail, teamId)
-      const tokenResp = await impersonated.getAccessToken()
-
-      if (tokenResp.token) return
-      lastErr = new Error('getAccessToken returned an empty token')
-    } catch (e) {
-      lastErr = e
-    }
-    if (attempt < backoffMs.length) {
-      await new Promise((resolve) => setTimeout(resolve, backoffMs[attempt]))
-    }
+    throw new AppError(
+      400,
+      'gcp_service_account_not_impersonable',
+      `Nuphos cannot impersonate ${serviceAccountEmail}. Grant the Service Account Token Creator role to ${gcpWifPrincipalForTeam(teamId)}, then bind again. A grant made just now can take up to a minute to take effect. (${message})`,
+      { serviceAccountEmail },
+    )
   }
-  const message = lastErr instanceof Error ? lastErr.message : String(lastErr)
-
-  throw new AppError(
-    400,
-    'gcp_service_account_not_impersonable',
-    `Nuphos cannot impersonate ${serviceAccountEmail}. Grant the Service Account Token Creator role to ${gcpWifPrincipalForTeam(teamId)}, then bind again. A grant made just now can take up to a minute to take effect. (${message})`,
-    { serviceAccountEmail },
-  )
 }
 
 // Mint an impersonated access token for the SA, retrying with backoff. A
@@ -93,8 +81,8 @@ export async function verifyGcpWifImpersonation(
 export async function impersonateWithRetry(
   serviceAccountEmail: string,
   teamId: string,
+  backoffMs: number[] = [1000, 2000, 4000, 6000],
 ): Promise<string> {
-  const backoffMs = [1000, 2000, 4000, 6000]
   let lastErr: unknown
 
   for (let attempt = 0; attempt <= backoffMs.length; attempt++) {
@@ -112,20 +100,4 @@ export async function impersonateWithRetry(
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr))
-}
-
-export async function permissionAdminHeaders(
-  adminSaEmail: string,
-  teamId: string,
-): Promise<Record<string, string>> {
-  const impersonated = await impersonateSa(adminSaEmail, teamId)
-  const tokenResp = await impersonated.getAccessToken()
-
-  if (!tokenResp.token)
-    throw new Error('getAccessToken returned an empty token for the permission-admin SA')
-
-  return {
-    Authorization: `Bearer ${tokenResp.token}`,
-    'Content-Type': 'application/json',
-  }
 }

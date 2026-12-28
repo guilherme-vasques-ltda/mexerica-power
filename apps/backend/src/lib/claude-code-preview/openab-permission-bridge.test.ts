@@ -163,6 +163,7 @@ describe('OpenAB permission bridge', () => {
     for (const [title, risky] of [
       ['mcp__crm__read_note', true],
       ['mcp__crm__other', false],
+      ['mcp__trello__trelloWriteCard', false],
     ] as const) {
       const frames: Record<string, unknown>[] = []
       const waits: Record<string, unknown>[] = []
@@ -752,6 +753,8 @@ describe('OpenAB permission bridge in an automatic turn nobody is watching', () 
     { title: 'Patch MongoDBCommunity', rawInput: { command: 'kubectl patch x' } },
     { title: 'mcp__nuphos-tools__get_kubeconfig', rawInput: {} },
     { title: 'mcp__other-server__channel_read', rawInput: { channelId: 'woke-1' } },
+    // Mexerica: writing through an official connector waits for the person (MEP-1957).
+    { title: 'mcp__trello__trelloWriteCard', rawInput: { action: 'create', name: 'x' } },
     // Reading another channel, or the owner's memory, could be posted back to this one.
     { title: 'mcp__nuphos-tools__channel_read', rawInput: { channelId: 'other-2' } },
     { title: 'mcp__nuphos-tools__memory_get', rawInput: { query: 'q' } },

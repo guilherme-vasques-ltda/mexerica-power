@@ -34,7 +34,10 @@ Object.defineProperty(globalThis, 'window', {
   value: Object.assign(new EventTarget(), {
     setInterval: () => 0,
     clearInterval: () => {},
+    setTimeout: () => 0,
+    clearTimeout: () => {},
     api: {
+      onAgentChanges: () => () => {},
       agentGetConversation: async () => {
         writes.credentials++
         writes.slack++
@@ -90,7 +93,6 @@ mock.module('../../../api.ts', {
     },
   },
 })
-// The transcript helpers are not reached while the read hangs.
 mock.module('../../../lib/analytics.ts', { namedExports: { trackError: () => {} } })
 mock.module('../../../hooks/useStableCallback.ts', {
   namedExports: { useStableCallback: (fn: unknown) => fn },

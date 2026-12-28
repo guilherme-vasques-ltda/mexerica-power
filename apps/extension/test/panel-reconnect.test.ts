@@ -38,6 +38,9 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
   let extension = ''
   let panelTab = 0
   let otherTab = 0
+  let panelPage = ''
+  const chats: string[] = []
+  let answerChat: () => Response | Promise<Response> = () => new Response(null, { status: 500 })
 
   const send = <T>(method: string, params: object = {}, sessionId?: string): Promise<T> =>
     new Promise((done, fail) => {
@@ -51,11 +54,11 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
       ;(browser.stdio[3] as Writable).write(`${message}\0`)
     })
 
-  const inExtension = async <T>(body: string): Promise<T> => {
+  const inExtension = async <T>(body: string, target = page): Promise<T> => {
     const reply = await send<{ result: { value: T }; exceptionDetails?: object }>(
       'Runtime.evaluate',
       { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true },
-      page,
+      target,
     )
 
     if (reply.exceptionDetails) throw new Error(JSON.stringify(reply.exceptionDetails))
@@ -95,7 +98,6 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
     if (PAGES[pathname]) {
       return new Response(PAGES[pathname], { headers: { 'content-type': 'text/html' } })
     }
-    if (pathname === '/auth/me') return json({ id: 'u1', email: 'a@example.com' })
     if (pathname === '/teams') return json({ teams: [{ id: 't1', name: 'Team' }] })
     if (pathname === '/mexerica-chrome/links') return json({ ok: true })
     if (pathname.endsWith('/events')) {
@@ -109,6 +111,11 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
       return new Response(stream.pipeThrough(new TextEncoderStream()), {
         headers: { ...CORS, 'content-type': 'text/event-stream' },
       })
+    }
+    if (pathname === '/agent/chat') {
+      chats.push(await request.text())
+
+      return answerChat()
     }
     const callId = pathname.split('/results/')[1]
 
@@ -187,10 +194,17 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
       const { id: windowId, tabs } = await chrome.windows.create({ url: '${base}/panel-page', focused: true });
       const other = await chrome.tabs.create({ windowId, url: '${base}/other', active: true });
       return [tabs[0].id, other.id];`)
-    await send('Target.createTarget', {
+    const panel = await send<{ targetId: string }>('Target.createTarget', {
       url: `chrome-extension://${extension}/panel.html?tab=${panelTab}`,
       background: true,
     })
+
+    panelPage = (
+      await send<{ sessionId: string }>('Target.attachToTarget', {
+        targetId: panel.targetId,
+        flatten: true,
+      })
+    ).sessionId
     while (!events) await Bun.sleep(50)
   }, 40_000)
 
@@ -234,5 +248,70 @@ describe.skipIf(!chromePath)('the side panel after the background restarts', () 
 
     expect(refused).toMatchObject({ ok: false, code: 'no_tab' })
     expect(JSON.stringify(refused)).not.toContain('-text')
+  }, 20_000)
+
+  const mentionKey = 'mexerica.xMentionPending'
+  const saveMention = (id: string) =>
+    inExtension(`await chrome.storage.local.set({ '${mentionKey}': [{ id: '${id}', payload: {
+      replyText: '${id}', ask: 'ask-${id}', pageUrl: 'https://x.com/a/status/1', posts: [], capturedAt: 1,
+    } }] })`)
+  const mentions = () =>
+    inExtension<string[]>(`
+      const stored = await chrome.storage.local.get('${mentionKey}');
+      return (stored['${mentionKey}'] ?? []).map((m) => m.id);`)
+  const banner = () =>
+    inExtension<string>(`return document.getElementById('error-banner').textContent`, panelPage)
+  const pressSend = (text = '') =>
+    inExtension(
+      `
+      const input = document.getElementById('composer-input');
+      if (${JSON.stringify(text)}) input.value = ${JSON.stringify(text)};
+      document.getElementById('btn-send').click();`,
+      panelPage,
+    )
+  const refused = () =>
+    Response.json(
+      { error: { code: 'rate_limited', message: 'limit-reached' } },
+      { status: 429, headers: CORS },
+    )
+  const accepted = () =>
+    Response.json({ status: 'queued', streamId: 'q' }, { status: 202, headers: CORS })
+
+  test('a refused X mention is sent once, shows the error and goes again after the next message', async () => {
+    chats.length = 0
+    answerChat = refused
+    await saveMention('m1')
+    while (!chats.length) await Bun.sleep(20)
+    await Bun.sleep(500)
+    expect(chats).toHaveLength(1)
+    expect(await banner()).toContain('limit-reached')
+    expect(await mentions()).toEqual(['m1'])
+
+    await pressSend('hello')
+    while (chats.length < 3) await Bun.sleep(20)
+    await Bun.sleep(500)
+    expect(chats).toHaveLength(3)
+    expect(chats[1]).toContain('hello')
+    expect(chats[2]).toContain('ask-m1')
+
+    answerChat = accepted
+    await pressSend('again')
+    while (chats.length < 4) await Bun.sleep(20)
+    await pressSend()
+    while ((await mentions()).length) await Bun.sleep(20)
+    expect(chats).toHaveLength(5)
+    expect(chats[4]).toContain('ask-m1')
+    await pressSend()
+  }, 20_000)
+
+  test('Stop on an X mention not yet accepted does not send it again', async () => {
+    chats.length = 0
+    answerChat = () => new Promise<Response>(() => {})
+    await saveMention('m2')
+    while (!chats.length) await Bun.sleep(20)
+    await pressSend()
+    await Bun.sleep(500)
+    expect(chats).toHaveLength(1)
+    expect(await mentions()).toEqual(['m2'])
   }, 20_000)
 })

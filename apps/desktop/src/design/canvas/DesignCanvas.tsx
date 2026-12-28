@@ -80,7 +80,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
   })
 
   const history = useDesignHistory(designRef, setDesign)
-  const { saveState, adopt } = useDesignSync({
+  const { saveState, adopt, retry } = useDesignSync({
     teamId,
     initial,
     design,
@@ -192,6 +192,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
           setInkColor={setInkColor}
           history={history}
           saveState={saveState}
+          retry={retry}
           flow={flow}
           fitAll={fitAll}
           fitSelection={fitSelection}

@@ -32,10 +32,10 @@ test('sidebar loads all pages, preserves order and deduplicates overlapping page
   assert.deepEqual(cursors, [undefined, 'next'])
 })
 test('team switches discard the old result before requesting more pages', async () => {
-  let calls = 0
+  const cursors: (string | undefined)[] = []
   const rows = await loadSidebarChats(
-    async () => {
-      calls++
+    async (options) => {
+      cursors.push(options.cursor)
 
       return { conversations: [chat(1)], nextCursor: 'next', hasMore: true }
     },
@@ -43,7 +43,35 @@ test('team switches discard the old result before requesting more pages', async 
   )
 
   assert.equal(rows, null)
-  assert.equal(calls, 1)
+  // Each listing's first page was already asked for; no second page follows.
+  assert.deepEqual(cursors, [undefined, undefined, undefined, undefined])
+})
+test('the four listings ask for their first page at once', async () => {
+  const answers: (() => void)[] = []
+  const rows = loadSidebarChats(
+    (options) =>
+      new Promise((resolve) => {
+        const id = `${options.scope}:${options.kind ?? ''}`
+
+        answers.push(() =>
+          resolve({
+            conversations: [{ sessionId: id } as AgentConversation],
+            nextCursor: null,
+            hasMore: false,
+          }),
+        )
+      }),
+    () => true,
+  )
+
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(answers.length, 4)
+  // The last answer to arrive does not change the order of the rows.
+  for (const answer of answers.toReversed()) answer()
+  assert.deepEqual(
+    (await rows)?.map((row) => row.sessionId),
+    ['mine:', 'shared:', 'mine:channel', 'shared:channel'],
+  )
 })
 test('a repeated cursor fails instead of looping forever or silently truncating the list', async () => {
   await assert.rejects(
@@ -115,14 +143,18 @@ test('channels come from their own listing, every page of it', async () => {
     rows?.map((row) => row.sessionId),
     ['1', 'c1', 'c2'],
   )
-  assert.deepEqual(asked, [
-    'mine::',
-    'shared::',
-    'mine:channel:',
-    'mine:channel:more',
-    'shared:channel:',
-    'shared:channel:more',
-  ])
+  // The listings load side by side, so only which pages were read matters, each once.
+  assert.deepEqual(
+    asked.toSorted(),
+    [
+      'mine::',
+      'shared::',
+      'mine:channel:',
+      'mine:channel:more',
+      'shared:channel:',
+      'shared:channel:more',
+    ].toSorted(),
+  )
 })
 
 const at = (id: string, lastActiveAt: string, extra: Partial<AgentConversation> = {}) =>
@@ -274,4 +306,67 @@ test('a poll lists the Tasks above a row even when they sit on a page it does no
       ['702', 2],
     ],
   )
+})
+
+test('whatever order the pages arrive in, the rows are those of one listing after another', async () => {
+  let seed = 1
+  // A fixed sequence, so a failure repeats.
+  const random = (below: number) => {
+    seed = (seed * 48271) % 2147483647
+
+    return seed % below
+  }
+  // Few ids and times: the listings overlap and many rows tie. The title tells the copies apart.
+  const rowsOf = (listing: string) =>
+    Array.from({ length: random(8) }, (_, i) =>
+      at(String(random(12)), `2026-11-0${1 + random(5)}T00:00:00Z`, { title: `${listing}#${i}` }),
+    )
+  const order = ['mine:', 'shared:', 'mine:channel', 'shared:channel']
+
+  for (let round = 0; round < 200; round++) {
+    const listings = new Map(order.map((listing) => [listing, rowsOf(listing)]))
+    const read =
+      (turns: () => number): Parameters<typeof loadSidebarChats>[0] =>
+      async (options) => {
+        const rows = listings.get(`${options.scope}:${options.kind ?? ''}`)!
+        const from = Number(options.cursor ?? 0)
+        const more = from + 3 < rows.length
+
+        for (let turn = turns(); turn > 0; turn--)
+          await new Promise((resolve) => setImmediate(resolve))
+
+        return {
+          conversations: rows.slice(from, from + 3),
+          nextCursor: more ? String(from + 3) : null,
+          hasMore: more,
+        }
+      }
+    // One listing after another: the first copy of a row wins, then newest first.
+    const serial = [...listings.values()]
+      .flat()
+      .filter((row, i, all) => all.findIndex((other) => other.sessionId === row.sessionId) === i)
+      .toSorted((a, b) => Date.parse(b.lastActiveAt) - Date.parse(a.lastActiveAt))
+    const listed = rowsOf('listed')
+
+    assert.deepEqual(
+      await loadSidebarChats(
+        read(() => random(4)),
+        () => true,
+      ),
+      serial,
+    )
+    // A poll of the first pages keeps the same rows too.
+    assert.deepEqual(
+      await loadSidebarChats(
+        read(() => random(4)),
+        () => true,
+        listed,
+      ),
+      await loadSidebarChats(
+        read(() => 0),
+        () => true,
+        listed,
+      ),
+    )
+  }
 })

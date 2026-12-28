@@ -83,9 +83,7 @@ const autoInstallDeps: ComputerAutoInstallDeps = {
 
 export type MemoryProtectionSetting = { enabled: boolean; stopDocker: boolean }
 
-export type ComputerMemoryProtectionDeps = {
-  manage: (actorId: string, teamId: string, deviceId: string) => Promise<{ userId: string }>
-  online: (userId: string, deviceId: string) => Promise<boolean>
+export type ComputerMemoryProtectionDeps = Pick<ComputerAutoInstallDeps, 'manage' | 'online'> & {
   set: typeof setLocalMemoryProtection
   remember: (userId: string, deviceId: string, prefs: MemoryProtectionSetting) => Promise<unknown>
 }
@@ -116,6 +114,25 @@ const memoryProtectionDeps: ComputerMemoryProtectionDeps = {
     agentDevices().updateOne({ userId, deviceId }, { $set: { memoryProtection } }),
 }
 
+/** The owner of a computer the actor may manage, once it is online to take a change. */
+async function ownerOfOnline(
+  teamId: string,
+  actorId: string,
+  deviceId: string,
+  deps: Pick<ComputerAutoInstallDeps, 'manage' | 'online'>,
+): Promise<string> {
+  const { userId } = await deps.manage(actorId, teamId, deviceId)
+
+  if (!(await deps.online(userId, deviceId)))
+    throw new AppError(
+      409,
+      'runtime_offline',
+      'The computer is offline. Turn it on, then change this.',
+    )
+
+  return userId
+}
+
 /**
  * Whoever manages a computer turns its automatic updates on or off. The switch lives on the
  * computer, which updates itself when idle (cli-auto-update.ts, auto-update.ts on the Desktop).
@@ -127,15 +144,7 @@ export async function setComputerAutoInstall(
   enabled: boolean,
   deps = autoInstallDeps,
 ): Promise<{ enabled: boolean }> {
-  const { userId } = await deps.manage(actorId, teamId, deviceId)
-
-  if (!(await deps.online(userId, deviceId)))
-    throw new AppError(
-      409,
-      'runtime_offline',
-      'The computer is offline. Turn it on, then change this.',
-    )
-
+  const userId = await ownerOfOnline(teamId, actorId, deviceId, deps)
   const answer = await deps.set({ userId, actorId, deviceId, teamId }, enabled)
 
   await deps.remember(userId, deviceId, answer.enabled)
@@ -154,15 +163,7 @@ export async function setComputerMemoryProtection(
   prefs: MemoryProtectionSetting,
   deps = memoryProtectionDeps,
 ): Promise<MemoryProtectionSetting> {
-  const { userId } = await deps.manage(actorId, teamId, deviceId)
-
-  if (!(await deps.online(userId, deviceId)))
-    throw new AppError(
-      409,
-      'runtime_offline',
-      'The computer is offline. Turn it on, then change this.',
-    )
-
+  const userId = await ownerOfOnline(teamId, actorId, deviceId, deps)
   const answer = await deps.set({ userId, actorId, deviceId, teamId }, prefs)
 
   await deps.remember(userId, deviceId, answer)

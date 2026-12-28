@@ -4,9 +4,7 @@
 // The conversation already records a creation `source` ('slack.mention', …),
 // but that is one value for the whole thread, and a Slack thread is shared:
 // several teammates talk to the agent in the same conversation, each from their
-// own Slack identity. Answering "who sent this one, in which channel" needed
-// the rendered prose, which is display names only — not something a query or a
-// tool call can use.
+// own Slack identity.
 //
 // Only Slack populates this today. The shape is a discriminated union on
 // `surface` so the other bridges (Lark, Discord) can be added

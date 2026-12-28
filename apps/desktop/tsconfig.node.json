@@ -25,6 +25,7 @@
   "include": [
     "vite.config.ts",
     "electron/**/*.ts",
+    "test-fixtures/clock/*.ts",
     "scripts/build-sidebar-gestures.ts",
     "scripts/copy-brand-assets.ts",
     "scripts/copy-brand-assets.test.ts",

@@ -7,7 +7,7 @@ import type {
   LocalProcess,
   LocalProcessActionRequest,
   ProcessActionResult,
-} from '../../src/api/local-diagnostics-types.ts'
+} from '../../shared/types/local-diagnostics-types.ts'
 import type { Listener } from './ports.ts'
 import type { PageOwner, TrackedProcess } from './process-registry.ts'
 import type { ProcessTable, SystemProcess } from './process-system.ts'

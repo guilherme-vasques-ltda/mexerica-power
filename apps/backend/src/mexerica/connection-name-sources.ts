@@ -7,23 +7,12 @@ import { discordInstallations } from '@/lib/discord/store'
 import { getMyTeams } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { parseObjectId } from '@/lib/objectid'
+import { NAMES } from '@/lib/personal-credentials/exchange'
 import { databaseConnections, personalCredentials, teamByosBindings } from '@/models'
 
 import type { DatabaseEngine, PersonalCredentialProvider } from '@/models'
 import type { BindingAccess } from '@/models/common'
 import type { TeamByosBindings } from '@/models/team'
-
-const personalServiceLabels = {
-  github: 'GitHub',
-  linear: 'Linear',
-  gmail: 'Gmail',
-  'google-drive': 'Google Drive',
-  'google-calendar': 'Google Calendar',
-  outlook: 'Outlook',
-  'outlook-calendar': 'Outlook Calendar',
-  onedrive: 'OneDrive',
-  'microsoft-teams': 'Microsoft Teams',
-} satisfies Record<PersonalCredentialProvider, string>
 
 const teamBindings = {
   aws: ['awsRoles', 'AWS', 'roleArn'],
@@ -80,8 +69,8 @@ export function gmailInitialName(name: string): { name?: string; number?: number
 }
 
 export function personalNameSource(service: string, userId: string) {
-  const label = Object.hasOwn(personalServiceLabels, service)
-    ? personalServiceLabels[service as keyof typeof personalServiceLabels]
+  const label = Object.hasOwn(NAMES, service)
+    ? NAMES[service as PersonalCredentialProvider]
     : undefined
 
   if (!label) return undefined
@@ -92,7 +81,7 @@ export function personalNameSource(service: string, userId: string) {
       (
         await personalCredentials()
           .find(
-            { userId, provider: service as keyof typeof personalServiceLabels },
+            { userId, provider: service as PersonalCredentialProvider },
             { projection: { login: 1, createdAt: 1, composioAccountId: 1, mexericaGmailName: 1 } },
           )
           .toArray()

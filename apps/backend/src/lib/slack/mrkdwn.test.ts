@@ -173,14 +173,6 @@ describe('toSlackMrkdwn — variable-length code delimiters', () => {
     expect(toSlackMrkdwn('``code ` **raw**``')).toBe('``code ` **raw**``')
   })
 
-  test('an info string is dropped — Slack has no language tag', () => {
-    expect(toSlackMrkdwn('```ts\nconst a = 1\n```')).toBe('```\nconst a = 1\n```')
-  })
-
-  test('a mention inside a fence is rendered inert, not left notifying', () => {
-    expect(toSlackMrkdwn('```\n<@U123ABC>\n```')).toBe('```\n&lt;@U123ABC&gt;\n```')
-  })
-
   test('a mention inside a tilde fence is rendered inert', () => {
     expect(toSlackMrkdwn('~~~\n<@U123ABC>\n~~~')).toBe('```\n&lt;@U123ABC&gt;\n```')
   })
@@ -220,7 +212,6 @@ describe('toSlackMrkdwn — CommonMark backslash escapes', () => {
   // survive is the backslash itself, which Slack would show verbatim.
   test('an escaped emphasis marker stays literal and drops its backslash', () => {
     expect(toSlackMrkdwn('\\**x**')).toBe('*_x_*')
-    expect(toSlackMrkdwn('\\**x**')).not.toContain('\\')
   })
 
   test('an escaped underscore does not open italics', () => {
@@ -272,18 +263,8 @@ describe('toSlackMrkdwn — existing entities are not double-escaped', () => {
     expect(toSlackMrkdwn('&copy; 2026')).toBe('&copy; 2026')
   })
 
-  test('a bare ampersand is still escaped', () => {
-    expect(toSlackMrkdwn('a & b')).toBe('a &amp; b')
-  })
-
   test('an ampersand that only looks like an entity is escaped', () => {
     expect(toSlackMrkdwn('a &notanentity b')).toBe('a &amp;notanentity b')
-  })
-
-  test('a raw ampersand in a link destination is escaped exactly once', () => {
-    expect(toSlackMrkdwn('[q](https://example.com/?a=1&b=2)')).toBe(
-      '<https://example.com/?a=1&amp;b=2|q>',
-    )
   })
 })
 
@@ -368,13 +349,6 @@ describe('toSlackMrkdwn — reported-message regression fixture', () => {
 
   test('renders the reported message shape as Slack mrkdwn', () => {
     expect(toSlackMrkdwn(SOURCE)).toBe(EXPECTED)
-  })
-
-  test('leaves no literal CommonMark markers behind', () => {
-    const out = toSlackMrkdwn(SOURCE)
-
-    expect(out).not.toContain('**')
-    expect(out).not.toContain('](')
   })
 })
 

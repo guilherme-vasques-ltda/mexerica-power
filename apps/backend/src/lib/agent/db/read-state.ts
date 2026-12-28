@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { pushSignals } from '@/mexerica/push-read/signals'
 import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { noNewerMark, unreadMarkField, unreadMarkState } from '@/mexerica/mark-unread/mark'
 
@@ -88,13 +89,21 @@ export async function underBot(sessionId: string, userId: string): Promise<boole
 }
 
 /** A turn boundary. In a Task under a Bot it is read as it happens, so no surface shows it unread. */
-export async function bumpConversationActivity(sessionId: string, userId: string): Promise<void> {
+export async function bumpConversationActivity(sessionId: string, userId: string) {
   const filter = { sessionId, userId }
 
   if (!(await underBot(sessionId, userId))) {
-    await agentConversations().updateOne(filter, { $inc: { activitySeq: 1 } })
+    // Capture this turn's sequence atomically. A later lookup may already see another reply.
+    const row = await agentConversations().findOneAndUpdate(
+      filter,
+      { $inc: { activitySeq: 1 } },
+      { returnDocument: 'after', projection: { activitySeq: 1, teamId: 1, kind: 1 } },
+    )
 
-    return
+    if (row?.teamId && row.kind !== 'channel' && row.activitySeq)
+      return { userId, teamId: row.teamId, sessionId, seq: row.activitySeq }
+
+    return undefined
   }
   await agentConversations().updateOne(filter, [
     { $set: { activitySeq: { $add: [{ $ifNull: ['$activitySeq', 0] }, 1] } } },
@@ -152,6 +161,7 @@ export async function markConversationRead(
 ): Promise<ConversationReadState | null> {
   const projection = {
     userId: 1,
+    teamId: 1,
     kind: 1,
     activitySeq: 1,
     readSeq: 1,
@@ -185,6 +195,18 @@ export async function markConversationRead(
 
     return marked && conversationReadState(marked, userId)
   }
+
+  if (
+    updated &&
+    teamId &&
+    updated.teamId === teamId &&
+    current.userId === userId &&
+    current.kind !== 'channel' &&
+    requestedSeq === target &&
+    target > 0 &&
+    conversationReadState(updated, userId).readSeq >= target
+  )
+    void pushSignals.read({ userId, teamId, sessionId, seq: target })
 
   await clearSeenMention(sessionId, current.userId, updated ?? current, userId)
 

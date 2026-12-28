@@ -3,6 +3,8 @@
 // sign-in screen show them. Switching is the main process's (auth.ts): it
 // reloads every window, so nothing here outlives the account it was for.
 
+import { bootApi } from '../api/boot-api.ts'
+
 import type { AccountSummary } from '../types'
 
 const CLOUD_ORIGIN = 'https://api.mexerica.app'
@@ -39,6 +41,10 @@ export type AddAccountRequest = {
   switching?: boolean
 }
 
+/** False when a window has work not saved, which it then says itself. */
+const mayLeave = (): Promise<boolean> =>
+  typeof window === 'undefined' ? Promise.resolve(true) : bootApi.authMayLeave()
+
 // The open request to add an account, as an external store for
 // `useSyncExternalStore`: the account menu sets it, App shows the sign-in screen.
 let addAccount: AddAccountRequest | null = null
@@ -52,9 +58,16 @@ function setAddAccount(request: AddAccountRequest | null): void {
   for (const listener of addAccountListeners) listener()
 }
 
-/** Shows the sign-in screen over the workspace, to sign in to one more account. */
+/**
+ * Shows the sign-in screen over the workspace, to sign in to one more account: it is then the one
+ * in use, so work not saved comes first. A notice means that the account was already chosen.
+ */
 export function requestAddAccount(request: AddAccountRequest = {}): void {
-  setAddAccount(request)
+  if (request.notice) setAddAccount(request)
+  else
+    void mayLeave().then((free) => {
+      if (free) setAddAccount(request)
+    })
 }
 
 export function cancelAddAccount(): void {

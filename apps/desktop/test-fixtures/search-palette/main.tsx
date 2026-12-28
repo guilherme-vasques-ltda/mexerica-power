@@ -6,7 +6,6 @@ const theme = new URLSearchParams(location.search).get('theme') === 'light' ? 'l
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
 localStorage.removeItem('mexerica.style')
 document.documentElement.classList.toggle('light', theme === 'light')
 

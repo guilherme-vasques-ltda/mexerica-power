@@ -1,11 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { BATCH_END_MS, runActionBatch } from './background/action-batch'
 import {
   captureTabScreenshot,
   forgetCdpTab,
+  isUnreadPage,
+  leavesNoTrace,
   lockForAction,
   lookTab,
   performObservedAction,
   readTabDevtools,
+  stillHolds,
 } from './background/cdp-driver'
 import {
   attachedTabIds,
@@ -34,7 +38,7 @@ import { applyMexericaPageOverlay } from './content/page-overlay'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { setLocale, t } from './shared/i18n'
 import { isWebUrl, PANEL_PORT_NAME, STATUS_PORT_NAME } from './shared/protocol'
-import { isOnboarded, loadSettings } from './shared/storage'
+import { accountKey, isOnboarded, loadAuth, loadSettings } from './shared/storage'
 import {
   enqueuePendingXMention,
   parseXHandles,
@@ -43,11 +47,18 @@ import {
   X_MENTIONS_SCRIPT_ID,
 } from './shared/x-mentions'
 
+import type { StepReport } from './background/action-batch'
+import { changedAmounts } from './background/action-lock'
+
+import type { FoundLock, Sending } from './background/action-lock'
+import type { PageChanges, StepProof, Watched } from './background/page-changes'
 import type { PageOverlayCommand } from './content/page-overlay'
 import type { PendingXMention } from './shared/x-mentions'
 import type {
   BackgroundMode,
+  BatchAction,
   BgToPanelMessage,
+  BrowserAction,
   DiagnosticsSnapshot,
   DriverMode,
   ExtensionCall,
@@ -69,9 +80,10 @@ type PanelEntry = {
 
 type PendingWait = {
   callId: string
-  sessionKey: string
+  /** The panel it belongs to; its conversation may change while this waits. */
+  entry: PanelEntry
   tabId: number
-  kind: 'approval' | 'handoff'
+  kind: 'approval' | 'handoff' | 'countdown'
   settle: (value: boolean) => void
 }
 
@@ -82,6 +94,16 @@ const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
 /** Tabs of the person with a step running now; the queue allows one step per tab. */
 const borrowedSteps = new Set<number>()
+/** Steps going on or waiting for their tab: a stop has to reach them also when nothing waits for it. */
+type RunningBatch = {
+  /** The panel that started it; its conversation may change while this runs. */
+  entry: PanelEntry
+  stopped: boolean
+  receivedAt: number
+  /** The question it waits on now. Each has its own id, so an old card never answers a new one. */
+  asking?: string
+}
+const runningBatches = new Map<string, RunningBatch>()
 
 chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
 chrome.storage.session?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {})
@@ -155,6 +177,8 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 })
 
 onDebuggerDetach((tabId, reason) => {
+  // Cancel on Chrome's own bar is a stop too; the next step would take the tab again.
+  if (reason === 'canceled_by_user') void stopAllWork()
   forgetCdpTab(tabId)
   void sendOverlay(tabId, { mode: 'clear' })
   for (const entry of panels.values()) {
@@ -300,6 +324,12 @@ async function refreshBadges(): Promise<void> {
   await setToolbarBadge(panels.size > 0 ? 'connected' : 'idle')
 }
 
+function stopBatches(sessionKey?: string): void {
+  for (const batch of runningBatches.values()) {
+    if (sessionKey === undefined || batch.entry.sessionKey === sessionKey) batch.stopped = true
+  }
+}
+
 function resolveWait(callId: string, approved: boolean, expectedTabId?: number): void {
   const pending = pendingWaits.get(callId)
 
@@ -313,11 +343,12 @@ function resolveWait(callId: string, approved: boolean, expectedTabId?: number):
  * Background tabs remain open and tracked in session storage so the user can inspect or resume.
  */
 async function stopSessionWork(sessionKey: string, primaryTabId: number | null): Promise<void> {
+  stopBatches(sessionKey)
   await ensureTabManagerHydrated()
   const waitTabIds = new Set<number>()
 
   for (const pending of [...pendingWaits.values()]) {
-    if (pending.sessionKey !== sessionKey) continue
+    if (pending.entry.sessionKey !== sessionKey) continue
     waitTabIds.add(pending.tabId)
     pending.settle(false)
   }
@@ -357,6 +388,7 @@ async function stopSessionWork(sessionKey: string, primaryTabId: number | null):
 }
 
 async function stopAllWork(): Promise<void> {
+  stopBatches()
   for (const pending of [...pendingWaits.values()]) {
     pending.settle(false)
   }
@@ -421,6 +453,9 @@ async function listReachableTabs(entry: PanelEntry) {
   }
 }
 
+/** Time for the answer to reach the server before the side panel closes. */
+const CLOSE_AFTER_MS = 1000
+
 const LOCK_TEXT = {
   password: 'lockPassword',
   vault: 'lockVault',
@@ -465,6 +500,7 @@ async function waitForUserDecision(args: {
   kind: 'approval' | 'handoff'
   title: string
   detail: string
+  maxMs?: number
 }): Promise<boolean> {
   const settings = await loadSettings()
 
@@ -478,7 +514,7 @@ async function waitForUserDecision(args: {
 
   const timer = setTimeout(() => {
     settle(false)
-  }, 170_000)
+  }, args.maxMs ?? 170_000)
 
   const settle = (value: boolean) => {
     if (settled) return
@@ -487,13 +523,14 @@ async function waitForUserDecision(args: {
     pendingWaits.delete(args.callId)
     void clearNotice(`mexerica-${args.callId}`)
     void sendOverlay(args.tabId, { mode: 'clear' })
+    postToPanel(args.entry, { type: 'wait-settled', callId: args.callId })
     resolvePromise(value)
     void refreshBadges()
   }
 
   pendingWaits.set(args.callId, {
     callId: args.callId,
-    sessionKey: args.entry.sessionKey,
+    entry: args.entry,
     tabId: args.tabId,
     kind: args.kind,
     settle,
@@ -545,6 +582,30 @@ async function waitForUserDecision(args: {
   await refreshBadges()
 
   return decisionPromise
+}
+
+/** Longer than the server waits for the countdown on the person's computer. */
+const COUNTDOWN_MS = 25_000
+
+/** The seconds in which the person may cancel a send, shown by Skyberga while its session is open. */
+function waitForCountdown(
+  entry: PanelEntry,
+  of: string,
+  callId: string,
+  tabId: number,
+  { what, to }: Sending,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const settle = (go: boolean) => {
+      clearTimeout(timer)
+      pendingWaits.delete(callId)
+      resolve(go)
+    }
+    const timer = setTimeout(() => settle(false), COUNTDOWN_MS)
+
+    pendingWaits.set(callId, { callId, entry, tabId, kind: 'countdown', settle })
+    postToPanel(entry, { type: 'countdown-needed', callId, of, what, to })
+  })
 }
 
 async function executeExtensionCall(
@@ -627,19 +688,46 @@ async function executeExtensionCall(
   }
 
   if (op === 'close_tab') {
-    if (!params.tabId || !isSessionManagedTab(entry.sessionKey, params.tabId)) {
-      return {
-        ok: false,
-        code: 'no_tab',
-        error: 'Can only close background tabs opened by this session.',
-      }
+    const { tabId } = params
+    const own = tabId !== undefined && isSessionManagedTab(entry.sessionKey, tabId)
+
+    if (tabId === undefined || (!own && !(await canBorrowTab(tabId)))) return tabNotFound()
+    if (!own && entry.driverMode === 'read-only') {
+      return { ok: false, code: 'read_only', error: 'Extension is in read-only mode.' }
     }
-    await sendOverlay(params.tabId, { mode: 'clear' })
-    await detachDebugger(params.tabId)
-    await chrome.tabs.remove(params.tabId).catch(() => {})
+    if (!own && entry.driverMode === 'ask') {
+      const { title, url } = await chrome.tabs.get(tabId)
+      const ok = await waitForUserDecision({
+        entry,
+        callId: call.callId,
+        tabId,
+        kind: 'approval',
+        title: t('approvalTitle'),
+        detail: `✕ ${title || url}`,
+      })
+
+      if (!ok) return { ok: false, code: 'declined', error: 'User declined closing this tab.' }
+    }
+    if (runningBatches.get(call.callId)?.stopped) {
+      return { ok: false, error: 'Stopped by the person.' }
+    }
+    await sendOverlay(tabId, { mode: 'clear' })
+    await detachDebugger(tabId)
+    if (tabId === entry.tabId) {
+      // The side panel goes with its tab, so the answer has to leave before it.
+      setTimeout(() => void chrome.tabs.remove(tabId).catch(() => {}), CLOSE_AFTER_MS)
+
+      return { ok: true, data: { closing: tabId, endsConnection: true } }
+    }
+    await chrome.tabs.remove(tabId).catch(() => {})
+    // A page with something unsaved may ask the person first, and then the tab is still there.
+    const left = await chrome.tabs.get(tabId).catch(() => null)
+
     await pushSessionTabs(entry)
 
-    return { ok: true, data: { closed: params.tabId } }
+    return left
+      ? { ok: false, error: 'The tab is still open: its page may be asking the person to confirm.' }
+      : { ok: true, data: { closed: tabId } }
   }
 
   const targetTabId = await resolveTargetTab(entry, params.tabId)
@@ -651,6 +739,11 @@ async function executeExtensionCall(
   const own = targetTabId === entry.tabId || isSessionManagedTab(entry.sessionKey, targetTabId)
 
   return enqueueTabWork(targetTabId, async () => {
+    // A batch looks at the stop itself, for its report. No `stopped` code: for the server that is a
+    // panel that never answered.
+    if (op !== 'act_batch' && runningBatches.get(call.callId)?.stopped) {
+      return { ok: false, error: 'Stopped by the person.' }
+    }
     if (own) return runSerializedTabOp(entry, call, targetTabId)
     if (!(await canBorrowTab(targetTabId))) return tabNotFound()
     entry.borrowedTabs.add(targetTabId)
@@ -666,6 +759,275 @@ async function executeExtensionCall(
       borrowedSteps.delete(targetTabId)
     }
   })
+}
+
+/** The banner with Stop, on the tab in front only; a tab behind shows nothing on the page. */
+async function showWorking(entry: PanelEntry, tabId: number, label?: string): Promise<void> {
+  if (tabId !== entry.tabId) return
+  await sendOverlay(tabId, {
+    mode: 'working',
+    label: label ?? t('working'),
+    stopText: t('stop'),
+    logoSvg: MEXERICA_SYMBOL_SVG,
+  })
+}
+
+/** Steps that may send what was filled in before them. */
+const USES_FIELDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'press'])
+
+const BY_HAND =
+  'Not sent: the final amount of this payment, or what this part of the page does, cannot be verified, and a yes from the person does not cover that. Do not guess it and do not try again. Tell the person to finish this step by hand on the page, with op "handoff".'
+
+const NOT_COUNTED =
+  'Not sent: the person cancelled it during the countdown, or the countdown could not be shown to them. Do not send it again or another way unless they ask in a new message.'
+
+type StepResult = { refused: ExtensionCallResult } | { changes?: PageChanges; proof?: StepProof }
+
+/** One action on a page: the fixed lock and the person's mode first, then the action itself. */
+async function performStep(
+  entry: PanelEntry,
+  call: ExtensionCall,
+  tabId: number,
+  action: BrowserAction,
+  label?: string,
+  batch?: {
+    progress: { sent: boolean; stopped: () => boolean }
+    /** When every question has to be over. */
+    endsAt: number
+  },
+): Promise<StepResult> {
+  if (entry.driverMode === 'read-only') {
+    return {
+      refused: { ok: false, code: 'read_only', error: 'Extension is in read-only mode.' },
+    }
+  }
+  const running = runningBatches.get(call.callId)
+  const checkStop = () => {
+    if (running?.stopped) throw new Error('Stopped by the person.')
+  }
+  /** Each lock the person said yes to, as it was then. */
+  const approved = new Map<FoundLock['kind'], FoundLock>()
+  const whatChanged = (seen: FoundLock, now: FoundLock) =>
+    [
+      changedAmounts(seen.amounts, now.amounts) ||
+        (seen.total === now.total ? '' : `${seen.total ?? '—'} → ${now.total ?? '—'}`),
+      seen.label === now.label
+        ? ''
+        : `${seen.label.slice(0, 60) || '—'} → ${now.label.slice(0, 60) || '—'}`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  let asked = false
+  const ask = async (lock: FoundLock | null): Promise<StepResult | null> => {
+    checkStop()
+    if (lock?.unverified) {
+      return { refused: { ok: false, code: 'sensitive_field', error: BY_HAND } }
+    }
+    const seen = lock && approved.get(lock.kind)
+    const money = [lock?.total, seen && whatChanged(seen, lock)]
+      .filter(Boolean)
+      .map((text) => ` · ${text}`)
+      .join('')
+    const step = label || `${action.kind}${action.url ? ` → ${action.url}` : ''}`
+    // Each question is its own card, so a double click on one never answers the next.
+    const callId = batch || asked ? crypto.randomUUID() : call.callId
+
+    asked = true
+    if (running) running.asking = callId
+    const yes = await waitForUserDecision({
+      entry,
+      callId,
+      tabId,
+      kind: 'approval',
+      title: t('approvalTitle'),
+      detail: lock && lock.kind !== 'send' ? `${t(LOCK_TEXT[lock.kind])} ${step}${money}` : step,
+      ...(batch ? { maxMs: Math.max(0, batch.endsAt - Date.now()) } : {}),
+    })
+
+    if (!yes) {
+      return {
+        refused: { ok: false, code: 'declined', error: 'User declined this browser action.' },
+      }
+    }
+    // Answering took the banner away with the card, and the batch goes on.
+    if (batch) await showWorking(entry, tabId, call.params.label)
+    if (lock) approved.set(lock.kind, lock)
+
+    return null
+  }
+  /** A send only waits for the countdown, unless this mode asks for a yes to every step. */
+  const clear = async (lock: FoundLock | null): Promise<StepResult | null> => {
+    if (entry.driverMode === 'ask' || !lock?.sends) return ask(lock)
+    checkStop()
+    const callId = crypto.randomUUID()
+
+    if (running) running.asking = callId
+    const go = await waitForCountdown(entry, call.callId, callId, tabId, lock.sends)
+
+    checkStop()
+    if (!go) return { refused: { ok: false, code: 'declined', error: NOT_COUNTED } }
+    approved.set(lock.kind, lock)
+
+    return null
+  }
+
+  checkStop()
+  let lock = await lockForAction(tabId, action)
+  let refusal = entry.driverMode === 'ask' || lock ? await clear(lock) : null
+
+  if (refusal) return refusal
+  const run = () =>
+    performObservedAction({
+      tabId,
+      action,
+      newLock: async () => {
+        checkStop()
+        const found = await lockForAction(tabId, action)
+
+        const seen = found && approved.get(found.kind)
+
+        return seen && !found.unverified && !whatChanged(seen, found) ? null : found
+      },
+      settle: call.params.settle,
+      ...(batch ? { progress: batch.progress } : {}),
+      onCursor:
+        tabId === entry.tabId
+          ? (x, y, press) => {
+              void sendOverlay(tabId, { mode: 'cursor', x, y, press })
+            }
+          : undefined,
+    })
+  let outcome = await run()
+
+  // The page became something else after it was checked, such as a button that turned into "Pay".
+  while (outcome.lock) {
+    lock = outcome.lock
+    refusal = await clear(lock)
+    if (refusal) return refusal
+    outcome = await run()
+  }
+
+  if (outcome.sensitiveBlocked) {
+    return {
+      refused: {
+        ok: false,
+        code: 'sensitive_field',
+        error:
+          'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.',
+      },
+    }
+  }
+  for (const opened of outcome.changes?.openedTabs ?? []) {
+    await adoptTab(entry.sessionKey, entry.sessionTitle, opened.tabId)
+  }
+  if (outcome.changes?.openedTabs) await pushSessionTabs(entry)
+
+  return outcome.changes ? { changes: outcome.changes, proof: outcome.proof } : {}
+}
+
+async function performBatch(
+  entry: PanelEntry,
+  call: ExtensionCall,
+  tabId: number,
+  actions: BatchAction[],
+): Promise<ExtensionCallResult> {
+  const running = runningBatches.get(call.callId)
+  const receivedAt = running?.receivedAt ?? 0
+  const stopped = () => running?.stopped !== false
+  /** Fields filled since the last click or key, which is what sends them. */
+  const filled: Watched[] = []
+
+  const step = async (action: BatchAction): Promise<Omit<StepReport, 'index'>> => {
+    const progress = { sent: false, stopped }
+
+    try {
+      const { url } = await chrome.tabs.get(tabId)
+
+      if (url && !isWebUrl(url) && action.kind !== 'open' && action.kind !== 'navigate') {
+        return { status: 'failed', error: 'Chrome internal pages cannot be inspected.' }
+      }
+      if (USES_FIELDS.has(action.kind)) {
+        for (const field of filled.splice(0)) {
+          if (await stillHolds(tabId, field)) continue
+
+          return {
+            status: 'failed',
+            error:
+              'Not sent: a field filled earlier in this batch no longer holds its text. Look at the page again.',
+          }
+        }
+      }
+      // A page the last step opened has no banner yet.
+      await showWorking(entry, tabId, call.params.label)
+      const result = await performStep(entry, call, tabId, action, action.label, {
+        progress,
+        endsAt: receivedAt + BATCH_END_MS,
+      })
+
+      if ('refused' in result) {
+        return { status: 'refused', code: result.refused.code, error: result.refused.error }
+      }
+      if (leavesNoTrace(action.kind)) return { status: 'pressed' }
+      if (!result.changes) {
+        return {
+          status: 'uncertain',
+          error: 'It was sent, but the page could not be read after it.',
+        }
+      }
+      const { changes, proof } = result
+
+      if (proof === 'wrong') {
+        return {
+          status: 'failed',
+          error: 'The field does not hold what was sent. Look at it before going on.',
+          changes,
+        }
+      }
+      if (proof !== 'confirmed' && proof !== 'changed') {
+        return {
+          status: 'uncertain',
+          error: 'It was sent, but nothing on the page shows that it worked.',
+          changes,
+        }
+      }
+      const ref = action.target && 'ref' in action.target ? action.target.ref : undefined
+
+      if (ref && (action.kind === 'fill' || action.kind === 'select')) {
+        const sent = (action.kind === 'fill' ? action.text : action.value) ?? ''
+
+        filled.push({ kind: action.kind, ref, sent })
+      }
+
+      return { status: proof, changes }
+    } catch (error) {
+      return {
+        status: progress.sent ? 'uncertain' : 'failed',
+        error: (error instanceof Error ? error.message : String(error)).slice(0, 500),
+      }
+    }
+  }
+
+  const report = await runActionBatch({
+    actions,
+    step,
+    stopped,
+    receivedAt,
+    newPage: () => isUnreadPage(tabId),
+  })
+
+  // The stop let go of the tab, and a step on its way at that moment may have taken it again.
+  if (stopped()) await detachDebugger(tabId)
+  const page = stopped() ? null : await lookTab(tabId).catch(() => null)
+  const shot =
+    page && call.params.includeScreenshot
+      ? await captureTabScreenshot(tabId).catch(() => undefined)
+      : undefined
+
+  return {
+    ok: true,
+    data: { tabId, background: tabId !== entry.tabId, ...report, ...(page ? { page } : {}) },
+    ...(shot ? { screenshotBase64: shot, screenshotMimeType: 'image/jpeg' as const } : {}),
+  }
 }
 
 async function runSerializedTabOp(
@@ -695,14 +1057,7 @@ async function runSerializedTabOp(
   const isBackgroundTab = targetTabId !== entry.tabId
 
   try {
-    if (!isBackgroundTab && op !== 'handoff') {
-      await sendOverlay(targetTabId, {
-        mode: 'working',
-        label: params.label ?? t('working'),
-        stopText: t('stop'),
-        logoSvg: MEXERICA_SYMBOL_SVG,
-      })
-    }
+    if (op !== 'handoff') await showWorking(entry, targetTabId, params.label)
 
     if (op === 'look') {
       const snapshot = await lookTab(targetTabId)
@@ -762,49 +1117,9 @@ async function runSerializedTabOp(
       if (!params.action) {
         return { ok: false, code: 'unsupported', error: 'Missing action payload.' }
       }
-      const lock = await lockForAction(targetTabId, params.action)
+      const step = await performStep(entry, call, targetTabId, params.action, params.label)
 
-      if (entry.driverMode === 'ask' || lock) {
-        const step =
-          params.label ||
-          `${params.action.kind}${params.action.url ? ` → ${params.action.url}` : ''}`
-        const detail = lock ? `${t(LOCK_TEXT[lock])} ${step}` : step
-        const approved = await waitForUserDecision({
-          entry,
-          callId: call.callId,
-          tabId: targetTabId,
-          kind: 'approval',
-          title: t('approvalTitle'),
-          detail,
-        })
-
-        if (!approved) {
-          return { ok: false, code: 'declined', error: 'User declined this browser action.' }
-        }
-      }
-      const outcome = await performObservedAction({
-        tabId: targetTabId,
-        action: params.action,
-        settle: params.settle,
-        onCursor: isBackgroundTab
-          ? undefined
-          : (x, y, press) => {
-              void sendOverlay(targetTabId, { mode: 'cursor', x, y, press })
-            },
-      })
-
-      if (outcome.sensitiveBlocked) {
-        return {
-          ok: false,
-          code: 'sensitive_field',
-          error:
-            'Target is a sensitive field (password, card, or 2FA). Call op "handoff" so the user enters it safely.',
-        }
-      }
-      for (const opened of outcome.changes?.openedTabs ?? []) {
-        await adoptTab(entry.sessionKey, entry.sessionTitle, opened.tabId)
-      }
-      if (outcome.changes?.openedTabs) await pushSessionTabs(entry)
+      if ('refused' in step) return step.refused
       const snapshot = await lookTab(targetTabId)
       const screenshotBase64 = params.includeScreenshot
         ? await captureTabScreenshot(targetTabId)
@@ -815,7 +1130,7 @@ async function runSerializedTabOp(
         data: {
           tabId: targetTabId,
           background: isBackgroundTab,
-          ...(outcome.changes ? { changes: outcome.changes } : {}),
+          ...(step.changes ? { changes: step.changes } : {}),
           ...snapshot,
         },
         ...(screenshotBase64
@@ -824,13 +1139,21 @@ async function runSerializedTabOp(
       }
     }
 
+    if (op === 'act_batch') {
+      if (!params.actions?.length) {
+        return { ok: false, code: 'unsupported', error: 'Missing actions payload.' }
+      }
+
+      return await performBatch(entry, call, targetTabId, params.actions)
+    }
+
     return { ok: false, code: 'unsupported', error: `Unknown op: ${String(op)}` }
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
 
     recordDiag('error', `Op ${op} failed on tab ${targetTabId}: ${msg}`)
 
-    return { ok: false, error: msg }
+    return { ok: false, error: msg.slice(0, 500) }
   } finally {
     entry.working = false
     postToPanel(entry, { type: 'working-state', working: false, tabId: targetTabId })
@@ -900,14 +1223,23 @@ chrome.runtime.onConnect.addListener((port) => {
       return
     }
     if (msg.type === 'execute-call') {
-      void executeExtensionCall(entry, msg.call).then((result) => {
-        postToPanel(entry, { type: 'call-result', callId: msg.call.callId, result })
-      })
+      const { callId } = msg.call
+
+      // Known from its arrival, so a stop also reaches work still waiting for its tab.
+      runningBatches.set(callId, { entry, stopped: false, receivedAt: Date.now() })
+      void executeExtensionCall(entry, msg.call)
+        .finally(() => runningBatches.delete(callId))
+        .then((result) => {
+          postToPanel(entry, { type: 'call-result', callId, result })
+        })
 
       return
     }
     if (msg.type === 'cancel-call') {
-      resolveWait(msg.callId, false)
+      const batch = runningBatches.get(msg.callId)
+
+      if (batch) batch.stopped = true
+      resolveWait(batch?.asking ?? msg.callId, false)
 
       return
     }
@@ -923,6 +1255,11 @@ chrome.runtime.onConnect.addListener((port) => {
     }
     if (msg.type === 'approval-reply') {
       resolveWait(msg.callId, msg.approved)
+
+      return
+    }
+    if (msg.type === 'countdown-reply') {
+      resolveWait(msg.callId, msg.go)
 
       return
     }
@@ -986,7 +1323,11 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
       payload: sanitized,
     }
 
-    void enqueuePendingXMention(pending).then(async () => {
+    void (async () => {
+      const auth = await loadAuth().catch(() => null)
+
+      if (auth) pending.account = accountKey(auth)
+      await enqueuePendingXMention(pending)
       recordDiag('info', `Captured X mention (${pending.payload.posts.length} posts)`)
       const targetPanel =
         senderTabId !== undefined
@@ -1012,7 +1353,7 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
         setLocale(settings.language)
         await maybeNotifyUser(true, `x-${pending.id}`, t('appName'), t('xMentionReceived'))
       }
-    })
+    })()
 
     return
   }

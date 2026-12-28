@@ -486,7 +486,7 @@ private extension CalendarAutomation {
     }
 }
 
-private extension AutomationRule.Words {
+extension AutomationRule.Words {
     /// Raw format strings, filled in by AutomationRule.
     static var app: Self {
         Self(

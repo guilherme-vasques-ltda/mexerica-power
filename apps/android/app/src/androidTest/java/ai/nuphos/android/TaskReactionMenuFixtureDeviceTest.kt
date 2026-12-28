@@ -52,6 +52,7 @@ class TaskReactionMenuFixtureDeviceTest {
     private lateinit var original: OkHttpClient
     private var savedAccess: Any? = null
     private var readOnly = false
+    @Volatile private var moderationRead = false
     private val sent = mutableListOf<String>()
     private val question = "Is the release notes draft ready?"
     private val answer = "Yes. The draft lists the three fixes and the new export option."
@@ -80,6 +81,7 @@ class TaskReactionMenuFixtureDeviceTest {
             val request = chain.request()
             val path = request.url.encodedPath
             val body = when {
+                path == "/agent/mexerica-reactions/capabilities" -> """{"reactions":true}"""
                 path.contains("/reactions/") -> { synchronized(sent) { sent += "${request.method} ${path.substringAfterLast("/messages/")}" }; "{}" }
                 path.endsWith("/agent/conversations/task-react") -> conversation(readOnly)
                 path.endsWith("/agent/conversations/task-react/queue") -> """{"messages":[]}"""
@@ -91,7 +93,9 @@ class TaskReactionMenuFixtureDeviceTest {
                 path.endsWith("/resources") -> """{"resources":[]}"""
                 else -> "{}"
             }
-            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
+            val oldRoute = path == "/agent/mexerica-moderation/capabilities"
+            if (oldRoute) moderationRead = true
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(if (oldRoute) 404 else 200).message("fixture")
                 .body(body.toResponseBody(Http.jsonMedia)).build()
         }.build())
         val app = target.applicationContext as NuphosApplication
@@ -128,6 +132,17 @@ class TaskReactionMenuFixtureDeviceTest {
             }
         }
         compose.waitUntil(10_000) { compose.onAllNodesWithText(answer).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun missingModerationKeepsTheChatMenuWithoutReport() {
+        open()
+        compose.waitUntil(10_000) { moderationRead }
+        compose.waitUntil(10_000) { store.session("task-react", "Release notes").canReact }
+        compose.onNodeWithText(answer).performTouchInput { longClick() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("message-copy-text").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("message-copy-text").assertIsDisplayed()
+        compose.onNodeWithTag("moderation-report-message").assertDoesNotExist()
+        capture("older-server-chat-menu")
     }
 
     @Test fun aLongPressOnAFinishedReplyAddsAReaction() {

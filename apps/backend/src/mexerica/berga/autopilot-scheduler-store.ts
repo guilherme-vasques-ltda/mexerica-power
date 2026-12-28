@@ -27,7 +27,6 @@ export type FinishClaimInput = {
   now: Date
   nextScanAt: Date
   scansDay: string
-  nextScansToday: number
   consumedBudget: boolean
   scanned: boolean
   skipReason?: AutopilotSkipReason

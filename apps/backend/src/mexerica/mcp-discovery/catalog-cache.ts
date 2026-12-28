@@ -6,7 +6,6 @@ import type { ToolRisk } from '@/mexerica/outside-signals/tool-declaration'
 
 type CachedTool = CatalogTool & { toolVersion?: string; risk?: ToolRisk }
 type CatalogServer = { id: string; revision: string; tools: readonly CachedTool[] }
-type Candidate = CatalogServer & { selected: boolean; overflow: boolean }
 type Snapshot = { servers: readonly CatalogServer[]; expiresAt: number }
 
 const TTL_MS = 60_000
@@ -52,11 +51,13 @@ export function createCatalogCache(now = Date.now) {
   }
 
   return {
-    put(audience: DiscoveryAudience, candidates: readonly Candidate[]) {
+    put(audience: DiscoveryAudience, candidates: readonly CatalogServer[]) {
       const key = audienceKey(audience)
-      const servers = candidates
-        .filter(({ selected, overflow }) => selected && overflow)
-        .map(({ id, revision, tools }) => ({ id, revision, tools: tools.map(copyTool) }))
+      const servers = candidates.map(({ id, revision, tools }) => ({
+        id,
+        revision,
+        tools: tools.map(copyTool),
+      }))
 
       entries.delete(key)
       if (!servers.length) return

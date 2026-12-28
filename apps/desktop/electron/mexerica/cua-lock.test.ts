@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { grantedAppOfPid, listedApp } from './cua-app-identity.ts'
 import { actionRefusal, appRefusal } from './cua-destination.ts'
-import { localFile, lockManifest, lockPolicy, planInput } from './cua-lock.ts'
+import { currentCall, localFile, lockManifest, lockPolicy, planInput } from './cua-lock.ts'
 import { seenWindow } from './cua-seen.ts'
 
 import type { Action } from './cua-lock.ts'
@@ -34,6 +34,37 @@ test('an action names its process, its window and what in it', () => {
   ] as const)
     assert.match(refused(tool, args) ?? '', /destination cannot be verified/, tool)
   assert.match(refused(undefined) ?? '', /destination cannot be verified/)
+})
+
+test('the names the driver dropped are run as what they do, alone and in a batch', () => {
+  const target = { ...at, element_token: 's0a:1' }
+  const steps = [
+    { tool: 'double_click', args: target },
+    { tool: 'right_click', args: target },
+    { tool: 'hotkey', args: { ...target, keys: ['ctrl', 'shift', 's'] } },
+    { tool: 'hotkey', args: { ...target, keys: 'cmd+s' } },
+  ]
+  const now = [
+    { tool: 'click', args: { ...target, count: 2 } },
+    { tool: 'click', args: { ...target, button: 'right' } },
+    { tool: 'press_key', args: { ...target, key: 's', modifiers: ['ctrl', 'shift'] } },
+    { tool: 'press_key', args: { ...target, key: 's', modifiers: ['cmd'] } },
+  ]
+  const batch = planInput({ tool: 'run_steps', arguments: { steps } })
+
+  assert.ok('plan' in batch)
+  assert.deepEqual(batch.plan.args.steps, now)
+  for (const [index, step] of steps.entries()) {
+    const one = planInput({ tool: step.tool, arguments: step.args })
+
+    assert.ok('plan' in one && one.plan.kind === 'act')
+    assert.deepEqual({ tool: one.plan.tool, args: one.plan.args }, now[index])
+  }
+  assert.match(refused('hotkey', { ...target, keys: ['a', 'b'] }) ?? '', /cannot be verified/)
+  assert.doesNotMatch(
+    lockManifest([{ bundle_id: 'a' }]) + lockPolicy(true),
+    /hotkey|double_click|right_click/,
+  )
 })
 
 test('a batch is held to the same rule in every step, with nothing left to guess', () => {
@@ -114,8 +145,7 @@ const judge = (
 ) =>
   actionRefusal(
     {
-      tool,
-      args: { ...at, ...args },
+      ...currentCall(tool, { ...at, ...args }),
       ...at,
       ...(args.element_token ? { token: args.element_token as string } : {}),
     } as Action,
@@ -369,6 +399,24 @@ test('a filtered or cut read never says the app has no focus to tell', () => {
   assert.equal(seenWindow(facts, false, 'win32').noFocus, false)
   assert.equal(seenWindow({ ...facts, truncated: true }, true, 'win32').noFocus, false)
   assert.equal(seenWindow(facts, true, 'darwin').noFocus, false)
+})
+
+test('a named press accepts a whole native reading but not a filtered or cut one', () => {
+  const args = { element_token: 's1:1' }
+  const elements = [{ ...args, role: 'Button', label: 'Next' }]
+
+  for (const platform of ['darwin', 'win32'] as const) {
+    const degraded_reason = platform === 'win32' ? 'msaa_fallback_partial' : undefined
+    const facts = { elements, elements_complete: false, degraded_reason }
+    const press = (view: SeenWindow) => judge('click', args, view, editor, false, platform)
+
+    assert.equal(press(seenWindow(facts, true, platform)), undefined)
+    assert.match(press(seenWindow(facts, false, platform)) ?? '', /get_window_state/)
+    assert.match(
+      press(seenWindow({ ...facts, truncated: true }, true, platform)) ?? '',
+      /get_window_state/,
+    )
+  }
 })
 
 test('on a Mac, whose driver never says complete, a whole read is enough for a point', () => {

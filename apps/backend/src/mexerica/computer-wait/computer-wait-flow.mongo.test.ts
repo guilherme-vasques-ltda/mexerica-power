@@ -1856,7 +1856,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
   })
 
   test('equal-timestamp reorder cleanup never destroys a promotion just stamped by sweep', async () => {
-    const barrier = await hold(sendOf('Barreira'))
+    await hold(sendOf('Barreira'))
     const stamp = '2026-12-16T04:10:00.000Z'
     const a = sendOf('Igual A', { receivedAt: stamp })
     const b = sendOf('Igual B', { receivedAt: stamp })
@@ -1878,7 +1878,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     // Simulate sweeper claiming + stamping before reorder cleanup attempts to fail waitA.
     await sweepComputerWaits(new Date(Date.now() + 15_000))
-    await abandonReorderedPromotions(owner, sessionId, [a.id])
+    await abandonReorderedPromotions(owner, sessionId, new Map([[a.id, 1]]))
 
     const persisted = await findComputerWait(waitA._id)
     const queue = await listPendingUserMessages(owner, sessionId)
@@ -1886,7 +1886,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
     expect(persisted?.status).toBe('waiting')
     expect(persisted?.item?.id).toBe(a.id)
     expect(queue.find((entry) => entry.id === a.id)?.computerWait?.waitId).toBe(waitA._id)
-    expect(barrier._id).toBeTruthy()
   })
 
   test('abandoning a reordered stalled promotion prevents sweep from replacing the ordinary entry', async () => {
@@ -2083,7 +2082,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
 
     const queue = await listPendingUserMessages(owner, sessionId)
 
-    expect(barrier._id).toBeTruthy()
     expect(queue.map((e) => e.id)).toEqual([barrier.messageId, b.id, a.id])
     expect(queue.find((e) => e.id === a.id)?.computerWait).toBeUndefined()
     expect((await findComputerWait(waitA._id))?.terminalReason).toBe('promotion_conflict')
@@ -2186,7 +2184,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
   })
 
   test('equal-timestamp reorder fence blocks resolvePriorPromotion until unlocked or abandoned', async () => {
-    const barrier = await hold(sendOf('Barreira fence resolve'))
+    await hold(sendOf('Barreira fence resolve'))
     const stamp = '2026-12-16T06:00:00.000Z'
     const a = sendOf('Igual resolve A', { receivedAt: stamp })
     const b = sendOf('Igual resolve B', { receivedAt: stamp })
@@ -2228,7 +2226,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends: order, receipts, pro
       expect((await findComputerWait(waitA._id))?.promotionPending).toBeUndefined()
     } finally {
       clearTimeout(unlockTimer)
-      expect(barrier._id).toBeTruthy()
     }
   })
 

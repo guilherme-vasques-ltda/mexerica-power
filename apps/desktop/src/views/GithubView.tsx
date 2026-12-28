@@ -57,8 +57,7 @@ export function GithubView({
 }: Props) {
   const { isActive } = useWorkspaceTab()
 
-  // The connect CTA belongs to the installations landing (no repo bound yet);
-  // published to the shared toolbar rather than an App-level hardcoded branch.
+  // The connect CTA belongs to the installations landing (no repo bound yet).
   useToolbarPrimaryAction(
     isActive && nav.view === 'installations' ? 'Connect GitHub' : null,
     onConnectGithub,

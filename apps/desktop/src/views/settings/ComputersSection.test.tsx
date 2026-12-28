@@ -16,13 +16,8 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
-// The page lists its computers and, below them, two runtimes.
 void mock.module('./AgentSection', () => ({
-  AgentSection: ({ onCount }: { onCount: (count: number) => void }) => {
-    onCount(2)
-
-    return null
-  },
+  AgentSection: () => null,
 }))
 
 const { ComputersSection } = await import('./ComputersSection')

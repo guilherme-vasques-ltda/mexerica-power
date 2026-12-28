@@ -62,9 +62,9 @@ export function renderCardToolPart(
     )
   }
   if (part.toolName === 'render_chart') {
-    return <ChartToolPart key={key} part={part} now={now} teamId={teamId} onOpen={onOpen} />
+    return <ChartToolPart key={key} part={part} teamId={teamId} onOpen={onOpen} />
   }
-  if (part.toolName === 'render_ui') return <UiBlockToolPart key={key} part={part} now={now} />
+  if (part.toolName === 'render_ui') return <UiBlockToolPart key={key} part={part} />
   if (part.toolName === 'render_artifact') {
     return <ArtifactToolPart key={key} part={part} now={now} teamId={teamId} onOpen={onOpen} />
   }

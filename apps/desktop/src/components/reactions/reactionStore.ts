@@ -104,7 +104,9 @@ export async function setReaction(
   } catch (error) {
     if (before) pending.set(key, before)
     else pending.delete(key)
-    toast.apiError(t('Could not save reaction'), error)
+    toast.apiError(t('Could not save reaction'), error, {
+      fallback: t('Check your connection and try again.'),
+    })
   } finally {
     const left = (inFlight.get(key) ?? 1) - 1
 

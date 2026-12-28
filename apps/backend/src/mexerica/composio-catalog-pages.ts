@@ -16,7 +16,7 @@ export const catalogPreviewMax = 24
 /** The services no category takes, and the ones in a category the app has no place for. */
 const REST = 'more'
 
-const list = <T extends z.ZodTypeAny>(item: T, max: number) =>
+const list = <T extends z.ZodType<unknown, string>>(item: T, max: number) =>
   z
     .string()
     .max(4000)

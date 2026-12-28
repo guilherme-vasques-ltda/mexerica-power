@@ -1,6 +1,7 @@
 import { logEvent } from '@/lib/observability'
 
 import { membershipIn, teamMembers } from '../composio-departure-marks'
+import { startDepartureSweep } from '../official-mcp/departure-sweep'
 
 import { sweepAgentGrants } from './agent-auth'
 import { eraseWhere, retryRevocations, sweepAbandoned } from './connections'
@@ -9,7 +10,6 @@ import { googleCalendarConnections, googleCalendarPending, ready } from './store
 
 import type { ConnectionDeps } from './connections'
 
-const SWEEP_EVERY_MS = 5 * 60_000
 const ROUNDS = 10
 
 /** After a member leaves or is removed: every calendar connection of theirs there is revoked. */
@@ -79,19 +79,6 @@ export async function sweepGoogleCalendar(deps: ConnectionDeps = {}) {
   await reconcileDepartures(deps)
 }
 
-export function startGoogleCalendarSweep(
-  sweep = () => sweepGoogleCalendar(),
-  firstAfterMs = 30_000,
-) {
-  const tick = () => void sweep().catch(() => undefined)
-  const first = setTimeout(tick, firstAfterMs)
-  const timer = setInterval(tick, SWEEP_EVERY_MS)
-
-  first.unref()
-  timer.unref()
-
-  return () => {
-    clearTimeout(first)
-    clearInterval(timer)
-  }
+export const startGoogleCalendarSweep = () => {
+  startDepartureSweep(() => sweepGoogleCalendar())
 }

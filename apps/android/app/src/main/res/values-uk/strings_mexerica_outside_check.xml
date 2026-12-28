@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">Орієнтовна вартість</string>
     <string name="mexerica_outside_check_cost_help">Від %1$s до %2$s на місяць приблизно за %3$s текстів; Google і OpenAI списують їх з ваших рахунків.</string>
     <string name="mexerica_outside_check_found">Коли знайдено наказ</string>
-    <string name="mexerica_outside_check_found_help">Ви бачите попередження, і Bot не діє сам до кінця цієї відповіді. Повідомлення від webhook чекає на ваше рішення.</string>
+    <string name="mexerica_outside_check_found_help">Ви бачите попередження, і Bot не діє сам, доки ви не напишете йому знову. Повідомлення від webhook чекає на ваше рішення.</string>
     <string name="mexerica_outside_check_groups">Bots у групах і webhooks</string>
     <string name="mexerica_outside_check_groups_help">Діють вибір і ключі власника Bot, навіть якщо з ним говорить хтось інший.</string>
     <string name="mexerica_outside_check_google_help">Перевіряє кожен текст. Використовуйте обліковий запис з увімкненою оплатою: на безкоштовному тарифі Google може використовувати текст для поліпшення своїх продуктів.</string>

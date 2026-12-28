@@ -60,13 +60,7 @@ async function probeMongo(
   const startedAt = Date.now()
   const client = databaseMongoClient(
     parsed.connectionUri,
-    {
-      serverSelectionTimeoutMS: timeoutMs,
-      connectTimeoutMS: timeoutMs,
-      socketTimeoutMS: timeoutMs,
-      maxPoolSize: 1,
-      minPoolSize: 0,
-    },
+    { connectTimeoutMS: timeoutMs, socketTimeoutMS: timeoutMs, maxPoolSize: 1 },
     network,
   )
 

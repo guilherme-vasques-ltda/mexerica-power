@@ -26,8 +26,6 @@ export const migrationActor = (kind: TeamCatalogKind) => `${kind}-catalog-migrat
 
 type DisconnectedBinding = { id: ObjectId; composioAccountId: string }
 
-export const FIGMA_MIGRATION_ACTOR = migrationActor('figma')
-
 /** Whether a binding or another row still holds the account, so revoking it would cut that one off. */
 async function accountHeld(
   kind: TeamCatalogKind,
@@ -115,9 +113,6 @@ export async function forgetMigratedBinding(
     })
   }
 }
-
-export const forgetMigratedFigma = (teamId: string, bindingId: ObjectId) =>
-  forgetMigratedBinding('figma', teamId, bindingId)
 
 /**
  * After a pull outside the team's lock: whether another binding, or with the switch on a catalog
@@ -235,8 +230,6 @@ export async function removeBindingOrigin(
 
   return await accountHeld(kind, team, row.composioAccountId, row._id, session)
 }
-
-export const removeFigmaOrigin = removeBindingOrigin
 
 /**
  * A binding reconnected on the older screen: when it is the same provider user under the same

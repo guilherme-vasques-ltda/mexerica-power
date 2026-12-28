@@ -19,11 +19,6 @@ import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 import type { MemorySavedEvent, MemoryScope } from '@/lib/agent/memory-slots/types'
 import type { Context } from 'hono'
 
-// Memory records list — scoped to the authenticated user in the current team
-// context across all conversations. Phase 2: served through the memory-slots
-// SPI (global-default provider, no team override yet). Bodies stay
-// compatible with the direct records-api era plus sanctioned additive fields:
-// top-level `provider`, per-item `kind`, and optional flat-record `title`.
 export function readMemoryScope(c: Context): MemoryScope {
   const scope = c.req.query('scope')
 

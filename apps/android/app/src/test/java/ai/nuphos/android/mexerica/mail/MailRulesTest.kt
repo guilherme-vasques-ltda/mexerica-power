@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.mail
 import ai.nuphos.android.data.JsonValue
 import java.io.File
 import java.time.LocalDate
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -61,6 +62,24 @@ class MailRulesTest {
             assertEquals(case["name"]!!.stringValue, listOf(list(expected, "to"), list(expected, "cc"), expected!!["hiddenCopy"]!!.boolValue),
                 listOf(everyone.to.map { it.address }, everyone.cc.map { it.address }, everyone.hiddenCopy))
         }
+    }
+
+    @Test fun nestedLabelsFollowTheCasesOfEveryApp() {
+        val cases = JsonValue.parse(File("../../desktop/shared/mexerica/mail-folder-tree-cases.json").readText())!!.arrayValue!!
+        assertTrue(cases.size >= 5)
+        fun rows(nodes: List<FolderNode>, depth: Int): List<Triple<Int, String, String?>> =
+            nodes.flatMap { listOf(Triple(depth, it.label, it.folder?.path)) + rows(it.children, depth + 1) }
+        cases.forEach { case ->
+            val folders = case["folders"]!!.arrayValue!!.map { MailFolder(path = it.stringValue!!, name = it.stringValue!!) }
+            val expected = case["tree"]!!.arrayValue!!.map { Triple(it[0]!!.numberValue!!.toInt(), it[1]!!.stringValue!!, it[2]!!.stringValue) }
+            assertEquals(case["name"]!!.stringValue, expected, rows(MailFolderTree.of(folders, case["nested"]!!.boolValue!!, Locale.ENGLISH), 0))
+        }
+    }
+
+    @Test fun theShortListIsInboxSentAndSpam() {
+        val roles = listOf("trash", "junk", "archive", "drafts", "sent", "inbox", "other")
+        val folders = MailRules.ordered(roles.map { MailFolder(path = it, name = it, role = it) })
+        assertEquals(listOf("inbox", "sent", "junk"), folders.filter(MailFolderTree::inCompactList).map { it.role })
     }
 
     @Test fun aForwardedMessageStartsWithNobody() {

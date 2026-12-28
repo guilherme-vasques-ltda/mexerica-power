@@ -2,8 +2,6 @@ import { OpenAbConnectionLostError } from '@/lib/claude-code-preview/openab-acp-
 import { RunHandoff } from '@/lib/lifecycle'
 
 export const HANDED_OFF = Symbol('handed-off')
-export const HANDED_OFF_TOOL_ERROR =
-  'Nuphos restarted before this tool reported back. The agent kept running; its reply continues below.'
 export const CONNECTION_LOST_TOOL_ERROR =
   'The connection to the agent dropped before this tool reported back. Its result could not be confirmed.'
 

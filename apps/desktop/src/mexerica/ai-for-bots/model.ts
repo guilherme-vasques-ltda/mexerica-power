@@ -1,6 +1,6 @@
 // What the AI for Bots screen says, worked out from the app's state so it can be tested apart.
 
-import { LOCAL_AGENT_PROVIDERS } from '../../api/local-agent-providers.ts'
+import { LOCAL_AGENT_PROVIDERS, PROGRAM_NAMES } from '../../api/local-agent-providers.ts'
 
 import type { LocalAgentProvider } from '../../api/local-agent-providers.ts'
 import type { ConnectAiLink } from '../connect-ai/links.ts'
@@ -45,24 +45,6 @@ export function nowStatus({ engineEnabled, offer, links, cardName }: NowInput): 
 export const PROGRAM_PROVIDERS = LOCAL_AGENT_PROVIDERS.filter(
   (provider): provider is Exclude<LocalAgentProvider, 'custom'> => provider !== 'custom',
 )
-
-/**
- * Each program by the name its maker gives it. Plain values rather than labels: the product's
- * brand rule must not rename a program a person installed (OpenCode stays OpenCode).
- */
-export const PROGRAM_NAMES: Record<(typeof PROGRAM_PROVIDERS)[number], string> = {
-  'claude-code': 'Claude Code',
-  codex: 'Codex',
-  grok: 'Grok Build',
-  antigravity: 'Antigravity',
-  opencode: 'OpenCode',
-  dsh: 'DeepSeek Harness',
-  hermes: 'Hermes Agent',
-  pi: 'Pi',
-  cursor: 'Cursor',
-  codebuddy: 'CodeBuddy',
-  minimax: 'MiniMax Code',
-}
 
 export const programName = (provider: LocalAgentProvider) =>
   provider === 'custom' ? provider : PROGRAM_NAMES[provider]

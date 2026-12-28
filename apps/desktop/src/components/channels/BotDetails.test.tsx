@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -52,7 +53,6 @@ test("a question under the Bot details' Needs your input opens the Inbox on it",
       loading={false}
       owned
       botState={undefined}
-      onEdited={() => {}}
       onOpenSession={() => assert.fail('the question must not open a session')}
       onOpenLink={(href) => opened.push(href)}
       credentials={undefined}

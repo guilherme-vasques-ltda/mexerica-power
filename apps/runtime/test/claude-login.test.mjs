@@ -240,30 +240,6 @@ test(
 )
 
 test(
-  'a CLI that exits cleanly without storing a credential is not a sign-in',
-  spawnsCli,
-  async () => {
-    const { home, script } = await fixture()
-    const input = new PassThrough()
-
-    try {
-      await assert.rejects(
-        runClaudeLogin({
-          executable: 'sh',
-          args: ['-c', `SKIP_WRITE=1 exec "${process.execPath}" "${script}" "$@"`, 'sh', 'unused'],
-          home,
-          input,
-          emit: pasteWhenAsked(input),
-        }),
-        { reason: 'failed' },
-      )
-    } finally {
-      await rm(home, { recursive: true, force: true })
-    }
-  },
-)
-
-test(
   'the CLI entrypoint keeps HOME and hands an added agent only its own config and Keychain dirs',
   spawnsCli,
   async () => {

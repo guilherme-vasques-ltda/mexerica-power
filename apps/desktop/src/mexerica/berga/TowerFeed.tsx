@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, SlidersHorizontal, TowerControl } from 'lucide-react'
+import { ChevronDown, ChevronRight, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 
 import { SearchBox } from '../../components/toolbar-search'
@@ -10,7 +10,7 @@ import { botPresence } from './bot-presence'
 import { statusLabel, tabLabel } from './labels'
 import { useBergaEnabled } from './queries'
 import { GROUP_ORDER, TOWER_TABS, stepProgress, towerStatusOf } from './tower-model'
-import { TowerNotice } from './TowerChrome'
+import { TowerLoadMore, TowerNotice, TowerUnavailable } from './TowerChrome'
 import { TowerFeedRow } from './TowerFeedRow'
 import { ProposalCard, TowerOverview } from './TowerOverview'
 import { useTower } from './useTower'
@@ -34,13 +34,7 @@ export const FEED_GROUP_LIMIT = 5
 export function TowerFeed(props: TowerFeedProps) {
   const enabled = useBergaEnabled(props.teamId)
 
-  if (!enabled)
-    return (
-      <TowerNotice>
-        <TowerControl aria-hidden className="size-6 text-tertiary" />
-        {t('The Control tower is not available on this server.')}
-      </TowerNotice>
-    )
+  if (!enabled) return <TowerUnavailable />
 
   return <Feed key={`${props.teamId}:${props.userId}`} {...props} />
 }
@@ -63,7 +57,12 @@ function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: Tow
     return (
       <TowerNotice>
         {t('Could not load the Control tower.')}
-        <Button size="sm" variant="secondary" onClick={() => void refresh()}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={tower.isFetching}
+          onClick={() => void refresh()}
+        >
           {t('Retry')}
         </Button>
       </TowerNotice>
@@ -242,18 +241,7 @@ function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: Tow
               </section>
             )
           })}
-          {tower.hasNextPage && (
-            <div className="flex justify-center pt-3">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={tower.isFetchingNextPage}
-                onClick={() => void tower.fetchNextPage()}
-              >
-                {t('Load more')}
-              </Button>
-            </div>
-          )}
+          <TowerLoadMore tower={tower} />
         </div>
       </div>
       {expanded && (

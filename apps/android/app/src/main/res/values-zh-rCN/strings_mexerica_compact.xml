@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">释放 AI 的记忆空间，不改变你的消息</string>
+    <string name="mexerica_compact_running">正在压缩对话…</string>
+    <string name="mexerica_compact_done">对话已压缩。你的消息没有变化。</string>
+    <string name="mexerica_compact_renewed">AI 已用最近的消息开始了新会话。较早的细节已不在它的记忆中。</string>
+    <string name="mexerica_compact_nothing">目前没有可压缩的内容。</string>
+    <string name="mexerica_compact_busy">AI 正忙或在等你。请在它完成后重试。</string>
+    <string name="mexerica_compact_offline">AI 已离线。请在它恢复后重试。</string>
+    <string name="mexerica_compact_failed">无法压缩对话。请重试。</string>
+    <string name="mexerica_compact_unconfirmed">AI 未确认压缩。</string>
+    <string name="mexerica_compact_not_owner">只有所有者可以压缩此对话。</string>
+    <string name="mexerica_compact_old_server">请更新服务器以压缩对话。</string>
+    <string name="mexerica_compact_alone">请单独发送 /compact，不要附带文字或文件。</string>
+    <string name="mexerica_compact_private">在无痕模式中，每条消息都重新开始，因此没有可压缩的内容。</string>
+    <string name="mexerica_compact_no_ai">此聊天中没有 AI 回复。</string>
+    <string name="mexerica_compact_connection">请检查网络连接后重试。</string>
+    <string name="mexerica_compact_confirm_title">开始新的 AI 会话？</string>
+    <string name="mexerica_compact_confirm_body">Mexerica 未找到压缩此 AI 的方法。新会话只用最近的消息重新开始上下文。你的消息会留在聊天中，但 AI 会失去较早的细节，且此操作无法撤销。</string>
+    <string name="mexerica_compact_confirm">开始新会话</string>
+    <string name="mexerica_compact_unchanged">没有任何变化。对话未压缩。</string>
+</resources>

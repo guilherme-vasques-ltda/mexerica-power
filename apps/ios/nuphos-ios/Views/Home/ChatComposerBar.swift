@@ -28,6 +28,8 @@ struct ChatComposerBar<Controls: View>: View {
     var mentions: MentionSource? = nil
     /// The team voice input transcribes for; nil hides the microphone.
     var voiceTeamId: String? = nil
+    /// Mexerica (MEP-1981): the chat `/compact` compacts; nil is one still to start.
+    var compactChat: String? = nil
     /// Who a message goes to, such as a chat's `#name`; nil asks Nuphos.
     var recipient: String? = nil
     /// Each change raises the keyboard, as choosing to reply does.
@@ -54,18 +56,22 @@ struct ChatComposerBar<Controls: View>: View {
     @State private var preparingSubmission = false
     @State private var importingAttachments = 0
     @State private var activeNextPromptScope: String?
+    @State private var replyAsks = ReplyAsks()
     /// Counts sends; each one taps the phone once.
     @State private var sends = 0
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var dictation: VoiceDictation?
     @State private var transcription: Task<Void, Never>?
     @State private var dictationError: String?
+    /// The take whose words did not arrive, kept on this iPhone only while its notice is open.
+    @State private var failedTake: VoiceDictation?
     /// Mexerica: why the microphone did not open in a chat without a team (MEP-198).
     @State private var voiceNote: String?
     /// Mexerica: the sign-in and team the take started with; it is sent only there (MEP-198).
     @State private var dictationScope: DictationScope?
     /// The `@Title`s picked into the draft, and the links they are sent as.
     @State private var mentionLinks: [String: URL] = [:]
+    @State private var botPicks: [String: ChannelAgent.Mention] = [:]
     /// The field's height, animated toward the hidden text's.
     @State private var fieldHeight: CGFloat?
     #if canImport(UIKit)
@@ -113,20 +119,24 @@ struct ChatComposerBar<Controls: View>: View {
                 )
             }
             if let replies {
-                ReplySuggestionsBar(chat: replies, idle: takesSuggestion) {
-                    text = $0
-                    focused = true
-                }
+                ReplySuggestionsBar(chat: replies, editorIdle: takesSuggestion, offer: availableReply, asks: $replyAsks, onAct: actOnReply)
             }
+            CompactNotice(chat: compactChat)
             composerSurface
         }
         .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
         .onDisappear { activeNextPromptScope = nil }
+        .onChange(of: DictationScope.current(auth, teamId: voiceTeamId)) { dictationScopeChanged() }
     }
 
     private var availableNextPrompt: NextPromptOffer? {
         guard nextPromptIdle, let scope = nextPromptScope, let offer = nextPrompt?(), offer.scope == scope else { return nil }
         return offer
+    }
+
+    private var availableReply: ReplyOffer? {
+        guard let replies, takesSuggestion, let scope = replies.scope(for: auth) else { return nil }
+        return replyAsks.offer(for: replies.newest, working: replies.working, scope: scope)
     }
 
     private var nextPromptIdle: Bool {
@@ -146,11 +156,49 @@ struct ChatComposerBar<Controls: View>: View {
 
     private func actOnNextPrompt(_ offer: NextPromptOffer, insert: Bool) -> Bool {
         guard availableNextPrompt == offer, dismissNextPrompt?(offer) == true else { return false }
-        if insert {
-            text = offer.text
-            focused = true
-        }
+        if insert { insertSuggestion(offer.text) }
         return true
+    }
+
+    private func actOnReply(_ expected: ReplyOffer, choice: String?) -> Bool {
+        guard availableReply == expected else { return false }
+        if let choice {
+            guard expected.options.contains(choice) else { return false }
+            insertSuggestion(choice)
+        }
+        replyAsks.dismiss(expected.messageId)
+        return true
+    }
+
+    private func actOnSuggestion(insert: Bool) -> Bool {
+        if let offer = availableNextPrompt { return actOnNextPrompt(offer, insert: insert) }
+        guard let reply = availableReply else { return false }
+        return actOnReply(reply, choice: insert ? reply.options.first : nil)
+    }
+
+    private func insertSuggestion(_ suggestion: String) {
+        text = suggestion
+        focused = true
+        #if canImport(UIKit)
+        // After replacing one typed space, the text view can leave the caret at offset 1.
+        // Move it only while the editor still shows this exact draft.
+        if let input = pasteHandler.textView, input.isFirstResponder {
+            DispatchQueue.main.async { [weak input] in
+                guard let input, input.isFirstResponder, input.markedTextRange == nil, input.text == suggestion else { return }
+                input.selectedRange = NSRange(location: suggestion.utf16.count, length: 0)
+            }
+        }
+        #endif
+    }
+
+    // Only the editor's own edits can accept a suggestion. A recovered draft,
+    // a dictation or an attachment updates the original binding directly.
+    private var editorText: Binding<String> {
+        Binding(get: { text }, set: { changed in
+            if NextPromptOffer.acceptsSpace(draft: text, edit: changed, focused: focused, composing: composing),
+               actOnSuggestion(insert: true) { return }
+            text = changed
+        })
     }
 
     private var composerSurface: some View {
@@ -230,7 +278,7 @@ struct ChatComposerBar<Controls: View>: View {
         .onTapGesture { if dictation == nil { focused = true } }
         .gesture(pullDown)
         .accessibilityAction(.escape) {
-            if let offer = availableNextPrompt, actOnNextPrompt(offer, insert: false) { return }
+            if actOnSuggestion(insert: false) { return }
             focused = false
         }
         .glass(interactive: true, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -359,22 +407,22 @@ struct ChatComposerBar<Controls: View>: View {
     /// and animates it, and a paste or a cleared draft grows or shrinks the
     /// composer instead of jumping.
     private var field: some View {
-        ZStack(alignment: .topLeading) {
+        let suggestion = availableNextPrompt?.text ?? availableReply?.options.first
+        return ZStack(alignment: .topLeading) {
             if text.isEmpty {
-                Text(prompt)
-                    .lineLimit(1)
-                    .foregroundStyle(.tertiary)
+                (suggestion.map { Text(verbatim: $0) } ?? Text(prompt))
+                    .lineLimit(expanded && suggestion != nil ? 8 : 1)
+                    .foregroundStyle(Theme.muted)
                     .padding(Self.textInset)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            TextEditor(text: $text)
+            TextEditor(text: suggestion == nil ? $text : editorText)
                 .scrollContentBackground(.hidden)
                 .focused($focused)
                 .accessibilityLabel(Text(prompt))
-                .onKeyPress(keys: [.tab, .escape], phases: .down) { press in
-                    guard press.modifiers.isEmpty, let offer = availableNextPrompt,
-                          actOnNextPrompt(offer, insert: press.key == .tab) else { return .ignored }
+                .onKeyPress(keys: [.tab, .rightArrow, .escape], phases: .down) { press in
+                    guard press.modifiers.isEmpty, actOnSuggestion(insert: press.key != .escape) else { return .ignored }
                     return .handled
                 }
                 // The numeric keypad's Enter may arrive as its own key.
@@ -390,7 +438,7 @@ struct ChatComposerBar<Controls: View>: View {
         // One line until the hidden text has been measured.
         .frame(height: fieldHeight ?? Self.textInset.top + Self.textInset.bottom + 22)
         .background(alignment: .top) {
-            Text(text + " ")
+            Text((expanded ? suggestion ?? text : text) + " ")
                 .lineLimit(1...8)
                 .padding(Self.textInset)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -427,12 +475,21 @@ struct ChatComposerBar<Controls: View>: View {
         .onChange(of: editRequest.wrappedValue != nil, initial: true) { _, requested in
             guard requested, let submission = editRequest.wrappedValue else { return }
             text = [submission.text, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            botPicks.merge(submission.botMentions) { _, restored in restored }
             attachments.insert(contentsOf: submission.attachments, at: 0)
             editRequest.wrappedValue = nil
             focused = true
         }
         .alert("Voice input failed", isPresented: Binding(get: { dictationError != nil }, set: { if !$0 { dictationError = nil } })) {
-            Button("OK", role: .cancel) { dictationError = nil }
+            if failedTake != nil {
+                Button("Try again", action: retryDictation)
+                Button("Cancel", role: .cancel) {
+                    dropFailedTake()
+                    dictationError = nil
+                }
+            } else {
+                Button("OK", role: .cancel) { dictationError = nil }
+            }
         } message: {
             Text(dictationError ?? "")
         }
@@ -454,10 +511,26 @@ struct ChatComposerBar<Controls: View>: View {
             }
             ForEach(mentionResults, id: \.sessionId) { conversation in
                 // A Bot wears its face, a Task its runtime mark, as everywhere else.
-                mentionRow(title: conversation.displayTitle) { pickMention(conversation) } icon: {
-                    AgentAvatar(agentId: conversation.sessionId, runtime: conversation.agentRuntime, size: 20)
+                if let bot = conversation as? ChannelAgent, bot.supportsMentions {
+                    if bot.inactiveGuest != true { botRow(bot, reference: false) }
+                    botRow(bot, reference: true)
+                } else {
+                    mentionRow(title: conversation.displayTitle) { pickMention(conversation) } icon: {
+                        AgentAvatar(agentId: conversation.sessionId, runtime: conversation.agentRuntime, size: 20)
+                    }
                 }
             }
+        }
+    }
+
+    private func botRow(_ bot: ChannelAgent, reference: Bool) -> some View {
+        let action = reference ? String(localized: "Cite") : String(localized: "Call")
+        return mentionRow(title: action + " · " + bot.displayTitle + " · " + bot.mentionOwner) {
+            let label = bot.mentionLabel(reference: reference)
+            botPicks[label] = .init(id: bot.sessionId, mode: reference ? "reference" : "wake")
+            text = SessionMention.insert(label, into: text)
+        } icon: {
+            AgentAvatar(agentId: bot.sessionId, runtime: bot.agentRuntime, size: 20)
         }
     }
 
@@ -578,6 +651,7 @@ struct ChatComposerBar<Controls: View>: View {
         if voiceTeamId == nil, let held = VoiceToText.personalHold(auth) { voiceNote = held; return }
         dictationScope = .current(auth, teamId: voiceTeamId)
         focused = false
+        dropFailedTake()
         let take = VoiceDictation()
         dictation = take
         Task {
@@ -593,14 +667,41 @@ struct ChatComposerBar<Controls: View>: View {
         }
     }
 
-    private func finishDictation(thenSend: Bool) {
+    /// Sends the kept recording again. The words only join the draft: nothing is sent by itself.
+    private func retryDictation() {
+        guard let take = failedTake else { return }
+        failedTake = nil
+        dictationError = nil
+        dictation = take
+        finishDictation(thenSend: false, again: true)
+    }
+
+    private func dropFailedTake() {
+        failedTake?.discard()
+        failedTake = nil
+    }
+
+    /// The account or the team changed with a take on its way, or kept for another try: its words land nowhere and the
+    /// recording is deleted. One still recording is checked when it finishes.
+    private func dictationScopeChanged() {
+        guard failedTake != nil || dictation?.phase == .transcribing else { return }
+        cancelDictation()
+        dictationError = VoiceToText.discardedTake
+    }
+
+    private func finishDictation(thenSend: Bool, again: Bool = false) {
         guard let take = dictation else { return }
+        let asked = ContinuousClock.now
         guard let scope = DictationScope.finish(started: dictationScope, now: .current(auth, teamId: voiceTeamId)) else {
             dictationError = VoiceToText.discardedTake
             return cancelDictation()
         }
         transcription = Task {
             do {
+                // A voice offer that could not be read while offline is read now, or no other try would work.
+                if again, VoiceOffer.shared.readAt(for: scope.token) == nil {
+                    await VoiceOffer.shared.refresh(token: scope.token, consent: auth.aiConsentAccepted)
+                }
                 let words = try await take.finish(token: scope.token, teamId: scope.teamId, consent: auth.aiConsentAccepted)
                 if !Task.isCancelled, let note = VoiceReserveStore.shared.takeDictationNote(token: scope.token) { voiceNote = note }
                 if !Task.isCancelled, !words.isEmpty {
@@ -608,9 +709,18 @@ struct ChatComposerBar<Controls: View>: View {
                     if thenSend { send() }
                 }
             } catch {
-                if !Task.isCancelled { dictationError = error.localizedDescription }
+                // The notice just tapped may still be closing; another one asked for now might not show.
+                if again { try? await Task.sleep(until: asked + .milliseconds(600), clock: .continuous) }
+                if !Task.isCancelled {
+                    if take.canRetry { failedTake = take }
+                    dictationError = error.localizedDescription
+                }
             }
-            if dictation === take { dictation = nil }
+            if dictation === take {
+                dictation = nil
+                // The take is over: Return sends again and the suggestions come back.
+                transcription = nil
+            }
         }
     }
 
@@ -619,6 +729,7 @@ struct ChatComposerBar<Controls: View>: View {
         transcription = nil
         dictation?.cancel()
         dictation = nil
+        dropFailedTake()
     }
 
     private var attachmentStrip: some View {
@@ -754,9 +865,23 @@ struct ChatComposerBar<Controls: View>: View {
     /// take what has been typed.
     private var filled: Bool { action == .stop || hasPayload }
 
+    /// Mexerica (MEP-1981): `/compact` runs here and never reaches the chat.
+    private func compact(_ command: CompactCommand, keepingFocus: Bool) {
+        let token = auth.token ?? "", team = voiceTeamId ?? "", chat = compactChat ?? ""
+        guard Compactor.shared.run(command, chat: compactChat, ask: { renew in
+            try await CompactAPI.run(token: token, teamId: team, sessionId: chat, renew: renew)
+        }) else { return }
+        text = ""
+        focused = keepingFocus
+    }
+
     private func send(keepingFocus: Bool = false) {
         guard !preparingSubmission, canSend, hasPayload, allowsAttachments || attachments.isEmpty else { return }
-        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines), attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering)
+        if let command = CompactCommand.read(text, files: attachments.count) { return compact(command, keepingFocus: keepingFocus) }
+        let agents = mentions?.sessions?.compactMap { $0 as? ChannelAgent } ?? []
+        let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines),
+            attachments: attachments, queueOnly: sendKeyMode.queuesInsteadOfSteering,
+            botMentions: ChannelAgent.mentions(in: text, agents: agents, picks: botPicks))
         preparingSubmission = true
         Task {
             defer { preparingSubmission = false }
@@ -784,6 +909,7 @@ struct ChatComposerBar<Controls: View>: View {
                 guard canSend, allowsAttachments || submission.attachments.isEmpty else { return }
                 text = ""
                 mentionLinks = [:]
+                botPicks = [:]
                 attachments.removeAll { attachment in draft.attachments.contains { $0.id == attachment.id } }
                 focused = keepingFocus
                 sends += 1

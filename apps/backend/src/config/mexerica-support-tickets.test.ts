@@ -10,6 +10,8 @@ import type { MexericaSupportTicketsSettings } from './mexerica-support-tickets'
 
 const official: MexericaSupportTicketsSettings = {
   enabled: true,
+  chatEnabled: true,
+  moderationEnabled: true,
   publicUrl: 'https://api.mexerica.app',
   linear: { apiKey: 'key', teamId: 'team' },
 }
@@ -50,6 +52,13 @@ describe('support tickets availability', () => {
 
 describe('support chat availability', () => {
   const open = { enabled: true, listenHost: 'entry', entry: {} }
+
+  test('the chat can stay off while existing Bot reports remain available', () => {
+    const settings = { ...official, chatEnabled: false }
+
+    expect(supportChatAvailable(settings, open)).toBe(false)
+    expect(supportTicketsAvailable(settings)).toBe(true)
+  })
 
   test('only on the official server, and only while the team has where to answer', () => {
     expect(supportChatAvailable(official, open)).toBe(true)

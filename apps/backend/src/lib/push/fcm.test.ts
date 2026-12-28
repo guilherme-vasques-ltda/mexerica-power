@@ -43,31 +43,6 @@ test('a subtitle follows the title, since Android shows one title line', () => {
   expect(payload.message.data).not.toHaveProperty('subtitle')
 })
 
-test('a Bot push names its face and runtime; other identities add nothing', () => {
-  const base = {
-    token: 'opaque',
-    userId: 'account',
-    teamId: 'team',
-    sessionId: 'session',
-    title: 'Ada',
-    body: 'Done',
-  }
-
-  expect(
-    fcmMessage({ ...base, agentIdentity: { isBot: true, avatar: '07-ada', provider: 'grok' } })
-      .message.data,
-  ).toMatchObject({ botAvatar: '07-ada', botProvider: 'grok' })
-  expect(
-    fcmMessage({ ...base, agentIdentity: { isBot: true, avatar: '07-ada' } }).message.data,
-  ).not.toHaveProperty('botProvider')
-  for (const agentIdentity of [{ isBot: false }, { isBot: true }, undefined]) {
-    const data = fcmMessage({ ...base, agentIdentity }).message.data
-
-    expect(data).not.toHaveProperty('botAvatar')
-    expect(data).not.toHaveProperty('botProvider')
-  }
-})
-
 const pushData = (agentIdentity: FcmRequest['agentIdentity']): Record<string, string> =>
   fcmMessage({
     token: 'opaque',
@@ -107,6 +82,7 @@ describe('the identity Android draws', () => {
       ...pushData(undefined),
       taskProvider: 'grok',
     })
+    expect(pushData({ isBot: true })).toEqual(pushData(undefined))
     expect(pushData({ isBot: false })).toEqual(pushData(undefined))
     expect(pushData({ isBot: true, avatar: '07-ada', provider: 'grok' })).not.toHaveProperty(
       'taskProvider',

@@ -18,7 +18,8 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
-import { pastedAddress } from './opencode-login.mjs'
+import { FRAME } from './dsh-sign-in.mjs'
+import { loginPrompts, pastedAddress } from './opencode-login.mjs'
 import { networkEnv } from './network-env.mjs'
 
 // A computer running DSH as a local agent names its own CLI and the home it runs with.
@@ -135,20 +136,22 @@ export async function startSignIn({ method }) {
     ...cmdLaunchOptions(command, env),
     cwd: HOME,
     // In this helper's process group, so stopping the sign-in stops DSH too.
-    stdio: ['pipe', 'ignore', 'ignore', 'pipe'],
+    stdio: ['pipe', 'pipe', 'ignore'],
   })
   const exited = new Promise((resolve) => child.once('close', resolve))
   child.once('error', () => {})
   // Whatever ends this process, DSH goes with it.
   process.once('exit', () => child.kill('SIGKILL'))
-  const frames = createInterface({ input: child.stdio[3] })[Symbol.asyncIterator]()
+  const output = createInterface({ input: child.stdout })[Symbol.asyncIterator]()
   return {
     port,
     frames: {
       async next() {
-        const line = await Promise.race([frames.next(), exited.then(() => ({ done: true }))])
-        if (line.done) throw new LoginError('DSH exited')
-        return JSON.parse(line.value)
+        for (;;) {
+          const line = await Promise.race([output.next(), exited.then(() => ({ done: true }))])
+          if (line.done) throw new LoginError('DSH exited')
+          if (line.value.startsWith(FRAME)) return JSON.parse(line.value.slice(FRAME.length))
+        }
       },
     },
     write: (text) => child.stdin.write(`${text}\n`),
@@ -166,11 +169,7 @@ export async function runDshLogin({
   fetchImpl = fetch,
   dshHome = DSH_HOME,
 }) {
-  const answer = async () => {
-    const { value, done } = await lines.next()
-    if (done) throw new LoginError('No answer')
-    return value.trim()
-  }
+  const { answer } = loginPrompts({ lines, emit })
   emit({ type: 'choose', message: 'Sign in to DeepSeek Harness', options: METHODS })
   const method = await answer()
   if (!METHODS.some((option) => option.value === method)) throw new LoginError('Unknown choice')

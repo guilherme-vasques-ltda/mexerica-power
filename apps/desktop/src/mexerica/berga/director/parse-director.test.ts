@@ -15,7 +15,6 @@ const full = {
   revision: 7,
   mode: 'autonomous',
   autonomousReady: false,
-  autonomousBlockedReason: 'needs_berga_tools',
   intervalMinutes: 15,
   dailyModelWakeLimit: 24,
   dailyNoticeLimit: 0,
@@ -33,14 +32,7 @@ const full = {
   compactionPercent: 70,
   limitGuard: '90',
   status: {
-    nextWakeAt: '2026-12-17T21:00:00Z',
-    lastOutcome: 'skipped',
-    lastSkipReason: 'quiet_hours',
-    wakesToday: 3,
-    modelWakesToday: 2,
-    noticesToday: 1,
     tokensThisWeek: 12500,
-    seenCount: 9,
     lessons: 4,
   },
 }
@@ -51,7 +43,6 @@ test('a full Director view is read as the server sent it', () => {
   assert.equal(view.revision, 7)
   assert.equal(view.mode, 'autonomous')
   assert.equal(view.autonomousReady, false)
-  assert.equal(view.autonomousBlockedReason, 'needs_berga_tools')
   assert.equal(view.intervalMinutes, 15)
   assert.equal(view.dailyNoticeLimit, 0, '0 means no notices, not a missing value')
   assert.deepEqual(view.models, [
@@ -61,7 +52,6 @@ test('a full Director view is read as the server sent it', () => {
   ])
   assert.deepEqual(view.focus, { kind: 'projects', projectIds: ['p1', 'p2'] })
   assert.equal(view.limitGuard, '90')
-  assert.equal(view.status.lastSkipReason, 'quiet_hours')
   assert.equal(view.status.lessons, 4)
 })
 
@@ -80,7 +70,6 @@ test('missing fields fall back to the server defaults', () => {
   assert.equal(view.compactionPercent, 50)
   assert.equal(view.limitGuard, 'auto')
   assert.equal(view.status.tokensThisWeek, 0)
-  assert.equal(view.status.lastOutcome, undefined)
 })
 
 test('values out of range or of the wrong kind read as the safe default', () => {
@@ -96,7 +85,7 @@ test('values out of range or of the wrong kind read as the safe default', () => 
     focus: { kind: 'everything' },
     offerOpenChat: 1,
     role: 'x'.repeat(5000),
-    status: { tokensThisWeek: -5, lastOutcome: 'exploded', lessons: 'many' },
+    status: { tokensThisWeek: -5, lessons: 'many' },
   })
 
   assert.equal(view.mode, 'learning')
@@ -110,7 +99,6 @@ test('values out of range or of the wrong kind read as the safe default', () => 
   assert.equal(view.offerOpenChat, false)
   assert.equal(view.role.length, 4000)
   assert.equal(view.status.tokensThisWeek, 0)
-  assert.equal(view.status.lastOutcome, undefined)
   assert.equal(view.status.lessons, 0)
 })
 

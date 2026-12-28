@@ -1,4 +1,3 @@
-import type { AgentSessionSnapshot } from '../../components/agent/AgentPanel'
 import type { Item } from '../../components/sidebar/types'
 import type { JournalChatTarget } from '../../lib/journalEvent'
 import type { KubernetesClusterSelection } from '../../lib/kubernetesCluster'
@@ -13,7 +12,7 @@ import type {
   Scope,
   UserInfo,
 } from '../../types'
-import type { AccountSet, AgentPromptSeed, WorkspaceTabState } from '../workspaceTabState'
+import type { AccountSet, WorkspaceTabState } from '../workspaceTabState'
 
 export type UpdateWorkspaceTab = (
   tabId: string,
@@ -23,15 +22,12 @@ export type UpdateWorkspaceTab = (
 
 export type WorkspaceTabPaneProps = {
   conversationId?: string | null
-  renderAgentPage?: boolean
   dockVisible?: boolean
   isTeamAdmin: boolean
   tab: WorkspaceTabState
   active: boolean
   mounted: boolean
   accounts: AccountSet | undefined
-  /** Dev-only console override — see the `onboarding.firstRun` hook. */
-  firstRunDevForced: boolean
   databaseConnections: DatabaseConnection[] | undefined
   githubInstallations: GithubInstallation[]
   gitlabBindings: GitlabBinding[]
@@ -42,17 +38,10 @@ export type WorkspaceTabPaneProps = {
   scopeChipForPath: (href: string) => { label: string; icon: React.ReactNode } | null
   onOpenPath: (href: string, label: string, newTab: boolean) => void
   onOpenKey: (key: string, favoriteLabel: string | null, newTab: boolean) => void
-  onDockAgentToSidebar: (snapshot: AgentSessionSnapshot | null) => void
-  pendingPageImport: { tabId: string; snapshot: AgentSessionSnapshot } | null
-  onPagePendingImportConsumed: () => void
-  pendingChatPrompt: AgentPromptSeed | null
-  onChatPromptConsumed: () => void
   onOpenNuphosLink: (href: string, beside?: boolean) => boolean
   onOpenNodeLink: (url: string) => void
   onOpenPlanInChat: (planId: string) => void
   onOpenConversation: (sessionId: string) => void
-  /** Publishes the open conversation's title for the breadcrumb. */
-  onAgentSessionTitle: (tabId: string, title: string) => void
   onOpenAuditConversation: (sessionId: string, locate?: JournalChatTarget) => void
   copyLink: (href: string) => Promise<void>
   openInChat: (href: string, options?: { mode?: 'mention' | 'text'; filePaths?: string[] }) => void

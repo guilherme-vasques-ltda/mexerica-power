@@ -100,12 +100,10 @@ export function LocalMeetingIndicator() {
 
       {state.phase === 'error' && state.recovery && (
         <>
-          {state.error !== t('Audio kept for download') && (
-            <Button size="xs" variant="secondary" onClick={() => void retrySaveMeetingRecovery()}>
-              <RotateCw className="size-3" aria-hidden />
-              {t('Try again')}
-            </Button>
-          )}
+          <Button size="xs" variant="secondary" onClick={() => void retrySaveMeetingRecovery()}>
+            <RotateCw className="size-3" aria-hidden />
+            {t('Try again')}
+          </Button>
           <Button size="xs" variant="ghost" onClick={() => void copyRecoveryText()}>
             <Copy className="size-3" aria-hidden />
             {t('Copy text')}

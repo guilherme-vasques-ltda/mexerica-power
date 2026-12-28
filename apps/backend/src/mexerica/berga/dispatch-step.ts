@@ -11,7 +11,7 @@ import {
   eligibleBot,
   reasonOf,
   refuseStep,
-  reportedForOthers,
+  requestMarks,
   scopeOf,
   stepField,
   stopTask,
@@ -68,6 +68,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
       ...(route.model ? { model: route.model } : {}),
       ...(route.effort ? { effort: route.effort } : {}),
       requestId: step.key,
+      ...(doc.stopPoints ? { stopPoints: doc.stopPoints } : {}),
     },
   )
 
@@ -80,7 +81,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     targetSessionId: threadId,
     messageId,
     prompt: brief,
-    ...(await reportedForOthers(doc)),
+    ...(await requestMarks(doc)),
   })
 }
 
@@ -166,7 +167,7 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
       targetSessionId: step.sessionId,
       messageId: `delegation-${step.sessionId}-retry`,
       prompt: retryBrief(step),
-      ...(await reportedForOthers(doc)),
+      ...(await requestMarks(doc)),
     })
     const now = await bergaRequests().findOne({ _id: doc._id }, { projection: { status: 1 } })
 

@@ -59,10 +59,11 @@ const running: RuntimeExecution = {
   ],
 }
 
-function Host({ runtimeState }: { runtimeState?: RuntimeExecution }) {
+function Host({ runtimeState, enabled }: { runtimeState?: RuntimeExecution; enabled?: boolean }) {
   const section = useWorkSection({
     sessionId: 'chat',
     teamId: 'team',
+    enabled,
     runtimeState,
     onOpenRequest: (...args) => opened.push(args),
   })
@@ -70,7 +71,7 @@ function Host({ runtimeState }: { runtimeState?: RuntimeExecution }) {
   return section ? section.content : null
 }
 
-async function show(plan: unknown, runtimeState?: RuntimeExecution) {
+async function show(plan: unknown, runtimeState?: RuntimeExecution, enabled?: boolean) {
   answer = () => Promise.resolve({ plan })
   const container = document.createElement('div')
 
@@ -78,7 +79,7 @@ async function show(plan: unknown, runtimeState?: RuntimeExecution) {
   const root = createRoot(container)
 
   roots.push(root)
-  await act(async () => root.render(createElement(Host, { runtimeState })))
+  await act(async () => root.render(createElement(Host, { runtimeState, enabled })))
   await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 
   return container
@@ -88,6 +89,14 @@ const button = (container: HTMLElement, name: string) =>
   [...container.querySelectorAll('button')].find((b) => b.textContent?.startsWith(name))!
 const group = (container: HTMLElement, name: string) =>
   container.querySelector(`[role="group"][aria-label="${name}"]`)
+
+test('a summary without a readable conversation does not fetch or show progress', async () => {
+  const container = await show({ running: true, steps }, running, false)
+
+  assert.equal(queryClient.getQueryState(queryKeys.workPlan('team', 'chat'))?.status, 'pending')
+  assert.equal(queryClient.getQueryState(queryKeys.workPlan('team', 'chat'))?.fetchStatus, 'idle')
+  assert.equal(container.textContent, '')
+})
 
 test('while a turn runs: done folded in one line, the step with what runs in it, then the rest', async () => {
   const container = await show({ running: true, steps, actions: 4 }, running)

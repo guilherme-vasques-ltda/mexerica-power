@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { wakeupTranscriptTail } from '../../../lib/runtimeWakeup.ts'
+import { keepUnchanged } from '../../../mexerica/chat/keepUnchanged.ts'
 
 import {
   fetchWakeupTranscriptTail,
@@ -55,7 +57,7 @@ export async function readStoredReply<
 
   if (!fetched) return null
   const { detail, latest } = fetched
-  const serverTail = fromPersistedMessages(detail.messages)
+  const serverTail = keepUnchanged(latest.messages, fromPersistedMessages(detail.messages))
 
   if (
     (manual || current.error === unconfirmedChatNotice()) &&

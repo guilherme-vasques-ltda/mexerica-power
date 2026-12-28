@@ -162,8 +162,7 @@ const testsQuerySchema = z
   .strict()
 
 // Server-side proxy: the agent (and desktop) read failing tests via this route
-// so the raw Vanta token never leaves the backend. The agent's Vanta skill
-// prefers this over the raw /credentials token.
+// so the raw Vanta token never leaves the backend.
 integrationScoped.get(
   '/tests',
   requireVantaMemberAccess(),

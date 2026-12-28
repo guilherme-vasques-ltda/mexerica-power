@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What happens to each collection the inherited code uses when a team or an account is erased
 // (MEP-183). catalog.test.ts fails on a collection the code uses that is not here, and on a
 // domain that touches a collection this catalog does not give it. A collection only a later
@@ -7,8 +8,6 @@ import { by, parent, pending, expires, kept, none } from './fates'
 
 import type { Fate } from './fates'
 import type { Kind } from './types'
-
-export type { Fate } from './fates'
 
 /**
  * Collections the origin stopped using (backend 0.185 and 0.186: the runtime registry and the
@@ -48,11 +47,8 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
     pending('purgeConversationAttribution(C) and D(T)'),
     pending('Personal rows of U'),
   ],
-  memory_runtime_ingest_events: [pending('purgeConversationIngestEvents(C)'), pending('By C')],
-  memory_runtime_preview_activity: [
-    pending('purgeConversationPreviewMemoryActivity(C)'),
-    pending('By C'),
-  ],
+  memory_runtime_ingest_events: [pending('By C'), pending('By C')],
+  memory_runtime_preview_activity: [pending('By C'), pending('By C')],
   memory_runtime_scores: [by('team-content'), none('An aggregate by team and lineage')],
   memory_runtime_turns: [
     pending('purgeConversationAttribution(C) and D(T)'),
@@ -131,7 +127,7 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
   social_auth_attempts: [none('An attempt without a stable id'), expires('Its TTL')],
   supabase_oauth_pending: [by('team-oauth-pending'), by('account-oauth-pending')],
   team_byos_bindings: [
-    pending('Disconnect binding by binding'),
+    by('team-bindings', 'Grants awaiting provider revocation and unclassified bindings'),
     pending('Remove the person from memberAllowList'),
   ],
   team_home_layouts: [by('team-identity'), by('account-identity')],

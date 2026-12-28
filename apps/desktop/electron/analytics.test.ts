@@ -8,7 +8,6 @@ const calls: string[] = []
 let analytics: typeof Analytics
 
 before(async () => {
-  delete process.env.VITE_DEV_SERVER_URL
   // The key a build is given; without one nothing is built (see the last test).
   process.env.POSTHOG_KEY = 'test-project-key'
   mock.module('posthog-node', {

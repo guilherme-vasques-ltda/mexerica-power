@@ -7,8 +7,6 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
-  - id: openwiki-source-c38df3a6392516d0de5314fd
-    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt
   - id: openwiki-source-cd33831be349447f1bc31be1
     resource: repo://apps/backend/src/config/mexerica-voice.ts
   - id: openwiki-source-4beac654c564c92dc7feb2f2
@@ -17,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/conversation-auto-archive.ts
   - id: openwiki-source-f808c2c534684e4739c1e7e9
     resource: repo://apps/backend/src/lib/agent/db/access.ts
+  - id: openwiki-source-2cc180a3af469fef04a4b32a
+    resource: repo://apps/backend/src/lib/agent/db/conversations.ts
   - id: openwiki-source-1af5a9cac0e31555cace4625
     resource: repo://apps/backend/src/lib/agent/db/shared.ts
   - id: openwiki-source-40b33f339e92df30b430e6e3
@@ -25,10 +25,6 @@ sources:
     resource: repo://apps/backend/src/lib/agent/pending-messages.ts
   - id: openwiki-source-ba12308d700629e537f6e474
     resource: repo://apps/backend/src/lib/agent/run-admission.ts
-  - id: openwiki-source-fddcc89159d6a49f5b415eb2
-    resource: repo://apps/backend/src/lib/agent/task-report-delivery.ts
-  - id: openwiki-source-3a9040d001af1c1d4ebdbf79
-    resource: repo://apps/backend/src/lib/agent/task-reports.ts
   - id: openwiki-source-fe97bf5bfc000d1a398dc7f0
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
   - id: openwiki-source-38745c2c8cc2527bd565289e
@@ -73,20 +69,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/agent-prompt/unattended.ts
   - id: openwiki-source-640d464eae5b87a453ab1ff6
     resource: repo://apps/backend/src/mexerica/ai-gateway-routes.mongo.test.ts
-  - id: openwiki-source-b3a555d1e473cc8fd4d6771f
-    resource: repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts
-  - id: openwiki-source-ffdb1f729b669df23932e340
-    resource: repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts
-  - id: openwiki-source-7d4a8f97bcf50db1cbdf5325
-    resource: repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts
-  - id: openwiki-source-e13d92f70c05a7e2a88f0535
-    resource: repo://apps/backend/src/mexerica/chat-receipts/delivery.ts
-  - id: openwiki-source-ec8b1e9dc7e29245ed20bf5e
-    resource: repo://apps/backend/src/mexerica/chat-receipts/transcript.ts
-  - id: openwiki-source-3f7c0cb32fbb101afbc9e144
-    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts
-  - id: openwiki-source-5a5de935eab0514b11efc2fc
-    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts
+  - id: openwiki-source-ec8a0d7e677f1ea236485260
+    resource: repo://apps/backend/src/mexerica/chat-receipts/send-once.mongo.test.ts
+  - id: openwiki-source-688bd0769432c93785a5287f
+    resource: repo://apps/backend/src/mexerica/chat-receipts/send-once.ts
+  - id: openwiki-source-661e118f7f6abf69403eab8c
+    resource: repo://apps/backend/src/mexerica/chat-receipts/store.ts
   - id: openwiki-source-89a4936dcf0e7150bc358d13
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts
   - id: openwiki-source-d2860384f9680e062464ae47
@@ -99,6 +87,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-wait/receipts.ts
   - id: openwiki-source-23c31521c33893a245d161de
     resource: repo://apps/backend/src/mexerica/computer-wait/rules.test.ts
+  - id: openwiki-source-6c4c88304a64936e1eab1c3e
+    resource: repo://apps/backend/src/mexerica/computer-wait/rules.ts
   - id: openwiki-source-db840d7b617c81380413682c
     resource: repo://apps/backend/src/mexerica/computer-wait/store.ts
   - id: openwiki-source-5ebd344764b97d41c11e9565
@@ -133,64 +123,52 @@ sources:
     resource: repo://apps/backend/src/mexerica/owner-typed.ts
   - id: openwiki-source-43cf441ea9f589da72bc88b5
     resource: repo://apps/backend/src/mexerica/visual-work.ts
-  - id: openwiki-source-52b1d646b0f1e0f74c41a0db
-    resource: repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts
+  - id: openwiki-source-f9d4f3d9df4683737ea596d9
+    resource: repo://apps/backend/src/mexerica/voice/relay/approval-policy.json
+  - id: openwiki-source-39298171be7d28fbdcf67be5
+    resource: repo://apps/backend/src/mexerica/voice/relay/approval-policy.ts
+  - id: openwiki-source-b6fb2a76f18ef1b1abdf8841
+    resource: repo://apps/backend/src/mexerica/voice/relay/call.ts
+  - id: openwiki-source-1c703bb98f3ce41075c6f075
+    resource: repo://apps/backend/src/mexerica/voice/relay/car.ts
   - id: openwiki-source-f258d9b59103ea1f1bc8dba0
     resource: repo://apps/backend/src/mexerica/voice/relay/chat.ts
   - id: openwiki-source-227e5dc63a74148971627593
     resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
-  - id: openwiki-source-a6a25c199813920a993d1233
-    resource: repo://apps/backend/src/mexerica/voice/relay/engine-list.ts
-  - id: openwiki-source-5e2c37b84991af53cac706eb
-    resource: repo://apps/backend/src/mexerica/voice/relay/engines.ts
+  - id: openwiki-source-9f3afbbd3b2a7f218b549267
+    resource: repo://apps/backend/src/mexerica/voice/relay/followed.ts
   - id: openwiki-source-5244a61e60e54b1ff479b6a3
     resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
-  - id: openwiki-source-ea89fdd3ad264a91b78c63aa
-    resource: repo://apps/backend/src/mexerica/voice/relay/held-delivery.ts
+  - id: openwiki-source-fe1fae0597d072a7b492c486
+    resource: repo://apps/backend/src/mexerica/voice/relay/gemini-terms.ts
   - id: openwiki-source-418af34ec702262504d89057
     resource: repo://apps/backend/src/mexerica/voice/relay/operator.test.ts
-  - id: openwiki-source-5630e924b1c8c2bcd654374f
-    resource: repo://apps/backend/src/mexerica/voice/relay/operator.ts
-  - id: openwiki-source-b977f2e6b2f2d055b039a60f
-    resource: repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts
-  - id: openwiki-source-64c46308764e3e6c2e600cfb
-    resource: repo://apps/backend/src/mexerica/voice/relay/queued-run.ts
-  - id: openwiki-source-454d274a0cde45ae74200e85
-    resource: repo://apps/backend/src/mexerica/voice/relay/requests.ts
   - id: openwiki-source-c08c9e2d460aaa8d74c32b0a
     resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
   - id: openwiki-source-6ff0554fe167d48059379cc3
     resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
-  - id: openwiki-source-87666b7d29a6fd909ed26b6d
-    resource: repo://apps/backend/src/mexerica/voice/relay/suspension.ts
-  - id: openwiki-source-ca1b78911bdae2e6c04aa7bc
-    resource: repo://apps/backend/src/mexerica/voice/relay/tool-guard.test.ts
-  - id: openwiki-source-5637d777de68084934f6232e
-    resource: repo://apps/backend/src/mexerica/voice/relay/tool-guard.ts
+  - id: openwiki-source-ed6b013dd1292d1ca06caaeb
+    resource: repo://apps/backend/src/mexerica/voice/relay/socket.ts
   - id: openwiki-source-3611d22886b362c25373c6e0
     resource: repo://apps/backend/src/mexerica/voice/relay/turns.ts
   - id: openwiki-source-b02e261721d64654fb1453c9
     resource: repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts
   - id: openwiki-source-a0cffdf022801212a14c3c3f
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts
-  - id: openwiki-source-36a2975e215b916e14ea8361
-    resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts
-  - id: openwiki-source-a03f5011296e00e09f3609c3
-    resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts
   - id: openwiki-source-6029c2798a2e2ad2dbb14f74
     resource: repo://apps/backend/src/routes/agent/chat-post-admission.ts
-  - id: openwiki-source-639da5eadccc172dbaf1e7c4
-    resource: repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts
-  - id: openwiki-source-d10fdd4aaf35cbabf90f65b0
-    resource: repo://apps/backend/src/routes/agent/routes-auto-mode.ts
   - id: openwiki-source-c764a6e3d27c4fd0844255c6
     resource: repo://apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-0afb4a13a5b102a92aea9a63
     resource: repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts
+  - id: openwiki-source-4e84499e0ce3aefcbc3f90e1
+    resource: repo://apps/backend/src/routes/agent/session-queue-sign-in.ts
   - id: openwiki-source-5bbab352a7f3a61043742dcb
     resource: repo://apps/backend/src/routes/agent/session-queue-turn.test.ts
+  - id: openwiki-source-7702715d2365454dfd5a8764
+    resource: repo://apps/backend/src/routes/agent/voice-send.ts
   - id: openwiki-source-838650e62104cee8d5d4401d
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
@@ -309,15 +287,13 @@ if the turn ended between a failed claim and the enqueue, it reclaims the
 session and carries the queued messages into a new turn.
 
 Eligible app messages may **steer** a running turn where supported.
-A waiting voice request stays queued until the typed turn releases.
 
 ### Waiting for an offline computer
 
 The queue itself does not expire, but an individual send can have a deadline.
 With the sender's consent, the server holds a message for its selected
 computer for up to 24 hours. Ordinary sends keep the shorter offline grace
-period. Reconnection can wake a held send early; otherwise the server checks
-again within a minute or at the deadline, whichever comes first.
+period. The server checks again within a minute or at the deadline, whichever comes first.
 
 The hold keeps its position. Reordering cannot move it or carry another
 message past it. If the queue loses the reference, later sends wait while
@@ -340,16 +316,15 @@ See [Desktop negotiation](../desktop/agent-chat-ui.md#maps-and-screens).
 
 ### Unadvertised delivery receipts
 
-A staged, unadvertised receipt path is separate from ordinary chat admission. A durable
-receipt binds an authenticated actor and conversation to an immutable intent; repeats
-can return that receipt before entering turn or permission logic. The transaction
-holds the ordinary message and one pending delivery. A worker may claim the delivery
-only once, and uncertainty after a launch attempt does not authorize a second launch.
-Old clients keep the existing chat path. This does not expose a new active offline
-delivery capability or promise atomicity of work done by external services.
-The transfer laboratory is an unmounted route factory that requires a simulated
-adapter. It reserves and verifies tickets against the existing group and part
-without production registration or a public capability announcement.
+A send that an app may deliver more than once is handled by `sendOnce` on
+`POST /agent/chat` (`mexerica/chat-receipts/send-once.ts`). It runs the message
+once however many times it arrives, and answers 202 only when the message is
+stored or queued. Each such message id has one receipt (`chat-receipts/store.ts`)
+bound to the signed-in actor and the conversation, so a repeat returns the stored
+outcome before any turn or permission logic runs. A worker claims the pending
+delivery once, and the receipt lease lasts two minutes. Apps learn of this path
+from the offline-send capability on `/agent/mexerica-queue/capabilities` and send
+the field only to servers that announce it; older clients keep the ordinary chat path.
 
 ### Bot base prompt
 
@@ -470,6 +445,13 @@ remembers the last composer choice. Auto Mode is not Full Access: commands
 requiring a decision can still prompt the person, including in a Bot chat.
 Check both the client selection and the server's permission path when debugging.
 
+### Explaining a suspended switch
+
+A turn that has read a hidden order keeps Full Access suspended until that turn
+ends: each action asks the person again. The switch keeps the saved preference
+and clients show it, but sends use Auto Mode while the suspension lasts. A
+Bot-dispatched session never inherits Full Access.
+
 For an unattended turn, the server requires an eligible owner–Bot chat before
 asking for command approval. The card shows the schedule name as one plain
 line, truncating after 40 characters and falling back to “a schedule” if empty.
@@ -482,106 +464,45 @@ The same turn should not ask for the command again.
 
 ## Live calls
 
-**Current availability:** the shipped list of eligible engines is empty.
-No spoken request starts a Bot turn, regardless of provider, consent or
-conversation settings. The caller is asked to type the request in the app.
-The check also applies to waiting, resumed and delegated voice work. A
-refused input is closed so it cannot join the next typed request.
-The interruption code `voice_engine_closed` lets clients localize the
-reason; older clients can display the supplied explanation.
+A live call continues the open conversation with the same Bot. The call runs on
+the server (`apps/backend/src/mexerica/voice/relay/`), which holds the provider
+key, the call's limits and the link to the conversation.
 
-### Explaining a suspended switch
+In a GPT-Live call the voice model speaks and listens. When the person asks for
+something, a small text router on the person's own key reads only what the person
+said, already redacted, and proposes at most one action (`relay/router.ts`). The
+server then sends the request to the Bot as the person's own chat message in that
+conversation (`routes/agent/voice-send.ts`). The message carries a voice mark for
+the apps and the Bot (`relay/voice-mark.ts`), and the Bot is told it was said in a
+live call. The mark neither grants nor removes permission. The Bot's answer to that
+message is read back to the call, redacted first (`relay/chat.ts`). The chat
+history is never copied to the voice provider.
 
-When Full Access is saved as on but a voice hold prevents it from applying,
-the server can return `suspended` with `by: 'voice'`. This explains the
-effective state without changing permissions. `waiting` indicates running
-or queued work. Only `resume: 'type'` tells the owner that a new typed
-request here can restore the setting once that work clears. Without this
-hint, clients must not promise that typing will help: the hold may belong
-to a parent conversation or the mode may be unavailable for this Task.
+A message taken while the Bot is busy waits in the conversation's queue, and the
+person is told so. The call then follows it (`relay/followed.ts`): it waits until
+the message has left the queue and its turn is over, or a later message was taken,
+and answers with that message's id. Each request said gets a turn of its own. If
+the call ends first, or the message never shows in the conversation, nothing is
+guessed.
 
-### Behavior with an eligible engine
+Approval cards follow the call's kind. In a car call an approval is never given
+by speech: the person taps Approve on the car's screen or in the app
+(`relay/car.ts`). Other cards take the words of a plain yes or no that the server
+matches against its approval policy (`relay/approval-policy.json`).
 
-A live call ("Call the Bot" beside the composer) continues the open conversation
-with the same Bot. In a GPT-Live call the voice model is only the Bot's voice: it
-holds no chat history and no tool. Whatever the person asks or requests is
-delegated to the server, which sends it to the Bot as the person's own chat
-message in that conversation (`relay/chat.ts`), through the same turn admission
-as any other message. The Bot therefore answers with the conversation, its
-memory and tools. The message and answer stay in the chat for the text to go on.
+Words that arrive within 2.5 seconds after the Bot's voice stopped may be its own
+voice coming back, so they are not sent as a message (`relay/turns.ts`). A bare
+yes or no is read as a refusal only when it is not such an echo (`relay/consent.ts`).
 
-The server marks requests originating in a call. A voice turn does not use
-Full Access, even when the conversation has it enabled. Actions requiring
-approval still ask in the app. The saved setting is not changed. The rule
-follows queued, resumed and delegated work, including Bots and Tasks the
-turn opens. Ending the call or receiving a scheduled wake-up does not clear
-it. Only a verified typed request from the owner in that conversation can
-lift an existing hold; it cannot authorize a pending voice delivery.
+Reaching the Bot from a Gemini Live call is behind the server switch
+`MEXERICA_VOICE_GEMINI_BOT`, which is off by default (`config/mexerica-voice.ts`).
+While it is off, a Gemini call only talks. With it on, the Bot is reached only
+for a person who allowed it through a choice of their own, stored on the server
+with a version (`relay/gemini-bot.ts`). That choice is never implied by accepting
+Google's terms for a call. Gemini hands a request over by calling a function
+without arguments, and the server takes the request from what the person said,
+not from what the voice model wrote.
 
-While the hold applies, server tools are limited to approved reads and
-replies to the owner in the verified one-to-one Bot chat. Group posts,
-actions and newly added tools outside the allowlist are refused. If the
-conversation or its status cannot be verified, the server still restricts
-actions. If it cannot identify the private chat, it does not post a reply.
-
-A card requiring a person's decision offers one approval or refusal, never
-a standing approval. **Send now** cannot insert a queued spoken request into
-another running turn. A resumed turn checks its last inputs, including
-delegated voice work, even if the conversation itself has no current mark.
-Typing into a running turn does not release the hold.
-
-A Task report records its voice origin when the report is saved. Delivery
-to the parent conversation preserves that restriction even if the owner
-typed in the Task or parent before delivery. Reports from ordinary work
-do not acquire a voice restriction merely by being delivered.
-
-Berga passes the result of a held step to the next step by reference,
-not as an instruction. The coordinator still needs the owner's own request
-to act. A reference alone is not authorization.
-
-In a Berga call, the person can ask about team activity, requests and recent
-work. Forwarding a request, stopping work or proposing a Bot requires a
-verified owner message typed in the app. A previous typed message does not
-authorize the next voice turn.
-
-The voice provider receives only what the person said and the Bot's answer to a
-message this call sent, found by that run's id and redacted first; the chat
-history is never copied to it. Voice settings on Desktop, Android and iOS explain
-that spoken answers can themselves quote the conversation, files or tool results
-and are sent to the voice provider associated with the person's key.
-
-While the turn runs, a fixed note says the Bot is
-still working, and a run that left no text is told as finished. A message taken
-while the Bot is busy waits in the conversation's queue: the person is told so,
-and the call follows it (`relay/queued-run.ts`) by the message's own id to the
-turn that took it. Only a turn that started after the message, for the same
-person, and that stored the message before its answer is read, and its answer
-is told once even when it took two requests. The turn that was already running
-and a teammate's turn are never read: nothing is guessed, and the answer shows
-in the chat only.
-
-Approval cards stay with the server (`relay/operator.ts`): only a card whose
-tool is known to read, announced in full and answered by the person's own plain
-yes or no, may be decided by voice; every other card waits in the app. Words
-said over the Bot's voice, cut off, or repeated by the provider never start a
-second request.
-
-Reaching the Bot from a Gemini Live call is behind a server switch
-(`MEXERICA_VOICE_GEMINI_BOT`, off by default): while it is off the choice below
-is neither offered nor taken, and a Gemini call only talks, whatever a person
-chose before. With the switch on, a Gemini Live call reaches the Bot only for a person who allowed it
-(`relay/gemini-bot.ts`): a choice of its own, with a version, kept per person
-on the server and never implied by accepting Google's terms. Until then the
-call only talks and nothing of the Bot goes to Google, so an app that predates
-the choice sends nothing new. With it, Gemini hands a request over by calling
-a function without arguments; the server takes the request from what the
-person said, never from what the voice model wrote. Gemini gives no word
-times, so no card is read to it or answered by voice, and it cannot end the
-call. Taking the choice back ends a call that was using it.
-
-Two more things never become a message of the person, on any provider. Words
-without a time that arrive within a short margin after the Bot's voice stopped
-are taken as its own voice transcribed late, and the person is asked to say
-them again; from the second refusal in a row the voice says to type the
-request in the app instead of asking again. A bare yes or no while a card waits is not sent to the Bot: it
-answers nothing, and the voice says the card is answered in the app.
+Berga calls are closed when `MEXERICA_VOICE_BERGA` is off (`routes/agent/voice-send.ts`). Voice settings on Desktop and iOS say that the
+Bot's spoken answers go to the voice provider of the person's key and may quote
+the conversation, files and tool results.

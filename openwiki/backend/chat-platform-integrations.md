@@ -25,8 +25,8 @@ sources:
     resource: repo://apps/backend/src/lib/slack/stream-sink.ts
   - id: openwiki-source-91b0c49f866d81920522046d
     resource: repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts
-  - id: openwiki-source-c534deda1bbc56fe9e20d99c
-    resource: repo://apps/backend/src/mexerica/whatsapp/turn-runtime.ts
+  - id: openwiki-source-3e975ee39f69f7dcf8bcfae9
+    resource: repo://apps/backend/src/mexerica/whatsapp/wake-turn.ts
   - id: openwiki-source-58306cfaa1e2964ae55e2d6e
     resource: repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts
   - id: openwiki-source-7814a984b6492c4126fa5a6f
@@ -39,8 +39,6 @@ sources:
     resource: repo://apps/backend/src/routes/slack/history-files.ts
   - id: openwiki-source-6cce6031d056d7d363d4d424
     resource: repo://apps/backend/src/routes/slack/tool-approval-decide.ts
-  - id: openwiki-source-53dca0cbc9ac76fc68b39a12
-    resource: repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 

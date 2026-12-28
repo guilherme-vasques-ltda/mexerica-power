@@ -29,7 +29,7 @@ export type TelegramBotInfo = { id: number; username: string; name: string }
 
 export type DeliveryProgress = { sent: number[]; save: (ids: number[]) => Promise<void> }
 
-export type TelegramClientOptions = { token: string; baseUrl?: string; fetch?: typeof fetch }
+export type TelegramClientOptions = { token: string; baseUrl?: string }
 
 type ApiBody = { ok?: boolean; result?: unknown; error_code?: number; description?: string }
 
@@ -60,13 +60,13 @@ export function splitText(text: string): string[] {
 }
 
 export function createTelegramClient(options: TelegramClientOptions) {
-  const { token, baseUrl = BASE_URL, fetch: doFetch = fetch } = options
+  const { token, baseUrl = BASE_URL } = options
 
   async function call<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
     let res: Response
 
     try {
-      res = await doFetch(`${baseUrl}/bot${token}/${method}`, {
+      res = await fetch(`${baseUrl}/bot${token}/${method}`, {
         method: 'POST',
         signal: AbortSignal.timeout(15_000),
         headers: { 'Content-Type': 'application/json' },
@@ -145,5 +145,3 @@ export function createTelegramClient(options: TelegramClientOptions) {
     },
   }
 }
-
-export type TelegramClient = ReturnType<typeof createTelegramClient>

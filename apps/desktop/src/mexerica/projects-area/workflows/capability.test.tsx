@@ -86,7 +86,11 @@ mock.module('../../../components/ui/toast', () => ({
 mock.module('../../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => opened.push(href),
 }))
+// The real check, which reads the server's answer above.
+const { useCapability } = await import('../../projects/queries')
+
 mock.module('../../projects/queries', () => ({
+  useCapability,
   useServerProject: () => ({ project, loading: false }),
   useServerProjects: () => [project],
   useProjectsAreaEnabled: () => true,

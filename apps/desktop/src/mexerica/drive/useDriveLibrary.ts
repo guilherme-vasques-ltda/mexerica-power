@@ -33,8 +33,42 @@ type Options = {
   rail?: boolean
 }
 
-export function useDriveLibrary({ teamId, userId, page, location, browseOnly, rail }: Options) {
+export function useDriveFiles({ teamId, userId, page, location, browseOnly, rail }: Options) {
   const { folder, target } = location
+  const watched = browseOnly || rail
+  const trash = page === 'team.drive' && location.category === 'trash' && target !== null
+  const showFiles = trash || (page === 'team.drive' && canListFiles(location))
+  const filesKey = [
+    ...queryKeys.team(teamId),
+    'drive',
+    userId,
+    browseOnly ? 'browser-files' : 'files',
+    target,
+  ]
+  const files = useQuery(
+    {
+      queryKey: [...filesKey, ...(trash ? ['', 'trash'] : [folder])],
+      queryFn: () =>
+        trash
+          ? listDriveTrash(teamId, target)
+          : listDriveFiles(teamId, target!, folder, browseOnly),
+      enabled: showFiles,
+      staleTime: 0,
+      gcTime: 0,
+      ...(watched ? { retry: false } : {}),
+    },
+    queryClient,
+  )
+
+  useEffect(() => {
+    if (watched) recheckDriveBrowser(teamId, userId, files.error)
+  }, [watched, files.error, teamId, userId])
+
+  return { trash, showFiles, files, filesKey }
+}
+
+export function useDriveLibrary({ teamId, userId, page, location, browseOnly, rail }: Options) {
+  const { target } = location
   /** Access is checked again and again there, so a refusal shows at once. */
   const watched = browseOnly || rail
   const key = [...queryKeys.team(teamId), 'drive', userId]
@@ -52,54 +86,35 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly, ra
     },
     queryClient,
   )
-  const trash = page === 'team.drive' && location.category === 'trash' && target !== null
-  const showFiles = trash || (page === 'team.drive' && canListFiles(location))
-  const files = useQuery(
-    {
-      queryKey: [
-        ...key,
-        browseOnly ? 'browser-files' : 'files',
-        target,
-        ...(trash ? ['', 'trash'] : [folder]),
-      ],
-      queryFn: () =>
-        trash
-          ? listDriveTrash(teamId, target)
-          : listDriveFiles(teamId, target!, folder, browseOnly),
-      enabled: showFiles,
-      staleTime: 0,
-      gcTime: 0,
-      ...(watched ? { retry: false } : {}),
-    },
-    queryClient,
-  )
-  const download = useMutation(
-    {
-      mutationFn: ({ from, file }: { from: DriveTarget; file: StoredFile }) =>
-        downloadDriveFile(teamId, from, file),
-      onSuccess: (saved) => {
-        if (saved) toast.success(t('File saved'))
-      },
-      onError: (error) => {
-        toast.apiError(t('Could not download the file'), error)
-      },
-    },
-    queryClient,
-  )
+  const { trash, showFiles, files, filesKey } = useDriveFiles({
+    teamId,
+    userId,
+    page,
+    location,
+    browseOnly,
+    rail,
+  })
+  const download = useDriveDownload(teamId)
 
   useEffect(() => {
-    if (watched) recheckDriveBrowser(teamId, userId, docs.error ?? files.error)
-  }, [watched, docs.error, files.error, teamId, userId])
+    if (watched) recheckDriveBrowser(teamId, userId, docs.error)
+  }, [watched, docs.error, teamId, userId])
 
   function refresh() {
     void docs.refetch()
-    if (showFiles) void files.refetch()
+    // Refresh the open folder and its visible preview together.
+    if (page === 'team.drive' && target)
+      void queryClient.refetchQueries({ queryKey: filesKey, type: 'active' })
   }
   const listing = showFiles && !files.isError ? files.data : undefined
-  const rows = browse(docs.isError ? [] : (docs.data ?? []), listing, location, page)
+  const entries = docs.isError ? [] : (docs.data ?? [])
+  const rows = browse(entries, listing, location, page)
 
   return {
     rows,
+    lockedFolders: listing?.lockedFolders,
+    fileLinks: listing?.fileLinks === true,
+    entries,
     refresh,
     wiki,
     canWrite: listing?.canWrite === true,
@@ -116,4 +131,20 @@ export function useDriveLibrary({ teamId, userId, page, location, browseOnly, ra
     loading: docs.isPending || (showFiles && files.isPending),
     failed: docs.isError || (showFiles && files.isError),
   }
+}
+
+export function useDriveDownload(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ from, file }: { from: DriveTarget; file: StoredFile }) =>
+        downloadDriveFile(teamId, from, file),
+      onSuccess: (saved) => {
+        if (saved) toast.success(t('File saved'))
+      },
+      onError: (error) => {
+        toast.apiError(t('Could not download the file'), error)
+      },
+    },
+    queryClient,
+  )
 }

@@ -47,7 +47,6 @@ mock.module('../../api', () => ({
         return result
       }),
     agentGetBotImportStatus: () => Promise.resolve(preview(recorded)),
-    agentSetConversationAvatar: () => Promise.resolve(),
   },
 }))
 // Where the Bot runs is not what these tests are about.
@@ -81,7 +80,6 @@ mock.module('./useChannel', () => ({ loadChannelAhead: () => Promise.resolve() }
 mock.module('../Modal', () => ({
   Modal: ({ children }: { children: ReactNode }) => createElement('div', null, children),
 }))
-mock.module('../agent/BotAvatarImage', () => ({ BotAvatarImage: () => createElement('img') }))
 
 const { BotTemplateDialog } = await import('./BotTemplateDialog')
 

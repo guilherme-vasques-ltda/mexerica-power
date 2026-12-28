@@ -9,8 +9,6 @@ import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useConversationComputer } from '@/lib/test/doubles/conversation-computer'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
-import { usePendingMessages } from '@/lib/test/doubles/pending-messages'
-import { usePendingQueue } from '@/lib/test/doubles/pending-queue'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import { useSteerClaim } from '@/lib/test/doubles/steer-claim'
 
@@ -54,7 +52,6 @@ useSessionExecutionState({
     return steer.text
   },
 })
-usePendingQueue({ listPendingUserMessages: async () => waiting })
 useSteerClaim({
   reserveForSteer: async (_conversation, _userId, queuedId) => {
     const message = waiting.find((entry) => entry.id === queuedId)
@@ -71,13 +68,6 @@ useSteerClaim({
         return true
       },
     }
-  },
-})
-usePendingMessages({
-  removePendingUserMessage: async (_userId, _sessionId, id) => {
-    removed.push(id)
-
-    return true
   },
 })
 useDb({

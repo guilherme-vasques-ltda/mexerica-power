@@ -45,6 +45,9 @@ class EndedRunTest {
             """{"type":"text-start","id":"t"}""", """{"type":"text-delta","id":"t","delta":"Working on it"}""",
             """{"type":"tool-input-available","toolCallId":"c1","toolName":"Bash","input":{"command":"sleep 1"}}""")
         else answer(if (kind == "dropped") "unresumable" else "not-resumable", attach)
+        // The same, but a restarting server first answers 502 for a while, with the proxy's own words.
+        "dropped-502" -> if (attach == 1) answer("dropped", 1)
+        else if (attach < 8) flow { throw SseClient.Failure.BadStatus(502, BAD_GATEWAY, BAD_GATEWAY) } else answer("not-resumable", attach)
         "ended" -> sse("""{"type":"start","messageId":"a1"}""", """{"type":"text-start","id":"t"}""",
             """{"type":"text-delta","id":"t","delta":"Stored reply"}""", """{"type":"text-end","id":"t"}""",
             """{"type":"atlas-turn-complete"}""", """{"type":"atlas-stream-done"}""")
@@ -63,7 +66,7 @@ class EndedRunTest {
 
     private fun TestScope.dropped(kind: String, attaches: IntArray) = ChatSession("fixture-ended", "team", kind,
         readBypass = { _, _ -> false }, aiAllowed = { true },
-        readDetail = { _, _, _ -> droppedDetail(attaches[0]) },
+        readDetail = { _, _, _ -> if (kind == "dropped-502" && attaches[0] in 2..7) error("down") else droppedDetail(attaches[0]) },
         readEvents = { attaches[0] += 1; answer(kind, attaches[0]) })
 
     private suspend fun TestScope.aDroppedRunShowsTheStoredReply(kind: String) {
@@ -71,7 +74,7 @@ class EndedRunTest {
         val attaches = intArrayOf(0)
         val chat = dropped(kind, attaches)
         chat.load()
-        advanceTimeBy(20_000); runCurrent()
+        advanceTimeBy(40_000); runCurrent()
         assertEquals("$kind: shows \"${chat.messages.lastOrNull()?.text}\" instead of the stored reply", "Stored reply", chat.messages.lastOrNull()?.text)
         assertNull("$kind: shows \"${chat.error}\" for a run that finished", chat.error)
         assertFalse("$kind: the chat still shows the run as live", chat.isStreaming)
@@ -81,6 +84,8 @@ class EndedRunTest {
     @Test fun aNativeRunWhoseStreamDropsAndIsGoneShowsTheStoredReply() = runTest { aDroppedRunShowsTheStoredReply("dropped") }
 
     @Test fun aNativeRunWhoseStreamDropsAndIsNotResumableShowsTheStoredReply() = runTest { aDroppedRunShowsTheStoredReply("dropped-409") }
+
+    @Test fun aNativeRunWhoseServerRestartsShowsTheStoredReply() = runTest { aDroppedRunShowsTheStoredReply("dropped-502") }
 
     @Test fun aRunThatIsOverIsAttachedToOnce() = runTest {
         for (kind in listOf("unresumable", "not-resumable", "ended")) {
@@ -118,6 +123,7 @@ class EndedRunTest {
 
     private companion object {
         const val NOT_RESUMABLE = """{"error":{"code":"stream_not_resumable","message":"The agent stream is no longer resumable"}}"""
+        const val BAD_GATEWAY = "error code: 502"
         const val FAILURE = """{"error":{"message":"Synthetic failure"}}"""
     }
 }

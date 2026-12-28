@@ -63,6 +63,16 @@ test('a routine counts from its start, so the end of short months does not drift
   assert.equal(nextRoutine(routine({ paused: true }), '2026-02-01'), null)
 })
 
+test('a routine without a real start day or a whole interval has no next time', () => {
+  const lastDone = '2026-02-10'
+
+  for (const unit of ['day', 'week', 'month', 'year'] as const)
+    assert.equal(nextRoutine(routine({ unit, every: 0, lastDone }), '2026-02-10'), null)
+  assert.equal(nextRoutine(routine({ every: 0 }), '2026-02-10'), null)
+  assert.equal(nextRoutine(routine({ start: '' }), '2026-02-10'), null)
+  assert.equal(nextRoutine(routine({ start: '', lastDone }), '2026-02-10'), null)
+})
+
 test('today is the civil day of the chosen time zone', () => {
   const instant = new Date('2026-12-17T01:30:00Z')
 

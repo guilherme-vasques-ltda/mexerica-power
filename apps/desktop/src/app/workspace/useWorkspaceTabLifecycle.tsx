@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { api } from '../../api'
-import { restorePersistedTab } from '../../app/workspacePersistence'
+import { restorePersistedTab, serializeWorkspace } from '../../app/workspacePersistence'
 import { logNewTabRequested } from '../../lib/tabSwitchLog'
 import { collectLocalTerminalTabIds, planSshTeardownForLogout } from '../../lib/terminalTabTeardown'
 
@@ -13,45 +14,11 @@ import {
 } from './store/workspaceState'
 import { useWorkspacePane } from './WorkspacePaneContext'
 
-import type { WorkspaceAccountsResult } from './useWorkspaceAccounts'
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceAgentLinksResult } from './useWorkspaceAgentLinks'
-import type { WorkspaceBreadcrumbResult } from './useWorkspaceBreadcrumb'
-import type { WorkspaceChatLinksResult } from './useWorkspaceChatLinks'
-import type { WorkspaceClusterEntryResult } from './useWorkspaceClusterEntry'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceLinkOpenersResult } from './useWorkspaceLinkOpeners'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceScopeActionsResult } from './useWorkspaceScopeActions'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceSidebarNavResult } from './useWorkspaceSidebarNav'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTakeoverResult } from './useWorkspaceTakeover'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceToolbarResult } from './useWorkspaceToolbar'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceChatLinksArgs, WorkspaceChatLinksResult } from './useWorkspaceChatLinks'
 import type { PersistedWorkspaceTab } from '../../app/workspacePersistence'
 import type { WorkspaceTabState } from '../../app/workspaceTabState'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult &
-  WorkspaceAccountsResult &
-  WorkspaceScopeActionsResult &
-  WorkspaceAgentLinksResult &
-  WorkspaceTakeoverResult &
-  WorkspaceClusterEntryResult &
-  WorkspaceSidebarNavResult &
-  WorkspaceBreadcrumbResult &
-  WorkspaceToolbarResult &
-  WorkspaceLinkOpenersResult &
-  WorkspaceChatLinksResult
+type Args = WorkspaceChatLinksArgs & WorkspaceChatLinksResult
 
 // Remember a closing tab's persistable navigation for ⌘⇧T reopen. The cap
 // keeps the stack from growing unbounded.
@@ -60,12 +27,9 @@ function pushClosedTabSnapshot(
   closing: WorkspaceTabState,
 ) {
   if (stack.at(-1)?.closedId === closing.id) return
-  stack.push({
-    closedId: closing.id,
-    navHistory: closing.navHistory,
-    navHistoryIndex: closing.navHistoryIndex,
-    title: closing.pageMeta?.title ?? closing.restoredTitle,
-  })
+  const snapshot = serializeWorkspace([closing], closing.id)?.tabs[0]
+
+  if (snapshot) stack.push({ ...snapshot, closedId: closing.id })
   if (stack.length > 10) stack.shift()
 }
 
@@ -127,6 +91,8 @@ export function useWorkspaceTabLifecycle(a: Args) {
       // new id, runtime state (SSH PTY, kubeconfig context, loading flags) reset,
       // navigation history copied.
       const clone = restorePersistedTab({
+        browserProfile: src.browserProfile,
+        browserZoom: src.browserZoom,
         navHistory: src.navHistory,
         navHistoryIndex: src.navHistoryIndex,
         title: src.pageMeta?.title ?? src.restoredTitle,
@@ -218,5 +184,3 @@ export function useWorkspaceTabLifecycle(a: Args) {
     toolbarHasControls,
   }
 }
-
-export type WorkspaceTabLifecycleResult = ReturnType<typeof useWorkspaceTabLifecycle>

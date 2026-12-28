@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Runtime discipline for the Memory Provider SPI: session/turn resolution,
 // the fail-open observer factory, MemoryRef stamping,
 // and capabilitiesOf(). Runtime-OWNED — providers never import this module.
-// Phase 1 ships it unwired; Phase 2 swaps the call sites onto it.
 
+import { memoryOn } from '@/mexerica/context-policy'
 import { config } from '@/config'
 import { logError } from '@/lib/observability'
 
@@ -96,6 +97,9 @@ export async function resolveTurnProvider(
   const resolution = resolveForTurn(conversation, team)
 
   if (resolution.kind !== 'active') return resolution
+
+  if (!(await memoryOn(team.teamId)))
+    return { kind: 'disabled', providerId: resolution.providerId, reason: 'unavailable' }
 
   return gateResolutionOnAvailability(resolution, team)
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { api } from '../../api'
@@ -5,27 +6,16 @@ import { selectedAwsRoleId, selectedGcpServiceAccountId } from '../../app/accoun
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { mergeIfChanged } from '../../lib/mergeIfChanged'
-import type {} from '../../types'
+import {
+  refreshTeamResources,
+  useDatabaseConnections,
+} from '../../mexerica/connectors/team-resources'
 
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceProps } from './workspaceProps'
+import type { WorkspaceNamespacesArgs, WorkspaceNamespacesResult } from './useWorkspaceNamespaces'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult &
-  WorkspaceNamespacesResult
+export type WorkspaceAccountsArgs = WorkspaceNamespacesArgs & WorkspaceNamespacesResult
 
-export function useWorkspaceAccounts(a: Args) {
+export function useWorkspaceAccounts(a: WorkspaceAccountsArgs) {
   const {
     accountsByTeam,
     setDatabaseConnectionsByTeam,
@@ -38,8 +28,6 @@ export function useWorkspaceAccounts(a: Args) {
     gceInstancesByProject,
     scope,
     active,
-    refreshKey,
-    connectorsRefreshKey,
     sshTerminal,
     loadEc2InstancesForAccount,
     loadLightsailInstancesForAccount,
@@ -49,35 +37,24 @@ export function useWorkspaceAccounts(a: Args) {
 
   const accounts = teamId ? accountsByTeam[teamId] : undefined
 
+  const { data: connections, error } = useDatabaseConnections(teamId ?? '')
+
   useEffect(() => {
     if (!teamId) return
-    let cancelled = false
-    let requestVersion = 0
-    const load = () => {
-      const version = ++requestVersion
+    if (error) toast.apiError(t('Failed to load databases'), error)
+    setDatabaseConnectionsByTeam((prev) =>
+      mergeIfChanged(prev, teamId, connections ?? (error ? [] : undefined)),
+    )
+  }, [teamId, connections, error, setDatabaseConnectionsByTeam])
 
-      void api
-        .atlasListDatabaseConnections(teamId)
-        .then((connections) => {
-          if (!cancelled && version === requestVersion) {
-            setDatabaseConnectionsByTeam((prev) => mergeIfChanged(prev, teamId, connections))
-          }
-        })
-        .catch((cause: unknown) => {
-          if (cancelled || version !== requestVersion) return
-          setDatabaseConnectionsByTeam((prev) => ({ ...prev, [teamId]: [] }))
-          toast.apiError(t('Failed to load databases'), cause)
-        })
-    }
+  useEffect(() => {
+    if (!teamId) return
+    const load = () => void refreshTeamResources(teamId, 'databases')
 
-    load()
     window.addEventListener('nuphos:databases-changed', load)
 
-    return () => {
-      cancelled = true
-      window.removeEventListener('nuphos:databases-changed', load)
-    }
-  }, [teamId, refreshKey, connectorsRefreshKey, setDatabaseConnectionsByTeam])
+    return () => window.removeEventListener('nuphos:databases-changed', load)
+  }, [teamId])
 
   useEffect(() => {
     if (!scope) return

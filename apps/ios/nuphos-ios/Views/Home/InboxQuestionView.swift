@@ -23,7 +23,8 @@ struct InboxQuestionView: View {
     init(inbox: OpenQuestions, question: BotQuestion) {
         self.inbox = inbox
         self.question = question
-        _form = State(initialValue: QuestionForm(question.choices ?? [], typed: question.typed))
+        _form = State(initialValue: QuestionForm(question.choices ?? [], typed: question.typed,
+                                                 unsent: inbox.unsentAnswer(to: question)))
     }
 
     private var wide: Bool { sizeClass == .regular }
@@ -201,10 +202,9 @@ struct InboxQuestionView: View {
     }
 }
 
-/// An action as a capsule, as a connect question's: dark when `primary`, light otherwise.
+/// An action as a capsule, as a connect question's.
 struct InboxOption: View {
     let title: String
-    let primary: Bool
     let height: CGFloat
     let size: CGFloat
     var fill = false
@@ -215,10 +215,10 @@ struct InboxOption: View {
             Text(title)
                 .font(.system(size: size, weight: .semibold))
                 .lineLimit(1)
-                .foregroundStyle(primary ? Theme.chatCanvas : Theme.heading)
+                .foregroundStyle(Theme.chatCanvas)
                 .padding(.horizontal, 20)
                 .frame(maxWidth: fill ? .infinity : nil, minHeight: height)
-                .background(primary ? Theme.heading : Theme.control, in: Capsule())
+                .background(Theme.heading, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

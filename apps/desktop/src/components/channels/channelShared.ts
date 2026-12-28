@@ -3,8 +3,6 @@ import { queryKeys } from '../../lib/query/keys.ts'
 
 import type { AgentConversation } from '../../api'
 
-export const SECTION_LABEL = 'px-1 text-[11px] font-medium text-tertiary'
-
 function listed(teamId: string): AgentConversation[] {
   return queryClient.getQueryData<AgentConversation[]>(queryKeys.agentSessions(teamId)) ?? []
 }

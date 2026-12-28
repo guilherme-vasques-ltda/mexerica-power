@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">ค่าใช้จ่ายโดยประมาณ</string>
     <string name="mexerica_outside_check_cost_help">%1$s ถึง %2$s ต่อเดือนสำหรับประมาณ %3$s ข้อความ โดย Google และ OpenAI เรียกเก็บจากบัญชีของคุณ</string>
     <string name="mexerica_outside_check_found">เมื่อพบคำสั่ง</string>
-    <string name="mexerica_outside_check_found_help">คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคำตอบนั้นจะจบ ข้อความจาก Webhook จะรอคุณ</string>
+    <string name="mexerica_outside_check_found_help">คุณจะเห็นคำเตือน และ Bot จะไม่ทำอะไรเองจนกว่าคุณจะเขียนถึง Bot อีกครั้ง ข้อความจาก Webhook จะรอคุณ</string>
     <string name="mexerica_outside_check_groups">Bot ในกลุ่มและ Webhook</string>
     <string name="mexerica_outside_check_groups_help">ใช้ตัวเลือกและคีย์ของเจ้าของ Bot แม้คนอื่นจะเป็นผู้คุยกับ Bot</string>
     <string name="mexerica_outside_check_google_help">ตรวจทุกข้อความ ใช้บัญชีที่เปิดการเรียกเก็บเงินไว้ เพราะในแผนฟรี Google อาจใช้ข้อความเพื่อปรับปรุงผลิตภัณฑ์ของตน</string>

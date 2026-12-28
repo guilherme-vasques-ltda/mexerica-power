@@ -3,7 +3,6 @@ import { test } from 'node:test'
 
 import {
   accessChanged,
-  ACCESS_ROLE_LABEL,
   initialRoles,
   roleOptions,
   shareRequest,
@@ -34,7 +33,6 @@ test('only the owner may pick manage; no access goes once everyone may use it', 
   assert.deepEqual(roleOptions(false, true), ['none', 'use', 'manage'])
   assert.deepEqual(roleOptions(true, true), ['use', 'manage'])
   assert.deepEqual(roleOptions(false, false), ['none', 'use'])
-  assert.deepEqual(ACCESS_ROLE_LABEL, { none: 'No access', use: 'Use', manage: 'Manage' })
 })
 
 test('the owner saves managers, who stay in the use list', () => {

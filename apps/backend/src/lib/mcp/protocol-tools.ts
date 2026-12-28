@@ -229,8 +229,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'nuphos_capabilities',
     description:
-      'Discover what the Mexerica Agent can do — supported task types and limits. ' +
-      'Call this first if you are unsure whether Mexerica can handle a task.',
+      'Discover what Mexerica Bots can do, which jobs they can take on, and how to follow their progress.',
     inputSchema: { type: 'object', properties: {} },
   },
 ] as const
@@ -239,16 +238,19 @@ export function getCapabilities(): unknown {
   return {
     agent: MCP_SERVER_NAME,
     description:
-      'The Mexerica Agent provisions and operates cloud infrastructure on Mexerica: ' +
-      'servers and Kubernetes clusters across BYOS providers (AWS, GCP, Tencent, ' +
-      'Aliyun, Hetzner, Linode, Volcengine, …), inspecting and debugging ' +
-      'deployments, and answering infrastructure questions.',
+      'Mexerica Bots take on jobs in your teams, such as researching a question, preparing ' +
+      'a plan, drafting a document, or working with your connected tools. You can start a job ' +
+      'under a Bot and check its progress, results, and requests that need your input. ' +
+      'Bots can also work with cloud servers, Kubernetes clusters, and deployments when permitted.',
     supported_task_types: [
       'infrastructure-provisioning',
       'kubernetes-operations',
       'deployment-debugging',
       'cloud-account-management',
       'general-question',
+      'research-and-summary',
+      'planning',
+      'writing-and-editing',
     ],
     limits: {
       typical_latency_seconds: 30,

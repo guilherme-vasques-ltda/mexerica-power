@@ -177,19 +177,19 @@ struct RuntimesPage: View {
             ForEach(orderedBoxes) { box in
                 Section {
                     SelectorBoxHeader(box: box, current: false, expanded: true, metricsUnavailable: store.agentDevicesError, showsChevron: false,
-                                      accessory: AnyView(HStack(spacing: 4) { softwareChip(box); actions(box) }))
+                                      accessory: box.device?.isStockBox == true ? nil : AnyView(HStack(spacing: 4) { softwareChip(box); actions(box) }))
                         .listRowInsets(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 12))
                     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
                     // This iPhone's own state and Stop, above its runtimes as a Box's are.
                     if box.id == thisIPhoneBox?.id { ThisIPhoneRows() }
                     #endif
-                    if let device = box.device, let state = device.box?.state, NewBox.stateLabel(state) != nil {
+                    if let device = box.device, !device.isStockBox, let state = device.box?.state, NewBox.stateLabel(state) != nil {
                         BoxStateRow(device: device, state: state)
                             .listRowInsets(EdgeInsets(top: 12, leading: 44, bottom: 12, trailing: 20))
                     }
                     // This iPhone's runtimes, and their sign-in, come after Use this iPhone: until it is
                     // on and online they could not answer, so they stay out of sight.
-                    if !waitsForThisIPhone(box) {
+                    if box.device?.isStockBox != true && !waitsForThisIPhone(box) {
                         ForEach(box.agents) { runtime in
                             NavigationLink {
                                 RuntimeDestination(runtime: runtime).environment(store)

@@ -2,9 +2,8 @@
 // cycle. Cheaper than running our own setInterval to push samples because the
 // reader only collects when it's about to export.
 //
-// Event-loop lag uses `monitorEventLoopDelay` if available (Node 11+, also
-// shipped by Bun via node-compat). We fall back to a plain timer-based
-// estimate if the import fails.
+// Event-loop lag uses `monitorEventLoopDelay`; the gauge reports nothing when it
+// is unavailable.
 
 import { config } from '@/config'
 import { metricsRegistry } from '@/otel/metrics'

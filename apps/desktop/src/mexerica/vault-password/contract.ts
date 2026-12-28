@@ -20,5 +20,4 @@ export type VaultPasswordWindowApi = {
   vaultPasswordCreate(kind: VaultPasswordKind, secret: string, fresh?: boolean): Promise<void>
   /** Types the password here: joins the Vault, or trusts its key from now on. */
   vaultPasswordUnlock(secret: string): Promise<void>
-  vaultPasswordSync(): Promise<void>
 }

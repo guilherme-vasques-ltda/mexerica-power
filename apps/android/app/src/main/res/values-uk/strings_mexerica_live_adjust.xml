@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">Голос і темп</string>
+    <string name="mexerica_live_pace">Темп мовлення</string>
+    <string name="mexerica_live_pace_gemini">У Gemini темп мовлення не змінюється.</string>
+    <string name="mexerica_live_pace_changing">Змінюємо темп…</string>
+    <string name="mexerica_live_pace_refused">Темп не змінився. Дзвінок триває.</string>
+    <string name="mexerica_live_pace_not_kept">Темп змінено в цьому дзвінку, але не збережено для наступних.</string>
+    <string name="mexerica_live_pace_kept">Зберігається й для наступних дзвінків із цим Bot.</string>
+    <string name="mexerica_live_pace_once">Лише для цього дзвінка.</string>
+    <string name="mexerica_live_voice_next_bot">З наступного дзвінка цьому Боту.</string>
+    <string name="mexerica_live_voice_next_usual">З наступного дзвінка. Це ваш звичний голос: він зміниться і в Ботів без власного голосу.</string>
+    <string name="mexerica_live_voice_not_saved">Не вдалося зберегти голос</string>
+    <string name="mexerica_live_voices_failed">Не вдалося завантажити голоси</string>
+</resources>

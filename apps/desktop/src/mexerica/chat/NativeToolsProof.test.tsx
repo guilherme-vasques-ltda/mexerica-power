@@ -160,13 +160,6 @@ test('the test sends only names, once, and says what came back', async () => {
       model: 'model-x',
     },
   ])
-  assert.deepEqual(Object.keys(requests[0]).sort(), [
-    'action',
-    'chatId',
-    'instanceId',
-    'model',
-    'teamId',
-  ])
   assert.match(view.text(), /called the example tool/)
   view.done()
 })

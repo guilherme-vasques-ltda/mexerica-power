@@ -154,7 +154,7 @@ if enabled "${OPENAB_ACP_ENABLED:-}"; then
 fi
 
 # Derive the operator key from the password unless one was set. Must match
-# `deriveRuntimeControlKey` in the Nuphos backend. A value equal to the password is
+# `deriveControlKey` in the desktop app. A value equal to the password is
 # replaced too, because openab discards an operator key equal to the transport key.
 if [ -n "${OPENAB_ACP_AUTH_KEY:-}" ]; then
   if [ -z "${OPENAB_ACP_CONTROL_KEY:-}" ] || [ "$OPENAB_ACP_CONTROL_KEY" = "$OPENAB_ACP_AUTH_KEY" ]; then

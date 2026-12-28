@@ -227,7 +227,6 @@ export function useSlackSettings(teamId: string, currentUserId: string) {
     linkChannelSubmitting,
     canManage,
     channelsById,
-    defaultWorkspaceId,
     load,
     submitLinkChannel,
     deleteChannel,

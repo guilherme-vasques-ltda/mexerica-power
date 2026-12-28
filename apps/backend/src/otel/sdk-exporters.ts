@@ -32,10 +32,7 @@ export function logJson(
 }
 
 // Counts export failures and decides when one is worth a log line. Shared by
-// the metric and span wrappers so both signals degrade the same way — before
-// this, only metrics were wrapped and trace-export failures reached stderr as
-// raw error objects (unstructured, unthrottled, and unparseable by the local
-// dev dashboard).
+// the metric and span wrappers so both signals degrade the same way.
 class ExportFailureThrottle {
   private lastLogAt = 0
   private suppressed = 0
@@ -133,10 +130,7 @@ export class TolerantMetricExporter implements PushMetricExporter {
 
 // Same treatment for traces. Without it, a failed span export surfaces as a raw
 // error object on stderr via the global error handler — unstructured, on every
-// batch, and (because it is not JSON) invisible to the local dev dashboard's
-// log parser, which is how a dead collector produced hundreds of stack traces
-// in a single local session. Spans are dropped either way; the only question is
-// how loudly.
+// batch. Spans are dropped either way; the only question is how loudly.
 export class TolerantSpanExporter implements SpanExporter {
   private readonly failures = new ExportFailureThrottle('otel.trace_export_failed', 'otlp_http')
 

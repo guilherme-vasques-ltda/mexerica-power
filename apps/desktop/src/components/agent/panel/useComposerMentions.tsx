@@ -7,6 +7,8 @@ import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
 import { MODEL_HINT_ATTR, mentionedModelHint } from '../../../mexerica/mention/modelHint'
+import { MentionReadErrors } from '../../../mexerica/groups/ChatReadError'
+import { botOptions } from '../../../mexerica/groups/botOptions'
 import { useMentionExtras } from '../../../mexerica/mention/useMentionExtras'
 import { useMentionQuery } from '../../../mexerica/mention/useMentionQuery'
 import { offersDevMention } from '../../../mexerica/support/dev-mention'
@@ -110,10 +112,9 @@ export function useComposerMentions(
           ...matchDevices(credentials?.options.devices ?? [], query).map(
             (device): MentionOption => ({ kind: 'device', device }),
           ),
-          ...matchSessions(sessions, query, scope?.sessionId).map((session): MentionOption => ({
-            kind: 'session',
-            session,
-          })),
+          ...matchSessions(sessions, query, scope?.sessionId).flatMap((session) =>
+            botOptions(session, only?.agents, team.data),
+          ),
           ...extras.options,
           ...(offersDevMention(query, reports) ? [{ kind: 'dev' } as const] : []),
         ]
@@ -214,7 +215,9 @@ export function useComposerMentions(
     return (text, filePaths, _mentions, options) => {
       const mentions = mentionedChipOffsetsFor(editorRef.current, text)
       const modelHint = modelsEnabled ? mentionedModelHint(editorRef.current, text) : undefined
-      const ids = [...new Set(mentions.map((mention) => mention.id))]
+      const ids = [
+        ...new Set(mentions.map((mention) => mention.id).filter((id) => !id.startsWith('agent:'))),
+      ]
       const accepted = send(text, filePaths, mentions, {
         ...options,
         ...(modelHint ? { modelHint } : {}),
@@ -232,6 +235,9 @@ export function useComposerMentions(
   const names = uninvited.map((member) => member.name || member.email)
   const ui = (
     <>
+      {query !== null && (
+        <MentionReadErrors team={team} access={channelId ? access : undefined} chats={chats} />
+      )}
       <MentionPicker
         allDevices={credentials?.options.devices ?? []}
         options={matches}

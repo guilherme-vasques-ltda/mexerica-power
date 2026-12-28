@@ -57,10 +57,8 @@ export type PersonUsage = {
   userId: string
   teamName: string | null
   aiRequests: number
-  aiTokens: number
   aiCostUsd: number
   transcriptionMinutes: number
-  translationChars: number
 }
 
 export type MonthUsage = {
@@ -98,7 +96,6 @@ export type PersonRecord = {
 }
 
 export type AdminResults = {
-  session: boolean
   summary: AdminSummary
   overview: AdminOverview
   usage: MonthUsage
@@ -230,10 +227,8 @@ export function parseUsage(value: unknown): MonthUsage {
         userId: str(row.userId),
         teamName: typeof row.teamName === 'string' ? row.teamName : null,
         aiRequests: num(row.aiRequests),
-        aiTokens: num(row.aiTokens),
         aiCostUsd: num(row.aiCostUsd),
         transcriptionMinutes: num(row.transcriptionMinutes),
-        translationChars: num(row.translationChars),
       })),
   }
 }

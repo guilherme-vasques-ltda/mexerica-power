@@ -98,7 +98,7 @@ async function services(match: object): Promise<ServiceRow[]> {
   }))
 }
 
-function grouped(match: object, key: string, limit = TOP) {
+function grouped(match: object, key: string) {
   return usageEvents()
     .aggregate<Group>([
       { $match: { ...match, [key]: { $type: 'string' } } },
@@ -110,7 +110,7 @@ function grouped(match: object, key: string, limit = TOP) {
         },
       },
       { $sort: { costUsd: -1, events: -1 } },
-      { $limit: limit },
+      { $limit: TOP },
     ])
     .toArray()
 }

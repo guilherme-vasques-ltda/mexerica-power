@@ -8,7 +8,6 @@ import { Table } from '../../components/Table'
 import { toast } from '../../components/ui/toast'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
-import { useRowLinkActions } from '../../lib/workspaceRowLink'
 import { useResourceList } from '../useResourceList'
 
 import { ErrorBlock } from './ErrorBlock'
@@ -40,39 +39,34 @@ export function CloudWatchLogGroupsView({
   refreshKey,
   onCount,
   onLoading,
-  getRowLink,
 }: CommonProps & {
   loader: ResourceListLoader<AwsLogGroup>
-  eventsLoader?: (group: AwsLogGroup) => Promise<AwsLogGroupEvents>
+  eventsLoader: (group: AwsLogGroup) => Promise<AwsLogGroupEvents>
   searchLoader?: (group: AwsLogGroup, options: AwsLogSearchOptions) => Promise<AwsLogSearchResult>
   streamsLoader?: (group: AwsLogGroup, nextToken?: string) => Promise<AwsLogStreamListing>
-  setRetention?: (group: AwsLogGroup, retentionDays: number | null) => Promise<void>
+  setRetention: (group: AwsLogGroup, retentionDays: number | null) => Promise<void>
   /** Drill-down selection, lifted to tab state so breadcrumbs/refresh own the chrome. */
-  detail?: { name: string; region: string } | null
-  setDetail?: (d: { name: string; region: string } | null) => void
-  getRowLink?: (group: AwsLogGroup) => string
+  detail: { name: string; region: string } | null
+  setDetail: (d: { name: string; region: string } | null) => void
 }) {
   const [menu, setMenu] = useState<{ group: AwsLogGroup; x: number; y: number } | null>(null)
-  const [localDetail, setLocalDetail] = useState<{ name: string; region: string } | null>(null)
-  const detailSel = detail !== undefined ? detail : localDetail
-  const setDetailSel = setDetail ?? setLocalDetail
   const [retentionTarget, setRetentionTarget] = useState<AwsLogGroup | null>(null)
   const [retentionValue, setRetentionValue] = useState('never')
   const [retentionSaving, setRetentionSaving] = useState(false)
   const { pollTick } = useWorkspaceTab()
-  const inDetail = !!detailSel
+  const inDetail = !!detail
   const { items, setItems, loading, error } = useResourceList(loader, refreshKey, onLoading, {
     enabled: !inDetail,
     pollTick,
   })
 
   const detailGroup = useMemo<AwsLogGroup | null>(() => {
-    if (!detailSel) return null
+    if (!detail) return null
 
     return (
-      items.find((g) => g.name === detailSel.name && g.region === detailSel.region) ?? {
-        name: detailSel.name,
-        region: detailSel.region,
+      items.find((g) => g.name === detail.name && g.region === detail.region) ?? {
+        name: detail.name,
+        region: detail.region,
         arn: null,
         createdAt: null,
         retentionDays: null,
@@ -80,37 +74,25 @@ export function CloudWatchLogGroupsView({
         logGroupClass: null,
       }
     )
-  }, [items, detailSel])
-
-  const linkActions = useRowLinkActions(getRowLink)
+  }, [items, detail])
 
   function buildGroupMenu(group: AwsLogGroup): ContextMenuItem[] {
-    const linkItems = linkActions(group)
-
     return [
-      ...linkItems,
-      ...(linkItems.length > 0 ? [{ key: 'sep0', separator: true } as const] : []),
       {
         key: 'copy-name',
         label: t('Copy log group name'),
         icon: Copy,
         onSelect: () => void navigator.clipboard.writeText(group.name),
       },
-      ...(setRetention
-        ? [
-            {
-              key: 'set-retention',
-              label: t('Set retention…'),
-              icon: Pencil,
-              onSelect: () => {
-                setRetentionValue(
-                  group.retentionDays != null ? String(group.retentionDays) : 'never',
-                )
-                setRetentionTarget(group)
-              },
-            } satisfies ContextMenuItem,
-          ]
-        : []),
+      {
+        key: 'set-retention',
+        label: t('Set retention…'),
+        icon: Pencil,
+        onSelect: () => {
+          setRetentionValue(group.retentionDays != null ? String(group.retentionDays) : 'never')
+          setRetentionTarget(group)
+        },
+      },
       {
         key: 'open-console',
         label: t('Open in AWS console'),
@@ -121,7 +103,7 @@ export function CloudWatchLogGroupsView({
   }
 
   const saveRetention = async () => {
-    if (!setRetention || !retentionTarget) return
+    if (!retentionTarget) return
     const days = retentionValue === 'never' ? null : Number(retentionValue)
 
     setRetentionSaving(true)
@@ -150,7 +132,7 @@ export function CloudWatchLogGroupsView({
     if (!inDetail) onCount(filtered.length)
   }, [filtered.length, onCount, inDetail])
 
-  if (detailGroup && eventsLoader) {
+  if (detailGroup) {
     return (
       <LogGroupEventsView
         group={detailGroup}
@@ -191,9 +173,7 @@ export function CloudWatchLogGroupsView({
         loading={loading}
         rows={filtered}
         rowKey={(r) => `${r.region}:${r.name}`}
-        onPrimaryAction={(g) =>
-          eventsLoader ? setDetailSel({ name: g.name, region: g.region }) : undefined
-        }
+        onPrimaryAction={(g) => setDetail({ name: g.name, region: g.region })}
         onRowContextMenu={(group, e) => setMenu({ group, x: e.clientX, y: e.clientY })}
         storageKey="aws.log-groups"
         defaultSort={{ key: 'name', dir: 'asc' }}

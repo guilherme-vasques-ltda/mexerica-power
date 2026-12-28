@@ -1,11 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembers } from '@/lib/identity'
 import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
+import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
 import { isPublicBot } from '@/mexerica/public-bots'
 
 import { agentConversations } from './db/shared'
 
-export type DirectoryBot = { sessionId: string; name: string; avatar: string; public: boolean }
+export type DirectoryBot = {
+  sessionId: string
+  name: string
+  avatar: string
+  public: boolean
+  reserved?: true
+}
 export type DirectoryMember = {
   id: string
   name: string
@@ -37,10 +44,20 @@ export async function teamDirectory(
         userId: { $in: members.map((member) => member.id) },
         kind: { $ne: 'channel' },
         avatar: { $exists: true },
+        ...NOT_PROJECT_BOT,
         archivedAt: { $exists: false },
         $or: [{ public: true }, ...(onlyPublic ? [] : [{ userId: viewerId }])],
       },
-      { projection: { sessionId: 1, userId: 1, title: 1, avatar: 1, public: 1 } },
+      {
+        projection: {
+          sessionId: 1,
+          userId: 1,
+          title: 1,
+          avatar: 1,
+          public: 1,
+          reservedFromBots: 1,
+        },
+      },
     )
     .sort({ title: 1 })
     .toArray()
@@ -55,6 +72,7 @@ export async function teamDirectory(
         name: bot.title,
         avatar: bot.avatar ?? '',
         public: isPublicBot(bot),
+        ...(bot.reservedFromBots ? { reserved: true as const } : {}),
       }))
 
     const entry = (bots: DirectoryBot[]) => {

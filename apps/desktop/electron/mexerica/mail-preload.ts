@@ -1,9 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
-import type { MailDownload, MailOp, MailUpload } from '../../shared/mexerica/mail-contract'
+import type {
+  MailDownload,
+  MailOp,
+  MailUpload,
+  SignInInput,
+} from '../../shared/mexerica/mail-contract'
 
 export const mailPreloadApi = {
+  mexericaMailSignIn: (userId: string, teamId: string, input: SignInInput) =>
+    ipcRenderer.invoke('mexerica:mailSignIn', userId, teamId, input),
   mexericaMail: (userId: string, teamId: string, op: MailOp) =>
     ipcRenderer.invoke('mexerica:mail', userId, teamId, op),
   mexericaMailAttach: (userId: string, teamId: string, file: MailUpload) =>

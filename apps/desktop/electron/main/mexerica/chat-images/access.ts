@@ -1,15 +1,18 @@
 import * as http from '../../../agent/http.ts'
 
 import type { ChatImageScope } from '../../../../shared/mexerica/chat-images.ts'
+import type { AgentConversation } from '../../../../src/api/agent-types.ts'
 import type { SignedIn } from '../../../account-request.ts'
-import type { Conversation } from '../../../agent/types.ts'
 
 export type ChatImageAccess = 'allowed' | 'denied' | 'unreachable'
 
 export async function chatImageAccess(
   account: SignedIn,
   { teamId, sessionId }: ChatImageScope,
-  read = http.callJson<Pick<Conversation, 'isOwner' | 'readOnly' | 'sessionId' | 'teamId'> | null>,
+  read = http.callJson<Pick<
+    AgentConversation,
+    'isOwner' | 'readOnly' | 'sessionId' | 'teamId'
+  > | null>,
 ): Promise<ChatImageAccess> {
   try {
     const query = new URLSearchParams({ teamId, messages: 'omit', tail: '1', runtimeState: 'omit' })

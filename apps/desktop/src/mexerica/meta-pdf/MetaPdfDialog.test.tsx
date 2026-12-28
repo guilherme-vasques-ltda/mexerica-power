@@ -170,7 +170,6 @@ test('the review names file, question, destination, payer, ceiling, coverage and
   assert.match(shown, /\$1\.32/u)
   assert.match(shown, new RegExp(question.replace('?', '\\?'), 'u'))
   assert.match(shown, /storage turned off\. That does not guarantee Meta keeps nothing/u)
-  assert.match(shown, /does not guarantee Meta keeps nothing/u)
   assert.match(shown, /no guarantee the whole document is read/u)
   assert.match(shown, /not saved in the chat history/u)
   assert.equal(calls.run, undefined)

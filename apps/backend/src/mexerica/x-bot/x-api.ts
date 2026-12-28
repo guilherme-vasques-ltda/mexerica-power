@@ -263,12 +263,5 @@ export function xClient(
 
       return typeof body.data?.id === 'string' ? body.data.id : ''
     },
-
-    async deletePost(accessToken: string, postId: string): Promise<void> {
-      await call(`/2/tweets/${encodeURIComponent(postId)}`, {
-        method: 'DELETE',
-        headers: bearer(accessToken),
-      })
-    },
   }
 }

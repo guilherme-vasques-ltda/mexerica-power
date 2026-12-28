@@ -80,6 +80,8 @@ test("a row's gutter shows its own dot, else a folded child's, and only on conve
 
   assert.equal(gutterDot({ ...row, dot: 'unread' }, [{ dot: 'waiting' }]), 'unread')
   assert.equal(gutterDot(row, [{ dot: null }, { dot: 'waiting' }]), 'waiting')
+  assert.equal(gutterDot(row, [{ dot: 'unread' }, { dot: 'waiting' }]), 'waiting')
+  assert.equal(gutterDot(row, [{ dot: 'waiting' }, { dot: 'unread' }]), 'waiting')
   assert.equal(gutterDot(row, []), null)
   assert.equal(gutterDot({ key: 'agents', dot: 'unread' }, []), undefined)
 })

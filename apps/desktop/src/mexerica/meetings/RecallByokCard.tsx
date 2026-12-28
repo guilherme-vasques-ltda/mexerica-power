@@ -70,7 +70,9 @@ function RecallByokForm({ team, account }: { team: AtlasTeam; account: TeamRecal
       setApiKey('')
       toast.success(t('Recall.ai account saved'))
     } catch (err) {
-      toast.apiError(t('Could not save Recall.ai account'), err)
+      toast.apiError(t('Could not save Recall.ai account'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setBusy(null)
     }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #7239: inviting another Bot into a 1-on-1 Bot chat is refused on both channel_invite and REST,
 // while a group chat with one Bot still accepts invites.
 import assert from 'node:assert/strict'
@@ -114,6 +115,22 @@ export default {
       })
 
       assert.equal(addedFirst.status, 200)
+      const dmWithSingleBotGroup = await callApi<{ questionsBotId?: string }>(
+        stack,
+        'GET',
+        `/agent/conversations/${dm}`,
+      )
+
+      assert.equal(dmWithSingleBotGroup.status, 200)
+      assert.equal(dmWithSingleBotGroup.body.questionsBotId, botId)
+      const groupWithSingleBot = await callApi<{ questionsBotId?: string }>(
+        stack,
+        'GET',
+        `/agent/conversations/${groupId}`,
+      )
+
+      assert.equal(groupWithSingleBot.status, 200)
+      assert.equal(groupWithSingleBot.body.questionsBotId, undefined)
       const groupFrom = agentLog(stack).length
       const groupInviteArgs = JSON.stringify({
         label: 'Invite helper Bot to group',

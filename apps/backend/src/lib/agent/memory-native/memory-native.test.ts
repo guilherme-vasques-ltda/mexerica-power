@@ -530,10 +530,6 @@ describe('createMemoryRecord dedupe honors explicit supersede', () => {
   })
 
   test('team-scope supersede tombstones the superseded team record', async () => {
-    // The store refused team supersede while no caller recorded the
-    // supersede_correction signal. Auto-ingest's contradiction check earned the
-    // path, so a corrected team belief now REPLACES the wrong one instead of
-    // stacking beside it — the defect this whole path exists to fix.
     const existing = await createMemoryRecord({
       scope: 'team',
       ownerUserId: USER,

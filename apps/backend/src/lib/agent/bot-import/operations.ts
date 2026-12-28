@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
-
+import { derivedAvatar } from '@/lib/agent/bot-avatars'
 import { createBot } from '@/lib/agent/bots'
 import {
   agentConversations,
@@ -10,16 +9,21 @@ import {
 } from '@/lib/agent/db'
 import { addChannelAgent } from '@/lib/agent/db/channels'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
-import { personalSkillsScope, putSkillObjects } from '@/lib/agent/skill-store/service'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { AppError } from '@/lib/errors'
 import { storeAvatar } from '@/lib/identity/avatar-upload'
+import { isMigration } from '@/mexerica/bot-migration/contract'
+import { installMigrationSkills } from '@/mexerica/bot-migration/skills'
+import { installPackage } from '@/mexerica/bot-packages/install'
+import { isPackage } from '@/mexerica/bot-packages/model'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
 
 import { ImportScheduleFailure } from './batch'
 import { importedFileReferences, importBotFiles } from './files'
 import { startFirstTurn } from './first-turn'
+import { shipsRoutinesOff } from './manifest'
+import { installPersonalSkills } from './personal-skills'
 import { triggerKind, waitingRoutineFact, waitsForConnection } from './routine-trigger'
 import { saveTemplateOrigin } from './template-origin'
 
@@ -57,9 +61,9 @@ async function saveFacts(batch: ImportBatch, item: ImportItem, memories: string[
   })
 }
 
-async function schedules(
-  batch: ImportBatch,
-  item: ImportItem,
+export async function importedRoutines(
+  batch: Pick<ImportBatch, 'id' | 'userId' | 'teamId' | 'manifest'>,
+  item: Pick<ImportItem, 'kind' | 'key' | 'sessionId'>,
   source: ImportedBot | ImportedChat,
   enabled: boolean,
 ) {
@@ -87,16 +91,12 @@ async function schedules(
           ...kind,
           targetSessionId: item.sessionId,
           messageTemplate,
-          enabled:
-            batch.manifest.source.application !== 'nuphos-template' &&
-            enabled &&
-            routine.requestedEnabled,
+          enabled: !shipsRoutinesOff(batch.manifest) && enabled && routine.requestedEnabled,
           dedupeKey: `bot-import:${batch.id}:${item.kind}:${item.key}:${routine.key}`,
         },
         { userId: batch.userId, teamId: batch.teamId, source: 'user', via: 'bot_import' },
       )
 
-      // The row type leaves _id optional; a stored Trigger always has one.
       if (trigger.id) created.push({ id: trigger.id, name: trigger.name })
     } catch (error) {
       // An event needs its owner's account connected; the Bot keeps the routine until it is.
@@ -115,38 +115,6 @@ async function schedules(
   return { warnings, created, waiting }
 }
 
-async function skills(
-  batch: ImportBatch,
-  item: ImportItem,
-  source: ImportedBot,
-  archive: BotBundleArchive,
-) {
-  for (const skill of source.skills) {
-    // Namespaced packages never replace an unrelated personal or team skill.
-    const suffix = createHash('sha256')
-      .update(`${batch.digest}:${source.key}:${skill.key}`)
-      .digest('hex')
-      .slice(0, 12)
-    const name = `import-${skill.key.slice(0, 32)}-${suffix}`
-    const prefix = `${skill.directory}/`
-    const writes = [...archive.files]
-      .filter(([path]) => path.startsWith(prefix))
-      .map(([path, bytes]) => ({
-        key: `skills/${name}/${path.slice(prefix.length)}`,
-        body: Buffer.from(bytes),
-        contentType: null,
-      }))
-    const mutationId = createHash('sha256')
-      .update(`${batch.id}:${item.key}:${skill.key}`)
-      .digest('hex')
-
-    await putSkillObjects(personalSkillsScope(batch.teamId, batch.userId), writes, {
-      mutationId,
-      actor: { userId: batch.userId, source: 'import', conversationId: item.sessionId },
-    })
-  }
-}
-
 async function saveAvatar(
   batch: ImportBatch,
   item: ImportItem,
@@ -159,6 +127,7 @@ async function saveAvatar(
 
   if (!bytes || !bot?._id || bot.userId !== batch.userId || bot.teamId !== batch.teamId)
     throw new Error('Bot avatar destination not found')
+  if (isMigration(batch.manifest) && bot.avatar !== derivedAvatar(item.sessionId)) return
   const avatar = await storeAvatar(bot._id.toHexString(), bytes)
 
   if (!(await updateBotSelf(item.sessionId, batch.userId, batch.teamId, { avatar }, 'bot_import')))
@@ -171,6 +140,7 @@ export function importOperations(
   save: ImportOperations['save'],
   /** Whether its importer may give Full Access: a person may, a task or agent token may not. */
   fullAccess: boolean,
+  madeByOwner = false,
 ): ImportOperations {
   return {
     checkAccess: async (owner) => {
@@ -182,31 +152,67 @@ export function importOperations(
       await assertNoSecretInInstructions(source.instructions)
       const existing = await getConversationBySessionId(item.sessionId)
 
-      // A person chose to import it, so it starts in Full Access as a Bot made with "+" does.
+      const migration = isMigration(batch.manifest)
+      const instructions = importedFileReferences(source.instructions, source.files, item.sessionId)
+
       if (!existing)
         await createBot(
           batch.userId,
           batch.teamId,
-          fullAccess,
+          fullAccess && !migration,
           {
+            migration,
+            // Create the Bot with its instructions. A retry preserves edits made since.
+            ...(migration
+              ? {
+                  instructions,
+                  initialModel: batch.selection?.models?.find(({ key }) => key === source.key)
+                    ?.model,
+                }
+              : {}),
             source: { via: 'bot_import' },
+            madeByOwner,
             title: source.name,
             runtimeId: batch.runtimeId,
             agentRuntime: batch.agentRuntime,
           },
           item.sessionId,
         )
-      else if (existing.userId !== batch.userId || existing.teamId !== batch.teamId)
+      else if (
+        existing.userId !== batch.userId ||
+        existing.teamId !== batch.teamId ||
+        (migration && (!existing.migratedBot || !existing.avatar))
+      )
         throw new Error('Destination ownership changed')
-      await updateBotSelf(item.sessionId, batch.userId, batch.teamId, {
-        instructions: importedFileReferences(source.instructions, source.files, item.sessionId),
-      })
+
+      if (!migration)
+        await updateBotSelf(
+          item.sessionId,
+          batch.userId,
+          batch.teamId,
+          { instructions },
+          'bot_import',
+        )
       await saveTemplateOrigin(batch, item)
       await saveAvatar(batch, item, source, archive)
-      await skills(batch, item, source, archive)
-      if (source.memories.length) await saveFacts(batch, item, source.memories)
+      // Mexerica (MEP-1935): a package's skills and notes stay with this Bot, not with the person.
+      if (isPackage(batch.manifest))
+        await installPackage(
+          { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId },
+          archive,
+        )
+      else {
+        if (migration)
+          await installMigrationSkills(
+            { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId },
+            source,
+            archive,
+          )
+        else await installPersonalSkills(batch, item, source, archive)
+        if (source.memories.length) await saveFacts(batch, item, source.memories)
+      }
       await importBotFiles(batch, item, source, archive, save)
-      const { warnings, created, waiting } = await schedules(batch, item, source, enable)
+      const { warnings, created, waiting } = await importedRoutines(batch, item, source, enable)
 
       if (waiting.length)
         await saveFacts(
@@ -225,7 +231,7 @@ export function importOperations(
           kind: 'channel',
         })
         await addChannelAgent(item.privateChatId, item.sessionId)
-        if (source.greeting)
+        if (!migration && source.greeting)
           await startFirstTurn(
             batch,
             { ...item, privateChatId: item.privateChatId },
@@ -239,7 +245,10 @@ export function importOperations(
     },
     chat: async (source, item, members, lead, enable) => {
       const existing = await getConversationBySessionId(item.sessionId)
+      const migration = isMigration(batch.manifest)
 
+      if (!existing && migration && item.groupReady)
+        throw new Error('Destination group was removed')
       if (
         existing &&
         (existing.userId !== batch.userId ||
@@ -255,30 +264,35 @@ export function importOperations(
         title: source.name,
         firstMessage: '',
         kind: 'channel',
+        ...(migration ? { importedGroup: { lead }, instructions: source.instructions } : {}),
       })
-      for (const sessionId of members) await addChannelAgent(item.sessionId, sessionId)
-      await agentConversations().updateOne(
-        { sessionId: item.sessionId, userId: batch.userId, teamId: batch.teamId },
-        {
-          // Named, it is a group: with one Bot alone it would be that Bot's own chat.
-          $set: {
-            group: true,
-            instructions: source.instructions,
-            ...(lead ? { leadAgentSessionId: lead } : {}),
+      if (!migration || !item.groupReady)
+        for (const sessionId of members) await addChannelAgent(item.sessionId, sessionId)
+      if (migration && !item.groupReady) {
+        item.groupReady = true
+        await save(item)
+      }
+      if (!migration) {
+        await agentConversations().updateOne(
+          { sessionId: item.sessionId, userId: batch.userId, teamId: batch.teamId },
+          {
+            $set: {
+              group: true,
+              instructions: source.instructions,
+              ...(lead ? { leadAgentSessionId: lead } : {}),
+            },
+            ...(!lead ? { $unset: { leadAgentSessionId: '' } } : {}),
           },
-          ...(!lead ? { $unset: { leadAgentSessionId: '' } } : {}),
-        },
-      )
-      // Shared-chat summaries are placed in each imported member's private pool, never the team pool.
-      for (const sessionId of members)
-        await saveFacts(batch, { ...item, sessionId }, source.memories)
+        )
+        for (const sessionId of members)
+          await saveFacts(batch, { ...item, sessionId }, source.memories)
+      }
 
-      // Scheduled prompts enter the channel through the ordinary channel delivery path.
       const selectedMembers = source.members.filter((key) => batch.selection?.botKeys.includes(key))
       const incomplete = members.length < selectedMembers.length || Boolean(source.lead && !lead)
       const warnings = incomplete
         ? ['Group schedules were not created because a selected member or lead is missing']
-        : (await schedules(batch, item, source, enable)).warnings
+        : (await importedRoutines(batch, item, source, enable)).warnings
 
       return warnings
     },

@@ -10,7 +10,7 @@ import { OFFICIAL_MCP_PROVIDERS } from './providers'
 
 export const mediaLimit = 5 * 1024 * 1024
 const endpoint = OFFICIAL_MCP_PROVIDERS.titanos.resource
-const uuid = z.string().uuid()
+const uuid = z.guid()
 const receipt = z.object({ upload_id: uuid, status: z.literal('completed'), asset_id: uuid })
 const intent = z.object({
   upload_id: uuid,

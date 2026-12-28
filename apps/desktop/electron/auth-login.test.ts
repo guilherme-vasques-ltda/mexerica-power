@@ -254,6 +254,7 @@ test('native: one browser hop to the chosen provider, with the target registered
   assert.equal(opened.searchParams.get('confirm_link'), null)
   assert.equal(opened.searchParams.get('state'), null, 'no caller-supplied state in the URL')
 
+  assert.equal(registrations.length, 1)
   const reg = registrations[0]
 
   assert.ok(reg, 'the loopback target must be registered before the browser opens')
@@ -712,21 +713,6 @@ test('a backend without the native endpoint fails without opening a browser', as
 
   await assert.rejects(auth.login('google'), /nope/)
   assert.equal(openedUrls.length, 0)
-})
-
-test('the probe never spends the real handle', async () => {
-  // It runs before registration, so it has none to spend — and the handle that
-  // does get registered is the one the browser is sent with.
-  const loginPromise = auth.login('google')
-
-  loginPromise.catch(() => undefined)
-  const opened = await waitForBrowser()
-
-  assert.equal(registrations.length, 1)
-  assert.equal(opened.searchParams.get('handle'), HANDLE)
-
-  await hitCallback(registeredPort(), { state: registrations[0]!.clientState, code: DELIVERY_CODE })
-  await loginPromise
 })
 
 test('signing out ends the session on the server', async () => {

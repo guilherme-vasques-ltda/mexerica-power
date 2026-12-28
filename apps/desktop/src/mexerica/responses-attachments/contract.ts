@@ -57,7 +57,6 @@ export type PrepareRequest = {
 export type PrepareIssue = 'consent_required' | InspectIssue
 
 /** The only thing a send carries: never bytes, file details or a "consented" flag. */
-export const SEND_META_KEY = 'mexerica/responsesAttachments'
 export type SendMeta = { version: 1; receipt: string; turnId: string }
 
 export type Evidence =

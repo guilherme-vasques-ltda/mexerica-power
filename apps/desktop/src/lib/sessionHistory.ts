@@ -27,17 +27,15 @@ import type {
 } from './session-history/store.ts'
 
 export {
-  mergeSessionVisits,
   parseSessionHistory,
   readPendingSessionMutations,
   readSessionHistory,
   resetSessionHistorySyncState,
   sessionHistoryImportedKey,
   sessionHistoryKey,
-  sessionHistoryPendingKey,
   sessionHistoryRevisionKey,
 } from './session-history/store.ts'
-export type { PendingSessionMutation, SessionRecentsSnapshot, SessionVisit }
+export type { SessionRecentsSnapshot, SessionVisit }
 
 async function runInitialImport(
   userId: string,

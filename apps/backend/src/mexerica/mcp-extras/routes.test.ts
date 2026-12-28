@@ -152,6 +152,15 @@ describe('mcp-extras routes', () => {
 
     expect(resBadField.status).toBe(400)
 
+    for (const body of ['{"a', '{"\\x":1}']) {
+      const malformed = await owner.app.request(
+        `/agent/conversations/conv-1/mcp-elicitations/${created._id}/respond`,
+        { method: 'POST', headers: { 'content-type': 'application/json' }, body },
+      )
+
+      expect(malformed.status).toBe(400)
+    }
+
     const resOk = await owner.app.request(
       `/agent/conversations/conv-1/mcp-elicitations/${created._id}/respond`,
       {

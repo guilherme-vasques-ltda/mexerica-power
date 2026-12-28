@@ -135,7 +135,9 @@ export function useBotCredentials(
         .catch((err: unknown) => {
           if (latest.current !== request) return
           setDraft(undefined)
-          toast.apiError(t('Failed to update credentials'), err)
+          toast.apiError(t('Failed to update credentials'), err, {
+            fallback: t('Check your connection and try again.'),
+          })
         })
         .finally(() => {
           if (latest.current === request) setSaving(false)

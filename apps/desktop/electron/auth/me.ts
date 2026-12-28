@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { apiUrl } from '../api-endpoint.ts'
 import { authSession } from '../auth-session.ts'
 import { classifyMeFailure, decideAuthStatus, isValidUserInfo } from '../auth-status.ts'
 
@@ -7,34 +6,13 @@ import { OtherBackendError } from './accounts.ts'
 import { commitConfigIf, readConfig } from './config.ts'
 
 import type { AuthSession } from '../auth-session.ts'
-import type { AuthStatus, MeProbe, UserInfo } from '../auth-status.ts'
+import type { AuthStatus, MeProbe } from '../auth-status.ts'
 import type { Config } from './config.ts'
 
 // Bounded so a half-open connection / hung server can't leave the renderer
 // stuck on the "checking" splash forever — a timeout aborts the fetch, which
 // surfaces as a transient probe (keep the session, retry next launch).
 const AUTH_ME_TIMEOUT_MS = 10_000
-
-/** Who `token` is, asked of `api`, the backend that issued it. */
-export async function fetchUserInfo(token: string, api: string = apiUrl()): Promise<UserInfo> {
-  const res = await fetch(`${api}/auth/me`, {
-    headers: {
-      authorization: `Bearer ${token}`,
-    },
-    signal: AbortSignal.timeout(AUTH_ME_TIMEOUT_MS),
-  })
-
-  if (!res.ok) {
-    throw new Error(`HTTP ${String(res.status)}`)
-  }
-  const body = await res.json()
-
-  if (!isValidUserInfo(body)) {
-    throw new Error('Malformed /auth/me response')
-  }
-
-  return body
-}
 
 // Probe GET /auth/me, classifying the outcome so status() can tell a credential
 // the backend proved dead (clear the sign-in) apart from a refusal it cannot

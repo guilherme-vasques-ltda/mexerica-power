@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_compact_hint">Звільняє пам\'ять ШІ, не змінюючи ваші повідомлення</string>
+    <string name="mexerica_compact_running">Розмова стискається…</string>
+    <string name="mexerica_compact_done">Розмову стиснуто. Ваші повідомлення не змінилися.</string>
+    <string name="mexerica_compact_renewed">ШІ почав новий сеанс з останніми повідомленнями. Старіші подробиці зникли з його пам\'яті.</string>
+    <string name="mexerica_compact_nothing">Поки що немає чого стискати.</string>
+    <string name="mexerica_compact_busy">ШІ зайнятий або чекає на вас. Спробуйте ще раз, коли він закінчить.</string>
+    <string name="mexerica_compact_offline">ШІ не в мережі. Спробуйте ще раз, коли він повернеться.</string>
+    <string name="mexerica_compact_failed">Не вдалося стиснути розмову. Спробуйте ще раз.</string>
+    <string name="mexerica_compact_unconfirmed">ШІ не підтвердив стиснення.</string>
+    <string name="mexerica_compact_not_owner">Стиснути цю розмову може лише власник.</string>
+    <string name="mexerica_compact_old_server">Оновіть сервер, щоб стискати розмови.</string>
+    <string name="mexerica_compact_alone">Надішліть /compact окремо, без тексту й файлів.</string>
+    <string name="mexerica_compact_private">В режимі інкогніто кожне повідомлення починається з нуля, тому стискати нічого.</string>
+    <string name="mexerica_compact_no_ai">У цьому чаті не відповідає жоден ШІ.</string>
+    <string name="mexerica_compact_connection">Перевірте підключення та повторіть спробу.</string>
+    <string name="mexerica_compact_confirm_title">Почати новий сеанс ШІ?</string>
+    <string name="mexerica_compact_confirm_body">Mexerica не знайшла способу стиснути розмову цього ШІ. Новий сеанс почне його контекст заново, лише з останніми повідомленнями. Ваші повідомлення залишаться в чаті, але ШІ втратить старіші подробиці, і скасувати це не можна.</string>
+    <string name="mexerica_compact_confirm">Почати новий сеанс</string>
+    <string name="mexerica_compact_unchanged">Нічого не змінилося. Розмову не стиснуто.</string>
+</resources>

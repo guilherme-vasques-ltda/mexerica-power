@@ -61,7 +61,7 @@ export function SkillDetailPane({
   canEdit: boolean
   canDelete: boolean
   fileInputRef: RefObject<HTMLInputElement | null>
-  onUploadFile: (file: File, keyOverride?: string) => void
+  onUploadFile: (file: File) => void
   onDeleteFile: (key: string) => void
   onDeleteSkill: () => void
   onClose: () => void

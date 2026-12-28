@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Testing
 @testable import nuphos_ios
@@ -31,5 +32,7 @@ enum SidebarFavoritesTests {
         #expect(entry(href: "/teams/team-1/triggers").sessionId == nil)
         #expect(entry(href: "/teams/team-1/agent/ses_abc/extra").sessionId == nil)
         #expect(entry(key: "team.triggers").sessionId == nil)
+        // A starred panel names its chat in the query and is not a pinned chat.
+        #expect(entry(href: "/teams/team-1/artifacts/report?chat=ses_abc").sessionId == nil)
     }
 }

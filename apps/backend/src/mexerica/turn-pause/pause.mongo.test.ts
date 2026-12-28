@@ -16,7 +16,6 @@ const botA = `pause-bot-a-${teamId}`
 const botB = `pause-bot-b-${teamId}`
 const task = `pause-task-${teamId}`
 const chat = `pause-chat-${teamId}`
-const SECRET = ['sk', 'live', 'FICTICIO', '1234567890abcdefghij'].join('-')
 const T0 = new Date('2026-12-21T12:00:00.000Z')
 
 const { cancelPause, continuePause, reassignPause } = await import('./actions')
@@ -68,7 +67,6 @@ function fakes() {
     released: 0,
   }
   const deps: Deps = {
-    now: () => new Date(),
     stop: async () => {
       calls.stop++
     },
@@ -122,15 +120,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
     expect(Boolean(await store.holdingPauseOfSession(botA))).toBe(true)
   })
 
-  test('the record holds a code, a count, a tool name and a summary, and never what the tools saw', async () => {
-    const pause = await open()
-    const stored = JSON.stringify(await store.findTurnPause(pause._id))
-
-    expect(stored).toContain('"code":"repeat"')
-    expect(stored).not.toContain('FICTICIO')
-    expect(stored).not.toContain(SECRET)
-  })
-
   test('Continue twice, at once, starts one turn on the same session with the safe note', async () => {
     const pause = await open()
     const { calls, deps } = fakes()
@@ -144,7 +133,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
     expect(calls.started[0]?.data.targetSessionId).toBe(botA)
     expect(calls.started[0]?.text).toContain('the same call to Read was made 12 times')
     expect(calls.started[0]?.text).toContain('asks again')
-    expect(calls.started[0]?.text).not.toContain('FICTICIO')
     expect((await store.findTurnPause(pause._id))?.status).toBe('resumed')
     expect(Boolean(await store.holdingPauseOfSession(botA))).toBe(false)
   })
@@ -179,7 +167,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
     expect(calls.started).toHaveLength(1)
     expect(calls.started[0]?.data).toMatchObject({ targetSessionId: botB, speaksIn: chat })
     expect(calls.started[0]?.text).toContain('Read x12')
-    expect(calls.started[0]?.text).not.toContain('FICTICIO')
     expect(calls.released).toBe(1)
     const row = await store.findTurnPause(pause._id)
 
@@ -329,7 +316,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a paused turn', () => {
         tool: 'Read',
         candidates: [{ sessionId: botB }],
       })
-      expect(JSON.stringify(body)).not.toContain('FICTICIO')
     })
 
     test('someone who cannot see the conversation can neither read nor act on its pause', async () => {

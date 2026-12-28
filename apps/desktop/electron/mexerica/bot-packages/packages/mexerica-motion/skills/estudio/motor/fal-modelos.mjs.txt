@@ -1,0 +1,76 @@
+// IDs e nomes de campos verificados no catálogo da fal. As URLs da fila usam só dono/aplicativo.
+// https://fal.ai/docs/documentation/model-apis/inference/queue
+const referencias = 'kling/v4.5-preview/reference-to-video';
+const quadros = 'kling/v4.5-preview/image-to-video';
+const sunburst = 'openai/gpt-image-2.6/sunburst/text-to-image';
+const flare = 'openai/gpt-image-2.6/flare/edit';
+const banana = 'google/nano-banana-3';
+const modelos = new Map([
+  ['minimax', {raiz:'minimax/h3-max-turbo', limite:50000, max:1}],
+  ['ltx', {raiz:'fal-ai/ltx-2.3', limite:5000, max:1}],
+  [referencias, {raiz:'kling/v4.5-preview', limite:52000, min:1, max:9}],
+  [quadros, {raiz:'kling/v4.5-preview', limite:52000, min:1, max:2}],
+  [sunburst, {raiz:'openai/gpt-image-2.6', limite:32000, max:0, imagem:true}],
+  [flare, {raiz:'openai/gpt-image-2.6', limite:32000, min:1, max:16, imagem:true}],
+  [banana, {raiz:'google/nano-banana-3', limite:50000, max:0, imagem:true}],
+]);
+export function raizesFal(modelo) {
+  const opcoes = modelo === undefined ? [...modelos.values()] : [modelos.get(modelo)];
+  return new Map(opcoes.filter(Boolean).map(m => [m.raiz, Boolean(m.imagem)]));
+}
+
+export function montarFal(input, validarImagem) {
+  const {kind, model, seconds, aspect, prompt, imageUrl, imageUrls} = input ?? {};
+  const spec = modelos.get(model);
+  if (!spec || kind !== (spec.imagem ? 'image' : 'video'))
+    throw Error('Escolha o ID de um modelo fal.ai compatível com o tipo de mídia.');
+  if (typeof prompt !== 'string' || prompt.trim().length < (model === banana ? 3 : 1) ||
+      prompt.length > spec.limite * 2 || [...prompt].length > spec.limite)
+    throw Error('Confira a descrição para este modelo. Limite de ' + spec.limite + ' caracteres.');
+  if (aspect !== '9:16' && aspect !== '16:9') throw Error('Use a proporção 9:16 ou 16:9.');
+  if (imageUrls !== undefined && (imageUrl !== undefined || !Array.isArray(imageUrls) || !imageUrls.length))
+    throw Error('Envie apenas uma lista de referências ou uma imagem.');
+  const imagens = imageUrls ?? (imageUrl === undefined ? [] : [imageUrl]);
+  if (imagens.length < (spec.min ?? 0) || imagens.length > spec.max)
+    throw Error('Quantidade de imagens inválida para ' + model + '.');
+  for (const valor of imagens) validarImagem(valor);
+  if (spec.imagem) {
+    if (seconds !== undefined) throw Error('Remova a duração do pedido de imagem.');
+    const payload = {prompt, output_format:'jpeg', num_images:1, sync_mode:false};
+    if (model === banana) Object.assign(payload, {aspect_ratio:aspect, resolution:'1K', limit_generations:true});
+    else {
+      const [width, height] = aspect === '9:16' ? [1008,1792] : [1792,1008];
+      Object.assign(payload, {image_size:{width,height}, quality:'high', enable_safety_checker:true});
+      if (model === flare) payload.image_urls = imagens;
+    }
+    return {endpoint:model, payload};
+  }
+  const payload = {prompt, duration:seconds, enable_safety_checker:true};
+  if (model === referencias || model === quadros) {
+    if (!Number.isInteger(seconds) || seconds < 3 || seconds > 45)
+      throw Error('O Kling aceita durações inteiras de 3 a 45 segundos.');
+    payload.resolution = '1080p';
+    if (model === referencias) {
+      const outros = [...prompt.replace(/[\x00-\x7f]/g, '')].length;
+      if (([...prompt].length - outros) * 22 + outros * 52 > 52000 * 22)
+        throw Error('Encurte a descrição. O Kling usa um limite combinado por idioma.');
+      Object.assign(payload, {image_urls:imagens, aspect_ratio:aspect});
+    } else {
+      payload.start_image_url = imagens[0];
+      if (imagens.length === 2) payload.end_image_url = imagens[1];
+    }
+    // O Kling não expõe generate_audio. Descarte a faixa original na montagem.
+    return {endpoint:model, payload};
+  }
+  if (model === 'minimax' && (!Number.isFinite(seconds) || seconds < 0.92 || seconds > 15))
+    throw Error('O MiniMax aceita de 0,92 a 15 segundos.');
+  if (model === 'ltx' && (!Number.isInteger(seconds) || seconds % 2 || seconds < 6 || seconds > 20))
+    throw Error('O LTX aceita durações pares de 6 a 20 segundos.');
+  const modalidade = imagens.length ? 'image-to-video' : 'text-to-video';
+  payload.generate_audio = false;
+  if (imagens.length) payload.image_url = imagens[0];
+  if (!imagens.length || model === 'ltx') payload.aspect_ratio = aspect;
+  if (model === 'ltx') Object.assign(payload, {resolution:'1080p', fps:25});
+  else Object.assign(payload, {resolution:'480P', sync_mode:false, prompt_expansion_mode:'disabled'});
+  return {endpoint:spec.raiz + '/' + modalidade + (model === 'ltx' ? '/fast' : ''), payload};
+}

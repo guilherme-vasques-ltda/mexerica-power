@@ -133,7 +133,7 @@ export function createLifecycle(deps: LifecycleDeps) {
         pluginId: op.key.pluginId,
         instanceId: ownedInstanceId(op.key.instanceId, row.ownerUserId),
       }
-      const secrets = await secretsStatus(ns, manifest, deps.sealer)
+      const secrets = await secretsStatus(ns, manifest)
 
       if (secrets !== 'ok') {
         await store.update(op.key, row.revision, { effective: 'error' })

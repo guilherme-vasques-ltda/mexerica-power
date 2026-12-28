@@ -17,16 +17,8 @@ export type MongoNetworkOptions = Pick<
   'proxyHost' | 'proxyPort' | 'proxyUsername' | 'proxyPassword'
 >
 
-export type DatabaseNetworkPath = {
-  mode: DatabaseNetworkMode
-  executionPlane: 'backend' | 'tailscale-tsnet'
-  bindingId: string | null
-  tag: string | null
-}
-
 export type ResolvedDatabaseNetwork = {
   mongoOptions: MongoNetworkOptions
-  path: DatabaseNetworkPath
 }
 
 type DialerResponse = {
@@ -134,7 +126,6 @@ export async function resolveDatabaseNetwork(
         proxyUsername: proxy.username,
         proxyPassword: proxy.password,
       },
-      path: { mode: 'public', executionPlane: 'backend', bindingId: null, tag: null },
     }
   }
 
@@ -270,12 +261,6 @@ export async function resolveDatabaseNetwork(
         proxyPort: Number(payload.port),
         proxyUsername: payload.username,
         proxyPassword: payload.password,
-      },
-      path: {
-        mode: 'tailscale',
-        executionPlane: 'tailscale-tsnet',
-        bindingId: bindingId.toHexString(),
-        tag: selection.tag,
       },
     }
   } catch {

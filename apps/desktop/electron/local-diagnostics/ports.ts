@@ -1,6 +1,6 @@
 import { isIP } from 'node:net'
 
-import type { LocalListener } from '../../src/api/local-diagnostics-types.ts'
+import type { LocalListener } from '../../shared/types/local-diagnostics-types.ts'
 
 export type Listener = Pick<LocalListener, 'address' | 'port' | 'family' | 'pid' | 'name'> & {
   inode?: string

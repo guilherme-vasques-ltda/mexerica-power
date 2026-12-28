@@ -17,13 +17,13 @@ const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, 12 * UPLOAD_BEAT_MS)
  * loses the race, and it only goes, with its held room, once its bytes are gone and no writer can
  * still publish them: a failed remove, or one before the writer's deadline, is tried next sweep.
  */
-export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Promise<number> {
+export async function dropStaleUploads(ctx: BotStorageContext): Promise<number> {
   const at = (ctx.now ?? (() => new Date()))()
   const before = new Date(at.getTime() - STALE_UPLOAD_MS)
   const stale = await storageFiles()
     .find({ state: { $in: ['pending', 'uploading', 'discarding'] }, updatedAt: { $lt: before } })
     .sort({ updatedAt: 1 })
-    .limit(limit)
+    .limit(200)
     .toArray()
   let dropped = 0
 

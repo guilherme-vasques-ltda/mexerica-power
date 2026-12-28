@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { queryOptions } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
 import { onInputRequestsRefresh } from '../../lib/inputRequestRefresh.ts'
 import { queryClient } from '../../lib/query/client.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { readAgain } from '../../lib/query/readAgain.ts'
 
 import type { AgentConversation } from '../../api/agent-types'
 
@@ -50,29 +52,10 @@ export const inboxListingQuery = (teamId: string, includeOnboarding = false) =>
 // The moments a question may have been asked, answered or dismissed reload the listing shown.
 const isListing = (query: { queryKey: readonly unknown[] }) =>
   query.queryKey[0] === 'team' && query.queryKey[2] === 'inbox'
-const queued = new Set<string>()
 
-/** A listing already running may predate what was asked, so it is joined, not cancelled (a burst
- *  would cancel every read), and read once more after it lands. Each listing queues on its own,
- *  so a slow read for one team never holds back another's. */
+/** Joins a listing already running, so a burst never cancels every read (see readAgain). */
 export function reloadListings(client = queryClient) {
-  for (const { queryKey, queryHash, state } of client.getQueryCache().findAll({
-    predicate: isListing,
-  })) {
-    if (queued.has(queryHash)) continue
-    const reload = () =>
-      client.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false })
-
-    if (state.fetchStatus !== 'fetching') {
-      void reload()
-      continue
-    }
-    queued.add(queryHash)
-    void reload().finally(() => {
-      queued.delete(queryHash)
-      void reload()
-    })
-  }
+  void readAgain(client, { predicate: isListing })
 }
 
 onInputRequestsRefresh(() => reloadListings())

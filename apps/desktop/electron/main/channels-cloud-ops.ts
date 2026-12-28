@@ -221,7 +221,7 @@ export const cloudOpsChannels = {
     ns: string,
     pod: string,
     container: string,
-    opts?: { cols?: number; rows?: number; shell?: string },
+    opts?: { cols?: number; rows?: number },
   ) =>
     podExec.startPodExecSession(
       e.sender,
@@ -281,5 +281,4 @@ export const cloudOpsChannels = {
     podExec.resizePodExecSession(id, cols, rows),
   'pod-exec:replay': (e: IpcMainInvokeEvent, id: string) =>
     podExec.replayPodExecSession(e.sender, id),
-  'pod-exec:close': (_e: unknown, id: string) => podExec.closePodExecSession(id),
 } as const

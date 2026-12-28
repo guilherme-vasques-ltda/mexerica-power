@@ -32,6 +32,7 @@ function isValidPayload(input: unknown): input is ChartPayload {
     return false
   }
   if (typeof o.title !== 'string') return false
+  if (o.description !== undefined && typeof o.description !== 'string') return false
   const xKey = o.xKey
 
   if (typeof xKey !== 'string' || xKey.length === 0) return false
@@ -43,7 +44,8 @@ function isValidPayload(input: unknown): input is ChartPayload {
       s &&
       typeof s === 'object' &&
       typeof (s as { key?: unknown }).key === 'string' &&
-      (s as { key: string }).key.length > 0,
+      (s as { key: string }).key.length > 0 &&
+      (!('label' in s) || typeof s.label === 'string'),
   )
 
   if (!seriesOk) return false
@@ -58,6 +60,11 @@ function isValidPayload(input: unknown): input is ChartPayload {
     const r = row as Record<string, unknown>
 
     if (!Object.prototype.hasOwnProperty.call(r, xKey)) return false
+
+    const category = r[xKey]
+
+    if (category !== null && typeof category !== 'string' && typeof category !== 'number')
+      return false
 
     return seriesKeys.every((key) => {
       const v = r[key]

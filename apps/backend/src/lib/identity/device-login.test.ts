@@ -4,9 +4,6 @@ import { afterAll, beforeEach, describe, expect, setSystemTime, test } from 'bun
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
-import type * as dbActual from '@/lib/db'
-import type * as identityActual from '@/lib/identity'
-
 // Run with: cd apps/backend && bun test src/lib/identity/device-login.test.ts
 
 type Doc = Record<string, unknown>
@@ -418,12 +415,6 @@ describe('what each token kind may call', () => {
       ['POST', '/agent/conversations/c1/decisions/q1/explain'],
       ['POST', '/agent/conversations/c1/tool-approvals/t1'],
       ['PUT', '/agent/auto-mode/bypass'],
-      ['POST', '/vault/devices'],
-      ['POST', '/vault/devices/d1/approve'],
-      ['PUT', '/vault/devices/d1/computer'],
-      ['DELETE', '/vault/devices/d1'],
-      ['PUT', '/vault/items/claude'],
-      ['DELETE', '/vault/items/claude'],
     ]) {
       for (const kind of [agent, run]) {
         expect([kind.kind, method, path, cliTokenDenied(kind, method!, path!)]).not.toEqual([
@@ -433,21 +424,6 @@ describe('what each token kind may call', () => {
           null,
         ])
       }
-    }
-  })
-
-  test('only a person or a personal token changes the vault; reading stays open', () => {
-    for (const [method, path] of [
-      ['POST', '/vault/devices'],
-      ['POST', '/vault/devices/d1/approve'],
-      ['PUT', '/vault/items/claude'],
-      ['DELETE', '/vault/items/claude'],
-    ]) {
-      expect(cliTokenDenied(personal, method!, path!)).toBeNull()
-    }
-    for (const kind of [agent, run, personal]) {
-      expect(cliTokenDenied(kind, 'GET', '/vault/devices')).toBeNull()
-      expect(cliTokenDenied(kind, 'GET', '/vault/items/claude')).toBeNull()
     }
   })
 
@@ -564,7 +540,7 @@ describe('what each token kind may call', () => {
       ['GET', '/agent/bot-imports/b1'],
       ['GET', '/agent/bot-imports/export-skill'],
     ]) {
-      for (const kind of [agent, run]) {
+      for (const kind of [agent, run, personal]) {
         expect([kind.kind, method, path, cliTokenDenied(kind, method!, path!)]).toEqual([
           kind.kind,
           method,

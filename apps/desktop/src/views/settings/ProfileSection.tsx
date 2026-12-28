@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { LegalConsentAccountCard } from '../../mexerica/legal-consent/LegalConsentAccountCard'
+import { ReviewNotice } from '../../mexerica/pages/ReviewNotice'
 
 import { AvatarPicker } from './AvatarPicker'
 import { Field, SectionHeader } from './shared'
@@ -25,15 +28,15 @@ export function ProfileSection({
   const [name, setName] = useState(user.name)
   const [username, setUsername] = useState(user.username)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const dirty = name !== user.name || username !== user.username
+  const dirty = name.trim() !== user.name || username.trim() !== user.username
+  const validUsername = /^[a-zA-Z0-9_-]{1,40}$/.test(username.trim())
+  const canSave = dirty && validUsername && name.trim().length > 0 && name.trim().length <= 100
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (saving) return
+    if (saving || !canSave) return
     setSaving(true)
-    setError(null)
     setSaved(false)
     try {
       const next = await api.authUpdateProfile({
@@ -47,7 +50,9 @@ export function ProfileSection({
       setUsername(next.username)
       setSaved(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('Could not save profile'))
+      toast.apiError(t('Could not save profile'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSaving(false)
     }
@@ -63,9 +68,16 @@ export function ProfileSection({
         <AvatarPicker
           src={trustedAvatarURL(user.avatarURL)}
           name={name || username}
+          canRemovePending={user.review?.status === 'pending'}
           onUpload={async (image) => onUserUpdated(await api.authUploadAvatar(image))}
           onRemove={async () => onUserUpdated(await api.authRemoveAvatar())}
         />
+        {user.reviewsProfilePhotos && (
+          <p className="text-[12.5px] text-secondary">
+            {t('Profile photos are reviewed before others can see them.')}
+          </p>
+        )}
+        <ReviewNotice review={user.review} />
         <fieldset disabled={saving} className="space-y-4">
           <Field label={t('Name')}>
             <input
@@ -77,15 +89,16 @@ export function ProfileSection({
               autoComplete="name"
             />
           </Field>
-          <Field label={t('Username')} hint={t('Letters, numbers, underscores and hyphens.')}>
+          <Field
+            label={t('Username')}
+            hint={t('Use 1–40 letters (A–Z), numbers, underscores or hyphens, like ana_silva.')}
+          >
             <input
               className={inputClasses}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              minLength={1}
-              maxLength={40}
-              pattern="[a-zA-Z0-9_-]+"
+              aria-invalid={!validUsername}
               autoComplete="username"
             />
           </Field>
@@ -93,17 +106,12 @@ export function ProfileSection({
             <input className={inputClasses} value={user.email} readOnly />
           </Field>
         </fieldset>
-        {error && (
-          <p role="alert" className="text-sm text-status-danger">
-            {error}
-          </p>
-        )}
         {saved && !dirty && (
           <p role="status" className="text-sm text-secondary">
             {t('Profile saved.')}
           </p>
         )}
-        <Button type="submit" size="sm" disabled={saving || !dirty}>
+        <Button type="submit" size="sm" disabled={saving || !canSave}>
           {saving ? t('Saving…') : t('Save changes')}
         </Button>
       </form>

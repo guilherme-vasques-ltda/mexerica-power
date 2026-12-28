@@ -8,8 +8,6 @@ import { fetchThroughDock, invalidDockFetch } from './session-dock-proxy'
 import type { DeviceToolDeps } from './preview-tools/device-tool'
 import type { AgentConversation } from '@/lib/agent/db'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/session-browser-tabs.test.ts
-
 type Listener = (event: { data?: unknown }) => void
 
 let conversation: Record<string, unknown> | null

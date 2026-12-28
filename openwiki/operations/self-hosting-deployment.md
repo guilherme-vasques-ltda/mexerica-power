@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
+  - id: openwiki-source-6d54ab04c49a6ae3e5ed00f5
+    resource: repo://apps/backend/bin/mexerica-admin
   - id: openwiki-source-5a9f133fa13f1ee2fffaf711
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
@@ -65,6 +67,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-4da57cc5993592a854cd9fc3
     resource: repo://apps/backend/src/mexerica/composio-catalog-index.ts
+  - id: openwiki-source-a90305ac60626dc8d1fe28ab
+    resource: repo://apps/backend/src/mexerica/composio-catalog-refresh.ts
   - id: openwiki-source-1080b0df113cf93bbfe9c550
     resource: repo://apps/backend/src/mexerica/composio-catalog.test.ts
   - id: openwiki-source-f4db49f4007a530e96493c45
@@ -273,18 +277,10 @@ without changing individual Bot settings.
 
 ### Connector catalog index
 
-The server offers the full Mexerica Plugins catalog by default. It reuses
-the list for six hours, then serves the cached list while refreshing it.
-After a week it requires a fresh read and returns HTTP 503 if that fails.
-Disabling the index keeps [paged search](../backend/integrations-and-credentials.md#connector-search-on-desktop)
+The server offers the full Mexerica Plugins catalog from a stored copy, which it
+reads again from the provider once a day. Until the first copy exists, the catalog
+answers HTTP 503 while it is being prepared. Disabling the index keeps [paged search](../backend/integrations-and-credentials.md#connector-search-on-desktop)
 available.
-
-### External Bot bridge
-
-The [Grok Bot bridge](../backend/bots.md#connecting-an-external-grok-bot)
-is off by default. The server requires both `MEXERICA_GROK_BRIDGE_ENABLED`
-and an exact team and account match in `MEXERICA_GROK_BRIDGE_ALLOWLIST`.
-An allowlist alone does not enable the integration.
 
 ### Embedded engine availability
 
@@ -373,7 +369,7 @@ and advertises `vaultRestart: 1`. Both must be enabled for
 These switches are independent of typed entries. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
-`MEXERICA_PROJECTS_AREA` defaults to false. When disabled, the server omits
+`MEXERICA_PROJECTS_AREA` defaults to true. When disabled, the server omits
 the [project area](../backend/memory-and-skills.md#personal-project-groups)
 capability and its routes return 404. Desktop keeps the page closed on older
 servers that do not advertise it.
@@ -382,10 +378,10 @@ servers that do not advertise it.
 [Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
 to run, but automatic checks remain off until a person opts in for a team.
 Set the switch to false to prevent the backend from starting the timer.
-The Mexerica deployment recipe sets `MEXERICA_BERGA_AUTOPILOT_AUTO` to
-false by default, so scheduled proposals can run without automatic replies.
-The backend alone defaults to true when this setting is absent. Check the
-effective configuration rather than assuming the two defaults match.
+The Mexerica deployment recipe and the backend both default
+`MEXERICA_BERGA_AUTOPILOT_AUTO` to true. Set it to false to keep scheduled
+checks to proposals, with no automatic replies. The value in your environment
+file overrides the default, so check the effective configuration.
 Enabling both switches does not replace individual consent.
 
 For [development plugins](../backend/integrations-and-credentials.md#development-plugins),

@@ -24,6 +24,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { teamByosBindings, cloudflarePendingOAuth } from '@/models'
+import { registerOAuthCancel } from '@/routes/connector-oauth-shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { CloudflareAccountBinding } from '@/models'
@@ -100,8 +101,6 @@ export function registerCloudflareBindRoutes(routes: Hono<{ Variables: TeamAuthV
         `Cloudflare account ${accountId} is already bound`,
       )
     }
-    // After the duplicate check (re-binding a known account adds no
-    // environment) but before the credential round trips.
 
     let verified
 
@@ -176,12 +175,6 @@ export function registerCloudflareBindRoutes(routes: Hono<{ Variables: TeamAuthV
       const requesterUserId = c.get('userId')
       const { scopes } = c.req.valid('json')
 
-      // The OAuth bind lands in the cloudflare-app callback, where a 402
-      // would render as a browser error page. Refuse here instead, before the
-      // user leaves the app. Re-binding an existing account goes through the
-      // callback's in-place path and adds no environment, so this only ever
-      // stops a genuinely new connection.
-
       const state = crypto.randomBytes(24).toString('hex')
       const expiresAt = new Date(Date.now() + OAUTH_PENDING_TTL_MS)
 
@@ -205,16 +198,5 @@ export function registerCloudflareBindRoutes(routes: Hono<{ Variables: TeamAuthV
   )
 
   // Cancel a pending grant (desktop dialog dismissed before approval). Idempotent.
-  routes.delete('/start-oauth/:state', requireTeamRole('ADMINISTRATOR'), async (c) => {
-    const state = c.req.param('state')
-
-    if (!state || !/^[a-f0-9]{1,128}$/i.test(state)) {
-      throw new AppError(400, 'invalid_state', 'Invalid state token')
-    }
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-
-    await cloudflarePendingOAuth().deleteOne({ _id: state, teamId })
-
-    return c.body(null, 204)
-  })
+  registerOAuthCancel(routes, cloudflarePendingOAuth)
 }

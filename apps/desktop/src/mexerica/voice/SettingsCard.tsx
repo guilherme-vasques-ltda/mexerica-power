@@ -1,5 +1,8 @@
 import clsx from 'clsx'
-import { Children } from 'react'
+import { Children, useContext } from 'react'
+
+import { FoldedSection } from '../bot-settings/FoldedSection'
+import { SectionFold } from '../bot-settings/section-fold'
 
 import type { ReactNode } from 'react'
 
@@ -17,6 +20,19 @@ export function SettingsCard({
   footer?: ReactNode
   children: ReactNode
 }) {
+  const fold = useContext(SectionFold)
+
+  if (fold && title)
+    return (
+      <FoldedSection title={title} tag={tag} start={fold} flush>
+        {description && <p className="px-4 pb-2 text-[12px] text-tertiary">{description}</p>}
+        <div className="divide-y divide-line-control/60 border-t border-line-control/60">
+          {children}
+        </div>
+        {footer && <p className="px-4 pt-2 text-[12px] text-tertiary">{footer}</p>}
+      </FoldedSection>
+    )
+
   return (
     <section className="mt-8">
       {title && (

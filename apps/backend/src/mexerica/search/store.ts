@@ -4,10 +4,6 @@ import { db } from '@/lib/db'
 import type { AttachmentTextDoc, MessageSearchDoc, SearchBackfillStateDoc } from './types'
 import type { Collection } from 'mongodb'
 
-export const MESSAGE_SEARCH_INDEX_COLLECTION = 'mexerica_message_search_index'
-export const ATTACHMENT_TEXTS_COLLECTION = 'mexerica_attachment_texts'
-export const SEARCH_BACKFILL_STATE_COLLECTION = 'mexerica_search_backfill_state'
-
 export const messageSearchIndex = (): Collection<MessageSearchDoc> =>
   db().collection<MessageSearchDoc>('mexerica_message_search_index')
 

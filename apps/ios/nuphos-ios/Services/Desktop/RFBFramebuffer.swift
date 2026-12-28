@@ -22,13 +22,6 @@ nonisolated struct RFBFramebuffer {
         x >= 0 && y >= 0 && w >= 0 && h >= 0 && x + w <= width && y + h <= height
     }
 
-    mutating func fill(x: Int, y: Int, width w: Int, height h: Int, color: UInt32) {
-        for row in y..<(y + h) {
-            let start = row * width + x
-            pixels.replaceSubrange(start..<(start + w), with: repeatElement(color, count: w))
-        }
-    }
-
     mutating func copy(fromX sx: Int, fromY sy: Int, toX x: Int, toY y: Int, width w: Int, height h: Int) {
         let rows = sy < y ? Array((0..<h).reversed()) : Array(0..<h)
         for row in rows {

@@ -1,7 +1,4 @@
 // Mexerica (MEP-781): the one write that puts a missed or dropped run in a Trigger's history.
-// Whether the occurrence is new, already kept or too old to keep, its entry, its arrival and
-// the `missedRunAt` marker are decided on the stored Trigger in a single update, so no other
-// write (a sweep, a success, another replica) can land between the decision and the change.
 import { ObjectId } from 'mongodb'
 
 import { MAX_RUN_ANOMALIES, droppedFireAnomaly, scheduledAnomalyId } from './trigger-run-anomalies'
@@ -17,11 +14,7 @@ type Triggers = Pick<Collection<AgentTrigger>, 'findOne' | 'findOneAndUpdate'>
 const later = (a: Pick<Entry, 'at' | 'id'>, b: Pick<Entry, 'at' | 'id'>) =>
   a.at.getTime() > b.at.getTime() || (a.at.getTime() === b.at.getTime() && a.id > b.id)
 
-/**
- * What the write did with `entry`, read from the Trigger as it was just before it: `added` it,
- * found it `kept` already, or left it out as `too-old` for a full history (and with it the
- * marker and the alert). Mirrors the pipeline's `__kept` and `__later` below.
- */
+/** Mirrors the pipeline's __kept and __later on the Trigger before the atomic update. */
 export function anomalyOutcome(
   before: Pick<AgentTrigger, 'runAnomalies'>,
   entry: Pick<Entry, 'at' | 'id'>,
@@ -38,7 +31,11 @@ export function anomalyOutcome(
 const LIST = { $ifNull: ['$runAnomalies', []] }
 
 const losses = (list: unknown) => ({
-  $filter: { input: list, as: 'a', cond: { $ne: ['$$a.reason', 'timed-out'] } },
+  $filter: {
+    input: list,
+    as: 'a',
+    cond: { $and: [{ $ne: ['$$a.reason', 'timed-out'] }, { $not: ['$$a.readsDrop'] }] },
+  },
 })
 
 /** Every time an entry of `list` is linked to: when it was due and when its fire arrived. */
@@ -72,6 +69,7 @@ const updatedKept = (entry: Entry) => ({
           $mergeObjects: [
             '$$a',
             entry.firedAt ? { firedAt: { $ifNull: ['$$a.firedAt', entry.firedAt] } } : {},
+            entry.readsDrop ? { readsDrop: { $ifNull: ['$$a.readsDrop', entry.readsDrop] } } : {},
             entry.reason !== 'did-not-run' ? { reason: entry.reason } : {},
           ],
         },
@@ -157,15 +155,16 @@ export function writeRunAnomaly(
               { $cond: ['$__add', withNew(entry), '$runAnomalies'] },
             ],
           },
-          missedRunAt: timedOut
-            ? '$missedRunAt'
-            : {
-                $cond: [
-                  '$__history',
-                  { $cond: ['$__add', { $max: ['$missedRunAt', markerAt] }, '$missedRunAt'] },
-                  markerAt,
-                ],
-              },
+          missedRunAt:
+            timedOut || entry.readsDrop
+              ? '$missedRunAt'
+              : {
+                  $cond: [
+                    '$__history',
+                    { $cond: ['$__add', { $max: ['$missedRunAt', markerAt] }, '$missedRunAt'] },
+                    markerAt,
+                  ],
+                },
         },
       },
       {

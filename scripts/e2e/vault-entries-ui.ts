@@ -77,13 +77,13 @@ export function nameDevice(mongoUri: string, db: string, id: string, name: strin
       '-e',
       `import { MongoClient } from 'mongodb'
       const client = await new MongoClient(process.argv[1]).connect()
-      await client.db(process.argv[2]).collection('vault_devices')
-        .updateOne({ _id: process.argv[3] }, { $set: { name: process.argv[4] } })
+      await client.db(process.argv[4]).collection('vault_devices')
+        .updateOne({ _id: process.argv[2] }, { $set: { name: process.argv[3] } })
       await client.close()`,
       mongoUri,
-      db,
       id,
       name,
+      db,
     ],
     { cwd: resolve(import.meta.dirname, '../../apps/backend'), timeout: 10_000 },
   )

@@ -395,6 +395,10 @@ class ChatSession(
         remove = { AgentChatApi.unqueue(token, teamId, sessionId, it) },
         steer = { RuntimeApi.steerQueued(token, teamId, sessionId, it.text, it.id); reloadFromServer() },
     )
+    /** What in the transcript can move the queue: a message that comes or goes, or one steered into the reply. Not each word of a reply. */
+    internal val queueMarks: List<Any> get() = if (!isStreaming) messages else messages.map { message ->
+        message.id to message.parts.count { it is ChatPart.Data && it.name == "steering" }
+    }
     internal fun activateQueue(current: () -> Boolean) { serverQueue.invalidate(); queueCurrent = current }
     internal fun deactivateQueue() { queueCurrent = { false }; serverQueue.invalidate() }
     /** A message the server rejected waits for Retry or Edit first, as on iOS: sending something else would lose it. */
@@ -1583,6 +1587,7 @@ class ChatSession(
         "serverQueue" to JsonValue.Bool(true),
         "secretCard" to JsonValue.Bool(true),
         "actionUndo" to JsonValue.Bool(true),
+        "taskUndo" to JsonValue.Bool(true),
         "chartTypes" to JsonValue.Arr(listOf("area", "bar", "line", "pie", "donut").map(JsonValue::Str)),
         "uiCatalog" to JsonValue.Arr(MexericaUiCatalog.announced.map(JsonValue::Str)),
         TurnPauses.ANNOUNCED,
@@ -1753,6 +1758,13 @@ class ChatSession(
                     code == "invalid_message_batch" && !accepted -> {
                         runCatching { readDetail(token, teamId, sessionId) }.getOrNull()?.let { adoptMessages(it.messages, it.messagesFirstIndex ?: 0) }
                         return TurnResult.Failed(Words(R.string.convtext_task_reloaded), definiteRejection = true)
+                    }
+                    // A restart answers so for longer than one try: a run already followed waits as for any lost connection.
+                    isNative && (accepted || options.explicitResume) && conflict is AgentChatApi.Conflict.Other && err.code in GATEWAY && reconnects < 20 -> {
+                        reconnects += 1
+                        phaseLabel = Words(R.string.convtext_phase_reconnecting)
+                        delay(backoff(reconnects, 0.5, 3.0).toLong())
+                        continue
                     }
                     conflict is AgentChatApi.Conflict.Other && reconnects == 0 && err.code in GATEWAY && gatewayRetries < 3 -> {
                         gatewayRetries += 1

@@ -63,6 +63,12 @@ export function botChatRow({
     ...chat,
     // Only the face says the Bot works: not the spinner its own session shows when folded.
     foldedStatus: undefined,
+    foldedIndicator:
+      activity.kind === 'working'
+        ? 'turn'
+        : activity.kind === 'background'
+          ? 'background'
+          : undefined,
     // A question wins over an unread post, as on a chat's row; reading clears only the unread one.
     dot: activity.kind === 'asking' ? 'waiting' : unread ? 'unread' : null,
     failed: runFailed(bot?.runtimeState) || Boolean(chat.failed),

@@ -192,21 +192,25 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     }
     val categories = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
     val entries = remember(api) { CatalogEntries { slug -> api.servicesPage(slug, null).items.firstOrNull { it.slug == slug } } }
-    val listed = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos) else emptyList()
-    val all = if (enabled) listed + ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract.cards(official.providers, "") else emptyList()
-    LaunchedEffect(listed.mapTo(HashSet()) { it.slug }, pages.loading) {
+    val replaced = if (enabled) CatalogGridContract.replacedByOfficial(official.providers) else emptySet()
+    val listed = if (enabled) CatalogGridContract.cards(pages.items, model.connections.orEmpty(), "", categories, entries.logos, replaced) else emptyList()
+    val older = if (enabled) CatalogGridContract.older(model.connections.orEmpty(), replaced, categories, entries.logos) else emptyList()
+    val all = if (enabled) listed + CatalogGridContract.withOlder(ai.nuphos.android.mexerica.officialmcp.OfficialMcpContract.cards(official.providers, ""), older) else emptyList()
+    LaunchedEffect((listed + older).mapTo(HashSet()) { it.slug }, pages.loading) {
         entries.seen(pages.items)
-        if (!pages.loading) entries.resolve(CatalogGridContract.unknown(listed, entries.known.keys))
+        if (!pages.loading) entries.resolve(CatalogGridContract.unknown(listed + older, entries.known.keys))
     }
-    val shownDetail = detail?.let { slug -> all.firstOrNull { it.slug == slug } }
+    val shownDetail = detail?.let { slug -> (older + all).firstOrNull { it.slug == slug } }
     LaunchedEffect(detail, shownDetail) { if (detail != null && shownDetail == null) detail = null }
     shownDetail?.let { card ->
+        // The official connector that took this service's card: the sheet leads to it and adds no more accounts.
+        val standIn = official.providers.firstOrNull { it.id == card.slug && it.id in replaced }
         CatalogServiceSheet(card, loader, notices, onDismiss = { detail = null }, accounts = CatalogAccounts(
             label = model::label,
             canReconnect = { CatalogScreenContract.canReconnect(it, model.capabilities) },
             canRename = { model.renamable(it) != null },
             canShare = { CatalogScreenContract.canShare(it, team.screens) },
-            canAdd = ChatConnectContract.startRoute(card.slug, model.capabilities) == "start" &&
+            canAdd = standIn == null && ChatConnectContract.startRoute(card.slug, model.capabilities) == "start" &&
                 (pages.items.firstOrNull { it.slug == card.slug } ?: entries.known[card.slug])?.let(CatalogScreenContract::canConnect) == true,
             idle = progress.busy == null && !model.busy,
             shareIdle = !team.busy,
@@ -215,6 +219,8 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
             share = { sharing = it },
             remove = { removing = it },
             add = { connect(card.slug) },
+            native = standIn,
+            openNative = { detail = null; standIn?.let(official.open) },
         ))
     }
     if (pickingTeam && team.isAdmin) CatalogPicker(api, loader, busy = model.busy || team.busy || teamProgress.busy != null, onDismiss = { pickingTeam = false },
@@ -316,6 +322,7 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
     }
     return CatalogGridState(
         enabled = enabled,
+        replaced = replaced,
         query = query,
         onQuery = { text -> CatalogScreenContract.acceptedQuery(query, text)?.let { query = it; pages.typing() } },
         cards = all.filter { CatalogGridContract.matches(query, it.name, it.slug) },
@@ -325,7 +332,8 @@ internal fun rememberCatalogGrid(teamId: String?, loader: ImageLoader): CatalogG
         open = { card ->
             val provider = card.official
             when {
-                provider != null -> official.open(provider)
+                provider != null && card.accounts.isEmpty() -> official.open(provider)
+                provider != null -> detail = provider.id
                 card.accounts.isEmpty() -> connect(card.slug)
                 else -> detail = card.slug
             }

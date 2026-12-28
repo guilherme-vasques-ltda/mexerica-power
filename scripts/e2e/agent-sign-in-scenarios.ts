@@ -1,76 +1,24 @@
 // Scenarios about who signs the agents on a teammate's computer in (#2431): its owner and its
 // managers do, those who only use it ask them.
-import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { resolve } from 'node:path'
 
-import { client, must } from './binding-access-scenarios.ts'
+import { client, join, must, userId } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { until } from './processes.ts'
 
-import type { Client, Flow } from './binding-access-scenarios.ts'
+import type { Client } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
-
 /** What the app reports of the computer it runs on. */
 type AppComputer = { deviceId?: string; connection?: string }
 
-/** Runs `script` against the database; it reads its arguments from process.argv. */
-export function inDatabase(mongoUri: string, script: string, ...args: string[]): string {
-  const run = `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    ${script}
-    await client.close()`
-
-  return execFileSync('bun', ['-e', run, mongoUri, ...args], { cwd: BACKEND_DIR, timeout: 10_000 })
-    .toString()
-    .trim()
-}
-
-/** Signs another person in; accepting an invitation, they join as an Editor. */
-export async function join(stack: Flow, owner: Client, name: string) {
-  const email = `e2e-${name}-${String(Date.now())}@example.com`
-  const anonymous = client(stack.apiUrl, '')
-
-  await anonymous('POST', '/auth/email/request-code', { email })
-  await until(`the ${name} sign-in code to be logged`, async () => stack.signInCode(email))
-  const verified = await anonymous('POST', '/auth/email/verify-code', {
-    email,
-    code: stack.signInCode(email),
-  })
-  const member = client(stack.apiUrl, (verified.body as { token: string }).token)
-  const invited = await owner('POST', `/teams/${stack.teamId}/invitations`, { inviteeEmail: email })
-  const invitationId = (invited.body as { invitation: { id: string } }).invitation.id
-
-  must(
-    (await member('POST', `/invitations/${invitationId}/accept`)).status === 200,
-    `the ${name} to accept the invitation`,
-  )
-
-  return { member, id: await userId(member) }
-}
-
-async function userId(as: Client): Promise<string> {
-  const me = (await as('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
-
-  return me.user?.id ?? me.id ?? ''
-}
-
-// The app's own computer stands in for the teammate's: the stack's user owns it, shares it with
-// a manager and with someone who only uses it, and each of them meets its Claude Code agent.
-export async function managerSignInFlow(
-  page: Page,
-  stack: Stack,
-  log: (line: string) => void = () => {},
-) {
-  const owner = client(stack.apiUrl, stack.token)
+/** The computer the app runs on, once it is online. Asked of the app itself: other scenarios
+ *  connect stand-in computers as the same person. */
+export async function appComputer(page: Page): Promise<string> {
   let deviceId = ''
 
-  // Asked of the app itself: other scenarios connect stand-in computers as the same person.
   await until('the app to be online as its computer', async () => {
     const state = await page.evaluate(() =>
       (window as unknown as { api: { localRuntimeGetState: () => Promise<AppComputer> } }).api
@@ -82,7 +30,15 @@ export async function managerSignInFlow(
 
     return deviceId
   })
-  log(`the app's computer: ${deviceId}`)
+
+  return deviceId
+}
+
+// The app's own computer stands in for the teammate's: the stack's user owns it, shares it with
+// a manager and with someone who only uses it, and each of them meets its Claude Code agent.
+export async function managerSignInFlow(page: Page, stack: Stack) {
+  const owner = client(stack.apiUrl, stack.token)
+  const deviceId = await appComputer(page)
   const ownerId = await userId(owner)
   const manager = await join(stack, owner, 'manager')
   const user = await join(stack, owner, 'user')
@@ -118,12 +74,10 @@ export async function managerSignInFlow(
     // Signing its agent in: the manager's attempt starts, the other teammate is refused.
     const started = await manager.member('POST', `${team}/login`)
 
-    log(`manager signs in: ${String(started.status)} ${started.text.slice(0, 200)}`)
     must(started.status === 202, `the manager's sign-in to start, got ${String(started.status)}`)
     const { attemptId } = started.body as { attemptId?: string }
     const refused = await user.member('POST', `${team}/login`)
 
-    log(`teammate who only uses it signs in: ${String(refused.status)}`)
     must(
       refused.status === 403,
       `one who only uses it to be refused, got ${String(refused.status)}`,
@@ -146,7 +100,6 @@ export async function managerSignInFlow(
     const ask = async (as: Client) => as('POST', `${team}/sign-in-requests`, { sessionId })
     const asked = await ask(user.member)
 
-    log(`teammate asks: ${String(asked.status)} ${asked.text.slice(0, 200)}`)
     must(asked.status === 200, `the teammate's ask to be taken, got ${String(asked.status)}`)
     const askedUserIds = JSON.parse(
       inDatabase(
@@ -157,14 +110,12 @@ export async function managerSignInFlow(
       ),
     ) as string[]
 
-    log(`asked: ${JSON.stringify(askedUserIds)}`)
     must(
       JSON.stringify(askedUserIds) === JSON.stringify([ownerId, manager.id]),
       'the ask to reach the owner first, then the manager',
     )
     const own = await ask(manager.member)
 
-    log(`manager asks: ${String(own.status)} ${own.text.slice(0, 200)}`)
     must(
       own.status === 409 && own.text.includes('can_sign_in'),
       'the manager to be told they can sign it in themselves',

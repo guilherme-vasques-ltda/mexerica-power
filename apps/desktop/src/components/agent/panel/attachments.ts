@@ -16,10 +16,6 @@ import type {
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { UserInfo } from '../../../types'
 
-// Build the optimistic-upload turn helpers. Shared by the active-tab
-// dispatch path and the home-tab (new chat) path: the user message renders
-// immediately with a loading card, the upload streams to S3 in the background,
-// and the resolved `transfer-upload` part is patched in once it finalizes.
 // Images in the composer get a local thumbnail before sending.
 export const IMAGE_ATTACHMENT_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp'])
 

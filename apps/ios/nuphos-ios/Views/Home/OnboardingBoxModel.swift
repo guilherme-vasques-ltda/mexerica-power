@@ -6,30 +6,21 @@ import SwiftUI
 /// The Nuphos Box as Desktop's Computers page draws it (BoxDesk.css): a black
 /// square box with Nuphos's mark on its top, seen from above at first, then
 /// turned toward the viewer so its front, ports and power light show. Each face
-/// is a flat view placed in 3D and drawn with real perspective, so anything on
-/// the top (the stickers) lies on its surface.
-struct OnboardingBox<Top: View>: View, Animatable {
+/// is a flat view placed in 3D and drawn with real perspective.
+struct OnboardingBox: View, Animatable {
     /// 0 is seen from above; 1 is turned toward the viewer, as Desktop opens it.
     var turn: Double
     /// The power light, 0 off to 1 lit.
     var light: Double = 1
     var side: CGFloat = 150
-    /// The mark printed on the top.
-    var mark = "NuphosMark"
-    /// 0 shut to 1 open: the top swings up on its back edge like a lid, until
-    /// its inside, the screen, faces the viewer.
-    var lid: Double = 0
-    /// What the inside of the lid shows. A box with a screen leaves room above for the open lid.
-    var screen: AnyView?
-    @ViewBuilder var top: () -> Top
 
-    var animatableData: AnimatablePair<AnimatablePair<Double, Double>, Double> {
-        get { AnimatablePair(AnimatablePair(turn, light), lid) }
-        set { turn = newValue.first.first; light = newValue.first.second; lid = newValue.second }
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(turn, light) }
+        set { turn = newValue.first; light = newValue.second }
     }
 
     var body: some View {
-        let geometry = BoxGeometry(side: side, turn: turn, lid: lid, room: screen != nil)
+        let geometry = BoxGeometry(side: side, turn: turn)
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: side * 0.18)
                 .fill(Color.black.opacity(0.3))
@@ -38,14 +29,6 @@ struct OnboardingBox<Top: View>: View, Animatable {
                 // Room for the blur, so its edge is never cut into a hard line.
                 .frame(width: side + BoxGeometry.shadowRoom * 2, height: side + BoxGeometry.shadowRoom * 2)
                 .projectionEffect(geometry.ground(in: geometry.frame))
-            if lid > 0 {
-                // The inside of the box, under the lid.
-                RoundedRectangle(cornerRadius: 24 * side / 168)
-                    .fill(Color(hex: 0x141416))
-                    .overlay(RoundedRectangle(cornerRadius: 24 * side / 168).strokeBorder(Color(hex: 0x2E2E32), lineWidth: 5))
-                    .frame(width: side, height: side)
-                    .projectionEffect(geometry.deck(in: geometry.frame))
-            }
             // The body: the top's outline stacked from the desk up, so the sides keep the top's
             // round corners at every angle and the front never shows as a separate plate.
             ForEach(0..<BoxGeometry.slices, id: \.self) { index in
@@ -58,15 +41,9 @@ struct OnboardingBox<Top: View>: View, Animatable {
                     .projectionEffect(geometry.slice(index, in: geometry.frame))
             }
             .opacity(turn > 0.001 ? 1 : 0)
-            Group {
-                if geometry.lidAngle > .pi / 2, let screen {
-                    screenFace(screen)
-                } else {
-                    topFace(geometry)
-                }
-            }
-            .frame(width: side, height: side)
-            .projectionEffect(geometry.top(in: geometry.frame))
+            topFace(geometry)
+                .frame(width: side, height: side)
+                .projectionEffect(geometry.top(in: geometry.frame))
             front(geometry)
                 .frame(width: side, height: geometry.height + 6, alignment: .top)
                 .projectionEffect(geometry.front(in: geometry.frame))
@@ -102,25 +79,11 @@ struct OnboardingBox<Top: View>: View, Animatable {
                 .mask(LinearGradient(colors: [.white, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.12)))
         }
         .overlay {
-            Image(mark)
+            Image("InstaBoxMark")
                 .resizable().renderingMode(.template).scaledToFit()
                 .foregroundStyle(.white.opacity(0.95))
-                .frame(width: side * (mark == "NuphosMark" ? 0.42 : 0.3))
+                .frame(width: side * 0.3)
         }
-        .overlay { top() }
-    }
-
-    /// The lid's inside, seen from behind once it has swung past upright, so it is
-    /// drawn upside down to read the right way up.
-    private func screenFace(_ screen: AnyView) -> some View {
-        RoundedRectangle(cornerRadius: 26 * side / 168)
-            .fill(Color(hex: 0x1B1B1E))
-            .overlay {
-                screen
-                    .clipShape(RoundedRectangle(cornerRadius: 16 * side / 168))
-                    .padding(side * 0.045)
-            }
-            .scaleEffect(x: 1, y: -1)
     }
 
     private func front(_ geometry: BoxGeometry) -> some View {
@@ -164,16 +127,11 @@ struct OnboardingBox<Top: View>: View, Animatable {
 struct BoxGeometry {
     let side: CGFloat
     let turn: Double
-    var lid: Double = 0
-    /// Room above for an open lid.
-    var room = false
 
     /// The box is 5 cm tall on a 12.7 cm square, as Desktop draws it.
     var height: CGFloat { side * 56 / 168 }
     var angle: CGFloat { CGFloat(turn) * 68 * .pi / 180 }
-    var frame: CGSize { CGSize(width: side * 1.5, height: side * (room ? 2.2 : 1.35)) }
-    /// Opens to 112°, where with the box turned 68° the screen faces the viewer squarely.
-    var lidAngle: CGFloat { CGFloat(lid) * 112 * .pi / 180 }
+    var frame: CGSize { CGSize(width: side * 1.5, height: side * 1.35) }
 
     private var perspective: CATransform3D {
         var t = CATransform3DIdentity
@@ -184,16 +142,13 @@ struct BoxGeometry {
     /// Turns the whole box, then centres it, so it stays in the middle of its frame as it turns.
     private func rig(in size: CGSize) -> CATransform3D {
         var t = CATransform3DMakeRotation(angle, 1, 0, 0)
-        t = CATransform3DConcat(t, CATransform3DMakeTranslation(0, height * sin(angle) / 2 + (room ? side * 0.4 : 0), 0))
+        t = CATransform3DConcat(t, CATransform3DMakeTranslation(0, height * sin(angle) / 2, 0))
         t = CATransform3DConcat(t, perspective)
         return CATransform3DConcat(t, CATransform3DMakeTranslation(size.width / 2, size.height / 2, 0))
     }
 
-    /// Hinged on its back edge.
     func top(in size: CGSize) -> ProjectionTransform {
-        var local = CATransform3DMakeTranslation(-side / 2, 0, 0)
-        local = CATransform3DConcat(local, CATransform3DMakeRotation(lidAngle, 1, 0, 0))
-        local = CATransform3DConcat(local, CATransform3DMakeTranslation(0, -side / 2, height))
+        let local = CATransform3DMakeTranslation(-side / 2, -side / 2, height)
         return ProjectionTransform(CATransform3DConcat(local, rig(in: size)))
     }
 
@@ -203,11 +158,6 @@ struct BoxGeometry {
     func slice(_ index: Int, in size: CGSize) -> ProjectionTransform {
         let z = height * CGFloat(index) / CGFloat(Self.slices)
         let local = CATransform3DMakeTranslation(-side / 2, -side / 2, z)
-        return ProjectionTransform(CATransform3DConcat(local, rig(in: size)))
-    }
-
-    func deck(in size: CGSize) -> ProjectionTransform {
-        let local = CATransform3DMakeTranslation(-side / 2, -side / 2, height - 1)
         return ProjectionTransform(CATransform3DConcat(local, rig(in: size)))
     }
 
@@ -362,19 +312,6 @@ struct StickerPeelDebug: View {
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(hex: 0x1C1A17))
-    }
-}
-
-/// Slapped on: lands from above, slightly too large and tilted, then settles flat.
-struct StickerSlap: ViewModifier {
-    var placed: Bool
-    var tilt: Double
-
-    func body(content: Content) -> some View {
-        content
-            .scaleEffect(placed ? 1 : 1.9)
-            .rotationEffect(.degrees(placed ? tilt : tilt - 18))
-            .opacity(placed ? 1 : 0)
     }
 }
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { queryOptions } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
@@ -9,6 +10,7 @@ import { triggerAnomalyLabel } from '../trigger-editor/anomalyLabel.ts'
 
 import { ottoTitle } from './calendarOtto.ts'
 
+import type { CalendarSource } from './calendarSources.ts'
 import type { AgentTrigger, AgentTriggerRunAnomaly } from '../../api/agent-trigger-types.ts'
 import type { GoogleOccurrence } from './calendarGoogle.ts'
 import type { LoopOccurrence } from './calendarLoops.ts'
@@ -42,7 +44,7 @@ export type CalendarOccurrence = {
   /** The key its colour comes from: its Bot or channel, so the filters show the same colour. */
   color: string
   /** MEP-781: on a missed run from the server's history; absent on a bare `missedRunAt`. */
-  anomaly?: Pick<AgentTriggerRunAnomaly, 'kind' | 'reason'>
+  anomaly?: Pick<AgentTriggerRunAnomaly, 'kind' | 'reason' | 'readsDrop'>
 }
 
 /**
@@ -113,13 +115,20 @@ function recordedEntries(trigger: AgentTrigger): Recorded[] {
     key: `${trigger.id}:anomaly:${entry.id}`,
     status: 'missed',
     at: entry.at,
-    anomaly: { kind: entry.kind, ...(entry.reason ? { reason: entry.reason } : {}) },
+    anomaly: {
+      kind: entry.kind,
+      ...(entry.reason ? { reason: entry.reason } : {}),
+      ...(entry.readsDrop ? { readsDrop: entry.readsDrop } : {}),
+    },
   }))
 
   if (trigger.triggerType === 'webhook')
     return trigger.lastRunAt ? [...entries, signal(trigger, 'webhook', trigger.lastRunAt)] : entries
 
-  if (trigger.lastFiredAt) entries.push(signal(trigger, 'started', trigger.lastFiredAt))
+  // Only a scheduled fire sets `lastFiredAt`; one by place keeps its latest run in `lastRunAt`.
+  const started = trigger.triggerType === 'place' ? trigger.lastRunAt : trigger.lastFiredAt
+
+  if (started) entries.push(signal(trigger, 'started', started))
   const { missedRunAt } = trigger
   const placed = (value?: string) =>
     value !== undefined &&
@@ -181,7 +190,7 @@ export const statusLabels: Record<Status, string> = {
 export function anomalyReasonLabel(row: CalendarEvent): string | undefined {
   if (!isAutomationEvent(row) || row.status !== 'missed') return undefined
 
-  return triggerAnomalyLabel(row.anomaly?.reason)
+  return triggerAnomalyLabel(row.anomaly?.reason, row.anomaly?.readsDrop)
 }
 
 export const isRecord = (row: CalendarEvent) =>
@@ -221,4 +230,11 @@ export function dayLabel(date: Date, count: number) {
   const day = dayFormat.format(date)
 
   return count ? `${day} · ${t('Occurrences: {count}', { count })}` : day
+}
+
+export function sourceName(source: CalendarSource) {
+  if (source.kind === 'other') return t('Unknown destination')
+  if (source.kind === 'personal') return t('My tasks')
+
+  return source.name || t('Untitled')
 }

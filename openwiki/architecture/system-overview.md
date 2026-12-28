@@ -29,6 +29,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts
   - id: openwiki-source-ccb6a9bf7e9b99088db4dc2e
     resource: repo://apps/backend/src/mexerica/berga/agent-queues.test.ts
+  - id: openwiki-source-985b8d21d6caeb0fa2b8fdcb
+    resource: repo://apps/backend/src/mexerica/berga/always-loaded.ts
   - id: openwiki-source-97d7dc3d09a88319801cb00c
     resource: repo://apps/backend/src/mexerica/berga/autonomy.ts
   - id: openwiki-source-515a8735f89a6b364e936ec1
@@ -241,6 +243,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/shared-tasks/useSharedTasks.ts
   - id: openwiki-source-a754b1fdfe58314365543c76
     resource: repo://apps/desktop/src/views/members/memberColumns.tsx
+  - id: openwiki-source-a38ebf8915ca895c06489101
+    resource: repo://apps/desktop/src/views/settings/AddAgentChoice.tsx
   - id: openwiki-source-d333aedc67e10982de271e9f
     resource: repo://apps/extension/README.md
   - id: openwiki-source-f804fdeac2eaa1b7dd56afe6
@@ -454,8 +458,8 @@ Desktop checks availability before showing **My tasks**, **People** and
 or administrator status does not grant access to another person's records.
 These are online views, not a local offline queue.
 
-- **My tasks** saves a quick entry to **Inbox** with just its title and no
-  date, even from **Today**. Details support dated repeats. Archiving is
+- **My tasks** saves a quick entry to **Inbox** with just its title. A date is
+  set only when the typed text names one, even when the entry is added from **Today**. Details support dated repeats. Archiving is
   separate from completing or deleting a task.
 - **People** keeps personal contacts, important dates and routines.
 - **Notes** supports quick capture and search. A failed save keeps the
@@ -537,8 +541,8 @@ Berga with full access. Routes for Bots accept the owner's own Berga, and the
 Tower can report who asked for a task and which project and pull requests it
 links to. Connections are set only by an explicit mark, never by a schedule.
 
-On Claude Code, Berga's coordination tools are loaded up front, so they are
-available without a separate lookup.
+On Claude Code, Berga's coordination tools can be declared up front while
+`MEXERICA_BERGA_ALWAYS_LOADED` is on, so they are available without a separate lookup.
 
 ### Berga Director mode
 
@@ -646,7 +650,7 @@ work and output from an unverified background process.
 Refusals are recorded in Activity. This check
 does not replace the person's decision in assisted mode. The
 [deployment recipe](../operations/self-hosting-deployment.md#mexerica-deployment-settings)
-leaves automatic replies off by default.
+enables automatic replies by default; `MEXERICA_BERGA_AUTOPILOT_AUTO=false` turns them off.
 
 Each send requires a short-lived, single-use authorization and respects the
 task cooldown and daily reply limit. Activity records the automated sender;

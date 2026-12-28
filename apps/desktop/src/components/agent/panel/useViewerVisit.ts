@@ -56,5 +56,5 @@ export function useViewerVisit(index: number | null) {
   } else if (open && index !== shown && !visit.moved) setVisit({ ...visit, moved: true })
   if (index !== null && index !== shown) setShown(index)
 
-  return { shown, visit }
+  return { shown: index ?? shown, visit }
 }

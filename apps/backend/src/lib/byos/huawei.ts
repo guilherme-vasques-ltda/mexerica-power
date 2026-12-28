@@ -11,7 +11,7 @@ import {
   isAwsOidcConfigured,
   mintNuphosOidcToken,
 } from './aws-oidc'
-import { verifyTeamSpecificTrust } from './huawei-trust-policy'
+import { upstreamDetail, verifyTeamSpecificTrust } from './huawei-trust-policy'
 
 // Huawei Cloud IAM5 federates OIDC identity providers through Trust
 // Agencies: the customer registers Nuphos as an IAM5 OIDC provider, then
@@ -84,17 +84,6 @@ export function huaweiOidcInfo(teamId: string): {
     issuer: getAwsOidcIssuer(),
     audience: config.byos.huawei.oidc.audience,
     subject: awsOidcSubjectForTeam(teamId),
-  }
-}
-
-/** Best-effort upstream detail for an error message; STS answers with JSON. */
-function upstreamDetail(body: string): string {
-  try {
-    const parsed = JSON.parse(body) as { error_msg?: string; error?: { message?: string } }
-
-    return parsed.error_msg ?? parsed.error?.message ?? body.slice(0, 200)
-  } catch {
-    return body.slice(0, 200)
   }
 }
 

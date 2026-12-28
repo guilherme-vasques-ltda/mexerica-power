@@ -7,28 +7,9 @@ import fs from 'node:fs'
 
 import { writeDurably } from './mexerica/durable-file.ts'
 
+import type { PaneLayout, PaneSurface, WindowSurface } from '../../src/api/window-shell.ts'
+
 export type Rect = { x: number; y: number; width: number; height: number }
-
-/** What one pane showed. Its dock tabs are restored separately, per session. */
-export type PaneSurface = {
-  sessionId: string | null
-  readOnly: boolean
-  teamId: string | null
-  mainPageOpen: boolean
-  dockOpen: boolean
-  /** The Task open over the conversation; absent when none is. */
-  taskSessionId?: string
-}
-
-export type PaneLayout =
-  { id: string } | { direction: 'row' | 'column'; children: PaneLayout[]; weights?: number[] }
-
-/** A window's split panes, the focused one, and what each pane showed. */
-export type WindowSurface = {
-  layout: PaneLayout
-  activeId: string
-  panes: Record<string, PaneSurface>
-}
 
 /** `account` is who `surface` belongs to; another account restores only the bounds. */
 export type SavedWindow = {

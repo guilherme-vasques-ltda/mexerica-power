@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import type { ActionIntent, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.2.ts'
 
 import { registerOwnOrigins } from '../../../mexerica/own-desktop.ts'
-import { SafetyGate, checkCuaGate, isTerminal } from './safety-gate.ts'
+import { SafetyGate, isTerminal } from './safety-gate.ts'
 import type { GuardHealth, Surface } from './safety-gate.ts'
 import { TYPED_LINE_CAP } from './typed-guard.ts'
 
@@ -54,6 +54,7 @@ const denied = { kind: 'policy_denied', status: 403 }
 
 function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
   let surface = ordinary
+  let reads = 0
   let allowedBrowser = false
   let current = grant
   let health: GuardHealth = { tapActive: true, secureInput: false, human: false }
@@ -66,7 +67,11 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
     browserPage: () => page,
     enabled: () => true,
     currentGrant: () => current,
-    surface: () => surface,
+    surface: () => {
+      reads++
+
+      return surface
+    },
     health: () => health,
     userForbiddenApps: () => deniedApps,
     browserAllowed: () => allowedBrowser,
@@ -81,6 +86,7 @@ function fixture(probe?: (signal: AbortSignal) => Promise<Surface | null>) {
 
   return {
     gate,
+    reads: () => reads,
     setSurface: (changes: Partial<Surface>) => {
       surface = { ...surface, ...changes }
     },
@@ -185,7 +191,7 @@ test('the desktop-owned process is denied even if the window has a harmless name
   assert.deepEqual(f.gate.action(intent), denied)
 })
 
-test('opening an app may leave Mexerica behind, never a protected window or a busy person', () => {
+test('opening an app may leave Mexerica or a protected window behind, never a busy person', () => {
   const f = fixture()
 
   assert.deepEqual(f.gate.open(grant), { kind: 'allowed' })
@@ -198,10 +204,21 @@ test('opening an app may leave Mexerica behind, never a protected window or a bu
   assert.deepEqual(f.gate.open(grant), { kind: 'comm_error' })
   f.setHealth({ secureInput: false })
   assert.deepEqual(f.gate.open({ ...grant, generation: 2 }), denied)
-  f.setSurface({ bundleId: 'com.1password.1password', appName: '1Password' })
-  assert.deepEqual(f.gate.open(grant), denied)
-  f.setSurface({ bundleId: 'com.apple.Safari', appName: 'Safari' })
-  assert.deepEqual(f.gate.open(grant), denied)
+  for (const front of [
+    { bundleId: 'com.1password.1password', appName: '1Password' },
+    { bundleId: 'com.apple.Safari', appName: 'Safari' },
+  ]) {
+    f.setSurface(front)
+    assert.deepEqual(f.gate.open(grant), { kind: 'allowed' })
+    // Reading, clicking, typing and keys there stay refused.
+    assert.deepEqual(f.gate.capture(grant), denied)
+    assert.deepEqual(f.gate.action(intent), denied)
+    assert.deepEqual(
+      f.gate.action({ ...intent, action: 'type_text', args: { text: 'Olá' } }),
+      denied,
+    )
+    assert.deepEqual(f.gate.key(grant, 'cmd+a', intent.target), denied)
+  }
   f.setPage('https://example.com/')
   assert.deepEqual(f.gate.open(grant), { kind: 'allowed' })
 })
@@ -219,16 +236,6 @@ test('gate maps human contention to 409, denies policy at 403 and fails closed o
   f.setHealth({ tapActive: true })
   f.setGrant({ ...grant, generation: 2 })
   assert.deepEqual(f.gate.action(intent), denied)
-  assert.deepEqual(
-    checkCuaGate(() => {
-      throw new Error('offline')
-    }, grant),
-    { kind: 'comm_error' },
-  )
-  assert.deepEqual(
-    checkCuaGate(() => true as never, grant),
-    { kind: 'comm_error' },
-  )
 })
 
 test('system credential, banking and privacy restrictions survive user settings and Full Access', () => {
@@ -458,7 +465,7 @@ test('a browser window is denied unless the supervised browser proves its page i
   }
 })
 
-test('a timed-out page still blocks reads, typing and opening, even with a previously good URL', async () => {
+test('a timed-out page still blocks reads and typing, never opening, even with a previously good URL', async () => {
   const sample = {
     ...ordinary,
     appName: 'Safari',
@@ -472,7 +479,7 @@ test('a timed-out page still blocks reads, typing and opening, even with a previ
   assert.equal(r.gate.capture(grant).kind, 'comm_error')
   assert.equal(r.gate.action(intent).kind, 'comm_error')
   assert.equal((await r.gate.review(intent, new AbortController().signal)).kind, 'comm_error')
-  assert.equal(r.gate.open(grant).kind, 'comm_error')
+  assert.equal(r.gate.open(grant).kind, 'allowed')
   r.setSurface({ pageTimedOut: false })
   r.setPage(null)
   assert.deepEqual(r.gate.action(intent), denied)
@@ -622,6 +629,22 @@ const typeText = (text: string): ActionIntent => ({
   args: { text },
 })
 const vscode = { bundleId: 'com.microsoft.VSCode', appName: 'Code', windowTitle: 'app.ts' }
+
+test('recording Save never blocks the armed executor on another window read', () => {
+  const f = fixture()
+
+  f.setSurface(vscode)
+  assert.equal(f.gate.key(grant, 'cmd+s', window).kind, 'allowed')
+  const checked = f.reads()
+
+  assert.ok(checked > 0)
+  f.gate.recordKey('cmd+s', window, true)
+  f.gate.recordKey('cmd+s', window, false)
+  assert.equal(f.reads(), checked)
+  f.gate.recordKey('cmd+v', window, true)
+  assert.equal(f.reads(), checked + 1)
+  assert.deepEqual(f.gate.key(grant, 'return', window), denied)
+})
 
 test('Live keys never write in a terminal; the closed navigation shortcuts still pass', () => {
   const f = fixture()

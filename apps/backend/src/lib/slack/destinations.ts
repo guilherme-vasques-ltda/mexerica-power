@@ -84,7 +84,6 @@ export async function listJoinedSlackChannels(
 export async function describeSlackChannel(
   token: string,
   channelId: string,
-  apiGet: SlackApiGet = slackApiGet,
 ): Promise<{
   id: string
   name: string
@@ -93,7 +92,7 @@ export async function describeSlackChannel(
   isArchived: boolean
 } | null> {
   try {
-    const json = await apiGet(token, 'conversations.info', { channel: channelId })
+    const json = await slackApiGet(token, 'conversations.info', { channel: channelId })
     const channel = json.channel
 
     if (!channel || typeof channel !== 'object' || !channel.id) return null
@@ -115,13 +114,12 @@ export async function isSlackChannelMember(
   token: string,
   channelId: string,
   slackUserId: string,
-  apiGet: SlackApiGet = slackApiGet,
 ): Promise<boolean> {
   let cursor: string | undefined
   const seenCursors = new Set<string>()
 
   while (true) {
-    const json = await apiGet(token, 'conversations.members', {
+    const json = await slackApiGet(token, 'conversations.members', {
       channel: channelId,
       limit: 200,
       ...(cursor ? { cursor } : {}),

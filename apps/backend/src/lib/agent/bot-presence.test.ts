@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
+
+import * as runtimeQuota from '@/lib/claude-code-preview/runtime-quota'
 
 import { botPresence, botRuntimes } from './bot-presence'
 
@@ -165,6 +167,48 @@ describe("the Bots' runtimes", () => {
 
     expect(reads).toEqual(['owner'])
     expect(runtimes).toEqual([{ instance: cloud }, {}, null])
+  })
+
+  // Each reading also writes its usage sample to the database.
+  test('read the usage of each runtime once, however many Bots are on it', async () => {
+    const using = (id: string, utilization: number) => ({
+      ...computer({ usage: { five_hour: { utilization, resets_at: RESETS } } }),
+      id,
+    })
+    const lists: Record<string, RuntimeInstance[]> = {
+      owner: [using('mac', 100), using('pc', 40)],
+      // The same runtime in another person's list, read after it reported again.
+      other: [using('mac', 10)],
+    }
+    const usageOf = async (bots: [userId: string, runtimeId: string][]) => {
+      const reading = spyOn(runtimeQuota, 'fetchRuntimeQuota')
+
+      try {
+        const runtimes = await botRuntimes(
+          'team',
+          bots.map(([userId, runtimeId]) => ({ userId, runtimeId })),
+          async (_team, userId) => lists[userId ?? ''] ?? [],
+        )
+
+        return {
+          reads: reading.mock.calls.length,
+          used: runtimes.map((runtime) => runtime?.quota?.windows[0]?.usedPercent),
+        }
+      } finally {
+        reading.mockRestore()
+      }
+    }
+    const onMac = Array.from({ length: 10 }, (): [string, string] => ['owner', 'mac'])
+
+    expect(await usageOf(onMac)).toEqual({ reads: 1, used: Array(10).fill(100) })
+    expect(await usageOf([...onMac.slice(5), ['owner', 'pc'], ['owner', 'pc']])).toEqual({
+      reads: 2,
+      used: [100, 100, 100, 100, 100, 40, 40],
+    })
+    expect(await usageOf([...onMac.slice(8), ['other', 'mac'], ['other', 'mac']])).toEqual({
+      reads: 2,
+      used: [100, 100, 10, 10],
+    })
   })
 })
 

@@ -1,7 +1,7 @@
 import { isMexericaDisposableEmailDomain } from './disposable-email'
 
-// Free mailbox providers missing from the upstream list: Brazilian ones, regional
-// variants of the big providers.
+// Free mailbox providers missing from the upstream list: Brazilian ones. The
+// country domains of the big brands are matched by PUBLIC_PROVIDER_BRANDS.
 const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   'proton.com',
   'icloud.com.br',
@@ -14,40 +14,6 @@ const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   'globo.com',
   'globomail.com',
   'r7.com',
-  'yahoo.com.br',
-  'hotmail.com.br',
-  'outlook.com.br',
-  'live.com.br',
-  'gmail.com.br',
-  'msn.com.br',
-  'hotmail.co.uk',
-  'hotmail.fr',
-  'hotmail.de',
-  'hotmail.it',
-  'hotmail.es',
-  'live.co.uk',
-  'live.fr',
-  'live.de',
-  'live.it',
-  'live.nl',
-  'outlook.fr',
-  'outlook.de',
-  'outlook.es',
-  'outlook.it',
-  'outlook.pt',
-  'outlook.jp',
-  'outlook.co.uk',
-  'yahoo.co.uk',
-  'yahoo.fr',
-  'yahoo.de',
-  'yahoo.es',
-  'yahoo.it',
-  'yahoo.ca',
-  'yahoo.com.mx',
-  'yahoo.com.ar',
-  'yahoo.in',
-  'ymail.com',
-  'rocketmail.com',
 ]
 
 // Brands that sell mailboxes under many country domains (yahoo.com.au, hotmail.nl,
@@ -180,7 +146,6 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
   'libero.it',
   'virgilio.it',
   'tiscali.it',
-  'seznam.cz',
   'wp.pl',
   'o2.pl',
   'interia.pl',
@@ -198,10 +163,7 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
   'btinternet.com',
   'cox.net',
   'zoho.eu',
-  'mail.com',
   'email.com',
-  'gmx.at',
-  'gmx.ch',
 ]
 
 const BLOCKED_DOMAINS = new Set<string>([

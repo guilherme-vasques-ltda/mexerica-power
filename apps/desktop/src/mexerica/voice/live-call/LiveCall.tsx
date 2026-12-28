@@ -17,6 +17,7 @@ import {
 import { useVoiceCapabilities, useVoiceKeysQuery } from '../use-voice'
 import { readBotArea, useBotArea } from '../use-bot-voice-areas'
 
+import { COMPOSER_MARK, composerSession } from './composerSession'
 import { callWithGeminiBot } from './gemini-bot'
 import { callWithGeminiTerms } from './gemini-terms'
 import { GeminiBotDialog } from './GeminiBot'
@@ -34,16 +35,6 @@ const callable = new Set<string>()
 const scopeListeners = new Set<() => void>()
 const scopesChanged = () => {
   for (const listener of scopeListeners) listener()
-}
-const MARK = 'data-mexerica-live-call'
-
-/** The conversation of the composer holding `editor`: the nearest one marked around it. */
-function composerSession(editor: HTMLElement | null): string | null {
-  let el = editor?.parentElement ?? null
-
-  while (el && !el.querySelector(`:scope > [${MARK}]`)) el = el.parentElement
-
-  return el?.querySelector(`:scope > [${MARK}]`)?.getAttribute(MARK) || null
 }
 
 function useComposerSession(editor: RefObject<HTMLElement | null>): string | null {
@@ -109,7 +100,7 @@ export function MexericaLiveCall({ tab, panel }: { tab: Tab | null; panel: { vis
   )
 
   return (
-    <div {...{ [MARK]: sessionId }}>
+    <div {...{ [COMPOSER_MARK]: sessionId }}>
       {sessionId && <LiveCallBar sessionId={sessionId} place={placeCall} />}
       {sessionId && <GeminiTermsDialog sessionId={sessionId} userId={userId} />}
       {sessionId && <GeminiBotDialog sessionId={sessionId} userId={userId} />}

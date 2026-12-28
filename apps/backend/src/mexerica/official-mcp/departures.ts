@@ -3,12 +3,12 @@ import { logEvent } from '@/lib/observability'
 import { membershipIn, teamMembers } from '../composio-departure-marks'
 
 import { eraseWhere } from './connections'
+import { startDepartureSweep } from './departure-sweep'
 import { sweepAbandoned } from './grants'
 import { officialMcpConnections, officialMcpPending, ready } from './store'
 
 import type { FlowDeps } from './grants'
 
-const SWEEP_EVERY_MS = 5 * 60_000
 const ABANDONED_ROUNDS = 10
 
 /**
@@ -81,16 +81,6 @@ export async function sweepOfficialMcp(deps: FlowDeps = {}) {
   await reconcileDepartures(deps)
 }
 
-export function startOfficialMcpSweep(sweep = () => sweepOfficialMcp(), firstAfterMs = 30_000) {
-  const tick = () => void sweep().catch(() => {})
-  const first = setTimeout(tick, firstAfterMs)
-  const timer = setInterval(tick, SWEEP_EVERY_MS)
-
-  first.unref()
-  timer.unref()
-
-  return () => {
-    clearTimeout(first)
-    clearInterval(timer)
-  }
+export const startOfficialMcpSweep = () => {
+  startDepartureSweep(() => sweepOfficialMcp())
 }

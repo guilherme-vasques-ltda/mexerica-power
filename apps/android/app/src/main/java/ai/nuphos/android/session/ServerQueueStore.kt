@@ -3,7 +3,9 @@ package ai.nuphos.android.session
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
+import ai.nuphos.android.model.Words
 import kotlinx.coroutines.CancellationException
 
 /** A projection of the server queue, never a second dispatch queue. */
@@ -36,26 +38,27 @@ internal class ServerQueueStore(
         if (current() && writable() && restore(text)) recoveredText = null
     }
     private var revision = 0L
-    private var reading = false
+    private var asked = 0L
+    private var answered = 0L
 
-    fun invalidate() { revision++; items = emptyList(); held = null; busy = emptySet(); steering = emptySet(); error = null; recoveredText = null; reading = false }
+    fun invalidate() { revision++; items = emptyList(); held = null; busy = emptySet(); steering = emptySet(); error = null; recoveredText = null }
 
+    /** Always asks the server: a read already on its way may have been answered before what this one is for. The newest answer stays. */
     suspend fun refresh() {
-        if (!current() || reading || busy.isNotEmpty()) return
-        reading = true
+        if (!current() || busy.isNotEmpty()) return
         val epoch = revision
+        val turn = ++asked
+        fun newest() = current() && revision == epoch && turn > answered
         try {
             val result = read()
-            if (current() && revision == epoch) { items = result.messages.filter { it.mine }.distinctBy { it.id }; held = result.held; error = null }
+            if (newest()) { answered = turn; items = result.messages.filter { it.mine }.distinctBy { it.id }; held = result.held; error = null }
         } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { if (current() && revision == epoch) error = "Could not refresh queued messages. Retry to check their current state." }
-        finally { if (revision == epoch) reading = false }
+        catch (_: Exception) { if (newest()) error = Words(R.string.fixed_queue_refresh_failed) }
     }
 
     suspend fun take(id: String, restore: ((AgentChatApi.QueueRecall) -> Boolean)? = null) {
         if (!current() || !writable() || busy.isNotEmpty() || items.none { it.id == id } || (restore != null && recoveredText != null)) return
         val epoch = ++revision
-        reading = false
         busy = busy + id
         try {
             val text = remove(id)
@@ -71,8 +74,8 @@ internal class ServerQueueStore(
             if (current() && epoch == revision) {
                 if (e is AgentChatApi.Conflict.Other && e.status == 404) {
                     items = items.filterNot { it.id == id }
-                    error = "This message is no longer waiting. It may already be running."
-                } else error = "Could not confirm the take-back. Refresh the queue before trying again."
+                    error = Words(R.string.fixed_queue_message_gone)
+                } else error = Words(R.string.fixed_queue_take_back_unconfirmed)
             }
         } finally { if (epoch == revision) busy = busy - id }
     }
@@ -81,7 +84,6 @@ internal class ServerQueueStore(
         if (!current() || !writable() || !canSteer() || busy.isNotEmpty()) return
         val item = items.firstOrNull { it.id == id } ?: return
         val epoch = ++revision
-        reading = false
         busy = busy + id
         steering = steering + id
         try {
@@ -89,7 +91,7 @@ internal class ServerQueueStore(
             if (current() && epoch == revision) { items = items.filterNot { it.id == id }; error = null }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) {
-            if (current() && epoch == revision) error = "Could not confirm steering. Refresh the queue before trying again."
+            if (current() && epoch == revision) error = Words(R.string.fixed_queue_steering_unconfirmed)
         } finally { if (epoch == revision) { busy = busy - id; steering = steering - id } }
     }
 }

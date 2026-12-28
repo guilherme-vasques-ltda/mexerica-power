@@ -6,8 +6,6 @@ import { useDb } from '@/lib/test/doubles/db'
 import { normalizeConversationTriggerRun } from './conversation-trigger-run'
 import { upsertConversationShell } from './db'
 
-import type * as dbActual from '@/lib/db'
-
 // No conversation here went with a deleted Bot.
 useBotDeletion({ wasDeletedWithBot: async () => false })
 

@@ -7,7 +7,7 @@ import { act, StrictMode } from 'react'
 import type {
   LocalDiagnosticsEvent,
   LocalDiagnosticsState,
-} from '../../api/local-diagnostics-types'
+} from '../../../shared/types/local-diagnostics-types'
 
 const idle: LocalDiagnosticsState = {
   revision: 0,

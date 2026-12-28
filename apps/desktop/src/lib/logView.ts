@@ -82,8 +82,6 @@ export function formatLogTimestamp(ts: string | null, mode: TimestampMode): stri
   const d = new Date(ts)
 
   if (Number.isNaN(d.getTime())) return ts
-  // UTC mirrors the raw wire format: ISO 8601 with a trailing Z, shaped
-  // YYYY-MM-DDTHH:mm:ss.sssZ — unambiguous and machine-sortable.
   if (mode === 'utc') return d.toISOString()
 
   // Local uses the user's zone in a deliberately different, human shape so the

@@ -14,20 +14,3 @@ export function hasUnread(entries: ChangelogEntry[], lastSeenSlug: string | null
 
   return latest !== undefined && latest.slug !== lastSeenSlug
 }
-
-export function readStoredSlug(key: string): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-export function storeSlug(key: string, slug: string) {
-  try {
-    localStorage.setItem(key, slug)
-  } catch {
-    // storage unavailable — the entry just reads as unread next launch; harmless.
-  }
-}

@@ -7,7 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
-import { useRefreshKey, useTabPollMs } from '../../lib/query/tabQuery'
+import { useTabPollMs } from '../../lib/query/tabQuery'
 import { useResetOnKey } from '../useResetOnKey'
 
 import { PAGE_SIZE } from './memoriesShared'
@@ -22,11 +22,9 @@ type ListArgs = {
   userId: string
   scope: AgentMemoryScope
   teamId: string
-  refreshKey: number
-  onLoading?: (loading: boolean) => void
 }
 
-export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }: ListArgs) {
+export function useMemoriesList({ teamId, userId, scope }: ListArgs) {
   const [stateFilter, setStateFilter] = useState<'live' | 'removed'>('live')
   const [freshness, setFreshness] = useState<Freshness | null>(null)
   // Each picked memory with the revision the person saw when picking it.
@@ -77,8 +75,6 @@ export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }
     refetchInterval: (query) => ((query.state.data?.pages.length ?? 0) > 1 ? false : pollMs),
   })
   const state = loadState(pages)
-
-  useRefreshKey(pages, refreshKey, onLoading, t('Refresh failed'))
 
   const setCheckedIds = (ids: Set<string>) => {
     const memories = state.kind === 'ready' ? state.memories : []
@@ -142,7 +138,7 @@ function loadState({
   data?: InfiniteData<AgentMemoryPage>
   error: Error | null
 }): LoadState {
-  if (!data || error) return error ? { kind: 'error', message: error.message } : { kind: 'loading' }
+  if (!data || error) return { kind: error ? 'error' : 'loading' }
   const last = data.pages.at(-1)
   const enabled = data.pages.every((page) => page.enabled)
 
@@ -150,7 +146,6 @@ function loadState({
     kind: 'ready',
     enabled,
     memories: enabled ? data.pages.flatMap((page) => page.memories) : [],
-    nextCursor: last?.nextCursor ?? null,
     hasMore: last?.hasMore ?? false,
   }
 }

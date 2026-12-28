@@ -50,9 +50,9 @@ export function isDecisionOpenAction(actionId: string): boolean {
   return actionId === DECISION_OPEN_ACTION
 }
 
-export function clampEscapedMrkdwn(escaped: string, max = SLACK_MRKDWN_BLOCK_MAX): string {
-  if (escaped.length <= max) return escaped
-  let cut = max - 1
+export function clampEscapedMrkdwn(escaped: string): string {
+  if (escaped.length <= SLACK_MRKDWN_BLOCK_MAX) return escaped
+  let cut = SLACK_MRKDWN_BLOCK_MAX - 1
   const ampIndex = escaped.lastIndexOf('&', cut)
 
   if (ampIndex !== -1 && ampIndex > cut - 5) {
@@ -170,7 +170,6 @@ export function buildSlackAnsweredCopy(slackUserId: string, chosenOption: string
     chosenOption: brandedOption,
     fallbackText: clampEscapedMrkdwn(
       brandPayload(`✓ Answered in Slack by <@${safeUser}>: ${safeFallbackChoice}`),
-      SLACK_MRKDWN_BLOCK_MAX,
     ),
   }
 }
@@ -255,10 +254,7 @@ export function buildResolvedDecisionBlocks(args: {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: clampEscapedMrkdwn(
-          brandPayload(`${header}${args.statusText}`),
-          SLACK_MRKDWN_BLOCK_MAX,
-        ),
+        text: clampEscapedMrkdwn(brandPayload(`${header}${args.statusText}`)),
       },
     },
   ]

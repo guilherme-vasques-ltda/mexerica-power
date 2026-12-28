@@ -78,8 +78,6 @@ function normalizeVariable(raw: RawVariable): Variable {
     name: raw.name ?? '',
     label: raw.label,
     type,
-    currentValue: values[0] ?? '',
-    currentText: texts[0] ?? values[0] ?? '',
     currentValues: values,
     currentTexts: texts.length === values.length ? texts : values,
     multi: raw.multi,

@@ -22,8 +22,7 @@ process.env.MONGODB_URI ??= 'mongodb://localhost:27017'
 //
 // These tests drive the *real* run-store functions against an in-memory Redis
 // with a logical clock, so they assert observable busy-guard behaviour (is the
-// session still claimable?) rather than the literal TTL constants — which is why
-// the same file reproduces the bug on the old code and passes on the new code.
+// session still claimable?) rather than the literal TTL constants.
 
 type Entry =
   | { type: 'string'; value: string; expireAt: number | null }

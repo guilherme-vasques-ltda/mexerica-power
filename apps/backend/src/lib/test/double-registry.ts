@@ -66,8 +66,7 @@ export function buildDouble<M extends object>(spec: string, actual: M): M {
  * Overrides keep the real parameter types — so a stub cannot drift from the
  * signature it stands in for — but may return anything. Test fixtures are
  * routinely narrower than the production DTO (a plan without its approval
- * bookkeeping, a membership without its team), and forcing them to be complete
- * is a different change from removing the mock collisions.
+ * bookkeeping, a membership without its team).
  */
 export type Overrides<M> = {
   [

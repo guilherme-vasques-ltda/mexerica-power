@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.*
@@ -94,6 +95,20 @@ class ChannelMembersTest {
         members.leave()
         assertTrue(members.left)
         assertTrue(fake.people.first().let { it.id == "riley" && it.isOwner })
+    }
+
+    @Test fun ownerSeesTheNewSuccessorBeforeLeaving() = runTest {
+        val fake = Fake(listOf(jordan, riley, sam))
+        val members = ChannelMembers(fake, "jordan").apply { load() }
+        fake.people = listOf(jordan, sam)
+        var asked = false
+        members.leave { asked = true }
+        assertTrue(asked)
+        assertFalse(members.left)
+        assertTrue(fake.calls.isEmpty())
+        assertEquals("sam", members.heir?.id)
+        members.leave()
+        assertTrue(members.left)
     }
 
     @Test fun theLastPersonLeaves() = runTest {

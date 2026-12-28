@@ -7,7 +7,6 @@ const params = new URLSearchParams(location.search)
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 // Nothing leaves this page: no server is asked for anything.
 Object.assign(window, { api: { apiUrlSync: () => 'https://exemplo.invalid' } })

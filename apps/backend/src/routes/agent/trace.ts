@@ -1,4 +1,4 @@
-import { logSpanError, startTraceSpan } from '@/lib/agent/tracing'
+import { logSpanError } from '@/lib/agent/tracing'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { isMessageQueued } from '@/lib/claude-code-preview/runtime-refusal'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
@@ -108,50 +108,4 @@ export function traceAgentChatRefusal(
       ...errorTelemetryProperties(error),
     })
   else traceAgentChatError(event.error, error, trace, extras)
-}
-
-// Significant lifecycle events (turn pauses, the terminal client failure, pump
-// read errors) deserve their OWN child span. Annotating the shared chat/stream
-// span via `span.log({metadata})` overwrites `metadata.phase` — last write wins
-// — so earlier events were invisible in Braintrust (e.g. a silence pause was
-// always clobbered by the later sse-close event; `pump.started` never appeared
-// at all). A dedicated child span keeps each event independently queryable by
-// name, with its full detail and (for failures) the error attached. Fire-and-
-// forget: telemetry must never delay or break the turn. Still emits the normal
-// log line + parent annotation via traceAgentChatEvent/Error for stdout/OTel.
-export function traceAgentChatSpanEvent(
-  level: 'info' | 'warn' | 'error',
-  event: string,
-  trace: AgentRunTrace | undefined,
-  extras?: Record<string, unknown>,
-  error?: unknown,
-): void {
-  if (error !== undefined) traceAgentChatError(event, error, trace, extras)
-  else traceAgentChatEvent(level, event, trace, extras)
-
-  const parentSpan = trace?.streamSpan ?? trace?.chatSpan
-
-  if (!parentSpan) return
-  void (async () => {
-    try {
-      const parent = await parentSpan.export()
-
-      if (!parent) return
-      const span = startTraceSpan({
-        name: event,
-        type: 'task',
-        parent,
-        metadata: agentTraceSpanMetadata(trace, event, {
-          ...extras,
-          level,
-          ...(error !== undefined ? errorTelemetryProperties(error) : {}),
-        }),
-      })
-
-      if (error !== undefined) logSpanError(span, error)
-      span.end()
-    } catch {
-      // A telemetry child span is best-effort; never surface its failure.
-    }
-  })()
 }

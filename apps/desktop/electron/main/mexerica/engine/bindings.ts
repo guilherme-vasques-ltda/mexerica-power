@@ -4,6 +4,8 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 import { BackgroundSummaries } from './background-summary.ts'
 import { bindingChatVeto, ChatModelIncompatible } from './chat-model.ts'
 import { initialModels, readModelVisibility, visibleModels } from './model-visibility.ts'
+import { classify } from './reply-decision.ts'
+import type { QuickDecision } from './quick-decision.ts'
 import { ToolExchange } from './tool-exchange.ts'
 
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
@@ -64,6 +66,7 @@ export function claimToolCall(
 }
 
 export type Sources = {
+  quickDecision?: QuickDecision
   keys: KeyStore
   modelList?: () => boolean
   cards?: EngineCards
@@ -205,7 +208,7 @@ export function runtimeBinding(
       summaries: BackgroundSummaries
     }
   },
-  sources: Pick<Sources, 'modelList' | 'cards' | 'vault' | 'returnPoints'>,
+  sources: Pick<Sources, 'quickDecision' | 'modelList' | 'cards' | 'vault' | 'returnPoints'>,
 ) {
   const { model, revision } = binding
   const historyId = (name: string) => JSON.stringify([revision, name])
@@ -226,6 +229,8 @@ export function runtimeBinding(
     model,
     revision,
     managed: isManaged(binding),
+    classify: (input: Parameters<typeof classify>[4]) =>
+      classify(binding, identity, sources, check, input),
     checkChatModel: (selected: string) => {
       check()
       if (chatVeto()(selected)) throw new ChatModelIncompatible()

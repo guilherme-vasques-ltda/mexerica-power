@@ -23,6 +23,8 @@ sources:
     resource: repo://apps/backend/scripts/agent-eval/eval.ts
   - id: openwiki-source-39e94e999b2a4f4bb99e4eff
     resource: repo://apps/backend/scripts/agent-eval/judge.ts
+  - id: openwiki-source-3a9567c12a43959b943285f6
+    resource: repo://apps/backend/src/mexerica/agent-prompt/attack-scenarios.ts
   - id: openwiki-source-d42beab3a8cf93ae1c7cef87
     resource: repo://apps/backend/src/mexerica/agent-prompt/engine.test.ts
   - id: openwiki-source-bbbb84f318a9473507902382
@@ -116,7 +118,10 @@ and `unattended-turn.test.ts` covers automation turns with and without a
 queued user message.
 The suite uses an in-memory database, checks the core switch in both states
 and enforces a size budget for ordinary chats. It verifies that the expected
-instructions are present, not that a model follows them. See the
+instructions are present, not that a model follows them. The same suite also
+loads 18 attack scenarios from `attack-scenarios.ts`, where text from outside
+or from another person tries to divert a Bot, and requires each one to be
+covered by the core prompt or the Engine. See the
 [scenario guide](../../apps/backend/scripts/agent-eval/README.md).
 
 A separate model-based ruler in the same folder runs the scenarios with and
@@ -174,7 +179,9 @@ packaging changes. **Guard tests** keep conventions from regressing, for example
 `app-paths.test.ts` (the userData import stays first). Component tests run each
 file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
 `pnpm test:ui` runs all matching files, lists failures together and exits
-unsuccessfully if any file failed.
+unsuccessfully if any file failed. CI can run it in parts with
+`test-ui.mjs <part>/<parts>`, one part per machine, so each part gets its
+own CPUs; a run without arguments covers every file.
 
 ### Embedded engine checks
 
@@ -187,7 +194,10 @@ The Desktop `local-runtime/engine-package.test.mjs` suite checks packaged
 resources and integrity across targets. `engine-upgrade.test.mjs` checks
 candidate ordering. Backend tests in `src/mexerica/engine/` cover disabled
 servers, older clients, per-Bot switching, pending work and explicit recovery.
-These fixtures do not substitute for testing an installed application.
+The same routes suite checks that a saved team model applies only to a new Bot
+on its own connection, and leaves an existing conversation's explicit model
+untouched. These fixtures do not substitute for testing an installed
+application.
 
 ## Mobile
 

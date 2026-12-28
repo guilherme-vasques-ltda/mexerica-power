@@ -1,0 +1,14 @@
+<resources>
+    <string name="mexerica_live_voice_and_pace">聲音和語速</string>
+    <string name="mexerica_live_pace">說話節奏</string>
+    <string name="mexerica_live_pace_gemini">Gemini 不支援變更說話節奏。</string>
+    <string name="mexerica_live_pace_changing">正在變更說話節奏…</string>
+    <string name="mexerica_live_pace_refused">說話節奏未變更。通話繼續。</string>
+    <string name="mexerica_live_pace_not_kept">這次通話的說話節奏已變更，但未儲存供之後的通話使用。</string>
+    <string name="mexerica_live_pace_kept">也會用於之後與此 Bot 的通話。</string>
+    <string name="mexerica_live_pace_once">僅限這次通話。</string>
+    <string name="mexerica_live_voice_next_bot">從下次與此 Bot 通話開始生效。</string>
+    <string name="mexerica_live_voice_next_usual">從下次通話開始生效。這是你的常用聲音，沒有專屬聲音的 Bot 也會隨之改變。</string>
+    <string name="mexerica_live_voice_not_saved">無法儲存語音</string>
+    <string name="mexerica_live_voices_failed">無法載入語音</string>
+</resources>

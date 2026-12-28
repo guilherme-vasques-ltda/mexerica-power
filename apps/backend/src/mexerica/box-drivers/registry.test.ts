@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { boxDriverRegistry, boxDriver, boxProviders } from './registry'
+import { BOX_DRIVERS, boxDriverRegistry } from './registry'
 import { fakeBoxDriver } from './testing'
 
 describe('box driver registry', () => {
@@ -44,7 +44,7 @@ describe('box driver registry', () => {
   })
 
   test('ships with no provider yet, so nothing changes for instabox and k8s', () => {
-    expect(boxProviders()).toEqual([])
-    expect(boxDriver('instabox')).toBeUndefined()
+    expect(BOX_DRIVERS.boxProviders()).toEqual([])
+    expect(BOX_DRIVERS.boxDriver('instabox')).toBeUndefined()
   })
 })

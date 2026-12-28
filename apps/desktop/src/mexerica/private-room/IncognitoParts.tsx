@@ -8,8 +8,10 @@ import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { inputGroupControlClass, InputGroup } from '../../components/ui/input-group'
+import { toast } from '../../components/ui/toast'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { compactCommand } from '../compact/compact'
 
 import { hostUnavailableText } from './failure'
 import { setIncognitoPanel } from './incognito-panel'
@@ -146,6 +148,13 @@ export function IncognitoComposer({
     const text = draft.trim()
 
     if (!text || sending || disabled) return
+    // Each incognito message is an AI session of its own (private-room-host.ts).
+    if (compactCommand(text)) {
+      toast.info(t('In incognito every message starts fresh, so there is nothing to compact.'))
+      if (compactCommand(text) === 'alone') setDraft('')
+
+      return
+    }
     setSending(true)
     setDraft('')
     if (!(await onSend(text))) setDraft(text)

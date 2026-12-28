@@ -4,7 +4,9 @@ import { z } from 'zod'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { zv } from '@/lib/validate'
 
+import { newBotsChoice } from '../account-bots'
 import { appLink } from '../app-link'
+import { botAccessChoice } from '../connection-bot-access'
 import { appSessionGate } from '../skill-packs/scope-gates'
 
 import {
@@ -13,6 +15,7 @@ import {
   listForPerson,
   renameAccount,
   setAccountBot,
+  setAccountNewBots,
   setBots,
 } from './connections'
 import { startOfficialMcpSweep } from './departures'
@@ -37,6 +40,8 @@ const startBody = z
     add: z.literal(true).optional(),
     connection: accountId.optional(),
     loopbackPort: z.number().int().min(1024).max(65_535).optional(),
+    /** Who will use a new account, confirmed by the person. */
+    bots: botAccessChoice.optional(),
   })
   .strict()
   .refine((body) => !(body.add && body.connection))
@@ -85,6 +90,7 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
             : {}),
           ...(body.acceptBroad === undefined ? {} : { acceptBroad: body.acceptBroad }),
           ...(body.loopbackPort === undefined ? {} : { loopbackPort: body.loopbackPort }),
+          ...(body.bots ? { botAccess: body.bots } : {}),
           ...(body.add ? { target: { kind: 'add' as const } } : {}),
           ...(body.connection
             ? { target: { kind: 'replace' as const, connectionId: body.connection } }
@@ -142,6 +148,10 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
 
   team.delete('/:provider/connections/:connection/bots/:botId', async (c) =>
     c.json(await setAccountBot({ ...account(c), botId: c.req.param('botId'), allowed: false })),
+  )
+
+  team.put('/:provider/connections/:connection/new-bots', zv('json', newBotsChoice), async (c) =>
+    c.json(await setAccountNewBots({ ...account(c), allowed: c.req.valid('json').allowed })),
   )
 
   team.delete('/:provider/connections/:connection', async (c) =>

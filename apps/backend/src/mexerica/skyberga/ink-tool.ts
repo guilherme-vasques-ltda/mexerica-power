@@ -39,12 +39,16 @@ export async function handleSkybergaInk(params: {
   resolveLink: (
     ctx: PreviewToolContext,
     device: string | undefined,
-  ) => Promise<{
-    grant: SkybergaGrant
-    contractVersion: string
-    inkEnabled: boolean
-    request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
-  } | null>
+  ) => Promise<
+    | {
+        grant: SkybergaGrant
+        contractVersion: string
+        inkEnabled: boolean
+        request: (op: string, fields?: Record<string, unknown>) => Promise<unknown>
+      }
+    | null
+    | undefined
+  >
 }) {
   const { raw, ctx, enabled, inkEnabled, resolveLink } = params
   const { device, ...payload } = raw

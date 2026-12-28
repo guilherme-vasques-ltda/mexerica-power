@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 
-import { client } from './binding-access-scenarios.ts'
+import { pushed } from './media-viewer-scenarios.ts'
 import { artifacts } from './processes.ts'
 import { newTask, openRow, send } from './ui.ts'
 import { xlsxPreviewScenarios } from './xlsx-preview-scenarios.ts'
@@ -12,20 +12,6 @@ import type { Scenario } from './ui.ts'
 
 const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 const EXPIRED = 'File expired — no longer available.'
-
-/** A finalized transfer group holding `fileName`, as an agent's transfer-push.sh leaves it. */
-async function pushed(stack: Stack, fileName: string): Promise<string> {
-  const call = client(stack.apiUrl, stack.token)
-  const transfers = `/teams/${stack.teamId}/file-transfers`
-  const { groupId, files } = (
-    await call('POST', transfers, { direction: 'download', files: [{ fileName, size: 4 }] })
-  ).body as { groupId: string; files: { uploadUrl: string }[] }
-
-  await fetch(files[0]?.uploadUrl ?? '', { method: 'PUT', body: 'test' })
-  await call('POST', `${transfers}/${groupId}/finalize`, {})
-
-  return groupId
-}
 
 // Ages both groups past their lifetime, `refused` still stored (410), `deleted` gone (404),
 // and stores an agent reply citing both after the session's own messages.
@@ -69,8 +55,8 @@ export const replyFileScenarios: Scenario[] = [
       await newTask(page)
       await send(page, `Show me the files ${marker}`)
       await page.getByText(`ACK ${marker}`).waitFor()
-      const deleted = await pushed(stack, 'screenshot.png')
-      const refused = await pushed(stack, 'walkthrough.mp4')
+      const deleted = await pushed(stack, 'screenshot.png', Buffer.from('test'))
+      const refused = await pushed(stack, 'walkthrough.mp4', Buffer.from('test'), 'video/mp4')
 
       expireAndCite(stack, marker, refused, deleted)
       // Away and back, as a person opens the conversation the next day.

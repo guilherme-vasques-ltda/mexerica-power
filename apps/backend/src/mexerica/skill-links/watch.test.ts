@@ -3,10 +3,12 @@ import { describe, expect, test } from 'bun:test'
 import { skillContentHash, skillFileHashes } from '@/lib/agent/skill-store/github/origin'
 
 import { changesSince, compare } from './compare'
+import { linkId } from './store'
+import { CHECK_INTERVAL_MS } from './hourly-watch'
 import { checkSkillLinks } from './watch'
 
 import type { SkillLink } from './store'
-import type { LinkWatchDeps } from './watch'
+import type { LinkCheck, LinkWatchDeps } from './watch'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
 const OLD = 'a'.repeat(40)
@@ -193,5 +195,180 @@ describe('checkSkillLinks', () => {
     await checkSkillLinks(deps)
     expect(calls.downloads).toBe(0)
     expect(calls.recorded).toEqual([])
+  })
+})
+
+/** Keeps what the watch stores between rounds, as the database does. */
+function keepingHarness(start: SkillOrigin[], files?: Record<string, Uint8Array>) {
+  const rows = new Map<string, SkillLink>()
+  const state = {
+    origins: start,
+    files: files ?? { 'SKILL.md': skillMd('v2'), 'ref.md': text('ref') },
+    sha: NEW,
+    now: new Date('2026-12-17T12:00:00Z'),
+    check: { _id: 'x', etag: null, latestCommit: null, checkedAt: new Date(0) } as LinkCheck,
+    offline: false,
+    downloads: 0,
+    records: 0,
+    rows,
+  }
+  const deps: LinkWatchDeps = {
+    now: () => state.now,
+    origins: async () => state.origins,
+    links: async (ids) =>
+      ids.flatMap((id) => {
+        const row = rows.get(id)
+
+        return row ? [structuredClone(row)] : []
+      }),
+    lease: async () => ({ ...state.check }),
+    saveCheck: async (_id, check) => {
+      Object.assign(state.check, check)
+    },
+    latest: async (_repo, _ref, etag) =>
+      etag === state.sha ? { status: 'same' } : { status: 'new', sha: state.sha, etag: state.sha },
+    download: async (_repo, sha) => {
+      state.downloads++
+      if (state.offline) throw new Error('GitHub is down')
+
+      return archive(state.files, sha)
+    },
+    record: async (o, found, now, checkedFor) => {
+      state.records++
+      const _id = linkId(o.scope, o.name)
+      const teamId = '0123456789abcdef01234567'
+
+      rows.set(_id, {
+        ...(rows.get(_id) ?? { _id, scope: o.scope, teamId, name: o.name }),
+        ...found,
+        checkedAt: now,
+        checkedFor,
+      })
+    },
+  }
+  const round = async () => {
+    state.now = new Date(state.now.getTime() + CHECK_INTERVAL_MS)
+    await checkSkillLinks(deps)
+  }
+  const row = (o = origin()) => rows.get(linkId(o.scope, o.name))
+
+  return { state, round, row }
+}
+
+describe('a source that did not change since the last round', () => {
+  test('an update waiting for review downloads once in four rounds, and stays shown', async () => {
+    const { state, round, row } = keepingHarness([origin()])
+
+    await round()
+    const update = row()?.update
+
+    expect(update).toMatchObject({ latestCommit: NEW, changes: { changed: ['SKILL.md'] } })
+    for (let i = 0; i < 3; i++) await round()
+    expect(state.downloads).toBe(1)
+    expect(state.records).toBe(4)
+    expect(row()).toMatchObject({ update, missing: false, checkedAt: state.now })
+  })
+
+  test('a skill whose folder is the same at the new commit downloads once in four rounds', async () => {
+    const { state, round, row } = keepingHarness([origin()], Object.fromEntries(installed))
+
+    for (let i = 0; i < 4; i++) await round()
+    expect(state.downloads).toBe(1)
+    expect(state.records).toBe(4)
+    expect(row()).toMatchObject({ update: null, missing: false, checkedAt: state.now })
+  })
+
+  test('a folder gone from the source stays reported as missing', async () => {
+    const { state, round, row } = keepingHarness([origin()], {})
+
+    for (let i = 0; i < 4; i++) await round()
+    expect(state.downloads).toBe(1)
+    expect(row()).toMatchObject({ update: null, missing: true, checkedAt: state.now })
+  })
+
+  test('a new commit downloads again', async () => {
+    const { state, round, row } = keepingHarness([origin()])
+
+    await round()
+    state.sha = 'c'.repeat(40)
+    await round()
+    await round()
+    expect(state.downloads).toBe(2)
+    expect(row()?.update?.latestCommit).toBe(state.sha)
+  })
+
+  test('other installed content, or another folder, downloads again', async () => {
+    const { state, round, row } = keepingHarness([origin()])
+
+    await round()
+    const now = new Map(Object.entries(state.files))
+
+    state.origins = [origin({ contentHash: skillContentHash(now) })]
+    await round()
+    expect(state.downloads).toBe(2)
+    expect(row()?.update).toBeNull()
+
+    state.origins = [origin({ contentHash: skillContentHash(now), path: 'skills/other' })]
+    await round()
+    expect(state.downloads).toBe(3)
+    expect(row()?.missing).toBe(true)
+  })
+
+  test('a row deleted, stored by an older server or by older compare rules downloads again', async () => {
+    const { state, round, row } = keepingHarness([origin()])
+
+    await round()
+    state.rows.clear()
+    await round()
+    expect(state.downloads).toBe(2)
+
+    delete row()?.checkedFor
+    await round()
+    expect(state.downloads).toBe(3)
+
+    Object.assign(row()?.checkedFor ?? {}, { rules: 0 })
+    await round()
+    expect(state.downloads).toBe(4)
+  })
+
+  test('a failed download is tried again on the next round', async () => {
+    const { state, round, row } = keepingHarness([origin()])
+
+    state.offline = true
+    await round()
+    expect(state.records).toBe(0)
+
+    state.offline = false
+    await round()
+    await round()
+    expect(state.downloads).toBe(2)
+    expect(row()?.update?.latestCommit).toBe(NEW)
+  })
+
+  test('a skill linked after the last round gets its first comparison', async () => {
+    const late = origin({ scope: 'teams/0123456789abcdef01234567/users/0123456789abcdef01234568' })
+    const { state, round, row } = keepingHarness([origin()])
+
+    await round()
+    state.origins = [origin(), late]
+    await round()
+    expect(state.downloads).toBe(2)
+    expect(row(late)?.update?.latestCommit).toBe(NEW)
+    await round()
+    expect(state.downloads).toBe(2)
+  })
+
+  test('an answer given without comparing files is not reused', async () => {
+    const { state, round, row } = keepingHarness([origin()])
+
+    await round()
+    state.origins = [origin({ commitSha: NEW })]
+    await round()
+    expect(row()?.update).toBeNull()
+
+    state.origins = [origin()]
+    await round()
+    expect(state.downloads).toBe(2)
+    expect(row()?.update?.latestCommit).toBe(NEW)
   })
 })

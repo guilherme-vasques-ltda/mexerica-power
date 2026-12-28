@@ -202,13 +202,15 @@ export function applyMexericaPageOverlay(cmd: PageOverlayCommand): void {
         approved: false,
       })
     })
+    // The second click of a double click on the card before lands here, on a step not read yet.
+    const shownAt = performance.now()
     const approve = document.createElement('button')
 
     approve.className = 'btn btn-primary'
     approve.type = 'button'
     approve.textContent = cmd.approveText
     approve.addEventListener('click', (ev) => {
-      if (!ev.isTrusted) return
+      if (!ev.isTrusted || performance.now() - shownAt < 500) return
       void chrome.runtime.sendMessage({
         __mexericaOverlay: 1,
         type: 'approval',

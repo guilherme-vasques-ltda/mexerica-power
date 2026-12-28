@@ -10,7 +10,6 @@
     "./v1.4": "./src/v1.4.ts",
     "./v1.3": "./src/v1.3.ts",
     "./v1.2": "./src/v1.2.ts",
-    "./v1.1": "./src/index.ts",
     "./fixtures": "./src/fixtures.ts",
     "./approval": "./src/approval.ts"
   },

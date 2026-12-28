@@ -105,7 +105,7 @@ test('partial transcripts never execute commands; final WAV replay executes inst
   phrase = 'para'
   await h.voice.start()
   await h.asr.replayWav(makeSpeechWav(300, 800))
-  assert.deepEqual(h.controls, ['stop'])
+  assert.deepEqual(h.controls, ['pause'])
 
   // Privacy: telemetry never contains spoken words.
   const dumped = JSON.stringify(h.telemetry)

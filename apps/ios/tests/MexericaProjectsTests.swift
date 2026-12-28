@@ -96,6 +96,20 @@ struct MexericaProjectsTests {
         check(draft.problem == .noMembers, "people I choose needs someone")
         draft.memberIds = ["u2"]
         check(draft.problem == nil && draft.cleaned.memberIds == ["u2"], "the chosen people are sent")
+        var undone = draft
+        undone.name = "Loja "
+        undone.repos[0].branch = " main"
+        undone.memberIds = []
+        check(undone.differs(from: draft), "a person taken out is a change")
+        undone.memberIds = ["u3", "u2"]
+        draft.memberIds = ["u2", "u3"]
+        check(!undone.differs(from: draft), "spaces around and people put back in another order are not a change")
+        undone.instructions = " "
+        check(undone.differs(from: draft), "the instructions are compared exactly")
+        undone.instructions = draft.instructions
+        undone.visibility = .team
+        check(undone.differs(from: draft), "who sees it is a change")
+        check(!MexericaProjectDraft().differs(from: MexericaProjectDraft()), "an empty new project is not a change")
         draft.instructions = String(repeating: "x", count: 8_001)
         check(draft.problem == .instructionsTooLong, "instructions have 8,000 characters at most")
     }

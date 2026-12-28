@@ -13,7 +13,6 @@ const params = new URLSearchParams(location.search)
 const theme = params.has('dark') ? 'dark' : 'light'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 if (params.has('classic')) document.documentElement.dataset.mexericaStyle = 'classic'
 

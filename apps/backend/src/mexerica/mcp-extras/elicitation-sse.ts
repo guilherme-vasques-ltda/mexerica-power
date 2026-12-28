@@ -35,7 +35,6 @@ export type PresentUrlContext = {
   signal: AbortSignal
   store: ElicitationStore
   pauseTurn: typeof pauseConversationTurnTimeout
-  ttlMs?: number
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -100,7 +99,6 @@ export async function presentSequentialUrlElicitations(
       url: item.url,
       host: item.host,
       ...(item.remoteElicitationId ? { remoteElicitationId: item.remoteElicitationId } : {}),
-      ttlMs: ctx.ttlMs ?? ELICITATION_TTL_MS,
     })
     const releasePause = ctx.pauseTurn({
       teamId: ctx.teamId,
@@ -109,10 +107,7 @@ export async function presentSequentialUrlElicitations(
       conversationOwnerUserId,
       elicitationId: created._id,
     })
-    const deadlineSignal = AbortSignal.any([
-      ctx.signal,
-      AbortSignal.timeout(ctx.ttlMs ?? ELICITATION_TTL_MS),
-    ])
+    const deadlineSignal = AbortSignal.any([ctx.signal, AbortSignal.timeout(ELICITATION_TTL_MS)])
 
     try {
       const decision = await ctx.store.waitForDecision({

@@ -46,10 +46,10 @@ test('the screen says whether the pace stays for the next calls', () => {
   assert.ok(choices({ current: 'normal' }, false).includes('Only for this call.'))
 })
 
-test('the button shows on a call that can change its pace, and on Gemini to say it cannot', () => {
-  assert.ok(control({ pace: { current: 'normal' } }).includes('Speaking pace'))
-  assert.ok(control({ provider: 'google' }).includes('Speaking pace'))
-  assert.equal(control({}), '')
+test('the button shows once the call is live, whether or not its pace can change', () => {
+  assert.ok(control({ pace: { current: 'normal' } }).includes('Voice and pace'))
+  assert.ok(control({ provider: 'google' }).includes('Voice and pace'))
+  assert.ok(control({}).includes('Voice and pace'))
   assert.equal(control({ phase: 'connecting', pace: { current: 'normal' } }), '')
 })
 

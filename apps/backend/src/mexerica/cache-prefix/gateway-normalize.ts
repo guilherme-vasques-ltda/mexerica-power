@@ -34,7 +34,6 @@ const DISABLED_STATS: GatewayPrefixStats = {
   prefix_bytes: 0,
   dynamic_state_bytes: 0,
   volatile_blocks_moved: 0,
-  coalesced_messages: 0,
 }
 
 const HOSTED_STATS: GatewayPrefixStats = {
@@ -180,7 +179,6 @@ function unchangedStats(
     prefix_bytes: Buffer.byteLength(serialized, 'utf8'),
     dynamic_state_bytes: 0,
     volatile_blocks_moved: 0,
-    coalesced_messages: 0,
   }
 }
 
@@ -244,7 +242,6 @@ export function stabilizeGatewayPayload<T extends JsonRecord>(
       prefix_bytes: Buffer.byteLength(prefixJson, 'utf8'),
       dynamic_state_bytes: Buffer.byteLength(stripped.dynamicBlock, 'utf8'),
       volatile_blocks_moved: stripped.moved,
-      coalesced_messages: 0,
     },
   }
 }

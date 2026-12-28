@@ -17,16 +17,11 @@ import { fileTransferGroups, fileTransferItems } from '@/models'
 import { groupRecipient } from './recipient'
 import { loadGroup, view } from './service-shared'
 
-import type { RecipientDeps } from './recipient'
+import type { GroupRecipient, RecipientDeps } from './recipient'
 import type { TransferGroupView, TransferScope } from './service-shared'
 import type { FileTransferGroup, FileTransferItem } from '@/models'
 
-type Deleter = {
-  deleteObject: (ref: { bucket: string; region: string; key: string }) => Promise<void>
-}
-
 export type DeliveryDeps = {
-  provider?: Deleter
   recipient?: RecipientDeps
   /**
    * Eligibility and progress of the organized copy. Returns the copied item ids, or null when
@@ -46,7 +41,7 @@ export type DeliveryResult = TransferGroupView & {
 function assertRecipient(
   scope: TransferScope,
   group: FileTransferGroup,
-  recipient: { sessionId: string | null; ownerUserId: string | null; runtimeId: string | null },
+  recipient: GroupRecipient,
 ): void {
   const forbidden = () =>
     new AppError(403, 'forbidden', 'This transfer belongs to another conversation')
@@ -70,7 +65,10 @@ function assertRecipient(
   if (scope.sessionId || group.userId !== scope.userId) throw forbidden()
 }
 
-async function deleteOne(provider: Deleter, item: FileTransferItem): Promise<boolean> {
+async function deleteOne(
+  provider: ReturnType<typeof getStorageProvider>,
+  item: FileTransferItem,
+): Promise<boolean> {
   try {
     await provider.deleteObject({ bucket: item.bucket, region: item.region, key: item.objectKey })
 
@@ -102,7 +100,7 @@ export async function confirmDelivery(
   const targets = wanted
     .map((id) => byId.get(id))
     .filter((item): item is FileTransferItem => Boolean(item) && item!.status === 'ready')
-  const provider = deps.provider ?? getStorageProvider(scope.teamId.toHexString())
+  const provider = getStorageProvider(scope.teamId.toHexString())
   const copied = deps.copiedItemIds ? await deps.copiedItemIds(groupId) : null
   const confirmed = new Set(group.deliveredItemIds ?? [])
   const heldForCopy: string[] = []

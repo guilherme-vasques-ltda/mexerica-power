@@ -23,11 +23,9 @@ export async function collectGcp(
   if (!token) throw new Error('Failed to obtain an impersonated GCP access token')
 
   const [policies, uptimeChecks, openAlerts] = await Promise.all([
-    gcpList<RawAlertPolicy>(token, projectId, 'alertPolicies', 'alertPolicies'),
-    gcpList<RawUptimeCheck>(token, projectId, 'uptimeCheckConfigs', 'uptimeCheckConfigs'),
-    gcpList<RawAlert>(token, projectId, 'alerts', 'alerts', { filter: 'state="OPEN"' }).catch(
-      () => null,
-    ),
+    gcpList<RawAlertPolicy>(token, projectId, 'alertPolicies'),
+    gcpList<RawUptimeCheck>(token, projectId, 'uptimeCheckConfigs'),
+    gcpList<RawAlert>(token, projectId, 'alerts', { filter: 'state="OPEN"' }).catch(() => null),
   ])
 
   // Latest open-alert time per policy resource name.
@@ -129,7 +127,6 @@ async function gcpList<T>(
   token: string,
   projectId: string,
   resource: string,
-  itemsKey: string,
   extraParams?: Record<string, string>,
 ): Promise<T[]> {
   const items: T[] = []
@@ -160,7 +157,7 @@ async function gcpList<T>(
     }
     const body = (await res.json()) as Record<string, unknown> & { nextPageToken?: string }
 
-    items.push(...((body[itemsKey] as T[] | undefined) ?? []))
+    items.push(...((body[resource] as T[] | undefined) ?? []))
     pageToken = body.nextPageToken
   } while (pageToken)
 

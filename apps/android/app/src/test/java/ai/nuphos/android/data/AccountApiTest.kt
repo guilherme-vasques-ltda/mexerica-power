@@ -123,6 +123,14 @@ class AccountApiTest {
         assertEquals("/auth/me", requests.last().url.encodedPath)
         assertEquals("""{"name":"Name","username":"user_1","avatarURL":""}""", body())
     }
+    @Test fun changingLanguageDoesNotResendStaleProfileFields() = runTest {
+        response = """{"id":"fixture-user","language":"pt-BR"}"""
+        api.updateLanguage("pt-BR")
+        assertEquals("PATCH", requests.last().method)
+        assertEquals("/auth/me", requests.last().url.encodedPath)
+        assertEquals("""{"language":"pt-BR"}""", body())
+    }
+
     @Test fun profileSuccessReturnsCurrentUser() = runTest {
         response = """{"id":"fixture-user","email":"fixture@example.com","name":"Updated","username":"updated","avatarURL":""}"""
         assertEquals("Updated", api.updateProfile("Updated", "updated", "").name)
@@ -166,6 +174,10 @@ class AccountApiTest {
     }
     @Test fun profileAndDeletionValidatorsMatchFormBoundaries() {
         assertNull(profileValidationError(" A ", " a-1_ "))
+        assertNull(profileValidationError(" Ana Cláudia ", " ana_silva "))
+        assertNotNull(profileValidationError("Ana", "ana.silva"))
+        assertNotNull(profileValidationError("Ana", "ânã"))
+        assertNotNull(profileValidationError("Ana", "u".repeat(41)))
         assertNull(profileValidationError("A".repeat(100), "u".repeat(40)))
         assertNotNull(profileValidationError("A".repeat(101), "u"))
         assertNotNull(profileValidationError("A", "a b"))

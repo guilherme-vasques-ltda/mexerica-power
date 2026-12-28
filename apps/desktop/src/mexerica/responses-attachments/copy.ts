@@ -15,7 +15,6 @@ export const consentCopy = () => ({
   coverage: t(
     'The AI receives the whole PDF and only the clips you choose, and may not read all of it. The reply says which parts it used.',
   ),
-  checking: t('Checking attachments…'),
   wholePdf: (count: number) => t('The whole file goes. Pages: {count}.', { count }),
   start: t('Start|clip'),
   end: t('End|clip'),
@@ -39,10 +38,6 @@ export const destinationCopy = (destination: Destination) => {
 
   return {
     provider,
-    providerLabel: t('Provider'),
-    modelLabel: t('Model'),
-    payerLabel: t('Billed to'),
-    payer: t('The account on your {provider} connection', { provider }),
     coverage: t(
       'The AI receives the whole PDF and may not read all of it. The reply says which parts it used.',
     ),

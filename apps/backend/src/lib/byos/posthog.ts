@@ -16,7 +16,6 @@ type MeResponse = {
   first_name?: string
   last_name?: string
   organizations?: { id?: string; name?: string }[]
-  team?: { id?: number; name?: string; organization?: string } | null
 }
 
 type ProjectsPage = {

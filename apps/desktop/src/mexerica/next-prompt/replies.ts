@@ -1,14 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
+import { parseAtlasError } from '../../api/errors'
+import { composerDraftKey } from '../../components/agent/panel/composerDrafts'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
+import { getDictationSessionSnapshot, subscribeDictationSession } from '../voice/dictationSession'
 
+import { useDismissedNextPrompt } from './offer'
 import { useShowsNextPrompt } from './preference'
 
-import type { ReplySwitch } from '../../../shared/mexerica/reply-suggestions'
+import type { ReplyPreferences, ReplySwitch } from '../../../shared/mexerica/reply-suggestions'
 import type { AgentPersistedMessage } from '../../api'
 
 /** What the person may answer to the Bot's newest message. */
@@ -37,13 +42,37 @@ export function useReplySwitch(teamId: string | undefined) {
     retry: false,
   })
   const write = useMutation({
-    mutationFn: (enabled: boolean) => window.api.mexericaSetReplySwitch(enabled),
-    onSuccess: ({ enabled }) =>
-      client.setQueryData<ReplySwitch | null>(queryKey, (now) => now && { ...now, enabled }),
-    onError: () => toast.error(t('Could not change suggested replies. Try again.')),
+    // Keep the confirmation in its original team and account if Settings switches mid-save.
+    mutationKey: queryKey,
+    mutationFn: async (change: boolean | ReplyPreferences) => {
+      if (typeof change === 'boolean') return window.api.mexericaSetReplySwitch(change)
+      if (!teamId) throw new Error('Missing team')
+
+      return window.api.mexericaSetReplyPreferences(teamId, change)
+    },
+    onSuccess: async (confirmed) => {
+      await client.cancelQueries({ queryKey })
+      client.setQueryData<ReplySwitch | null>(queryKey, (now) => now && { ...now, ...confirmed })
+    },
+    onError: (error) => {
+      if (invalidReplyInstructions(error)) return
+      toast.apiError(t('Could not change suggested replies. Try again.'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
+    },
   })
 
-  return { value: query.data ?? null, saving: write.isPending, set: write.mutateAsync }
+  return {
+    userId,
+    query,
+    value: query.data ?? null,
+    saving: write.isPending,
+    set: write.mutateAsync,
+  }
+}
+
+export function invalidReplyInstructions(error: unknown) {
+  return parseAtlasError(error).code === 'invalid_reply_instructions'
 }
 
 /** The Bot's newest message, when it is the last thing said and recent. */
@@ -58,22 +87,42 @@ export function answerable(
   return now - Date.parse(last.metadata.sentAt) < FRESH_MS ? last.id : undefined
 }
 
-/**
- * Suggested replies for the person's private chat with their Bot. `free` says nothing else in
- * the chat waits for them: a question, an approval or a plan always comes first. While the Bot is
- * still `working` they are written, so they are ready when it finishes, and never shown.
- */
+function watchWindow(listener: () => void) {
+  document.addEventListener('visibilitychange', listener)
+  window.addEventListener('focus', listener)
+  window.addEventListener('blur', listener)
+
+  return () => {
+    document.removeEventListener('visibilitychange', listener)
+    window.removeEventListener('focus', listener)
+    window.removeEventListener('blur', listener)
+  }
+}
+
+const focused = () => document.visibilityState !== 'hidden' && document.hasFocus()
+const dictating = () => getDictationSessionSnapshot().target?.draftKey
+
+/** Only ask for a finished turn in an active chat with a free, empty composer. */
 export function useReplySuggestions(
   teamId: string,
   channelId: string,
   messages: readonly AgentPersistedMessage[],
-  { free, working }: { free: boolean; working: boolean },
+  { free, working, empty }: { free: boolean; working: boolean; empty: boolean },
 ): ReplyOffer | undefined {
   const userId = useCurrentUser()?.id
   const shows = useShowsNextPrompt()
   const { value } = useReplySwitch(free ? teamId : undefined)
   const newest = answerable(messages)
-  const id = free && shows && value?.enabled && value.ai === 'ready' ? newest : undefined
+  const draft = composerDraftKey(teamId, channelId)
+  const { dismissedId } = useDismissedNextPrompt(draft)
+  const tab = useContext(WorkspaceTabContext)
+  const active = useSyncExternalStore(watchWindow, focused, () => false) && (tab?.isActive ?? true)
+  const voice = useSyncExternalStore(subscribeDictationSession, dictating, () => undefined)
+  const ready = active && free && empty && !working && voice !== draft
+  const id =
+    ready && shows && value?.enabled && value.ai === 'ready' && newest !== dismissedId
+      ? newest
+      : undefined
   const [settled, setSettled] = useState<string>()
 
   const open = useRef<string>(undefined)
@@ -90,14 +139,20 @@ export function useReplySuggestions(
     return () => clearTimeout(timer)
   }, [channelId, loaded, newest])
   const { data } = useQuery({
-    queryKey: queryKeys.replySuggestions(teamId, userId ?? '', channelId, id ?? ''),
+    queryKey: queryKeys.replySuggestions(
+      teamId,
+      userId ?? '',
+      channelId,
+      id ?? '',
+      value?.revision,
+    ),
     queryFn: () => window.api.mexericaReplySuggestions(channelId, id!),
     enabled: Boolean(id) && settled === id,
     staleTime: Infinity,
     retry: false,
   })
 
-  if (!id || working || data?.messageId !== id || data.suggestions.length === 0) return undefined
+  if (!id || data?.messageId !== id || data.suggestions.length === 0) return undefined
 
   return { teamId, id, options: data.suggestions.slice(0, MAX_OPTIONS) }
 }

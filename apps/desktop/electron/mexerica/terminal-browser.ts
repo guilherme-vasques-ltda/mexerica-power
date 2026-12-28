@@ -10,10 +10,6 @@ import { startTerminalBrowserServer } from './terminal-browser-server.ts'
 import type { TerminalBrowserServer } from './terminal-browser-server.ts'
 import type { App } from 'electron'
 
-export { terminalBrowserUrl } from '../../shared/mexerica/terminal-links.ts'
-export { startTerminalBrowserServer } from './terminal-browser-server.ts'
-export type { TerminalBrowserServer } from './terminal-browser-server.ts'
-
 export type TerminalBrowserEnvOptions = {
   enabled: boolean
   platform: NodeJS.Platform

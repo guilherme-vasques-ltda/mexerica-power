@@ -24,20 +24,9 @@ describe('skill pack sources', () => {
     }
   })
 
-  test('the list carries mattpocock/skills and Leonxlnx/cinetic', () => {
-    expect(SKILL_PACK_SOURCES.map((s) => `${s.owner}/${s.repo}`)).toEqual([
-      'mattpocock/skills',
-      'Leonxlnx/cinetic',
-    ])
-  })
-
-  test('Cinetic is checked against its MIT license and fits its size limit', () => {
+  test('Cinetic fits its size limit', () => {
     const cinetic = skillPackSource('cinetic')
 
-    expect(cinetic.license).toEqual({
-      spdx: 'MIT',
-      marker: 'Permission is hereby granted, free of charge',
-    })
     expect(cinetic.maxBytes).toBeGreaterThan(5_281_344)
     expect(cinetic.maxBytes).toBeLessThanOrEqual(25_000_000)
   })

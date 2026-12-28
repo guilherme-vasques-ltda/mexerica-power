@@ -26,7 +26,6 @@ export function useFirstUse(teamId: string | undefined) {
         state,
         instances,
         cardRuntimeIds,
-        mexericaAi: false,
       }),
     [state, instances, cardRuntimeIds],
   )

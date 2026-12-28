@@ -6,12 +6,25 @@ import { purgeExpiredDeliverables } from '@/mexerica/projects/deliverables/store
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
+import type { Collection } from 'mongodb'
 
 const deliverables = () => db().collection('mexerica_project_deliverables')
 const projects = () =>
   db().collection<{ _id: string; teamId: string; createdBy: string; visibility: string }>(
     'mexerica_projects',
   )
+
+/** A person's own projects go with them, and so do the rows `collection` keeps for those projects. */
+export async function eraseOwnProjectRows(collection: Collection, userId: string) {
+  const own = await projects()
+    .find({ createdBy: userId, visibility: { $ne: 'team' } }, { projection: { _id: 1, teamId: 1 } })
+    .toArray()
+
+  if (own.length)
+    await collection.deleteMany({
+      $or: own.map((project) => ({ teamId: project.teamId, projectId: project._id })),
+    })
+}
 
 export const DELIVERABLES_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_project_deliverables',
@@ -23,17 +36,7 @@ export const DELIVERABLES_TEAM_DATA: TeamDataEntry = {
   // The person's own projects go with them, and so does all they hold; elsewhere the text stays
   // without their name on it.
   eraseAccount: async (userId) => {
-    const own = await projects()
-      .find(
-        { createdBy: userId, visibility: { $ne: 'team' } },
-        { projection: { _id: 1, teamId: 1 } },
-      )
-      .toArray()
-
-    if (own.length)
-      await deliverables().deleteMany({
-        $or: own.map((project) => ({ teamId: project.teamId, projectId: project._id })),
-      })
+    await eraseOwnProjectRows(deliverables(), userId)
     await deliverables().updateMany({ 'source.userId': userId }, { $set: { 'source.userId': '' } })
     await deliverables().updateMany({ deletedBy: userId }, { $set: { deletedBy: '' } })
   },

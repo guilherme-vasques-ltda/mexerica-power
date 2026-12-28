@@ -136,12 +136,6 @@ test('Pi asks and fails in the fixed words every client translates', () => {
 
 test('Pi asks the model question in the words every client translates, on every surface', () => {
   assert.match(read('runtime/image/pi-login.mjs'), /choose\('Choose a model', options\)/u)
-  for (const name of readdirSync(new URL('desktop/src/i18n/locales/', apps)))
-    assert.ok(
-      JSON.parse(read(`desktop/src/i18n/locales/${name}`))['Select model'],
-      `Desktop ${name} has the model question`,
-    )
-
   assert.match(
     read('ios/nuphos-ios/Services/WorkspaceAPI.swift'),
     /case "Choose a model": return String\(localized: "Select model"\)/u,

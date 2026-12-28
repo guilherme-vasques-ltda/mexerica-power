@@ -21,14 +21,12 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { SessionRunClaim } from '@/lib/agent/run-admission'
 import type { RuntimeHandoff } from '@/lib/claude-code-preview/runtime-handoff-store'
 
-export { clearOrReleaseHandoffTurn } from './handoff-turn-fence'
 export type { HandoffLoadFence, HandoffRenewalState, SessionResumeFence } from './resume-fence'
 export {
   admitSessionResumeGeneration,
   getSessionResumeFence,
   loadRefreshResumeFence,
   resetSessionResumeGenerations,
-  resolveRefreshResumeFence,
   setSessionResumeFence,
 } from './resume-fence'
 
@@ -49,7 +47,6 @@ export const CONTENTION_MAX_DELAY_MS = 8_000
 export async function requeueContendedHandoff(
   handoff: RuntimeHandoff,
   options: {
-    maxAttempts: number
     maxAgeMs: number
     now?: number
     enqueue: (next: RuntimeHandoff) => Promise<boolean>

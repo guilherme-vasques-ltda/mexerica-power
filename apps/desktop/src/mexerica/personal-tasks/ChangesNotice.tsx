@@ -2,6 +2,7 @@ import { t } from '../../i18n'
 
 import { errorCopy } from './errorCopy'
 
+import type { Command } from './contract'
 import type { usePersonalTasks } from './usePersonalTasks'
 
 type Tasks = ReturnType<typeof usePersonalTasks>
@@ -33,7 +34,7 @@ export function ChangesNotice({
   closeAfterRetry,
 }: {
   tasks: Tasks
-  closeAfterRetry: () => void
+  closeAfterRetry: (command: Command) => void
 }) {
   if (tasks.busy) return <p role="status">{t('Saving to the server…')}</p>
   const stale = tasks.online && tasks.load.kind === 'ready' && tasks.load.stale
@@ -46,7 +47,9 @@ export function ChangesNotice({
     </>
   )
 
-  if (tasks.pending)
+  const { pending } = tasks
+
+  if (pending)
     return (
       <div className="personal-task-notice" role="status">
         <p>
@@ -60,7 +63,7 @@ export function ChangesNotice({
           disabled={!tasks.canWrite}
           onClick={() => {
             void tasks.retry().then((ok) => {
-              if (ok) closeAfterRetry()
+              if (ok) closeAfterRetry(pending)
             })
           }}
         >

@@ -3,8 +3,6 @@ import { stillCurrent } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 import { authSession } from '../auth-session.ts'
 
-import type { getRuntimeModelConfig } from '../atlas/runtime-instances'
-import type { TeamRole } from '../atlas/teams'
 import type {
   ModelCatalog,
   ModelResult,
@@ -12,6 +10,8 @@ import type {
   ModelSetting,
   TeamDefaultModel,
 } from '../../shared/mexerica/team-default-model'
+import type { TeamRole } from '../../src/types/team.ts'
+import type { getRuntimeModelConfig } from '../atlas/runtime-instances'
 
 type Options = NonNullable<Parameters<typeof call>[3]>
 type SessionConfigState = Awaited<ReturnType<typeof getRuntimeModelConfig>>

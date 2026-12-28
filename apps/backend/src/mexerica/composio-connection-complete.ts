@@ -22,6 +22,7 @@ import {
 } from './composio-personal-key'
 import { teamAdoption } from './composio-team-reconnect'
 import { leavingAmong } from './composio-team-connections'
+import { botAccessAdoption } from './connection-bot-access'
 import { closeAuthorizedBy } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection, Request } from './composio-connections'
@@ -145,7 +146,10 @@ export async function completeConnection(
   }
   // A personal reconnection never touches the record it replaces: only the member removes it.
   // A team one takes the place of the stopped row it names, unless asked for as a new one.
-  const write = await teamAdoption(pending, connection, args.asNew)
+  // A new personal one takes along the Bots its member confirmed before signing in.
+  const write =
+    (await teamAdoption(pending, connection, args.asNew)) ??
+    (await botAccessAdoption(pending, connection))
   const refused = await adoptSlot(pending, connection, write).catch(async (error: unknown) => {
     await releaseSlot(pending)
     throw error

@@ -5,6 +5,8 @@ import { writeFileSync } from 'node:fs'
 
 import { artifacts, until } from './processes.ts'
 
+import { connectorsPage, openConnectors, openFromSearch } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 
 // What Cloudflare's authorize endpoint sends back, before any sign-in, for a
@@ -16,44 +18,61 @@ export const connectorScenarios: Scenario[] = [
   {
     // #3848: Connect used to leave the dialog for Settings without starting authorization.
     name: 'a personal Connect starts authorization without leaving the current route',
-    run: async (page) => {
-      const fixture = await page.evaluateHandle(async (modulePath) => {
-        const { api } = await import(modulePath)
-        const originalStart = api.atlasStartPersonalCredential
-        const originalOpen = api.appOpenExternal
-        const started: string[] = []
-        const opened: string[] = []
-        const authorizeUrl = 'https://github.com/login/oauth/authorize?client_id=e2e&state=e2e'
+    run: async (page, stack) => {
+      const fixture = await page.evaluateHandle(
+        async ({ apiPath, queryPath, teamId }) => {
+          const { api } = await import(apiPath)
+          const { queryClient } = await import(queryPath)
+          const readinessKey = ['github-app-ready', teamId]
+          const originalReady = api.atlasGithubAppReady
+          const originalStart = api.atlasStartPersonalCredential
+          const originalOpen = api.appOpenExternal
+          const started: string[] = []
+          const opened: string[] = []
+          const authorizeUrl = 'https://github.com/login/oauth/authorize?client_id=e2e&state=e2e'
 
-        api.atlasStartPersonalCredential = async (provider: string) => {
-          started.push(provider)
+          api.atlasGithubAppReady = async () => true
+          await queryClient.cancelQueries({ queryKey: readinessKey, exact: true })
+          queryClient.setQueryData(readinessKey, true)
+          api.atlasStartPersonalCredential = async (provider: string) => {
+            started.push(provider)
 
-          return { authorizeUrl }
-        }
-        api.appOpenExternal = async (url: string) => {
-          opened.push(url)
-        }
+            return { authorizeUrl }
+          }
+          api.appOpenExternal = async (url: string) => {
+            opened.push(url)
+          }
 
-        return {
-          started,
-          opened,
-          authorizeUrl,
-          restore: () => {
-            api.atlasStartPersonalCredential = originalStart
-            api.appOpenExternal = originalOpen
-          },
-        }
-      }, '/src/api.ts')
+          return {
+            started,
+            opened,
+            authorizeUrl,
+            restore: async () => {
+              api.atlasGithubAppReady = originalReady
+              api.atlasStartPersonalCredential = originalStart
+              api.appOpenExternal = originalOpen
+              await queryClient.invalidateQueries({ queryKey: readinessKey, exact: true })
+            },
+          }
+        },
+        {
+          apiPath: '/src/api.ts',
+          queryPath: '/src/lib/query/client.ts',
+          teamId: stack.teamId,
+        },
+      )
 
       try {
-        await page.getByRole('button', { name: 'Connectors' }).click()
-        const dialog = page.getByRole('dialog', { name: 'Connectors', exact: true })
+        const catalog = await openConnectors(page)
+
+        await catalog.getByRole('button', { name: /^Open GitHub(?: ·|$)/ }).click()
+        const service = connectorsPage(page)
+        const connect = service.getByRole('button', { name: 'Connect', exact: true })
+
+        await connect.waitFor()
         const route = page.url()
 
-        await dialog.getByRole('button', { name: 'Add GitHub', exact: true }).click()
-        const service = page.getByRole('dialog', { name: 'GitHub', exact: true })
-
-        await service.getByRole('button', { name: 'Connect', exact: true }).click()
+        await connect.click()
         await until('the personal OAuth URL to open', async () =>
           fixture.evaluate((state) => state.opened.length > 0),
         )
@@ -66,7 +85,7 @@ export const connectorScenarios: Scenario[] = [
         assert.deepEqual(evidence.providerRequests, ['github'])
         assert.deepEqual(evidence.openedUrls, [evidence.expectedUrl])
         assert.equal(page.url(), route)
-        await service.waitFor({ state: 'visible' })
+        await connect.waitFor({ state: 'visible' })
         assert.equal(
           await page.getByRole('heading', { name: 'Personal Credentials', exact: true }).count(),
           0,
@@ -76,7 +95,7 @@ export const connectorScenarios: Scenario[] = [
           JSON.stringify({ ...evidence, routeBefore: route, routeAfter: page.url() }, null, 2),
         )
         await page.screenshot({ path: `${artifacts}/personal-connect-start.png` })
-        await service.getByLabel('Close modal').click()
+        await service.getByRole('button', { name: 'Back to list' }).click()
       } finally {
         await fixture.evaluate((state) => state.restore())
         await fixture.dispose()
@@ -88,10 +107,15 @@ export const connectorScenarios: Scenario[] = [
     // not receive it, the dialog waited ten minutes and people retried.
     name: 'Cloudflare rejecting the authorization shows its reason in the app',
     run: async (page, stack) => {
-      await page.getByRole('button', { name: 'Connectors' }).click()
-      await page.getByLabel('Add Cloudflare').click()
-      const share = page.getByRole('button', { name: 'All members', exact: true })
-      const connect = page.getByRole('button', { name: 'Connect with Cloudflare' })
+      const catalog = await openConnectors(page)
+
+      await catalog.getByRole('button', { name: /^Open Cloudflare(?: ·|$)/ }).click()
+      await catalog.getByRole('button', { name: 'Connect', exact: true }).click()
+      const dialog = page.getByRole('dialog', { name: 'Connect Cloudflare', exact: true })
+      const share = dialog.getByRole('button', { name: 'All members', exact: true })
+      const connect = dialog.getByRole('button', {
+        name: /^(?:CLOUDFLARE )?Connect with Cloudflare$/,
+      })
       const action = await connect.elementHandle()
 
       assert.equal(
@@ -106,7 +130,7 @@ export const connectorScenarios: Scenario[] = [
       await share.click()
       await page.screenshot({ path: `${artifacts}/cloudflare-connect-sharing.png` })
       await connect.click()
-      await page.getByText('Waiting for browser authorization…').waitFor()
+      await dialog.getByText('Waiting for browser authorization…', { exact: true }).waitFor()
       assert.deepEqual(stack.cloudflareShare(), { mode: 'team', memberIds: [] })
       await page.screenshot({ path: `${artifacts}/cloudflare-waiting.png` })
       // Cloudflare's redirect, answered in place of it. No deep link reaches the app.
@@ -125,12 +149,8 @@ export const connectorScenarios: Scenario[] = [
       // Error toasts stay until dismissed; this one would cover the next scenario's dialogs.
       await toasts.getByLabel('Dismiss', { exact: true }).click()
       await page.keyboard.press('Escape')
-      await page.getByRole('dialog', { name: 'Connect Cloudflare' }).waitFor({ state: 'detached' })
-      // Leave Connectors closed for the next scenario.
-      const connectors = page.getByRole('dialog', { name: 'Connectors' })
-
-      await connectors.getByLabel('Close modal').click()
-      await connectors.waitFor({ state: 'detached' })
+      await dialog.waitFor({ state: 'detached' })
+      await openConnectors(page)
     },
   },
   {
@@ -145,10 +165,10 @@ export const connectorScenarios: Scenario[] = [
         return ((await response.json()) as { mcpServers: { url: string }[] }).mcpServers
       }
 
-      await page.getByRole('button', { name: 'Connectors', exact: true }).click()
-      const connectors = page.getByRole('dialog', { name: 'Connectors', exact: true })
+      const connectors = await openConnectors(page)
+      const add = connectors.getByRole('button', { name: /^Open Custom MCP server(?: ·|$)/ })
 
-      await connectors.getByRole('button', { name: 'Add Custom MCP server', exact: true }).click()
+      await add.click()
       const created = page.getByRole('dialog', { name: 'New MCP server' })
 
       await created.getByRole('textbox').first().fill('e2e-tools')
@@ -157,7 +177,7 @@ export const connectorScenarios: Scenario[] = [
       await created.waitFor({ state: 'detached' })
       await until('the MCP server to be saved', async () => (await servers()).length === 1)
 
-      await connectors.getByRole('button', { name: 'Open Custom MCP server', exact: true }).click()
+      await connectors.getByRole('button', { name: 'Open e2e-tools', exact: true }).click()
       // The connector's own page replaces the list.
       await page.getByRole('button', { name: 'Edit', exact: true }).click()
       const edited = page.getByRole('dialog', { name: 'Edit MCP server' })
@@ -176,18 +196,13 @@ export const connectorScenarios: Scenario[] = [
         .getByRole('button', { name: 'Disconnect', exact: true })
         .click()
       await until('the MCP server to be deleted', async () => (await servers()).length === 0)
-      await page.keyboard.press('Escape')
-      await page.getByRole('button', { name: 'Edit', exact: true }).waitFor({ state: 'detached' })
+      await openConnectors(page)
+      await page.getByRole('button', { name: 'Edit', exact: true }).waitFor({ state: 'hidden' })
 
       // Team Settings no longer lists them.
-      await page
-        .getByRole('button', { name: /^Search/ })
-        .first()
-        .click()
-      await page.keyboard.type('Team settings')
-      await page.getByRole('option', { name: 'Team settings' }).first().click()
+      await openFromSearch(page, 'Team settings')
       await page.getByRole('searchbox', { name: 'Search settings' }).waitFor()
-      assert.equal(await page.getByText('MCP servers', { exact: true }).count(), 0)
+      assert.equal(await page.getByText('Own connectors (MCP)', { exact: true }).count(), 0)
       await page.getByRole('button', { name: 'Back to app' }).click()
     },
   },

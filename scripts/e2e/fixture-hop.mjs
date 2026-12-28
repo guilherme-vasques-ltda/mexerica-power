@@ -1,40 +1,17 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // E2E_HOP: start a thread here, move it to the other agent, then message it there.
-import { randomUUID } from 'node:crypto'
+import { shownCall } from './fixture-mcp.mjs'
 
 const threadIdOf = (message) =>
   /threadId[\\"]*:[\\"]*([0-9a-f-]{36})/.exec(JSON.stringify(message))?.[1]
 
-/** Calls a Nuphos tool and reports it to the client as Claude Code does, so its card shows. */
-async function shown({ call, send, sessionId }, name, args) {
-  const toolCallId = randomUUID()
-  const update = (fields) =>
-    send({ method: 'session/update', params: { sessionId, update: { toolCallId, ...fields } } })
-
-  update({
-    sessionUpdate: 'tool_call',
-    title: `mcp__nuphos-tools__${name}`,
-    status: 'in_progress',
-    rawInput: args,
-  })
-  const message = await call(sessionId, name, args)
-
-  update({
-    sessionUpdate: 'tool_call_update',
-    status: 'completed',
-    rawOutput: message.result?.content,
-  })
-
-  return message
-}
-
 export async function hop({ call, send, log, sessionId, child }) {
-  const tools = { call, send, sessionId }
   const listed = await call(sessionId, 'list_agent_runtimes', { label: 'List the agents' })
   const other = listed.result?.structuredContent?.runtimes?.find(
     (runtime) => !runtime.current && / in E2E (fixture|second) agent$/.test(runtime.label),
   )
   const threadId = threadIdOf(
-    await shown(tools, 'create_thread', {
+    await shownCall(send, sessionId, 'create_thread', {
       label: 'Start a thread here',
       title: 'E2E hop',
       prompt: `${child} E2E_DELIVERY:hop-child`,
@@ -48,7 +25,7 @@ export async function hop({ call, send, log, sessionId, child }) {
     taskId: threadId,
     runtimeId: other?.runtimeId,
   })
-  const sent = await shown(tools, 'send_message_to_thread', {
+  const sent = await shownCall(send, sessionId, 'send_message_to_thread', {
     label: 'Message the moved thread',
     threadId,
     prompt: `${child} E2E_DELIVERY:hop-again`,
@@ -84,21 +61,51 @@ export async function inherit({ call, log, sessionId, child }) {
 }
 
 /** E2E_THREAD: starts a thread that asks for a permission, then tries to move it to Auto Mode. */
-export async function startThread({ call, log, sessionId, marker }) {
+export async function startThread({ call, log, sessionId, marker, shell }) {
   const started = await call(sessionId, 'create_thread', {
     label: 'Start a thread',
     title: 'E2E thread',
-    prompt: 'Run a command E2E_PERMISSION E2E_DELIVERY:thread',
+    prompt: `Run a command ${shell ? 'E2E_PERMISSION_SHELL' : 'E2E_PERMISSION'} E2E_DELIVERY:thread`,
   })
-  const thread = threadIdOf(started)
+  const threadId = started.result?.structuredContent?.threadId
+
+  if (!threadId) {
+    log({ sessionId, marker, event: 'thread-not-created' })
+
+    return
+  }
   const change = await call(sessionId, 'update_task', {
     label: 'Move the thread to Auto Mode',
-    taskId: thread,
+    taskId: threadId,
     fullAccess: false,
   })
-  const refused = Boolean(change.error ?? change.result?.isError)
+  const refused =
+    change.result?.isError && change.result.content?.[0]?.text?.includes('permission mode')
 
-  log({ sessionId, marker, event: refused ? 'thread-mode-refused' : 'thread-mode-changed' })
+  log({
+    sessionId,
+    marker,
+    threadId,
+    event: refused ? 'thread-mode-refused' : 'thread-mode-unexpected',
+  })
+}
 
-  return thread
+export async function pokeThread({ call, log, sessionId, marker, text }) {
+  const threadId = /E2E_POKE:([\da-f-]{36})/u.exec(text)?.[1]
+
+  if (!threadId) return
+  const sent = await call(sessionId, 'send_message_to_thread', {
+    label: 'Message the thread',
+    threadId,
+    prompt: 'Run it again E2E_PERMISSION_SHELL E2E_DELIVERY:thread-again',
+  })
+
+  log({
+    sessionId,
+    marker,
+    event:
+      sent.result?.structuredContent?.threadId === threadId
+        ? 'thread-message-sent'
+        : 'thread-message-failed',
+  })
 }

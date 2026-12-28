@@ -1,8 +1,6 @@
 import { isIP } from 'node:net'
 
 import { z } from 'zod'
-import { zodToJsonSchema } from 'zod-to-json-schema'
-
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { privateHostReason } from '@/lib/net/safe-outbound'
@@ -24,7 +22,7 @@ const braveArguments = z.strictObject({
 })
 
 export const braveToolSlug = 'BRAVE_SEARCH_SEARCH_WEB_GET'
-export const braveInputSchema = zodToJsonSchema(braveArguments)
+export const braveInputSchema = z.toJSONSchema(braveArguments, { target: 'draft-07', io: 'input' })
 export const isMcpOnlyCatalogToolkit = (toolkit: string) =>
   ['context7', 'context7_mcp', 'firecrawl', 'firecrawl_mcp'].includes(toolkit)
 
@@ -146,6 +144,7 @@ export const mcpQueryTools = {
       formats: z.tuple([z.literal('markdown')]),
     }),
   },
+  mintlify_search: { search_mintlify: z.strictObject({ query: query(500) }) },
 } as const
 
 export type McpQueryProfile = keyof typeof mcpQueryTools

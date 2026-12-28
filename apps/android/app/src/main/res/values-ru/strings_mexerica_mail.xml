@@ -75,14 +75,18 @@
     <string name="mexerica_mail_filter_week">Последние 7 дней</string>
     <string name="mexerica_mail_filters">Фильтры поиска</string>
     <string name="mexerica_mail_folder_archive">Архив</string>
+    <string name="mexerica_mail_folder_collapse">Свернуть %1$s</string>
+    <string name="mexerica_mail_folder_expand">Развернуть %1$s</string>
     <string name="mexerica_mail_folder_sent">Отправленные</string>
     <string name="mexerica_mail_folder_trash">Корзина</string>
     <string name="mexerica_mail_folders">Папки почты</string>
+    <string name="mexerica_mail_folders_all">Показать все папки</string>
+    <string name="mexerica_mail_folders_fewer">Показать меньше папок</string>
     <string name="mexerica_mail_forward">Переслать</string>
     <string name="mexerica_mail_forwarded">Пересланное сообщение</string>
     <string name="mexerica_mail_from">От</string>
     <string name="mexerica_mail_from_people">От: %1$s</string>
-    <string name="mexerica_mail_gmail_first">Сначала подключите учетную запись Gmail в Connectors.</string>
+    <string name="mexerica_mail_gmail_first">Сначала подключите учетную запись Gmail в Коннекторах.</string>
     <string name="mexerica_mail_gmail_note">Mexerica использует подключение Gmail, которое вы создали в коннекторах. Пароль не нужен.</string>
     <string name="mexerica_mail_has_attachments">Есть вложения</string>
     <string name="mexerica_mail_hidden_copy">Возможно, вы получили это письмо как скрытую копию. Если вы отправите ответ, об этом узнают все в полях «Кому» и «Копия».</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Читайте почту и отвечайте на письма в Mexerica. Ничего не отправляется, пока вы не подтвердите.</string>
     <string name="mexerica_mail_invalid_address">Один из адресов указан неверно.</string>
     <string name="mexerica_mail_left_out">Эти файлы не поместились и не были добавлены: %1$s</string>
+    <string name="mexerica_mail_load_failed">Почта не загрузилась.</string>
     <string name="mexerica_mail_load_older">Загрузить старые сообщения</string>
     <string name="mexerica_mail_loading">Загрузка…</string>
     <string name="mexerica_mail_mark_read">Отметить как прочитанное</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Получатель не указан</string>
     <string name="mexerica_mail_no_sent_copy">Не удалось сохранить копию в папке «Отправленные»</string>
     <string name="mexerica_mail_no_subject">(без темы)</string>
+    <string name="mexerica_mail_not_offered">На этом сервере нет почты.</string>
     <string name="mexerica_mail_older_failed">Не удалось загрузить более ранние письма</string>
     <string name="mexerica_mail_open_connectors">Открыть коннекторы</string>
     <string name="mexerica_mail_open_draft_failed">Не удалось открыть черновик</string>

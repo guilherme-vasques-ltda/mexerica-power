@@ -83,20 +83,19 @@ test('a picked team ZIP over 100 MB is refused, and one of exactly 100 MB is sen
   answer(() => Response.json({ error: { message: 'sent' } }, { status: 400 }))
   await writeFile(picked, '')
   await truncate(picked, 100_000_001)
-  await assert.rejects(() => previewTeamImport(event), /Team ZIP exceeds 100 MB/u)
+  await assert.rejects(
+    () => previewTeamImport(event),
+    (error) => {
+      assert.deepEqual(decideErrorToast(error), {
+        action: 'show',
+        description: 'Team ZIP exceeds 100 MB',
+      })
+
+      return true
+    },
+  )
   await truncate(picked, 100_000_000)
   await assert.rejects(() => previewTeamImport(event), /sent/u)
-})
-
-test('a picked team ZIP over 100 MB reports an error the toast shows', async () => {
-  await writeFile(picked, '')
-  await truncate(picked, 100_000_001)
-  const error = await previewTeamImport(event).catch((e: unknown) => e)
-
-  assert.deepEqual(decideErrorToast(error), {
-    action: 'show',
-    description: 'Team ZIP exceeds 100 MB',
-  })
 })
 
 test('a team ZIP upload that times out reports an error the toast shows', async () => {
@@ -115,7 +114,17 @@ test('a team ZIP upload that times out reports an error the toast shows', async 
 test('an exported team ZIP over 100 MB is not saved, and one of exactly 100 MB is', async () => {
   await rm(picked, { force: true })
   answer(() => zip(100_000_001))
-  await assert.rejects(() => saveTeamExport(event, team), /Team ZIP exceeds 100 MB/u)
+  await assert.rejects(
+    () => saveTeamExport(event, team),
+    (error) => {
+      assert.deepEqual(decideErrorToast(error), {
+        action: 'show',
+        description: 'Team ZIP exceeds 100 MB',
+      })
+
+      return true
+    },
+  )
   await assert.rejects(() => stat(picked), { code: 'ENOENT' })
   answer(() => zip(100_000_000))
   assert.equal(await saveTeamExport(event, team), true)
@@ -129,16 +138,6 @@ test('an export that is not a team ZIP reports an error the toast shows', async 
   assert.deepEqual(decideErrorToast(error), {
     action: 'show',
     description: 'The server did not return a team ZIP archive',
-  })
-})
-
-test('an exported team ZIP over 100 MB reports an error the toast shows', async () => {
-  answer(() => zip(100_000_001))
-  const error = await saveTeamExport(event, team).catch((e: unknown) => e)
-
-  assert.deepEqual(decideErrorToast(error), {
-    action: 'show',
-    description: 'Team ZIP exceeds 100 MB',
   })
 })
 

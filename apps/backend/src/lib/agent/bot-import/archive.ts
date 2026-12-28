@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
-import { inflateRawSync } from 'node:zlib'
+import { crc32, inflateRawSync } from 'node:zlib'
 
 import { findSecrets } from '@/lib/secrets/scan'
+import { isMigration } from '@/mexerica/bot-migration/contract'
 
 import { BUNDLE_LIMITS, botBundleSchema, bundlePath } from './manifest'
 
@@ -30,17 +31,6 @@ const secretBearing = () => invalid('secret-bearing content; remove credentials 
 
 /** Checks text now for keyed values and queues it for the async key-shape scan. */
 type Check = (text: string, prose?: boolean) => void
-
-function crc32(bytes: Uint8Array): number {
-  let crc = 0xffffffff
-
-  for (const byte of bytes) {
-    crc ^= byte
-    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1))
-  }
-
-  return (crc ^ 0xffffffff) >>> 0
-}
 
 function endOffset(bytes: Buffer): number {
   for (let at = bytes.length - 22; at >= Math.max(0, bytes.length - 65557); at--) {
@@ -174,8 +164,24 @@ function manifestReferences(manifest: BotBundle, files: Map<string, Uint8Array>)
   for (const name of files.keys()) if (!declared.has(name)) invalid('ZIP contains undeclared files')
 }
 
-function checkAsset(name: string, data: Uint8Array, avatars: Set<string>, checkSecret: Check) {
-  if (avatars.has(name)) {
+async function checkMigrationAvatar(data: Uint8Array) {
+  if (data.length > 512 * 1024) invalid('avatar exceeds 512 KiB')
+  const { format, width, height } = await new Bun.Image(data, {
+    maxPixels: 2048 * 2048,
+  }).metadata()
+
+  if (!['png', 'jpeg', 'webp'].includes(format)) invalid('unsupported avatar format')
+  if (!width || !height || width > 2048 || height > 2048) invalid('avatar dimensions exceed limits')
+}
+
+async function checkAsset(
+  data: Uint8Array,
+  avatar: boolean,
+  migration: boolean,
+  checkSecret: Check,
+) {
+  if (avatar && migration) await checkMigrationAvatar(data)
+  else if (avatar) {
     const png =
       data.length >= 24 && Buffer.from(data.subarray(0, 8)).toString('hex') === '89504e470d0a1a0a'
 
@@ -240,12 +246,13 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
   queued.push(strings.join('\n'))
   const files = new Map<string, Uint8Array>([['manifest.json', manifestBytes]])
   const avatars = new Set(result.data.bots.flatMap((bot) => (bot.avatar ? [bot.avatar] : [])))
+  const migration = isMigration(result.data)
 
   for (const entry of directory) {
     if (entry.name === 'manifest.json') continue
     const data = decodeEntry(bytes, entry, payloads)
 
-    checkAsset(entry.name, data, avatars, checkSecret)
+    await checkAsset(data, avatars.has(entry.name), migration, checkSecret)
     files.set(entry.name, data)
   }
   manifestReferences(result.data, files)

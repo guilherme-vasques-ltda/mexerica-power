@@ -2,8 +2,8 @@
 import type { MentionTarget } from './types.ts'
 
 // ---------------------------------------------------------------------------
-// Icons (inline Lucide SVG paths). The chip ::before pseudo-element is no
-// longer used; the SVG is injected as a real child so it can be type-specific.
+// Icons (inline Lucide SVG paths), injected as a real child so they can be
+// type-specific.
 // ---------------------------------------------------------------------------
 
 const ICON_SVGS: Record<string, string> = {

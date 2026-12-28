@@ -42,28 +42,22 @@ export function DeliverableTree({
   currentUserId: string
   members: TeamMember[]
   onOpen: (id: string) => void
-  selected?: ReadonlySet<string>
-  onSelect?: (ids: string[], on: boolean) => void
+  selected: ReadonlySet<string>
+  onSelect: (ids: string[], on: boolean) => void
   /** A secondary action beside the row, when its conversation offers a delivery summary. */
-  actionFor?: (item: DeliverableSummary) => ReactNode
+  actionFor: (item: DeliverableSummary) => ReactNode
 }) {
   return (
     <div className="space-y-6">
       {byFolder(items).map(({ folder, items: rows }) => (
         <section key={folder || 'root'} aria-label={folderLabel(folder)}>
-          <h2
-            className={`mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-secondary${
-              onSelect ? ' pl-[17px]' : ''
-            }`}
-          >
-            {onSelect && (
-              <FolderCheckbox
-                folder={folder}
-                ids={rows.map((row) => row.id)}
-                selected={selected}
-                onSelect={onSelect}
-              />
-            )}
+          <h2 className="mb-2 flex items-center gap-1.5 pl-[17px] text-[12px] font-semibold text-secondary">
+            <FolderCheckbox
+              folder={folder}
+              ids={rows.map((row) => row.id)}
+              selected={selected}
+              onSelect={onSelect}
+            />
             <Folder className="size-3.5 text-tertiary" aria-hidden />
             <span className="min-w-0 truncate">{folderLabel(folder)}</span>
             <span className="font-normal tabular-nums text-tertiary">{rows.length}</span>
@@ -73,7 +67,7 @@ export function DeliverableTree({
               const Icon = KIND_ICONS[item.kind]
               const author = authorName(item.source, currentUserId, members)
               const when = updatedLabel(item.updatedAt)
-              const action = actionFor?.(item)
+              const action = actionFor(item)
 
               return (
                 <li
@@ -82,15 +76,13 @@ export function DeliverableTree({
                     index > 0 ? ' border-t border-line-control/60' : ''
                   }`}
                 >
-                  {onSelect && (
-                    <span className="flex items-center self-stretch pl-4">
-                      <Checkbox
-                        checked={selected?.has(item.id) ?? false}
-                        aria-label={t('Select {name}', { name: item.title })}
-                        onCheckedChange={(on) => onSelect([item.id], on)}
-                      />
-                    </span>
-                  )}
+                  <span className="flex items-center self-stretch pl-4">
+                    <Checkbox
+                      checked={selected.has(item.id)}
+                      aria-label={t('Select {name}', { name: item.title })}
+                      onCheckedChange={(on) => onSelect([item.id], on)}
+                    />
+                  </span>
                   <div className="relative flex min-w-0 flex-1 items-center gap-2 pr-4 transition-colors duration-[160ms] motion-reduce:transition-none hover:bg-state-hover focus-within:bg-state-hover">
                     <button
                       type="button"
@@ -139,10 +131,10 @@ function FolderCheckbox({
 }: {
   folder: string
   ids: string[]
-  selected?: ReadonlySet<string>
+  selected: ReadonlySet<string>
   onSelect: (ids: string[], on: boolean) => void
 }) {
-  const marked = ids.filter((id) => selected?.has(id)).length
+  const marked = ids.filter((id) => selected.has(id)).length
   const all = marked === ids.length
   const some = marked > 0 && !all
 

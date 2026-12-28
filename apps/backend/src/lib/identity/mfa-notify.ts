@@ -10,15 +10,17 @@ import { fillTemplate, savedLanguage } from '@/mexerica/push-copy'
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 
 type MfaNotice =
-  { kind: 'enabled' | 'disabled' | 'reset' } | { kind: 'recovery-code-used'; remaining: number }
+  | { kind: 'enabled' | 'disabled' | 'reset' | 'passkey' }
+  | { kind: 'recovery-code-used'; remaining: number }
 
-type Key = 'enabled' | 'disabled' | 'reset' | 'recovery'
+type Key = 'enabled' | 'disabled' | 'reset' | 'passkey' | 'recovery'
 type Copy = Record<`${Key}Subject` | `${Key}Line` | 'notYou', string>
 
 const COPY = mfaEmailCopy as Record<SupportedLanguage, Copy>
 
 const KEYS: Record<MfaNotice['kind'], Key> = {
   enabled: 'enabled',
+  passkey: 'passkey',
   disabled: 'disabled',
   reset: 'reset',
   'recovery-code-used': 'recovery',

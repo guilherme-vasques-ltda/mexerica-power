@@ -59,7 +59,6 @@ export async function saveNativeAudioRecording(
       recording.bytes.byteOffset + recording.bytes.byteLength,
     ) as ArrayBuffer
     const saved = await save({
-      paths: [],
       files: [
         {
           name: recording.filename,

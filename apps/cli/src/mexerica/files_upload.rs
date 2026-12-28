@@ -157,7 +157,7 @@ mod tests {
     async fn the_bytes_stream_to_the_link_and_a_refusal_is_told_plainly() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("nota.txt");
-        tokio::fs::File::create(&path).await.unwrap().write_all(b"conteudo da nota").await.unwrap();
+        tokio::fs::write(&path, b"conteudo da nota").await.unwrap();
         assert_eq!(local_file(&path, None).await.unwrap(), ("nota.txt".into(), 16));
         assert!(local_file(dir.path(), None).await.is_err());
 

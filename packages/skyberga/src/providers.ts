@@ -17,7 +17,6 @@ export type { Risk } from './decision-checks.ts'
 export const JEV_SOURCES = Object.freeze([...legacy.JEV_SOURCES, 'gemini', 'openai'] as const)
 export const isJevSource = literal(...JEV_SOURCES)
 export type JevSource = Infer<typeof isJevSource>
-export type DecisionSource = JevSource
 export const JEV_MODELS = Object.freeze({
   ...legacy.JEV_MODELS,
   gemini: 'gemini-decision-2',

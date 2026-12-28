@@ -48,6 +48,10 @@ const pageSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(500).default(100),
 })
 
+function rethrowSonarqubeError(err: unknown): never {
+  throw mapSonarqubeError(err)
+}
+
 export function registerSonarqubeScopedRoutes(
   scoped: Hono<{ Variables: SonarqubeIntegrationVariables }>,
 ) {
@@ -96,9 +100,7 @@ export function registerSonarqubeScopedRoutes(
           page,
           pageSize,
           query: q,
-        }).catch((err: unknown) => {
-          throw mapSonarqubeError(err)
-        }),
+        }).catch(rethrowSonarqubeError),
       )
     },
   )
@@ -124,9 +126,7 @@ export function registerSonarqubeScopedRoutes(
         await listSonarqubeIssues(credentialsFromSonarqubeBinding(c.get('sonarqubeBinding')), {
           ...input,
           resolved: input.resolved === 'true',
-        }).catch((err: unknown) => {
-          throw mapSonarqubeError(err)
-        }),
+        }).catch(rethrowSonarqubeError),
       )
     },
   )
@@ -150,9 +150,7 @@ export function registerSonarqubeScopedRoutes(
         await listSonarqubeHotspots(
           credentialsFromSonarqubeBinding(c.get('sonarqubeBinding')),
           input,
-        ).catch((err: unknown) => {
-          throw mapSonarqubeError(err)
-        }),
+        ).catch(rethrowSonarqubeError),
       )
     },
   )
@@ -162,9 +160,7 @@ export function registerSonarqubeScopedRoutes(
       await getSonarqubeQualityGate(
         credentialsFromSonarqubeBinding(c.get('sonarqubeBinding')),
         c.req.valid('query'),
-      ).catch((err: unknown) => {
-        throw mapSonarqubeError(err)
-      }),
+      ).catch(rethrowSonarqubeError),
     ),
   )
 
@@ -173,9 +169,7 @@ export function registerSonarqubeScopedRoutes(
       await getSonarqubeMeasures(
         credentialsFromSonarqubeBinding(c.get('sonarqubeBinding')),
         c.req.valid('query'),
-      ).catch((err: unknown) => {
-        throw mapSonarqubeError(err)
-      }),
+      ).catch(rethrowSonarqubeError),
     ),
   )
 
@@ -197,9 +191,7 @@ export function registerSonarqubeScopedRoutes(
         await listSonarqubeAnalyses(
           credentialsFromSonarqubeBinding(c.get('sonarqubeBinding')),
           c.req.valid('query'),
-        ).catch((err: unknown) => {
-          throw mapSonarqubeError(err)
-        }),
+        ).catch(rethrowSonarqubeError),
       ),
   )
 
@@ -208,9 +200,7 @@ export function registerSonarqubeScopedRoutes(
       await getSonarqubeProjectReport(
         credentialsFromSonarqubeBinding(c.get('sonarqubeBinding')),
         c.req.valid('query'),
-      ).catch((err: unknown) => {
-        throw mapSonarqubeError(err)
-      }),
+      ).catch(rethrowSonarqubeError),
     ),
   )
 
@@ -224,9 +214,7 @@ export function registerSonarqubeScopedRoutes(
       await getSonarqubeTask(
         credentialsFromSonarqubeBinding(c.get('sonarqubeBinding')),
         taskId,
-      ).catch((err: unknown) => {
-        throw mapSonarqubeError(err)
-      }),
+      ).catch(rethrowSonarqubeError),
     )
   })
 }

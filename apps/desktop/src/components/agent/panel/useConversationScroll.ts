@@ -267,6 +267,7 @@ export function useConversationScroll({
     hasEarlier,
     scrollToBottom,
     captureEarlierAnchor,
+    followLatestOrMarkUnseen,
     handleScroll,
     handleWheel,
     handleTouchStart,

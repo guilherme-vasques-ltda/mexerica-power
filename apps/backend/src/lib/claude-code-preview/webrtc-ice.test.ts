@@ -4,8 +4,6 @@ import { expect, test } from 'bun:test'
 
 import { iceServers } from './webrtc-ice'
 
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/webrtc-ice.test.ts
-
 const cfg = {
   stunUrls: ['stun:stun.example.test:3478'],
   turnUrls: [

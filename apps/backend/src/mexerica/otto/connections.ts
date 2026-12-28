@@ -1,15 +1,19 @@
+/* eslint-disable max-lines -- the file was at the limit; the Bots chosen at connection add their lines */
 // A person's Otto accounts in a team (MEP-1289): connect with a key, name, allow Bot by Bot,
 // disconnect. The key is sealed at rest and only ever leaves this server towards Otto.
 import { ObjectId } from 'mongodb'
 
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
-import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
+
+import { ownAccountBot } from '../account-bot'
+import { accountBotsAtConnect, roomForBot } from '../account-bots'
+import { confirmNewAccountBots } from '../connection-bot-access'
 
 import { ottoSealer } from './availability'
 import { callOtto, OttoError } from './client'
-import { ottoConnections, ready, sha256 } from './store'
+import { ottoConnections, ready } from './store'
 
+import type { BotAccessChoice } from '../connection-bot-access'
 import type { OttoDeps } from './client'
 import type { OttoConnection, OttoNetwork, OttoPage } from './store'
 
@@ -29,6 +33,7 @@ export type OttoAccountView = {
   pages: OttoPage[]
   canPublish: boolean
   botIds: string[]
+  newBots: boolean
   createdAt: string
 }
 
@@ -42,6 +47,7 @@ export const accountView = (row: OttoConnection): OttoAccountView => ({
   pages: row.pages,
   canPublish: row.scopes.includes('publishing:execute'),
   botIds: row.botIds,
+  newBots: row.newBots === true,
   createdAt: row.createdAt.toISOString(),
 })
 
@@ -134,10 +140,13 @@ async function nextName(owner: Owner): Promise<string> {
 
 const KEY_SHAPE = /^[\x21-\x7e]{16,512}$/u
 
-/** Checks the key with Otto, then keeps it sealed. The same Otto account is refused twice. */
+/**
+ * Checks the key with Otto, then keeps it sealed. The same Otto account is refused twice. Who will
+ * use it is read against the person's Bots as they are now, before Otto is asked anything.
+ */
 export async function connectAccount(
   owner: Owner,
-  input: { key: string; name?: string | null },
+  input: { key: string; name?: string | null; bots?: BotAccessChoice },
   deps: OttoDeps = {},
 ): Promise<OttoAccountView> {
   const key = input.key.trim()
@@ -147,6 +156,10 @@ export async function connectAccount(
   if ((await ottoConnections().countDocuments(own(owner))) >= MAX_ACCOUNTS) {
     throw new AppError(409, 'otto_account_limit', 'At most 10 Otto accounts')
   }
+  const { botAccess } = await confirmNewAccountBots({
+    ...owner,
+    ...(input.bots ? { botAccess: input.bots } : {}),
+  })
   const identity = identityOf(await callOtto(key, 'whoami', {}, deps))
 
   await ottoConnections().deleteMany({
@@ -168,10 +181,9 @@ export async function connectAccount(
       ...own(owner),
       name,
       key: ottoSealer.seal(key),
-      keyHash: sha256(key),
       ...identity,
       status: 'active',
-      botIds: [],
+      ...(await accountBotsAtConnect(owner, botAccess)),
       createdAt: now,
       updatedAt: now,
     }
@@ -202,18 +214,9 @@ async function update(owner: Owner, id: string, filter: object, change: object) 
 export const renameAccount = (owner: Owner, id: string, name: string) =>
   update(owner, id, {}, { $set: { name: name.trim().slice(0, NAME_MAX) } })
 
-async function ownBot(owner: Owner, botId: string): Promise<boolean> {
-  const bot = await agentConversations().findOne(
-    { sessionId: botId, userId: owner.userId, teamId: owner.teamId },
-    { projection: { sessionId: 1, userId: 1, teamId: 1, kind: 1, avatar: 1, archivedAt: 1 } },
-  )
-
-  return Boolean(bot && isLiveBotOf(bot, owner.userId, owner.teamId))
-}
-
 /** Allows or stops one Bot on one account, and only that Bot. */
 export async function setAccountBot(owner: Owner, id: string, botId: string, allowed: boolean) {
-  if (allowed && !(await ownBot(owner, botId))) {
+  if (allowed && !(await ownAccountBot(owner, botId))) {
     throw new AppError(400, 'otto_bot_invalid', 'Choose your own Bots in this team')
   }
 
@@ -221,11 +224,17 @@ export async function setAccountBot(owner: Owner, id: string, botId: string, all
     ? update(
         owner,
         id,
-        { status: 'active', 'botIds.99': { $exists: false } },
+        { status: 'active', ...roomForBot('botIds') },
         { $addToSet: { botIds: botId } },
       )
     : update(owner, id, {}, { $pull: { botIds: botId } })
 }
+
+/** Whether each Bot the person makes later gets this account; the Bots they have do not change. */
+export const setNewBots = (owner: Owner, id: string, allowed: boolean) =>
+  allowed
+    ? update(owner, id, { status: 'active' }, { $set: { newBots: true } })
+    : update(owner, id, {}, { $unset: { newBots: '' } })
 
 /** Reads who the key is again; a refused key marks the account to reconnect. */
 export async function refreshAccount(owner: Owner, id: string, deps: OttoDeps = {}) {

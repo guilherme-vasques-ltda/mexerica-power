@@ -42,6 +42,19 @@ final class OfferedEntriesUITests: XCTestCase {
         shot("offered-settings-reactions")
     }
 
+    /// Automations by place (MEP-1912).
+    func testSettingsShowPlacesWhenOffered() throws {
+        try openSettings("places", ["GET /teams/\(team)/mexerica-home/capabilities": ["placeAutomations": 1]])
+        XCTAssertTrue(app.buttons["places.add"].waitForExistence(timeout: 10), "Places did not open")
+    }
+
+    func testSettingsOnAnOlderServerHaveNoPlaces() throws {
+        try launchAccount(["GET /teams/\(team)/mexerica-home/capabilities": [String: Any]()])
+        app.openSettings()
+        XCTAssertTrue(reach(app.buttons["settings.about"]), "The end of Settings is out of reach")
+        XCTAssertFalse(app.buttons["settings.places"].exists, "An older server cannot start one by place")
+    }
+
     func testReadAloudShowsItsVoicesAndItsBackup() throws {
         let entry: [String: Any] = ["models": ["model-a"], "voices": ["kore", "puck"], "chosen": ["model": "model-a", "voice": "kore"]]
         let voice: [String: Any] = [

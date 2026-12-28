@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
 import {
@@ -37,8 +38,13 @@ type PendingSessionCall = {
 }
 type SessionSocket = { send: (data: string) => void }
 
+export function isSessionOutputSinkUnavailable(error: unknown) {
+  if (error instanceof OpenAbRpcError && error.kind) return error.kind === 'output_sink_unavailable'
+
+  return error instanceof Error && error.message.includes(SESSION_OUTPUT_SINK_UNAVAILABLE)
+}
+
 export const SESSION_OUTPUT_SINK_UNAVAILABLE = 'ACP session output sink is unavailable'
-export const SESSION_OUTPUT_SINK_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000, 4_000, 8_000]
 
 /** The runtime cannot take the turn (offline, signed out, disabled, gone), not a busy conversation. */
 const RUNTIME_UNAVAILABLE =
@@ -60,58 +66,6 @@ export function runtimeProductStateMessage(error: unknown): string | undefined {
   return isRuntimeAuthRequired(error)
     ? RUNTIME_AUTH_REQUIRED_MESSAGE
     : runtimeUsageExhaustedMessage(error)
-}
-
-export function isSessionOutputSinkUnavailable(error: unknown): boolean {
-  return error instanceof Error && error.message.includes(SESSION_OUTPUT_SINK_UNAVAILABLE)
-}
-
-function retryAbortError(signal: AbortSignal): Error {
-  return signal.reason instanceof Error ? signal.reason : new Error('ACP prompt retry cancelled')
-}
-
-function retryDelay(ms: number, signal?: AbortSignal): Promise<void> {
-  if (!signal) return new Promise((resolve) => setTimeout(resolve, ms))
-  if (signal.aborted) return Promise.reject(retryAbortError(signal))
-
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-    const onAbort = () => {
-      clearTimeout(timer)
-      reject(retryAbortError(signal))
-    }
-
-    signal.addEventListener('abort', onAbort, { once: true })
-    if (signal.aborted) onAbort()
-  })
-}
-
-/** The gateway rejects this error before dispatching the prompt, so retrying
- * after the previous sink drains cannot duplicate model work. */
-export async function retrySessionPromptWhenBusy<T>(
-  prompt: () => Promise<T>,
-  options: {
-    delaysMs?: number[]
-    signal?: AbortSignal
-    onRetry?: (attempt: number, delayMs: number) => void
-  } = {},
-): Promise<T> {
-  const delays = options.delaysMs ?? SESSION_OUTPUT_SINK_RETRY_DELAYS_MS
-
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await prompt()
-    } catch (error) {
-      const delayMs = delays[attempt]
-
-      if (!isSessionOutputSinkUnavailable(error) || delayMs === undefined) throw error
-      options.onRetry?.(attempt + 1, delayMs)
-      await retryDelay(delayMs, options.signal)
-    }
-  }
 }
 
 export function cancelSession(socket: SessionSocket, sessionId: string): boolean {
@@ -160,27 +114,27 @@ export function settlePendingCall(
   if (error && typeof error === 'object') {
     const detail = error as Record<string, unknown>
 
+    const data = detail.data as (Partial<AcpAdapterError> & { kind?: unknown }) | null | undefined
+    const rejection = new OpenAbRpcError(
+      typeof detail.message === 'string' ? detail.message : 'OpenAB ACP error',
+      typeof detail.code === 'number' ? detail.code : undefined,
+      typeof data?.code === 'number' && typeof data.message === 'string'
+        ? { code: data.code, message: data.message }
+        : undefined,
+      typeof data?.kind === 'string' ? data.kind : undefined,
+    )
+
     // Fence late cancellation output before the caller's catch can run.
     // A busy rejection must leave the other live prompt's observer intact.
     if (
       pending.sessionId &&
       pending.onTextDelta &&
-      detail.message !== SESSION_OUTPUT_SINK_UNAVAILABLE &&
+      !isSessionOutputSinkUnavailable(rejection) &&
       detail.code !== -32001
     ) {
       cancelledSessions?.add(pending.sessionId)
     }
-    const data = detail.data as Partial<AcpAdapterError> | null | undefined
-
-    pending.reject(
-      new OpenAbRpcError(
-        typeof detail.message === 'string' ? detail.message : 'OpenAB ACP error',
-        typeof detail.code === 'number' ? detail.code : undefined,
-        typeof data?.code === 'number' && typeof data.message === 'string'
-          ? { code: data.code, message: data.message }
-          : undefined,
-      ),
-    )
+    pending.reject(rejection)
 
     return
   }

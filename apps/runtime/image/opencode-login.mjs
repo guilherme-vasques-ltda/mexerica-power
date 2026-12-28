@@ -58,6 +58,28 @@ const CONFIG_FILE = join(HOME, '.config', 'opencode', 'opencode.json')
 
 class LoginError extends Error {}
 
+/** The questions a `*-login.mjs` wrapper asks, each answered by the next line of stdin. */
+export function loginPrompts({ lines, emit }) {
+  const answer = async () => {
+    const { value, done } = await lines.next()
+    if (done) throw new LoginError('No answer')
+    return value.trim()
+  }
+  const choose = async (message, options) => {
+    emit({ type: 'choose', message, options })
+    const value = await answer()
+    if (!options.some((option) => option.value === value)) throw new LoginError('Unknown choice')
+    return value
+  }
+  const input = async (frame) => {
+    emit({ type: 'input', ...frame })
+    const value = await answer()
+    if (!value) throw new LoginError('Empty answer')
+    return value
+  }
+  return { answer, choose, input }
+}
+
 /** Where an OAuth page sends the browser back to, when that is a listener in this container. */
 export function loopbackRedirect(url) {
   try {
@@ -190,23 +212,7 @@ export async function runOpenCodeLogin({
   const saved = async (method, path, body) => {
     if ((await api(method, path, body)) !== true) throw new LoginError('OpenCode did not sign in')
   }
-  const answer = async () => {
-    const { value, done } = await lines.next()
-    if (done) throw new LoginError('No answer')
-    return value.trim()
-  }
-  const choose = async (message, options) => {
-    emit({ type: 'choose', message, options })
-    const value = await answer()
-    if (!options.some((option) => option.value === value)) throw new LoginError('Unknown choice')
-    return value
-  }
-  const input = async (frame) => {
-    emit({ type: 'input', ...frame })
-    const value = await answer()
-    if (!value) throw new LoginError('Empty answer')
-    return value
-  }
+  const { answer, choose, input } = loginPrompts({ lines, emit })
 
   const [providers, methods] = await Promise.all([
     api('GET', '/provider'),
@@ -394,23 +400,7 @@ export async function runOpenCodeLoginV2({
     if (!response.ok) throw new LoginError(`OpenCode answered ${String(response.status)}`)
     return response.status === 204 ? undefined : (await response.json()).data
   }
-  const answer = async () => {
-    const { value, done } = await lines.next()
-    if (done) throw new LoginError('No answer')
-    return value.trim()
-  }
-  const choose = async (message, options) => {
-    emit({ type: 'choose', message, options })
-    const value = await answer()
-    if (!options.some((option) => option.value === value)) throw new LoginError('Unknown choice')
-    return value
-  }
-  const input = async (frame) => {
-    emit({ type: 'input', ...frame })
-    const value = await answer()
-    if (!value) throw new LoginError('Empty answer')
-    return value
-  }
+  const { answer, choose, input } = loginPrompts({ lines, emit })
   // OpenCode finishes an OAuth or command attempt itself, so it is polled until it expires.
   const settled = async (path, time) => {
     const deadline = Number.isFinite(time?.expires) ? time.expires : Date.now() + ATTEMPT_MS

@@ -101,6 +101,7 @@ struct MailNote: View {
 struct MailBlank: View {
     var text: String?
     var retry: (() -> Void)?
+    var busy = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -109,7 +110,10 @@ struct MailBlank: View {
             } else {
                 ProgressView().accessibilityLabel(MailText.s("loading"))
             }
-            if let retry { Button("Try again", action: retry).prominentButton().accessibilityIdentifier("mail-retry") }
+            if let retry {
+                Button(action: retry) { busy ? Text(verbatim: MailText.s("loading")) : Text("Try again") }
+                    .prominentButton().disabled(busy).accessibilityIdentifier("mail-retry")
+            }
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

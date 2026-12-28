@@ -62,7 +62,7 @@ final class VoiceReserveStore {
         guard let offer = VoiceOffer.shared.capabilities(for: token, consent: consent)?.reserve, offer.readAloud != nil,
               let read = try? await readAloud(token: token), let saved = read.value,
               saved.inForce(primary: primary, offer: offer, area: .readAloud) else { return nil }
-        return (VoiceReserve.jsonMarks(revision: read.revision, inForce: true), saved.reserve.destination)
+        return (VoiceReserve.jsonMarks(revision: read.revision), saved.reserve.destination)
     }
 
     /// The marks for one take dictated with `primary`, only while the account's backup is in force for it.
@@ -70,7 +70,7 @@ final class VoiceReserveStore {
         guard let offer = VoiceOffer.shared.capabilities(for: token, consent: consent)?.reserve, offer.dictation != nil,
               let read = try? await dictation(token: token), let saved = read.value,
               saved.inForce(primary: primary, offer: offer, area: .dictation) else { return nil }
-        return (VoiceReserve.marks(revision: read.revision, inForce: true), saved.reserve.destination)
+        return (VoiceReserve.marks(revision: read.revision), saved.reserve.destination)
     }
 
     func dictated(byBackup provider: String, token: String) { dictationNote = (token, provider) }

@@ -29,6 +29,10 @@ export function setup(
     data?: NonNullable<Parameters<typeof createGestaoApp>[0]['data']>
     sessions?: Record<string, LiveGestaoSession>
     grants?: Record<string, ActiveOperator>
+    moderationOperator?: string
+    publicationReview?: boolean
+    peopleEnabled?: boolean
+    claimNonce?: () => Promise<boolean>
   } = {},
 ) {
   const entries: GestaoAuditEntry[] = []
@@ -63,6 +67,10 @@ export function setup(
     },
     signInPerAddress: options.signInPerAddress,
     settings: () => (options.settings === undefined ? SETTINGS : options.settings),
+    moderationOperator: () => options.moderationOperator,
+    publicationReview: () => options.publicationReview === true,
+    peopleEnabled: () => options.peopleEnabled === true,
+    claimNonce: options.claimNonce ?? (() => Promise.resolve(true)),
     authorize: (token, at) =>
       authorizeGestao(token, at, {
         findSession: (t) => Promise.resolve(t ? (sessions[t] ?? null) : null),

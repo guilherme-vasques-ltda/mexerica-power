@@ -206,6 +206,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA result notice on a busy ch
 
       expect(started.map((turn) => turn.askedByOthers)).toEqual([undefined, mark.askedByOthers])
       expect(notice?.metadata?.askedByOthers).toBe(mark.askedByOthers)
+      for (const { askedFrom } of [...started, notice!.metadata!])
+        expect(askedFrom).toMatchObject({ sessionId: actor.sessionId })
     },
   )
 })

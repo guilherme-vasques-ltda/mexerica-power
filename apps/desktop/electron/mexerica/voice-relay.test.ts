@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
+import '../../test-fixtures/clock/long-timers-let-go.ts'
+
 const requests: { method: string; path: string; body?: unknown }[] = []
 let reply: unknown = null
 /** While set, the server has not answered the POST yet. */

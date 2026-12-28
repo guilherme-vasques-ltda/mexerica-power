@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as electron from 'electron'
 
 import { appDialogHtml } from './app-dialog-html.ts'
@@ -13,6 +14,14 @@ export function showAppDialog(
   options: AppDialogOptions,
   signal?: AbortSignal,
 ): Promise<boolean> {
+  return showAppChoice(parent, options, signal).then((choice) => choice === true)
+}
+
+export function showAppChoice(
+  parent: electron.BrowserWindow | null,
+  options: AppDialogOptions & { alternateLabel?: string },
+  signal?: AbortSignal,
+): Promise<boolean | 'alternate'> {
   if (signal?.aborted || parent?.isDestroyed()) return Promise.resolve(false)
   const height = options.review
     ? Math.min(
@@ -46,7 +55,7 @@ export function showAppDialog(
       },
     })
     let settled = false
-    const finish = (confirmed: boolean) => {
+    const finish = (confirmed: boolean | 'alternate') => {
       if (settled) return
       settled = true
       parent?.removeListener('closed', cancel)
@@ -70,6 +79,7 @@ export function showAppDialog(
 
       if (url.origin !== 'https://nuphos-dialog.invalid') return
       if (url.pathname === '/cancel') cancel()
+      if (url.pathname === '/alternate' && options.alternateLabel) finish('alternate')
       if (url.pathname === '/confirm' && options.confirmLabel) finish(true)
     })
     win.webContents.on('will-redirect', (event) => event.preventDefault())

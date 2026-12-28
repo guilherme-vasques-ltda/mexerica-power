@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../../../i18n'
 import { artifactPagePath } from '../../../lib/sessionArtifacts'
+import { BotMotion } from '../../../mexerica/chat/BotMotion'
 import { useArtifactCall } from '../artifacts/useSessionArtifacts'
 import { Chart } from '../Chart'
 import { tryParseChartPayload } from '../chartPayload'
@@ -116,12 +119,10 @@ export function AssistantPlanPart({
 
 export function ChartToolPart({
   part,
-  now,
   teamId,
   onOpen,
 }: {
   part: ToolPart
-  now: number
   teamId: string | undefined
   onOpen: OpenLink | undefined
 }) {
@@ -131,23 +132,21 @@ export function ChartToolPart({
   // payload. Prefer output (post-validation) but fall back to input so a chart
   // can render mid-stream before the tool result lands.
   const payload = tryParseChartPayload(part.output) ?? tryParseChartPayload(part.input)
-  const label = getToolLabel(part)
-  const errored = part.state === 'output-error'
-  const done = part.state === 'output-available' || part.state === 'output-error'
 
-  if (errored) {
-    return <ToolPartView part={part} now={now} />
+  if (part.state === 'output-error' || (!payload && part.state === 'output-available')) {
+    return (
+      <p className="text-[12.5px] text-secondary">{t('Chart output could not be rendered.')}</p>
+    )
   }
 
   if (!payload) {
-    // Payload unparseable after completion: fall back to the standard tool
-    // view so the raw input/output is inspectable for debugging.
-    if (done) return <ToolPartView part={part} now={now} />
-
     return (
-      <div className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden text-[12.5px] text-tertiary">
-        <LoadingText className="min-w-0 truncate text-left">{label}</LoadingText>
-        <ToolElapsedBadge part={part} now={now} />
+      <div
+        role="status"
+        className="inline-flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden text-[12.5px] text-tertiary"
+      >
+        <BotMotion state="generating" />
+        <span className="min-w-0 truncate">{t('Drawing the visualization…')}</span>
       </div>
     )
   }

@@ -26,6 +26,8 @@ export function ottoErrorText(code: string | undefined): string | null {
       return t('Otto did not answer. Try again in a moment.')
     case 'otto_bot_invalid':
       return t('Choose one of your own Bots in this team.')
+    case 'connection_policy_changed':
+      return t('Your list of Bots changed. Check it and confirm again.')
     case undefined:
     default:
       return null
@@ -54,7 +56,11 @@ export function networkStatus(status: OttoNetwork['status']): string {
   }
 }
 
-export const ottoFootnote = () =>
-  t(
-    'Each account starts with no Bot allowed. A Bot always shows you the final text and asks for your ok in the chat before publishing or scheduling.',
-  )
+export const ottoFootnote = (choosesBots?: boolean) =>
+  choosesBots
+    ? t(
+        'You choose which Bots use each account. A Bot always shows you the final text and asks for your ok in the chat before publishing or scheduling.',
+      )
+    : t(
+        'Each account starts with no Bot allowed. A Bot always shows you the final text and asks for your ok in the chat before publishing or scheduling.',
+      )

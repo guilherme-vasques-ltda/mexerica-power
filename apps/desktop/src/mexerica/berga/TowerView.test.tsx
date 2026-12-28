@@ -987,8 +987,6 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
       }
     }
     if (op.kind === 'autopilotDiagnose') return diagnoseReply
-    if (op.kind === 'autopilotDismiss')
-      return { ok: false, status: 409, code: 'berga_autopilot_closed', message: 'already closed' }
 
     return serve(op)
   }
@@ -1023,8 +1021,6 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
   await settle()
   assert.match(view.text(), /The computer running Berga is offline\./)
 
-  // Concurrent 409 dismiss still triggers refresh without crashing.
-  await view.click('Check now')
   diagnoseReply = {
     ok: false,
     status: 409,

@@ -3,14 +3,10 @@
 // not offered to it at all: this is an allow-list, and a tool added to the product later is out of its
 // reach until it is listed here. The agent's own native tools are refused at the permission request
 // (see refuseReservedExecution); what an agent's runtime does without asking is outside this boundary.
-import {
-  isToolSearchTitle,
-  nuphosToolName,
-  parseToolUpdate,
-} from '@/lib/claude-code-preview/preview-agent-update'
+import { nuphosToolName, parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { RENDER_UI_TOOL } from '@/mexerica/chat-ui/render-ui-tool'
 import { dispatchedToolName } from '@/mexerica/dispatched-tool/permission-name'
-import { titledByItsText } from '@/mexerica/dispatched-tool/title-words'
+import { isToolSearch } from '@/mexerica/dispatched-tool/title-words'
 
 import { reservedRootOf } from './boundary'
 
@@ -92,7 +88,7 @@ export async function refuseReservedExecution(
   known?: KnownTool,
 ): Promise<boolean> {
   if (!(await inReservedBoundary(sessionId))) return false
-  if (isToolSearchTitle(call.title) && !titledByItsText(call)) return false
+  if (isToolSearch(call)) return false
   const update = parseToolUpdate(call.toolCallId, { ...call })
   const name = update.kind === 'tool' ? nuphosToolName(update.mcpToolId) : null
   const tool = dispatchedToolName(name ?? known?.mcpToolName ?? null, call, known).name ?? ''

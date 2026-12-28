@@ -1,6 +1,6 @@
 // #3542: the reply bar cut the Bot chat off along a hard line at its top. Runs in the Bot chat the
 // scenarios before left open.
-import { agentLog } from '../agent-log.ts'
+import { poster } from '../channel-helpers.ts'
 import { artifacts, until } from '../processes.ts'
 import { transcriptPost } from '../ui.ts'
 
@@ -54,23 +54,13 @@ const near = (a: number, b: number) => Math.abs(a - b) <= 1
 const scenario: Scenario = {
   name: 'opening a reply leaves the chat whole above the reply bar, at its bottom or scrolled up',
   run: async (page, stack) => {
-    const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
+    const post = poster(stack)
 
-    if (!channelId) throw new Error('The Bot has not answered in its chat yet')
     for (let n = 1; n <= 8; n++) {
       // The newest post carries a marker, which the Bot's answer names once it has read it.
       const text = `Reply bar ${String(n)}: ${TALL}${n === 8 ? ' E2E_DELIVERY:reply-bar' : ''}`
 
-      const response = await fetch(
-        `${stack.apiUrl}/agent/conversations/${channelId}/channel-messages`,
-        {
-          method: 'POST',
-          headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ teamId: stack.teamId, text }),
-        },
-      )
-
-      if (!response.ok) throw new Error(`Posting failed: ${String(response.status)}`)
+      await post(text)
     }
     // Each post wakes the Bot, and it may take more than one turn to read them all: a post that
     // lands after its last read starts another. Once it has answered the newest, nothing is left

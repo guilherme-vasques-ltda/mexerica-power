@@ -1,6 +1,6 @@
 import { logError, logEvent } from '@/lib/observability'
 
-import { isDeadToken } from './apns'
+import { apnsFailure, isDeadToken } from './apns'
 
 import type { ApnsCredentials, ApnsRequest, ApnsResponse } from './apns'
 import type { PushDevice, PushDeviceStore } from './devices'
@@ -42,7 +42,7 @@ export async function sendIos(
             })
           }
         } catch (error) {
-          logError('push.apns.send_failed', error, { collapse_id: collapseId })
+          logError('push.apns.send_failed', apnsFailure(error), { collapse_id: collapseId })
         }
       }),
   )

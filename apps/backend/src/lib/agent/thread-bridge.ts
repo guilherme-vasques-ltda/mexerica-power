@@ -11,7 +11,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
-import { reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
+import { insideProjectWall, reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { nestInProject } from '@/mexerica/projects/nesting'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
@@ -23,7 +23,7 @@ import { prepareThread } from './thread-delegation'
 import type { AgentConversation } from './db'
 import type { ThreadModelPick } from './thread-runtime'
 
-export { delegationThreadId } from './thread-delegation'
+export { delegationThreadId } from './delegation-thread-id'
 
 export type ThreadActor = { userId: string; teamId: string; sessionId: string; locale: string }
 export type ThreadTurn = ThreadActor & {
@@ -34,6 +34,8 @@ export type ThreadTurn = ThreadActor & {
   shareApproved?: true
   /** Mexerica: known by the caller, when the work it hands over is not the sender's own. */
   askedByOthers?: true
+  /** Mexerica: known by the caller, when another conversation asked for it than the sender. */
+  askedFrom?: { sessionId: string; at: string }
 }
 
 export async function authorizeThreadActor(actor: ThreadActor): Promise<AgentConversation> {
@@ -76,6 +78,9 @@ export async function authorizeThreadDelivery(
   ])
 
   if (from !== to && (to || !data.shareApproved))
+    throw new Error('Target must be another conversation you own in this team.')
+  // Mexerica (MEP-1974): a project's own Bot and what it opened keep to their project.
+  if (!(await insideProjectWall(source.sessionId, target.sessionId)))
     throw new Error('Target must be another conversation you own in this team.')
 
   return { source, target }
@@ -270,6 +275,7 @@ export async function startThreadTurn(data: ThreadTurn) {
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
     ...(data.askedByOthers ? { askedByOthers: true } : await askMark(data)),
+    ...(data.askedFrom ? { askedFrom: data.askedFrom } : {}),
   })
 
   run.catch((error: unknown) => {

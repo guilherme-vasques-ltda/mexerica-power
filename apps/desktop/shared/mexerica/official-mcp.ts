@@ -1,24 +1,8 @@
-/**
- * The official MCP servers a person signs in to with their own account (MEP-1032), as the server
- * lists them. The app never sees a provider's token, only the connection and its allowed Bots.
- */
-export const OFFICIAL_MCP_IDS = [
-  'titanos',
-  'otto',
-  'visor',
-  'higgsfield',
-  'helium10',
-  'junglescout',
-  'conty',
-  'himetrica',
-  'dinzo',
-  'keepa',
-  'rankagents',
-  'bling',
-  'monid',
-] as const
+import { OFFICIAL_MCP_IDS } from './official-mcp-catalog.ts'
 
-export type OfficialMcpId = (typeof OFFICIAL_MCP_IDS)[number]
+import type { OfficialMcpId } from './official-mcp-catalog.ts'
+
+export * from './official-mcp-catalog.ts'
 
 /** One account of the person. `id` and `name` come only from a server with several accounts. */
 export type OfficialMcpConnection = {
@@ -28,12 +12,17 @@ export type OfficialMcpConnection = {
   status: 'active' | 'reconnect' | 'closing'
   scopes: string[]
   botIds: string[]
+  /** Whether Bots made later get in; absent on a server that does not keep it. */
+  newBots?: boolean
   createdAt: string
   updatedAt: string
 }
 
 export type OfficialMcpProvider = {
+  redirectUri?: string
   privateMedia?: true
+  /** The server takes which Bots use a new account with the sign-in. */
+  botAccess?: true
   id: OfficialMcpId
   name: string
   available: boolean
@@ -48,46 +37,6 @@ export type OfficialMcpProvider = {
 export type OfficialMcpReturn =
   | { teamId: string; provider: OfficialMcpId; connection: OfficialMcpConnection }
   | { teamId?: string; provider?: OfficialMcpId; error: string }
-
-const NAMES: Record<OfficialMcpId, string> = {
-  titanos: 'Titanos',
-  otto: 'Otto Doti',
-  visor: 'Visor Finance',
-  higgsfield: 'Higgsfield',
-  helium10: 'Helium 10',
-  junglescout: 'Jungle Scout',
-  conty: 'Conty',
-  himetrica: 'Himetrica',
-  dinzo: 'Dinzo',
-  keepa: 'Keepa',
-  rankagents: 'Rank Agents',
-  bling: 'Bling',
-  monid: 'Monid',
-}
-
-/** The provider's own name, the same in every language. */
-export const officialMcpName = (id: OfficialMcpId): string => NAMES[id]
-
-/** The Connectors grid's category for each card (ids of `catalog-categories.ts`). */
-export type OfficialMcpCategory = 'sales' | 'social' | 'finance' | 'media' | 'research'
-
-const CATEGORY: Record<OfficialMcpId, OfficialMcpCategory> = {
-  titanos: 'sales',
-  otto: 'social',
-  visor: 'finance',
-  higgsfield: 'media',
-  helium10: 'sales',
-  junglescout: 'sales',
-  conty: 'social',
-  himetrica: 'research',
-  dinzo: 'finance',
-  keepa: 'research',
-  rankagents: 'research',
-  bling: 'sales',
-  monid: 'research',
-}
-
-export const officialMcpCategory = (id: OfficialMcpId): OfficialMcpCategory => CATEGORY[id]
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -126,6 +75,7 @@ export function parseOfficialMcpConnection(value: unknown): OfficialMcpConnectio
     status: row.status,
     scopes,
     botIds,
+    ...(typeof row.newBots === 'boolean' ? { newBots: row.newBots } : {}),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -172,6 +122,7 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
         ...(row.id === 'titanos' && row.privateMedia === true && row.available
           ? { privateMedia: true as const }
           : {}),
+        ...(row.botAccess === true ? { botAccess: true as const } : {}),
         broadOnly: row.broadOnly,
         ...(connections
           ? { connections, ...(connections[0] ? { connection: connections[0] } : {}) }
@@ -215,9 +166,23 @@ const AUTHORIZE_HOST: Record<Exclude<OfficialMcpId, 'keepa'>, string> = {
   conty: 'mcp.appconty.com',
   himetrica: 'app.himetrica.com',
   dinzo: 'api.dinzo.com.br',
+  confluence: 'auth.atlassian.com',
   rankagents: 'rankagents.app',
   bling: 'mcp.bling.com.br',
   monid: 'clerk.app.monid.ai',
+  clerk: 'clerk.clerk.com',
+  neon: 'mcp.neon.tech',
+  trello: 'auth.atlassian.com',
+  treg: 'treg.to',
+  basecamp: 'app.basecamp.com',
+  bitbucket: 'auth.atlassian.com',
+  mailchimp: 'oauth.mailchimp.com',
+  monday: 'auth.monday.com',
+  granola: 'mcp-auth.granola.ai',
+  cal: 'mcp.cal.com',
+  tally: 'api.tally.so',
+  beehiiv: 'mcp.beehiiv.com',
+  googlesheets: 'accounts.google.com',
 }
 
 /** The page a sign-in opens: https on the provider's own host only. */

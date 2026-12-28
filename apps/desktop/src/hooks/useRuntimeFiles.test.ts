@@ -8,6 +8,7 @@ let cleanup: (() => void) | undefined
 let effect: (() => (() => void) | undefined) | undefined
 let calls: string[] = []
 let listed: string[] = []
+let reads: [string, object | undefined][] = []
 let errorToasts = 0
 
 type Conversation = {
@@ -38,8 +39,9 @@ const tooLarge = () =>
 mock.module('../api.ts', {
   namedExports: {
     api: {
-      agentGetConversation: (id: string) => {
+      agentGetConversation: (id: string, _teamId: string, options?: object) => {
         calls.push('source')
+        reads.push([id, options])
 
         return resolveConversation(id)
       },
@@ -152,6 +154,7 @@ function reset() {
   slots.length = 0
   calls = []
   listed = []
+  reads = []
   errorToasts = 0
   resolveConversation = async () => ({ runtimeId: 'runtime', runtimeLabel: 'Local' })
   list = async () => ({ entries: [], truncated: false })
@@ -328,6 +331,81 @@ test("a Bot's chat reads files from the Bot's own session and computer", async (
   assert.deepEqual(calls, ['source', 'source', 'list'])
 })
 
+// What the tab reads never comes from the computer, so asking it only adds waiting.
+const STORED = { tail: 1, messages: 'omit', runtimeState: 'omit' }
+const LIVE = { tail: 1, messages: 'omit' }
+
+test('opening, browsing and refreshing never ask the computer for its live state', async () => {
+  reset()
+  render()
+  await settle()
+  render().openFile('report.txt')
+  render()
+  await settle()
+  render().refresh()
+  render()
+  await settle()
+  assert.deepEqual(reads, [
+    ['session', STORED],
+    ['session', STORED],
+    ['session', STORED],
+  ])
+  reset()
+  resolveConversation = async (id) =>
+    id === 'session'
+      ? { runtimeId: '', runtimeLabel: '', faces: [{ id: 'bot', name: 'Bot', agent: {} }] }
+      : { runtimeId: 'bot-computer', runtimeLabel: 'Computer' }
+  render()
+  await settle()
+  assert.deepEqual(reads, [
+    ['session', STORED],
+    ['bot', STORED],
+  ])
+})
+
+test('a Task with no computer yet gets one from a single live read, so Refresh lists it', async () => {
+  reset()
+  let placed = false
+
+  // The server places it while answering a live read, whose reply still shows none.
+  resolveConversation = async () => {
+    const runtimeId = placed ? 'runtime' : ''
+
+    placed ||= !('runtimeState' in (reads.at(-1)?.[1] ?? {}))
+
+    return { runtimeId, runtimeLabel: '' }
+  }
+  render()
+  await settle()
+  assert.equal(render().source, null)
+  assert.equal(render().loading, false)
+  assert.deepEqual(reads, [
+    ['session', STORED],
+    ['session', LIVE],
+  ])
+  render().refresh()
+  render()
+  await settle()
+  assert.equal(render().source?.runtimeId, 'runtime')
+  assert.deepEqual(render().directory, { entries: [], truncated: false })
+  assert.deepEqual(reads.slice(2), [['session', STORED]])
+})
+
+test('a failed live read still ends in the no-runtime message', async () => {
+  reset()
+  resolveConversation = async () => {
+    if (reads.length > 1) throw new Error('offline')
+
+    return { runtimeId: '', runtimeLabel: '' }
+  }
+  render()
+  await settle()
+  assert.equal(reads.length, 2)
+  assert.equal(render().source, null)
+  assert.equal(render().loading, false)
+  assert.equal(render().error, undefined)
+})
+
 test('an open tab follows a Bot moved off its offline computer on retry', async () => {
   reset()
   let computer = 'old-computer'
@@ -371,7 +449,8 @@ test('failed source lookup and missing runtime can retry without remounting', as
   render(true)
   await settle()
   assert.equal(render().source?.runtimeId, 'runtime')
-  assert.deepEqual(calls, ['source', 'source', 'source', 'list'])
+  // Failed lookup, missing runtime plus the live read that may place it, then the runtime.
+  assert.deepEqual(calls, ['source', 'source', 'source', 'source', 'list'])
 })
 
 test('failed root listing can refresh or retry on tab activation', async () => {

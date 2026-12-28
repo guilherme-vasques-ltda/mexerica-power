@@ -37,7 +37,6 @@ export type SkillDefinition = {
   description: string
   helperName: string
   legacyName?: string
-  legacyHelperName?: string
   skillBody: (target: AgentChatSkillTarget) => string
   helperScript: string
 }

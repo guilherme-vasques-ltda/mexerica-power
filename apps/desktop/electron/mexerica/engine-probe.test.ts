@@ -169,12 +169,12 @@ test(
     const record = path.join(home, 'ran.txt')
 
     mkdirSync(shared)
-    fakeProgram(shared, 'codex', record)
+    fakeProgram(shared, 'mcode', record)
     chmodSync(shared, 0o777)
     const env = { HOME: home, PATH: shared }
 
-    assert.equal(await probeProgram('codex', env), null)
-    assert.equal(await probeVersion('codex', env), undefined)
+    assert.equal(await probeProgram('minimax', env), null)
+    assert.equal(await probeVersion('minimax', env), undefined)
     assert.throws(() => readFileSync(record), /ENOENT/)
   },
 )
@@ -189,11 +189,14 @@ test(
     const record = path.join(home, 'ran.txt')
     const cwd = process.cwd()
 
-    fakeProgram(path.join(home, 'rel'), 'codex', record)
+    fakeProgram(path.join(home, 'rel'), 'mcode', record)
     process.chdir(home)
     t.after(() => process.chdir(cwd))
 
-    assert.equal(await probeProgram('codex', { HOME: path.join(home, 'none'), PATH: 'rel' }), null)
+    assert.equal(
+      await probeProgram('minimax', { HOME: path.join(home, 'none'), PATH: 'rel' }),
+      null,
+    )
     assert.throws(() => readFileSync(record), /ENOENT/)
   },
 )

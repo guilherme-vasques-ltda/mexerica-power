@@ -8,7 +8,7 @@ import { t } from '../../i18n'
 import { PERSONAL_CREDENTIALS_CHANGED } from '../../views/settings/personalCredentials'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
-import { useConnectionNames } from '../use-connection-names'
+import { refreshConnectionNames, useConnectionNames } from '../use-connection-names'
 
 import { accountAccess, accountDetail } from './account-view'
 import { LinearAccountExtra } from './LinearAccountExtra'
@@ -17,7 +17,7 @@ import { LinearConnect } from './LinearConnect'
 import { LinearLogo } from './LinearLogo'
 import { LinearLoadError, LinearLoading } from './LinearParts'
 import {
-  linearFailed,
+  linearRenameRefusal,
   refreshLinear,
   renameLinearAccountInCache,
   replaceLinearAccount,
@@ -125,8 +125,8 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       }
       refreshLinear(teamId)
     } catch (err) {
-      linearFailed(t('Could not rename connection'), err)
-      throw new Error('Could not rename connection', { cause: err })
+      void refreshConnectionNames(teamId)
+      throw linearRenameRefusal(err)
     }
   }
 
@@ -189,6 +189,7 @@ export function LinearPage({ teamId, status }: { teamId: string; status: LinearS
       logo={<LinearLogo size={40} />}
       smallLogo={<LinearLogo size={28} />}
       name="Linear"
+      connector="linear"
       description={linearDescription()}
       notice={
         !status.enabled ? (

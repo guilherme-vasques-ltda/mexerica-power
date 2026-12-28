@@ -29,6 +29,11 @@ struct NextPromptOffer: Equatable, Sendable {
     static func canInsert(draft: String, attachments: Int, blocked: Bool, composing: Bool) -> Bool {
         draft.isEmpty && attachments == 0 && !blocked && !composing
     }
+
+    /// The software keyboard writes through the editor binding, without a hardware key event.
+    static func acceptsSpace(draft: String, edit: String, focused: Bool, composing: Bool) -> Bool {
+        focused && !composing && draft.isEmpty && edit == " "
+    }
 }
 
 struct NextPromptGeneration: Codable, Sendable {

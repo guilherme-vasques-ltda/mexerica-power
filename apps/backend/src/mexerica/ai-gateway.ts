@@ -133,7 +133,6 @@ export type ForwardInput = {
   body: unknown
   signal?: AbortSignal
   fetch?: typeof fetch
-  now?: () => Date
   /** Keeps the request in the usage record; it never throws. */
   meter?: (usage: AiUsage, caller: AiCaller) => Promise<void>
   /** Pre-stream retry timing overrides, mainly for fast deterministic tests. */
@@ -143,7 +142,6 @@ export type ForwardInput = {
 /** Forwards one Chat Completions request and returns the response its caller may see. */
 export async function forwardChatCompletion(input: ForwardInput): Promise<Response> {
   const { settings, store, caller } = input
-  const now = input.now ?? (() => new Date())
 
   if (!input.body || typeof input.body !== 'object' || Array.isArray(input.body)) {
     return aiErrorResponse('badRequest')
@@ -164,7 +162,7 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   const hostedTools = hosted && canHostTools(settings)
 
   if (hosted && !hostedTools) return aiErrorResponse('badRequest')
-  const started = now()
+  const started = new Date()
   const id = `mexerica-${randomUUID()}`
   const day = utcDay(started)
   const reset = { 'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString() }

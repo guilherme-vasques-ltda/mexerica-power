@@ -178,16 +178,13 @@ export async function acquireStarting(
 }
 
 /** The computer is installing the agent's CLI right now. */
-async function localAgentInstalling(
-  runtimeId: string | undefined,
-  presence: Pick<LocalRuntimePresenceStore, 'get'> = runtimePresenceStore(),
-): Promise<boolean> {
+async function localAgentInstalling(runtimeId: string | undefined): Promise<boolean> {
   const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
 
   return (
     !!ref &&
-    reportedLocalAgent((await presence.get(ref.userId, ref.deviceId))?.status, ref)?.cli
-      .installing === true
+    reportedLocalAgent((await runtimePresenceStore().get(ref.userId, ref.deviceId))?.status, ref)
+      ?.cli.installing === true
   )
 }
 

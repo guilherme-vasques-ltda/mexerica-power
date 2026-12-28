@@ -20,10 +20,11 @@ export function statuszUrl(openabUrl: string): string | null {
   }
 }
 
+const STATUSZ_TIMEOUT_MS = 3_000
+
 /** Null when the runtime is unreachable or answers with anything but 2xx. */
 export async function fetchStatusz(
   openabUrl: string,
-  timeoutMs = 3_000,
 ): Promise<{ latencyMs: number; statusz: RuntimeStatusz } | null> {
   const url = statuszUrl(openabUrl)
 
@@ -32,8 +33,8 @@ export async function fetchStatusz(
 
   try {
     const [response, runtimeVersion] = await Promise.all([
-      fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'error' }),
-      fetchRuntimeVersion(url, timeoutMs),
+      fetch(url, { signal: AbortSignal.timeout(STATUSZ_TIMEOUT_MS), redirect: 'error' }),
+      fetchRuntimeVersion(url),
     ])
 
     if (!response.ok) return null
@@ -62,12 +63,9 @@ export async function fetchStatusz(
 }
 
 /** Managed agents disable the console API but still expose their build on the status page. */
-async function fetchRuntimeVersion(
-  statusUrl: string,
-  timeoutMs: number,
-): Promise<string | undefined> {
+async function fetchRuntimeVersion(statusUrl: string): Promise<string | undefined> {
   const url = new URL(statusUrl)
-  const signal = AbortSignal.timeout(timeoutMs)
+  const signal = AbortSignal.timeout(STATUSZ_TIMEOUT_MS)
 
   try {
     url.pathname = '/_openab/console/state'

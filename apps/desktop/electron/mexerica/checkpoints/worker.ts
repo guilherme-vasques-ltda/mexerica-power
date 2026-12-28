@@ -12,7 +12,8 @@ import type { Budget } from './engine.ts'
 export type WorkerRequest = { id: number; op: string; args: unknown[] } | { abort: number }
 export type WorkerReply = { id: number; ok: true; value: unknown } | { id: number; ok: false }
 
-const budget: Budget = { totalUsed: 0 }
+const folders = new Map<string, number>()
+const budget: Budget = { totalUsed: 0, folders }
 const aborts = new Map<number, AbortController>()
 
 type Op = (id: number, ...args: never[]) => Promise<unknown>
@@ -31,11 +32,19 @@ const ops: Record<string, Op> = {
     avoid: string[],
     input: Parameters<typeof end>[3],
   ) => end(folder, avoid, budget, input),
-  sweep: (_id, base: string, vault: string, now: number) => sweepVault({ base, vault, now }),
+  sweep: async (_id, base: string, vault: string, now: number) => {
+    folders.delete(vault)
+    const used = await sweepVault({ base, vault, now })
+
+    if (used > 0) folders.set(vault, used)
+
+    return used
+  },
   undo: (id, input: Parameters<typeof undoTurn>[0]) => {
     const abort = new AbortController()
 
     aborts.set(id, abort)
+    folders.delete(input.folder.vault)
 
     return undoTurn(input, abort.signal)
   },
@@ -46,8 +55,16 @@ const ops: Record<string, Op> = {
 
     return Promise.resolve()
   },
-  erase: (_id, base: string, target: string) => erase(base, target),
-  eraseOthers: (_id, base: string, keep: string | null) => eraseOtherOwners(base, keep),
+  erase: (_id, base: string, target: string) => {
+    folders.clear()
+
+    return erase(base, target)
+  },
+  eraseOthers: (_id, base: string, keep: string | null) => {
+    folders.clear()
+
+    return eraseOtherOwners(base, keep)
+  },
 }
 
 parentPort?.on('message', (message: WorkerRequest) => {

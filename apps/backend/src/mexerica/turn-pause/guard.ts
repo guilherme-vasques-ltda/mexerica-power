@@ -43,7 +43,6 @@ export type TurnPauseGuardArgs = {
     /** Takes back a pause that was written and not announced. */
     withdraw: (id: string) => Promise<unknown>
   }
-  now?: () => Date
 }
 
 const liveStore: NonNullable<TurnPauseGuardArgs['store']> = {
@@ -56,7 +55,6 @@ const liveStore: NonNullable<TurnPauseGuardArgs['store']> = {
 export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
   const observer = createPauseObserver(args.limits)
   const store = args.store ?? liveStore
-  const now = args.now ?? (() => new Date())
   let holds = 0
   let busy = false
   let finished = false
@@ -88,7 +86,7 @@ export function createTurnPauseGuard(args: TurnPauseGuardArgs) {
       if (!(await clear()) || disposed) return
       const { scope } = args
       const chatPostId = scope.channelId ? await scope.chatPostId?.() : undefined
-      const pausedAt = now()
+      const pausedAt = new Date()
       const pause = await store.open({
         teamId: scope.teamId,
         sessionId: scope.sessionId,

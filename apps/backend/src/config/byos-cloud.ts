@@ -68,9 +68,8 @@ export function byosCloudConfig() {
       // connector — one Nuphos IdP) and a CAM role trusting it, and Nuphos stores
       // only the role ARN + provider name. At runtime Nuphos mints a per-team
       // token and calls sts:AssumeRoleWithWebIdentity — no static Tencent keys.
-      // The signing key / issuer / JWKS come from byos.aws.oidc; only the
-      // audience differs — it is the client id the customer configures on the
-      // OIDC provider, pinned as the token `aud`.
+      // The audience is the client id the customer configures on the OIDC provider,
+      // pinned as the token `aud`.
       oidc: {
         audience: 'sts.tencentcloudapi.com',
         sessionDurationSec: 3600,
@@ -81,8 +80,7 @@ export function byosCloudConfig() {
       // a RAM OIDC identity provider (issuer + JWKS shared with the AWS connector
       // — one Nuphos IdP) and a RAM role trusting it, and Nuphos stores only the
       // role ARN. At runtime Nuphos mints a per-team token and calls
-      // sts:AssumeRoleWithOIDC — unsigned, no static Aliyun keys. The signing key
-      // / issuer / JWKS come from byos.aws.oidc; only the audience differs — it is
+      // sts:AssumeRoleWithOIDC — unsigned, no static Aliyun keys. The audience is
       // the client id the customer configures on the OIDC provider, pinned as the
       // token `aud`.
       oidc: {
@@ -96,8 +94,7 @@ export function byosCloudConfig() {
       // AWS connector — one Nuphos IdP), creates a role trusting it, and Nuphos
       // stores only the role TRN. At runtime Nuphos mints a per-team RS256 token
       // and calls sts:AssumeRoleWithOIDC — unsigned, no static Volcengine keys.
-      // The signing key / issuer / JWKS come from byos.aws.oidc; only the
-      // audience differs. `audience` is the client id the customer enters when
+      // `audience` is the client id the customer enters when
       // registering the OIDC provider, and it is pinned as the token `aud`.
       oidc: {
         audience: 'sts.volcengineapi.com',
@@ -110,8 +107,7 @@ export function byosCloudConfig() {
       // Nuphos IdP) and assigns a trust agency to its audience; Nuphos stores
       // the account (domain) id, provider name, and agency name. At runtime
       // Nuphos mints a per-team token and calls STS AssumeAgencyWithOIDC — no
-      // static Huawei keys. The signing key / issuer / JWKS come from
-      // byos.aws.oidc; only the audience differs — it is the client id the
+      // static Huawei keys. The audience is the client id the
       // customer registers on the provider, pinned as the token `aud`.
       oidc: {
         audience: 'iam.myhuaweicloud.com',
@@ -126,7 +122,7 @@ export function byosCloudConfig() {
       // subscription. Nuphos stores only tenantId + clientId + subscriptionId — no
       // client secret — mints a per-team token, and exchanges it for an ARM access
       // token at the Entra token endpoint (grant_type=client_credentials +
-      // client_assertion). The signing key / issuer / JWKS come from byos.aws.oidc.
+      // client_assertion).
       // Azure fixes the federated-credential audience to a cloud constant, so —
       // like the CN clouds — it needs no env var.
       oidc: {

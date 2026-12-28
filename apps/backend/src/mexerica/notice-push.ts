@@ -1,7 +1,7 @@
 // A phone notice that is not a chat message, through the push devices, APNs and FCM senders the
 // server already has. Opening it opens the app. An Android app that does not know the `kind`
 // reads it as no chat and shows nothing.
-import { logError, logEvent } from '@/lib/observability'
+import { logEvent } from '@/lib/observability'
 import { createPushAdmitter } from '@/lib/push/admit'
 import { apnsCredentials, sendApns } from '@/lib/push/apns'
 import { pushDeviceStore } from '@/lib/push/devices'
@@ -139,8 +139,9 @@ export function createNoticePush(deps: NoticePushDeps = defaults) {
         if (result.deadToken) await deps.devices.removeToken(device.token)
         else if (result.status !== 200)
           logEvent('warn', 'push.fcm.rejected', { status: result.status })
-      } catch (error) {
-        logError('push.fcm.send_failed', error, { kind: notice.kind })
+      } catch {
+        // Authentication/transport errors can contain credentials: never log raw provider errors.
+        logEvent('warn', 'push.fcm.send_failed', { kind: notice.kind })
       }
     })
 

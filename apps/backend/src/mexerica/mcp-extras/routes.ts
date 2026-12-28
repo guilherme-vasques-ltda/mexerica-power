@@ -63,15 +63,15 @@ function parseJsonBody(raw: Uint8Array): Record<string, unknown> {
   } catch {
     throw new AppError(400, 'invalid_request', 'Request body must be valid UTF-8.')
   }
-  if (hasDuplicateKeys(text)) {
-    throw new AppError(400, 'invalid_request', 'Duplicate JSON keys are not allowed.')
-  }
   let parsed: unknown
 
   try {
     parsed = JSON.parse(text)
   } catch {
     throw new AppError(400, 'invalid_request', 'Request body must be valid JSON.')
+  }
+  if (hasDuplicateKeys(text)) {
+    throw new AppError(400, 'invalid_request', 'Duplicate JSON keys are not allowed.')
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new AppError(400, 'invalid_request', 'Request body must be a JSON object.')

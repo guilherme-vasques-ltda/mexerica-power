@@ -13,7 +13,7 @@ import { AgentAvatar } from '../AgentAvatar'
 import { MessageResponse } from '../MessageResponse'
 
 import { AnsweredNotice } from './AnsweredNotice'
-import { DECISION_NOTICE, parseDecisionNotice } from './decisionNotice'
+import { DECISION_NOTICE, isLateAnswerNotice, parseDecisionNotice } from './decisionNotice'
 import { Rule } from './timelineParts'
 
 import type { AgentMessageMetadata } from '../../../api/agent-types'
@@ -58,6 +58,8 @@ export function AgentEventMessage({
     teamId && metadata.sourceSessionId
       ? toAbsoluteAtlasUrl(`/teams/${teamId}/agent/${metadata.sourceSessionId}`)
       : null
+
+  if (metadata.sender.id === DECISION_NOTICE && isLateAnswerNotice(text)) return null
 
   // A channel's wake-up: the channel and its newest post, never the raw notice.
   const channelId = metadata.sender.id.startsWith('channel:')

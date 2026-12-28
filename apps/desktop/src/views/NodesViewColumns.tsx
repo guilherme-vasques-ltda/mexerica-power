@@ -1,22 +1,16 @@
-import { Age } from '../components/Age'
 import { K8sStatus as StatusBadge } from '../components/K8sHealth'
 import { UsageBar } from '../components/UsageBar'
 import { t } from '../i18n'
 import { formatCpu, formatMemory } from '../utils'
 
+import { ageColumn, nameColumn } from './k8sColumns'
 import { CompactChipList } from './NodesViewChips'
 
 import type { Column } from '../components/Table'
 import type { NodeItem } from '../types'
 
 export const nodeColumns: Column<NodeItem>[] = [
-  {
-    key: 'name',
-    header: t('Name'),
-    width: 280,
-    sortAccessor: (r) => r.name,
-    render: (r) => <span className="text-primary">{r.name}</span>,
-  },
+  nameColumn,
   {
     key: 'status',
     header: t('Status'),
@@ -119,15 +113,5 @@ export const nodeColumns: Column<NodeItem>[] = [
     sortAccessor: (r) => r.os_image ?? '',
     render: (r) => <span className="text-tertiary text-[12px]">{r.os_image || '-'}</span>,
   },
-  {
-    key: 'age',
-    header: t('Age'),
-    width: 100,
-    sortAccessor: (r) => r.age ?? '',
-    render: (r) => (
-      <span className="text-tertiary">
-        <Age value={r.age} />
-      </span>
-    ),
-  },
+  ageColumn,
 ]

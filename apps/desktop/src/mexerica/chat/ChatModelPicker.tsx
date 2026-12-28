@@ -30,8 +30,8 @@ export function ChatModelPicker({
   finalFocus,
   footer,
   engine,
-  side = 'top',
-  engineRow = true,
+  side,
+  engineRow,
 }: {
   model: SessionConfigOption
   /** The model's effort, shown as its own column when the engine is offered too. */
@@ -39,8 +39,8 @@ export function ChatModelPicker({
   open: boolean
   setOpen: (open: boolean) => void
   blocked: boolean
-  onSelect: (value: string) => void
-  onSelectEffort?: (configId: string, value: string) => void
+  onSelect: (value: string, nextEffort?: string) => void
+  onSelectEffort: (configId: string, value: string) => void
   runtimeId?: string
   teamId?: string
   trigger: ReactNode
@@ -50,9 +50,9 @@ export function ChatModelPicker({
   footer: ReactNode
   /** The runtime, offered above the models so it is picked first. */
   engine?: ChatEngine
-  side?: 'top' | 'bottom'
+  side: 'top' | 'bottom'
   /** The row naming where the chat runs, which opens the full runtime list; off where that row is shown already. */
-  engineRow?: boolean
+  engineRow: boolean
 }) {
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -79,7 +79,7 @@ export function ChatModelPicker({
               clsx(
                 't-dropdown titlebar-no-drag flex flex-col rounded-xl border border-line-control/60 bg-surface-raised shadow-[shadow:var(--surface-shadow)] outline-none',
                 engine
-                  ? 'h-[min(var(--available-height),30rem)] w-[min(40rem,var(--available-width))] overflow-hidden'
+                  ? '@container/picker h-[min(var(--available-height),32rem)] w-[min(46rem,var(--available-width))] overflow-auto scrollbar-thin'
                   : 'max-h-[min(var(--available-height),29rem)] w-[min(22rem,var(--available-width))] overflow-auto scrollbar-thin',
                 shown && 'is-open',
                 transitionStatus === 'ending' && 'is-closing',
@@ -92,8 +92,17 @@ export function ChatModelPicker({
             )}
             {engine ? (
               <ChatPickerColumns
-                {...{ engine, model, effort, blocked, onSelect, runtimeId, teamId, searchRef }}
-                onSelectEffort={onSelectEffort ?? (() => {})}
+                {...{
+                  engine,
+                  model,
+                  effort,
+                  blocked,
+                  onSelect,
+                  onSelectEffort,
+                  runtimeId,
+                  teamId,
+                  searchRef,
+                }}
                 close={() => setOpen(false)}
               />
             ) : (

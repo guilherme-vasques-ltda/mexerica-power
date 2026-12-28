@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 import { config } from '@/config'
 import { meetingJoinsPausedError } from '@/mexerica/meeting-maintenance'
 import { withOutsideSpans } from '@/mexerica/outside-content'
+import { observerMayReach } from '@/mexerica/reserved-bots/boundary'
 import { assertMeetingTranscription } from '@/mexerica/transcription/meeting-gate'
 import {
   buildRecallTranscriptProvider,
@@ -144,8 +145,6 @@ async function stillInCall(botId: string): Promise<boolean> {
     () => true,
   )
 }
-
-export { leaveMeetingByBotId } from './leave'
 
 async function sendChatByBotId(botId: string, text: string): Promise<void> {
   const creds = await resolveMeetingBotCredentials(botId)
@@ -392,7 +391,8 @@ async function meetingOf(actor: ThreadActor, threadId = actor.sessionId) {
     !task?.meeting ||
     task.meeting.endedAt ||
     task.userId !== caller.userId ||
-    task.teamId !== caller.teamId
+    task.teamId !== caller.teamId ||
+    !(await observerMayReach(actor.sessionId, threadId))
   )
     throw new Error('That conversation is not in a meeting.')
 
@@ -420,27 +420,23 @@ export type SpeakInMeetingResult =
 export async function speakInMeeting(
   actor: ThreadActor,
   text: string,
-  options?: { locale?: string; fallbackToChat?: boolean },
+  options?: { locale?: string },
 ): Promise<SpeakInMeetingResult> {
   const meeting = await meetingOf(actor)
   const spokenText = trimSpokenReply(text)
-  const fallbackToChat = options?.fallbackToChat !== false
 
   const fallback = async (reason: string): Promise<SpeakInMeetingResult> => {
     logEvent('warn', 'meeting.voice_output_fallback', {
       bot_id: meeting.botId,
       session_id: actor.sessionId,
       reason,
-      fallback_to_chat: fallbackToChat,
     })
-    if (fallbackToChat) {
-      try {
-        await sendChatByBotId(meeting.botId, spokenText)
+    try {
+      await sendChatByBotId(meeting.botId, spokenText)
 
-        return { spoken: false, fallback: 'chat', text: spokenText, reason }
-      } catch {
-        // Fall through to Task fallback so the meeting never breaks.
-      }
+      return { spoken: false, fallback: 'chat', text: spokenText, reason }
+    } catch {
+      // Fall through to Task fallback so the meeting never breaks.
     }
 
     return { spoken: false, fallback: 'task', text: spokenText, reason }
@@ -490,7 +486,12 @@ export async function readMeetingTranscript(actor: ThreadActor, threadId = actor
   const caller = await authorizeThreadActor(actor)
   const task = await getConversationBySessionId(threadId)
 
-  if (!task?.meeting || task.userId !== caller.userId || task.teamId !== caller.teamId)
+  if (
+    !task?.meeting ||
+    task.userId !== caller.userId ||
+    task.teamId !== caller.teamId ||
+    !(await observerMayReach(actor.sessionId, threadId))
+  )
     throw new Error('That conversation is not a meeting.')
   const segments = await listMeetingSegments(task.meeting.botId)
 

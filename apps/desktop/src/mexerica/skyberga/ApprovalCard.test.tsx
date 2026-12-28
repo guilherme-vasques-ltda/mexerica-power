@@ -17,6 +17,7 @@ for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
 const { ApprovalCard, APPROVAL_FOCUS_GUARD_MS } = await import('./ApprovalCard')
+const { CLICK_GUARD_MS } = await import('./useClickGuard.ts')
 const { skybergaFixtures, FIXTURE_NOW } =
   await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { createRoot } = await import('react-dom/client')
@@ -31,7 +32,10 @@ afterEach(async () => {
 })
 
 /** A card on a clock the test moves by hand, beside a text field standing in for another app. */
-async function mount(lock?: 'password' | 'vault' | 'payment') {
+async function mount(
+  lock?: 'password' | 'vault' | 'payment',
+  answer: () => unknown = () => undefined,
+) {
   const container = dom.document.createElement('div')
   const elsewhere = dom.document.createElement('input')
   const decisions: string[] = []
@@ -49,7 +53,11 @@ async function mount(lock?: 'password' | 'vault' | 'payment') {
         target: overlay,
         now: () => clock.now,
         handle,
-        onDecide: (decision) => decisions.push(decision),
+        onDecide: (decision) => {
+          decisions.push(decision)
+
+          return answer()
+        },
       }),
     ),
   )
@@ -224,12 +232,58 @@ test('Esc declines from the card, at once', async () => {
 test('a click on a button works without focus', async () => {
   const approve = await mount()
 
+  approve.clock.now += CLICK_GUARD_MS
   await act(() => approve.button('Approve once').click())
   assert.deepEqual(approve.decisions, ['approve'])
   const decline = await mount()
 
   await act(() => decline.button('Decline').click())
   assert.deepEqual(decline.decisions, ['deny'])
+})
+
+test('an answer main did not take is said on the card, and both buttons go on answering', async () => {
+  let taken = false
+  let reply!: () => void
+  const { container, button, clock, decisions } = await mount(
+    'payment',
+    () =>
+      new Promise((resolve) => {
+        reply = () => resolve(taken)
+      }),
+  )
+  const said = () => [...container.querySelectorAll('[role="alert"]')].at(1)?.textContent
+  const press = (name: string) => act(() => button(name).click())
+
+  clock.now += CLICK_GUARD_MS
+  await press('Approve once')
+  await press('Approve once')
+  await press('Decline')
+  assert.deepEqual(decisions, ['approve'], 'one answer at a time')
+  assert.equal(said(), undefined)
+  await act(async () => reply())
+  assert.match(said() ?? '', /did not go through/)
+  await press('Approve once')
+  assert.equal(said(), undefined, 'said again only if it fails again')
+  await act(async () => reply())
+  taken = true
+  await press('Decline')
+  await act(async () => reply())
+  assert.equal(said(), undefined)
+  await press('Approve once')
+  assert.deepEqual(decisions, ['approve', 'approve', 'deny'], 'what main took is final')
+})
+
+test('a click approves only after the card has been there for a moment', async () => {
+  const { button, clock, decisions } = await mount('payment')
+  const approve = () => act(() => button('Approve once').click())
+
+  await approve()
+  clock.now += CLICK_GUARD_MS - 1
+  await approve()
+  assert.deepEqual(decisions, [])
+  clock.now += 1
+  await approve()
+  assert.deepEqual(decisions, ['approve'])
 })
 
 test('the countdown runs on the clock and turns urgent in the last 5 seconds', async () => {
@@ -307,6 +361,22 @@ test('an explicit request for focus starts the 250 ms over, even with the card a
   assert.deepEqual(decisions, [], 'a held key and a composing one never approve')
   await press(card, 'Enter')
   assert.deepEqual(decisions, ['approve'])
+})
+
+test('what focus shows has its place from the start, so no button moves', async () => {
+  const { card, container, focus } = await mount()
+  // The classes that only hide or paint take no room.
+  const layout = () =>
+    [...container.querySelectorAll('p, p span, button, kbd')].map(
+      (node) => `${node.tagName} ${node.textContent} ${node.className.replace(/ ?invisible/, '')}`,
+    )
+  const before = layout()
+  const hidden = () => container.querySelectorAll('.invisible').length
+
+  assert.equal(hidden(), 3, 'both caps and the line about the focused card')
+  await focus(card)
+  assert.deepEqual(layout(), before)
+  assert.equal(hidden(), 1)
 })
 
 test('the key cap on the filled button takes the label’s own colour, so it reads on the fill', async () => {

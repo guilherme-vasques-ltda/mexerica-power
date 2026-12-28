@@ -344,10 +344,6 @@ export class MexericaClient {
     return parseSignInResponse(base, redeemRes)
   }
 
-  async getMe(): Promise<{ id: string; email: string; name?: string }> {
-    return this.requestJson('/auth/me')
-  }
-
   async listTeams(): Promise<TeamSummary[]> {
     const data = await this.requestJson<{ teams: TeamSummary[] }>('/teams')
 
@@ -420,10 +416,12 @@ export class MexericaClient {
   async getConversation(
     sessionId: string,
     teamId: string,
-    opts?: { omitMessages?: boolean; tail?: number },
+    opts?: { omitMessages?: boolean; tail?: number; live?: boolean },
   ): Promise<ConversationDetail> {
     const q = new URLSearchParams({ teamId })
 
+    // Without it the server waits for the person's computer, up to 3 s when it is asleep.
+    if (!opts?.live) q.set('runtimeState', 'omit')
     if (opts?.omitMessages) q.set('messages', 'omit')
     else q.set('tail', String(opts?.tail ?? 80))
 
@@ -537,12 +535,14 @@ export class MexericaClient {
     teamId: string,
     items: { name: string; mediaType: string; blob: Blob; previewUrl?: string }[],
     label?: string,
+    signal?: AbortSignal,
   ): Promise<TransferUploadPart> {
     const created = await this.requestJson<{
       groupId: string
       files: { id: string; fileName: string; uploadUrl: string }[]
     }>(`/teams/${encodeURIComponent(teamId)}/file-transfers`, {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         direction: 'upload',
@@ -562,6 +562,7 @@ export class MexericaClient {
       if (!target?.uploadUrl) throw new Error(`Missing upload URL for ${item.name}`)
       const putRes = await fetch(target.uploadUrl, {
         method: 'PUT',
+        signal,
         headers: item.mediaType ? { 'Content-Type': item.mediaType } : undefined,
         body: item.blob,
       })
@@ -580,7 +581,7 @@ export class MexericaClient {
       files: { fileName: string; size?: number | null; status: string }[]
     }>(
       `/teams/${encodeURIComponent(teamId)}/file-transfers/${encodeURIComponent(created.groupId)}/finalize`,
-      { method: 'POST' },
+      { method: 'POST', signal },
     )
 
     if (finalized.status !== 'ready') {
@@ -598,6 +599,27 @@ export class MexericaClient {
         ...(items[idx]?.previewUrl ? { previewUrl: items[idx]!.previewUrl } : {}),
       })),
     }
+  }
+
+  /**
+   * `/compact` (MEP-1981); the server writes blanks ahead of the JSON while the AI works. `renew`
+   * holds the `renewal` of each session the person agreed to restart, which nothing undoes.
+   */
+  compactConversation(
+    sessionId: string,
+    teamId: string,
+    renew?: string[],
+  ): Promise<{
+    results: { sessionId: string; title?: string; result: string; renewal?: string }[]
+  }> {
+    return this.requestJson(
+      `/agent/conversations/${encodeURIComponent(sessionId)}/compact?teamId=${encodeURIComponent(teamId)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(renew ? { renew } : {}),
+      },
+    )
   }
 
   /**
@@ -822,6 +844,29 @@ export class MexericaClient {
         body: JSON.stringify(result),
       },
     )
+  }
+
+  async countDownChromeCall(
+    linkId: string,
+    callId: string,
+    sends: { what: string; to: string },
+  ): Promise<boolean> {
+    try {
+      const { go } = await this.requestJson<{ go: boolean }>(
+        `/mexerica-chrome/links/${encodeURIComponent(linkId)}/countdown/${encodeURIComponent(callId)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sends),
+        },
+      )
+
+      return go
+    } catch (error) {
+      // A server from before the countdown has no such route.
+      if (error instanceof MexericaApiError && error.status === 404) return true
+      throw error
+    }
   }
 
   async unregisterChromeLink(linkId: string): Promise<void> {

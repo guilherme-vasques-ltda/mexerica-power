@@ -98,8 +98,7 @@ test('only a known provider and known sources leave the window', () => {
   }
 })
 
-test('a key goes to the provider named, Mamute when none is, and never to an unknown one', () => {
-  assert.equal(transcriptionProviderOf(undefined), 'mamute')
+test('a key goes to the provider named, and never to an unknown one', () => {
   assert.equal(transcriptionProviderOf('deepgram'), 'deepgram')
   assert.throws(() => transcriptionProviderOf('acme'))
   assert.throws(() => transcriptionProviderOf('../voice'))

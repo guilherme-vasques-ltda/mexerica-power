@@ -53,7 +53,6 @@ const chat = (extra: Partial<Tab>): Tab =>
     streamId: null,
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     credentialAccess: { mode: 'all' },
     agentRuntime: 'claude-code',
     ...extra,

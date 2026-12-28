@@ -25,11 +25,10 @@ import { withdrawStageReminder } from './withdraw'
 
 import type { Decision, StageOutcome, WorkflowDefinition } from './policy'
 import type { RepairDecision } from './repair/types'
-import type { WorkflowRun, WorkflowSnapshot, WorkflowTrigger } from './store'
+import type { WorkflowRun, WorkflowSnapshot } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
 export { cancelRun } from './cancel'
-export { canDecideOnRun } from './management'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -82,7 +81,6 @@ export type StartRunInput = {
   projectId: string
   workflowId: string
   startedBy: string
-  trigger?: WorkflowTrigger
   input?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
@@ -143,7 +141,6 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     tokens: 0,
     startedBy: input.startedBy,
     ...(input.askedByOthers ? { askedByOthers: true } : {}),
-    trigger: input.trigger ?? { kind: 'manual' },
     history: [],
     version: 1,
     queuedAt: now,

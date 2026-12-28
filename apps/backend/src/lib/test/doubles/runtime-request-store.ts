@@ -14,7 +14,17 @@ export const useRuntimeRequestStore = makeInstaller<typeof actual>(path)
 /** Wire-contract fake; real state transitions are tested in Rust. */
 export function useFakeRuntimeRequests() {
   const records = new Map<string, { wait: PreviewWait; decision: PreviewDecision | null }>()
+  const holds = new Map<string, { taken: () => void; released: Promise<void> }>()
   let available = true
+  const answer = async <T>(operation: string, reply: T): Promise<T> => {
+    const hold = holds.get(operation)
+
+    holds.delete(operation)
+    hold?.taken()
+    await hold?.released
+
+    return reply
+  }
 
   useRuntimeRequestStore({
     runtimeRequestStore: async (sessionId, params) => {
@@ -29,16 +39,16 @@ export function useFakeRuntimeRequests() {
 
           return { wait: records.get(key)?.wait }
         case 'list':
-          return {
+          return answer('list', {
             waits: [...records.values()]
               .filter(
                 (r) =>
                   r.wait.sessionId === sessionId && r.wait.userId === params.userId && !r.decision,
               )
               .map((r) => r.wait),
-          }
+          })
         case 'read':
-          return { wait: owned?.wait ?? null, decision: owned?.decision ?? null }
+          return answer('read', { wait: owned?.wait ?? null, decision: owned?.decision ?? null })
         case 'resolve':
           if (!owned || owned.decision) return { resolved: false }
           owned.decision = {
@@ -59,11 +69,21 @@ export function useFakeRuntimeRequests() {
   })
   beforeEach(() => {
     records.clear()
+    holds.clear()
     available = true
   })
 
   return {
     records,
+    /** Keeps the next reply in flight: what it says is fixed once `taken`, and it lands on `release`. */
+    hold: (operation: 'list' | 'read') => {
+      const taken = Promise.withResolvers<void>()
+      const released = Promise.withResolvers<void>()
+
+      holds.set(operation, { taken: taken.resolve, released: released.promise })
+
+      return { taken: taken.promise, release: released.resolve }
+    },
     disconnect: () => {
       available = false
     },

@@ -1,15 +1,17 @@
-import { CalendarDays, Plus, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { CalendarDays, CornerDownLeft, Plus, X } from 'lucide-react'
+import { useRef } from 'react'
 
 import { IconButton } from '../../components/ui/icon-button'
+import { AppSelect } from '../../components/ui/select'
 import { locale, t } from '../../i18n'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
 import { INBOX } from './contract'
+import type { List } from './contract'
 import { readQuickDate } from './quickDate'
 
-import type { Command } from './contract'
 import type { QuickDate } from './quickDate'
+import type { ItemCreate } from './useQuickTasks'
 
 function dueLabel(due: QuickDate['due'], today: string) {
   const timed = 'time' in due
@@ -29,26 +31,39 @@ function dueLabel(due: QuickDate['due'], today: string) {
 
 /** The quick field: shows the date it read from the text before saving, and lets it go. */
 export function QuickTask({
+  listId,
+  lists,
+  chooseList,
   text,
   setText,
+  refused,
+  refuse,
+  next,
   now,
   today,
   zone,
   blocked,
   submit,
 }: {
+  listId: string
+  lists: List[]
+  chooseList: (id: string) => void
   text: string
   setText: (text: string) => void
+  /** The date the person took off this text. */
+  refused?: string
+  refuse: (match: string) => void
+  /** Brings the next text given back to the empty field. */
+  next: () => void
   now: Date
   today: string
   zone: string
+  /** Nothing can be saved now: no connection, an old list or a change waiting for a retry. */
   blocked: boolean
-  submit: (command: Command) => void
+  submit: (command: ItemCreate) => void
 }) {
   const input = useRef<HTMLInputElement>(null)
-  const [refused, setRefused] = useState<string>()
 
-  if (!text && refused) setRefused(undefined)
   useClockPresentation()
   const read = readQuickDate(text, now, locale, zone)
   const date = read && read.match !== refused ? read : null
@@ -61,11 +76,16 @@ export function QuickTask({
           event.preventDefault()
           const title = date?.title ?? text.trim()
 
-          if (!title || blocked) return
+          if (blocked) return
+          if (!title) {
+            next()
+
+            return
+          }
           submit({
             kind: 'item.create',
             id: crypto.randomUUID(),
-            fields: { title, listId: INBOX, priority: 'none', due: date?.due ?? null },
+            fields: { title, listId, priority: 'none', due: date?.due ?? null },
           })
         }}
       >
@@ -76,10 +96,36 @@ export function QuickTask({
           maxLength={300}
           disabled={blocked}
           aria-label={t('Add a task')}
-          placeholder={t(
-            'Quick task, for example: Call Ana tomorrow 15:00. Enter saves it to the Inbox.',
-          )}
+          placeholder={t('Add a task')}
           onChange={(event) => setText(event.target.value)}
+          onBlur={() => {
+            // Another window in front is not leaving the field.
+            if (document.activeElement !== input.current) next()
+          }}
+        />
+        {lists.length > 0 && (
+          <AppSelect
+            className="min-w-0 max-w-[40%]"
+            ariaLabel={t('List')}
+            size="sm"
+            value={listId}
+            disabled={blocked}
+            options={[
+              { value: INBOX, label: t('Inbox|personalTasks') },
+              ...lists.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
+            onValueChange={(id) => {
+              chooseList(id)
+              input.current?.focus()
+            }}
+          />
+        )}
+        <IconButton
+          type="submit"
+          label={t('Add a task')}
+          icon={<CornerDownLeft aria-hidden />}
+          disabled={blocked}
+          onMouseDown={(event) => event.preventDefault()}
         />
       </form>
       <div className="personal-task-quick-date" data-empty={date ? undefined : ''}>
@@ -98,7 +144,7 @@ export function QuickTask({
             size="sm"
             disabled={blocked}
             onClick={() => {
-              setRefused(date.match)
+              refuse(date.match)
               input.current?.focus()
             }}
           />

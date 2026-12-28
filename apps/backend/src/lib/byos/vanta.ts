@@ -10,8 +10,7 @@ export {
   VantaApiError,
   verifyVantaClientCredentials,
 } from '@/lib/byos/vanta-core'
-export { listVantaTests, VANTA_INFRA_CATEGORIES } from '@/lib/byos/vanta-tests'
-export type { VantaTest } from '@/lib/byos/vanta-tests'
+export { listVantaTests } from '@/lib/byos/vanta-tests'
 
 // ── Access-token cache + concurrency guard ─────────────────────────────────
 // Vanta allows only ONE active access token per app — re-minting revokes the

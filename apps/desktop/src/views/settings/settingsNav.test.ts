@@ -29,12 +29,6 @@ test('Computers, Skills and Memories open their Team Settings sections', () => {
   assert.equal(settingsSectionForPage('team.inbox'), undefined)
 })
 
-test('Team Settings has no MCP servers section; Connectors manages them', () => {
-  const keys = settingsNavGroups('team').flatMap((group) => group.items.map((item) => item.key))
-
-  assert.ok(!keys.includes('workspace.mcpServers'))
-})
-
 test('a tab saved on a page that moved into Settings reopens as Inbox', () => {
   assert.equal(withRenamedPage(emptyNavigation(team, 'team.triggers')).active, 'team.inbox')
   assert.equal(withRenamedPage(emptyNavigation(team, 'team.plans')).active, 'team.plans')
@@ -65,16 +59,6 @@ test("a team's billing link opens its Billing settings", () => {
     filter: undefined,
     teamId: team.teamId,
   })
-})
-
-test('Triggers are managed in conversations, not Team Settings', () => {
-  assert.equal(settingsSectionForPage('team.triggers'), undefined)
-  assert.equal(settingsSectionForPage('team.schedule'), undefined)
-  assert.ok(
-    !settingsNavGroups('team')
-      .flatMap((group) => group.items)
-      .some((item) => item.key === 'workspace.triggers'),
-  )
 })
 
 test('searching for what the Privacy switch turns off finds Privacy', () => {

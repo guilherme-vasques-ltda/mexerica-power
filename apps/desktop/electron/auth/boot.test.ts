@@ -54,11 +54,6 @@ function harness(
   const meDeps = {
     session,
     readConfig: () => Promise.resolve(config),
-    writeConfig: (cfg: Config) => {
-      config = cfg
-
-      return Promise.resolve()
-    },
     commitIf: <T>(
       isCurrent: () => boolean,
       task: (save: (cfg: Config) => Promise<void>) => Promise<T>,

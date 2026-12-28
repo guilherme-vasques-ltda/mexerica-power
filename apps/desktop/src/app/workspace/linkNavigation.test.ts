@@ -10,7 +10,11 @@ import type * as LinkNavigation from './linkNavigation.ts'
 
 // The link parser pulls in browser-only modules, so this goes through Vite's
 // SSR pipeline, as atlasLinkMention.test.ts does.
-const server = await createServer({ appType: 'custom', server: { middlewareMode: true } })
+const server = await createServer({
+  appType: 'custom',
+  server: { middlewareMode: true },
+  optimizeDeps: { noDiscovery: true },
+})
 
 test.after(async () => {
   await server.close()

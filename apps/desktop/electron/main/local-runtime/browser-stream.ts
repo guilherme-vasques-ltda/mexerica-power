@@ -1,14 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { skybergaLocked } from '../mexerica/skyberga/entry.ts'
+
 import { failed } from './cua-host.ts'
 import { fitFrame } from './cua-stream.ts'
+import { LocalStream } from './local-stream.ts'
 
+import type { BrowserStep } from '../../mexerica/browser-actions/steps.ts'
 import type { CuaToolResult } from './cua-host.ts'
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
-
-type Listener = (event: SocketEvent) => void
 
 export type BrowserCall = {
   action:
+    | 'status'
+    | 'look'
+    | 'act'
+    | 'verify'
+    | 'handoff'
+    | 'stop'
     | 'tabs'
     | 'open'
     | 'dock'
@@ -23,6 +30,14 @@ export type BrowserCall = {
     | 'record_start'
     | 'record_stop'
   team: string
+  /** Resolved server-side. A page or tool argument cannot choose a Bot identity. */
+  botId?: string
+  turn?: string
+  signal?: AbortSignal
+  revision?: string
+  since?: string
+  expected?: string
+  steps?: BrowserStep[]
   /** The conversation calling; it sees and drives only the tabs it opened. */
   session: string
   /** For `open`: the chat that woke the turn, a Bot's chat, whose dock takes the tab. */
@@ -47,31 +62,27 @@ export type BrowserCall = {
  * One `local_browser` call on the device tunnel, in the `local_cua` frame
  * shape: the backend sends `{t:'call'}`, the result closes the stream.
  */
-export class LocalBrowserStream implements SocketLike {
-  readyState = 0
-  private readonly listeners = new Map<string, Set<Listener>>()
+export class LocalBrowserStream extends LocalStream {
   private started = false
+  private readonly abort = new AbortController()
   private readonly run: (call: BrowserCall) => Promise<CuaToolResult>
 
   constructor(run: (call: BrowserCall) => Promise<CuaToolResult>) {
+    super()
     this.run = run
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
   }
 
-  addEventListener(type: string, listener: Listener): void {
-    const listeners = this.listeners.get(type) ?? new Set<Listener>()
+  get browserSignal() {
+    return this.abort.signal
+  }
 
-    listeners.add(listener)
-    this.listeners.set(type, listeners)
+  protected override release() {
+    this.abort.abort()
   }
 
   send(data: string): void {
     if (this.readyState !== 1 || this.started) return
-    let message: { t?: string } & BrowserCall
+    let message: { t?: string; structuredTab?: number } & BrowserCall
 
     try {
       message = JSON.parse(data) as typeof message
@@ -80,6 +91,9 @@ export class LocalBrowserStream implements SocketLike {
     }
     if (message.t !== 'call') return
     this.started = true
+    // Older apps treat an unknown action with a tab id as a screenshot.
+    if (message.structuredTab !== undefined) message.tab = message.structuredTab
+    message.signal = this.abort.signal
     void (
       skybergaLocked()
         ? Promise.resolve(failed('Device reserved for assisted use.'))
@@ -91,16 +105,5 @@ export class LocalBrowserStream implements SocketLike {
         this.emit('message', { data: JSON.stringify({ t: 'result', result: fitFrame(result) }) })
         this.close()
       })
-  }
-
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

@@ -54,7 +54,7 @@ async function send(upstream: Upstream, url: string, init: RequestInit, signal: 
   return response
 }
 
-function refusal(status: number, kind?: 'speech' | 'transcription') {
+export function refusal(status: number, kind?: 'speech' | 'transcription') {
   if (status === 401) return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
   if (status === 403)
     return new AppError(409, 'voice_provider_refused', 'The provider refused voice for this key')

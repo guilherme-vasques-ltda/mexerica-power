@@ -3,6 +3,9 @@
 import { NOT_BERGA } from '@/mexerica/berga/marker'
 
 import { lifecycleFilterQuery } from '@/mexerica/conversation-lifecycle/params'
+import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
+import { NOT_SKYBERGA_CHAT } from '@/mexerica/skyberga/chat-marker'
+import { projectListing } from '@/mexerica/projects/bot-wall'
 import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 
 import { readableByFilter } from './access'
@@ -113,6 +116,8 @@ export async function getConversations(
 
     if (hidden.length) (query.$and as unknown[]).push({ sessionId: { $nin: hidden } })
   }
+  // Mexerica (MEP-1974): a project's Bot, and what it opened, lists its own project only.
+  if (options.reservedFrom) Object.assign(query, await projectListing(options.reservedFrom))
   if (scope === 'mine') query.userId = viewerUserId
   if (scope === 'shared') {
     query.participantIds = viewerUserId
@@ -125,8 +130,10 @@ export async function getConversations(
   if (options.parentSessionId) query.parentSessionId = options.parentSessionId
   if (options.bots) query.avatar = { $exists: true }
   // BERGA has its own entry; its open questions still reach the Inbox.
-  if (!options.pendingDecision) Object.assign(query, NOT_BERGA)
+  // A project's Bot opens from its project (MEP-1974), and its questions reach the Inbox too.
+  if (!options.pendingDecision) Object.assign(query, NOT_BERGA, NOT_PROJECT_BOT)
   query.botTopicOf = { $exists: false }
+  Object.assign(query, NOT_SKYBERGA_CHAT)
   if (!options.pendingDecision)
     query['metadata.trigger.id'] = options.triggerIds
       ? { $in: options.triggerIds }

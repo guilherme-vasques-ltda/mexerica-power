@@ -3,8 +3,8 @@ import crypto from 'node:crypto'
 
 import { Hono } from 'hono'
 
-import { requestedBindingShare } from '@/lib/byos/initial-access'
 import { registerBindingAccessRoutes } from '@/lib/byos/access-routes'
+import { requestedBindingShare } from '@/lib/byos/initial-access'
 import {
   buildAuthorizeUrl,
   getDefaultClientCredentials,
@@ -22,6 +22,7 @@ import {
   requireTeamRole,
 } from '@/middleware/auth'
 import { linearPendingOAuth, teamByosBindings } from '@/models'
+import { registerOAuthCancel } from '@/routes/connector-oauth-shared'
 import { registerLinearBrowseRoutes } from '@/routes/linear-workspaces/browse'
 import { handOutLinearToken } from '@/routes/linear-workspaces/graphql'
 import { registerLinearIssueDetailRoute } from '@/routes/linear-workspaces/issue-detail'
@@ -104,24 +105,7 @@ linearWorkspacesRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), as
   })
 })
 
-linearWorkspacesRoutes.delete(
-  '/start-oauth/:state',
-  requireTeamRole('ADMINISTRATOR'),
-  async (c) => {
-    // Allow the desktop to cancel a pending grant if the user closes the dialog
-    // before authorising in the browser. Idempotent.
-    const state = c.req.param('state')
-
-    if (!state || !/^[a-f0-9]{1,128}$/i.test(state)) {
-      throw new AppError(400, 'invalid_state', 'Invalid state token')
-    }
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-
-    await linearPendingOAuth().deleteOne({ _id: state, teamId })
-
-    return c.body(null, 204)
-  },
-)
+registerOAuthCancel(linearWorkspacesRoutes, linearPendingOAuth)
 
 const bindingScoped = new Hono<{ Variables: LinearWorkspaceVariables }>()
 

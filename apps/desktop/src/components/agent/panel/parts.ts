@@ -126,6 +126,8 @@ export type AuthorizationActionContextValue = {
   // Read-only sessions (audit views / foreign / Slack conversations) must never
   // expose approve/deny or rule-confirm actions — an audit surface is view-only.
   readOnly: boolean
+  /** The card has no shortcut and leaves the focus alone: only a press on its own button answers it. */
+  ownButtonsOnly?: boolean
 }
 export const AuthorizationActionContext = createContext<AuthorizationActionContextValue | null>(
   null,

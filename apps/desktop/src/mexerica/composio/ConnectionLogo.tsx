@@ -1,7 +1,7 @@
 import { CloudLogo } from '../../components/CloudLogo'
 import { CatalogLogo } from '../../views/cloud/catalog-logo'
 
-import { GOOGLE_SLUGS, nativeKeyOf } from './catalog-dedupe'
+import { GOOGLE_SLUGS, nativeLogoOf } from './catalog-dedupe'
 import { ServiceLogo } from './CatalogPicker'
 import { catalogSlug } from './contract'
 import { useCatalogServices } from './use-catalog'
@@ -60,7 +60,7 @@ export function ConnectionLogo({
   size?: number
   lazyImage?: boolean
 }) {
-  const native = nativeKeyOf(toolkit)
+  const native = nativeLogoOf(toolkit)
 
   if (!native) {
     return logoUrl === undefined && catalogSlug(toolkit) ? (

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 
 import { backgroundWorkPrompt } from './background-work'
@@ -12,8 +13,17 @@ export async function promptLead(
   fresh: boolean,
   hasAttachments: boolean,
 ) {
-  if (args.publicSearchRevision || args.engineTopicRelay?.scope === 'answer') return { lead: '' }
-  const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
+  // Mexerica (MEP-1981): Codex reads a command only in the prompt's first block, so a compaction goes
+  // alone; what the lead would say stays pending for the next message.
+  if (args.compaction || args.publicSearchRevision || args.engineTopicRelay?.scope === 'answer')
+    return { lead: '' }
+  const update = await instructionsUpdate(
+    args.teamId,
+    args.userId,
+    args.conversationId,
+    fresh,
+    session.endpoint.provider === 'mexerica-engine',
+  )
   // The lead ends with the current message's header, nearest its words.
   const lead = [
     hasAttachments

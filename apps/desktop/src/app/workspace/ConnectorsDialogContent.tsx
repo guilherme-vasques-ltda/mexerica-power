@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
-import { Suspense, lazy, useCallback } from 'react'
+import { Suspense, lazy, useCallback, useState } from 'react'
 
 import { t } from '../../i18n'
 import { mcpServersQuery } from '../../lib/query/mcp-servers'
@@ -62,47 +62,58 @@ export function ConnectorsDialogContent({
     stableOpenAgentChatWithPrompt(prompt, options)
   }
   const { detail } = shown
+  // Once listed, the list stays behind a connection's page, so Back finds its search and filters.
+  const [listed, setListed] = useState(!detail)
+
+  if (!detail && !listed) setListed(true)
   const infoContext: ConnectorInfoContext = {
     ...info,
     connectorDetail: detail,
     onAccountsChanged: refreshConnectors,
   }
 
-  if (detail) {
-    return (
-      <Suspense
-        fallback={
-          <p role="status" className="px-6 text-sm text-secondary">
-            {t('Loading…')}
-          </p>
-        }
-      >
-        <ConnectorDetail
-          ws={ws}
-          user={user}
-          info={infoContext}
-          detail={detail}
-          onDetailChange={setDetail}
-          onOpenAgentChat={onOpenAgentChat}
-          onOpenSettingsSection={onOpenSettingsSection}
-        />
-      </Suspense>
-    )
-  }
+  const detailPage = detail && (
+    <Suspense
+      fallback={
+        <p role="status" className="px-6 text-sm text-secondary">
+          {t('Loading…')}
+        </p>
+      }
+    >
+      <ConnectorDetail
+        ws={ws}
+        user={user}
+        info={infoContext}
+        detail={detail}
+        onDetailChange={setDetail}
+        onOpenAgentChat={onOpenAgentChat}
+        onOpenSettingsSection={onOpenSettingsSection}
+      />
+    </Suspense>
+  )
 
   return (
-    <ConnectorsList
-      ws={ws}
-      info={infoContext}
-      filter={filter}
-      onFilterChange={onFilterChange}
-      addIntegrationOpen={shown.addIntegrationOpen}
-      onAddIntegrationOpenChange={(addIntegrationOpen) => updateDialog({ addIntegrationOpen })}
-      slackBindRequested={ws.slackBindRequested}
-      onOpenAgentChat={onOpenAgentChat}
-      onOpenSettingsSection={onOpenSettingsSection}
-      onOpenConnectorInfo={setDetail}
-    />
+    <>
+      {detailPage}
+      {listed && (
+        <div className={detail ? 'hidden' : 'contents'}>
+          <ConnectorsList
+            ws={ws}
+            info={infoContext}
+            filter={filter}
+            onFilterChange={onFilterChange}
+            addIntegrationOpen={shown.addIntegrationOpen}
+            onAddIntegrationOpenChange={(addIntegrationOpen) =>
+              updateDialog({ addIntegrationOpen })
+            }
+            slackBindRequested={ws.slackBindRequested}
+            onOpenAgentChat={onOpenAgentChat}
+            onOpenSettingsSection={onOpenSettingsSection}
+            onOpenConnectorInfo={setDetail}
+          />
+        </div>
+      )}
+    </>
   )
 }
 

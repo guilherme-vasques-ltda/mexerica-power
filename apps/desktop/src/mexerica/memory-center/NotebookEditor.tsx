@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useState } from 'react'
-
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
@@ -13,10 +11,14 @@ import { expiration, localTime } from './dates'
 import type { NotebookInput, NotebookItem, NotebookTarget } from './contract'
 
 type Kind = NotebookInput['kind']
+export type NotebookDraft = { kind: Kind; text: string; until: string }
+
 export function NotebookEditor({
   label,
   target,
   item,
+  draft,
+  change,
   restore,
   pending,
   cancel,
@@ -25,15 +27,21 @@ export function NotebookEditor({
   label: (kind: Kind) => string
   target: NotebookTarget
   item?: NotebookItem
+  /** Held by the list, so it outlives the reads that hide this form. */
+  draft?: NotebookDraft
+  change: (draft: NotebookDraft) => void
   restore: boolean
   pending: boolean
   cancel: () => void
   save: (input: NotebookInput) => void
 }) {
   const channel = target.scope === 'channel'
-  const [kind, setKind] = useState<Kind>(item?.kind ?? (channel ? 'decision' : 'note'))
-  const [text, setText] = useState(item?.text ?? '')
-  const [until, setUntil] = useState(restore ? '' : localTime(item?.expiresAt ?? null))
+  const shown = draft ?? {
+    kind: item?.kind ?? (channel ? 'decision' : 'note'),
+    text: item?.text ?? '',
+    until: restore ? '' : localTime(item?.expiresAt ?? null),
+  }
+  const { kind, text, until } = shown
   const options = kinds.filter((value) => !channel || value !== 'note')
   const expiresAt = expiration(until)
 
@@ -49,10 +57,10 @@ export function NotebookEditor({
           onValueChange={(value) => {
             const next = options.find((option) => option === value)
 
-            if (next) setKind(next)
+            if (next) change({ ...shown, kind: next })
           }}
         />
-        <Expiry value={until} onChange={setUntil} />
+        <Expiry value={until} onChange={(value) => change({ ...shown, until: value })} />
       </div>
       {expiresAt === undefined && (
         <p role="alert" className="text-xs text-status-danger">
@@ -62,7 +70,7 @@ export function NotebookEditor({
       <textarea
         aria-label={t('Content')}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => change({ ...shown, text: e.target.value })}
         maxLength={2000}
         className={`${fieldClass} resize-y py-2`}
         rows={3}

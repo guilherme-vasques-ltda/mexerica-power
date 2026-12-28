@@ -58,13 +58,6 @@ pub trait CapabilitySource: Send + Sync {
     /// Sources may vary the set by session. Availability problems belong in call
     /// errors, not in catalog flapping — a backend that detaches for a moment
     /// must not make its tools vanish and reappear.
-    ///
-    /// This used to recommend *static-advertising regardless of backend
-    /// attachment* (D4, #1447). That is no longer achievable for a tunnel-backed
-    /// source: D-20 deleted the built-in catalog that let one advertise before
-    /// its backend had ever spoken, so such a source now publishes nothing until
-    /// its first discovery round. The surviving rule is the narrower one above —
-    /// do not shrink a catalog you have already published.
     fn tools(&self, ctx: Option<&SessionCtx>) -> Vec<Tool>;
 
     /// Execute one tool. Returns `(payload, is_error)` mirroring the MCP
@@ -122,18 +115,6 @@ impl SessionTokens {
             },
         );
         token
-    }
-
-    /// Revoke **every** token for `channel_id` — a deliberate channel-wide eviction.
-    ///
-    /// Prefer [`Self::revoke_token`] when tearing down one specific session. Because tokens for a
-    /// channel coexist, revoking by channel here also destroys credentials belonging to any other
-    /// live session on it, which is only correct when the intent really is "end this channel".
-    pub fn revoke_channel(&self, channel_id: &str) {
-        self.inner
-            .write()
-            .expect("session token lock")
-            .retain(|_, ctx| ctx.channel_id != channel_id);
     }
 
     /// Revoke exactly one token, leaving every other token for that channel intact.
@@ -271,10 +252,6 @@ mod tests {
         // the bug T1 fixes; see a_second_mint_for_one_channel_does_not_invalidate_the_first.
         let t2 = tokens.mint("chan-a");
         assert_eq!(tokens.resolve(&t2).unwrap().channel_id, "chan-a");
-        // revoke_channel is the deliberate channel-wide evict and still clears both.
-        tokens.revoke_channel("chan-a");
-        assert!(tokens.resolve(&t1).is_none());
-        assert!(tokens.resolve(&t2).is_none());
     }
 
     #[test]

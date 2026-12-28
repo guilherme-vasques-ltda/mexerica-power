@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 
 import {
   cardFreeDirectorCall,
-  directorLessonsInput,
   DIRECTOR_LESSONS_TOOL as LESSONS,
   DIRECTOR_SETTINGS_TOOL as SETTINGS,
 } from './director-tools-input'
@@ -89,8 +88,5 @@ describe('Director tools in the private chat', () => {
 
   test('no other tool is let through by this check', () => {
     expect(cardFreeDirectorCall('berga_delegate', {})).toBe(false)
-  })
-  test('the chat tool cannot remove a lesson at all; only the window removes', () => {
-    expect(directorLessonsInput.safeParse({ action: 'remove', id }).success).toBe(false)
   })
 })

@@ -8,11 +8,12 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 import { agent } from '@/routes/agent/router'
 
-import { createTranscriptionRoutes, transcriptionCapabilities } from './routes'
+import { transcriptionCapabilities } from './capabilities'
+import { createTranscriptionRoutes } from './routes'
 import { DEFAULT_TRANSCRIPTION_SETTINGS, readTranscriptionSettings, transcribes } from './settings'
 import { usageId, usageMonth } from './store'
 
-import type { TranscriptionCapabilities } from './routes'
+import type { TranscriptionCapabilities } from './capabilities'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 
 useIdentity({ authenticateToken: async () => ({ user: { id: '64b5f1c2e4b0a1d2c3e4f5a6' } }) })

@@ -51,7 +51,7 @@ function resolveQuotedText(
   originalParts: readonly unknown[] | undefined,
 ): string {
   if (typeof claimedText === 'string') {
-    const sanitized = sanitizeQuoteText(claimedText, MAX_QUOTE_TEXT_CHARS)
+    const sanitized = sanitizeQuoteText(claimedText)
 
     if (sanitized && isQuoteAdherentToOriginal(sanitized, originalParts)) {
       return sanitized
@@ -64,13 +64,11 @@ function resolveQuotedText(
 async function resolveSessionAuthorName(
   original: { role?: unknown; metadata?: unknown },
   sessionId: string,
-  conversationTitle?: string,
 ): Promise<string> {
   const senderName = parseMessageMetadata(original.metadata)?.sender.displayName.trim()
 
   if (senderName) return senderName
   if (original.role === 'assistant') {
-    if (conversationTitle?.trim()) return conversationTitle.trim()
     const conversation = await getConversationBySessionId(sessionId)
     const isBotChat =
       isBot(conversation) || Boolean((conversation as { berga?: unknown } | null)?.berga)
@@ -85,7 +83,7 @@ async function resolveSessionAuthorName(
 
 /** Resolves and validates a client-claimed `replyTo` for a Task/Bot chat turn. */
 export async function resolveSessionReplyQuote(
-  ctx: { sessionId: string; ownerId: string; conversationTitle?: string },
+  ctx: { sessionId: string; ownerId: string },
   claimed: unknown,
 ): Promise<MessageMetadata['replyTo']> {
   const parsed = parseClaimedObject(claimed)
@@ -98,7 +96,7 @@ export async function resolveSessionReplyQuote(
   })
 
   if (!original) return undefined
-  const authorName = await resolveSessionAuthorName(original, ctx.sessionId, ctx.conversationTitle)
+  const authorName = await resolveSessionAuthorName(original, ctx.sessionId)
   const text = resolveQuotedText(parsed.text, original.parts)
 
   return { id: original.messageId, authorName, text }

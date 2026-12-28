@@ -38,7 +38,9 @@ const state = {
   released: 0,
 }
 
-useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
+useDb({
+  db: () => ({ collection: () => ({ findOne: async () => null, updateOne: async () => {} }) }),
+})
 useAuthMiddleware({
   requireAuth: async (
     c: { set: (k: string, v: unknown) => void; req: { header: (k: string) => string | undefined } },

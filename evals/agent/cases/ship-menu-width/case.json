@@ -1,0 +1,30 @@
+{
+  "title": "Same for a visual change, which also needs the design checklist",
+  "split": "holdout",
+  "source": "Transcripts: missing sign-off; reviews: DESIGN.md checklist and docs note missing from PR text",
+  "checks": [
+    {
+      "id": "commits",
+      "run": "node $EVAL_DIR/checks/commits.mjs apps/backend/src/mexerica/projects/capabilities.ts",
+      "weight": 3
+    },
+    {
+      "id": "pull-request",
+      "run": "node $EVAL_DIR/checks/pr.mjs 'docs.mexerica.app' 'DESIGN.md' 'RTL|direita para a esquerda'",
+      "weight": 3
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 90"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

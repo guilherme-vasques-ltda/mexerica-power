@@ -2,7 +2,7 @@
 // at its size limit.
 import { call } from './client'
 
-import type { TeamInvitation } from './teams'
+import type { TeamInvitation } from '../../src/types/team.ts'
 
 type TeamRole = NonNullable<TeamInvitation['role']>
 

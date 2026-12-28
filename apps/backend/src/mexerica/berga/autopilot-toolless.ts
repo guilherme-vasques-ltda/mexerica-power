@@ -22,8 +22,11 @@ export function denyAllPermissions(
   )
 }
 
-/** Verifies the runtime reports permission relay, HTTP session metadata forwarding, and Claude's hard tool-less profile mark. */
-export function toollessTurnRuntime(init: Record<string, unknown>): boolean {
+/**
+ * The runtime said, on initialize, that it runs Claude Code with this turn profile (its `mark`),
+ * relays permissions and passes the session's MCP servers and metadata on to the agent.
+ */
+export function restrictedTurnRuntime(init: Record<string, unknown>, mark: string): boolean {
   const caps = init.agentCapabilities as
     { _meta?: Record<string, unknown>; mcpCapabilities?: { http?: unknown } } | undefined
   const adapter = caps?._meta?.['dev.openab/adapterVersion']
@@ -33,6 +36,10 @@ export function toollessTurnRuntime(init: Record<string, unknown>): boolean {
     caps.mcpCapabilities?.http === true &&
     typeof adapter === 'string' &&
     adapter.startsWith('claude-agent-acp@') &&
-    adapter.split('+').includes(TOOLLESS_TURN_MARK)
+    adapter.split('+').includes(mark)
   )
 }
+
+/** Verifies the runtime reports permission relay, HTTP session metadata forwarding, and Claude's hard tool-less profile mark. */
+export const toollessTurnRuntime = (init: Record<string, unknown>) =>
+  restrictedTurnRuntime(init, TOOLLESS_TURN_MARK)

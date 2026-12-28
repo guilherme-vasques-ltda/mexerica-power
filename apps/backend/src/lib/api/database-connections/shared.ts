@@ -7,3 +7,12 @@ export const connectionPathSchema = teamPathSchema.extend({ connectionId: object
 export const changePathSchema = connectionPathSchema.extend({
   changeId: z.union([objectIdSchema, planNumberSchema]),
 })
+export const databaseErrorCategorySchema = z.enum([
+  'dns',
+  'route',
+  'tls',
+  'authentication',
+  'authorization',
+  'database-unavailable',
+  'unknown',
+])

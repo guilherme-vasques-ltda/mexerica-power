@@ -10,17 +10,13 @@ import type {
   ChatImageProvider,
   ChatImageScope,
 } from '../../../shared/mexerica/chat-images'
-import type {
-  MetaImageConnect,
-  MetaImageConnectionView,
-} from '../../../shared/mexerica/meta-image-access'
+import type { MetaImageConnectionView } from '../../../shared/mexerica/meta-image-access'
 
 export type ChatImageOperation = ChatImageDirectOption['operation']
 /** `basis: 'conservative'`: an estimated ceiling, not the expected price. */
 export type ChatImageQuote = Extract<ChatImageDirectPrepared, { ok: true }>['quote']
 
 export type ChatImageMetaState = MetaImageConnectionView
-export type ChatImageMetaConnect = MetaImageConnect
 
 const META_STATUSES = new Set(['unavailable', 'missing', 'ready', 'invalid', 'outdated'])
 const NEEDS_REVISION = new Set(['missing', 'ready', 'outdated'])

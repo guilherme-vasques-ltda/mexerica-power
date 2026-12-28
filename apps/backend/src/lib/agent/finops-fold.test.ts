@@ -39,8 +39,6 @@ describe('foldTotals prices per model, not on the summed bucket', () => {
     expect(totals.costUsd).toBeCloseTo(5 + 1, 10)
   })
 
-  // Summing the two models first and pricing once would have charged the
-  // second model's tokens at the first model's rate.
   test('an unknown model contributes tokens but flags the total as a floor', () => {
     const totals = foldTotals([
       row({ inputTokens: 1_000_000 }),

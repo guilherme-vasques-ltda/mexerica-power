@@ -48,6 +48,15 @@ test('only recognized capabilities expose the matching specialized route or MCP 
   })
 })
 
+test('the Mintlify search needs a server that announces it, and never takes the Plugins service', () => {
+  const old = parseCatalogCapabilities({ mcpQueryProfiles: ['context7', 'firecrawl'] })
+  const current = parseCatalogCapabilities({ mcpQueryProfiles: ['context7', 'mintlify_search'] })
+
+  assert.deepEqual(old.mcpQueryProfiles, ['context7', 'firecrawl'])
+  assert.deepEqual(current.mcpQueryProfiles, ['context7', 'mintlify_search'])
+  assert.equal(isQueryCatalogCard('mintlify'), false)
+})
+
 test('validates project fields and reads the additive status without requiring it', () => {
   assert.deepEqual(
     catalogProject({ toolkit: 'sentry', organization: 'fixture-org', projectId: '123' }),

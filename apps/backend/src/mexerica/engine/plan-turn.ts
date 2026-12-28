@@ -23,8 +23,6 @@ export function nativePlanTools(
   ctx: PreviewToolContext,
   grant: ChatGrant,
   payload: unknown,
-  deps = services,
-  resolve = activeAudience,
 ): Record<string, ToolHandler> | undefined {
   const name = calledToolName(payload)
 
@@ -38,15 +36,15 @@ export function nativePlanTools(
         if (!args.versions.includes(1)) return toolResult({ planTurn: 0 })
       }
       try {
-        const who = await resolve(ctx).catch(() => null)
+        const who = await activeAudience(ctx).catch(() => null)
 
-        if (!who || who.wake || !deps.available(ctx).length || ctx.blockCodingPlugins)
+        if (!who || who.wake || !services.available(ctx).length || ctx.blockCodingPlugins)
           return name === capabilities ? toolResult({ planTurn: 0 }) : denied()
         if (name === capabilities) {
-          const module = await pluginTools(ctx, deps, resolve)
+          const module = await pluginTools(ctx, services, activeAudience)
 
           if (!Object.hasOwn(module.handlers(ctx), proposal)) return toolResult({ planTurn: 0 })
-          const targets = (await allowed(deps, who, who.botId))
+          const targets = (await allowed(services, who, who.botId))
             .filter((c) => c.grants[who.botId] === 'approve')
             .map((c) => ({ id: c.id, project: c.name }))
 
@@ -80,7 +78,7 @@ export function nativePlanTools(
                 proposalId,
               })
             : undefined
-        const module = await pluginTools(ctx, deps, resolve, evidence)
+        const module = await pluginTools(ctx, services, activeAudience, evidence)
         const handler = module.handlers(ctx)[proposal]
 
         return handler ? await handler(args) : denied()

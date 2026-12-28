@@ -1,33 +1,21 @@
-import { db } from '@/lib/db'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { withTeamRow } from './composio-connection-slots'
 import { teamConnectionsOn } from './composio-team-connections'
 import { decideConnectionAction } from './connection-policy'
+import { collection, defaultPolicy, openThroughAll, pairFilter } from './connection-policy-read'
 
-import type {
-  ClassifiedAction,
-  ConnectionDecision,
-  ConnectionEffect,
-  ConnectionPolicy,
-  ConnectionPolicyMode,
-} from './connection-policy'
-import type { ClientSession, Collection, ObjectId } from 'mongodb'
+import type { ClassifiedAction, ConnectionDecision, ConnectionPolicy } from './connection-policy'
+import type { ConnectionPair } from './connection-policy-read'
+import type { ClientSession } from 'mongodb'
 
-/** One bot and one connection, both by stable id in one team. */
-export type ConnectionPair = { teamId: string; botId: string; connection: string }
-
-type StoredConnectionPolicy = ConnectionPair & {
-  _id?: ObjectId
-  mode: ConnectionPolicyMode
-  effects: ConnectionEffect[]
-  revision: number
-  updatedBy: string
-  updatedAt: Date
-}
+export { allBotsOf, connectionPolicyRevisions, followsAllBots } from './connection-policy-read'
+export type { ConnectionPair } from './connection-policy-read'
 
 export type ConnectionPolicyStore = {
+  /** The bot's own choice, or its owner's choice for all their bots when it has none. */
   read(pair: ConnectionPair): Promise<ConnectionPolicy | null>
   /** Writes only over `expectedRevision`; returns null when someone else saved first. */
   save(
@@ -37,15 +25,6 @@ export type ConnectionPolicyStore = {
     actor: string,
   ): Promise<ConnectionPolicy | null>
 }
-
-const collection = (): Collection<StoredConnectionPolicy> =>
-  db().collection<StoredConnectionPolicy>('mexerica_connection_policies')
-
-export const connectionPolicyRevisions = (teamId: string, ids: string[]) =>
-  collection()
-    .find({ teamId, botId: { $in: ids } }, { projection: { botId: 1, connection: 1, revision: 1 } })
-    .sort({ botId: 1, connection: 1 })
-    .toArray()
 
 let indexes: Promise<unknown> | undefined
 
@@ -63,12 +42,6 @@ function ensureIndexes() {
   return indexes
 }
 
-const pairFilter = ({ teamId, botId, connection }: ConnectionPair) => ({
-  teamId,
-  botId,
-  connection,
-})
-
 const isDuplicateKey = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
@@ -83,7 +56,9 @@ export const connectionPolicyStoreIn = (session?: ClientSession): ConnectionPoli
       session,
     })
 
-    return doc && { mode: doc.mode, effects: doc.effects, revision: doc.revision }
+    return doc
+      ? { mode: doc.mode, effects: doc.effects, revision: doc.revision }
+      : defaultPolicy(pair, session)
   },
 
   async save(pair, policy, expectedRevision, actor) {
@@ -198,9 +173,19 @@ export const enforcePersonalConnectionPolicy = (
     { effects: null, verified: true },
   )
 
+/** Every choice in force for a bot: its own, and what it has only through the one for all of them. */
+export async function choicesInForce(teamId: string, botId: string, session?: ClientSession) {
+  const own = await collection()
+    .find({ teamId, botId }, { projection: { connection: 1, mode: 1, effects: 1 }, session })
+    .toArray()
+
+  return [...own, ...(await openThroughAll(teamId, botId, session))]
+}
+
 /**
  * A Bot that another Bot creates starts with its maker's choices, as it starts
- * with its maker's credential selection: never more than the maker has now.
+ * with its maker's credential selection: never more than the maker has now. What the maker has
+ * only through its owner's choice for all their bots is written down as the new Bot's own.
  */
 export async function inheritConnectionPolicies(
   teamId: string,
@@ -209,28 +194,23 @@ export async function inheritConnectionPolicies(
   actor: string,
 ): Promise<void> {
   const copy = async (session?: ClientSession) => {
-    const choices = await collection()
-      .find(
-        { teamId, botId: makerId },
-        { projection: { connection: 1, mode: 1, effects: 1 }, session },
-      )
-      .toArray()
+    const choices = await choicesInForce(teamId, makerId, session)
 
     if (!choices.length) return
     if (!session) await ensureIndexes()
-    const updatedAt = new Date()
-
-    await collection().insertMany(
+    // A conversation's id is its client's, so a first message sent again copies over itself.
+    await collection().bulkWrite(
       choices.map(({ connection, mode, effects }) => {
         const pair = { teamId, botId, connection }
+        const row = { ...pair, mode, effects, revision: 1, updatedBy: actor, updatedAt: new Date() }
 
-        return { ...pair, mode, effects, revision: 1, updatedBy: actor, updatedAt }
+        return { replaceOne: { filter: pair, replacement: row, upsert: true } }
       }),
       { session },
     )
   }
 
-  if (!teamConnectionsOn()) return copy()
+  if (!teamConnectionsOn() && !(await openThroughAll(teamId, makerId)).length) return copy()
   await ensureIndexes()
   // Under the team's row, as a change of space is: a choice it closed is never copied open after.
   await withTeamRow(teamId, copy)

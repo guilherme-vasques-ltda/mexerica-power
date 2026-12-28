@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 // The "Add connector" catalog's data: which connectors exist, their copy, and
-// the search haystacks. Split from AddIntegrationModal so the component file
-// stays inside the max-lines limit; category membership and order still come
+// the search haystacks. Category membership and order come
 // from CONNECTOR_CATEGORIES, the shared source of truth.
 
 import { t } from '../i18n/index.ts'

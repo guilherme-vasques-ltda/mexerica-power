@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -89,34 +89,11 @@ test('a directory that is not there reads as nothing, and is not an error', asyn
   assert.deepEqual(usage, { bytes: 0, entries: 0, complete: true })
 })
 
-test('the directory this build does not use is reported, and left exactly where it is', async (t) => {
-  const leftAlone = tempRoot(t, 'nuphos-disk-left-alone-')
-
-  file(path.join(leftAlone, 'local-runtime', 'workspace', 'old-clone', 'index.js'), 2048)
-  const logged: { message: string; data?: Record<string, unknown> }[] = []
-
-  await runDiskMaintenance({
-    workspaces: () => [],
-    leftAlone,
-    log: (message, data) => logged.push({ message, data }),
-  })
-
-  // Reported with its size, never deleted: only its owner can say it is finished with.
-  assert.equal(existsSync(path.join(leftAlone, 'local-runtime', 'workspace', 'old-clone')), true)
-  assert.deepEqual(logged, [
-    {
-      message: 'local runtime: unused data directory',
-      data: { dir: leftAlone, bytes: 2048, gib: 0, entries: 5, complete: true },
-    },
-  ])
-})
-
 test('a workspace that cannot be read does not stop the pass', async (t) => {
   const logged: string[] = []
 
   await runDiskMaintenance({
     workspaces: () => [path.join(tempRoot(t), 'not-there')],
-    leftAlone: null,
     log: (message) => logged.push(message),
   })
 
@@ -129,7 +106,6 @@ test('a workspace list that throws is the caller of the pass to catch, not a pro
       workspaces: () => {
         throw new Error('no state yet')
       },
-      leftAlone: null,
     }),
     /no state yet/u,
   )
@@ -140,7 +116,6 @@ test('the scheduled pass waits, and can be cancelled before it runs', () => {
   const cancel = startDiskMaintenance(
     {
       workspaces: () => [],
-      leftAlone: null,
       log: (message) => logged.push(message),
     },
     DISK_MAINTENANCE_DELAY_MS,

@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">تخمینی لاگت</string>
     <string name="mexerica_outside_check_cost_help">تقریباً %3$s متن کے لیے ماہانہ %1$s سے %2$s، جو Google اور OpenAI آپ کے اکاؤنٹس سے لیتے ہیں۔</string>
     <string name="mexerica_outside_check_found">جب کوئی حکم ملے</string>
-    <string name="mexerica_outside_check_found_help">آپ کو انتباہ نظر آتا ہے، اور اس جواب کے ختم ہونے تک Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔</string>
+    <string name="mexerica_outside_check_found_help">آپ کو انتباہ نظر آتا ہے، اور جب تک آپ اسے دوبارہ نہ لکھیں، Bot خود سے کچھ نہیں کرتا۔ webhook کا پیغام آپ کا انتظار کرتا ہے۔</string>
     <string name="mexerica_outside_check_groups">گروپوں میں Bots اور webhooks</string>
     <string name="mexerica_outside_check_groups_help">Bot کے مالک کا انتخاب اور کلیدیں لاگو ہوتی ہیں، چاہے کوئی اور اس سے بات کر رہا ہو۔</string>
     <string name="mexerica_outside_check_google_help">ہر متن جانچتا ہے۔ ایسا اکاؤنٹ استعمال کریں جس میں بلنگ آن ہو: مفت پلان میں Google اپنی مصنوعات بہتر بنانے کے لیے متن استعمال کر سکتا ہے۔</string>

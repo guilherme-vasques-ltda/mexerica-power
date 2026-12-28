@@ -49,6 +49,30 @@ interface VaultReach {
     /** One pass: returns how many it took into this phone and how many wraps it handed to [putWraps]. */
     suspend fun heal(userId: String, own: Own, vaultKey: ByteArray, vaultPublic: String, known: List<ListedWrap>,
                      putWraps: suspend (List<Wrap>) -> Unit): Pair<Int, Int>
+
+    /** Whether this phone does not read some item or entry of [wraps], or cannot tell. */
+    suspend fun someUnread(ownId: String, wraps: List<Wrap>): Boolean
+}
+
+/**
+ * What a new Vault key takes over from the old one: each wrap the old key opens, wrapped again for the new one
+ * at the revision it had, so a stale one stays stale; and the ones it does not open, which reach nothing under
+ * any key.
+ */
+fun rewrap(known: List<ListedWrap>, userId: String, oldKey: ByteArray, publicKey: ByteArray): OldWraps {
+    val wraps = mutableListOf<Wrap>()
+    val unopened = mutableListOf<WrapRef>()
+    for (one in known) {
+        val bound = EntrySeal.Bound(userId, one.ref)
+        val item = one.target == "item"
+        val key = try { if (item) VaultCrypto.unwrap(one.wrapped, one.ref, oldKey) else EntrySeal.unwrapKey(one.wrapped, bound, oldKey) }
+            catch (_: Exception) { unopened += WrapRef(one.target, one.ref, one.revision); continue }
+        try {
+            val wrapped = if (item) VaultCrypto.wrap(key, one.ref, publicKey) else EntrySeal.wrapKey(key, bound, publicKey)
+            wraps += Wrap(one.target, one.ref, one.revision, wrapped)
+        } finally { key.fill(0) }
+    }
+    return OldWraps(wraps, unopened)
 }
 
 /**
@@ -93,6 +117,14 @@ class VaultPasswordSync(
         val wraps = fromItems + fromEntries
         if (wraps.isNotEmpty()) putWraps(wraps)
         return (itemsHealed + entriesHealed) to wraps.size
+    }
+
+    override suspend fun someUnread(ownId: String, wraps: List<Wrap>): Boolean {
+        val items = routes.items().filter { ownId in it.deviceIds }.map { "item:${it.name}" }
+        val entries = runCatching { routes.entries() }.getOrElse { if (it is CancellationException) throw it; emptyList() }
+            .filter { entry -> entry.keys.any { it.deviceId == ownId } }.map { "entry:${it.id}" }
+        val read = (items + entries).toSet()
+        return wraps.any { "${it.target}:${it.ref}" !in read }
     }
 
     private suspend fun items(own: Own, vaultKey: ByteArray, vault: ByteArray, known: Map<String, ListedWrap>): Pair<List<Wrap>, Int> {

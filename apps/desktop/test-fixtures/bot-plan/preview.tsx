@@ -25,8 +25,6 @@ import type { PlanItem } from '../../src/mexerica/bot-plan/plan'
 
 Object.assign(window, {
   api: {
-    appGetAppIcon: () => Promise.resolve('padrao'),
-    appSetAppIcon: () => Promise.resolve(),
     appSetNativeTheme: () => Promise.resolve(),
   },
 })

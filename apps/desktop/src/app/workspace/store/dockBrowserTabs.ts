@@ -13,6 +13,7 @@ import { browserViewId, isWatchedDockTab, setWatchedDockTab } from '../watchedDo
 import { dockMirror } from './dockMirror.ts'
 import { currentSessionKey, selectBucket, sessionKeyOf } from './workspaceState.ts'
 
+import type { BotProfile } from '../../../../shared/mexerica/browser-profiles'
 import type { DockMirror } from './dockMirror'
 import type { OpenTabOptions } from './workspaceActions'
 import type { WorkspaceState } from './workspaceState'
@@ -52,6 +53,13 @@ type OpenTarget = { href: string } | { page: string }
 /** Every split pane's store; a conversation's dock lives in whichever pane holds it. */
 const stores = new Set<PaneStore>()
 
+export function browserDock(tabId: string) {
+  for (const store of stores) {
+    for (const [sessionKey, bucket] of Object.entries(store.getState().buckets))
+      if (bucket.tabs.some((tab) => tab.id === tabId)) return { store, sessionKey, bucket }
+  }
+}
+
 declare global {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- merges into Window
   interface Window {
@@ -84,6 +92,7 @@ declare global {
       teamId: string,
       url: string,
       agentToken?: string,
+      profile?: BotProfile,
     ) => Promise<{ tab: string; id: number } | null>
   }
 }
@@ -169,7 +178,7 @@ function openDockTab(
   teamId: string,
   target: OpenTarget,
   options?: OpenTabOptions,
-  audio?: { agentToken?: string },
+  audio?: { agentToken?: string; profile?: BotProfile },
 ): string | null {
   const store = storeWithDock(sessionId) ?? [...stores][0]
   const navigation =
@@ -182,6 +191,7 @@ function openDockTab(
   if (!store || navigation?.scope.teamId !== teamId) return null
   const tab = createWorkspaceTabFromNavigation(navigation)
 
+  if (audio?.profile) tab.browserProfile = audio.profile
   if (audio) markBrowserAudioAgent(tab.id, audio.agentToken ?? tab.id)
   store.actions.openTabInSession(sessionId, tab, options)
 
@@ -202,6 +212,12 @@ async function watchDockTab(
 
   // One phone per tab: a second would resize the first's page and end its watch on leaving.
   if (!store || isWatchedDockTab(tabId)) return null
+  if (
+    !agent &&
+    store.getState().buckets[sessionKeyOf(sessionId)]?.tabs.find((t) => t.id === tabId)
+      ?.browserProfile?.kind === 'temporary'
+  )
+    return null
   // Mark before mountTab so BrowserView sees `agent: true` and its exact token when creating the <webview>.
   setWatchedDockTab(tabId, { width, height, sessionId, agent, agentToken })
   store.actions.mountTab(sessionId, tabId)
@@ -232,14 +248,20 @@ function showAgentTab(sessionId: string, tabId: string) {
 /** The page size of an agent's tab, whatever the user's screen: sites lay out for a desktop. */
 const AGENT_PAGE = { width: 1440, height: 900 }
 
-async function openAgentTab(sessionId: string, teamId: string, url: string, agentToken?: string) {
+async function openAgentTab(
+  sessionId: string,
+  teamId: string,
+  url: string,
+  agentToken?: string,
+  profile?: BotProfile,
+) {
   const query = new URLSearchParams({ url })
   const tab = openDockTab(
     sessionId,
     teamId,
     { href: `/teams/${encodeURIComponent(teamId)}/browser?${query.toString()}` },
     { background: true },
-    { agentToken },
+    { agentToken, profile },
   )
 
   if (!tab) return null

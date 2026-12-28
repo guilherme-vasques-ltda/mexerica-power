@@ -13,19 +13,12 @@ import {
   isTrackedTabOnScreen,
 } from './browser-tab-tree.ts'
 
-import type {
-  BrowserIdleReaper,
-  IdleCloseLease,
-  IdleReaperOptions,
-  IdleTabState,
-  QuitLifecycleTarget,
-} from './browser-idle-policy.ts'
+import type { BrowserIdleReaper, IdleCloseLease, IdleReaperOptions } from './browser-idle-policy.ts'
 import type { TrackedTabLike } from './browser-tab-tree.ts'
 
 export {
   ancestorsOf,
   DEFAULT_IDLE_TTL_MS,
-  DEFAULT_SWEEP_INTERVAL_MS,
   descendantsOf,
   isIdle,
   isTrackedTabAwaited,
@@ -33,14 +26,7 @@ export {
   resolveIdleTtlMs,
   stopOnWillQuit,
 }
-export type {
-  BrowserIdleReaper,
-  IdleCloseLease,
-  IdleReaperOptions,
-  IdleTabState,
-  QuitLifecycleTarget,
-  TrackedTabLike,
-}
+export type { IdleCloseLease, TrackedTabLike }
 
 type PendingClose = {
   lease: IdleCloseLease
@@ -50,7 +36,7 @@ type PendingClose = {
 /**
  * Tracks last activity per agent browser tab and periodically closes idle tabs.
  * Coordinates pending closes with incoming commands and descendant popups, stays paused after
- * `stop()` until an explicit `start()`/`resume()`, and uses an `.unref()` interval.
+ * `stop()` until an explicit `resume()`, and uses an `.unref()` interval.
  */
 export function createBrowserIdleReaper<TContents extends object, TTab>(
   options: IdleReaperOptions<TContents, TTab>,
@@ -275,14 +261,12 @@ export function createBrowserIdleReaper<TContents extends object, TTab>(
     touch,
     forget,
     hasPendingClose,
-    cancelPendingClose,
     awaitPendingClose,
     beginActivity,
     withActivity,
     isInFlight,
     lastActivityOf: (contents) => activity.get(contents),
     sweep,
-    start,
     resume: start,
     stop,
     isRunning: () => timer !== null,

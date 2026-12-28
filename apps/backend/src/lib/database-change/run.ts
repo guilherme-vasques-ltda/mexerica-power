@@ -26,20 +26,6 @@ export type MongoDatabaseChangeResult = {
   executedAt: Date
 }
 
-function clientFor(uri: string, network: MongoNetworkOptions): MongoClient {
-  return databaseMongoClient(
-    uri,
-    {
-      serverSelectionTimeoutMS: CONNECT_TIMEOUT_MS,
-      connectTimeoutMS: CONNECT_TIMEOUT_MS,
-      socketTimeoutMS: DATABASE_CHANGE_TIMEOUT_MS,
-      maxPoolSize: 2,
-      minPoolSize: 0,
-    },
-    network,
-  )
-}
-
 function document(value: Record<string, unknown> | undefined): Document {
   return value ? (BSON.EJSON.deserialize(value) as Document) : {}
 }
@@ -69,7 +55,15 @@ export async function runMongoDatabaseChange(
 ): Promise<MongoDatabaseChangeResult> {
   assertMongoChangeStatement(statement)
   const startedAt = Date.now()
-  const client = clientFor(uri, network)
+  const client = databaseMongoClient(
+    uri,
+    {
+      connectTimeoutMS: CONNECT_TIMEOUT_MS,
+      socketTimeoutMS: DATABASE_CHANGE_TIMEOUT_MS,
+      maxPoolSize: 2,
+    },
+    network,
+  )
   let matchedCount: number | null = null
   let modifiedCount: number | null = null
   let insertedCount: number | null = null

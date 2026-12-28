@@ -17,6 +17,7 @@ const { importOperations } = await import('./operations')
 const TEAM = '0123456789abcdef01234567'
 const owner = { userId: 'alice', teamId: TEAM, runtimeId: 'runtime', agentRuntime: 'codex' }
 let created = new Set<string>()
+let shells: { bot?: { madeByOwner?: true } }[] = []
 let modes: { sessionId: string; userId: string; bypass: boolean }[] = []
 
 useAgentDb({
@@ -30,6 +31,7 @@ useAgentDb({
   updateBotSelf: () => Promise.resolve(true),
   upsertConversationShell: (shell) => {
     created.add(shell.sessionId)
+    shells.push(shell)
 
     return Promise.resolve()
   },
@@ -48,16 +50,23 @@ useChannelChat({ postChannelMessage: () => Promise.resolve(true) })
 beforeEach(() => {
   created = new Set()
   modes = []
+  shells = []
 })
 
-function importOf(application: 'nuphos-template' | 'grok-bot', fullAccess = true) {
+function importOf(
+  application: 'nuphos-template' | 'grok-bot' | 'mexerica-migration',
+  fullAccess = true,
+  own = false,
+) {
   const manifest = botBundleSchema.parse({
     format: 'nuphos-bot-bundle',
     version: 1,
     source:
       application === 'nuphos-template'
         ? { application, templateId: 'research-desk', version: '1.0.0' }
-        : { application, exportedAt: '2026-11-25T00:00:00Z' },
+        : application === 'mexerica-migration'
+          ? { application, origin: 'openbot' }
+          : { application, exportedAt: '2026-11-25T00:00:00Z' },
     bots: [{ key: 'research', name: 'Research', instructions: 'Write cited briefs.' }],
   })
   const batch = newImportBatch(owner, 'digest', manifest)
@@ -72,7 +81,7 @@ function importOf(application: 'nuphos-template' | 'grok-bot', fullAccess = true
   return {
     item,
     apply: () =>
-      importOperations(batch, archive, async () => {}, fullAccess).bot(
+      importOperations(batch, archive, async () => {}, fullAccess, own).bot(
         manifest.bots[0]!,
         item,
         true,
@@ -107,4 +116,23 @@ test('a retried import keeps the mode the Bot already has', async () => {
 
   // The Bot exists by the retry, so it is not created, and its mode is not set, again.
   expect(modes).toHaveLength(1)
+})
+
+test.each([true, false])(
+  'an import from the app (%s) says whether its owner made the Bot',
+  async (own) => {
+    await importOf('grok-bot', true, own).apply()
+
+    expect(shells[0]?.bot?.madeByOwner === true).toBe(own)
+  },
+)
+
+test('signed-in migrations start without Full Access or automatic account inheritance', async () => {
+  const { item, apply } = importOf('mexerica-migration', true, true)
+
+  await apply()
+
+  expect(modes).toEqual([{ sessionId: item.sessionId, userId: 'alice', bypass: false }])
+  expect(shells[0]?.bot).toMatchObject({ migratedBot: true })
+  expect(shells[0]?.bot?.madeByOwner).toBeUndefined()
 })

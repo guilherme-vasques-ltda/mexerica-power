@@ -54,7 +54,7 @@ export function parseChatConnectCard(input: unknown): ChatConnectCard | null {
 }
 
 /** The connection a catalog connection is, as the Bot permissions and the card's answer name it. */
-export const catalogConnectionKey = (id: string) => `composio:${id}`
+export { catalogConnectionKey } from '../../../shared/mexerica/bot-access.ts'
 
 /** Whether a permission row is this team MCP server: by its id, or its query profile's version. */
 export const isMcpConnectionOf = (id: string, key: string) =>

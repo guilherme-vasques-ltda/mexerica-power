@@ -9,7 +9,6 @@ enum SkillPackScope: String, CaseIterable, Sendable {
 
 struct SkillPackInstall: Equatable, Sendable {
     let name: String
-    let path: String
     let commitSha: String
     let installedAt: String
 }
@@ -20,7 +19,6 @@ struct SkillPack: Identifiable, Equatable, Sendable {
     let title: String
     let publisher: String
     let descriptions: [String: String]
-    let homepage: String?
     let license: String
     let installed: [SkillPackInstall]
     /// Installed skills with a newer version at the source, as the server last checked.
@@ -47,9 +45,6 @@ struct SkillPackCandidate: Identifiable, Equatable, Sendable {
     let name: String
     let description: String?
     let path: String
-    let fileCount: Int
-    let totalBytes: Int
-    let skipped: [String]
     let problem: String?
     let executables: [String]
 }
@@ -77,7 +72,6 @@ struct SkillPackUpdate: Identifiable, Equatable, Sendable {
     enum Status: String, Sendable { case upToDate = "up_to_date", updateAvailable = "update_available", sourceMissing = "source_missing" }
     var id: String { name }
     let name: String
-    let path: String
     let installedCommit: String
     let latestCommit: String?
     let status: Status
@@ -167,8 +161,7 @@ enum SkillPacks {
             guard let skill = value as? [String: Any], let name = skill["name"] as? String else { return nil }
             return SkillPackCandidate(
                 name: name, description: skill["description"] as? String, path: skill["path"] as? String ?? name,
-                fileCount: skill["fileCount"] as? Int ?? 0, totalBytes: skill["totalBytes"] as? Int ?? 0,
-                skipped: strings(skill["skipped"]), problem: problem(skill["problem"]),
+                problem: problem(skill["problem"]),
                 executables: strings(skill["executables"]))
         }
         return SkillPackPreview(pack: pack, commitSha: commit, reviewId: json["reviewId"] as? String, licenseSpdx: spdx,
@@ -185,7 +178,7 @@ enum SkillPacks {
             else { return nil }
             let changes = update["changes"] as? [String: Any] ?? [:]
             return SkillPackUpdate(
-                name: name, path: update["path"] as? String ?? name,
+                name: name,
                 installedCommit: update["installedCommit"] as? String ?? "",
                 latestCommit: update["latestCommit"] as? String, status: status,
                 edited: update["edited"] as? Bool ?? false,
@@ -238,11 +231,10 @@ enum SkillPacks {
         return SkillPack(
             id: id, repo: repo, title: title, publisher: json["publisher"] as? String ?? "",
             descriptions: (json["description"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String },
-            homepage: json["homepage"] as? String,
             license: (json["license"] as? String) ?? ((json["license"] as? [String: Any])?["spdx"] as? String) ?? "",
             installed: installed.compactMap { value in
                 guard let entry = value as? [String: Any], let name = entry["name"] as? String else { return nil }
-                return SkillPackInstall(name: name, path: entry["path"] as? String ?? name,
+                return SkillPackInstall(name: name,
                                         commitSha: entry["commitSha"] as? String ?? "",
                                         installedAt: entry["installedAt"] as? String ?? "")
             },

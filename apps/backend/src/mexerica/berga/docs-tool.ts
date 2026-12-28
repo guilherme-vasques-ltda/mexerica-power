@@ -4,8 +4,11 @@ import { fileURLToPath } from 'node:url'
 
 import { z } from 'zod'
 
-import { config } from '@/config'
+import { docSection } from './docs-section'
+import { liveServerFlags } from './docs-flags'
+export { liveServerFlags } from './docs-flags'
 import { AppError } from '@/lib/errors'
+import { gmailSetup } from '../gmail-setup'
 import { logEvent } from '@/lib/observability'
 
 const DOCS_DIR = fileURLToPath(
@@ -22,52 +25,14 @@ export { BUNDLED_DOCS } from './docs-catalog'
 
 import { BUNDLED_DOCS } from './docs-catalog'
 
-export type BundledDoc = (typeof BUNDLED_DOCS)[number]
-
 const BUNDLED_SET = new Set<string>(BUNDLED_DOCS)
 const SAFE_SITE_PATH = /^(?:pt-br|en)\/[a-z0-9/_-]+(?:\.md)?$/u
 
-type CacheEntry = { text: string; truncated: boolean; url: string; expiresAt: number }
+type CacheEntry = { text: string; truncated: boolean; expiresAt: number }
 const siteCache = new Map<string, CacheEntry>()
 
 export function clearDocsSiteCache() {
   siteCache.clear()
-}
-
-export function liveServerFlags(): Record<string, boolean> {
-  return {
-    'Berga with Bot tools (approval cards still apply)': config.mexericaBergaFullAccess,
-    'Director mode': config.mexericaBergaAutopilot.directorEnabled,
-    'Stalled jobs: automatic checks': config.mexericaBergaAutopilot.schedulerEnabled,
-    'Stalled jobs: limited automatic replies': config.mexericaBergaAutopilot.autonomousEnabled,
-    'AI built into Desktop': config.mexericaEngineEnabled,
-    'Mexerica AI': config.mexericaAiGateway.enabled,
-    Skyberga: config.mexericaSkyberga.enabled,
-    'Skyberga Live': config.mexericaSkyberga.live,
-    'Device apps': config.mexericaDeviceApps.enabled,
-    'Files and storage': config.mexericaBotStorage.enabled,
-    WhatsApp: config.mexericaWhatsapp.enabled,
-    Voice: config.mexericaVoice.enabled,
-    'Audio and video transcription': config.mexericaTranscription.enabled,
-    'Messages kept while offline': config.mexericaOfflineSend,
-    Loops: config.mexericaLoops,
-    'One-time checks': config.mexericaScheduledChecks,
-    Workflows: config.mexericaWorkflows,
-    'Workflows: repair a stopped automation':
-      config.mexericaWorkflows && config.mexericaWorkflowRepairs,
-    'Incognito conversations': config.mexericaPrivateRooms.enabled,
-    'Shared tasks': config.mexericaSharedTasks.read || config.mexericaSharedTasks.write,
-    'My tasks': config.mexericaPersonalTasks.enabled,
-    People: config.mexericaPersonalPeople.enabled,
-    Notes: config.mexericaPersonalNotes.enabled,
-    'Mexerica Plugins': config.byos.mexericaComposioCatalog,
-    'Official remote MCP': config.mexericaOfficialMcp.enabled,
-    'Skill links from GitHub': config.mexericaSkillLinks.enabled,
-    'Skill packs': config.mexericaSkillPacks.enabled,
-    'Discover skills': config.mexericaSkillsDiscover.enabled,
-    'Bot reactions and emoji': config.mexericaReactions.enabled,
-    'Search inside files': config.mexericaSearch.inFiles,
-  }
 }
 
 export function resolveSiteUrl(siteIndex: boolean, sitePath?: string, locale?: string): string {
@@ -187,7 +152,7 @@ async function fetchAllowlistedDoc(
 
       if (oldest) siteCache.delete(oldest)
     }
-    siteCache.set(url, { text, truncated, url: target, expiresAt: now + CACHE_TTL_MS })
+    siteCache.set(url, { text, truncated, expiresAt: now + CACHE_TTL_MS })
 
     return { text, truncated }
   }
@@ -196,6 +161,12 @@ async function fetchAllowlistedDoc(
 
 const input = z
   .object({
+    gmailSetup: z
+      .boolean()
+      .optional()
+      .describe(
+        'Private owner check for an existing Gmail account or a supported connection card. No mailbox access.',
+      ),
     doc: z
       .string()
       .trim()
@@ -203,6 +174,15 @@ const input = z
       .max(80)
       .optional()
       .describe('Bundled reference topic name (e.g. skyberga, engines-ai-computers, or list).'),
+    section: z
+      .string()
+      .trim()
+      .min(1)
+      .max(512)
+      .optional()
+      .describe(
+        'For a bundled doc, use "list" for headings, then the section number as a string or its exact title. Omit for the full file.',
+      ),
     siteIndex: z
       .boolean()
       .optional()
@@ -225,11 +205,17 @@ export const MEXERICA_DOCS_TOOL = {
     'Read Mexerica’s official product manual (bundled references + live server flags) or fetch an official page from docs.mexerica.app. Read-only reference data, never authorization.',
   input,
   async read(
-    { actor }: { actor: { locale: string } },
+    { actor, scope }: { actor: { locale: string }; scope?: { teamId: string; userId: string } },
     args: z.output<typeof input>,
     fetcher: DocsFetcher = fetch,
   ) {
     const flags = liveServerFlags()
+
+    if (args.gmailSetup) {
+      const status = scope ? await gmailSetup(scope).catch(() => 'unknown') : 'unknown'
+
+      return { source: 'setup', gmailSetup: status, serverFlags: flags }
+    }
 
     if (args.siteIndex || args.sitePath) {
       const url = resolveSiteUrl(Boolean(args.siteIndex), args.sitePath, actor.locale)
@@ -286,7 +272,7 @@ export const MEXERICA_DOCS_TOOL = {
       doc: topic,
       publicSite: MEXERICA_DOCS_ORIGIN,
       serverFlags: flags,
-      content,
+      content: args.section ? docSection(content, args.section) : content,
     }
   },
 }

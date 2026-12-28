@@ -19,14 +19,7 @@ import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shar
 import type { RunHistoryEntry, StageOutcome } from './policy'
 
 export { applyDecision, enterApproval, pauseRun, resumeRun } from './transitions'
-export { idempotencyKeyFor, runIdOf } from './machine-shared'
-export type {
-  MachineRun,
-  RunState,
-  TransitionError,
-  TransitionResult,
-  WorkflowRules,
-} from './machine-shared'
+export type { MachineRun, RunState, TransitionResult, WorkflowRules } from './machine-shared'
 
 /** Applies a stage runner result to a running run. */
 export function applyStageOutcome(

@@ -1,4 +1,3 @@
-// Workspace tool-credits wallet client over MEXERICA_BILLING_URL (MEP-834).
 import { call } from './client'
 
 import type { TeamToolCredits } from '../../src/mexerica/billing/tool-credits-types'

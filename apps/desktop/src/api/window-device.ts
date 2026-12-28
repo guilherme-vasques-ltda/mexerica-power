@@ -29,7 +29,6 @@ import type {
   DeviceIdentity,
   LocalRuntimeState,
   LocalAgentShareState,
-  LocalShareTrust,
   LocalShareInput,
   SignInAsk,
 } from './device-types.ts'
@@ -160,8 +159,6 @@ export type WindowDeviceApi = LocalImageApi & {
     teamId: string,
     input: LocalShareInput,
   ): Promise<LocalAgentShareState>
-  localShareTrusts(deviceId: string, teamId: string): Promise<LocalShareTrust[]>
-  localShareUntrust(deviceId: string, teamId: string, actorId: string): Promise<void>
   /** 'in-app' when the calling window is focused: it says it in a toast instead. */
   computerNotifyShared(
     key: string,

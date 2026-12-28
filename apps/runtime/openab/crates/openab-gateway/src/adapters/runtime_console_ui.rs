@@ -2,11 +2,11 @@
 //! the tools status it shows. The API it talks to lives in `runtime_console`.
 
 use super::acp_server::{runtime_job, runtime_login};
-use super::runtime_console::{authorize_write, ctx, ApiError, ApiResult};
+use super::runtime_console::{authorize_write, ctx, no_store, ApiError, ApiResult};
 use super::runtime_credentials::random_hex;
 use axum::body::Bytes;
 use axum::extract::{Query, State};
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
@@ -35,37 +35,15 @@ const FRAME_FIELDS: &[&str] = &[
     "message",
 ];
 
-fn security_headers(response: &mut Response) {
-    let headers = response.headers_mut();
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    headers.insert(
-        header::CONTENT_SECURITY_POLICY,
-        HeaderValue::from_static("default-src 'self'; frame-ancestors 'none'"),
-    );
-    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
-    headers.insert(
-        header::REFERRER_POLICY,
-        HeaderValue::from_static("no-referrer"),
-    );
-    headers.insert(
-        header::X_CONTENT_TYPE_OPTIONS,
-        HeaderValue::from_static("nosniff"),
-    );
-}
-
 /// `GET /`: always 200, so a health check that curls the base URL keeps working in every
 /// console state. The status rows are rendered on the server for clients without script.
 pub async fn index(acp_enabled: bool) -> Response {
     let html = INDEX_HTML.replace("{{status_rows}}", &crate::status_rows(acp_enabled));
-    let mut response = Html(html).into_response();
-    security_headers(&mut response);
-    response
+    no_store(Html(html).into_response())
 }
 
 fn asset(body: &'static str, content_type: &'static str) -> Response {
-    let mut response = ([(header::CONTENT_TYPE, content_type)], body).into_response();
-    security_headers(&mut response);
-    response
+    no_store(([(header::CONTENT_TYPE, content_type)], body).into_response())
 }
 
 /// What an open sign-in event stream is bound to: it ends as soon as its session does.
@@ -234,11 +212,11 @@ async fn signin_events(
             }
         },
     );
-    let mut response = Sse::new(stream)
-        .keep_alive(KeepAlive::default())
-        .into_response();
-    security_headers(&mut response);
-    Ok(response)
+    Ok(no_store(
+        Sse::new(stream)
+            .keep_alive(KeepAlive::default())
+            .into_response(),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -395,23 +373,22 @@ mod tests {
         )
     }
 
-    #[tokio::test]
-    async fn a_console_signin_streams_display_frames_and_its_result() {
-        use crate::adapters::acp_server::{AcpConfig, LoginCommand, RuntimeJobs};
+    /// Set the console up and start a sign-in: the app, its cookie, CSRF token and attempt id.
+    async fn start_signin(
+        login: crate::adapters::acp_server::LoginCommand,
+        tag: &str,
+    ) -> (axum::Router, String, String, String) {
+        use crate::adapters::acp_server::{AcpConfig, RuntimeJobs};
         use crate::adapters::runtime_console::RuntimeConsole;
         use crate::adapters::runtime_credentials::{temp_dir, CredentialStore};
 
-        let _guard = runtime_login::TEST_GUARD.lock().await;
         let (tx, _) = tokio::sync::broadcast::channel(4);
         let mut state = crate::AppState::test_default(tx);
         state.acp = Some(AcpConfig {
             auth_key: None,
             control_key: None,
             allowed_origins: vec![],
-            login_command: Some(LoginCommand {
-                program: "printf".into(),
-                args: vec![r#"{"type":"authenticated","authJson":"secret-credential"}\n"#.into()],
-            }),
+            login_command: Some(login),
             auth_file: None,
             auth_command: None,
             runtime_jobs: RuntimeJobs::default(),
@@ -419,7 +396,7 @@ mod tests {
             credentials: Some(Arc::new(CredentialStore::in_memory(None, None))),
             console: Some(Arc::new(
                 RuntimeConsole::open(
-                    temp_dir("signin"),
+                    temp_dir(tag),
                     None,
                     None,
                     std::time::Duration::from_secs(60),
@@ -476,6 +453,19 @@ mod tests {
             .as_str()
             .unwrap()
             .to_string();
+        (app, cookie, csrf, attempt)
+    }
+
+    #[tokio::test]
+    async fn a_console_signin_streams_display_frames_and_its_result() {
+        use crate::adapters::acp_server::LoginCommand;
+
+        let _guard = runtime_login::TEST_GUARD.lock().await;
+        let login = LoginCommand {
+            program: "printf".into(),
+            args: vec![r#"{"type":"authenticated","authJson":"secret-credential"}\n"#.into()],
+        };
+        let (app, cookie, csrf, attempt) = start_signin(login, "signin").await;
         let (status, _, events) = request(
             &app,
             "GET",
@@ -541,87 +531,19 @@ mod tests {
 
     #[tokio::test]
     async fn a_signin_stream_ends_when_its_session_does() {
-        use crate::adapters::acp_server::{AcpConfig, LoginCommand, RuntimeJobs};
-        use crate::adapters::runtime_console::RuntimeConsole;
-        use crate::adapters::runtime_credentials::{temp_dir, CredentialStore};
+        use crate::adapters::acp_server::LoginCommand;
         use futures_util::StreamExt;
         use tower::ServiceExt;
 
         let _guard = runtime_login::TEST_GUARD.lock().await;
-        let (tx, _) = tokio::sync::broadcast::channel(4);
-        let mut state = crate::AppState::test_default(tx);
-        state.acp = Some(AcpConfig {
-            auth_key: None,
-            control_key: None,
-            allowed_origins: vec![],
-            login_command: Some(LoginCommand {
-                program: "sh".into(),
-                args: vec![
-                    "-c".into(),
-                    r#"printf '{"type":"device","userCode":"AB-CD","verificationUri":"https://example.test"}\n'; read line; printf '{"type":"authenticated"}\n'"#.into(),
-                ],
-            }),
-            auth_file: None,
-            auth_command: None,
-            runtime_jobs: RuntimeJobs::default(),
-            disk_paths: vec![],
-            credentials: Some(Arc::new(CredentialStore::in_memory(None, None))),
-            console: Some(Arc::new(
-                RuntimeConsole::open(
-                    temp_dir("signin-session"),
-                    None,
-                    None,
-                    std::time::Duration::from_secs(60),
-                )
-                .unwrap(),
-            )),
-        });
-        let app = super::super::runtime_console::routes()
-            .merge(routes())
-            .with_state(Arc::new(state));
-
-        let (_, headers, _) = request(
-            &app,
-            "POST",
-            "/_openab/console/setup",
-            None,
-            None,
-            json!({"password": "correct-horse-battery"}),
-        )
-        .await;
-        let cookie = headers[header::SET_COOKIE]
-            .to_str()
-            .unwrap()
-            .split(';')
-            .next()
-            .unwrap()
-            .to_string();
-        let (_, _, body) = request(
-            &app,
-            "GET",
-            "/_openab/console/state",
-            Some(&cookie),
-            None,
-            Value::Null,
-        )
-        .await;
-        let csrf = serde_json::from_str::<Value>(&body).unwrap()["csrfToken"]
-            .as_str()
-            .unwrap()
-            .to_string();
-        let (_, _, body) = request(
-            &app,
-            "POST",
-            "/_openab/console/signin/start",
-            Some(&cookie),
-            Some(&csrf),
-            Value::Null,
-        )
-        .await;
-        let attempt = serde_json::from_str::<Value>(&body).unwrap()["attemptId"]
-            .as_str()
-            .unwrap()
-            .to_string();
+        let login = LoginCommand {
+            program: "sh".into(),
+            args: vec![
+                "-c".into(),
+                r#"printf '{"type":"device","userCode":"AB-CD","verificationUri":"https://example.test"}\n'; read line; printf '{"type":"authenticated"}\n'"#.into(),
+            ],
+        };
+        let (app, cookie, csrf, attempt) = start_signin(login, "signin-session").await;
 
         let events = app
             .clone()

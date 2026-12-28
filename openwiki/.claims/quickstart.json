@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d037ae18d10475337ad47b59d5c1b977dc1261c1252089f6a38ccbc340a56ca4",
+  "pageVersion": "sha256:f0314e9ecef30cef5b586346a49dd0ed414a5f1273505f80fd467ed264854ae3",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
-      "statement": "The repository holds apps/backend (Bun/Hono API), apps/desktop (Electron/Vite/React), apps/runtime (runtime images and adapters), apps/ios (SwiftUI) and apps/android (Jetpack Compose), with self-hosting under deploy/compose, deploy/helm and deploy/railway.",
+      "statement": "The repository holds apps/backend (Bun/Hono API), apps/desktop (Electron/Vite/React), apps/runtime (runtime images and adapters), apps/ios (SwiftUI), apps/android (Jetpack Compose), apps/cli (Rust), apps/extension (Chrome side panel), with self-hosting under deploy/compose, deploy/mexerica, deploy/helm and deploy/railway.",
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
+          "version": "repo-file-v1:sha256:a883d894f4e6e083109da6a3069bc7a462c5254b7121fcf0852d0d6b938e827a"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
+          "version": "repo-file-v1:sha256:a883d894f4e6e083109da6a3069bc7a462c5254b7121fcf0852d0d6b938e827a"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/schema.ts",
-          "version": "repo-file-v1:sha256:1bb0b2d20db22b7492e9289020c63098c1bef4e371cf7b19bdb2e1bbb760c631"
+          "version": "repo-file-v1:sha256:b7c327f1590210f891799d1e21a9cae8e651055c3ac10b50b3734b18c51326b4"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
@@ -60,7 +60,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
-          "version": "repo-file-v1:sha256:9d161086f1a444e73d21d54bb92e5c796d972c5d108cdc57f8d76095b81a9e96"
+          "version": "repo-file-v1:sha256:a111735279674375fbf6efee7bc3639e9330f9ec48eda51129061911f35a689f"
         }
       ]
     },
@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:44813bb31ca48e173f925209cb80d1388b5f653a7d09480add47ebe6376d258f"
+          "version": "repo-file-v1:sha256:e8ee64eacaf2ffb209cffc06ed725fa0bba9bcf0a5b25017f1c7af096308eb50"
         },
         {
           "resource": "repo://docs/mexerica/engine-vps.md",
@@ -104,11 +104,11 @@
       "evidence": [
         {
           "resource": "repo://packages/skyberga/README.md",
-          "version": "repo-file-v1:sha256:6ca71843f7cd9415c9c3d97ae8ee6fb9440962f2aba6fa0f5fa87dcff9fb318c"
+          "version": "repo-file-v1:sha256:94fd711e5027738475b0d3220c73147ad6cdf3ef1f13e941ce0b236717418a7a"
         },
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/skyberga/README.md",
-          "version": "repo-file-v1:sha256:b60b49468bb6b2dbc31a95fff24cefcddf33f87d6d7ffb739528c2d8066a2281"
+          "version": "repo-file-v1:sha256:36693c2b4a7a30fa7c05a978234c08b51eeb2e5cb7123b683c7217a0cccb4d5f"
         }
       ]
     },
@@ -118,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://apps/extension/README.md",
-          "version": "repo-file-v1:sha256:65678dfc596340e9befef042c8e1217a69e230fa64ddc33d852afbea76b7cb2b"
+          "version": "repo-file-v1:sha256:c0bdb06084bf02e7ed5a0924a42fe98cd30255117e03a3b33a5515e531a91c34"
         },
         {
           "resource": "repo://apps/desktop/chrome-extension/README.md",
@@ -146,45 +146,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/mexerica-personal-areas.test.ts",
-          "version": "repo-file-v1:sha256:1b6c153d8d46dac09e6f87026934ef903ee9fb0a11f13b0b1b9f3c7ab1ec8056"
+          "version": "repo-file-v1:sha256:12c497b4a18e7a1fa7ecd885eb5475e3af283573491d270039f5ebfe6728f29a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/shared-tasks/rules.test.ts",
           "version": "repo-file-v1:sha256:7820a1198a270f3a0afa2409cccd5e07d4fa7809577151a676bc914666cb48e4"
-        }
-      ]
-    },
-    {
-      "id": "claim_107ba9aaa0ba819f11747ab3bbd32c76",
-      "statement": "The embedded engine has separate Desktop and Linux deployment guides.",
-      "evidence": [
-        {
-          "resource": "repo://docs/mexerica/engine-desktop.md",
-          "version": "repo-file-v1:sha256:44813bb31ca48e173f925209cb80d1388b5f653a7d09480add47ebe6376d258f"
         },
         {
-          "resource": "repo://docs/mexerica/engine-vps.md",
-          "version": "repo-file-v1:sha256:5714c1fdcff3cbccaa222b9188a6b63010edef0efa347e7df11dfec2c56956cc"
-        }
-      ]
-    },
-    {
-      "id": "claim_2f8f0b8846d478b6e9655cce48ac1234",
-      "statement": "The repository holds apps/backend (Bun/Hono API), apps/desktop (Electron/Vite/React), apps/runtime (runtime images and adapters), apps/ios (SwiftUI) and apps/android (Jetpack Compose), with self-hosting under deploy/compose, deploy/helm and deploy/railway.",
-      "evidence": [
-        {
-          "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
-        }
-      ]
-    },
-    {
-      "id": "claim_020e0c870a6869d69a693eff946cbe8d",
-      "statement": "Repository rules require backend env vars to be read only in the config modules with .env.example kept in sync, and contract changes affecting backend and Desktop to land in one PR with Semantic Commit Message titles.",
-      "evidence": [
-        {
-          "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:f6e6868ae8dc9a5f0020233027ab1c178fc15fdefb480a7457a32a4200a3481e"
+          "resource": "repo://apps/backend/src/mexerica/shared-tasks/routes.ts",
+          "version": "repo-file-v1:sha256:883bc31884ebb6a7deb702804088218bfb3edf4999e9d444cd74f840b6d1aca3"
         }
       ]
     },

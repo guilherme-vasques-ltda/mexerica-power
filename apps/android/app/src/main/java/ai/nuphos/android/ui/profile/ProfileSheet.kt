@@ -101,6 +101,8 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     var vault by remember(user.id) { mutableStateOf(false) }
     var withdraw by remember(user.id) { mutableStateOf(false) }
     var about by remember(user.id) { mutableStateOf(false) }
+    var myPages by remember(auth.generation) { mutableStateOf(false) }
+    val pagesOffered = ai.nuphos.android.mexerica.pages.rememberPagesOffered(auth.token)
     val uri = LocalUriHandler.current
     // Kept across the restart a new theme or language makes.
     var page by rememberSaveable(user.id) { mutableStateOf<SettingsPage?>(null) }
@@ -122,6 +124,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 onDeletion = { deletion = true },
                 onAppIcon = { appIcon = true },
                 onAbout = { about = true },
+                onMyPages = if (pagesOffered.pages) ({ myPages = true }) else null,
                 alone = alone,
                 onAloneChanges = { aloneChanges = true },
                 accounts = { SavedAccountsList(auth, allowAdding = true, onSwitch = close, onEditProfile = { edit = true }) },
@@ -155,7 +158,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 conversationSettings = {
                     ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
                     ai.nuphos.android.mexerica.nextprompt.NextPromptSetting()
-                    ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsSetting(teamId)
+                    ai.nuphos.android.mexerica.nextprompt.ReplySuggestionsSetting(teamId, workspaceName)
                     ai.nuphos.android.mexerica.compose.ComposerSendKeySetting()
                 },
                 swipeSettings = { ai.nuphos.android.mexerica.ConversationSwipeSettingsSection() },
@@ -220,6 +223,10 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
         if (deletion) AccountDeletionSheet(onDismiss = { deletion = false })
         if (appIcon) AppIconSheet(onDismiss = { appIcon = false })
         if (about) ai.nuphos.android.mexerica.about.MexericaAboutPage(onDismiss = { about = false })
+        if (myPages && subscriptionToken != null) {
+            val api = remember(subscriptionToken) { ai.nuphos.android.mexerica.pages.PagesApi(subscriptionToken) }
+            ai.nuphos.android.mexerica.pages.MyPages(api, pagesOffered.pagesPublish) { myPages = false }
+        }
         if (withdraw) {
             AlertDialog(
                 onDismissRequest = { withdraw = false },
@@ -266,6 +273,7 @@ internal fun ProfileContent(
     legalSettings: (@Composable () -> Unit)? = null,
     onConnectors: (() -> Unit)? = null,
     onAbout: (() -> Unit)? = null,
+    onMyPages: (() -> Unit)? = null,
     onDeviceApps: (() -> Unit)? = null,
     onOutsideCheck: (() -> Unit)? = null,
     alone: ai.nuphos.android.mexerica.actalone.AloneSettingsModel? = null,
@@ -301,6 +309,7 @@ internal fun ProfileContent(
                         if (talk.isNotEmpty()) put(SettingsPage.Conversation, talk)
                         if (onConnectors != null) put(SettingsPage.Connectors, emptyList())
                         if (onVault != null) put(SettingsPage.Vault, emptyList())
+                        if (onMyPages != null) put(SettingsPage.Pages, emptyList())
                         val computers = listOfNotNull(R.string.account_computer_access.takeIf { onComputerAccess != null },
                             R.string.mexerica_device_apps_title.takeIf { onDeviceApps != null })
                         if (computers.isNotEmpty()) put(SettingsPage.Computers, computers)
@@ -315,6 +324,7 @@ internal fun ProfileContent(
                         when (opened) {
                             SettingsPage.Connectors -> onConnectors?.invoke()
                             SettingsPage.Vault -> onVault?.invoke()
+                            SettingsPage.Pages -> onMyPages?.invoke()
                             SettingsPage.About -> onAbout?.invoke()
                             SettingsPage.Deletion -> onDeletion()
                             else -> onPage(opened)
@@ -403,7 +413,7 @@ internal fun ProfileContent(
                     }
                 }
                 // Each opens a whole page of its own from the list.
-                SettingsPage.Connectors, SettingsPage.Vault, SettingsPage.About, SettingsPage.Deletion -> Unit
+                SettingsPage.Connectors, SettingsPage.Vault, SettingsPage.Pages, SettingsPage.About, SettingsPage.Deletion -> Unit
             }
         }
     }
@@ -466,6 +476,7 @@ private fun ThemeRows() {
 private fun LanguageRow() {
     val context = LocalContext.current
     val current = OnboardingLanguage.code(LocalConfiguration.current.locales[0])
+    val auth = LocalAuthSession.current
     var open by remember { mutableStateOf(false) }
     Box {
         ProfileAction(stringResource(R.string.mexerica_look_language), subtitle = AppLanguage.options.first { it.first == current }.second,
@@ -473,8 +484,13 @@ private fun LanguageRow() {
         DropdownMenu(open, onDismissRequest = { open = false }) {
             AppLanguage.options.forEach { (code, name, tag) ->
                 DropdownMenuItem(text = { Text(name) }, trailingIcon = { if (code == current) Icon(painterResource(R.drawable.team_lucide_check), null, Modifier.size(18.dp)) },
-                    onClick = { open = false; AppLanguage.choose(context, tag) })
+                    onClick = { open = false; auth.saveLanguage(code); AppLanguage.choose(context, tag) })
             }
+        }
+    }
+    if (auth.languageSyncFailed) {
+        TextButton(onClick = { auth.saveLanguage(current) }) {
+            Text(stringResource(R.string.mex_team_local_language) + " · " + stringResource(R.string.chats_members_retry))
         }
     }
 }

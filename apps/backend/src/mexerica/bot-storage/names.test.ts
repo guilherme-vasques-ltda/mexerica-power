@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { botFolder, fileName } from './names'
+import { dayFolder } from './places'
 
 test('a bot space has its fixed folders, with free subfolders only under gerados', () => {
   for (const folder of ['recebidos', 'gerados', 'whatsapp', 'conversas', 'backups', 'exportacoes'])
@@ -21,6 +22,14 @@ test('a bot space has its fixed folders, with free subfolders only under gerados
     '/gerados',
     42,
   ])
+    expect(botFolder(bad)).toBeNull()
+})
+
+test('the dated folders of what the person sends open at every level', () => {
+  for (const folder of ['midias', 'midias/2026', 'midias/2026/12', 'midias/2026/12/10'])
+    expect(botFolder(folder)).toBe(folder)
+  expect(botFolder(dayFolder('midias', new Date()))).not.toBeNull()
+  for (const bad of ['midias/sub', 'midias/2026/x', 'midias/2026/12/10/1', 'midias/', 'midias/26'])
     expect(botFolder(bad)).toBeNull()
 })
 

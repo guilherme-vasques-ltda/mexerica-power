@@ -87,17 +87,10 @@ test('the screen in blocks shows only where the server announces it, and an olde
       parseVoiceCapabilities({ voice: { ...offer, settingsV2: value } })?.settingsV2,
       undefined,
     )
-})
+  const { settingsV2: _announced, ...rest } =
+    parseVoiceCapabilities({ voice: { ...offer, settingsV2: true } }) ?? {}
 
-test('an app before the screen in blocks reads the new offer as it did: the field is only added', () => {
-  const announced = capabilitiesFromResponse(
-    200,
-    JSON.stringify({ voice: { ...offer, settingsV2: true } }),
-  )
-  const { settingsV2, ...rest } = announced ?? {}
-
-  assert.equal(settingsV2, true)
-  assert.deepEqual(rest, capabilitiesFromResponse(200, JSON.stringify({ voice: offer })))
+  assert.deepEqual(rest, parseVoiceCapabilities({ voice: offer }))
 })
 
 test('cost shows only where the server announces it, and the rest of the offer reads as before', () => {

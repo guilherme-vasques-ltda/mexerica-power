@@ -15,8 +15,6 @@ sources:
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
-  - id: openwiki-source-a6a25c199813920a993d1233
-    resource: repo://apps/backend/src/mexerica/voice/relay/engine-list.ts
   - id: openwiki-source-c471998757a607047aa18941
     resource: repo://apps/desktop/electron/main/local-runtime/agent-login.test.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
@@ -47,8 +45,6 @@ sources:
     resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
   - id: openwiki-source-019974677a3f37dc051e2bde
     resource: repo://apps/runtime/test/opencode-initialize-cache.test.mjs
-  - id: openwiki-source-c4a93a19a83a235572506ce7
-    resource: repo://apps/runtime/test/voice-turn-profile.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -176,9 +172,7 @@ tools and MCP servers but does not inherit project settings, hooks or
 standing approvals. The adapter supplies a fixed set of options. Each
 permission answer applies to one call only. Other sessions are unaffected.
 
-The profile and its tests do not enable live execution. The
-[backend's engine list](../backend/conversations-and-turns.md#live-calls)
-still decides whether a spoken request may start a Bot turn.
+The profile and its tests do not enable live execution by themselves.
 
 ## Building
 

@@ -26,21 +26,6 @@ export {
   validateSkillObjectKey,
   validateSkillRelativePath,
 } from './service/shared'
-export {
-  MAX_SKILL_LIST_OBJECTS,
-  MAX_SKILL_TEXT_BYTES,
-  MAX_SKILL_UPLOAD_BYTES,
-  SKILL_OBJECT_KEY_PREFIX,
-  SKILL_PRESIGN_EXPIRY_SECONDS,
-} from './service/types'
+export { MAX_SKILL_UPLOAD_BYTES, SKILL_OBJECT_KEY_PREFIX } from './service/types'
 
-export type {
-  DeleteSkillResult,
-  SkillManifestResponse,
-  SkillMutationContext,
-  SkillObject,
-  SkillObjectDetailResponse,
-  SkillObjectsResponse,
-  SkillObjectWrite,
-  SkillSummary,
-} from './service/types'
+export type { SkillMutationContext, SkillObjectWrite } from './service/types'

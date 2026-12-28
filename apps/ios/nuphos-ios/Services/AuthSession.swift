@@ -26,7 +26,14 @@ final class AuthSession {
                 if aiConsentAccepted, let version = aiConsentVersion {
                     LaunchCache.write(LaunchCache.User(user: user, aiConsentVersion: version))
                 }
-            case .signedOut: Analytics.shared.reset()
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                PlaceMonitor.shared.follow(savedAccounts.active?.id)
+                #endif
+            case .signedOut:
+                Analytics.shared.reset()
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                PlaceMonitor.shared.follow(nil)
+                #endif
             case .restoring, .signingIn: break
             }
         }
@@ -41,6 +48,8 @@ final class AuthSession {
     private(set) var legalConsentLoaded = false
     private(set) var legalConsentError: String?
     private var checkingLegalConsent = false
+    /// Counts what makes a launch's own consent answers old: a consent asked for, saved or revoked after them.
+    private var consentChanges = 0
     var legalConsentAccepted: Bool {
         !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
     }
@@ -63,6 +72,8 @@ final class AuthSession {
     /// Nuphos, so the token is still unchecked. RootView checks again on return.
     private(set) var unverified = false
     private(set) var accountError: String?
+    private(set) var languageSyncFailed = false
+    private var languageWrite: Task<Void, Never>?
     private(set) var addingAccount = false
     private var returnAccountID: String?
     private var identityOrigin = NuphosAPI.baseURL.absoluteString
@@ -142,7 +153,11 @@ final class AuthSession {
 
         // A registry that cannot be read says nothing about who is signed in.
         if savedAccounts.error == nil {
-            MexericaOfflineSend.eraseUnclaimed(signedIn: savedAccounts.accounts.filter { $0.token != nil }.map(\.id))
+            let signedIn = savedAccounts.accounts.filter { $0.token != nil }.map(\.id)
+            MexericaOfflineSend.eraseUnclaimed(signedIn: signedIn)
+            #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+            PlaceStore.standard.eraseUnclaimed(signedIn: signedIn)
+            #endif
         }
         // The active account, or a token from before saved accounts. Both open
         // the same way, with no reset first: nothing is open to reset, and a
@@ -169,14 +184,22 @@ final class AuthSession {
             aiConsentVersion = cached.aiConsentVersion
             state = .signedIn(cached.user)
         }
+        // Both consents are asked for beside the user, and told only once the user is confirmed:
+        // until then neither an answer nor a failure of theirs decides anything.
+        let changes = consentChanges
+        let aiConsent = Task { try await readAIConsent(saved) }
+        let legalConsent = Task { try await LegalConsentAPI.read(token: saved) }
+        defer { aiConsent.cancel(); legalConsent.cancel() }
         do {
             let user = try await NuphosAPI.currentUser(token: saved)
             guard generation == expected, token == saved else { return }
             if let account, user.id != account.user.id { throw NuphosAPI.Failure.unauthorized }
             try savedAccounts.save(user: user, token: saved, origin: identityOrigin)
             clearLegacyToken()
-            await loadAIConsent()
-            await loadLegalConsent()
+            // The AI consent first: the legal one opens Home, and a withdrawn consent must not see it.
+            await loadAIConsent { token in try await early(aiConsent, changes) { try await readAIConsent(token) } }
+            guard generation == expected, token == saved else { return }
+            await loadLegalConsent { token in try await early(legalConsent, changes) { try await LegalConsentAPI.read(token: token) } }
             // Home may already be open from the cache, so the user can sign
             // out, or in again, before this answers. That session wins.
             guard generation == expected, token == saved else { return }
@@ -265,23 +288,38 @@ final class AuthSession {
         guard generation == expected, self.token == token else { return }
         sharingLoginID = try? SharedShareSession.publishLogin(token: token, accountID: user.id, backend: NuphosAPI.baseURL(for: token))
         state = .signedIn(user)
-        await syncPickedLanguage(token: token, user: user)
+        syncPickedLanguage(user: user)
         Analytics.shared.track("login")
     }
 
     /// Saves the language picked before sign-in on the account (MEP-402), so
     /// server errors and push follow it on every device. Best effort: the
     /// sign-in already succeeded, and a later launch retries from the pick.
-    private func syncPickedLanguage(token: String, user: NuphosUser) async {
+    private func syncPickedLanguage(user: NuphosUser) {
         let picked = UserDefaults.standard.string(forKey: OnboardingLanguage.preferenceKey) ?? ""
         guard !picked.isEmpty,
               OnboardingLanguage.effectiveCode(picked) != OnboardingLanguage.effectiveCode(user.language)
         else { return }
 
-        let _: AccountAPI.Empty? = try? await AccountAPI.request(
-            "me", method: "PATCH", token: token,
-            body: ["name": user.name, "username": user.username, "avatarURL": user.avatarURL, "language": picked],
-        )
+        saveLanguage(picked)
+    }
+
+    /// Keep rapid changes ordered. A late reply must never replace the current profile.
+    func saveLanguage(_ code: String) {
+        guard let token else { return }
+        let expected = generation
+        let previous = languageWrite
+        languageSyncFailed = false
+        languageWrite = Task {
+            await previous?.value
+            guard expected == generation, self.token == token else { return }
+            let result: AccountAPI.Empty? = try? await AccountAPI.request(
+                "me", method: "PATCH", token: token, body: ["language": code]
+            )
+            guard expected == generation, self.token == token,
+                  UserDefaults.standard.string(forKey: OnboardingLanguage.preferenceKey) == code else { return }
+            languageSyncFailed = result == nil
+        }
     }
 
     func addAccount() {
@@ -349,11 +387,21 @@ final class AuthSession {
         do { try savedAccounts.remove(id) }
         catch { accountError = String(localized: "We could not remove this saved account. Try again."); return }
         MexericaOfflineSend.signedOut(id)
+        erasePlaces(of: id)
         let cleanup = pushCleanup
         if let token = account.token { Task { await cleanup?.value; await AccountAPI.endSession(token: token) } }
     }
 
+    private func erasePlaces(of account: String) {
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        PlaceMonitor.shared.erase(account)
+        #endif
+    }
+
     private func resetIdentity() {
+        languageWrite?.cancel()
+        languageWrite = nil
+        languageSyncFailed = false
         accountError = nil
         sharingLoginID = nil
         SharedShareSession.revoke()
@@ -424,11 +472,20 @@ final class AuthSession {
     /// build answers with the previous notice, and comparing that answer against
     /// the notice this build ships would leave the account with no way to agree.
     func loadAIConsent() async {
+        consentChanges += 1
+        await loadAIConsent(readAIConsent)
+    }
+
+    private func readAIConsent(_ token: String) async throws -> AccountAPI.Consent {
+        try await AccountAPI.request("ai-consent", token: token)
+    }
+
+    private func loadAIConsent(_ read: (String) async throws -> AccountAPI.Consent) async {
         aiConsentError = nil
         guard let token else { return }
         let expected = generation
         do {
-            let result: AccountAPI.Consent = try await AccountAPI.request("ai-consent", token: token)
+            let result = try await read(token)
             guard generation == expected, self.token == token else { return }
             aiConsentVersion = result.version
             aiConsentAccepted = result.accepted
@@ -441,8 +498,10 @@ final class AuthSession {
         guard let token else { throw NuphosAPI.Failure.unauthorized }
         let version = aiConsentVersion ?? AccountAPI.aiConsentVersion
         let expected = generation
+        consentChanges += 1
         let result: AccountAPI.Consent = try await AccountAPI.request("ai-consent", method: "PUT", token: token, body: ["version": version, "accepted": accepted])
         guard generation == expected, self.token == token else { return }
+        consentChanges += 1
         aiConsentAccepted = result.accepted
         if !accepted {
             ComposerDrafts.clear()
@@ -450,12 +509,26 @@ final class AuthSession {
         }
     }
 
+    /// What a launch asked for beside its user. After a change since then that answer is older, so the server is asked again.
+    private func early<T: Sendable>(_ asked: Task<T, Error>, _ changes: Int, orAsk ask: () async throws -> T) async throws -> T {
+        if changes == consentChanges {
+            let answer = await asked.result
+            if changes == consentChanges { return try answer.get() }
+        }
+        return try await ask()
+    }
+
     func loadLegalConsent() async {
+        consentChanges += 1
+        await loadLegalConsent { try await LegalConsentAPI.read(token: $0) }
+    }
+
+    private func loadLegalConsent(_ read: (String) async throws -> LegalConsentStatus?) async {
         legalConsentError = nil
         guard let token else { return }
         let expected = generation
         do {
-            let result = try await LegalConsentAPI.read(token: token)
+            let result = try await read(token)
             guard generation == expected, self.token == token else { return }
             if let result {
                 legalConsentSupported = true
@@ -484,6 +557,7 @@ final class AuthSession {
     func acceptLegalConsent(termsVersion: String, privacyVersion: String) async throws {
         guard let token else { throw NuphosAPI.Failure.unauthorized }
         let expected = generation
+        consentChanges += 1
         let result = try await LegalConsentAPI.save(
             token: token,
             termsVersion: termsVersion,
@@ -492,6 +566,7 @@ final class AuthSession {
             privacyAccepted: true
         )
         guard generation == expected, self.token == token else { return }
+        consentChanges += 1
         legalConsentSupported = true
         legalConsentStatus = result
         legalConsentLoaded = true
@@ -593,7 +668,10 @@ final class AuthSession {
             do { try savedAccounts.remove(id) }
             catch { accountError = String(localized: "We could not sign out. Try again."); return }
             // An expired session keeps its unsent messages for the same account's next sign-in.
-            if error == nil { MexericaOfflineSend.signedOut(id) }
+            if error == nil {
+                MexericaOfflineSend.signedOut(id)
+                erasePlaces(of: id)
+            }
         }
         Analytics.shared.track("logout")
         resetIdentity()

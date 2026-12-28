@@ -10,7 +10,7 @@ import { formatConfirmationComment, MEXERICA_DISPATCH_MARKER_PREFIX } from './pa
 import { MAX_TOTAL_PROMPT_CHARS } from './prompt'
 import { canonicalGithubDeliveryMessageId } from './resource-guard'
 
-import type { GithubDispatchDeps, GithubPermissionVerdict } from './github-dispatch'
+import type { GithubDispatchDeps } from './github-dispatch'
 import type { BotDispatchDeliveryKey } from './idempotency'
 import type { SessionResourceDraft } from './session'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -45,12 +45,9 @@ type DeliveryRecord = {
 
 type HarnessState = {
   teamIds: string[]
-  permissionVerdict: GithubPermissionVerdict
-  permissionThrows: boolean
   ownCommentIds: Set<string>
   verifiedActorUserId: string | null
-  credentialAllowed: boolean
-  commentMode: 'ok' | 'permanent_error' | 'transient_error'
+  commentMode: 'ok' | 'transient_error'
   markConfirmedThrows: boolean
   renewLeaseAllowed: boolean
   markDispatchedAllowed: boolean
@@ -87,11 +84,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
     findTeamsForInstallation: () => Promise.resolve(state.teamIds),
     isOwnComment: (id) => Promise.resolve(Boolean(id && state.ownCommentIds.has(id))),
     resolveVerifiedActor: () => Promise.resolve(state.verifiedActorUserId),
-    checkWritePermission: () => {
-      if (state.permissionThrows) return Promise.reject(new BotDispatchTransientError('GitHub 502'))
-
-      return Promise.resolve(state.permissionVerdict)
-    },
+    checkWritePermission: () => Promise.resolve('allowed'),
     listTeamBots: () => Promise.resolve(bots),
     findBotResourceSessionIds: (_teamId, bot, resourceKey) => {
       const existing = state.reservedSessions.get(`${bot.sessionId}:${resourceKey}`)
@@ -104,7 +97,6 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
       return Promise.resolve(match?.id)
     },
     postComment: (installationId, repository, issueNumber, body) => {
-      if (state.commentMode === 'permanent_error') return Promise.reject(new Error('403 Forbidden'))
       if (state.commentMode === 'transient_error') {
         return Promise.reject(new BotDispatchTransientError('GitHub 502'))
       }
@@ -153,7 +145,7 @@ function makeDeps(bots: AgentConversation[] = [PUBLIC_BOT]): Partial<GithubDispa
       return Promise.resolve()
     },
     turnDeps: {
-      checkCredentialAllowed: () => Promise.resolve(state.credentialAllowed),
+      checkCredentialAllowed: () => Promise.resolve(true),
       findAcceptedDelivery: (key) => {
         const row = state.deliveries.get(buildDeliveryKey(key))
 
@@ -268,11 +260,8 @@ beforeEach(() => {
   config.mexericaPublicBots.enabled = true
   state = {
     teamIds: [TEAM_ID],
-    permissionVerdict: 'allowed',
-    permissionThrows: false,
     ownCommentIds: new Set(),
     verifiedActorUserId: OWNER_ID,
-    credentialAllowed: true,
     commentMode: 'ok',
     markConfirmedThrows: false,
     renewLeaseAllowed: true,

@@ -89,6 +89,8 @@ export type VoiceCall = {
   sessionId: string
   teamId?: string
   provider?: string
+  /** The provider's model that speaks in the call. */
+  model?: string
   language?: string
   /** What waited before the call is asked in it too. */
   cards?: true

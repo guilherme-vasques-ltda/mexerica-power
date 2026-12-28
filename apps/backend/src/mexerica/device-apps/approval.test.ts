@@ -83,13 +83,6 @@ describe('the device app card', () => {
     expect(store.docs[0]?.status).toBe('expired')
     expect(frames.at(-1)).toMatchObject({ type: 'tool-output-error' })
   })
-
-  test('it never asks through the Nuphos approval route', async () => {
-    const { fake, frames } = deps({ on: 1, approve: true })
-
-    await approveDeviceAppCall(ctx, { deviceId: 'mac-1' }, card, fake)
-    expect(frames.some((f) => f.type === 'tool-approval-request')).toBe(false)
-  })
 })
 
 describe('a message the person typed', () => {

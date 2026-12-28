@@ -49,6 +49,18 @@ test('the hour grid spans a working day around the occurrences and the current t
 
 const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
 
+test('opens near actual work even if the local clock is at midnight', () => {
+  const morning = timeGrid([[{ key: 'first', start: at(3, 9) }]], at(3, 0, 30))
+
+  assert.equal(morning.initialTop, 7 * HOUR_HEIGHT)
+  assert.equal(morning.hours[0].hour, 0)
+  assert.equal(morning.now, HOUR_HEIGHT / 2)
+  const early = timeGrid([[{ key: 'night', start: at(3, 1) }]], at(3, 11))
+
+  assert.equal(early.initialTop, 0)
+  assert.equal(timeGrid([[]], at(3, 0)).initialTop, 8 * HOUR_HEIGHT)
+})
+
 test('a crowded hour grows for every day instead of overlapping the next hour', () => {
   const grid = timeGrid([
     [
@@ -67,4 +79,28 @@ test('a crowded hour grows for every day instead of overlapping the next hour', 
   assert.equal(seventeen - sixteen, 2 * BLOCK_HEIGHT + 4)
   assert.equal(grid.tops.get('c'), seventeen)
   assert.ok((grid.tops.get('b') ?? 0) + BLOCK_HEIGHT <= seventeen)
+})
+test('upcoming starts at local midnight and crosses calendar boundaries without skipping a day', () => {
+  const oldZone = process.env.TZ
+
+  try {
+    process.env.TZ = 'America/New_York'
+    const year = calendarDays('upcoming', new Date(2026, 11, 29, 19))
+
+    assert.deepEqual(
+      year.map((day) => day.getDate()),
+      [29, 30, 31, 1, 2, 3, 4],
+    )
+    const dst = calendarDays('upcoming', new Date(2026, 2, 6, 21))
+
+    assert.deepEqual(
+      dst.map((day) => day.getDate()),
+      [6, 7, 8, 9, 10, 11, 12],
+    )
+    assert.ok(dst.every((day) => day.getHours() === 0))
+    assert.equal((dst[3].getTime() - dst[2].getTime()) / 3_600_000, 23)
+  } finally {
+    if (oldZone === undefined) delete process.env.TZ
+    else process.env.TZ = oldZone
+  }
 })

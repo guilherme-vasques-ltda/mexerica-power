@@ -49,10 +49,15 @@ async function shot(page: Page, name: string) {
 /** Adds `agent` named `label` on this computer, its provider filled in by `fill`. */
 async function add(page: Page, agent: string, label: string, fill: () => Promise<void>) {
   await openComputers(page)
-  await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+  await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
   await page.getByRole('menuitem', { name: agent, exact: true }).click()
-  await page.getByLabel('Runtime name').fill(label)
+  await page.getByLabel('AI name').fill(label)
   await fill()
+  await finishAdding(page)
+}
+
+/** Continues from a runtime's provider and closes the dialog once it is ready. */
+export async function finishAdding(page: Page) {
   await page.getByRole('button', { name: 'Continue' }).click()
   // Saved with its runtime, it has no sign-in to go through.
   await page.getByText(/ is ready on /).waitFor({ timeout: 60_000 })
@@ -60,13 +65,34 @@ async function add(page: Page, agent: string, label: string, fill: () => Promise
   await page.getByText('Back to app', { exact: true }).click()
 }
 
-async function turn(page: Page, computer: string, label: string, reply: string) {
+export async function turn(page: Page, computer: string, label: string, reply: string) {
   await newTask(page)
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await pickInRow(page, computer, new RegExp(label))
   await send(page, `Say hello, ${label}`)
   // An earlier Task's same reply stays in the page, hidden.
   await page.getByText(reply).filter({ visible: true }).first().waitFor({ timeout: 180_000 })
+}
+
+/** Removes an added runtime from this computer. */
+export async function removeRuntime(page: Page, teamId: string, instanceId: string) {
+  await page.evaluate(
+    async ({ teamId, instanceId }) => {
+      const { deviceId } = await window.api.localRuntimeGetState()
+
+      await window.api.boxRemoveAgent(deviceId ?? '', teamId, instanceId)
+    },
+    { teamId, instanceId },
+  )
+}
+
+/** This computer's name as the Computers page, already open, shows it. */
+export async function computerName(page: Page): Promise<string> {
+  const label = await page
+    .getByRole('button', { name: `New AI on ${hostname()}` })
+    .getAttribute('aria-label')
+
+  return (label ?? '').replace('New AI on ', '')
 }
 
 /** An added runtime's provider in its details, opened for editing and never saved. */
@@ -94,15 +120,7 @@ export const agentProviderScenarios: Scenario[] = [
       const gateway = await anthropicStub('Hello from the gateway.')
       const uninstall: (() => void)[] = []
       const added: string[] = []
-      const remove = (instanceId: string) =>
-        page.evaluate(
-          async ({ teamId, instanceId }) => {
-            const { deviceId } = await window.api.localRuntimeGetState()
-
-            await window.api.boxRemoveAgent(deviceId ?? '', teamId, instanceId)
-          },
-          { teamId: stack.teamId, instanceId },
-        )
+      const remove = async (instanceId: string) => removeRuntime(page, stack.teamId, instanceId)
 
       // A computer's signed-out agent is signed in before another is added (newAgentAction); a
       // provider of its own stands in for this one's sign-in.
@@ -140,11 +158,7 @@ export const agentProviderScenarios: Scenario[] = [
         await page.evaluate(() => window.api.localRuntimeRefresh())
         await signIn(true)
         await openComputers(page)
-        const computer = (
-          (await page
-            .getByRole('button', { name: `New runtime on ${hostname()}` })
-            .getAttribute('aria-label')) ?? ''
-        ).replace('New runtime on ', '')
+        const computer = await computerName(page)
 
         await page.keyboard.press('Escape')
         await add(page, 'Codex', 'Acme Azure', async () => {
@@ -152,17 +166,17 @@ export const agentProviderScenarios: Scenario[] = [
           await shot(page, '1-codex-providers')
           await page.getByRole('option', { name: 'Azure OpenAI' }).click()
           await page.getByLabel('Resource name').fill('acme-openai')
-          await page.getByLabel('API key').fill('e2e-fictional-key')
+          await page.getByLabel('Access key').fill('e2e-fictional-key')
           await page.getByLabel('Deployment names').fill('gpt-4o-prod')
           await shot(page, '2-codex-azure')
         })
         await add(page, 'Claude Code', 'Acme gateway', async () => {
           await page.getByRole('combobox', { name: 'Provider' }).click()
           await shot(page, '3-claude-providers')
-          await page.getByRole('option', { name: 'Custom endpoint' }).click()
+          await page.getByRole('option', { name: 'Custom address' }).click()
           await page.getByLabel('Base URL').fill(gateway.url)
-          await page.getByLabel('API key').fill('e2e-fictional-key')
-          await page.getByLabel('Model IDs').fill('claude-e2e-model')
+          await page.getByLabel('Access key').fill('e2e-fictional-key')
+          await page.getByLabel('Model names').fill('claude-e2e-model')
           await shot(page, '4-claude-custom')
         })
         const { instances = [], instanceProviders = {} } = await page.evaluate(() =>

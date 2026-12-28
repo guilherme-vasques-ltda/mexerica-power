@@ -65,7 +65,7 @@ export type Ledger = {
 export const digest = (parts: string[]) =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 
-const waitId = z.string().uuid()
+const waitId = z.guid()
 
 export const validWait = (id: unknown) => waitId.safeParse(id).success
 

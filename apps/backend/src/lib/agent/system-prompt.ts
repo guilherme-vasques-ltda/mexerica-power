@@ -1,17 +1,13 @@
 // Agent prompts are versioned in this repo — every system message that goes
 // to the model ships with the backend, so a prompt change and the code it
 // depends on land in the same release. Edit the files under ./prompts/.
-// (They used to live on Braintrust behind a 60s TTL, which let prompt and
-// backend drift apart across a deploy window.)
 import { readFileSync, statSync } from 'node:fs'
 
 import { logEvent } from '@/lib/observability'
 
 export type ResolvedPrompt = {
   prompt: string
-  source: 'repo'
   slug: string
-  version?: string
 }
 
 const SYSTEM_PROMPT_FILE = 'atlas-agent-system.md'
@@ -23,8 +19,7 @@ const SYSTEM_PROMPT_FILE = 'atlas-agent-system.md'
 // to the model call it feeds.
 const templates = new Map<string, { mtimeMs: number; text: string }>()
 
-// `dir` exists so tests can exercise THIS function against a scratch directory
-// rather than reimplementing the mtime rule and asserting against the copy.
+// `dir` selects another prompt directory; the default is ./prompts.
 export function loadTemplate(file: string, dir?: URL): string {
   const url = dir ? new URL(file, dir) : new URL(`./prompts/${file}`, import.meta.url)
   const cached = templates.get(file)
@@ -44,10 +39,6 @@ export function loadTemplate(file: string, dir?: URL): string {
   templates.set(file, { mtimeMs, text })
 
   return text
-}
-
-export function clearSystemPromptCache() {
-  templates.clear()
 }
 
 /**
@@ -83,7 +74,6 @@ export async function getSystemPrompt(
 
   return {
     prompt: renderPromptTemplate(SYSTEM_PROMPT_FILE, template, { locale, ...vars }),
-    source: 'repo',
     slug: SYSTEM_PROMPT_FILE,
   }
 }

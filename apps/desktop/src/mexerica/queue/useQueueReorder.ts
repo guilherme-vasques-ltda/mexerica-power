@@ -62,7 +62,9 @@ export function useQueueReorder<T extends { id: string }>(
       (answer) => void reconcile(request, sessionId, read, answer.ids),
       (error: unknown) => {
         if (request === latest.current) setOrder(null)
-        toast.apiError(t('Could not reorder the queue'), error)
+        toast.apiError(t('Could not reorder the queue'), error, {
+          fallback: t('Check your connection and try again.'),
+        })
         void reconcile(request, sessionId, read, null)
       },
     )

@@ -1,7 +1,8 @@
 import { shell } from 'electron'
 
-import * as atlas from './atlas'
-import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback'
+import * as atlas from './atlas.ts'
+import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 export const SLACK_CALLBACK_HOST = 'slack-callback'
 const INSTALL_TIMEOUT_MS = 10 * 60 * 1000
@@ -66,26 +67,13 @@ export function cancelPending(teamId: string) {
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const u = new URL(rawUrl)
-
-    return u.hostname === SLACK_CALLBACK_HOST || u.host === SLACK_CALLBACK_HOST
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, SLACK_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  let parsed: URL
+  const parsed = appCallbackUrl(rawUrl, SLACK_CALLBACK_HOST)
 
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    console.warn('[slack-install] received malformed deep link:', rawUrl)
-
-    return
-  }
-  if (parsed.hostname !== SLACK_CALLBACK_HOST && parsed.host !== SLACK_CALLBACK_HOST) return
+  if (!parsed) return
 
   const state = parsed.searchParams.get('state')
 

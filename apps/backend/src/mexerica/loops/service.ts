@@ -95,6 +95,7 @@ export async function scheduleLoop(
     checks: 0,
     ...(scheduledGate ? { scheduledGate } : {}),
     deadlineAt: plan.deadlineAt,
+    explicitDeadline: input.request.deadlineHours !== undefined,
     nextCheckAt: plan.firstCheckAt,
     wakes: [],
     tokens: 0,

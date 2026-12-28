@@ -4,6 +4,8 @@ import { joinTeam } from './dashboard-scenarios.ts'
 import { listed, rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
 
+import { openBots } from './ui.ts'
+
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
@@ -12,7 +14,7 @@ const RENAMED = 'E2E Q4 launch'
 const CROWD = 'E2E crowd room'
 
 async function openDialog(page: Page) {
-  await page.getByRole('tab', { name: 'Bots' }).click()
+  await openBots(page)
   await page.getByRole('button', { name: 'New', exact: true }).click()
   await page.getByRole('menuitem', { name: 'New Group Chat' }).click()
   const dialog = page.getByRole('dialog', { name: 'New Group Chat' })

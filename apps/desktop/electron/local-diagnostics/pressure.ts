@@ -1,4 +1,4 @@
-import type { ThermalState } from '../../src/api/local-diagnostics-types.ts'
+import type { ThermalState } from '../../shared/types/local-diagnostics-types.ts'
 import type { SystemProcess } from './process-system.ts'
 
 export const SAMPLE_MS = 5_000

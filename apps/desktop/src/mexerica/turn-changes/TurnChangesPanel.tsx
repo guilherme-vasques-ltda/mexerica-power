@@ -33,8 +33,6 @@ import {
 import type { TaskChanges } from '../project-workspaces/contract.ts'
 import type { TurnChangesLayout } from './preference.ts'
 
-export type TurnChangesScope = 'whole' | 'round'
-
 function LayoutButton({
   layout,
   current,
@@ -75,7 +73,6 @@ function TurnChangesPanelBody({
   const { conversationId } = useWorkspaceTab()
   const draftKey = conversationId ? composerDraftKey(teamId, conversationId) : undefined
   const draftCitations = useDraftCitations(draftKey)
-  const [scope, setScope] = useState<TurnChangesScope>('whole')
   const [data, setData] = useState<TaskChanges>()
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -154,13 +151,7 @@ function TurnChangesPanelBody({
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-secondary">
           <div className="flex items-center gap-1" role="group" aria-label={t('Scope')}>
-            <Button
-              type="button"
-              size="xs"
-              variant={scope === 'whole' ? 'secondary' : 'ghost'}
-              aria-pressed={scope === 'whole'}
-              onClick={() => setScope('whole')}
-            >
+            <Button type="button" size="xs" variant="secondary" aria-pressed>
               {t('Whole task')}
             </Button>
             <Tooltip content={t('Coming soon')} trigger={<span className="inline-flex" />}>

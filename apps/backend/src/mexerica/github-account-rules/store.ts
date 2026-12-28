@@ -49,7 +49,7 @@ export async function saveGithubAccountRules(
   teamId: string,
   userId: string,
   input: GithubAccountRulesRecord,
-): Promise<GithubAccountRulesRecord> {
+): Promise<void> {
   const revision = input.revision + 1
   const exceptions: GithubAccountRuleException[] = input.exceptions.map((rule) => ({ ...rule }))
 
@@ -74,13 +74,6 @@ export async function saveGithubAccountRules(
   } catch (error) {
     if (isDuplicateKey(error)) throw conflict()
     throw error
-  }
-
-  return {
-    enabled: input.enabled,
-    defaultConnectionId: input.defaultConnectionId,
-    exceptions,
-    revision,
   }
 }
 

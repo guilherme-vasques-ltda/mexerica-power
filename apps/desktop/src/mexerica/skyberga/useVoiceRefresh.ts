@@ -1,19 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import type { SkybergaSettingsBridge, SkybergaSettingsState } from './bridge.ts'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
 
 /**
  * When main says Live changed, the saved Voice connection is read again: its state is dropped
- * at once, and the returned revision closes any open question that was asked on the old one.
+ * at once, so nothing is allowed on the old one.
  */
 export function useVoiceRefresh(
   bridge: SkybergaSettingsBridge,
   revision: RefObject<number>,
   setSettings: Dispatch<SetStateAction<SkybergaSettingsState | null>>,
-): number {
-  const [voiceRevision, setVoiceRevision] = useState(0)
-
+): void {
   useEffect(() => {
     let active = true
     let latest = 0
@@ -21,7 +19,6 @@ export function useVoiceRefresh(
       const request = revision.current
       const read = ++latest
 
-      setVoiceRevision((value) => value + 1)
       setSettings((current) =>
         current?.openaiLiveVoiceConnection
           ? { ...current, openaiLiveVoiceConnection: undefined }
@@ -40,6 +37,4 @@ export function useVoiceRefresh(
       off?.()
     }
   }, [bridge, revision, setSettings])
-
-  return voiceRevision
 }

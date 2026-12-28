@@ -170,7 +170,7 @@ The backend speaks MCP (JSON-RPC 2.0) in three roles:
    agents reach through the backend.
 
 The protocol layer (`apps/backend/src/lib/mcp/protocol.ts`, `protocol-rpc.ts`)
-is deliberately dependency-free — no config, DB or agent imports — so it can be
+is deliberately free of database and agent imports, so it can be
 unit-tested without environment setup. A tool _surface_ (`McpSurface`) is a
 server name, instructions and tool definitions; endpoints inject their own
 handlers.
@@ -373,8 +373,6 @@ See [outside content notes](../operations/self-hosting-deployment.md#outside-con
 a single tool are refused. Results are untrusted metadata, not instructions.
 The catalog is scoped to the team, conversation, actor and execution. It
 uses only selected overflow servers and rechecks live access before reuse.
-If the conversation is held by a live call, the catalog does not reveal or
-run its tools; the conversation keeps its existing voice protections.
 
 `mcp_call` reuses reviewed profiles and the normal MCP proxy. For a
 normal unclassified action, a scoped connection policy or explicitly

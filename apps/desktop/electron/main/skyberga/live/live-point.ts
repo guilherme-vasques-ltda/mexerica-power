@@ -16,6 +16,8 @@ type Size = { width: number; height: number }
 
 /** How far, in window points, the arrow starts from the control it points at. */
 const REACH = 90
+/** Long enough to read the note and find the spot. */
+const HOLD_MS = 6000
 const clamp = (value: number, max: number) => Math.round(Math.min(Math.max(value, 0), max))
 
 /** The box and the arrow with its note, in the ink frame of the window the control is in. */
@@ -87,6 +89,7 @@ export function createLivePoint(options: {
       { frameId, windowId, frameSize, ops: drawing },
       grant,
       turnId,
+      HOLD_MS,
     )
 
     return result.ok

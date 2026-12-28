@@ -1,14 +1,16 @@
 // #3590: a Bot chat's name opens the Bot's details beside the chat; the title bar keeps only the
 // name and status. Runs in the E2E Bot's chat, whose setup has finished, and leaves it there closed.
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
+import { updateBot } from '../bot-access-db.ts'
+import { me } from '../box-scenarios.ts'
 import { joinTeam } from '../dashboard-scenarios.ts'
 import { LAPTOP, laptopOnline } from '../laptop-fixture.ts'
+import { rest } from '../leave-helpers.ts'
 import { artifacts } from '../processes.ts'
 import {
   botDetailsToggle,
   checkBotDetailsFloating,
+  closeEditBot,
+  openEditBot,
   pickInRow,
   setBotDetails,
   settingButton,
@@ -18,7 +20,6 @@ import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 import type { CDPSession, Locator, Page } from 'playwright-core'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../../apps/backend')
 const SECOND = 'Details Bot'
 const RENAMED = 'Scout Bot'
 const GROUP = 'Details group'
@@ -55,32 +56,8 @@ async function openChat(page: Page, name: string) {
   await page.locator(`[aria-placeholder="Message ${name}"]`).waitFor()
 }
 
-async function call(stack: Stack, path: string, body: object, method = 'POST') {
-  const response = await fetch(`${stack.apiUrl}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${stack.token}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ teamId: stack.teamId, ...body }),
-  })
-
-  if (!response.ok) throw new Error(`${path} answered ${String(response.status)}`)
-
-  return (await response.json()) as { sessionId: string }
-}
-
-/** Hands a Bot to another member, as if they had made it. No route does this, so Mongo does. */
-function handOver(stack: Stack, botId: string, userId: string) {
-  const script = `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    await client.db('nuphos_e2e').collection('agent_conversations')
-      .updateOne({ sessionId: process.argv[2] }, { $set: { userId: process.argv[3] } })
-    await client.close()`
-
-  execFileSync('bun', ['-e', script, stack.mongoUri, botId, userId], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-}
+const call = async (stack: Stack, path: string, body: object, method = 'POST') =>
+  rest(stack, stack.token)<{ sessionId: string }>(method, path, { teamId: stack.teamId, ...body })
 
 async function expectOpen(page: Page, open: boolean, why: string) {
   const state = await botDetailsToggle(page).getAttribute('aria-expanded')
@@ -104,7 +81,7 @@ async function shootBanner(page: Page, stack: Stack, cdp: CDPSession) {
   const goOffline = await laptopOnline(stack, { diskPercent: 93 })
   const banner = page.getByRole('status').filter({ hasText: 'disk is almost full' })
   const pick = async (runtime: string, agent: RegExp) => {
-    await (await settingButton(page, /^Runtime:/)).click()
+    await (await settingButton(page, /^AI:/)).click()
     await pickInRow(page, runtime, agent)
   }
 
@@ -154,12 +131,13 @@ const scenario: Scenario = {
     })
 
     await openChat(page, 'E2E Bot')
+    await setBotDetails(page, false)
     const titlebar = page.locator('.workspace-agent-titlebar').last()
 
-    for (const name of ['Triggers', 'Task', 'Desktop'])
+    for (const name of ['Triggers', 'Job', 'Desktop'])
       if ((await titlebar.getByRole('button', { name, exact: true }).count()) > 0)
         throw new Error(`The title bar still has ${name}`)
-    await expectOpen(page, false, 'A fresh profile')
+    await expectOpen(page, false, 'Before opening the details')
     await shoot(page, 'owner-wide-closed')
     await botDetailsToggle(page).click()
     await expectOpen(page, true, 'After a click on the name')
@@ -173,14 +151,13 @@ const scenario: Scenario = {
     await replyAndScroll(page)
     await shoot(page, 'owner-wide-replying')
     await page.getByRole('button', { name: 'Cancel reply' }).click()
-    // Its owner renames the Bot in Edit Bot, the dialog the title bar's rename opened.
-    await card.getByRole('button', { name: 'Edit Bot' }).click()
-    const name = page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true })
+    // Its owner renames the Bot in the General tab of Edit Bot.
+    const general = await openEditBot(page, 'General')
+    const name = general.getByRole('textbox', { name: 'Name', exact: true })
 
     if ((await name.inputValue()) !== 'E2E Bot') throw new Error('Edit Bot has no name to change')
     await shoot(page, 'owner-edit-bot')
-    await page.keyboard.press('Escape')
-    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    await closeEditBot(page)
 
     // Closing Edit Bot hands focus back to its pencil without opening the pencil's tooltip
     // (#3961), so one Esc inside the panel closes it and hands focus back to the name.
@@ -210,10 +187,14 @@ const scenario: Scenario = {
       .getByText(/^Claude Code(?: · Unavailable)?$/)
       .waitFor()
     // Renaming in Edit Bot renames the Bot, its chat and the name button.
-    await details(page).getByRole('button', { name: 'Edit Bot' }).click()
-    await page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true }).fill(RENAMED)
-    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
-    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    const otherGeneral = await openEditBot(page, 'General')
+
+    await otherGeneral.getByRole('textbox', { name: 'Name', exact: true }).fill(RENAMED)
+    const save = page.getByRole('button', { name: 'Save', exact: true })
+
+    await save.click()
+    await save.waitFor({ state: 'hidden' })
+    await closeEditBot(page)
     await details(page).getByRole('region', { name: RENAMED }).waitFor()
     await botDetailsToggle(page).getByText(RENAMED).waitFor()
     const banners = await page.context().newCDPSession(page)
@@ -227,7 +208,7 @@ const scenario: Scenario = {
     await shoot(page, 'group-wide')
 
     // A Bot someone else owns: no Edit Bot, and the rest as before.
-    handOver(stack, second.sessionId, mate.id)
+    updateBot(stack, second.sessionId, { $set: { userId: mate.id } })
     await page.reload()
     await openChat(page, RENAMED)
     await details(page).getByRole('region', { name: RENAMED }).waitFor()
@@ -285,13 +266,7 @@ const scenario: Scenario = {
     await setBotDetails(page, false)
     // Leave the lists as the scenarios after this one expect them: the Bot back with its
     // owner, then it, its chat and the group archived.
-    const me = (await (
-      await fetch(`${stack.apiUrl}/auth/me`, {
-        headers: { authorization: `Bearer ${stack.token}` },
-      })
-    ).json()) as { id: string }
-
-    handOver(stack, second.sessionId, me.id)
+    updateBot(stack, second.sessionId, { $set: { userId: await me(stack) } })
     for (const sessionId of [second.sessionId, group.sessionId])
       await call(stack, `/agent/conversations/${sessionId}/archive`, { archived: true }, 'PATCH')
   },

@@ -173,7 +173,7 @@ export function TeamConnections({
       )}
       {isAdmin && screens.shares && <ShareRequests teamId={teamId} />}
       {picking && isAdmin && (
-        <CatalogPicker teamId={teamId} open space="team" onClose={() => setPicking(false)} />
+        <CatalogPicker teamId={teamId} open onClose={() => setPicking(false)} />
       )}
       {members?.admin && (
         <TeamMembersDialog

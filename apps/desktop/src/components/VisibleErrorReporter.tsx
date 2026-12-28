@@ -27,13 +27,11 @@ export function useReportVisibleError(
 export function VisibleErrorReporter({
   message,
   surface,
-  active = true,
 }: {
   message: string | null | undefined
   surface: string
-  active?: boolean
 }) {
-  useReportVisibleError(message, surface, active)
+  useReportVisibleError(message, surface)
 
   return null
 }

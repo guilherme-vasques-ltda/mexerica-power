@@ -6,8 +6,9 @@ import type { AxSnapshot } from './ax-resolver.ts'
 
 import { AX_GEOMETRY_TTL_MS, driverFrame, isFreshGeometry } from './geometry.ts'
 import { readDisplayMessage } from './step-draft.ts'
+import { documentText } from './document-text.ts'
 import type { MessageProbe } from './step-draft.ts'
-import { withinPointWindow } from './point-capture.ts'
+import { aimedArea, withinPointWindow } from './point-capture.ts'
 import type { PointPinCapture } from './point-capture.ts'
 import type { SurfaceIdentity, WindowAddress } from './safety-gate.ts'
 
@@ -23,31 +24,9 @@ type Metadata = Pick<
   | 'surfaceIdentity'
   | 'bundleId'
 >
-export function windowSelector(
-  metadata: Metadata & WindowAddress,
-  snapshotId: string,
-): OverlayTarget {
-  const { appPid, windowId, displayId, scale, windowFrame, appName } = metadata
+export { windowSelector } from './window-selector.ts'
 
-  return {
-    appPid,
-    windowId,
-    displayId,
-    scale,
-    bounds: windowFrame,
-    appName,
-    redactedWindowTitle: null,
-    snapshotId,
-    semantic: {
-      role: 'AXWindow',
-      redactedLabel: '',
-      hierarchy: [],
-      relativeBounds: { x: 0, y: 0, width: 1, height: 1 },
-    },
-  }
-}
-
-type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress }
+type WindowRead = Pick<ActionIntent, 'grant'> & { target: WindowAddress; readFields?: boolean }
 type WindowLook = Metadata | null | Promise<Metadata | null>
 type DriverRead = (
   tool: 'get_window_state',
@@ -70,6 +49,7 @@ export function decodeDriverAx(
   metadata: Metadata,
   observedAt: number,
   probe?: MessageProbe,
+  readFields = false,
 ): AxSnapshot | null {
   const payload = object(value)
   const result = object(payload?.structuredContent) ?? payload
@@ -113,12 +93,14 @@ export function decodeDriverAx(
       frame: driverFrame(node.frame),
     }
 
-    // Never even copy labels for secure controls. No AXValue, document observations or selection fields.
+    const text = readFields && !secure && documentText(node, entry, metadata)
+
     nodes.push(
       secure
         ? entry
         : {
             ...entry,
+            ...(text && { text }),
             // Keep the full private semantic fields for B4. Display and export apply their own limits.
             label: str(node.label),
             title: str(node.title),
@@ -164,7 +146,9 @@ async function readDriverWindow(
   session: string,
   signal: AbortSignal,
   monotonicNow: () => number,
-  only: { expectedIdentity: string } | { probe?: MessageProbe },
+  only:
+    | { expectedIdentity: string; settled?: boolean }
+    | { probe?: MessageProbe; readFields?: boolean },
 ): Promise<AxSnapshot | null> {
   const surface = await frontmost()
 
@@ -206,8 +190,9 @@ async function readDriverWindow(
         result,
         target,
         after,
-        'expectedIdentity' in only ? startedAt : monotonicNow(),
+        'expectedIdentity' in only && !only.settled ? startedAt : monotonicNow(),
         'probe' in only ? only.probe : undefined,
+        'readFields' in only && only.readFields,
       )
     : null
 }
@@ -226,7 +211,10 @@ export function createDriverWindowObserver(
     const look = () => frontmost(intent, signal)
     const { target, grant } = intent
 
-    return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, { probe })
+    return readDriverWindow(read, look, target, grant.sessionId, signal, monotonicNow, {
+      probe,
+      readFields: intent.readFields && grant.mode !== 'show',
+    })
   }
 }
 
@@ -239,7 +227,7 @@ export function createDriverPointPinLocator(
 ): PointPinCapture['locate'] {
   const resolver = createAxResolver(async () => ({ ok: false, reason: 'offline' }))
 
-  return async (grant, expected, region, signal) => {
+  return async (grant, expected, region, signal, aim) => {
     const snapshot = await readDriverWindow(
       read,
       () => frontmost(expected),
@@ -247,7 +235,7 @@ export function createDriverPointPinLocator(
       grant.sessionId,
       signal,
       monotonicNow,
-      { expectedIdentity: expected.identity },
+      { expectedIdentity: expected.identity, settled: aim !== undefined },
     )
 
     if (!snapshot) return null
@@ -277,7 +265,16 @@ export function createDriverPointPinLocator(
 
       return { bounds: region, windowBounds, appName, elementLabel: '', geometryExpiresAt }
     }
-    const hit = resolver.point(snapshot, cursor())
+    const at = aim && 'width' in aim ? null : (aim ?? cursor())
+    const hit = at && resolver.point(snapshot, at)
+
+    if (aim && !hit) {
+      const bounds = aimedArea(aim, windowBounds)
+
+      if (!bounds || overlapsSecureField(bounds)) return null
+
+      return { bounds, windowBounds, appName, elementLabel: '', geometryExpiresAt }
+    }
 
     if (!hit || !withinPointWindow(hit.target.bounds, windowBounds)) return null
     // A hit can contain a secure descendant even when the pointer itself is outside it.

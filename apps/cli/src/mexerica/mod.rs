@@ -2,9 +2,11 @@
 
 pub mod acted;
 pub mod approval_default;
+pub mod bot_package;
 pub mod callouts;
 pub mod chart_fallback;
 pub mod checklist;
+pub mod compact;
 pub mod engine;
 pub mod files;
 pub mod files_upload;
@@ -15,6 +17,8 @@ pub mod prefs_file;
 pub mod private;
 pub mod projects;
 pub mod removed;
+#[cfg(target_os = "linux")]
+pub mod stock_machine;
 pub mod storage;
 pub mod transcription;
 pub mod ui_blocks;

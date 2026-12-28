@@ -30,14 +30,7 @@ import { joinParts } from '@/mexerica/resumable-upload/parts'
 import { assertConversationReads } from '@/mexerica/transfer-conversation'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
-export type {
-  CreatedItemView,
-  CreatedTransferView,
-  FileIntentInput,
-  ResolvedFileView,
-  TransferGroupView,
-  TransferScope,
-} from './service-shared'
+export type { FileIntentInput, TransferGroupView, TransferScope } from './service-shared'
 
 export async function createTransfer(
   scope: TransferScope,
@@ -200,6 +193,31 @@ export async function resolveDownloads(
   return view(group, items, provider)
 }
 
+async function viewsOfUsableGroups(
+  groups: FileTransferGroup[],
+  provider?: Parameters<typeof view>[2],
+): Promise<TransferGroupView[]> {
+  const items = await fileTransferItems()
+    .find({ groupId: { $in: groups.map((g) => g._id) } })
+    .toArray()
+  const byGroup = new Map<string, FileTransferItem[]>()
+
+  for (const item of items) {
+    const key = item.groupId.toHexString()
+    const list = byGroup.get(key) ?? []
+
+    list.push(item)
+    byGroup.set(key, list)
+  }
+  // Only surface groups that have at least one downloadable file — a failed
+  // create (group exists but no object landed) is noise, not a download card.
+  const usable = groups.filter((g) =>
+    (byGroup.get(g._id.toHexString()) ?? []).some((i) => i.status === 'ready'),
+  )
+
+  return Promise.all(usable.map((g) => view(g, byGroup.get(g._id.toHexString()) ?? [], provider)))
+}
+
 // List a scope's transfer groups in a direction (most recent first), e.g. the
 // download groups an agent produced in a conversation. No presigned URLs here
 // — those are minted on-demand by resolveDownloads when the user clicks.
@@ -221,25 +239,8 @@ export async function listTransferGroups(
     .toArray()
 
   if (groups.length === 0) return []
-  const items = await fileTransferItems()
-    .find({ groupId: { $in: groups.map((g) => g._id) } })
-    .toArray()
-  const byGroup = new Map<string, FileTransferItem[]>()
 
-  for (const item of items) {
-    const key = item.groupId.toHexString()
-    const list = byGroup.get(key) ?? []
-
-    list.push(item)
-    byGroup.set(key, list)
-  }
-  // Only surface groups that have at least one downloadable file — a failed
-  // create (group exists but no object landed) is noise, not a download card.
-  const usable = groups.filter((g) =>
-    (byGroup.get(g._id.toHexString()) ?? []).some((i) => i.status === 'ready'),
-  )
-
-  return Promise.all(usable.map((g) => view(g, byGroup.get(g._id.toHexString()) ?? [])))
+  return viewsOfUsableGroups(groups)
 }
 
 // Download groups a conversation pushed after `since`, with presigned GET
@@ -269,23 +270,8 @@ export async function listSessionDownloadsSince(args: {
 
   if (groups.length === 0) return []
   const provider = getStorageProvider(args.teamId.toHexString())
-  const items = await fileTransferItems()
-    .find({ groupId: { $in: groups.map((g) => g._id) } })
-    .toArray()
-  const byGroup = new Map<string, FileTransferItem[]>()
 
-  for (const item of items) {
-    const key = item.groupId.toHexString()
-    const list = byGroup.get(key) ?? []
-
-    list.push(item)
-    byGroup.set(key, list)
-  }
-  const usable = groups.filter((g) =>
-    (byGroup.get(g._id.toHexString()) ?? []).some((i) => i.status === 'ready'),
-  )
-
-  return Promise.all(usable.map((g) => view(g, byGroup.get(g._id.toHexString()) ?? [], provider)))
+  return viewsOfUsableGroups(groups, provider)
 }
 
 export async function getTransferGroup(

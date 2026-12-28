@@ -52,7 +52,7 @@ export function callSignature(tool: string, args: unknown): string | null {
   return `${tool}:${digest}`
 }
 
-function dropOldest(entries: Set<string> | Map<string, number>): void {
+export function dropOldest(entries: Set<string> | Map<string, unknown>): void {
   for (const key of entries.keys()) {
     entries.delete(key)
 

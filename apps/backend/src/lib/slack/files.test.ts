@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { usePosthog } from '@/lib/test/doubles/posthog'
@@ -157,6 +158,19 @@ describe('shareTransferGroupsToSlackThread', () => {
     expect(String(fallback!.text)).toContain('`b.txt`')
     expect(String(fallback!.text)).toContain('re-installing')
     expect(fallback).toMatchObject({ channel: 'C1', threadTs: '111.222' })
+  })
+
+  test('a channel reports upload failure in the configured language without repeating the post', async () => {
+    failGetUploadUrlWith = 'missing_scope'
+    await shareTransferGroupsToSlackThread({
+      ...shareArgs,
+      groups: [group([readyFile('a.txt'), readyFile('b.txt')])],
+      failureText: async () => 'Confira as permissões no Slack.',
+    })
+
+    expect(apiCalls.filter((call) => call.method === 'chat.postMessage')).toEqual([
+      expect.objectContaining({ text: 'Confira as permissões no Slack.', threadTs: '111.222' }),
+    ])
   })
 
   test('an oversized file is not fetched and lands in the fallback note', async () => {

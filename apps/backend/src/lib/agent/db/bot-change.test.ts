@@ -18,28 +18,40 @@ const botId = new ObjectId()
 // The Bots whose stored photos were pruned.
 let pruned: string[] = []
 
+// The history of a Bot's instructions, which a database of its own test covers.
+const versions = {
+  createIndex: () => Promise.resolve(''),
+  findOne: () => Promise.resolve(null),
+  insertOne: () => Promise.resolve({}),
+  deleteMany: () => Promise.resolve({}),
+}
+
 useDb({
+  withTransaction: (body) => body(undefined as never),
   db: (() => ({
-    collection: () => ({
-      updateOne: (filter: object, update: Update) => {
-        filters.push(filter)
-        updates.push(update)
+    collection: (name: string) =>
+      name === 'mexerica_bot_instruction_versions'
+        ? versions
+        : {
+            updateOne: (filter: object, update: Update) => {
+              filters.push(filter)
+              updates.push(update)
 
-        return Promise.resolve({ matchedCount: 1, modifiedCount: 1, upsertedCount: 1 })
-      },
-      findOneAndUpdate: (_filter: object, update: Update) => {
-        updates.push(update)
+              return Promise.resolve({ matchedCount: 1, modifiedCount: 1, upsertedCount: 1 })
+            },
+            findOneAndUpdate: (_filter: object, update: Update) => {
+              updates.push(update)
 
-        return Promise.resolve({ _id: botId })
-      },
-      // Pruning: the Bot's current face is not a stored photo here.
-      findOne: () => Promise.resolve(null),
-      deleteMany: (filter: { userId: ObjectId }) => {
-        pruned.push(filter.userId.toHexString())
+              return Promise.resolve({ _id: botId })
+            },
+            // Pruning: the Bot's current face is not a stored photo here.
+            findOne: () => Promise.resolve(null),
+            deleteMany: (filter: { userId: ObjectId }) => {
+              pruned.push(filter.userId.toHexString())
 
-        return Promise.resolve()
-      },
-    }),
+              return Promise.resolve()
+            },
+          },
   })) as unknown as typeof dbActual.db,
 })
 
@@ -79,6 +91,7 @@ test('changing a face and taking it away are both recorded', async () => {
     // No avatar on the record: the Bot is a Task again.
     {
       $unset: { avatar: '', avatarBackground: '' },
+      $set: { wasBot: true },
       $push: recorded({ actorId: 'alice', via: 'avatar_route' }),
     },
   ])
@@ -101,6 +114,7 @@ test('a background is stored with the face; none and taking the face away clear 
     { $set: { avatar: '05-rembrandt' }, $unset: { avatarBackground: '' }, $push: change },
     {
       $unset: { avatar: '', avatarBackground: '' },
+      $set: { wasBot: true },
       $push: recorded({ actorId: 'alice', via: 'avatar_route' }),
     },
   ])
@@ -147,4 +161,13 @@ test('a conversation created as a Bot starts with the record', async () => {
     sessionId: 'caller',
     avatar: '07-ada',
   })
+})
+
+test('"Make this a Bot" records its owner only from the app, and clears an older mark', async () => {
+  await claimBotAvatar('s1', '07-ada', 'alice', true)
+  await claimBotAvatar('s1', '07-ada', 'alice', false)
+
+  expect(updates[0]?.$set).toMatchObject({ madeByOwner: true })
+  expect(updates[1]?.$set).not.toHaveProperty('madeByOwner')
+  expect(updates[1]?.$unset).toEqual({ madeByOwner: '' })
 })

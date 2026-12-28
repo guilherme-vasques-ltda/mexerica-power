@@ -850,7 +850,7 @@ test('“In use now” is on the chosen source only, and only while it is really
 
 test('a test of OpenRouter calls OpenRouter only, with consent, and names the model that answered', async () => {
   const tested: string[] = []
-  const { container, button, click, bridge } = await mount(OPENROUTER_ON, {
+  const { container, button, click } = await mount(OPENROUTER_ON, {
     testConnection: (source) => {
       tested.push(source)
 
@@ -865,8 +865,7 @@ test('a test of OpenRouter calls OpenRouter only, with consent, and names the mo
     container.querySelector('p[role="status"].text-status-success')?.textContent ?? '',
     /^Connection working · typesafe\/jev-1\.14 answered in 42 ms$/,
   )
-  // Consent withdrawn: the result is gone, the button is off and main is not asked again.
-  await bridge.update({ consent: false })
+  // Without consent the button is off and main is not asked.
   const off = await mount({
     ...OPENROUTER_ON,
     decision: { ...OPENROUTER_ON.decision, consent: false },

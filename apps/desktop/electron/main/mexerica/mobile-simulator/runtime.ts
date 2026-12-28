@@ -29,13 +29,11 @@ export function sameOwner(entry: ProcessOwner, owner: Owner): boolean {
 export type SimulatorRuntimeOptions = {
   run: Runner
   registry?: Registry
-  execOptions?: ExecOptions
 }
 
 export function createSimulatorRuntime({
   run,
   registry = new ProcessRegistry(),
-  execOptions,
 }: SimulatorRuntimeOptions) {
   const bootedIos = new Map<string, IosRecord>()
   const pendingBoots = new Set<PendingBoot>()
@@ -49,7 +47,7 @@ export function createSimulatorRuntime({
     if (childrenActive() >= MAX_CHILDREN) throw new MobileSimulatorFailure('failed')
     activeCommands += 1
     try {
-      return await run(spec, { ...execOptions, ...extra })
+      return await run(spec, { ...extra })
     } finally {
       activeCommands -= 1
     }
@@ -83,12 +81,9 @@ export function createSimulatorRuntime({
   return {
     registry,
     exec,
-    childrenActive,
     bootedIos,
     hasIos: (udid: string) => bootedIos.has(udid),
     iosRecord: (udid: string) => bootedIos.get(udid),
-    cancelPending,
-    shutdownRecord,
     canSpawn: () => childrenActive() < MAX_CHILDREN,
     withBootSlot: async <T>(
       owner: Owner,
@@ -147,5 +142,3 @@ export function createSimulatorRuntime({
     },
   }
 }
-
-export type SimulatorRuntime = ReturnType<typeof createSimulatorRuntime>

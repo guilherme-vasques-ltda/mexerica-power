@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
+import { offensiveProfileName, publicationReviewEnabled } from '@/mexerica/publication-review/names'
 
 import { pruneAvatars } from './avatar-upload'
 import { hostedAvatarOwner, trustedAvatarURL } from './avatar-url'
@@ -35,7 +37,23 @@ export const profileUpdateSchema = z
   })
   .strict()
 
+const languageOnly = z.object({ language: z.enum(SUPPORTED_LANGUAGES) }).strict()
+
 export async function updateProfile(userId: string, input: unknown) {
+  // A second device may have edited the profile since the language picker opened.
+  const preference = languageOnly.safeParse(input)
+
+  if (preference.success) {
+    const user = await users().findOneAndUpdate(
+      { _id: new ObjectId(userId), deletedAt: { $exists: false } },
+      { $set: { language: preference.data.language, updatedAt: new Date() } },
+      { returnDocument: 'after' },
+    )
+
+    if (!user) throw new AppError(404, 'user_not_found', 'Your account no longer exists')
+
+    return mapUser(user)
+  }
   const parsed = profileUpdateSchema.safeParse(input)
 
   if (!parsed.success)
@@ -49,8 +67,16 @@ export async function updateProfile(userId: string, input: unknown) {
   // URL, leaves the avatar as stored: republishing an outdated photo here could
   // race the prune that deletes it.
   const { avatarURL, language, ...fields } = parsed.data
+  const review = publicationReviewEnabled()
+
+  if (review && (offensiveProfileName(fields.name) || offensiveProfileName(fields.username)))
+    throw new AppError(
+      400,
+      'profile_name_offensive',
+      'Choose a name and username without offensive language.',
+    )
   const changes = {
-    ...(owner ? fields : { ...fields, avatarURL }),
+    ...(owner || review ? fields : { ...fields, avatarURL }),
     ...(language ? { language } : {}),
   }
 

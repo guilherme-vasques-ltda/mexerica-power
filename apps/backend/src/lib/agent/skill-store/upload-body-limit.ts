@@ -1,5 +1,7 @@
 import { bodyLimit } from 'hono/body-limit'
 
+import { AppError } from '@/lib/errors'
+
 import { MAX_SKILL_UPLOAD_BYTES } from './service'
 
 /** File limit plus multipart field names, boundaries, and disposition headers. */
@@ -19,3 +21,24 @@ export const skillUploadBodyLimit = bodyLimit({
       413,
     ),
 })
+
+/** The object key and file of an upload form, checked. */
+export function parseSkillUpload(body: Record<string, unknown>): { key: string; file: File } {
+  const { key, file } = body
+
+  if (typeof key !== 'string' || !key.trim()) {
+    throw new AppError(400, 'invalid_input', 'key is required')
+  }
+  if (!(file instanceof File)) {
+    throw new AppError(400, 'invalid_input', 'file is required')
+  }
+  if (file.size > MAX_SKILL_UPLOAD_BYTES) {
+    throw new AppError(
+      413,
+      'skill_upload_too_large',
+      `Upload exceeds ${String(MAX_SKILL_UPLOAD_BYTES)} bytes`,
+    )
+  }
+
+  return { key, file }
+}

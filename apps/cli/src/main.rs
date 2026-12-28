@@ -121,7 +121,7 @@ enum Command {
         /// Create a Bot named NAME.
         #[arg(long, requires = "name")]
         create: bool,
-        /// Mint a token a script can use as Bot NAME: it reads and posts in its channels and drives its Jobs over MCP, until the Bot is archived. Shown once.
+        /// Mint a token that can only read and post in Bot NAME's channels. It does not work with MCP and stops working when the Bot is archived. Shown once.
         #[arg(long, requires = "name", conflicts_with = "create")]
         token: bool,
         /// The new Bot's face, such as 01-vermeer-girl (the desktop's Bot picker shows them).
@@ -143,6 +143,15 @@ enum Command {
     Stop {
         #[arg(long)]
         session: String,
+    },
+    /// Compact the AI's memory of a job or chat; its messages stay as they are.
+    Compact {
+        #[arg(long)]
+        session: String,
+        /// Where no way to compact the AI was found, start a new session with only the recent
+        /// messages. The AI loses the older details, and this cannot be undone.
+        #[arg(long)]
+        new_session: bool,
     },
     /// Run this computer's Claude Code and Codex as local runtimes, as the desktop app does.
     /// On Linux with systemd it installs and starts the user service `nuphos-agent`, which
@@ -197,6 +206,13 @@ enum Command {
     Files {
         #[command(subcommand)]
         command: FilesCommand,
+    },
+    /// A computer of the operator's stock: enroll it and report its health. Needs no sign-in.
+    #[cfg(target_os = "linux")]
+    #[command(hide = true)]
+    Machine {
+        #[command(subcommand)]
+        command: mexerica::stock_machine::MachineCommand,
     },
     /// Install the official wacli on this computer, to run by hand. Needs no sign-in.
     Wacli {
@@ -425,6 +441,8 @@ async fn run(args: Args) -> Result<i32> {
             return Ok(0);
         }
         Some(Command::Update) => return update::update().await,
+        #[cfg(target_os = "linux")]
+        Some(Command::Machine { command }) => return mexerica::stock_machine::command(command).await,
         Some(Command::Wacli { command }) => return mexerica::wacli::command(*command, args.json).await,
         Some(Command::Voice { command: None }) => {
             println!("{}", voice::answer(args.json));
@@ -553,6 +571,9 @@ async fn run(args: Args) -> Result<i32> {
             cli::model(&mut ctx, value, effort, session).await.map(|_| 0)
         }
         Some(Command::Stop { session }) => cli::stop(&ctx, &session).await.map(|_| 0),
+        Some(Command::Compact { session, new_session }) => {
+            mexerica::compact::command(&ctx, Some(&session), new_session).await
+        }
         Some(Command::Files { command }) => {
             use mexerica::files::Op;
             let (bot, op) = match command {
@@ -567,6 +588,8 @@ async fn run(args: Args) -> Result<i32> {
         }
         #[cfg(target_os = "linux")]
         Some(Command::EngineVault) => unreachable!("handled before sign-in"),
+        #[cfg(target_os = "linux")]
+        Some(Command::Machine { .. }) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
         Some(Command::Storage) => mexerica::storage::command(&ctx.api, ctx.json).await,
@@ -1040,5 +1063,14 @@ mod vault_args {
         assert!(login.contains("mexerica bots NAME --token"), "{login}");
         assert!(!login.contains("settings/tokens"), "{login}");
         assert!(!login.contains("web.mexerica.app"), "{login}");
+    }
+
+    #[test]
+    fn bot_token_help_describes_channel_only_access() {
+        let mut command = <crate::Args as clap::CommandFactory>::command();
+        let help = command.find_subcommand_mut("bots").expect("bots").render_long_help().to_string();
+        let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(help.contains("can only read and post in Bot NAME's channels"), "{help}");
+        assert!(help.contains("does not work with MCP"), "{help}");
     }
 }

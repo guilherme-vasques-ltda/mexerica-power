@@ -27,8 +27,7 @@ export const cloudflareAppsChannels = {
     teamId: string,
     accountId: string,
     projectName: string,
-    branch?: string,
-  ) => atlas.createCloudflarePagesDeployment(teamId, accountId, projectName, branch),
+  ) => atlas.createCloudflarePagesDeployment(teamId, accountId, projectName),
   'atlas:retryCloudflarePagesDeployment': (
     _e: unknown,
     teamId: string,
@@ -79,18 +78,6 @@ export const cloudflareAppsChannels = {
     accountId: string,
     input: atlas.CloudflareD1DatabaseInput,
   ) => atlas.createCloudflareD1Database(teamId, accountId, input),
-  'atlas:getCloudflareD1Database': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    databaseId: string,
-  ) => atlas.getCloudflareD1Database(teamId, accountId, databaseId),
-  'atlas:openCloudflareD1InDatabases': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    databaseId: string,
-  ) => atlas.openCloudflareD1InDatabases(teamId, accountId, databaseId),
   'atlas:deleteCloudflareD1Database': (
     _e: unknown,
     teamId: string,
@@ -109,8 +96,7 @@ export const cloudflareAppsChannels = {
     accountId: string,
     databaseId: string,
     sql: string,
-    params?: string[],
-  ) => atlas.queryCloudflareD1(teamId, accountId, databaseId, sql, params),
+  ) => atlas.queryCloudflareD1(teamId, accountId, databaseId, sql),
   // --- Cloudflare KV ---
   'atlas:listCloudflareKvNamespaces': (_e: unknown, teamId: string, accountId: string) =>
     atlas.listCloudflareKvNamespaces(teamId, accountId),

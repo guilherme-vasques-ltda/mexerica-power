@@ -4,6 +4,7 @@ import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb.ts'
 import { parseDesktopFilter } from '../lib/desktopScreens.ts'
 import { isTeamId } from '../lib/teamId.ts'
 import { renamedTeamNavKey } from '../lib/teamOverviewNav.ts'
+import { cleanUrl } from '../mexerica/browser-profiles/library.ts'
 import { saveBrowserAudio } from '../mexerica/browser-audio/store.ts'
 import { settingsSectionForPage } from '../views/settings/settingsNav.ts'
 
@@ -28,6 +29,8 @@ export type PersistedWorkspaceTab = {
   navHistoryIndex: number
   title?: string
   browserAudio?: SavedBrowserAudio
+  browserProfile?: WorkspaceTabState['browserProfile']
+  browserZoom?: number
 }
 
 export type PersistedWorkspace = {
@@ -42,7 +45,13 @@ export function serializeWorkspace(
   // Live SSH terminal tabs can't survive a restart (the PTY is gone), and their
   // bare account-scope snapshot would restore as a misleading list view — skip
   // them so only restorable tabs are remembered.
-  const persistable = tabs.filter((tab) => tab.sshTerminal === null)
+  const persistable = tabs.filter(
+    (tab) =>
+      tab.sshTerminal === null &&
+      tab.browserProfile?.kind !== 'temporary' &&
+      tab.browserProfile?.kind !== 'bot' &&
+      !(tab.active === 'team.browser' && tab.browserUrl && !cleanUrl(tab.browserUrl)),
+  )
 
   if (persistable.length === 0) return null
   const activeId = tabs.find((tab) => tab.id === activeTabId)?.id ?? null
@@ -53,7 +62,13 @@ export function serializeWorkspace(
 
   return {
     tabs: persistable.map((tab) => ({
-      navHistory: tab.navHistory,
+      navHistory: tab.navHistory.map((nav) =>
+        nav.browserUrl ? { ...nav, browserUrl: cleanUrl(nav.browserUrl) } : nav,
+      ),
+      ...(tab.browserProfile
+        ? { browserProfile: { id: tab.browserProfile.id, kind: tab.browserProfile.kind } }
+        : {}),
+      ...(tab.browserZoom ? { browserZoom: tab.browserZoom } : {}),
       navHistoryIndex: Math.min(
         Math.max(0, tab.navHistoryIndex),
         Math.max(0, tab.navHistory.length - 1),
@@ -212,6 +227,9 @@ function hasDesktopTarget(snapshot: NavigationSnapshot): boolean {
 }
 
 export function restorePersistedTab(persisted: PersistedWorkspaceTab): WorkspaceTabState | null {
+  const key = persisted.browserProfile
+
+  if (key && (!key.id || !['personal', 'work', 'legacy'].includes(key.kind))) return null
   const entries = (Array.isArray(persisted.navHistory) ? persisted.navHistory : [])
     .map(withRenamedPage)
     .map(withKnownConnectorDetail)
@@ -232,6 +250,8 @@ export function restorePersistedTab(persisted: PersistedWorkspaceTab): Workspace
 
   return {
     ...restoreNavigation(base, snapshot, index),
+    browserProfile: key,
+    browserZoom: persisted.browserZoom,
     navHistory,
     restoredTitle: persisted.title && (RENAMED_PAGE_TITLES[persisted.title] ?? persisted.title),
   }

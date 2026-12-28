@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
+
+import { responseCompression } from '@/middleware/compression'
 
 import { answerMcp } from './http-answer'
 
@@ -25,18 +28,22 @@ test('a quick call answers as plain JSON', async () => {
 // #3156: a proxy drops a request that stays silent past its read timeout, so a long call
 // sends whitespace while it works; JSON readers skip it.
 test('a long call sends whitespace before its JSON, and the body still parses', async () => {
-  const response = await app(() => after(90)).request('/mcp', { method: 'POST' })
+  const work = Promise.withResolvers<{ status: 200; body: JsonRpcResponse }>()
+  const response = await app(() => work.promise).request('/mcp', { method: 'POST' })
   const reader = response.body!.getReader()
   const first = await reader.read()
+  const second = await reader.read()
+
+  work.resolve({ status: 200, body: result })
 
   expect(response.status).toBe(200)
   expect(response.headers.get('content-type')).toContain('application/json')
-  expect(new TextDecoder().decode(first.value).trim()).toBe('')
-  let text = new TextDecoder().decode(first.value)
+  let text = new TextDecoder().decode(first.value) + new TextDecoder().decode(second.value)
+
+  expect(text).toMatch(/^ {2,}$/)
 
   for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read())
     text += new TextDecoder().decode(chunk.value)
-  expect(text.length).toBeGreaterThan(JSON.stringify(result).length + 1)
   expect(JSON.parse(text)).toEqual(result)
 })
 
@@ -47,4 +54,31 @@ test('a notification still answers 202 with no body', async () => {
 
   expect(response.status).toBe(202)
   expect(await response.text()).toBe('')
+})
+
+test('a long call flushes spaces even when the client requests gzip', async () => {
+  const work = Promise.withResolvers<{ status: 200; body: JsonRpcResponse }>()
+  const compressed = new Hono().use('*', responseCompression()).route(
+    '/',
+    app(() => work.promise),
+  )
+
+  try {
+    const response = await compressed.request('/mcp', {
+      method: 'POST',
+      headers: { 'Accept-Encoding': 'gzip' },
+    })
+
+    expect(response.headers.get('content-encoding')).toBeNull()
+    expect(response.headers.get('cache-control')).toContain('no-transform')
+    const reader = response.clone().body!.getReader()
+
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe(' ')
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe(' ')
+    void reader.cancel()
+    work.resolve({ status: 200, body: result })
+    expect(await response.json()).toEqual(result)
+  } finally {
+    work.resolve({ status: 200, body: result })
+  }
 })

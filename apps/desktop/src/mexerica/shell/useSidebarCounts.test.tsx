@@ -53,16 +53,17 @@ const sections: Section[] = [
     title: 'Tasks',
     items: [
       item({ key: 't1', task: true, taskState: 'attention' }),
-      item({ key: 't2', task: true, taskState: 'attention', dot: 'waiting' }),
+      item({ key: 't2', task: true, taskState: 'attention', dot: 'waiting', unread: true }),
       item({ key: 't3', task: true, bot: true, taskState: 'attention' } as Partial<Item>),
-      item({ key: 't4', task: true, taskState: 'working' }),
+      item({ key: 't4', task: true, taskState: 'working', unread: true }),
+      item({ key: 't5', task: true, taskState: 'idle', unread: true }),
     ],
   },
 ]
 
-test('the counts: unread Bots once each, Tasks needing the viewer, then the Inbox', () => {
+test('the tab counts unread Bots and Tasks including running work, then the Inbox', () => {
   // A question waiting on the viewer counts on the Inbox alone.
-  assert.deepEqual(sidebarCounts(sections, 4), [1, 1, 4])
+  assert.deepEqual(sidebarCounts(sections, 4), [1, 2, 4])
   assert.deepEqual(sidebarCounts([], 0), [0, 0, 0])
 })
 
@@ -83,7 +84,7 @@ test('the Dock badge is set once for a total and reset to 0 on unmount', async (
   await act(() => root.render(createElement(Harness, { teamSections: sections })))
   // A re-render with the same total does not set it again.
   await act(() => root.render(createElement(Harness, { teamSections: [...sections] })))
-  assert.deepEqual(counts, [1, 1, 2])
+  assert.deepEqual(counts, [1, 2, 2])
   assert.deepEqual(badges, [4])
   await act(() => root.unmount())
   assert.deepEqual(badges, [4, 0])

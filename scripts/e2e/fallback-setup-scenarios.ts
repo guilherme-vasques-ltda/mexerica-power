@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3184: a turn its runtime cannot run leads to that runtime's team fallback.
 import { agentLog } from './agent-log.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
@@ -62,7 +63,7 @@ export const fallbackSetupScenarios: Scenario[] = [
 
       await page.reload()
       await newTask(page)
-      await choose(page, page.getByRole('button', { name: /^Runtime:/ }), FIXTURE)
+      await choose(page, page.getByRole('button', { name: /^AI:/ }), FIXTURE)
       await send(page, `Out of usage E2E_USAGE_LIMIT ${marker}`)
       await page
         .getByText('You’ve hit your usage limit')
@@ -70,7 +71,7 @@ export const fallbackSetupScenarios: Scenario[] = [
         .first()
         .waitFor()
       // #3313: Switch runtime opens one runtime list, the one beside this failure.
-      await page.getByRole('button', { name: 'Switch runtime' }).first().click()
+      await page.getByRole('button', { name: 'Switch AI' }).first().click()
       await page.getByRole('menu').first().waitFor()
       if ((await page.getByRole('menu').count()) !== 1)
         throw new Error(`Switch runtime opened ${await page.getByRole('menu').count()} lists`)
@@ -84,14 +85,14 @@ export const fallbackSetupScenarios: Scenario[] = [
       await page.screenshot({ path: `${artifacts}/fallback-offered.png` })
       await setUp.click()
       await dialog.getByText(new RegExp(`^For .*${FIXTURE} · shared with your team`)).waitFor()
-      await choose(page, dialog.getByRole('button', { name: /^Runtime:/ }), SECOND)
+      await choose(page, dialog.getByRole('button', { name: /^AI:/ }), SECOND)
       // Shot once the runtime list has closed, not while it fades.
       await until(
         'the runtime list to close',
         async () => (await page.getByRole('menu').count()) === 0,
       )
       await page.screenshot({ path: `${artifacts}/fallback-dialog.png` })
-      await dialog.getByRole('button', { name: 'Save & switch this Task' }).click()
+      await dialog.getByRole('button', { name: 'Save & switch this Job' }).click()
 
       // Saved for the team first, then this Task moved through the ordinary move and its turn ran again.
       await page.getByText(new RegExp(`Retrying on .*${SECOND}`)).waitFor()
@@ -115,9 +116,9 @@ export const fallbackSetupScenarios: Scenario[] = [
       const before = onSecond()
 
       await newTask(page)
-      await choose(page, page.getByRole('button', { name: /^Runtime:/ }), FIXTURE)
+      await choose(page, page.getByRole('button', { name: /^AI:/ }), FIXTURE)
       await send(page, `Out of usage again E2E_USAGE_LIMIT ${marker}`)
-      await page.getByText(new RegExp(`so this task moved to .*${SECOND}`)).waitFor()
+      await page.getByText(new RegExp(`so this job moved to .*${SECOND}`)).waitFor()
       await until('the turn to go on on the second agent', async () => onSecond() > before)
       if ((await page.getByRole('button', { name: 'Set up fallback' }).count()) > 0)
         throw new Error('A runtime with a fallback still offers to set one up')

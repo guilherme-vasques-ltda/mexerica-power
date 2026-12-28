@@ -6,6 +6,7 @@ import { useSlowPoll } from '../hooks/useSlowPoll'
 import { t } from '../i18n'
 import { useLinkOnlyRowMenu, useWorkspaceRowLink } from '../lib/workspaceRowLink'
 
+import { CenteredError, CenteredLoading } from './CenteredPanels'
 import { prColumns, runColumns } from './github-repo/githubRepoColumns'
 import { matchesPullFilter, matchesRunFilter } from './github-repo/repoFilters'
 import { useResetOnKey } from './useResetOnKey'
@@ -149,15 +150,9 @@ export function GithubRepoDetailView({
       {tab === 'prs' && (
         <>
           {prsError ? (
-            <div className="flex-1 flex items-center justify-center px-4">
-              <div className="text-error text-[12.5px] max-w-lg text-center whitespace-pre-wrap">
-                {prsError}
-              </div>
-            </div>
+            <CenteredError message={prsError} surface="github_repo_pulls_error" />
           ) : prs === null ? (
-            <div className="flex-1 flex items-center justify-center text-tertiary text-[12.5px]">
-              {t('Loading…')}
-            </div>
+            <CenteredLoading />
           ) : (
             <>
               {prMenu}
@@ -186,15 +181,9 @@ export function GithubRepoDetailView({
       {tab === 'actions' && (
         <>
           {runsError ? (
-            <div className="flex-1 flex items-center justify-center px-4">
-              <div className="text-error text-[12.5px] max-w-lg text-center whitespace-pre-wrap">
-                {runsError}
-              </div>
-            </div>
+            <CenteredError message={runsError} surface="github_repo_runs_error" />
           ) : runs === null ? (
-            <div className="flex-1 flex items-center justify-center text-tertiary text-[12.5px]">
-              {t('Loading…')}
-            </div>
+            <CenteredLoading />
           ) : (
             <>
               {runMenu}

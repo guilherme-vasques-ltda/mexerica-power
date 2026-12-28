@@ -1,20 +1,7 @@
 import { getClients, withAuthRetry } from './client'
 import { parseCpu, parseMemory } from './utils'
 
-export type ContainerUsageRow = {
-  namespace: string
-  pod: string
-  container: string
-  node: string | null
-  // CPU in millicores, memory in bytes. `*_pct` is usage/limit*100, null when
-  // that dimension has no limit (a "% of limit" figure is undefined then).
-  cpu_usage: number | null
-  cpu_limit: number | null
-  cpu_pct: number | null
-  memory_usage: number | null
-  memory_limit: number | null
-  memory_pct: number | null
-}
+import type { ContainerUsageRow } from '../../shared/types/k8s-workloads.ts'
 
 // Sorted by the higher of the two ratios, the payload is capped so a large
 // cluster (hundreds of pods) can't ship an unbounded list every poll. The

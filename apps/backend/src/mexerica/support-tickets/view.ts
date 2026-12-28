@@ -5,7 +5,6 @@ import { maskReport } from './mask'
 import type { SupportReport } from './store'
 
 export const PLATFORMS = ['macos', 'windows', 'linux', 'ios', 'android', 'cli'] as const
-export type ReportPlatform = (typeof PLATFORMS)[number]
 
 /** The app's own name and version, as `name/1.2.3`; anything else a client sent is not kept. */
 const CLIENT = /^[a-z][a-z0-9-]{0,39}\/\d{1,4}\.\d{1,4}\.\d{1,6}(?:[-+][a-z0-9.]{1,20})?$/i
@@ -61,6 +60,14 @@ export function cardView(stored: SupportReport, now: Date) {
 /** Management's view of a sent ticket. */
 export function ticketView(stored: SupportReport) {
   const report = maskReport(stored)
+  const target = report.moderationTarget
+  const steps = !target
+    ? report.steps
+    : target.kind === 'page'
+      ? target.url
+      : target.kind === 'member'
+        ? `Member: ${target.memberId} · Team: ${report.teamId}`
+        : `Conversation: ${target.conversationId} · Message: ${target.messageId} · Team: ${report.teamId}`
 
   return {
     id: report._id.toHexString(),
@@ -68,7 +75,7 @@ export function ticketView(stored: SupportReport) {
     origin: report.origin,
     title: report.title,
     description: report.description,
-    ...(report.steps ? { steps: report.steps } : {}),
+    ...(steps ? { steps } : {}),
     ...(report.runtime ? { runtime: report.runtime } : {}),
     ...(report.client ? { client: report.client } : {}),
     ...(report.platform ? { platform: report.platform } : {}),

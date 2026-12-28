@@ -223,10 +223,6 @@ export async function skillPackageEtags(
   return etagsByRelativeKey(normalized, objects)
 }
 
-export function mutationError(err: unknown): string {
-  return err instanceof Error ? err.message : String(err)
-}
-
 export async function refreshScopeAfterMutation(scope: string): Promise<void> {
   try {
     await syncScope(scope)

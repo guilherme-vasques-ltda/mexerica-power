@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts
   - id: openwiki-source-291d23556f8f34b941c08cb8
     resource: repo://apps/backend/src/mexerica/projects/schema.ts
+  - id: openwiki-source-f1fedb2db128dbfbdec20d1e
+    resource: repo://apps/backend/src/mexerica/shared-tasks/routes.ts
   - id: openwiki-source-6247a1b211847fd05e4d3b64
     resource: repo://apps/backend/src/mexerica/shared-tasks/rules.test.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
@@ -62,7 +64,7 @@ container, on a server, or on someone's own computer.
 apps/backend   Bun + Hono API          apps/desktop  Electron + React workspace
 apps/runtime   runtime image + OpenAB  apps/cli      Rust terminal client
 apps/ios       SwiftUI client          apps/android  Jetpack Compose client
-deploy/        compose, helm, railway  scripts/      dev launcher, e2e, CI checks
+deploy/        compose, mexerica, helm, railway  scripts/  dev launcher, e2e, CI checks
 ```
 
 Start with [System overview](architecture/system-overview.md) for how the pieces

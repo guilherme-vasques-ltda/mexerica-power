@@ -13,15 +13,14 @@ import type { Scenario } from './ui.ts'
 
 // A team-wide listing follows each binding's own rule: an admin off its list sees a shared
 // binding, never another member's private one.
-export async function adminListingFlow(stack: Flow, log: (line: string) => void = () => {}) {
+export async function adminListingFlow(stack: Flow) {
   const owner = client(stack.apiUrl, stack.token)
   const gitlab = await startFixtureGitlab(4444)
 
   try {
     const { memberId: listedId } = await joinAsAdmin(stack, owner)
-    const { member: admin, memberId: adminId } = await joinAsAdmin(stack, owner)
+    const { member: admin } = await joinAsAdmin(stack, owner)
 
-    log(`admins ${listedId} and ${adminId} joined`)
     must(
       (await connectGitlab(stack, owner, gitlab.url, 'listing-code')).status === 200,
       'GitLab to connect',
@@ -37,7 +36,6 @@ export async function adminListingFlow(stack: Flow, log: (line: string) => void 
     ).memberAllowList[0]!
 
     must(!(await listed()), 'the other admin not to see the private binding in namespaces')
-    log('private: the admin off its list does not see it in namespaces')
 
     const shared = await owner('PUT', `${path}/${bindingId}/access`, {
       memberAllowList: [ownerId, listedId],
@@ -49,7 +47,6 @@ export async function adminListingFlow(stack: Flow, log: (line: string) => void 
       (await admin('GET', `${path}/${bindingId}/token`)).status === 200,
       'the other admin to use the shared binding directly too',
     )
-    log('shared with one teammate: the admin off its list sees it, as its own routes allow')
   } finally {
     gitlab.close()
   }

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  githubAccountRulesPath,
   githubAccountRulesUnavailable,
   githubAccountRulesWriteError,
   parseGithubAccountRules,
@@ -49,10 +48,6 @@ test('a broken or unknown answer hides the section instead of guessing', () => {
     }),
     null,
   )
-})
-
-test('requests go to the team rules route', () => {
-  assert.equal(githubAccountRulesPath('team 1'), '/teams/team%201/mexerica/github-account-rules')
 })
 
 test('an old or switched-off server hides the section; a conflict from a new one does not', () => {

@@ -100,6 +100,28 @@ test('parses valid macOS OCR helper output and passes exclusions/protectedApps',
   assert.equal(sent.maxLabels, 200)
 })
 
+test('the finer reading is asked for by name and gets more time', async () => {
+  for (const accurate of [false, true]) {
+    const fake = fakeSpawn({
+      stdout: JSON.stringify({ ok: true, windowId: 77, labels: [] }) + '\n',
+    })
+    const ocr = createOcrAdapter({
+      platform: 'darwin',
+      executable: '/opt/skyberga-ocr',
+      surface: () => surface,
+      excludedWindows: () => [],
+      timeoutMs: 1000,
+      launch: fake.launch,
+    })
+
+    assert.equal((await ocr(surface, new AbortController().signal, () => true, accurate)).ok, true)
+    const sent = JSON.parse(fake.stdinChunks.join('')) as { accurate?: boolean; timeoutMs: number }
+
+    assert.equal(sent.accurate, accurate || undefined)
+    assert.equal(sent.timeoutMs, accurate ? 2500 : 1000)
+  }
+})
+
 test('maps protected overlap/secureInput to quick_protected_app and rejects malformed JSON', async () => {
   const overlap = fakeSpawn({ stderr: 'overlap\n', code: 1 })
   const ocrOverlap = createOcrAdapter({

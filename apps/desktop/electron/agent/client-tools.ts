@@ -3,18 +3,14 @@ import * as k8s from '../k8s'
 
 import { logLocalTool, normalizeToolError } from './local-exec'
 
-import type { BrowserWindow } from 'electron'
-
 type ClientToolInput = Record<string, unknown>
 
-export type ClientToolExecutionResult =
-  | { stdout: string; stderr: string; exitCode: number }
-  | {
-      ok: boolean
-      info?: unknown
-      forwards?: unknown[]
-      error?: string
-    }
+export type ClientToolExecutionResult = {
+  ok: boolean
+  info?: unknown
+  forwards?: unknown[]
+  error?: string
+}
 
 function asInput(value: unknown): ClientToolInput {
   return value && typeof value === 'object' ? (value as ClientToolInput) : {}
@@ -25,7 +21,6 @@ export async function executeClientTool(args: {
   toolCallId: string
   toolName: string
   input: unknown
-  parentWindow?: BrowserWindow | null
 }): Promise<ClientToolExecutionResult> {
   const { sessionId, toolName } = args
   const input = asInput(args.input)

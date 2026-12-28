@@ -2,6 +2,7 @@ let current = { version: 0, pending: 0 }
 const listeners = new Set<() => void>()
 const empty: readonly string[] = []
 let selection = { scope: '', ids: empty }
+let opened = { scope: '', id: '' }
 
 type Draft = { text: string; clientKey?: string; pending?: boolean }
 const blank: Draft = { text: '' }
@@ -56,6 +57,15 @@ export function selectCaptain(scope: string, id: string, selected: boolean) {
   listeners.forEach((listener) => listener())
 }
 
+export function openedCaptain(scope: string) {
+  return opened.scope === scope ? opened.id : ''
+}
+
+export function openCaptain(scope: string, id: string) {
+  opened = { scope, id }
+  listeners.forEach((listener) => listener())
+}
+
 export const capyConnectionState = () => current
 
 export function subscribeCapyConnection(listener: () => void) {
@@ -76,6 +86,7 @@ export async function duringCapyConnectionChange<T>(call: () => Promise<T>) {
 
     drafts.clear()
     selection = { scope: '', ids: empty }
+    opened = { scope: '', id: '' }
 
     return result
   } finally {

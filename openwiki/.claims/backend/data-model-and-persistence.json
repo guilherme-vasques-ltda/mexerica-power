@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/db.ts#L1-L51",
-          "version": "repo-lines-v1:sha256:f5b97f5f04b4492833e1f1706435d72abb79dcd52fa7f96ce2245df48f3368b2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYTk0MmI4ZGY1NDhmMWIxNjJjM2U5OTI2OWM2OTE0MzIwNTRhMDlmZWY4ZmZhYmJkMDU4ZTRlNjkzNjdmZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:07d6e13affbf698c7992301d91bae7e79c07b0faed6c5d8989d3fdd7f4cf9757:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYTk0MmI4ZGY1NDhmMWIxNjJjM2U5OTI2OWM2OTE0MzIwNTRhMDlmZWY4ZmZhYmJkMDU4ZTRlNjkzNjdmZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZDZkODAzY2JkNjY2NmEyZDYzYjgwMGQ0N2FkYTY4YWE5YTk3YWYwOTliMTIzYWVjNGQ4MjNkZjBkYzJkYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNzM5YTA2YzFjYmIxMjQ0ZTMzNjNkMzhiY2Y5ZmE1MGNlODRmZWQzOTljMjE5M2EzYzdmMDhkNTk5MThiMmEifQ"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:7f3ea3a9d8737ae29fc9d2641a9190fe67e903679732dc6ff91e27cd00454044"
+          "version": "repo-file-v1:sha256:e65cece342649f7e7f7e500285407216459f7fa2fa947e0251bacc68aafa6039"
         }
       ]
     },
@@ -210,7 +210,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
-          "version": "repo-file-v1:sha256:932ade4fb2611163f1e9471b0d3562c8d63dc89030f6cd7b36f22d892d0954ce"
+          "version": "repo-file-v1:sha256:24d19267239b131b0e076d2da65987d07c4b6f5dcf768f467e18e0b3df6f737f"
         }
       ]
     },
@@ -252,7 +252,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:4fc74e9a1b4cebcf3d0e953df518a2b67d2c3a310484cb7bd6b245e6eaf0546c"
+          "version": "repo-file-v1:sha256:70f6c55c321a06f6a1a3f24f564ea2a55a6ca93e66c90464a0447e05c13ec115"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -266,7 +266,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:cda380824b01eb72b513774f9d8aea0099a6607a7095993a70750e491ac1d021"
+          "version": "repo-file-v1:sha256:2c0f198b83e41441aa0ad0ec19eb6e6430400c380370c469bc8ba8ec81f2ba91"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
@@ -428,11 +428,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-readers.ts",
-          "version": "repo-file-v1:sha256:7322ae5446b8cfe622f901e9f7965fa0a4ec8746bca408108f1cd23a1450c752"
+          "version": "repo-file-v1:sha256:f95853a37533e0d69b46bac43a6ae6777aae4368c463413cae85df36de46ebc1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
-          "version": "repo-file-v1:sha256:f502160561159d39127eb133119f3af13fa53e2e72b1af01b53e0bddd5c3e7c6"
+          "version": "repo-file-v1:sha256:daac36ebebf9e2ff68c86938cadf6253031c473f8a47456c4e965cce60e69154"
         },
         {
           "resource": "repo://apps/desktop/src/views/settings/VaultSharePicker.test.tsx",
@@ -468,7 +468,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-readers.ts",
-          "version": "repo-file-v1:sha256:7322ae5446b8cfe622f901e9f7965fa0a4ec8746bca408108f1cd23a1450c752"
+          "version": "repo-file-v1:sha256:f95853a37533e0d69b46bac43a6ae6777aae4368c463413cae85df36de46ebc1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/identity.ts",
@@ -548,7 +548,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/meetings/passive-and-drive.test.ts",
-          "version": "repo-file-v1:sha256:c13019639fc105477a7596506cd4535f6772dff2055d07f2272d8db2a48f2f73"
+          "version": "repo-file-v1:sha256:0c6611bca49c0cb7efd7eeafe99486d14da1276bb809b48e3c3577fb70194095"
         }
       ]
     },
@@ -622,7 +622,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:7f3ea3a9d8737ae29fc9d2641a9190fe67e903679732dc6ff91e27cd00454044"
+          "version": "repo-file-v1:sha256:e65cece342649f7e7f7e500285407216459f7fa2fa947e0251bacc68aafa6039"
         }
       ]
     },
@@ -708,7 +708,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
-          "version": "repo-file-v1:sha256:932ade4fb2611163f1e9471b0d3562c8d63dc89030f6cd7b36f22d892d0954ce"
+          "version": "repo-file-v1:sha256:24d19267239b131b0e076d2da65987d07c4b6f5dcf768f467e18e0b3df6f737f"
         }
       ]
     },

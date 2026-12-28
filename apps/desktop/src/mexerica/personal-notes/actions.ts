@@ -83,13 +83,20 @@ export async function saveNote(
   id: string,
   fields: NoteFields,
   baseRev: number,
+  opId: string,
 ): Promise<SaveResult> {
   try {
-    const { rev } = await apply(scope, { kind: 'note.edit', id, baseRev, fields })
+    const { rev } = await applyOperation(scope, {
+      kind: 'note.edit',
+      id,
+      baseRev,
+      fields,
+      opId,
+    })
 
     return { kind: 'saved', rev: rev ?? baseRev }
   } catch (error) {
-    if (blocked(error)) return { kind: 'failed' }
+    if (blocked(error)) return { kind: 'blocked' }
     if (error instanceof NotesError && error.code === 'personal_notes_conflict')
       return { kind: 'conflict' }
     if (error instanceof NotesError && error.code === 'personal_notes_gone') {

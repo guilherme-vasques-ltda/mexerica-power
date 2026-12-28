@@ -61,7 +61,7 @@ export const toolkitSchema = z.object({
   no_auth: z.boolean().optional(),
   auth_schemes: z.array(z.string()).optional(),
   composio_managed_auth_schemes: z.array(z.string()).optional(),
-  meta: z.object({ description: z.string(), logo: z.string(), categories: z.unknown() }),
+  meta: z.object({ description: z.string(), logo: z.string(), categories: z.unknown().optional() }),
 })
 
 // Retain the provider hints for bot discovery without adding them to public catalog JSON.
@@ -77,7 +77,7 @@ const toolSchema = z.object({
   input_parameters: z.record(z.string(), z.unknown()),
 })
 
-export const pageSchema = <T>(item: z.ZodType<T, z.ZodTypeDef, unknown>, limit: number) =>
+export const pageSchema = <T>(item: z.ZodType<T>, limit: number) =>
   z.object({
     items: z.array(item).max(limit),
     next_cursor: cursorSchema.nullish().transform((value) => value ?? null),

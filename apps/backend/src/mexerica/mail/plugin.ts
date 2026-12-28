@@ -1,49 +1,15 @@
 // The E-mail plugin on the plugin platform: one personal instance per person and team (MEP-1587).
 import { config } from '@/config'
 
-import { definePlugin } from '@mexerica/plugin-sdk'
-
 import { Denied, defaultLifecycle } from '../plugins/platform/lifecycle'
 
 import { mailErrors } from './errors'
+import { MAIL_ID, mailManifest } from './manifest'
 
 import type { PluginModule } from '../plugins/platform/lifecycle'
 import type { InstanceKey } from '../plugins/platform/store'
 
-export const MAIL_ID = 'mexerica.mail'
 export type MailScope = { teamId: string; userId: string }
-
-export const mailManifest = definePlugin({
-  schemaVersion: 1,
-  apiVersion: 1,
-  id: MAIL_ID,
-  name: 'E-mail',
-  description: 'Read and answer mail from the accounts you connect.',
-  version: '1.0.0',
-  origin: 'builtin',
-  kind: ['page'],
-  entry: { backend: MAIL_ID, client: MAIL_ID },
-  permissions: [
-    {
-      operation: 'read',
-      resource: 'mail message',
-      scopes: ['user'],
-      purpose: 'Show the mail of the accounts the person connected.',
-    },
-    {
-      operation: 'edit',
-      resource: 'mail message',
-      scopes: ['user'],
-      purpose: 'Mark, archive and move to the trash what the person selected.',
-    },
-    {
-      operation: 'send',
-      resource: 'mail message',
-      scopes: ['user'],
-      purpose: 'Send the exact draft the person confirmed.',
-    },
-  ],
-})
 
 /** What a mail operation gets while the plugin is on. */
 export type MailRun = {

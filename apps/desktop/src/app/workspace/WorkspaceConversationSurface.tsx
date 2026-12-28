@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 
+import { BergaCompanionPanel } from '../../mexerica/berga/BergaCompanion'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { UsageSpikeHost } from '../../mexerica/usage-spike/UsageSpikeHost'
 
@@ -30,59 +31,67 @@ export function WorkspaceConversationSurface({
   const taskOpen = Boolean(taskSessionId) && !ws.mainPageOpen
 
   return (
-    <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+    <div className="berga-workspace relative flex flex-1 min-h-0 min-w-0 overflow-hidden">
       {ws.scope?.teamId && paneActive && (
         <UsageSpikeHost teamId={ws.scope.teamId} onOpenConversation={ws.openConversationInNewTab} />
       )}
-      <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden">
-        <div
-          className={clsx('min-h-0 min-w-0 flex-1', ws.mainPageTab ? 'hidden' : 'flex')}
-          inert={taskOpen}
-        >
-          <PanelErrorBoundary
-            panel="chat"
-            resetKey={`${ws.scope?.teamId ?? ''}:${ws.selectedSessionId ?? ''}`}
+      {/* Anchor the dock toggle to the main area, clear of the companion controls. */}
+      <div className="relative flex min-h-0 min-w-0 flex-1">
+        <div className="relative flex flex-1 min-h-0 min-w-0 overflow-hidden">
+          <div
+            className={clsx('min-h-0 min-w-0 flex-1', ws.mainPageTab ? 'hidden' : 'flex')}
+            inert={taskOpen}
           >
-            <WorkspaceSessionPane
-              ws={ws}
-              user={user}
-              workspaceExpanded={ws.workspaceDockExpanded || ws.mainPageOpen}
-              onOpenTask={openTask}
-            />
-          </PanelErrorBoundary>
+            <PanelErrorBoundary
+              panel="chat"
+              resetKey={`${ws.scope?.teamId ?? ''}:${ws.selectedSessionId ?? ''}`}
+            >
+              <WorkspaceSessionPane
+                ws={ws}
+                user={user}
+                workspaceExpanded={ws.workspaceDockExpanded || ws.mainPageOpen}
+                onOpenTask={openTask}
+              />
+            </PanelErrorBoundary>
+          </div>
+          {ws.mainPageTab && (
+            <PanelErrorBoundary
+              panel="main-page"
+              resetKey={`${ws.mainPageTab.id}:${ws.mainPageTab.active}:${String(ws.mainPageTab.refreshKey)}`}
+            >
+              <WorkspaceMainPage key={ws.mainPageTab.id} ws={ws} user={user} tab={ws.mainPageTab} />
+            </PanelErrorBoundary>
+          )}
+          {taskOpen && taskSessionId && ws.scope?.teamId && (
+            <PanelErrorBoundary
+              panel="bot-task"
+              resetKey={`${ws.scope.teamId}:${taskSessionId}`}
+              onClose={() => openTask(null)}
+            >
+              <BotTaskMode
+                ws={ws}
+                user={user}
+                teamId={ws.scope.teamId}
+                sessionId={taskSessionId}
+                onSessionChange={openTask}
+                onBack={() => openTask(null)}
+              />
+            </PanelErrorBoundary>
+          )}
         </div>
-        {ws.mainPageTab && (
-          <PanelErrorBoundary
-            panel="main-page"
-            resetKey={`${ws.mainPageTab.id}:${ws.mainPageTab.active}:${String(ws.mainPageTab.refreshKey)}`}
-          >
-            <WorkspaceMainPage key={ws.mainPageTab.id} ws={ws} user={user} tab={ws.mainPageTab} />
-          </PanelErrorBoundary>
-        )}
-        {taskOpen && taskSessionId && ws.scope?.teamId && (
-          <PanelErrorBoundary
-            panel="bot-task"
-            resetKey={`${ws.scope.teamId}:${taskSessionId}`}
-            onClose={() => openTask(null)}
-          >
-            <BotTaskMode
-              ws={ws}
-              user={user}
-              teamId={ws.scope.teamId}
-              sessionId={taskSessionId}
-              onSessionChange={openTask}
-              onBack={() => openTask(null)}
-            />
-          </PanelErrorBoundary>
-        )}
+        <PanelErrorBoundary
+          panel="dock"
+          variant={ws.dockOpen ? 'panel' : 'silent'}
+          resetKey={`${ws.scope?.teamId ?? ''}:${String(ws.dockOpen)}:${ws.activeTabId ?? ''}`}
+        >
+          <WorkspaceDockPanels ws={ws} user={user} />
+        </PanelErrorBoundary>
       </div>
-      <PanelErrorBoundary
-        panel="dock"
-        variant={ws.dockOpen ? 'panel' : 'silent'}
-        resetKey={`${ws.scope?.teamId ?? ''}:${String(ws.dockOpen)}:${ws.activeTabId ?? ''}`}
-      >
-        <WorkspaceDockPanels ws={ws} user={user} />
-      </PanelErrorBoundary>
+      {ws.companion?.visible && ws.scope?.teamId && (
+        <PanelErrorBoundary panel="chat" resetKey={ws.scope.teamId} onClose={ws.companion.close}>
+          <BergaCompanionPanel key={ws.scope.teamId} ws={ws} user={user} teamId={ws.scope.teamId} />
+        </PanelErrorBoundary>
+      )}
     </div>
   )
 }

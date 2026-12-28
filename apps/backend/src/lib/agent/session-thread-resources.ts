@@ -78,7 +78,6 @@ function discordResource(thread: DiscordThreadRef, firstMessage?: string): Sessi
 /** Thread tags for a page of sessions: one `$in` query per provider. */
 export async function sessionThreadResources(
   sessions: readonly ThreadSession[],
-  signal?: AbortSignal,
 ): Promise<Map<string, SessionThreadResource[]>> {
   const byId = new Map<string, SessionThreadResource[]>()
 
@@ -91,7 +90,6 @@ export async function sessionThreadResources(
   const [slack, discord] = await Promise.all([
     slackAgentThreads()
       .find<SlackThreadRef>(slackFilter, {
-        signal,
         projection: {
           _id: 0,
           sessionId: 1,
@@ -105,7 +103,6 @@ export async function sessionThreadResources(
       .toArray(),
     discordAgentThreads()
       .find<DiscordThreadRef>(filter, {
-        signal,
         projection: { _id: 0, sessionId: 1, guildId: 1, threadChannelId: 1, createdAt: 1 },
       })
       .toArray(),
@@ -151,8 +148,8 @@ export async function unlinkSessionThread(sessionId: string, id: string) {
 }
 
 /** The session's thread tags, where it came from, ahead of its stored GitHub/Linear links. */
-export async function sessionResources(conversation: AgentConversation, signal?: AbortSignal) {
-  const threads = await sessionThreadResources([conversation], signal)
+export async function sessionResources(conversation: AgentConversation) {
+  const threads = await sessionThreadResources([conversation])
 
   return [...(threads.get(conversation.sessionId) ?? []), ...(conversation.linkedResources ?? [])]
 }

@@ -6,8 +6,7 @@ import {
   deletePagesProject,
   listPagesDeployments,
   createPagesDeployment,
-  retryPagesDeployment,
-  rollbackPagesDeployment,
+  rerunPagesDeployment,
   getPagesDeploymentLogs,
   listPagesDomains,
   addPagesDomain,
@@ -87,10 +86,11 @@ export function registerCloudflarePagesRoutes(
     async (c) => {
       const projectName = parseNameParam(c.req.param('projectName'), 'projectName')
       const deploymentId = parseCloudflareIdParam(c.req.param('deploymentId'), 'deploymentId')
-      const deployment = await retryPagesDeployment(
+      const deployment = await rerunPagesDeployment(
         await accountHandleFor(c),
         projectName,
         deploymentId,
+        'retry',
       )
 
       return c.json(deployment)
@@ -103,10 +103,11 @@ export function registerCloudflarePagesRoutes(
     async (c) => {
       const projectName = parseNameParam(c.req.param('projectName'), 'projectName')
       const deploymentId = parseCloudflareIdParam(c.req.param('deploymentId'), 'deploymentId')
-      const deployment = await rollbackPagesDeployment(
+      const deployment = await rerunPagesDeployment(
         await accountHandleFor(c),
         projectName,
         deploymentId,
+        'rollback',
       )
 
       return c.json(deployment)

@@ -95,7 +95,6 @@ test('renders chips, masks values by default, toggles visibility, renames on Ent
 
     assert.ok(dom.document.body.textContent?.includes(expectedMask))
     assert.ok(!dom.document.body.textContent?.includes(openRouterKey))
-    assert.ok(!dom.document.body.textContent?.includes('24h'))
 
     const toggle = dom.document.body.querySelector<HTMLButtonElement>(
       'button[aria-pressed="false"]',

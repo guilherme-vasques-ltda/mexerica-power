@@ -41,7 +41,6 @@ final class ChannelMessageMenuUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Reply"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Copy"].exists)
         shot(app, "context-menu")
-        if ProcessInfo.processInfo.environment["NUPHOS_EVIDENCE_BASELINE"] == "1" { return }
         app.buttons["Select Text"].tap()
         let copy = app.menuItems["Copy"].firstMatch
         XCTAssertTrue(copy.waitForExistence(timeout: 5))

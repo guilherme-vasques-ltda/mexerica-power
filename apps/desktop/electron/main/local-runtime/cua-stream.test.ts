@@ -563,17 +563,21 @@ test('revoking Apps kills the executor, invalidates queued Screen work, and perm
   writeComputerAccess(dir, { terminal: false })
   assert.doesNotThrow(() => process.kill(pid, 0))
   const pending = await open('queued', 'screen')
-  const start = performance.now()
+  const answered: string[] = []
+
+  void pending.result.then(() => answered.push('queued'))
+  void flight.result.then(() => answered.push('hold'))
 
   // The Screen stream's own permission is still valid. The driver generation revokes its queue.
   writeComputerAccess(dir, { apps: false })
   const beforeDispatch = await pending.result
 
-  assert.ok(performance.now() - start < 50)
   assert.equal(beforeDispatch.isError, true)
   assert.equal(beforeDispatch.uncertainExecution, undefined)
   const interrupted = await flight.result
 
+  // The queued work is refused at once: it never waits for the driver to die.
+  assert.deepEqual(answered, ['queued', 'hold'])
   assert.equal(interrupted.uncertainExecution, true)
   assert.equal(interrupted.isError, true)
   assert.equal(releases, 1)
@@ -692,7 +696,7 @@ test('Desktop runs the Cua Driver embedded in its own grants; the CLI does not',
 
   assert.deepEqual(desktop?.args, ['mcp', '--direct', '--embedded'])
   assert.equal(desktop?.env.CUA_DRIVER_EMBEDDED, '1')
-  assert.deepEqual(cli?.args, ['mcp', '--direct'])
+  assert.deepEqual(cli?.args, ['mcp', '--direct', '--legacy-mcp'])
   assert.equal(cli?.env.CUA_DRIVER_EMBEDDED, undefined)
   assert.equal(cli?.env.CUA_DRIVER_RS_TELEMETRY_ENABLED, '0')
 })
@@ -735,7 +739,7 @@ test('a Windows computer runs the bundle’s cua-driver.exe, never embedded', ()
   const windows = cuaDriverConfig(dir, false, 'win32')
 
   assert.equal(windows?.command, path.join(dir, 'cua-driver.exe'))
-  assert.deepEqual(windows?.args, ['mcp', '--direct'])
+  assert.deepEqual(windows?.args, ['mcp', '--direct', '--legacy-mcp'])
   assert.equal(windows?.env.CUA_DRIVER_EMBEDDED, undefined)
   assert.equal(windows?.env.CUA_DRIVER_RS_UPDATE_CHECK, '0')
 })

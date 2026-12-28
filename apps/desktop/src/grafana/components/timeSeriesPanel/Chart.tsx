@@ -1,5 +1,6 @@
 import { useId, useMemo } from 'react'
 
+import { t } from '../../../i18n'
 import { formatTime, formatValue } from '../../format'
 import { areaPointsForAxis, layoutTimeSeries } from '../../timeSeriesDisplay'
 
@@ -44,7 +45,7 @@ export function Chart({
   if (tMin === tMax || vMin === vMax) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-tertiary text-[12px]">
-        No data
+        {t('No data')}
       </div>
     )
   }

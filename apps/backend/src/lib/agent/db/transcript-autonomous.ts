@@ -14,7 +14,6 @@ export function appendAutonomousConversationTurn(data: {
   teamId: string
   message: { id: string; parts: unknown[] }
   locale?: string
-  provider?: string
 }): Promise<boolean> {
   const { message, ...rest } = data
 
@@ -31,7 +30,6 @@ export async function appendConversationMessages(data: {
   teamId: string
   messages: ConversationTranscriptSync['messages']
   locale?: string
-  provider?: string
   requireConversation?: Filter<AgentConversation>
 }): Promise<boolean> {
   const conversation = await agentConversations().findOne(
@@ -47,7 +45,7 @@ export async function appendConversationMessages(data: {
     firstMessage: conversation.firstMessage || 'New chat',
     messages: data.messages,
     locale: conversation.metadata?.locale ?? data.locale,
-    provider: conversation.metadata?.provider ?? data.provider,
+    provider: conversation.metadata?.provider,
     preserveTitle: true,
   }
 

@@ -30,23 +30,16 @@ final class VaultTrust {
     }
 
     private let defaults: UserDefaults
-    private let trustedKey: String
     private let waitingKey: String
     private let boundKey: String
 
     init(userId: String, defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        trustedKey = "mexerica.vaultTrust.\(userId).trusted"
         waitingKey = "mexerica.vaultTrust.\(userId).waiting"
         boundKey = "mexerica.vaultTrust.\(userId).bound"
     }
 
     static func print(of publicKey: String) -> String { VaultFormat.fingerprint(Data(base64Encoded: publicKey) ?? Data()) }
-
-    private var trusted: Set<String> {
-        get { Set(defaults.stringArray(forKey: trustedKey) ?? []) }
-        set { defaults.set(newValue.sorted(), forKey: trustedKey) }
-    }
 
     /// `deviceId\tfingerprint` for each comparison made here, so a removal drops what was compared.
     private var bound: Set<String> {
@@ -65,7 +58,6 @@ final class VaultTrust {
     }
 
     func trust(_ print: String, deviceId: String) {
-        trusted.insert(print)
         bound.insert("\(deviceId)\t\(print)")
     }
 
@@ -77,12 +69,9 @@ final class VaultTrust {
         guard listed.contains(where: { $0.id == me.deviceId && $0.state == .enrolled }) else { return }
         let present = Set(listed.map(\.id))
         let id = { (entry: String) in String(entry.split(separator: "\t", maxSplits: 1)[0]) }
-        let print = { (entry: String) in String(entry.split(separator: "\t", maxSplits: 1)[1]) }
         let gone = bound.filter { id($0) != me.deviceId && !present.contains(id($0)) }
         guard !gone.isEmpty else { return }
         bound.subtract(gone)
-        let keptPrints = Set(bound.map(print))
-        trusted.subtract(Set(gone.map(print)).subtracting(keptPrints))
         let goneIds = Set(gone.map(id))
         waiting = waiting.filter { !goneIds.contains(id($0)) }
     }
@@ -98,8 +87,6 @@ final class VaultTrust {
     func untrust(_ device: VaultAPI.Device) {
         let compared = bound.filter { $0.hasPrefix("\(device.id)\t") }
         bound.subtract(compared)
-        trusted.subtract(compared.map { String($0.split(separator: "\t", maxSplits: 1)[1]) })
-        trusted.remove(Self.print(of: device.publicKey))
         waiting = waiting.filter { !$0.hasPrefix("\(device.id)\t") }
     }
 
@@ -113,7 +100,6 @@ final class VaultTrust {
 
     /// Forgets every device compared here and what they waited for: the Vault was started again (MEP-731).
     func forgetAll() {
-        defaults.removeObject(forKey: trustedKey)
         defaults.removeObject(forKey: waitingKey)
         defaults.removeObject(forKey: boundKey)
     }

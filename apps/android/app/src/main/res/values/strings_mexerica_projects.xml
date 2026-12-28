@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">Projects</string>
     <string name="mexerica_projects_leave">Leave the project</string>
     <string name="mexerica_projects_failed">Could not save. Try again.</string>
+    <string name="mexerica_projects_changed">Someone else changed this project. Open it again to see the changes before saving.</string>
     <string name="mexerica_projects_empty">No projects yet. A project groups the team\'s GitHub repositories, a branch each, with instructions for every job in it.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repository</item>
@@ -33,7 +34,7 @@
     <string name="mexerica_projects_create">Create project</string>
     <string name="mexerica_projects_save">Save</string>
     <string name="mexerica_projects_delete_title">Delete %1$s?</string>
-    <string name="mexerica_projects_delete_body">Its jobs and Bots stay, without the project. Clones already on computers are not deleted. Workflow runs still open are cancelled.</string>
+    <string name="mexerica_projects_delete_body">If the project has its own Bot, that Bot and the jobs it opened are archived, even if still running. Other jobs and Bots stay, without the project. Clones already on computers are not deleted. Workflow runs still open are cancelled.</string>
     <string name="mexerica_projects_bot_menu">Project</string>
     <string name="mexerica_projects_bot_title">Project for %1$s</string>
     <string name="mexerica_projects_none">No project</string>

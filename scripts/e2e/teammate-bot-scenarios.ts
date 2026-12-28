@@ -4,8 +4,12 @@ import { mexeriquinhaArt } from '../../apps/desktop/src/mexerica/mexeriquinhas.t
 
 import { joinTeam } from './dashboard-scenarios.ts'
 import { details } from './bot-details-narrow.ts'
+import { me } from './box-scenarios.ts'
+import { rest } from './leave-helpers.ts'
 import { artifacts } from './processes.ts'
 import { startMemberComputer } from './second-computer.ts'
+
+import { openBots } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -18,23 +22,8 @@ export const teammateBotScenarios: Scenario[] = [
       const third = await joinTeam(stack, 'third')
 
       await startMemberComputer(stack, teammate)
-      const call = async <T>(token: string, path: string, body: unknown): Promise<T> => {
-        const response = await fetch(`${stack.apiUrl}${path}`, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ teamId: stack.teamId, ...(body as object) }),
-        })
-
-        if (!response.ok)
-          throw new Error(`${path} answered ${String(response.status)}: ${await response.text()}`)
-
-        return (await response.json().catch(() => ({}))) as T
-      }
-      const me = (await (
-        await fetch(`${stack.apiUrl}/auth/me`, {
-          headers: { authorization: `Bearer ${stack.token}` },
-        })
-      ).json()) as { id: string }
+      const call = async <T>(token: string, path: string, body: object) =>
+        rest(stack, token)<T>('POST', path, { teamId: stack.teamId, ...body })
       const bot = await call<{ sessionId: string }>(teammate.token, '/agent/bots', {
         title: 'Scribe',
         avatar: '07-ada',
@@ -45,7 +34,7 @@ export const teammateBotScenarios: Scenario[] = [
       })
 
       await call(teammate.token, `/agent/conversations/${chat.sessionId}/participants`, {
-        userIds: [me.id, third.id],
+        userIds: [await me(stack), third.id],
       })
       await call(teammate.token, `/agent/conversations/${chat.sessionId}/agents`, {
         sessionId: bot.sessionId,
@@ -56,7 +45,7 @@ export const teammateBotScenarios: Scenario[] = [
       await call(stack.token, `/agent/conversations/${chat.sessionId}/channel-messages`, {
         text: 'My own message E2E_BUBBLE:own',
       })
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await openBots(page)
       const row = page.locator('aside [data-sidebar-row]', { hasText: 'Scribe room' }).first()
 
       // #3428: the cluster's rings are cut out, so they match the row at rest, hovered and selected.
@@ -118,7 +107,7 @@ export const teammateBotScenarios: Scenario[] = [
       await page.screenshot({ path: `${artifacts}/group-mention-menu-6253.png` })
       await page
         .getByRole('listbox')
-        .getByText('Scribe', { exact: true })
+        .getByRole('option', { name: /^Scribe Mention only\b/ })
         .waitFor({ timeout: 5_000 })
       await page.keyboard.press('Escape')
       await page.keyboard.press('ControlOrMeta+A')

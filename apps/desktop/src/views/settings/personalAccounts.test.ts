@@ -3,12 +3,7 @@ import { test } from 'node:test'
 
 import { MICROSOFT_PROVIDERS, isTeamScoped } from '../../types/personal-credentials.ts'
 
-import {
-  MULTI_ACCOUNT_PROVIDERS,
-  PERSONAL_CATEGORY,
-  credentialsFor,
-  disconnectCopy,
-} from './personalAccounts.ts'
+import { PERSONAL_CATEGORY, credentialsFor, disconnectCopy } from './personalAccounts.ts'
 
 import type { PersonalCredentialProvider } from '../../types/personal-credentials.ts'
 
@@ -39,10 +34,6 @@ test('a Google grant belongs to its team alone', () => {
 
   assert.equal(credentialsFor(list, 'gmail', 't2').length, 0)
   assert.equal(credentialsFor(list, 'gmail', 't1').length, 1)
-})
-
-test('only GitHub and Linear offer another account', () => {
-  assert.deepEqual([...MULTI_ACCOUNT_PROVIDERS], ['github', 'linear'])
 })
 
 const MICROSOFT = ['outlook', 'outlook-calendar', 'onedrive', 'microsoft-teams'] as const

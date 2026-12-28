@@ -63,7 +63,24 @@ const accountById = (id: string) => titanosAccounts.find((row) => row.id === id)
 
 /** The official connectors the preview answers with: none, turned off, or Titanos with two accounts. */
 export const officialMocks = (params: URLSearchParams) => {
-  const native = ['conty', 'himetrica', 'dinzo', 'rankagents', 'bling'] as const
+  const native = [
+    'conty',
+    'himetrica',
+    'dinzo',
+    'rankagents',
+    'bling',
+    'clerk',
+    'confluence',
+    'basecamp',
+    'bitbucket',
+    'mailchimp',
+    'monday',
+    'granola',
+    'cal',
+    'tally',
+    'beehiiv',
+    'neon',
+  ] as const
   const accounts = new Map(native.map((id) => [id, [] as ReturnType<typeof account>[]]))
 
   if (params.get('expired') === '1')
@@ -156,6 +173,7 @@ export const officialMocks = (params: URLSearchParams) => {
                     name: officialMcpName(id),
                     available: true,
                     broadOnly: id === 'himetrica',
+                    botAccess: true,
                     ...(connections[0] ? { connection: connections[0] } : {}),
                     connections,
                   }

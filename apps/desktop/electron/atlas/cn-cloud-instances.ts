@@ -1,22 +1,13 @@
 import { call } from './client'
+import { warnRegionErrors } from './clusters'
 
+import type {
+  AliyunEcsInstance,
+  AliyunSwasInstance,
+  TencentCvmInstance,
+  VolcengineEcsInstance,
+} from '../../shared/types/compute.ts'
 import type { ClustersResponse } from './clusters'
-
-export type TencentCvmInstance = {
-  instanceId: string
-  name: string
-  instanceType: string
-  state: string
-  region: string
-  zone: string
-  publicIp: string | null
-  privateIp: string | null
-  cpu: number | null
-  memoryGb: number | null
-  osName: string | null
-  imageId: string | null
-  createdAt: string | null
-}
 
 type TencentCvmListResponse = {
   instances: TencentCvmInstance[]
@@ -39,12 +30,7 @@ export async function listTencentCvmInstances(
   if (instances.length === 0 && errors.length > 0) {
     throw new Error(errors[0]?.message || 'Failed to list CVM instances')
   }
-  if (errors.length > 0) {
-    console.warn(
-      `[tencent] CVM scan returned ${String(instances.length)} instances with ${String(errors.length)} region error(s):`,
-      errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
-    )
-  }
+  warnRegionErrors(`[tencent] CVM scan returned ${String(instances.length)} instances`, errors)
 
   return instances
 }
@@ -69,56 +55,14 @@ export async function listAliyunClusters(
   if (clusters.length === 0 && errors.length > 0) {
     throw new Error(errors[0]?.message || 'Failed to list ACK clusters')
   }
-  if (errors.length > 0) {
-    console.warn(
-      `[aliyun] cluster scan returned ${String(clusters.length)} clusters with ${String(errors.length)} error(s):`,
-      errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
-    )
-  }
+  warnRegionErrors(`[aliyun] cluster scan returned ${String(clusters.length)} clusters`, errors)
 
   return clusters
-}
-
-// Aliyun ECS (Elastic Compute Service) server — the Alibaba Cloud analogue of
-// EC2 / Tencent CVM. Same shape as TencentCvmInstance.
-export type AliyunEcsInstance = {
-  instanceId: string
-  name: string
-  instanceType: string
-  state: string
-  region: string
-  zone: string
-  publicIp: string | null
-  privateIp: string | null
-  cpu: number | null
-  memoryGb: number | null
-  osName: string | null
-  imageId: string | null
-  createdAt: string | null
 }
 
 type AliyunEcsListResponse = {
   instances: AliyunEcsInstance[]
   errors: { region?: string; message: string }[]
-}
-
-// Aliyun Simple Application Server (SWAS) — the Alibaba analogue of Lightsail.
-export type AliyunSwasInstance = {
-  instanceId: string
-  name: string
-  plan: string
-  status: string
-  businessStatus: string | null
-  region: string
-  publicIp: string | null
-  privateIp: string | null
-  cpu: number | null
-  memoryGb: number | null
-  diskGb: number | null
-  osName: string | null
-  imageId: string | null
-  createdAt: string | null
-  expiredAt: string | null
 }
 
 type AliyunSwasListResponse = {
@@ -141,12 +85,7 @@ export async function listAliyunSwasInstances(
 
   // Same resilience contract as the ECS sweep: the backend hard-fails only when
   // no region is reachable, so a 200 with per-region errors means empty is real.
-  if (errors.length > 0) {
-    console.warn(
-      `[aliyun] SWAS scan returned ${String(instances.length)} instances with ${String(errors.length)} region error(s):`,
-      errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
-    )
-  }
+  warnRegionErrors(`[aliyun] SWAS scan returned ${String(instances.length)} instances`, errors)
 
   return instances
 }
@@ -169,12 +108,7 @@ export async function listAliyunEcsInstances(
   // carries per-region errors means at least one region answered, so an empty
   // list is a real "no instances" — show it rather than throwing. Just log the
   // regions that flaked (e.g. one endpoint refused/timed out).
-  if (errors.length > 0) {
-    console.warn(
-      `[aliyun] ECS scan returned ${String(instances.length)} instances with ${String(errors.length)} region error(s):`,
-      errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
-    )
-  }
+  warnRegionErrors(`[aliyun] ECS scan returned ${String(instances.length)} instances`, errors)
 
   return instances
 }
@@ -197,32 +131,9 @@ export async function listVolcengineClusters(
   // when it couldn't reach ANY region, so a 200 with per-region errors means at
   // least one region answered and an empty list is a real "no clusters". Just
   // log the regions that flaked.
-  if (errors.length > 0) {
-    console.warn(
-      `[volcengine] cluster scan returned ${String(clusters.length)} clusters with ${String(errors.length)} error(s):`,
-      errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
-    )
-  }
+  warnRegionErrors(`[volcengine] cluster scan returned ${String(clusters.length)} clusters`, errors)
 
   return clusters
-}
-
-// Volcengine ECS (Elastic Compute Service) server — the Volcengine analogue of
-// EC2 / Tencent CVM / Aliyun ECS.
-export type VolcengineEcsInstance = {
-  instanceId: string
-  name: string
-  instanceType: string
-  state: string
-  region: string
-  zone: string
-  publicIp: string | null
-  privateIp: string | null
-  cpu: number | null
-  memoryGb: number | null
-  osName: string | null
-  imageId: string | null
-  createdAt: string | null
 }
 
 type VolcengineEcsListResponse = {
@@ -246,12 +157,7 @@ export async function listVolcengineEcsInstances(
   // Same resilience contract as the Aliyun ECS sweep: the backend hard-fails
   // only when no region is reachable, so a 200 with per-region errors means
   // empty is real. Just log the regions that flaked.
-  if (errors.length > 0) {
-    console.warn(
-      `[volcengine] ECS scan returned ${String(instances.length)} instances with ${String(errors.length)} region error(s):`,
-      errors.map((e) => `${e.region ?? '?'}: ${e.message}`).join('; '),
-    )
-  }
+  warnRegionErrors(`[volcengine] ECS scan returned ${String(instances.length)} instances`, errors)
 
   return instances
 }

@@ -45,7 +45,9 @@ export function useHudSession(bridge: SkybergaBridge, conversationId: string, au
       void scoped((scope) => ({ ...scope, type: 'resume' })).finally(() => setResuming(false))
     },
     setMode: (mode: SkybergaMode) => void scoped((scope) => ({ ...scope, type: 'setMode', mode })),
-    answerApproval: (decision: 'approve' | 'deny', ticketId: string) =>
-      void scoped((scope) => ({ ...scope, type: 'respondApproval', ticketId, decision })),
+    /** Whether main took the answer. */
+    answerApproval: async (decision: 'approve' | 'deny', ticketId: string) =>
+      (await scoped((scope) => ({ ...scope, type: 'respondApproval', ticketId, decision })))?.ok ===
+      true,
   }
 }

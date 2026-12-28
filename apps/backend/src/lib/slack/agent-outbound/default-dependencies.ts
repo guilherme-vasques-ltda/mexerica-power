@@ -1,3 +1,4 @@
+import { getTeamMembership } from '@/lib/identity'
 import { listSlackChannelMappings } from '@/lib/slack/agent-bot'
 import { postAgentSlackMessage } from '@/lib/slack/agent-message'
 import { mayPostToSlackChannel } from '@/lib/slack/external-chat-post'
@@ -35,11 +36,7 @@ export const defaultDependencies: SlackOutboundDependencies = {
       teamId,
       nuphosUserId: userId,
     }),
-  // Keep identity lazy: Bun's module mocks are process-global, and importing
-  // identity eagerly made unrelated Slack home tests order-dependent on CI.
   canViewPrivateChannels: async (userId, teamId) => {
-    const { getTeamMembership } = await import('@/lib/identity')
-
     return (await getTeamMembership(userId, teamId))?.role === 'ADMINISTRATOR'
   },
   listChannels: listJoinedSlackChannels,

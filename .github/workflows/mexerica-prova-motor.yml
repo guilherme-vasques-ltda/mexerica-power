@@ -18,9 +18,17 @@ on:
         type: choice
         options: ['1', '3']
         default: '3'
+      ensaio:
+        description: Completed Desktop rehearsal run ID (main only)
+        type: string
+        required: false
+      manifesto:
+        description: Approved SHA-256 of the rehearsal's SHA256SUMS.txt
+        type: string
+        required: false
 
 concurrency:
-  group: mexerica-prova-motor-${{ github.ref }}-${{ inputs.sistema }}
+  group: mexerica-prova-motor-${{ github.ref }}-${{ inputs.sistema }}-${{ inputs.ensaio }}
   cancel-in-progress: true
 
 permissions: {}
@@ -28,7 +36,7 @@ permissions: {}
 jobs:
   prova:
     name: Driver on real windows (${{ inputs.sistema }})
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power'
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && inputs.ensaio == '' && inputs.manifesto == ''
     runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
     timeout-minutes: 40
     permissions:
@@ -61,3 +69,156 @@ jobs:
           name: prova-motor-${{ inputs.sistema }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/prova-motor
           if-no-files-found: warn
+
+  pacote:
+    name: Check and open the rehearsal installer (${{ inputs.sistema }})
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && (inputs.ensaio != '' || inputs.manifesto != '')
+    runs-on: ${{ inputs.sistema == 'macos' && 'macos-26' || 'windows-2025' }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: apps/desktop/scripts/mexerica
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Check the approved Desktop rehearsal
+        id: origem
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.ensaio }}
+          MANIFEST: ${{ inputs.manifesto }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { appendFileSync } from 'node:fs'
+
+          const { GITHUB_API_URL: origin, GITHUB_REPOSITORY: repo, GH_TOKEN: token, RUN: id, MANIFEST: manifest } = process.env
+          assert(/^[1-9][0-9]{0,14}$/.test(id) && /^[0-9a-f]{64}$/.test(manifest), 'Provide the approved run ID and manifest SHA-256')
+          const api = `${origin}/repos/${repo}/actions/runs/${id}`
+          const get = async (suffix) => {
+            const response = await fetch(api + suffix, {
+              headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` },
+              redirect: 'error',
+              signal: AbortSignal.timeout(15000),
+            })
+            assert(response.ok, `GitHub refused run metadata ${suffix || '/'}: HTTP ${response.status}`)
+            return response.json()
+          }
+          const run = await get('')
+          assert(run.id === Number(id) && run.head_repository?.full_name === repo &&
+            run.head_branch === 'main' && run.event === 'workflow_dispatch' && run.conclusion === 'success' &&
+            run.path === '.github/workflows/mexerica-envio-desktop.yml', 'Not a successful Desktop run from main of this repository')
+          const { jobs } = await get('/jobs')
+          const conclusions = (name) => jobs.filter((job) => job.name === name).map((job) => job.conclusion)
+          assert.deepEqual(conclusions('Check the source and version'), ['success'], 'Source check missing')
+          assert.deepEqual(conclusions('Assemble and check the release folder'), ['success'], 'Assembly check missing')
+          assert.deepEqual(conclusions('Upload the files to the download site'), ['skipped'], 'This run did not skip upload')
+          const { artifacts } = await get('/artifacts')
+          const name = new RegExp(`^desktop-release-(\\d+\\.\\d+\\.\\d+)-${id}$`)
+          const matches = artifacts.filter((item) => item.expired === false && name.test(item.name))
+          assert.equal(matches.length, 1, 'The approved artifact is missing or ambiguous')
+          const [artifact, version] = name.exec(matches[0].name)
+          appendFileSync(process.env.GITHUB_OUTPUT, `artifact=${artifact}\nversion=${version}\n`)
+          console.log(`Approved rehearsal ${id}: upload skipped; one Desktop ${version} package`)
+          JS
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: ${{ steps.origem.outputs.artifact }}
+          path: ${{ runner.temp }}/desktop-proof-package
+          run-id: ${{ inputs.ensaio }}
+          github-token: ${{ github.token }}
+      - name: Verify the approved manifest and every file
+        id: verificado
+        shell: bash
+        env:
+          MANIFEST: ${{ inputs.manifesto }}
+          VERSION: ${{ steps.origem.outputs.version }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { createHash } from 'node:crypto'
+          import { appendFileSync, createReadStream, lstatSync, readFileSync } from 'node:fs'
+          import { join } from 'node:path'
+
+          const dir = join(process.env.RUNNER_TEMP, 'desktop-proof-package')
+          const manifest = join(dir, 'SHA256SUMS.txt')
+          assert(lstatSync(manifest).isFile())
+          const bytes = readFileSync(manifest)
+          assert.equal(createHash('sha256').update(bytes).digest('hex'), process.env.MANIFEST)
+          const stem = `Mexerica-${process.env.VERSION}`
+          const expected = new Set([
+            `${stem}-amd64.deb`, `${stem}-x86_64.AppImage`, `${stem}-x64.exe`, `${stem}-x64.exe.blockmap`,
+            ...['arm64', 'x64'].flatMap((arch) => ['dmg', 'zip', 'zip.blockmap'].map((ext) => `${stem}-${arch}.${ext}`)),
+            'latest.yml', 'latest-mac.yml', 'latest-linux.yml',
+          ])
+          for (const line of bytes.toString('utf8').trimEnd().split(/\r?\n/)) {
+            const [, sum, name] = /^([0-9a-f]{64}) [ *]([A-Za-z0-9._-]+)$/.exec(line) ?? []
+            assert(expected.delete(name), 'Unexpected, duplicate or malformed manifest entry')
+            const file = join(dir, name)
+            assert(lstatSync(file).isFile(), `${name} is not a regular file`)
+            const hash = createHash('sha256')
+            for await (const chunk of createReadStream(file)) hash.update(chunk)
+            assert.equal(hash.digest('hex'), sum, `SHA-256 mismatch: ${name}`)
+          }
+          assert.equal(expected.size, 0, 'Missing installer or feed')
+          const installer = process.platform === 'win32' ? `${stem}-x64.exe` : `${stem}-arm64.dmg`
+          appendFileSync(process.env.GITHUB_OUTPUT, `installer=${installer}\n`)
+          console.log('Approved manifest and all 13 files verified')
+          JS
+      - name: Mount and open the verified Mac app
+        if: inputs.sistema == 'macos'
+        shell: bash
+        env:
+          INSTALLER: ${{ steps.verificado.outputs.installer }}
+        run: |
+          set -euo pipefail
+          volume=$(mktemp -d "$RUNNER_TEMP/mexerica-dmg.XXXXXX")
+          dmg="$RUNNER_TEMP/desktop-proof-package/$INSTALLER"
+          codesign --verify --strict "$dmg"
+          xcrun stapler validate "$dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$dmg"
+          trap 'hdiutil detach "$volume"' EXIT
+          app="$volume/Mexerica.app"
+          codesign --verify --deep --strict "$app"
+          node apps/desktop/scripts/mexerica/abrir-app.mjs "$app"
+      - name: Install and open the verified Windows app
+        if: inputs.sistema == 'windows'
+        shell: pwsh
+        env:
+          INSTALLER: ${{ steps.verificado.outputs.installer }}
+          VERSION: ${{ steps.origem.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = Join-Path $env:RUNNER_TEMP "desktop-proof-package/$env:INSTALLER"
+          $installer = Start-Process $package -ArgumentList '/S' -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Installer exit: $($installer.ExitCode)" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs/Mexerica/Mexerica.exe'
+          if (-not (Test-Path $app)) { throw 'Installed app not found' }
+          $version = ((Get-Item $app).VersionInfo.ProductVersion -split '\.')[0..2] -join '.'
+          if ($version -ne $env:VERSION) { throw "Unexpected installed version: $version" }
+          $env:NUPHOS_E2E = '1'
+          $env:MEXERICA_SMOKE_HOME = Join-Path $env:RUNNER_TEMP 'mexerica-smoke-proof'
+          foreach ($dir in 'home', 'app-data/Mexerica', 'session-data') {
+            New-Item -ItemType Directory -Path (Join-Path $env:MEXERICA_SMOKE_HOME $dir) -Force | Out-Null
+          }
+          $logs = $env:MEXERICA_SMOKE_HOME
+          $stdout = Join-Path $logs 'app.out'
+          $stderr = Join-Path $logs 'app.err'
+          $process = Start-Process $app -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          try {
+            Start-Sleep -Seconds 20
+            $process.Refresh()
+            if ($process.HasExited) { throw "Installed app exited during startup: $($process.ExitCode)" }
+            if (-not (Select-String -Path $stdout -Pattern '[user-data] smoke isolation active' -SimpleMatch -Quiet)) { throw 'Smoke isolation was not confirmed by the app' }
+            if ($process.MainWindowHandle -eq 0) { throw 'The installed app did not keep its main window open' }
+            if (Select-String -Path $stdout,$stderr -Pattern 'A JavaScript error occurred in the main process|App threw an error during load' -Quiet) { throw 'The installed app reported a main-process error' }
+            Write-Host 'The verified Windows installer opened the app in a disposable profile'
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }

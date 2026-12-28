@@ -80,6 +80,5 @@ enum MacPageSchemeTests {
         #expect(MacPageScheme.phoneURL(URL(string: "https://example.com/")!) == nil)
         #expect(MacPageScheme.phoneURL(phone!) == nil)
         #expect(MacPageScheme.macURL(URL(string: "https://example.com/")!) == nil)
-        print("Mac page scheme passed")
     }
 }

@@ -20,7 +20,6 @@ export function ModelPickerChip({
   hasModel,
   searchable,
   open,
-  hero,
   saving,
   provider,
   runtimeId,
@@ -32,7 +31,6 @@ export function ModelPickerChip({
   hasModel: boolean
   searchable: boolean
   open: boolean
-  hero: boolean
   saving: boolean
   provider?: AgentProvider
   runtimeId?: string
@@ -57,19 +55,18 @@ export function ModelPickerChip({
         </span>
       }
       disabled={open}
-      triggerClassName="min-w-0 shrink"
+      triggerClassName="min-w-0 max-w-[46cqw] shrink"
     >
       <Trigger
         ref={chipRef}
         data-model-chip=""
         aria-label={label}
         className={clsx(
-          hero ? 'h-8' : 'h-7',
-          'flex min-w-0 max-w-64 items-center gap-1 px-1 @[340px]:gap-1.5 @[340px]:px-1.5 rounded-md text-[12.5px] font-medium text-main transition-colors hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
+          'flex h-7 min-w-0 max-w-64 items-center gap-1 px-1 @[340px]:gap-1.5 @[340px]:px-1.5 rounded-md text-xs @[380px]:text-[13px] font-medium text-secondary transition-colors motion-reduce:transition-none aria-expanded:bg-state-selected hover:text-main hover:bg-state-hover focus-visible:ring-2 focus-visible:ring-line-focus',
         )}
       >
         {saving ? (
-          <Loader2 className="size-3.5 shrink-0 animate-spin" />
+          <Loader2 className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
         ) : (
           provider && (
             <AgentProviderIcon
@@ -93,7 +90,7 @@ export function ModelPickerChip({
         <ChevronUp
           size={12}
           strokeWidth={1.8}
-          className="hidden shrink-0 text-secondary @[320px]:block"
+          className="hidden shrink-0 text-secondary @[380px]:block"
         />
       </Trigger>
     </Tooltip>

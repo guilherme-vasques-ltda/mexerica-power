@@ -1,5 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { LOCALES } from '../../i18n/languages.ts'
@@ -60,16 +60,12 @@ test('today, tomorrow and a week day with its hour are read in the 21 languages'
   }
 })
 
-test('the example in the empty field is read as tomorrow at 15:00 in every language', () => {
-  const example = 'Quick task, for example: Call Ana tomorrow 15:00. Enter saves it to the Inbox.'
-
+test('tomorrow with a time keeps the task title in every language', () => {
   for (const { code } of LOCALES) {
-    const file = new URL(`../../i18n/locales/${code}.json`, import.meta.url)
-    const messages = (
-      code === 'en' ? { [example]: example } : JSON.parse(readFileSync(file, 'utf8'))
-    ) as Record<string, string>
+    const [, tomorrow] = LANGUAGES[code]
+    const title = tomorrow.split(' ')[0]
 
-    assert.match(read(messages[example] ?? '', code) ?? '', / \| 2026-12-25 15:00$/u, code)
+    assert.equal(read(`${tomorrow} 15:00`, code), `${title} | ${TOMORROW} 15:00`, code)
   }
 })
 

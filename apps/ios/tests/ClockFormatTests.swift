@@ -26,14 +26,11 @@ struct ClockFormatTests {
         precondition(label(midnight, .twentyFourHour) == "00:00")
         precondition(label(noon, .twentyFourHour) == "12:00")
         precondition(label(midnight, .twentyFourHour, zone: TimeZone(identifier: "America/Sao_Paulo")!) == "21:00")
-        precondition(midnight.timeIntervalSince1970 == 0)
 
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/New_York")!
         let now = ISO8601DateFormatter().date(from: "2026-03-08T04:30:00Z")!
         let presets = Snooze.times(from: now, calendar: calendar)
-        preference.set(.twentyFourHour)
-        precondition(Snooze.times(from: now, calendar: calendar) == presets)
         precondition(ISO8601DateFormatter().string(from: presets[1].until) == "2026-03-08T13:00:00Z")
         precondition(label(presets[1].until, .twentyFourHour, zone: calendar.timeZone) == "09:00")
         precondition(label(presets[1].until, .twelveHour, zone: calendar.timeZone).hasSuffix("AM"))

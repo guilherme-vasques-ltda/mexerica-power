@@ -34,10 +34,8 @@ import {
 } from '../atlas/computer-settings.ts'
 import {
   askRuntimeSignIn,
-  dropShareTrust,
   getDeviceAccessHistory,
   getDeviceShare,
-  listShareTrusts,
   setDeviceShare,
   settleRuntimeSignIn,
 } from '../atlas/local-share.ts'
@@ -242,10 +240,6 @@ export const boxChannels = {
     askRuntimeSignIn(string(teamId), string(runtimeId), string(sessionId)),
   'signIn:settle': (_e: unknown, teamId: unknown, runtimeId: unknown) =>
     settleRuntimeSignIn(string(teamId), string(runtimeId)),
-  'localShare:trusts': (_e: unknown, deviceId: unknown, teamId: unknown) =>
-    listShareTrusts(string(deviceId), string(teamId)),
-  'localShare:untrust': (_e: unknown, deviceId: unknown, teamId: unknown, actorId: unknown) =>
-    dropShareTrust(string(deviceId), string(teamId), string(actorId)),
   'computers:notifyShared': async (
     e: IpcMainInvokeEvent,
     key: unknown,

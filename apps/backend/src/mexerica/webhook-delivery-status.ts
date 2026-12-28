@@ -14,7 +14,6 @@ export const WEBHOOK_DELIVERY_REASONS = [
   'field_missing',
   'value_mismatch',
   'trigger_disabled',
-  'invalid_secret',
   'invalid_json',
   'rate_limited',
   'paused',
@@ -134,7 +133,7 @@ export async function recordWebhookDelivery(
   const lastWebhookDelivery = buildLastWebhookDelivery(input, at)
   const timeoutMs = deps.timeoutMs ?? DEFAULT_RECORD_TIMEOUT_MS
   // Use server-side maxTimeMS (never CSOT timeoutMS, which is unsafe on mongodb@7.2.0 / CVE-2026-119179).
-  const options = timeoutMs > 0 ? { maxTimeMS: timeoutMs } : undefined
+  const options = { maxTimeMS: timeoutMs }
 
   const writePromise = Promise.resolve()
     .then(() =>
@@ -158,12 +157,6 @@ export async function recordWebhookDelivery(
         logError('webhook.delivery_status_write_failed', error, { trigger_id: String(triggerId) })
       },
     )
-
-  if (timeoutMs <= 0) {
-    await writePromise
-
-    return
-  }
 
   let timer: ReturnType<typeof setTimeout> | undefined
   const deadline = new Promise<void>((resolve) => {

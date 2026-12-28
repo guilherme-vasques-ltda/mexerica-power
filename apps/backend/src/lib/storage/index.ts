@@ -9,7 +9,7 @@ import { S3StorageProvider } from './s3-provider'
 
 import type { StorageProvider } from './types'
 
-export type { StorageProvider, StorageObjectRef, PresignedUrl } from './types'
+export type { StorageProvider } from './types'
 
 // The default (Zeabur-owned) provider for a team. `teamId` is accepted now
 // so the BYOS lookup can slot in later without a signature change.

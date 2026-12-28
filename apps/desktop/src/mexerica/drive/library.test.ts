@@ -16,6 +16,7 @@ import { BOT_FOLDERS } from '../files/contract.ts'
 
 import { DRIVE_BROWSER, driveBrowserIntent, driveFolderFilter } from './contract.ts'
 import { browse, canListFiles, importText, scopeOptions, start } from './library.ts'
+import { driveLinkFilter, parseDriveLink } from './links.ts'
 import { openDriveDocument, openDrivePage } from './open.ts'
 
 import type { DriveEntry } from './contract'
@@ -109,6 +110,27 @@ test('the browser keeps its read-only intent and team in the existing Drive rout
     assert.equal(parsed?.active, 'team.drive')
     assert.equal(parsed?.filter, filter)
   }
+})
+
+test('workspace links preserve the target and reject unknown, malformed and private destinations', () => {
+  const scope = { kind: 'team', teamId: 'our-team' } as const
+  const target = { scope: 'group', ref: 'channel-a' } as const
+  const path = 'Comunicação/Artes & imagens'
+  const filter = driveLinkFilter({ type: 'folder', target, path }, 'ana', true)
+  const { href } = pageLocationForNavigation(emptyNavigation(scope, 'team.drive', { filter }))
+  const nav = navigationFromAppPath(new URL(href, WEB_BASE_URL).href)
+  const { link } = driveBrowserIntent(nav!.filter)
+
+  assert.deepEqual(parseDriveLink(link!, 'ben'), { target, folder: path })
+  for (const invalid of [
+    'invalid',
+    '[]',
+    '["bot","../other","",null]',
+    '["personal","ana","Folder",null]',
+    '["team","",null,"../file"]',
+    '["remote","team","Folder",null]',
+  ])
+    assert.equal(parseDriveLink(invalid, 'ben'), null)
 })
 
 test('an address of the browser opens a document, a team folder, or neither', () => {

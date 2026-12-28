@@ -93,7 +93,7 @@ function NameDialog({ dialog }: { dialog: Extract<SessionDialog, { kind: 'create
           </Button>
           <Button
             type="submit"
-            variant="neutral"
+            variant="primary"
             size="md"
             className="h-9 min-w-[72px] !rounded-lg"
             disabled={!name.trim()}

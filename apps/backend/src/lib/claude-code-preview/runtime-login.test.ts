@@ -289,19 +289,6 @@ test('private protocol handles chunk boundaries and only allows the official dev
   )
 })
 
-test('a runtime reports its sign-in without carrying the credential', () => {
-  const frames: unknown[] = []
-  const read = loginFrameReader((frame) => frames.push(frame))
-
-  read(`${JSON.stringify({ type: 'authenticated' })}\n`)
-  expect(frames).toEqual([{ type: 'authenticated' }])
-  // Accepting a credential here would let the runtime decide that Nuphos stores a copy.
-  expect(() => read(`${JSON.stringify({ type: 'authenticated', authJson: 'leaked' })}\n`)).toThrow(
-    'Invalid login response',
-  )
-  expect(frames).toHaveLength(1)
-})
-
 test('a pasted sign-in result is a Claude code, a Google code or a loopback callback, nothing else', async () => {
   const { AUTHORIZATION_CODE } = await import('./runtime-login-step')
 

@@ -108,8 +108,6 @@ export function speechText(value: unknown): string {
   return text
 }
 
-export { pcmToWav }
-
 const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
 

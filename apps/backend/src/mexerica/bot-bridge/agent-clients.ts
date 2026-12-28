@@ -1,3 +1,5 @@
+import { readStreamWithLimit } from '../websearch/stream-limit'
+
 /**
  * The official APIs of the external agents reached by `api` (see providers.ts): Capy (its
  * Captains) and Devin. Fixed hosts only; the person's key goes in the Authorization header and
@@ -61,28 +63,11 @@ async function call<T>(url: string, key: string, body?: unknown, maxBytes?: numb
 }
 
 async function readBoundedJson(response: Response, maxBytes: number): Promise<unknown> {
-  const reader = response.body?.getReader()
+  const body = await readStreamWithLimit(response, maxBytes, 'abort')
 
-  if (!reader) throw new Error('Missing response')
-  const decoder = new TextDecoder()
-  let total = 0
-  let text = ''
+  if (!body.ok) throw new Error('Response too large')
 
-  try {
-    while (true) {
-      const chunk = await reader.read()
-
-      if (chunk.done) return JSON.parse(text + decoder.decode()) as unknown
-      const value: unknown = chunk.value
-
-      if (!(value instanceof Uint8Array)) throw new Error('Invalid response')
-      total += value.byteLength
-      if (total > maxBytes) throw new Error('Response too large')
-      text += decoder.decode(value, { stream: true })
-    }
-  } finally {
-    await reader.cancel().catch(() => {})
-  }
+  return JSON.parse(body.text) as unknown
 }
 
 const clip = (text: string) =>

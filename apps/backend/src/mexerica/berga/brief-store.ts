@@ -140,15 +140,15 @@ export async function upsertSignal(
   key: string,
   extra: Filter<BriefSignal>,
   update: UpdateFilter<BriefSignal>,
-): Promise<'written' | 'skipped'> {
+): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
       await briefSignals().updateOne({ ...scope, key, ...extra }, update, { upsert: true })
 
-      return 'written'
+      return
     } catch (error) {
       if (!isDuplicateKey(error)) throw error
-      if (attempt > 0) return 'skipped'
+      if (attempt > 0) return
     }
   }
 }

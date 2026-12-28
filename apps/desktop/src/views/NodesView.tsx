@@ -39,7 +39,6 @@ export function NodesView({ filter, refreshKey, onSelect, onCount, onLoading }: 
     kind: 'Node',
     namespace: null,
     rowKey: (r) => `/${r.name}`,
-    scopeKey: 'nodes',
     refreshKey,
   })
 

@@ -217,23 +217,33 @@ test('a tunnel whose session cannot be confirmed for too long ends as unverified
     () => new Promise<boolean>(() => {}),
   ]) {
     let calls = 0
+    const rechecked = Promise.withResolvers<void>()
     const ends: string[] = []
+    // The limit runs on a fake clock: on a busy machine a real 10 ms wait can pass 20 ms.
+    const clock = fakeClock()
     const guard = await guardSessionTunnel(
       'owner',
       a.toHexString(),
       (reason) => ends.push(reason),
       {
         bus: createLocalTunnelBus(),
-        isLive: async () => (calls++ === 0 ? true : await isLive()),
+        isLive: async () => {
+          if (calls++ === 0) return true
+          rechecked.resolve()
+
+          return await isLive()
+        },
         recheckMs: 5,
         maxUnverifiedMs: 20,
+        clock,
       },
     )
 
     expect(guard.live).toBe(true)
-    await Bun.sleep(10)
+    await rechecked.promise
+    clock.advanceTo(19)
     expect(ends).toEqual([])
-    await Bun.sleep(30)
+    clock.advanceTo(20)
     expect(ends).toEqual(['unverified'])
     guard.stop()
   }

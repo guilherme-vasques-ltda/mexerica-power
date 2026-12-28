@@ -39,6 +39,122 @@ test('any other refused request still is', () => {
   assert.equal(backendFailures(0).length, 1)
 })
 
+test('an optional Drive probe excuses only the disabled-feature GET', () => {
+  const probe = {
+    level: 'info',
+    event: 'http.request',
+    method: 'GET',
+    path: '/agent/teams/123456789012345678901234/drive/browser',
+    status: 404,
+    error_code: 'mexerica_storage_disabled',
+  }
+  const unexpected = [
+    { ...probe, status: 503 },
+    { ...probe, method: 'POST' },
+    { ...probe, error_code: 'not_found' },
+    { ...probe, level: 'error' },
+    { ...probe, path: `${probe.path}/other` },
+  ]
+
+  log([probe, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
+test('AI consent may refuse optional offers but not writes or unrelated endpoints', () => {
+  const http = {
+    level: 'info',
+    event: 'http.request',
+    method: 'GET',
+    status: 403,
+    error_code: 'ai_consent_required',
+  }
+  const path = '/agent/mexerica-transcription/capabilities'
+  const unexpected = [
+    { ...http, path, method: 'POST' },
+    { ...http, path, error_code: 'forbidden' },
+    { ...http, path: '/agent/chat' },
+  ]
+
+  log([{ ...http, path }, { ...http, path: '/mexerica-outside-check/capabilities' }, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
+test('a Bot can lack a package, but a missing Bot or failed package write still fails', () => {
+  const probe = {
+    level: 'info',
+    event: 'http.request',
+    method: 'GET',
+    path: '/agent/mexerica-bot-packages/bots/01234567-89ab-cdef-0123-456789abcdef',
+    status: 404,
+    error_code: 'package_not_found',
+  }
+  const unexpected = [
+    { ...probe, error_code: 'not_found' },
+    { ...probe, method: 'PUT', path: `${probe.path}/memories` },
+  ]
+
+  log([probe, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
+test('an unconfigured GitHub App can fail the Catalog readiness read only', () => {
+  const probe = {
+    level: 'info',
+    event: 'http.request',
+    method: 'GET',
+    path: '/teams/123456789012345678901234/github-installations/install-url',
+    status: 503,
+    error_code: 'github_app_not_configured',
+  }
+  const warning = { ...probe, level: 'warn', event: 'http.request.error' }
+  const unexpected = [
+    { ...probe, method: 'POST' },
+    { ...probe, path: '/github-app/install' },
+    { ...probe, error_code: 'provider_unavailable' },
+    { ...probe, status: 500 },
+    { ...warning, level: 'error' },
+    { ...warning, status: 502 },
+  ]
+
+  log([probe, warning, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
+test('Settings can probe admin access and optional connected apps without granting either', () => {
+  const get = { level: 'info', event: 'http.request', method: 'GET' }
+  const admin = { ...get, path: '/admin/session', status: 403, error_code: 'forbidden' }
+  const apps = {
+    ...get,
+    path: '/mexerica/oauth/connections',
+    status: 404,
+    error_code: 'not_found',
+  }
+  const unexpected = [
+    { ...admin, path: '/admin/usage' },
+    { ...admin, status: 401 },
+    { ...apps, path: `${apps.path}/other`, method: 'DELETE' },
+    { ...apps, error_code: 'session_required', status: 403 },
+  ]
+
+  log([admin, apps, ...unexpected])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
 // #5879: a 499 the client left is excused only where a scenario expects it (the computer card's
 // desktop stream), so one on any other route, such as a hang the client gave up on, still counts.
 test('a request the client left is still a backend failure', () => {

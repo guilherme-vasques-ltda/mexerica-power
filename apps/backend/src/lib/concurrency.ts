@@ -1,5 +1,3 @@
-// Bounded-concurrency helpers shared across the backend.
-
 /** Run async work over items with a bounded concurrency (rate-limit friendly). */
 export async function mapLimit<T>(
   items: T[],
@@ -50,4 +48,19 @@ export async function mapPool<T>(
   const rejected = settled.find((result) => result.status === 'rejected')
 
   if (rejected) throw rejected.reason
+}
+
+/** mapPool that returns each item's result, in the order of `items`. */
+export async function mapPoolResults<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length)
+
+  await mapPool([...items.entries()], limit, async ([index, item]) => {
+    results[index] = await fn(item)
+  })
+
+  return results
 }

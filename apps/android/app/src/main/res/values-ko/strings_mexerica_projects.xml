@@ -4,6 +4,7 @@
     <string name="mexerica_projects_title">프로젝트</string>
     <string name="mexerica_projects_leave">프로젝트에서 빼기</string>
     <string name="mexerica_projects_failed">저장할 수 없습니다. 다시 시도하세요.</string>
+    <string name="mexerica_projects_changed">다른 사람이 이 프로젝트를 변경했습니다. 저장하기 전에 다시 열어 변경 사항을 확인하세요.</string>
     <string name="mexerica_projects_empty">아직 프로젝트가 없습니다. 프로젝트는 팀의 GitHub 저장소를 각 브랜치와 모든 작업에 대한 지침과 함께 묶습니다.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">저장소 %1$d개</item>
@@ -33,7 +34,7 @@
     <string name="mexerica_projects_create">프로젝트 만들기</string>
     <string name="mexerica_projects_save">저장</string>
     <string name="mexerica_projects_delete_title">%1$s을(를) 삭제할까요?</string>
-    <string name="mexerica_projects_delete_body">작업과 Bot은 프로젝트 없이 유지됩니다. 컴퓨터에 이미 있는 클론은 삭제되지 않습니다. 아직 열려 있는 워크플로 실행은 취소됩니다.</string>
+    <string name="mexerica_projects_delete_body">프로젝트 전용 Bot이 있으면 그 Bot과 Bot이 연 작업은 진행 중이어도 보관됩니다. 다른 작업과 Bot은 프로젝트 없이 유지됩니다. 컴퓨터에 이미 있는 클론은 삭제되지 않습니다. 아직 열려 있는 워크플로 실행은 취소됩니다.</string>
     <string name="mexerica_projects_bot_menu">프로젝트</string>
     <string name="mexerica_projects_bot_title">%1$s의 프로젝트</string>
     <string name="mexerica_projects_none">프로젝트 없음</string>

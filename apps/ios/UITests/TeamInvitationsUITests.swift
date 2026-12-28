@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A teamless account with invitations answers them from Home: the bar opens the list, Accept joins
@@ -40,6 +41,23 @@ final class TeamInvitationsUITests: XCTestCase {
         try respond("GET /invitations", ["invitations": [pending("gone", "t3", "Raviga")]])
         app.buttons.matching(identifier: "Reject").firstMatch.tap()
         XCTAssertTrue(waitForNo(app.staticTexts["Hooli"]), "The rejected invitation is still listed")
+    }
+
+    func testSavedAnswerOnlyRetriesMembershipRead() throws {
+        launch()
+        let banner = app.buttons["invitations.banner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        banner.tap()
+        let accept = app.buttons.matching(identifier: "Accept").firstMatch
+        XCTAssertTrue(accept.waitForExistence(timeout: 5))
+        accept.tap()
+        let refresh = app.buttons["invitations.refresh"]
+        XCTAssertTrue(refresh.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitForCount("Accept", 2))
+        XCTAssertTrue(waitForCount("Reject", 2))
+        try respond("GET /teams", ["teams": [["id": "t1", "name": "Pied Piper", "role": "VIEWER"]]])
+        refresh.tap()
+        XCTAssertTrue(waitForNo(refresh))
     }
 
     func testAnInvitationAnsweredElsewhereLeavesTheList() throws {

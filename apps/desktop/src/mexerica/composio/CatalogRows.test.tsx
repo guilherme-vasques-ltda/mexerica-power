@@ -59,14 +59,14 @@ async function render(cards: number, more = false) {
   return { container, near: () => near, unmount: () => act(() => root.unmount()) }
 }
 
-test('a short list draws every card under its title, four to a row by default', async () => {
+test('a short list draws every card under its title, three to a row by default', async () => {
   const view = await render(10)
 
   assert.equal(view.container.querySelectorAll('[data-card]').length, 10)
   assert.ok(view.container.textContent?.includes('Social media'))
   assert.match(
     view.container.querySelector('.grid')?.getAttribute('style') ?? '',
-    /repeat\(4, minmax\(0, 1fr\)\)/u,
+    /repeat\(3, minmax\(0, 1fr\)\)/u,
   )
   assert.equal(view.container.querySelector('[data-skeleton]'), null)
   await view.unmount()

@@ -209,6 +209,24 @@ test('a voice connection without direct media closes without announcing Live or 
   assert.ok(!r.observed.includes('live_listening') && !r.observed.includes('live_speaking'))
 })
 
+test('a voice connection without microphone access pauses, so the panel can open the Mac setting', async (t) => {
+  const r = rig({
+    connectVoiceConnection: async () => {
+      throw new LiveFault('live_mic_permission_denied')
+    },
+  })
+
+  t.after(r.live.dispose)
+  assert.deepEqual(
+    await r.live.command({
+      ...voiceConnectionStart,
+      voiceConnectionConsent: { offerId: 'no-microphone-fixture', payer: VOICE_CONNECTION_PAYER },
+    }),
+    { ok: false, error: 'live_mic_permission_denied' },
+  )
+  assert.equal(r.live.snapshot()?.broadcast.pausedReason, 'mic_permission')
+})
+
 test('Live publishes valid lifecycle snapshots, invalidates stale generations and gates mute', async (t) => {
   const r = rig()
 
@@ -360,6 +378,92 @@ test('local audio failures stop before connecting GPT-Live and diagnose the Mac 
     assert.equal(r.live.snapshot()?.broadcast.pausedReason, AUDIO_PAUSES[code])
     assert.equal(r.live.snapshot()?.broadcast.micLive, false)
   }
+})
+
+test('leaving a protected app or a password field brings Live back with no click', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  for (const place of ['protected_app', 'secure_input'] as const) {
+    let here: LivePauseReason | null = null
+    let opened = 0
+    const r = rig({
+      blocked: () => here,
+      openAudio: async () => {
+        opened++
+
+        return { play: () => true, interrupt: async () => {}, mute() {}, close() {} }
+      },
+    })
+    const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+    t.after(r.live.dispose)
+    assert.ok((await r.live.command(start)).ok)
+    here = place
+    t.mock.timers.tick(100)
+    assert.equal(r.live.snapshot()?.broadcast.pausedReason, place)
+    t.mock.timers.tick(5000)
+    here = null
+    t.mock.timers.tick(500)
+    here = place
+    t.mock.timers.tick(250)
+    here = null
+    t.mock.timers.tick(750)
+    await settle()
+    assert.equal(opened, 1, 'passing through another window opens nothing')
+    t.mock.timers.tick(250)
+    await settle()
+    assert.equal(opened, 2)
+    assert.equal(r.live.snapshot()?.broadcast.active, true)
+  }
+})
+
+test('after a protected app Live stays off when the person ended it, paused it or took consent back', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  for (const undo of ['end', 'pause', 'consent'] as const) {
+    let here: LivePauseReason | null = null
+    let allowed = true
+    const r = rig({ blocked: () => here, consent: () => allowed })
+
+    t.after(r.live.dispose)
+    assert.ok((await r.live.command(start)).ok)
+    here = 'protected_app'
+    t.mock.timers.tick(100)
+    if (undo === 'end') await r.live.command({ ...scope, type: 'stopLive' })
+    if (undo === 'consent') allowed = false
+    // The session paused by the person holds Live wherever they go.
+    here = undo === 'pause' ? 'user_interrupted' : null
+    t.mock.timers.tick(10_000)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    assert.equal(r.live.snapshot()?.broadcast.active, false, undo)
+  }
+})
+
+test('a step from before a protected app is not taken up by itself', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const previous: (string | undefined)[] = []
+  let here: LivePauseReason | null = null
+  let events!: Events
+  const r = rig({
+    blocked: () => here,
+    connect: async (_, __, next) => {
+      events = next
+      previous.push(next.previous)
+
+      return { audio: () => true, frame: () => true, mute() {}, interrupt() {}, close() {} }
+    },
+  })
+
+  t.after(r.live.dispose)
+  assert.ok((await r.live.command(start)).ok)
+  for (const acts of [false, true]) {
+    events.remember!('talk')
+    if (acts) await events.tool({ id: 'step', tool: 'act', input: { action: 'click' } })
+    here = 'protected_app'
+    t.mock.timers.tick(100)
+    here = null
+    t.mock.timers.tick(1000)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+  }
+  assert.deepEqual(previous, [undefined, 'talk', undefined])
 })
 
 test('a mic failure closes transport and late media cannot leak when explicitly continuing', async (t) => {
@@ -780,4 +884,96 @@ test('a step not confirmed lets the next one run, except typing, whose text may 
     'keys',
   ])
   assert.deepEqual(await together(all), ['keys'], 'the hold ends with the steps asked together')
+})
+
+test('one yes raises the cap of this session one step, once, and puts Live back on the air', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let clock = 0
+  const r = rig({ now: () => clock, capCents: () => 10 })
+  const raise = (capMicroUsd: number) => r.live.command({ ...scope, type: 'raiseCap', capMicroUsd })
+  const now = () => r.live.snapshot()!.broadcast
+
+  t.after(() => r.live.dispose())
+  assert.equal((await raise(100_000)).ok, false, 'nothing to raise with Live off')
+  assert.ok((await r.live.command(start)).ok)
+  clock += 3 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(now().pausedReason, 'cost_cap', 'with no answer the cap stands')
+  assert.ok((await raise(100_000)).ok)
+  assert.deepEqual(await raise(100_000), { ok: false, error: 'live_policy_denied' })
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  assert.equal(now().state, 'live_listening')
+  assert.equal(now().capMicroUsd, 1_100_000)
+  assert.ok(now().spentMicroUsd! >= 100_000, 'what was spent still counts')
+  clock += 30 * 60_000
+  t.mock.timers.tick(1000)
+  assert.equal(now().pausedReason, 'cost_cap', 'and the new cap holds too')
+})
+
+test('raising the cap on the air does not cut Live, and never passes the highest cap', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const r = rig({ capCents: () => 1900 })
+  const raise = (capMicroUsd: number) => r.live.command({ ...scope, type: 'raiseCap', capMicroUsd })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  const { closed } = r.calls
+
+  assert.ok((await raise(19_000_000)).ok)
+  assert.equal(r.live.snapshot()!.broadcast.state, 'live_listening')
+  assert.equal(r.calls.closed, closed)
+  assert.equal((await raise(20_000_000)).ok, false)
+  assert.equal(r.live.snapshot()!.broadcast.capMicroUsd, 20_000_000)
+})
+
+test('a cap changed in Settings takes the place of what was allowed, and is never passed', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  let cents = 100
+  const r = rig({ capCents: () => cents })
+  const raise = (capMicroUsd: number) => r.live.command({ ...scope, type: 'raiseCap', capMicroUsd })
+  const cap = () => r.live.snapshot()!.broadcast.capMicroUsd
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  assert.ok((await raise(1_000_000)).ok)
+  assert.equal(cap(), 2_000_000)
+  cents = 2000
+  assert.equal((await raise(21_000_000)).ok, false)
+  assert.equal((await raise(20_000_000)).ok, false)
+  t.mock.timers.tick(1000)
+  assert.equal(cap(), 20_000_000)
+  cents = 10
+  t.mock.timers.tick(1000)
+  assert.equal(cap(), 100_000)
+})
+
+test('raising the cap does not bring back a Live that stopped for another reason', async () => {
+  for (const reason of [
+    'user_interrupted',
+    'provider_disconnected',
+    'usage_unavailable',
+  ] as const) {
+    const r = rig({ capCents: () => 100 })
+
+    assert.ok((await r.live.command(start)).ok)
+    r.live.suspend(reason)
+    const input = r.input()
+
+    assert.ok((await r.live.command({ ...scope, type: 'raiseCap', capMicroUsd: 1_000_000 })).ok)
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    assert.equal(r.input(), input, 'nothing opened again')
+    assert.equal(r.live.snapshot()!.broadcast.pausedReason, reason)
+    r.live.dispose()
+  }
+})
+
+test('what was allowed over the cap ends with the session', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+  const r = rig({ capCents: () => 100 })
+
+  t.after(() => r.live.dispose())
+  assert.ok((await r.live.command(start)).ok)
+  assert.ok((await r.live.command({ ...scope, type: 'raiseCap', capMicroUsd: 1_000_000 })).ok)
+  r.live.sync({ sessionId: 'another', generation: 1 })
+  assert.equal(r.live.snapshot()!.broadcast.capMicroUsd, 1_000_000)
 })

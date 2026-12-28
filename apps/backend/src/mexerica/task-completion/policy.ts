@@ -1,4 +1,5 @@
 import { NOT_BERGA, isBerga } from '@/mexerica/berga/marker'
+import { NOT_SKYBERGA_CHAT, isSkybergaChat } from '@/mexerica/skyberga/chat-marker'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { SessionResource } from '@/lib/agent/session-resources'
@@ -29,6 +30,7 @@ export type TaskCompletionFields = {
 
 export const taskShape: Filter<AgentConversation> = {
   ...NOT_BERGA,
+  ...NOT_SKYBERGA_CHAT,
   kind: { $exists: false },
   avatar: { $exists: false },
   parentSessionId: { $exists: false },
@@ -44,6 +46,7 @@ export function isCompletionTask(row: AgentConversation) {
     row.parentSessionId === undefined &&
     row.external === undefined &&
     !isBerga(row) &&
+    !isSkybergaChat(row) &&
     !('trigger' in (row.metadata ?? {})) &&
     !row.webhookDispatched
   )

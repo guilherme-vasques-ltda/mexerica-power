@@ -92,6 +92,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Loops', () => {
     const reminder = await reminders().findOne({ _id: new ObjectId(loop.reminderId) })
 
     expect(loop.status).toBe('active')
+    expect(loop.explicitDeadline).toBe(false)
     expect(loop.nextCheckAt).toEqual(minutes(30))
     expect(reminder).toMatchObject({
       sessionId,
@@ -101,6 +102,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Loops', () => {
       dueAt: minutes(30),
     })
     expect(reminder!.text).toContain(`Loop ${loop._id.toHexString()}, check 1 of at most 8`)
+  })
+
+  test('an explicit week is distinct from the default monitoring window', async () => {
+    const loop = await schedule({ deadlineHours: 168 })
+
+    expect((await reload(loop._id)).explicitDeadline).toBe(true)
   })
 
   test('an unsettled check is followed by the next, waiting longer each time, until the last', async () => {

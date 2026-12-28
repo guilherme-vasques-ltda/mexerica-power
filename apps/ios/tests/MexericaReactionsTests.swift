@@ -10,7 +10,6 @@ private final class ReactionsBackend: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var body = ""
     nonisolated(unsafe) static var offline = false
     nonisolated(unsafe) static var requests: [String] = []
-    nonisolated(unsafe) static var deleteDelay: Double = 0
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
@@ -20,18 +19,10 @@ private final class ReactionsBackend: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        let (status, body) = (Self.status, Self.body)
-        let answer = { [self] in
-            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!,
-                                cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Data(body.utf8))
-            client?.urlProtocolDidFinishLoading(self)
-        }
-        if request.httpMethod == "DELETE", Self.deleteDelay > 0 {
-            DispatchQueue.global().asyncAfter(deadline: .now() + Self.deleteDelay) { answer() }
-        } else {
-            answer()
-        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: Self.status, httpVersion: "HTTP/1.1", headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(Self.body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
 }

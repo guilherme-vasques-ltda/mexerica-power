@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint max-lines: ["error", 330] -- Where a step belongs is one decision, read in one place. */
 // Where work in several steps belongs. The person may open another app or another conversation at
 // any moment, and buttons there have the same names: a step only lands where the ones before it were.
 import { appearedInSentItems } from './step-draft.ts'
 import { isDraft, recipientOf } from './recipient.ts'
 import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
-import { openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
+import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
 
 import type { SurfaceIdentity } from './safety-gate.ts'
 import type { Sight, StepWindow } from './window-view.ts'
@@ -39,12 +40,14 @@ export const opens = ({ direct }: WorkStep) =>
 /** Anything but typing may bring up another window of the same app, or change what this one shows. */
 const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
 /** It goes out to whatever is open. */
-const goesOut = ({ ends, direct }: WorkStep) =>
-  ends !== null || (direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
+const goesOut = ({ ends, direct, stays }: WorkStep) =>
+  ends !== null ||
+  (!stays && direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
 
 /** The same window, whatever its title says now. */
 const sameWindow = (a: SurfaceIdentity, b: SurfaceIdentity) =>
   a.appPid === b.appPid && a.windowId === b.windowId
+const atWindow = (window: StepWindow | null) => window && { window, content: null }
 
 export function createStepPlace({
   steps,
@@ -73,6 +76,19 @@ export function createStepPlace({
     return after !== undefined && goesOut(after)
   }
 
+  /**
+   * Whether this window is what the step before brought up: a page that went on to the next one, or
+   * another window of the same app. What goes out only follows inside the same page's site.
+   */
+  function followed(index: number, front: StepWindow, from: StepWindow, form: boolean) {
+    const before = steps[index - 1]
+
+    if (!before || !moves(before) || front.appPid !== from.appPid) return false
+    if (!feeds(index)) return true
+
+    return form && sameWindow(front, from) && !!from.site && front.site === from.site
+  }
+
   /** Reads again while the window cannot be read, or does not show yet what it should. */
   async function read(ready: (sight: Sight) => boolean = () => true) {
     const until = performance.now() + OPENS_MS
@@ -96,7 +112,8 @@ export function createStepPlace({
       index: number,
       paused: boolean,
       retrying = false,
-    ): Promise<'here' | 'changed' | 'unreadable' | 'recipient'> {
+      dropped = false,
+    ): Promise<'here' | 'changed' | 'unreadable' | 'recipient' | 'up' | 'down'> {
       const step = steps[index]!
 
       if (opens(step)) {
@@ -104,7 +121,16 @@ export function createStepPlace({
 
         return 'here'
       }
-      if (paused && !place?.content) return 'changed'
+      if (paused && !place?.content) {
+        if (!dropped || feeds(index)) return 'changed'
+        const sight = await read((seen) => goesOnIn(seen, step, steps[index - 1], place))
+
+        if (!sight) return 'unreadable'
+        if (!goesOnIn(sight, step, steps[index - 1], place)) return 'changed'
+        place = { window: sight.window, content: null }
+
+        return 'here'
+      }
       let front = here()
       const recipient = recipientOf(steps, index, drafts)
       const opening = step.ends !== 'delete' && opens(steps[index - 1] ?? step)
@@ -136,22 +162,25 @@ export function createStepPlace({
       )
         place.window = front
       if (front && place && !sameSurface(front, place.window)) {
+        const own = !paused && unsettled && followed(index, front, place.window, !!recipient?.form)
+
         if (
-          paused ||
-          !unsettled ||
-          (!opening && !recipient?.name) ||
-          !sameWindow(front, place.window)
+          !own &&
+          (paused ||
+            !unsettled ||
+            (!opening && !recipient?.name) ||
+            !sameWindow(front, place.window))
         )
           return 'changed'
-        if (opening && !place.content) place.window = front
+        if (own || (opening && !place.content)) place.window = front
       }
-      if (front) place ??= { window: front, content: null }
+      place ??= atWindow(front)
       if (!paused && !feeds(index)) return 'here'
       // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
       const isOpen = (sight: Sight) =>
         !recipient ||
-        (recipient.form && sight.page) ||
+        (recipient.form && sight.page && (!recipient.pair || recipient.pair === sight.pair)) ||
         (recipient.name !== null && sight.names.includes(recipient.name))
       let sight = await read((seen) => !recipient?.name || !!place?.content || isOpen(seen))
 
@@ -215,11 +244,14 @@ export function createStepPlace({
       place.content = sight.content
       around ??= sight.around
 
-      return 'here'
+      return sight.scrollTo?.(step) ?? 'here'
     },
     /** The only place where this step may land. */
-    of: (index: number): Place | null =>
-      place && (feeds(index) ? place : { ...place, content: null }),
+    of(index: number, bind = false): Place | null {
+      if (bind) place ??= atWindow(here())
+
+      return place && (feeds(index) ? place : { ...place, content: null })
+    },
     written(step: WorkStep, confirmed: boolean) {
       if (place && isDraft(step))
         pending.set(app(place.window), {
@@ -263,11 +295,8 @@ export function createStepPlace({
       const step = steps[index]!
 
       unsettled = moves(step)
-      if (opens(step)) {
-        const window = here()
-
-        place = window && { window, content: null }
-      } else if (place) {
+      if (opens(step)) place = atWindow(here())
+      else if (place) {
         place.content = null
         const linked = feeds(index)
 

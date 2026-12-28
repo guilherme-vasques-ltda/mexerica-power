@@ -14,18 +14,16 @@ export type SlackSuggestedPrompt = { title: string; message: string }
 export async function setSlackAssistantSuggestedPrompts(args: {
   token: string
   channelId: string
-  // In assistant_view prompts are offered per thread; omit thread_ts only for
-  // surfaces that pin prompts tab-wide.
-  threadTs?: string
+  threadTs: string
   prompts: SlackSuggestedPrompt[]
-  title?: string
+  title: string
 }): Promise<SlackApiResponse> {
   return await slackApi(args.token, 'assistant.threads.setSuggestedPrompts', {
     channel_id: args.channelId,
-    ...(args.threadTs ? { thread_ts: args.threadTs } : {}),
+    thread_ts: args.threadTs,
     // Slack rejects more than 4 prompts; cap defensively.
     prompts: args.prompts.slice(0, 4),
-    ...(args.title ? { title: args.title } : {}),
+    title: args.title,
   })
 }
 
@@ -84,15 +82,14 @@ export async function searchSlackAssistantContext(args: {
   actionToken?: string
   // Scopes results to the channel the user is currently viewing.
   contextChannelId?: string
-  contentTypes?: ('messages' | 'files' | 'channels' | 'users')[]
-  limit?: number
+  limit: number
 }): Promise<SlackApiResponse> {
   return await slackApi(args.token, 'assistant.search.context', {
     query: args.query,
     ...(args.actionToken ? { action_token: args.actionToken } : {}),
     ...(args.contextChannelId ? { context_channel_id: args.contextChannelId } : {}),
-    ...(args.contentTypes ? { content_types: args.contentTypes } : {}),
+    content_types: ['messages'],
     // Slack caps limit at 20.
-    ...(args.limit ? { limit: Math.min(args.limit, 20) } : {}),
+    limit: Math.min(args.limit, 20),
   })
 }

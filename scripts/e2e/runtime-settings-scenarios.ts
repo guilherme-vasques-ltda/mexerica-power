@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #5183: this computer's Codex signs in with an API key from its card, a turned-down key says
 // so, and its custom provider is tested before it is saved, with each answer in the form.
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -109,8 +110,8 @@ export const runtimeSettingsScenarios: Scenario[] = [
         await card.getByRole('button', { name: 'Sign in with Codex' }).click()
         const dialog = page.getByRole('dialog', { name: /Connect Codex/ })
 
-        await dialog.getByRole('radio', { name: 'API key' }).click()
-        const key = dialog.getByLabel('OpenAI API key')
+        await dialog.getByRole('radio', { name: 'Access key' }).click()
+        const key = dialog.getByLabel('OpenAI access key')
         const signIn = async (value: string) => {
           await key.fill(value)
           await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()
@@ -137,7 +138,7 @@ export const runtimeSettingsScenarios: Scenario[] = [
           .getByText('The base URL must use https://, or http:// to this computer.')
           .waitFor()
         await shot(page, 'runtime-settings-4-url-rule')
-        await card.getByLabel('API key', { exact: true }).fill('sk-e2e-wrong-provider')
+        await card.getByLabel('Access key', { exact: true }).fill('sk-e2e-wrong-provider')
         const test = async (baseUrl: string, answer: string | RegExp) => {
           await url.fill(baseUrl)
           await card.getByRole('button', { name: 'Test connection' }).click()
@@ -146,7 +147,7 @@ export const runtimeSettingsScenarios: Scenario[] = [
 
         await test(base, 'The provider turned down this key.')
         await shot(page, 'runtime-settings-5-test-key')
-        await card.getByLabel('API key', { exact: true }).fill('sk-e2e-provider')
+        await card.getByLabel('Access key', { exact: true }).fill('sk-e2e-provider')
         await test(`${base}/chat/completions`, /Codex needs the OpenAI Responses API/u)
         await shot(page, 'runtime-settings-6-test-api')
         await test(silent, /Couldn’t reach/u)
@@ -163,7 +164,7 @@ export const runtimeSettingsScenarios: Scenario[] = [
         await card.getByText('•••• saved').waitFor()
         await shot(page, 'runtime-settings-10-key-saved')
         await card.getByRole('button', { name: 'Replace' }).click()
-        await card.getByLabel('API key', { exact: true }).waitFor()
+        await card.getByLabel('Access key', { exact: true }).waitFor()
         await shot(page, 'runtime-settings-11-replace')
         await card.getByRole('button', { name: 'Cancel', exact: true }).click()
         await page.keyboard.press('Escape')

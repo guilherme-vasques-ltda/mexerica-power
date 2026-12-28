@@ -1,19 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The team's hourly file-transfer volume limit, as the agent meets it through local_upload.
 // Listed in computerScenarios, after the scenarios whose transfers have to go through.
-import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 
 import { agentLog } from './agent-log.ts'
 import { appDeviceId } from './backend-log.ts'
+import { inDatabase } from './database.ts'
 import { artifacts } from './processes.ts'
 import { newTask, send } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 const HOUR_MS = 60 * 60 * 1000
 // TRANSFER_BYTES_PER_HOUR in apps/backend/src/lib/file-transfer/admission.ts. It is a
 // constant, so the suite reaches it by filling the hour's counter in its own database.
@@ -23,10 +22,8 @@ const BYTES_PER_HOUR = 5 * 1024 * 1024 * 1024
  * Prints the counters as they were. */
 function counters(stack: Stack, mode: 'fill' | 'restore', hours: number[], saved = '[]') {
   const script = `
-    import { MongoClient } from 'mongodb'
-    const [uri, teamId, mode, hours, saved, limit] = process.argv.slice(1)
-    const client = await new MongoClient(uri).connect()
-    const admissions = client.db('nuphos_e2e').collection('file_transfer_admissions')
+    const [, teamId, mode, hours, saved, limit] = process.argv.slice(1)
+    const admissions = db.collection('file_transfer_admissions')
     const before = []
     for (const hour of JSON.parse(hours)) {
       const _id = teamId + ':' + hour
@@ -42,25 +39,17 @@ function counters(stack: Stack, mode: 'fill' | 'restore', hours: number[], saved
       for (const { _id, doc } of JSON.parse(saved))
         if (doc) await admissions.replaceOne({ _id }, { ...doc, expiresAt: new Date(doc.expiresAt) })
         else await admissions.deleteOne({ _id })
-    await client.close()
     console.log(JSON.stringify(before))`
 
-  return execFileSync(
-    'bun',
-    [
-      '-e',
-      script,
-      stack.mongoUri,
-      stack.teamId,
-      mode,
-      JSON.stringify(hours),
-      saved,
-      String(BYTES_PER_HOUR),
-    ],
-    { cwd: BACKEND_DIR, timeout: 10_000 },
+  return inDatabase(
+    stack.mongoUri,
+    script,
+    stack.teamId,
+    mode,
+    JSON.stringify(hours),
+    saved,
+    String(BYTES_PER_HOUR),
   )
-    .toString()
-    .trim()
 }
 
 export const transferLimitScenarios: Scenario[] = [

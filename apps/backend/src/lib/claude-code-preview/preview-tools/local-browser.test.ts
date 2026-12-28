@@ -1,18 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
+import { describe, expect, test } from 'bun:test'
+
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useIdentity } from '@/lib/test/doubles/identity'
-import type { AgentConversation } from '@/lib/agent/db'
-import type { TeamMembership } from '@/lib/identity/types'
-import { describe, expect, test } from 'bun:test'
+import { skybergaEnabled } from '@/mexerica/skyberga/legacy'
 
 import { createLocalBrowserHandler, localBrowserToolModule } from './local-browser'
 import { fillScript } from './local-browser-fill'
 
 import type { DeviceToolDeps } from './device-tool'
 import type { PreviewToolContext } from '../preview-tool-context'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { TeamMembership } from '@/lib/identity/types'
 
 const conversationAccess = useAgentDb({
   getConversationBySessionId: () =>
@@ -137,6 +138,96 @@ describe('local_browser', () => {
     expect(audits[0]).toBe(
       skybergaEnabled() ? 'local_browser' : '[browser] record_start tab=7 video',
     )
+  })
+
+  test('structured actions bind the trusted Bot and never expose their payload in UI frames', async () => {
+    const fake = device({ content: [{ type: 'text', text: 'page-content' }] })
+    const saved: unknown[] = []
+    const handler = createLocalBrowserHandler(
+      { ...ctx, browserBotId: 'bot-session' },
+      deps({
+        connect: fake.connect,
+        publish: (_ctx, frame) => {
+          saved.push(frame)
+
+          return Promise.resolve()
+        },
+        audit: (entry) => {
+          saved.push(entry.command)
+
+          return Promise.resolve()
+        },
+      }),
+    )
+    const revision = 'e3686ea6-18ff-4978-9944-12268c92b1df'
+    const steps = [
+      { kind: 'fill', ref: 'e1', text: 'proposed-input' },
+      { kind: 'click', ref: 'e2' },
+    ]
+
+    await handler({ action: 'status' })
+    const looked = await handler({ action: 'look', tab: 7, since: revision })
+
+    await handler({ action: 'act', tab: 7, revision, steps })
+    await handler({ action: 'verify', tab: 7, expected: 'target-confirmation' })
+    await handler({ action: 'handoff', tab: 7 })
+    await handler({ action: 'stop', tab: 7 })
+    const frames = fake.opened.map((item) => item.sent[0])
+
+    expect(frames.map((frame) => frame?.action)).toEqual([
+      'status',
+      'look',
+      'act',
+      'verify',
+      'handoff',
+      'stop',
+    ])
+    for (const frame of frames) {
+      expect(frame?.botId).toBe('bot-session')
+      expect(frame).not.toHaveProperty('tab')
+      if (frame?.action !== 'status') expect(frame?.structuredTab).toBe(7)
+    }
+    expect(frames[2]).toMatchObject({ revision, steps })
+    expect(looked.content[0]).toMatchObject({
+      type: 'text',
+      text: expect.stringContaining('<untrusted_browser_data'),
+    })
+    expect(JSON.stringify(saved)).not.toMatch(/page-content|proposed-input|target-confirmation/)
+  })
+
+  test('a teammate cannot use an owner Bot browser profile through the device', async () => {
+    const fake = device(null)
+    const handler = createLocalBrowserHandler(
+      { ...ctx, conversationOwnerUserId: 'owner', browserBotId: 'bot' },
+      deps({ connect: fake.connect }),
+    )
+    const result = await handler({ action: 'look', tab: 7 })
+
+    expect(result.isError).toBe(true)
+    expect(fake.opened).toHaveLength(0)
+  })
+
+  test('invalid actions, private handles and forged Bot identity never reach a device', async () => {
+    const fake = device(null)
+    const handler = createLocalBrowserHandler(ctx, deps({ connect: fake.connect }))
+    const act = { action: 'act', tab: 7, revision: 'e3686ea6-18ff-4978-9944-12268c92b1df' }
+    const click = { kind: 'click', ref: 'e1' }
+
+    for (const invalid of [
+      { action: 'look', tab: 1, botId: 'another' },
+      { action: 'open', url: 'https://example.com', botId: 'another' },
+      { action: 'look', tab: 2, script: '1' },
+      { action: 'handoff' },
+      { action: 'stop', tab: -1 },
+      { action: 'verify', tab: 1, expected: ' ' },
+      { ...act, steps: [click, click] },
+      { ...act, steps: [{ kind: 'scroll', deltaY: 9999 }] },
+      { ...act, steps: [{ kind: 'click', ref: '#css' }] },
+      { ...act, steps: [{ kind: 'fill', ref: 'e2', path: 'private' }] },
+      { ...act, steps: Array.from({ length: 6 }, () => ({ kind: 'scroll', deltaY: 1 })) },
+    ])
+      expect((await handler(invalid)).isError).toBe(true)
+    expect(fake.opened).toHaveLength(0)
   })
 
   test('rejects an incomplete call before touching the device', async () => {

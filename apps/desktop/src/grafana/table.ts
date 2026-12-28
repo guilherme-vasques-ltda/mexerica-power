@@ -134,7 +134,8 @@ function overrideMatches(o: FieldOverride, fieldName: string): boolean {
   return false
 }
 
-function lastNumber(values: unknown[]): number | null {
+/** The last finite number among `values`. */
+export function lastNumber(values: unknown[]): number | null {
   for (let i = values.length - 1; i >= 0; i--) {
     const v = values[i]
 
@@ -142,6 +143,18 @@ function lastNumber(values: unknown[]): number | null {
     const n = Number(v)
 
     if (Number.isFinite(n)) return n
+  }
+
+  return null
+}
+
+/** The last finite number of the first frame that has one. */
+export function lastNumeric(frames: DataFrame[]): number | null {
+  for (const f of frames) {
+    const numField = f.fields.find((x) => x.type === 'number')
+    const last = numField ? lastNumber(numField.values) : null
+
+    if (last !== null) return last
   }
 
   return null

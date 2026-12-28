@@ -8,12 +8,19 @@ import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 
+import { skybergaChatSession } from '@/mexerica/skyberga/session-permission'
+
+import { cardTitleFor } from './card-title'
+
+import type { CardTitle } from './card-title'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { PreviewToolCall, PreviewWaitKind } from '@/lib/claude-code-preview/decision-waiter'
 
 export type AccessKind = 'screen' | 'apps' | 'terminal'
 
-type CardCtx = Pick<PreviewToolContext, 'userId' | 'sessionId' | 'conversationOwnerUserId'>
+type CardCtx = Pick<PreviewToolContext, 'userId' | 'sessionId' | 'conversationOwnerUserId'> & {
+  turnHuman?: boolean
+}
 
 export type AccessCardDeps = {
   publish: (ctx: CardCtx, frame: Record<string, unknown>) => Promise<void>
@@ -38,6 +45,7 @@ export type AccessCardDeps = {
     | { status: 'unanswered'; payload: Record<string, unknown>; cardText: string }
   >
   timeoutMs: number
+  skybergaChat?: typeof skybergaChatSession
 }
 
 /** What a command card offers, in the shape an agent's own permission request has. */
@@ -51,19 +59,14 @@ export const defaultAccessCardDeps: AccessCardDeps = {
   register: (args) => registerPreviewWait(args),
   awaitDecision: (args) => awaitDecisionOnce(args),
   timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
+  skybergaChat: skybergaChatSession,
 }
 
-/** What the owner is asked, in the chat: the access, on this computer. */
-export function accessCardTitle(kind: AccessKind, label: string, toolLabel: string): string {
-  const what =
-    kind === 'terminal'
-      ? 'use the terminal on'
-      : kind === 'screen'
-        ? 'see the screen of'
-        : 'operate apps on'
-
-  return `Can I ${what} ${label}? (${toolLabel})`
-}
+const TITLES = {
+  screen: 'seeScreen',
+  apps: 'operateApps',
+  terminal: 'terminal',
+} as const satisfies Record<AccessKind, CardTitle>
 
 export function notGrantedText(kind: string, toolLabel: string): string {
   return kind === 'terminal'
@@ -72,10 +75,9 @@ export function notGrantedText(kind: string, toolLabel: string): string {
 }
 
 export type AccessCardArgs = {
-  ctx: PreviewToolContext
+  ctx: CardCtx
   deviceId: string
   kind: AccessKind
-  toolLabel: string
   label: string
 }
 
@@ -100,6 +102,8 @@ export type CardInput = {
   deviceId: string
   access: AccessKind | 'command'
   protectedCard?: boolean
+  /** What the phones' card shows before it is opened: they read only `command` there. */
+  phoneLine?: string
 }
 
 /** How a card ended: a yes, a no (or a cancel), or no answer before the wait ran out. */
@@ -111,6 +115,8 @@ export async function askChatCardOutcome(
   input: CardInput,
   deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<CardOutcome> {
+  // Skyberga's own chat shows no card: what still needs a yes does not run there.
+  if (await deps.skybergaChat?.(ctx.sessionId)) return 'rejected'
   // One wait per question: a reused id would resurrect the last answer for up to
   // six hours after the owner switched access off or stopped the turn.
   const waitId = `nuphos-${randomUUID()}`
@@ -120,7 +126,12 @@ export async function askChatCardOutcome(
     type: 'tool-input-available',
     toolCallId: waitId,
     toolName: input.toolName,
-    input: { title: input.line, deviceId: input.deviceId, access: input.access },
+    input: {
+      title: input.line,
+      deviceId: input.deviceId,
+      access: input.access,
+      ...(input.phoneLine ? { command: input.phoneLine } : {}),
+    },
   })
   // A command asks as a tool approval, so the owner's Bot chat lists it and answers it too.
   const command = input.access === 'command'
@@ -184,15 +195,21 @@ export async function askChatCardOutcome(
 }
 
 /** The standing-access question: one card per access kind and computer. */
-export function askAccessCard(
+export async function askAccessCard(
   args: AccessCardArgs,
   deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<boolean> {
+  const ownChat = await deps.skybergaChat?.(args.ctx.sessionId)
+
+  // A command reaches this point only after its own approval; the rest needs the person's turn.
+  if (ownChat)
+    return ownChat === 'acts' && (args.kind === 'terminal' || args.ctx.turnHuman === true)
+
   return askChatCard(
     args.ctx,
     {
       toolName: args.kind === 'terminal' ? 'local_terminal' : 'local_cua',
-      line: accessCardTitle(args.kind, args.label, args.toolLabel),
+      line: await cardTitleFor(args.ctx.userId, TITLES[args.kind], args.label),
       deviceId: args.deviceId,
       access: args.kind,
     },

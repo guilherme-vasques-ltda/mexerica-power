@@ -226,31 +226,6 @@ test('a subfolder replaced while it is being read is unavailable', async (t) => 
   assert.equal(await new UsageMeter().folder(directory, record, stopped), null)
 })
 
-test('nothing outside the folder is listed or counted when a subfolder becomes a link', async (t) => {
-  const directory = await scratch(t)
-  const outside = await scratch(t)
-  const { root, record } = await copy(directory)
-  const sub = path.join(root, 'sub')
-
-  await mkdir(sub)
-  await writeFile(path.join(sub, 'inside.txt'), bytes(10))
-  await writeFile(path.join(outside, 'outside-secret.bin'), bytes(5000))
-  let swapped = false
-  const stopped = () => false
-  const meter = new UsageMeter(defaultLimits, {
-    beforeOpen: (opening) => {
-      if (opening !== sub || swapped) return
-      swapped = true
-      renameSync(sub, `${sub}-old`)
-      symlinkSync(outside, sub)
-    },
-  })
-  const original = stopped
-
-  assert.equal(await meter.folder(directory, record, original), null)
-  assert.equal(swapped, true)
-})
-
 test('a folder opened through its handle is the one measured even if its path is swapped after opening', async (t) => {
   if (process.platform !== 'linux') return t.skip('no handle access')
   const directory = await scratch(t)

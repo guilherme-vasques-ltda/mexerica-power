@@ -53,11 +53,9 @@ export function SpanInspector({
 
         <div className="space-y-2">
           <InspectorHeader title={t('IDs')} />
-          <KeyValue label={t('Trace ID')} value={traceId} copy />
-          <KeyValue label={t('Span ID')} value={span.spanId} copy />
-          {span.parentSpanId && (
-            <KeyValue label={t('Parent|span')} value={span.parentSpanId} copy />
-          )}
+          <KeyValue label={t('Trace ID')} value={traceId} />
+          <KeyValue label={t('Span ID')} value={span.spanId} />
+          {span.parentSpanId && <KeyValue label={t('Parent|span')} value={span.parentSpanId} />}
         </div>
 
         <div className="space-y-2">
@@ -66,7 +64,7 @@ export function SpanInspector({
             <div className="text-[12px] text-tertiary">{t('No attributes returned.')}</div>
           ) : (
             entries.map(([key, value]) => (
-              <KeyValue key={key} label={key} value={formatAttribute(value)} copy />
+              <KeyValue key={key} label={key} value={formatAttribute(value)} />
             ))
           )}
         </div>
@@ -88,12 +86,12 @@ function InspectorHeader({ title }: { title: string }) {
   return <div className="text-[10.5px] uppercase tracking-wider text-tertiary">{title}</div>
 }
 
-function KeyValue({ label, value, copy }: { label: string; value: string; copy?: boolean }) {
+function KeyValue({ label, value }: { label: string; value: string }) {
   return (
     <div className="group rounded-md border border-line-control/50 bg-state-selected px-3 py-2 min-w-0">
       <div className="flex items-center gap-2">
         <div className="text-[11px] text-tertiary truncate flex-1">{label}</div>
-        {copy && <CopyButton value={value} title={t('Copy {name}', { name: label })} />}
+        <CopyButton value={value} title={t('Copy {name}', { name: label })} />
       </div>
       <div className="mt-1 text-[12px] text-main font-mono break-all selectable">{value}</div>
     </div>

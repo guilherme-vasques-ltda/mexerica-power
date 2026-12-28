@@ -309,18 +309,8 @@ async fn browser(api_url: &str) -> Result<Session> {
             respond(&mut browser, 500, "Sign-in failed. Return to the terminal.").await;
             bail!("Sign-in failed with status {status}");
         }
-        let token = body["token"].as_str().ok_or_else(|| anyhow!("Malformed sign-in response"))?;
-        let user = body["user"].clone();
-        let session = Session {
-            token: Some(token.to_string()),
-            user: user["name"].as_str().map(String::from),
-            username: user["username"].as_str().map(String::from),
-            user_info: Some(user),
-            // The backend this sign-in ran on, which issued the token.
-            api: Some(api_url.trim_end_matches('/').to_string()),
-            ..Session::default()
-        };
-        let session = config::write_session(&session)?;
+        // The backend this sign-in ran on, which issued the token.
+        let session = save_device_session(&body, api_url)?;
         respond(&mut browser, 200, "Signed in to Mexerica. You can close this tab and return to the terminal.").await;
         return Ok(session);
     }
