@@ -112,7 +112,9 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
             style={{ transform: `translateY(${String(item.start - margin)}px)` }}
           >
             {row.kind === 'title' ? (
-              <Title title={row.title} action={row.action} />
+              <div style={{ paddingTop: item.index > 0 ? GAP : 0 }}>
+                <Title title={row.title} action={row.action} />
+              </div>
             ) : (
               <div style={{ paddingBottom: GAP }}>
                 <Cards columns={columns}>{row.cards}</Cards>
