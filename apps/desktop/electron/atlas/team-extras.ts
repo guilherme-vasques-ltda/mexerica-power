@@ -249,7 +249,7 @@ export async function teamSkillsGithubPreview(
     'POST',
     skillsRoute(teamId, 'github/preview', scope),
     { source },
-    { timeoutMs: 120_000 },
+    { retry: true, timeoutMs: 120_000 },
   )
 }
 
@@ -258,7 +258,10 @@ export async function teamSkillsGithubInstall(
   input: { source: string; commitSha: string; names: string[] },
   scope?: SkillScope,
 ): Promise<unknown> {
-  return call('POST', skillsRoute(teamId, 'github/install', scope), input, { timeoutMs: 120_000 })
+  return call('POST', skillsRoute(teamId, 'github/install', scope), input, {
+    retry: true,
+    timeoutMs: 120_000,
+  })
 }
 
 /** Compares every skill installed from GitHub with its source. */
@@ -266,7 +269,12 @@ export async function teamSkillsGithubUpdates(
   teamId: string,
   scope?: SkillScope,
 ): Promise<unknown> {
-  return call('POST', skillsRoute(teamId, 'github/updates', scope), {}, { timeoutMs: 180_000 })
+  return call(
+    'POST',
+    skillsRoute(teamId, 'github/updates', scope),
+    {},
+    { retry: true, timeoutMs: 180_000 },
+  )
 }
 
 export async function teamSkillsGithubUpdate(
@@ -274,7 +282,10 @@ export async function teamSkillsGithubUpdate(
   input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
   scope?: SkillScope,
 ): Promise<unknown> {
-  return call('POST', skillsRoute(teamId, 'github/update', scope), input, { timeoutMs: 180_000 })
+  return call('POST', skillsRoute(teamId, 'github/update', scope), input, {
+    retry: true,
+    timeoutMs: 180_000,
+  })
 }
 
 /** Move one of the caller's personal skills into the team store. */

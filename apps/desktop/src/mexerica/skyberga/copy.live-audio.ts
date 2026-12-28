@@ -14,9 +14,11 @@ export const LIVE_AUDIO_PT_BR = {
   'The microphone is paused. Nothing is being sent.':
     'O microfone está pausado. Nada está sendo enviado.',
   'The screen is paused. Nothing is being sent.': 'A tela está pausada. Nada está sendo enviado.',
+  'Open microphone permission': 'Abrir permissão do microfone',
+  'Open Sound settings': 'Abrir ajustes de Som',
 }
 
-type AudioCopy = readonly [string, string, string, string, string, string, string, string, string]
+type AudioCopy = readonly string[] & { length: 11 }
 const translations = {
   es: [
     'Preparando Live…',
@@ -28,6 +30,8 @@ const translations = {
     'Vuelve a intentarlo. Si el audio sigue fallando, cierra y vuelve a abrir Mexerica.',
     'El micrófono está en pausa. No se envía nada.',
     'La pantalla está en pausa. No se envía nada.',
+    'Abrir permiso del micrófono',
+    'Abrir ajustes de Sonido',
   ],
   fr: [
     'Préparation du Live…',
@@ -39,6 +43,8 @@ const translations = {
     'Réessayez. Si le problème audio persiste, quittez puis rouvrez Mexerica.',
     'Le micro est en pause. Rien n’est envoyé.',
     'Le partage d’écran est en pause. Rien n’est envoyé.',
+    'Ouvrir l’autorisation du micro',
+    'Ouvrir les réglages Son',
   ],
   id: [
     'Menyiapkan Live…',
@@ -50,6 +56,8 @@ const translations = {
     'Coba lagi. Jika audio masih bermasalah, tutup lalu buka kembali Mexerica.',
     'Mikrofon dijeda. Tidak ada yang dikirim.',
     'Berbagi layar dijeda. Tidak ada yang dikirim.',
+    'Buka izin mikrofon',
+    'Buka pengaturan Bunyi',
   ],
   ja: [
     'Live を準備中…',
@@ -61,6 +69,8 @@ const translations = {
     'もう一度お試しください。問題が続く場合は、Mexerica を終了して開き直してください。',
     'マイクは一時停止中です。何も送信されていません。',
     '画面共有は一時停止中です。何も送信されていません。',
+    'マイクの許可を開く',
+    'サウンド設定を開く',
   ],
   ko: [
     'Live 준비 중…',
@@ -72,6 +82,8 @@ const translations = {
     '다시 시도하세요. 오디오 문제가 계속되면 Mexerica를 종료한 후 다시 여세요.',
     '마이크가 일시 중지되었습니다. 아무것도 전송하지 않습니다.',
     '화면 공유가 일시 중지되었습니다. 아무것도 전송하지 않습니다.',
+    '마이크 권한 열기',
+    '사운드 설정 열기',
   ],
   th: [
     'กำลังเตรียม Live…',
@@ -83,6 +95,8 @@ const translations = {
     'ลองอีกครั้ง หากเสียงยังขัดข้อง ให้ออกจาก Mexerica แล้วเปิดใหม่',
     'ไมโครโฟนหยุดชั่วคราว ไม่มีการส่งข้อมูล',
     'การแชร์หน้าจอหยุดชั่วคราว ไม่มีการส่งข้อมูล',
+    'เปิดสิทธิ์ใช้ไมโครโฟน',
+    'เปิดการตั้งค่าเสียง',
   ],
   'zh-CN': [
     '正在准备 Live…',
@@ -94,6 +108,8 @@ const translations = {
     '请重试。如果音频仍有问题，请退出并重新打开 Mexerica。',
     '麦克风已暂停。没有发送任何内容。',
     '屏幕共享已暂停。没有发送任何内容。',
+    '打开麦克风权限',
+    '打开声音设置',
   ],
   'zh-TW': [
     '正在準備 Live…',
@@ -105,6 +121,8 @@ const translations = {
     '請再試一次。如果音訊仍有問題，請結束並重新開啟 Mexerica。',
     '麥克風已暫停。未傳送任何內容。',
     '螢幕共享已暫停。未傳送任何內容。',
+    '開啟麥克風權限',
+    '開啟聲音設定',
   ],
   hi: [
     'Live तैयार हो रहा है…',
@@ -116,6 +134,8 @@ const translations = {
     'फिर कोशिश करें। समस्या बनी रहे तो Mexerica बंद करके दोबारा खोलें।',
     'माइक्रोफ़ोन रुका है। कुछ भी नहीं भेजा जा रहा।',
     'स्क्रीन साझा करना रुका है। कुछ भी नहीं भेजा जा रहा।',
+    'माइक्रोफ़ोन की अनुमति खोलें',
+    'ध्वनि सेटिंग्स खोलें',
   ],
   'pt-PT': [
     'A preparar o Live…',
@@ -127,6 +147,8 @@ const translations = {
     'Tente novamente. Se a falha de áudio persistir, feche e volte a abrir o Mexerica.',
     'O microfone está em pausa. Não está a ser enviado nada.',
     'O ecrã está em pausa. Não está a ser enviado nada.',
+    'Abrir permissão do microfone',
+    'Abrir definições de Som',
   ],
   it: [
     'Preparazione di Live…',
@@ -138,6 +160,8 @@ const translations = {
     'Riprova. Se il problema audio persiste, chiudi e riapri Mexerica.',
     'Il microfono è in pausa. Non viene inviato nulla.',
     'La condivisione dello schermo è in pausa. Non viene inviato nulla.',
+    'Apri autorizzazione del microfono',
+    'Apri impostazioni Suono',
   ],
   bn: [
     'Live প্রস্তুত হচ্ছে…',
@@ -149,6 +173,8 @@ const translations = {
     'আবার চেষ্টা করুন। সমস্যা থাকলে Mexerica বন্ধ করে আবার খুলুন।',
     'মাইক্রোফোন থামানো হয়েছে। কিছুই পাঠানো হচ্ছে না।',
     'স্ক্রিন শেয়ার থামানো হয়েছে। কিছুই পাঠানো হচ্ছে না।',
+    'মাইক্রোফোনের অনুমতি খুলুন',
+    'সাউন্ড সেটিংস খুলুন',
   ],
   ru: [
     'Подготовка Live…',
@@ -160,6 +186,8 @@ const translations = {
     'Попробуйте снова. Если проблема со звуком осталась, закройте и снова откройте Mexerica.',
     'Микрофон на паузе. Ничего не отправляется.',
     'Показ экрана на паузе. Ничего не отправляется.',
+    'Открыть доступ к микрофону',
+    'Открыть настройки звука',
   ],
   ur: [
     'Live تیار ہو رہا ہے…',
@@ -171,6 +199,8 @@ const translations = {
     'دوبارہ کوشش کریں۔ اگر آڈیو میں پھر بھی خرابی ہو تو Mexerica بند کر کے دوبارہ کھولیں۔',
     'مائیکروفون رکا ہوا ہے۔ کچھ بھی نہیں بھیجا جا رہا۔',
     'اسکرین شیئرنگ رکی ہوئی ہے۔ کچھ بھی نہیں بھیجا جا رہا۔',
+    'مائیکروفون کی اجازت کھولیں',
+    'آواز کی سیٹنگز کھولیں',
   ],
   gn: [
     'Oñembosako’i Live…',
@@ -182,6 +212,8 @@ const translations = {
     'Eha’ã jey. Ojavy gueteri ramo, emboty Mexerica ha eipe’a jey.',
     'Ñe’ẽmbopuha opyta. Noñemondói mba’eve.',
     'Pantalla jehechauka opyta. Noñemondói mba’eve.',
+    'Eipe’a ñe’ẽmbopuha ñemoneĩ',
+    'Eipe’a Tyapu ñemboheko',
   ],
   'es-AR': [
     'Preparando Live…',
@@ -193,6 +225,8 @@ const translations = {
     'Volvé a intentarlo. Si el audio sigue fallando, cerrá y volvé a abrir Mexerica.',
     'El micrófono está en pausa. No se envía nada.',
     'La pantalla está en pausa. No se envía nada.',
+    'Abrir permiso del micrófono',
+    'Abrir configuración de Sonido',
   ],
   de: [
     'Live wird vorbereitet…',
@@ -204,6 +238,8 @@ const translations = {
     'Versuche es erneut. Wenn das Audioproblem bleibt, beende Mexerica und öffne es erneut.',
     'Das Mikrofon ist pausiert. Es wird nichts gesendet.',
     'Die Bildschirmfreigabe ist pausiert. Es wird nichts gesendet.',
+    'Mikrofonberechtigung öffnen',
+    'Toneinstellungen öffnen',
   ],
   pl: [
     'Przygotowywanie Live…',
@@ -215,6 +251,8 @@ const translations = {
     'Spróbuj ponownie. Jeśli problem z dźwiękiem nie ustąpi, zamknij i uruchom ponownie Mexerica.',
     'Mikrofon jest wstrzymany. Nic nie jest wysyłane.',
     'Udostępnianie ekranu jest wstrzymane. Nic nie jest wysyłane.',
+    'Otwórz dostęp do mikrofonu',
+    'Otwórz ustawienia dźwięku',
   ],
   uk: [
     'Підготовка Live…',
@@ -226,6 +264,8 @@ const translations = {
     'Спробуйте ще раз. Якщо звук не працює, закрийте й знову відкрийте Mexerica.',
     'Мікрофон на паузі. Нічого не надсилається.',
     'Показ екрана на паузі. Нічого не надсилається.',
+    'Відкрити дозвіл на мікрофон',
+    'Відкрити параметри звуку',
   ],
 } as const satisfies Record<Exclude<Locale, 'en' | 'pt-BR'>, AudioCopy>
 

@@ -64,8 +64,6 @@ export async function measureDirectory(
 export type DiskMaintenance = {
   /** The workspaces this computer's agents use right now, as the controller sees them. */
   workspaces: () => string[]
-  /** A data directory this build does not use. It is reported, never deleted. */
-  leftAlone: string | null
   log?: (message: string, data?: Record<string, unknown>) => void
 }
 
@@ -84,20 +82,6 @@ export async function runDiskMaintenance(maintenance: DiskMaintenance): Promise<
       log?.('local runtime: workspace', { workspace, ...summary(usage) })
     } catch (error) {
       log?.('local runtime: workspace maintenance failed', { workspace, error: String(error) })
-    }
-  }
-  // Reported only. It holds an older install's own data, and whether its owner is
-  // finished with it is theirs to say, not something this pass may guess.
-  if (maintenance.leftAlone !== null) {
-    try {
-      const usage = await measureDirectory(maintenance.leftAlone)
-
-      log?.('local runtime: unused data directory', {
-        dir: maintenance.leftAlone,
-        ...summary(usage),
-      })
-    } catch (error) {
-      log?.('local runtime: unused data directory could not be read', { error: String(error) })
     }
   }
 }

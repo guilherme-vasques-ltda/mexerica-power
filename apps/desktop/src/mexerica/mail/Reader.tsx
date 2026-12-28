@@ -26,7 +26,8 @@ import { longDate, subjectText } from './format'
 import { MessageFrame } from './MessageFrame'
 import { personName } from './model'
 import { AccountDot, ListSkeleton } from './parts'
-import { useMailMessage } from './queries'
+import { isGmail, useMailMessage } from './queries'
+import { noteRefusal } from './refusals'
 
 import type { Answers } from './answers'
 import type { MailScope } from './client'
@@ -57,6 +58,7 @@ function Attachments({ scope, message }: { scope: MailScope; message: Message })
       if (await mailClient(scope).download(message.accountId, message.id, attachment))
         toast.success(t('File saved'))
     } catch (error) {
+      noteRefusal(scope, message.accountId, error)
       mailError(t("Couldn't download the file"), error)
     } finally {
       setBusy(null)
@@ -102,7 +104,7 @@ function Toolbar({
 }) {
   return (
     // The first row under the workspace panel's button stops short of it, here and in the other panes.
-    <div className="flex flex-wrap items-center gap-1 @5xl/mail:pr-[calc(var(--dock-toggle-pad)-1rem)]">
+    <div className="flex flex-wrap items-center gap-1 @5xl/mail:pe-[calc(var(--dock-toggle-pad)-1rem)]">
       <div className="me-auto flex flex-wrap items-center gap-1">
         <Button size="sm" variant="secondary" onClick={() => answers.reply(message)}>
           <Reply className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden />
@@ -168,14 +170,14 @@ export function Reader({
   onAct: (action: MessageAction) => void
   onShowImages: () => void
 }) {
-  const query = useMailMessage(scope, open, open.images)
-  const message = query.data?.id === open.id ? query.data : undefined
   const account = accounts.find((item) => item.id === open.accountId)
+  const query = useMailMessage(scope, open, open.images, isGmail(account))
+  const message = query.data?.id === open.id ? query.data : undefined
   const back = (
     <Button
       size="sm"
       variant="ghost"
-      className="mr-[calc(var(--dock-toggle-pad)-1rem)] self-start @5xl/mail:hidden"
+      className="me-[calc(var(--dock-toggle-pad)-1rem)] self-start @5xl/mail:hidden"
       onClick={onBack}
     >
       <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
@@ -201,22 +203,22 @@ export function Reader({
     )
 
   return (
-    <article className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+    <article className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 @5xl/mail:p-6">
       {back}
       <Toolbar message={message} busy={busy} answers={answers} onAct={onAct} />
       <header className="shrink-0 space-y-1">
-        <h2 dir="auto" className="text-[18px] font-semibold break-words text-primary">
+        <h2 dir="auto" className="text-[22px] font-semibold break-words text-primary">
           {subjectText(message.subject)}
         </h2>
         <p dir="auto" className="text-[13px] break-words text-primary">
           <span className="font-medium">{personName(message.from[0]) || t('Unknown sender')}</span>{' '}
           <span className="text-tertiary">{message.from[0]?.address}</span>
         </p>
-        <p className="line-clamp-2 text-[12px] break-words text-tertiary">
+        <p className="text-[12px] break-words text-tertiary">
           {t('To: {people}', { people: everyone(message.to) })}
         </p>
         {message.cc.length > 0 && (
-          <p className="line-clamp-2 text-[12px] break-words text-tertiary">
+          <p className="text-[12px] break-words text-tertiary">
             {t('Cc: {people}', { people: everyone(message.cc) })}
           </p>
         )}
@@ -250,7 +252,7 @@ export function Reader({
         {message.html === null ? (
           <pre
             dir="auto"
-            className="font-sans text-[13px] leading-relaxed break-words whitespace-pre-wrap text-primary"
+            className="font-sans text-[15px] leading-relaxed break-words whitespace-pre-wrap text-primary"
           >
             {message.text}
           </pre>

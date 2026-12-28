@@ -97,7 +97,7 @@ function CheckCard({
       <SettingsRow
         label={t('When it finds an order')}
         description={t(
-          'You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you.',
+          'You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you.',
         )}
       />
       <SettingsRow

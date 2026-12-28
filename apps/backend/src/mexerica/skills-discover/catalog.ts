@@ -62,12 +62,15 @@ export async function discoverSkills(
   const described = new Map<string, string | null>()
   const starred = new Map<string, number | null>()
 
-  await mapPool(top, 8, async (hit: SkillsShHit) => {
-    described.set(hit.id, await deps.describe(hit))
-  })
-  await mapPool([...new Set(top.map((hit) => hit.source))], 4, async (repo: string) => {
-    starred.set(repo, await deps.stars(repo))
-  })
+  // Two hosts, each with its own limit of requests at a time.
+  await Promise.all([
+    mapPool(top, 8, async (hit: SkillsShHit) => {
+      described.set(hit.id, await deps.describe(hit))
+    }),
+    mapPool([...new Set(top.map((hit) => hit.source))], 4, async (repo: string) => {
+      starred.set(repo, await deps.stars(repo))
+    }),
+  ])
 
   return top.map((hit) => ({
     id: hit.id,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useState } from 'react'
 
 import {
@@ -8,6 +9,7 @@ import {
   subscribeSidebarFavorites,
   syncSidebarFavorites,
 } from '../../../lib/sidebarFavorites'
+import { favoriteHrefForms } from '../../../mexerica/favorite-panel/link'
 
 export function useTabStripFavorites(userId: string, favoriteTeamKey: string) {
   // A tab pins as an href favorite scoped to its own team, so the strip has to
@@ -37,16 +39,25 @@ export function useTabStripFavorites(userId: string, favoriteTeamKey: string) {
     return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
   }, [favoriteTeamKey, userId])
 
-  const isFavorited = useCallback(
+  // Every identity this page is saved under, a starred artifact's older one included.
+  const savedIdentities = useCallback(
     (teamId: string, appHref: string) =>
-      favoriteKeys.has(`${teamId}\0${favoriteIdentity({ href: appHref })}`),
+      favoriteHrefForms(appHref)
+        .map((href) => favoriteIdentity({ href }))
+        .filter((identity) => favoriteKeys.has(`${teamId}\0${identity}`)),
     [favoriteKeys],
+  )
+  const isFavorited = useCallback(
+    (teamId: string, appHref: string) => savedIdentities(teamId, appHref).length > 0,
+    [savedIdentities],
   )
 
   const toggleFavorite = useCallback(
     (teamId: string, appHref: string, title: string) => {
-      if (favoriteKeys.has(`${teamId}\0${favoriteIdentity({ href: appHref })}`)) {
-        removeSidebarFavorite(userId, teamId, favoriteIdentity({ href: appHref }))
+      const saved = savedIdentities(teamId, appHref)
+
+      if (saved.length > 0) {
+        for (const identity of saved) removeSidebarFavorite(userId, teamId, identity)
 
         return false
       }
@@ -54,7 +65,7 @@ export function useTabStripFavorites(userId: string, favoriteTeamKey: string) {
 
       return true
     },
-    [favoriteKeys, userId],
+    [savedIdentities, userId],
   )
 
   return { isFavorited, toggleFavorite }

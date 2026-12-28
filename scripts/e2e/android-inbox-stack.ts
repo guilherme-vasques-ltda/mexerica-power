@@ -6,7 +6,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { artifacts, stopAll, until } from './processes.ts'
-import { inDatabase } from './shared-task-helpers.ts'
+import { inDatabase } from './database.ts'
 import { startStack } from './stack.ts'
 
 const stack = await startStack()

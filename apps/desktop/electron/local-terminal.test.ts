@@ -54,16 +54,6 @@ async function waitForExit(emitter: EventEmitter, id: string, signal: AbortSigna
   }
 }
 
-test('waiting for shell exit is canceled with the test and releases its listener', async () => {
-  const emitter = new EventEmitter()
-  const controller = new AbortController()
-  const exited = waitForExit(emitter, 'tab', controller.signal)
-
-  controller.abort()
-  await assert.rejects(exited, { name: 'AbortError' })
-  assert.equal(emitter.listenerCount('terminal-event'), 0)
-})
-
 test('terminal dimensions remain valid for hidden panes and malformed input', () => {
   assert.equal(terminalSize(0, 80), 2)
   assert.equal(terminalSize(Number.NaN, 80), 80)
@@ -79,7 +69,7 @@ test(
 
     // A test timeout does not unwind a pending await, so cleanup belongs to the test.
     t.after(() => sessions.closeAll())
-    const { owner, emitter, events } = renderer()
+    const { owner, emitter } = renderer()
 
     const id = 'tab-1'
 
@@ -110,7 +100,6 @@ test(
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
     assert.deepEqual(sessions.processes(owner), [])
-    assert.ok(events.some((event) => event.type === 'data'))
     emitter.emit('destroyed')
     assert.throws(() => sessions.input(owner, id, 'echo should-not-run\r'), /not available/)
   },

@@ -14,10 +14,7 @@ export {
   getDefaultClientCredentials,
   getSetupRedirect,
   isJiraConfigured,
-  JiraApiError,
-  JiraOAuthNotConfigured,
 } from './jira-oauth'
-export type { AtlassianSite, AuthorizeUrlInput, ExchangedTokens } from './jira-oauth'
 
 // ── Token refresh on demand (credential handout) ──
 

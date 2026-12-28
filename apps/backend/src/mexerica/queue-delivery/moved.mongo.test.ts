@@ -97,7 +97,7 @@ if (redis) {
         }
         if (step.moves) await move(step.moves)
         if (step.fails) throw failure()
-        handOff.take()
+        await handOff.take()
         await Bun.sleep(30)
         if (state.signal.aborted) {
           state.finish()

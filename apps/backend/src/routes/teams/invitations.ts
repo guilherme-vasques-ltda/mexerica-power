@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
+import { hasTeamMemberEmail } from '@/lib/identity'
 import { parseObjectId } from '@/lib/objectid'
 import {
   INVITATION_RESEND_MS,
@@ -14,6 +16,7 @@ import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { guardTeamInvite } from '@/mexerica/plugins/private-bots'
+import { invitationPage } from '@/mexerica/team-invitations/list'
 import { teamInvitations } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -29,17 +32,14 @@ const createInvitationSchema = z.object({
 export function registerTeamInvitationRoutes(teamScoped: Hono<{ Variables: TeamAuthVariables }>) {
   teamScoped.get('/invitations', async (c) => {
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const invitations = await teamInvitations()
-      .find({ teamId })
-      .sort({ invitedAt: -1 })
-      .limit(200)
-      .toArray()
+    const { invitations, nextCursor } = await invitationPage({ teamId }, c.req.query())
 
     // The link is for an admin to send another way; members see the list without it.
     const inviteUrl =
       c.get('teamRole') === 'ADMINISTRATOR' ? inviteLandingUrl(c.get('team').name) : undefined
 
     return c.json({
+      nextCursor,
       invitations: invitations.map((invitation) =>
         serializeTeamInvitation(invitation, undefined, inviteUrl),
       ),
@@ -55,6 +55,8 @@ export function registerTeamInvitationRoutes(teamScoped: Hono<{ Variables: TeamA
       const teamId = parseObjectId(c.get('teamId'), 'teamId')
 
       assertEmailNotDisposable(inviteeEmail)
+      if (await hasTeamMemberEmail(c.get('teamId'), inviteeEmail))
+        throw new AppError(409, 'already_member', 'This person already belongs to this team')
       // Mexerica: an invitee could not join while a team-wide room holds a private Bot (MEP-600).
       await guardTeamInvite(teamId.toHexString())
       const existing = await teamInvitations().findOne({
@@ -105,6 +107,7 @@ export function registerTeamInvitationRoutes(teamScoped: Hono<{ Variables: TeamA
       // query).
       const emailSent = await sendTeamInvitationEmail({
         to: inviteeEmail,
+        role,
         teamName: c.get('team').name,
         inviterName: c.get('userName') ?? '',
       })
@@ -171,6 +174,7 @@ export function registerTeamInvitationRoutes(teamScoped: Hono<{ Variables: TeamA
       const team = c.get('team').name
       const emailSent = await sendTeamInvitationEmail({
         to: invitation.inviteeEmail,
+        role: invitation.role,
         teamName: team,
         inviterName: c.get('userName') ?? '',
       })

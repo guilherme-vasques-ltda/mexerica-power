@@ -4,7 +4,10 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import type { LocalProcess, LocalProcessAction } from '../../api/local-diagnostics-types'
+import type {
+  LocalProcess,
+  LocalProcessAction,
+} from '../../../shared/types/local-diagnostics-types'
 
 export function LocalProcessActions({
   process,

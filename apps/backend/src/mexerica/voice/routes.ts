@@ -43,7 +43,7 @@ import type { BotVoiceDeps } from './bot-voice-routes'
 import type { VOICE_IMPLEMENTED, VoiceCapabilities } from './capabilities'
 import type { VoiceConsent } from './consent'
 import type { VoiceCostDeps } from './cost/cap'
-import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { KeyProvider, Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { VoiceModelAdapter } from './model-adapter-contract'
 import type { openProviderSocket } from './provider-socket'
 import type { ReservePreferences } from './reserve-preferences'
@@ -73,6 +73,8 @@ export type VoiceRouteDeps = {
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
+  /** Turns off what else runs on this key: one saved later must not start it again on its own. */
+  beforeKeyRemoval?: (userId: string, provider: KeyProvider) => Promise<void>
   /** Each person's audio tools for their Bots; offered only while Bots can keep files. */
   audioTools: AudioToolsStore
   botStorage: () => boolean
@@ -118,7 +120,11 @@ export function createMexericaVoiceRoutes(
     return c.json({ keys: visibleVoiceKeys(keys, c.req.query('catalogVersion') === '1') })
   })
   app.delete('/keys/:provider', requireAuth, requireKeyOwner, async (c) => {
-    await deps.store.remove(c.get('userId'), voiceKeyProvider(c.req.param('provider')))
+    const userId = c.get('userId')
+    const provider = voiceKeyProvider(c.req.param('provider'))
+
+    await deps.beforeKeyRemoval?.(userId, provider)
+    await deps.store.remove(userId, provider)
 
     return c.body(null, 204)
   })

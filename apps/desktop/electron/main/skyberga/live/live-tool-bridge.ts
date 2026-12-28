@@ -14,8 +14,6 @@ import type {
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import { sameGrant } from '../../mexerica/skyberga/safety-gate.ts'
-import { checkStepExpectation, evaluateGoalLocal } from '../../mexerica/skyberga/verify.ts'
-import type { VerificationEvidence } from '../../mexerica/skyberga/verify.ts'
 import type { LiveDirectStep } from '../../mexerica/skyberga/live-actions.ts'
 import { directLine } from './live-step-copy.ts'
 import type { DrawShape } from './live-draw.ts'
@@ -38,18 +36,12 @@ type Options = {
   /** Steps with no located control (keys, window scroll, apps, web address) run in main. */
   direct?: (step: LiveDirectStep, grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
   submit: (intent: ActionIntent, turnId: string) => Promise<ToolOutcome>
-  /** Hands what the person said to the Bot. Without it that tool is refused. */
+  /** Hands what the person said to Skyberga's own conversation. Without it that tool is refused. */
   askBot?: (grant: SkybergaGrant, signal: AbortSignal) => Promise<ToolOutcome>
-  /** The Bot is doing steps on this computer. */
+  /** Steps in course on this computer. */
   botWorking?: () => boolean
   /** Live answered what was said by acting. */
   acted?: () => void
-  /** Optional read-only evidence reader so Live `check` reuses Phase 4 verification rules. */
-  verifyCheck?: (
-    selector: { role: string; redactedLabel: string },
-    grant: SkybergaGrant,
-    signal: AbortSignal,
-  ) => Promise<VerificationEvidence | null>
   /** The panel's step line: what the tool is doing, then how it ended. */
   step?: (grant: SkybergaGrant, line: LiveStepLine) => void
   /** Draws an arrow and the short note at the control a `show` just highlighted. */
@@ -96,6 +88,9 @@ export function actionOutcome(
     case 'cloud_unavailable':
     case 'byok_unavailable':
       return refused('target_changed')
+    case 'target_not_found':
+    case 'target_ambiguous':
+      return refused('not_found')
     case 'verification_failed':
       return refused('unconfirmed')
     case 'tap_lost':
@@ -119,7 +114,7 @@ export function createLiveToolBridge(options: Options) {
     if (seen.size > REMEMBERED_CALLS) seen.delete(seen.values().next().value!)
   }
 
-  /** The Bot acts on this computer with the same permissions as Live, from any window or none. */
+  /** What is handed over acts with the same permissions as Live, from any window or none. */
   async function askBot(grant: SkybergaGrant, call: ToolCall, signal: AbortSignal) {
     const fresh = options.context(grant)
 
@@ -227,22 +222,6 @@ export function createLiveToolBridge(options: Options) {
               routed.policy !== 'approval_required')
         )
           return
-        if (routed.request.tool === 'check' && options.verifyCheck) {
-          const evidence = await options
-            .verifyCheck(selector, local.grant, signal)
-            .catch(() => null)
-
-          if (!evidence || signal.aborted) return
-          const step = checkStepExpectation(evidence, {
-            kind: 'tree_text',
-            text: selector.redactedLabel,
-          })
-          const goal = evaluateGoalLocal(selector.redactedLabel, evidence, step.result)
-
-          outcome = goal.verdict === 'complete' ? toolDone : refused('not_found')
-
-          return
-        }
         const intent = {
           grant: local.grant,
           requestId: randomUUID(),

@@ -99,17 +99,6 @@ describe('preview MCP token', () => {
       }),
     ).rejects.toThrow('An API origin is required')
   })
-
-  test('binds the token to its API origin', async () => {
-    const token = await mintPreviewMcpToken({
-      userId: 'user-1',
-      sessionId: 'conv-1',
-      teamId: 'team-1',
-      apiOrigin: 'https://local-tunnel.example/',
-    })
-
-    expect(verifyPreviewMcpToken(token)).toMatchObject({ ori: 'https://local-tunnel.example' })
-  })
 })
 
 describe('scopedPathAllowed', () => {

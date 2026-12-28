@@ -37,7 +37,6 @@ export type SafeFetchResult =
   | {
       ok: true
       status: number
-      url: string
       finalUrl: string
       contentType: string
       body: string

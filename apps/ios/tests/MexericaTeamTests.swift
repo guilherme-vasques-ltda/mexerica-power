@@ -14,7 +14,6 @@ private struct Coded: Error { let code: String }
 /// A server whose answers a test sets, that records every call the screens made.
 private final class FakeServer: Team.Server {
     var connections: [Team.Connection]? = []
-    var fresh: [Team.Connection]?
     var requests: [Team.ShareRequest]? = []
     var requestsFail = false
     var people: [Team.Person]? = []
@@ -28,7 +27,6 @@ private final class FakeServer: Team.Server {
 
     func teamConnections(teamId: String) async throws -> [Team.Connection]? {
         calls.append("team \(teamId)")
-        if let fresh, calls.filter({ $0.hasPrefix("team ") }).count > 1 { return fresh }
         return connections
     }
     func startTeam(teamId: String, toolkit: String, reconnect: String?) async throws -> (state: String, url: URL) {

@@ -18,12 +18,24 @@ import {
   maskFieldIfSensitive,
   MODE_ATTR,
 } from './broadcastDomHelpers.ts'
+import { scanBroadcastWindow } from './broadcastPatterns.ts'
 
 import type { Segment } from './broadcastDomHelpers.ts'
 
 const DEBOUNCE_MS = 180
 const MAX_NODES_PER_FLUSH = 250
-const MAX_BLOCK_TEXT_LENGTH = 32_768
+// Time one flush spends on the rest of long blocks before it lets the window paint.
+const SLICE_MS = 12
+
+/** A block being read window by window: what was found so far and where the next window starts. */
+type BlockScan = {
+  block: Element
+  segments: Segment[]
+  joined: string
+  from: number
+  ranges: AbstractRange[]
+  masked: Set<Element>
+}
 
 export type MaskBroadcastOptions = {
   cssText?: string
@@ -54,6 +66,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
   const blockRanges = new Map<Element, AbstractRange[]>()
   const fallbackByBlock = new Map<Element, Set<Element>>()
   const dirtyQueue = new Set<Element>()
+  const unfinished = new Map<Element, BlockScan>()
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
 
@@ -67,13 +80,17 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
   const applyHighlightRegistry = () => {
     if (!useHighlights || !registry || !HighlightCtor) return
-    const all: AbstractRange[] = []
+    if (blockRanges.size === 0) {
+      registry.delete(HIGHLIGHT_NAME)
+
+      return
+    }
+    const highlight = new HighlightCtor()
 
     for (const ranges of blockRanges.values()) {
-      for (const r of ranges) all.push(r)
+      for (const r of ranges) highlight.add(r)
     }
-    if (all.length === 0) registry.delete(HIGHLIGHT_NAME)
-    else registry.set(HIGHLIGHT_NAME, new HighlightCtor(...all))
+    registry.set(HIGHLIGHT_NAME, highlight)
   }
 
   const scanBlock = (block: Element) => {
@@ -95,32 +112,46 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     let joined = ''
 
     for (const node of textNodes) {
-      const value = node.nodeValue ?? ''
-
-      if (joined.length + value.length > MAX_BLOCK_TEXT_LENGTH) break
       const start = joined.length
 
-      joined += value
+      joined += node.nodeValue ?? ''
       segments.push({ node, start, end: joined.length })
     }
-    const ranges: AbstractRange[] = []
-    const localFallback = new Set<Element>()
+    readWindow({ block, segments, joined, from: 0, ranges: [], masked: new Set() })
+  }
 
-    mapRangesToDom(doc, segments, joined, ranges, localFallback, useHighlights)
+  /** Reads one window of a block; until the last one, the text not read yet is masked whole. */
+  const readWindow = (scan: BlockScan) => {
+    const { block, segments, joined } = scan
+    const { ranges: matches, next } = scanBroadcastWindow(joined, scan.from)
+    const ranges = scan.ranges
+    const unread: AbstractRange[] = []
+    const masked = new Set<Element>()
+
+    scan.from = next
+    mapRangesToDom(doc, segments, matches, ranges, scan.masked, useHighlights)
+    if (next < joined.length) {
+      unfinished.set(block, scan)
+      mapRangesToDom(
+        doc,
+        segments,
+        [{ start: next, end: joined.length }],
+        unread,
+        masked,
+        useHighlights,
+      )
+    } else unfinished.delete(block)
     if (useHighlights) {
-      if (ranges.length > 0) blockRanges.set(block, ranges)
+      if (ranges.length + unread.length > 0) blockRanges.set(block, [...ranges, ...unread])
       else blockRanges.delete(block)
     } else {
       clearFallbackForBlock(block)
-      const applied = new Set<Element>()
-
-      for (const el of localFallback) {
-        if (!isFormField(el)) {
-          el.setAttribute(MASK_ATTR, '')
-          applied.add(el)
-        }
+      for (const el of scan.masked) masked.add(el)
+      for (const el of masked) {
+        if (isFormField(el)) masked.delete(el)
+        else el.setAttribute(MASK_ATTR, '')
       }
-      if (applied.size > 0) fallbackByBlock.set(block, applied)
+      if (masked.size > 0) fallbackByBlock.set(block, masked)
     }
   }
 
@@ -174,13 +205,21 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     const batch: Element[] = []
 
     for (const el of dirtyQueue) {
+      // A long block that changes while it is read is read again once done.
+      if (unfinished.has(el)) continue
       batch.push(el)
       dirtyQueue.delete(el)
       if (batch.length >= maxNodesPerFlush) break
     }
+    const deadline = performance.now() + SLICE_MS
+
     for (const el of batch) scanBlock(el)
+    for (const [block, scan] of unfinished) {
+      while (unfinished.has(block) && performance.now() < deadline) readWindow(scan)
+    }
     applyHighlightRegistry()
-    if (dirtyQueue.size > 0 && !disposed) timer = setTimeout(flush, debounceMs)
+    if (unfinished.size > 0) timer = setTimeout(flush, 0)
+    else if (dirtyQueue.size > 0) timer = setTimeout(flush, debounceMs)
   }
 
   const handleFieldEvent = (event: Event) => {
@@ -222,6 +261,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     doc.removeEventListener('input', handleFieldEvent, true)
     doc.removeEventListener('focusout', handleFieldEvent, true)
     dirtyQueue.clear()
+    unfinished.clear()
     blockRanges.clear()
     registry?.delete(HIGHLIGHT_NAME)
     doc.documentElement?.removeAttribute(HIGHLIGHT_ATTR)

@@ -26,7 +26,6 @@ export type ResolvedProvenance =
       displayName: string
       verifiedId: string
       botTitle: string
-      origin?: AutomationProvenanceOrigin
     }
   | { kind: 'automation'; origin: AutomationProvenanceOrigin; botTitle: string }
 

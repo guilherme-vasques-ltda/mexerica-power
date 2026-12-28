@@ -6,16 +6,18 @@ import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { addressedAgents } from '@/mexerica/channel-router'
+import { addressedAgents, withReplyRecipient } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
+import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
+import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 import { endPauseByMessage } from '@/mexerica/turn-pause/admission'
-import { stampPauseClient } from '@/mexerica/turn-pause/chat'
+import { stampChatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { externalPost } from './channel-external-post'
 import { hasChannelPost, persistChannelPost } from './channel-post-transcript'
@@ -35,6 +37,7 @@ import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
 import { sessionReleased } from './session-released'
 
 import type { AgentConversation } from './db'
+import type { ReplyOrigin } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
 
 export { hasChannelPost } from './channel-post-transcript'
@@ -46,8 +49,7 @@ type Post = {
   files?: object[]
   /** Typed in the app by a signed-in person, not sent with a CLI or agent-run token. */
   signedIn?: boolean
-  /** The app it was typed in draws the card of a paused turn (MEP-1787). */
-  turnPause?: boolean
+  chatClient?: import('@/mexerica/chat-ui/channel-client').ChatClient
   /** Mexerica (MEP-1768): an automation's fire that marks nothing unread; its Bot's turn decides. */
   newsOnly?: true
   topicReply?: (
@@ -60,13 +62,18 @@ type Post = {
 
 export async function postChannelMessage(
   channel: AgentConversation,
-  post: Post,
+  input: Post,
   authorSessionId?: string,
+  replyOrigin?: ReplyOrigin,
 ): Promise<boolean> {
   const teamId = channel.teamId
 
   if (!teamId) return false
-  const duplicate = await hasChannelPost(channel.sessionId, channel.userId, post.id)
+  const duplicate = await hasChannelPost(channel.sessionId, channel.userId, input.id)
+  const post =
+    !duplicate && input.metadata.botMentions && input.metadata.replyTo
+      ? { ...input, metadata: await withReplyRecipient(channel, input.metadata) }
+      : input
   const persist = () => persistChannelPost({ ...channel, teamId }, post)
   const topicReply =
     !post.publicSearch &&
@@ -74,8 +81,10 @@ export async function postChannelMessage(
     (await post.topicReply?.(channel, post, duplicate ? async () => true : persist))
 
   if (duplicate || (!topicReply && !(await persist()))) return false
+  if (replyOrigin && authorSessionId === replyOrigin.botSessionId)
+    await stampReplyOrigin(channel, post.id, replyOrigin).catch(() => {})
   await stampSignedInPost(channel, post, authorSessionId)
-  if (!authorSessionId) await stampPauseClient(channel, post)
+  if (!authorSessionId) await stampChatClient(channel, post)
   let told = !post.newsOnly
   const tell = async () => {
     await bumpConversationActivity(channel.sessionId, channel.userId)
@@ -93,7 +102,7 @@ export async function postChannelMessage(
   } else if (
     !topicReply &&
     !post.publicSearch &&
-    !(await reactedInChannel({ ...channel, teamId }, post))
+    (post.metadata.botMentions || !(await reactedInChannel({ ...channel, teamId }, post)))
   )
     told = (await wakeChannelAgents({ ...channel, teamId }, undefined, post)) || told
   // No Bot took it, so nobody else will tell of it.
@@ -177,6 +186,7 @@ export async function postAsAgent(
   /** Posted by the Bot's guest turn, the only one that speaks where it is only a guest (MEP-207). */
   asGuest = false,
   inThread = false,
+  replyOrigin?: ReplyOrigin,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -197,7 +207,7 @@ export async function postAsAgent(
   const shown = quote && (channel.external || (await agentMessages().findOne(later)))
   // An external chat's people are in Slack or Telegram: the post is a message there, or nothing.
   const { id, telegramThreadId } = channel.external
-    ? await externalPost(channel, agent, text, files, quote, inThread)
+    ? await externalPost(channel, agent, text, files, quote, inThread, via)
     : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 
@@ -227,6 +237,7 @@ export async function postAsAgent(
       files,
     },
     agent.sessionId,
+    replyOrigin,
   )
 
   return id
@@ -280,6 +291,8 @@ export async function notifyAgent(
 
   // An agent's posts still wait for the turn to end: one wake per turn (#1458).
   if (!fromAgent && (await steerRunningTurn(agent, channel, metadata))) return true
+  // Mexerica (MEP-1823): writing here also ends what a suspicious text held back, as the turn starts.
+  if (person === agent.userId) await ownerWroteInChat(sessionId, channel.sessionId)
   const waiting = (await listPendingUserMessages(agent.userId, sessionId)).find(
     (message) => message.metadata?.sender?.id === metadata.sender.id,
   )

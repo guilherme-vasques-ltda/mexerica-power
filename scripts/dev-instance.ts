@@ -50,7 +50,8 @@ function leasePort(key: string): number {
 
 const leaseIdentity = (key: string) => `nuphos-dev:${key}`
 
-async function leaseOwner(port: number): Promise<string> {
+/** The identity the holder of a loopback lease answers with, or ''. */
+export async function leaseOwner(port: number): Promise<string> {
   return new Promise((resolve) => {
     const client = connect({ host: '127.0.0.1', port })
     let reply = ''

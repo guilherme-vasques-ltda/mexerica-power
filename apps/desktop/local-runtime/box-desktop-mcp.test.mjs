@@ -58,6 +58,7 @@ test('Codex on a Box gets the same nuphos-desktop server, from its session env',
     'utf8',
   )
   const source = [
+    "import { nuphosRunSession, nuphosSyncRuntimeSkills } from './runtime-defaults.mjs';",
     sessionHome,
     "      args: ['/opt/nuphos-runtime/mcp-http-bridge.mjs', server.url],",
     "      env: [{ name: 'OPENAB_CREDENTIALS_DIR', value: dir }],",

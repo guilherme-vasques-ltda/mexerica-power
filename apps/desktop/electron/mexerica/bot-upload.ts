@@ -7,7 +7,7 @@ import { basename, extname } from 'node:path'
 import { Readable } from 'node:stream'
 
 import { accountFailure, accountSignal, stillCurrent } from '../account-request.ts'
-import { AtlasHttpError } from '../agent/http.ts'
+import { httpRefusal } from '../agent/http.ts'
 
 import type { SignedIn } from '../account-request.ts'
 
@@ -42,22 +42,6 @@ const TYPES: Record<string, string> = {
 export const contentTypeOf = (path: string) =>
   TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream'
 
-/** The server's refusal of the bytes, as the same error a JSON request throws. */
-async function refusal(response: Response): Promise<never> {
-  let message = `HTTP ${String(response.status)}`
-  let code: string | undefined
-
-  try {
-    const body = (await response.json()) as { error?: { message?: string; code?: string } }
-
-    message = body.error?.message ?? message
-    code = body.error?.code
-  } catch {
-    // The status alone says it failed.
-  }
-  throw new AtlasHttpError(message, response.status, code)
-}
-
 /** Opens the file's slot on the server: the name it is saved as and the signed link to send to. */
 export type OpenSlot = (file: {
   folder: string
@@ -88,9 +72,9 @@ export async function uploadBotFile(
       redirect: 'error',
       signal,
       duplex: 'half',
-    } as RequestInit)
+    })
 
-    if (!response.ok) await refusal(response)
+    if (!response.ok) throw await httpRefusal(response)
     stillCurrent(account)
   } catch (error) {
     throw accountFailure(account, error)

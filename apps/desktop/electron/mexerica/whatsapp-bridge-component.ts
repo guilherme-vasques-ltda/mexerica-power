@@ -53,18 +53,7 @@ export const whatsappBridgeRoot = (home = homedir()) =>
   path.join(home, '.mexerica', 'whatsapp-bridge')
 
 /** The folder that holds every installed version of the bridge and the state naming one. */
-export const whatsappComponentDir = (root = path.join(whatsappBridgeRoot(), 'component')) => root
+export const whatsappComponentDir = () => path.join(whatsappBridgeRoot(), 'component')
 
 export const whatsappBridgeStore = (dir = whatsappComponentDir(), deps: ComponentDeps = {}) =>
   new ComponentStore(WHATSAPP_BRIDGE_SPEC, dir, deps)
-
-/**
- * The bridge program on this computer, installed now when it is missing, and checked against
- * its checksums each time. Rejects, and runs nothing, when a download or a check fails.
- */
-export async function ensureWhatsappBridgeComponent(
-  dir = whatsappComponentDir(),
-  deps: ComponentDeps = {},
-): Promise<string> {
-  return whatsappBridgeStore(dir, deps).ensure()
-}

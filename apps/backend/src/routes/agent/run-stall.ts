@@ -20,12 +20,8 @@ export const RUN_FRAME_STALL_MS = 35 * 60 * 1000
 const RUN_STALL_SWEEP_INTERVAL_MS = 60 * 1000
 
 /** Pure half of the sweeper: the in-flight runs that have gone silent. */
-export function stalledAgentRuns(
-  runs: AgentRun[],
-  now: number,
-  stallMs: number = RUN_FRAME_STALL_MS,
-): AgentRun[] {
-  return runs.filter((run) => now - run.lastFrameAt >= stallMs)
+export function stalledAgentRuns(runs: AgentRun[], now: number): AgentRun[] {
+  return runs.filter((run) => now - run.lastFrameAt >= RUN_FRAME_STALL_MS)
 }
 
 /**
@@ -34,7 +30,8 @@ export function stalledAgentRuns(
  * ownership heartbeat, which is a timer, not a sign of life), so the user's
  * next message is refused and the UI stays on a stream that never closes.
  */
-export function sweepStalledAgentRuns(now: number = Date.now()): number {
+export function sweepStalledAgentRuns(): void {
+  const now = Date.now()
   const stalled = stalledAgentRuns(listInFlightAgentRuns(), now)
 
   for (const run of stalled) {
@@ -53,29 +50,21 @@ export function sweepStalledAgentRuns(now: number = Date.now()): number {
     }
     finishAgentRun(run, 'producer-stalled')
   }
-
-  return stalled.length
 }
 
-/** Start the periodic sweep. Returns a stop function for tests/shutdown. */
-export function startAgentRunStallSweeper(
-  intervalMs: number = RUN_STALL_SWEEP_INTERVAL_MS,
-): () => void {
+/** Start the periodic sweep. */
+export function startAgentRunStallSweeper(): void {
   const timer = setInterval(() => {
     try {
       sweepStalledAgentRuns()
     } catch (err) {
       logError('agent.chat.run.stall_sweep_failed', err, {})
     }
-  }, intervalMs)
+  }, RUN_STALL_SWEEP_INTERVAL_MS)
 
   timer.unref?.()
   logEvent('info', 'agent.chat.run.stall_sweeper_started', {
     stall_window_ms: RUN_FRAME_STALL_MS,
-    interval_ms: intervalMs,
+    interval_ms: RUN_STALL_SWEEP_INTERVAL_MS,
   })
-
-  return () => {
-    clearInterval(timer)
-  }
 }

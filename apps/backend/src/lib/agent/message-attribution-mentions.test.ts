@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -8,7 +9,7 @@ import { agentConversations, agentMessages } from './db'
 import { listChannelMentions } from './db/channels'
 import { localRuntimeId } from './devices/local-runtime/address'
 import { attributeAppMessages } from './message-attribution'
-import { resolveMentions } from './mentions'
+import { resolveMentions, noteMentions } from './mentions'
 
 import type * as dbActual from '@/lib/db'
 import type { UIMessage } from 'ai'
@@ -23,6 +24,10 @@ useIdentity({
       { id: 'owner', name: 'Owner' },
       { id: 'daniel', name: '', email: 'daniel@example.com' },
       { id: 'outsider', name: 'Outsider' },
+      { id: 'a', name: 'Ana' },
+      { id: 'b', name: 'Ana Maria' },
+      { id: 'c', name: 'João' },
+      { id: 'd', name: 'João' },
     ] as never,
 })
 
@@ -247,4 +252,37 @@ test('a valid model hint reaches trusted metadata and an invalid one is dropped'
     modelHint: { model: 'anthropic/claude-sonnet-5', label: 'Claude Sonnet 5' },
   })
   expect(invalid[0]?.metadata).not.toHaveProperty('modelHint')
+})
+
+test('text-only mentions prefer full names and unambiguous words; explicit ids resolve namesakes', async () => {
+  const members = ['a', 'b', 'c', 'd']
+  const channel = {
+    ...(await agentConversations().findOne({ sessionId: 'session' }))!,
+    teamId: TEAM,
+    participantIds: members,
+  }
+
+  async function mentioned(text: string, id?: string) {
+    await agentConversations().updateOne({ sessionId: 'session' }, { $unset: { mentions: '' } })
+    await noteMentions(channel, {
+      id: 'm1',
+      text,
+      metadata: {
+        version: 1,
+        source: 'agent.thread',
+        sender: { type: 'agent', id: 'bot', displayName: 'Bot' },
+        sentAt: new Date().toISOString(),
+        ...(id ? { mentions: [{ id, displayName: 'João' }] } : {}),
+      },
+    })
+    const result = await agentConversations().findOne({ sessionId: 'session' })
+
+    return Object.keys(result?.mentions ?? {}).sort((a, b) => a.localeCompare(b))
+  }
+  expect(await mentioned('@Ana Maria, olá')).toEqual(['b'])
+  expect(await mentioned('@Ana e @Ana Maria')).toEqual(['a', 'b'])
+  expect(await mentioned('@Ana!')).toEqual(['a'])
+  expect(await mentioned('@Anabel pessoa@Ana')).toEqual([])
+  expect(await mentioned('@João')).toEqual([])
+  expect(await mentioned('@João', 'd')).toEqual(['d'])
 })

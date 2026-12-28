@@ -18,7 +18,6 @@ enum MediaSaveTests {
                 try await DownloadProgress.fetch(URL(string: "https://store.invalid/\(status)/clip.mp4")!, session: session) { _, _ in }
             }
         }
-        print("Media save download passed")
     }
 
     final class Counted: @unchecked Sendable { var done: Int64 = 0 }

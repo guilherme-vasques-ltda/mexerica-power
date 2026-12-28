@@ -72,11 +72,17 @@ mock.module('../../components/sidebar/agentSessions', () => ({
 }))
 
 mock.module('../../components/ConfirmDialog', () => ({
-  ConfirmDialog: (props: { open: boolean; title: string; onConfirm: () => void }) =>
+  ConfirmDialog: (props: {
+    open: boolean
+    title: string
+    description: string
+    onConfirm: () => void
+  }) =>
     props.open
       ? createElement(
           'div',
           { 'data-confirm': props.title },
+          props.description,
           createElement('button', { type: 'button', onClick: props.onConfirm }, 'Confirm'),
         )
       : null,
@@ -148,9 +154,18 @@ function Grid() {
   return createElement(
     'div',
     null,
-    ...['sales', 'social', 'finance', 'media', 'research', 'infrastructure'].flatMap((category) =>
-      officialMcpCards(state, category).map(({ node }) => node),
-    ),
+    ...[
+      'sales',
+      'social',
+      'finance',
+      'media',
+      'document',
+      'research',
+      'infrastructure',
+      'project-management',
+      'source-control',
+      'meetings',
+    ].flatMap((category) => officialMcpCards(state, category).map(({ node }) => node)),
     createElement(OfficialMcpDialogs, { state }),
   )
 }
@@ -227,6 +242,32 @@ test('the cards say what the person needs to sign in', async () => {
 
     await page.click(page.card(`Open ${name}`))
     assert.ok(page.text().includes(text), text)
+    await page.unmount()
+  }
+})
+
+test('a service where Bots also write leaves out that nothing is changed', async () => {
+  for (const id of [
+    'trello',
+    'confluence',
+    'clerk',
+    'basecamp',
+    'bitbucket',
+    'mailchimp',
+    'monday',
+    'granola',
+    'cal',
+    'tally',
+    'beehiiv',
+    'googlesheets',
+  ] as const) {
+    const name = officialMcpName(id)
+    const account = { ...connection, provider: id, id: 'a1', name }
+    const page = await render([provider({ id, name, connections: [account], botAccess: true })])
+
+    await page.click(page.card(`Open ${name}`))
+    assert.ok(page.text().includes('You choose which Bots use each account.'))
+    assert.equal(page.text().includes('nothing is changed in your account'), id === 'clerk')
     await page.unmount()
   }
 })
@@ -314,6 +355,35 @@ test('a click opens the page, never a sign-in, and Connect there signs in', asyn
   await view.unmount()
 })
 
+test('Neon says what to choose on its page, before Connect and with an account', async () => {
+  const step = "On Neon's page, choose “One project” and keep Branches selected."
+  const view = await render([provider({ id: 'neon', name: 'Neon', connections: [] })])
+
+  assert.ok(!view.text().includes(step))
+  await view.click(view.card('Open Neon'))
+  assert.ok(
+    view
+      .text()
+      .includes('Branches, databases and SQL in one Neon project. Bots can also make changes.'),
+  )
+  assert.ok(view.text().includes(step))
+  await view.unmount()
+
+  const other = await render([
+    provider({
+      id: 'neon',
+      name: 'Neon',
+      connection,
+      connections: [{ ...connection, id: '1', name: 'Neon' }],
+    }),
+  ])
+
+  await other.click(other.card('Open Neon'))
+  assert.ok(other.text().includes(step))
+  assert.ok(!other.text().includes('Bots only read'))
+  await other.unmount()
+})
+
 test('a broad-only provider asks for the acceptance first, and only then signs in', async () => {
   const view = await render([provider({ id: 'helium10', name: 'Helium 10', broadOnly: true })])
 
@@ -334,6 +404,18 @@ test('a broad-only provider asks for the acceptance first, and only then signs i
     undefined,
   ])
   await view.unmount()
+})
+
+test('a local disconnect explains that the person also needs to revoke access there', async () => {
+  for (const id of ['tally', 'beehiiv'] as const) {
+    const name = officialMcpName(id)
+    const view = await render([provider({ id, name, connection: { ...connection, provider: id } })])
+
+    await view.click(view.card(`Open ${name}`))
+    await view.click(view.buttons('Disconnect')[0])
+    assert.ok(view.text().includes(`Revoke access in ${name} too.`))
+    await view.unmount()
+  }
 })
 
 test('a disconnect the provider did not confirm tells the person to revoke it there too', async () => {

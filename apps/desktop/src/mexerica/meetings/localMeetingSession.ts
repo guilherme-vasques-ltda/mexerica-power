@@ -5,10 +5,8 @@
 import { createLocalMeetingController } from '../../../../../packages/personal-areas/src/local-meeting'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { activeTeam } from '../../lib/analytics'
 
 import {
-  bindUnloadGuard,
   buildMeetingRecovery,
   copyMeetingBody,
   IDLE_LOCAL_MEETING_UI,
@@ -20,6 +18,8 @@ import {
 } from './localMeetingSave'
 import { openClaimedMicrophone } from '../voice/micClaim'
 
+import { belongsHere } from './keptMeetings'
+import { bindUnloadGuard } from './localMeetingUnload'
 import { announceMeetingStarting } from './meetingStartSignal'
 import { summarizeMeetingNote } from './meetingSummaryStore'
 
@@ -36,8 +36,7 @@ export const WARN_LOCAL_MEETING_MS = 18 * 60_000
 /** Plenty for speech, and 20 minutes stay near 6 MB: every provider takes them (Google up to 14). */
 const MEETING_AUDIO_BITS = 48_000
 
-export { MAX_LOCAL_AUDIO_BYTES } from './localMeetingSave'
-export type { LocalMeetingUIState, PendingMeetingRecovery } from './localMeetingSave'
+export type { LocalMeetingUIState } from './localMeetingSave'
 
 type MeetingInput = {
   scope: NotesScope
@@ -94,14 +93,19 @@ export function subscribeLocalMeeting(listener: () => void): () => void {
 export const getLocalMeetingSnapshot = (): LocalMeetingUIState => uiState
 export const isLocalMeetingRecording = (): boolean =>
   controller.isRecording() || uiState.phase === 'recording' || startingInFlight
-/** A kept meeting belongs to the team it was recorded in; another team never sees it. */
+/** The kept meeting, in the team it was recorded in and for who recorded it. */
 export function recoveryForActiveTeam(): PendingMeetingRecovery | null {
   const { recovery } = uiState
 
-  return recovery && recovery.scope.teamId === activeTeam() ? recovery : null
+  return recovery && belongsHere(recovery) ? recovery : null
 }
 export const downloadRecoveryAudio = (): void => triggerRecoveryDownload(recoveryForActiveTeam())
 export const copyRecoveryText = (): Promise<void> => copyMeetingBody(recoveryForActiveTeam()?.body)
+
+export function showKeptMeeting(recovery: PendingMeetingRecovery, error: string): void {
+  bindUnloadGuard(getLocalMeetingSnapshot, subscribeLocalMeeting)
+  emit({ phase: 'error', error, recovery })
+}
 
 export function dismissMeetingRecovery(): void {
   controller.cancel()
@@ -111,7 +115,6 @@ export function dismissMeetingRecovery(): void {
 function startTimers(startedAt: number): void {
   elapsedTimer = setInterval(() => emit({ elapsedMs: Math.max(0, Date.now() - startedAt) }), 500)
   warnTimer = setTimeout(() => {
-    emit({ warningShown: true })
     toast.info(
       t('2 minutes left'),
       t('Local recordings stop automatically at 20 minutes to keep transcription reliable.'),
@@ -133,13 +136,13 @@ export async function startLocalMeeting(input: MeetingInput): Promise<boolean> {
 
     return false
   }
-  bindUnloadGuard(() => uiState.phase !== 'idle')
+  bindUnloadGuard(getLocalMeetingSnapshot, subscribeLocalMeeting)
   const mine = ++attempt
   const title = input.title.trim() || t('Local meeting')
 
   startingInFlight = true
   announceMeetingStarting()
-  emit({ phase: 'starting', title, error: null })
+  emit({ phase: 'starting', error: null })
 
   try {
     const mic = await openClaimedMicrophone(
@@ -171,14 +174,12 @@ export async function startLocalMeeting(input: MeetingInput): Promise<boolean> {
 
     active = input
     controller.start({
-      meetingId: crypto.randomUUID(),
       title,
       consentConfirmed: true,
-      includeSystemAudio: false,
       nowMs: startedAt,
     })
     startTimers(startedAt)
-    emit({ phase: 'recording', elapsedMs: 0, warningShown: false, recovery: null })
+    emit({ phase: 'recording', elapsedMs: 0, recovery: null })
 
     return true
   } catch (cause) {
@@ -213,7 +214,7 @@ async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
   try {
     await saveMeetingNote(recovery)
   } catch {
-    controller.fail('Could not save meeting note')
+    controller.fail()
     emit({ phase: 'error', error: t('Could not save meeting note'), recovery })
     toast.error(
       t('Could not save meeting note'),
@@ -222,7 +223,7 @@ async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
 
     return
   }
-  controller.markSaved(recovery.noteId)
+  controller.markSaved()
   const audioKept = !recovery.transcribed && recovery.audioBlob !== null
 
   toast.success(
@@ -244,21 +245,24 @@ async function saveRecovery(recovery: PendingMeetingRecovery): Promise<void> {
 async function transcribeInto(
   source: MeetingRecoverySource,
   audio: Blob,
-  noteId?: string,
+  kept?: PendingMeetingRecovery,
 ): Promise<PendingMeetingRecovery> {
   const result = await transcribeMeetingBlob(source, audio)
 
-  return buildMeetingRecovery(source, { ...result, audio }, noteId)
+  return buildMeetingRecovery(source, { ...result, audio }, kept)
 }
 
-/** Saves again; audio that never got a transcript is transcribed again first. */
+/** Saves again, kept audio transcribed first; with no text again, a saved note is left as it is. */
 export async function retrySaveMeetingRecovery(): Promise<void> {
   const recovery = recoveryForActiveTeam()
 
-  if (!recovery) return
+  if (!recovery || uiState.phase !== 'error') return
   if (recovery.transcribed || !recovery.audioBlob) return saveRecovery(recovery)
   emit({ phase: 'transcribing', error: null })
-  await saveRecovery(await transcribeInto(recovery.source, recovery.audioBlob, recovery.noteId))
+  const next = await transcribeInto(recovery.source, recovery.audioBlob, recovery)
+
+  if (next.saved && !next.transcribed) emit({ phase: 'error', error: t('Audio kept for download') })
+  else await saveRecovery(next)
 }
 
 export async function stopAndSaveLocalMeeting(): Promise<void> {

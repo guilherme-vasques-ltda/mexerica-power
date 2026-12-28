@@ -110,7 +110,10 @@ describe.each([
     expect(row.autoPausedAt).toBeInstanceOf(Date)
     expect(String(row.autoPauseReason)).toContain('5')
     expect(notices).toHaveLength(1)
-    expect(notices[0]).toMatchObject({ userIds: [OWNER], push: { title: 'Gatilho pausado' } })
+    expect(notices[0]).toMatchObject({
+      userIds: [OWNER],
+      push: { title: 'Gatilho pausado', sessionId: 'task', teamId: 'team' },
+    })
     expect(notices[0]?.push.body).toContain('5')
     await fail(2)
     expect(notices).toHaveLength(1)

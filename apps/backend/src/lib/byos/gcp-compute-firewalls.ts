@@ -1,7 +1,6 @@
-import { FirewallsClient } from '@google-cloud/compute'
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { impersonateSa } from './gcp'
-import { clientOptionsFor, ensureConfigured } from './gcp-compute-shared'
+import { clientOptionsFor } from './gcp-compute-shared'
 
 import type { GcpHandle } from './gcp'
 
@@ -66,8 +65,8 @@ function mapFirewall(f: {
 }
 
 export async function listGcpFirewalls(handle: GcpHandle): Promise<GcpFirewallRule[]> {
-  ensureConfigured()
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
+  const { FirewallsClient } = await import('@google-cloud/compute')
   const client = new FirewallsClient(clientOptionsFor(impersonated))
   const [rules] = await client.list({ project: handle.projectId })
 
@@ -78,8 +77,8 @@ export async function getGcpFirewall(
   handle: GcpHandle,
   name: string,
 ): Promise<GcpFirewallRule | null> {
-  ensureConfigured()
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
+  const { FirewallsClient } = await import('@google-cloud/compute')
   const client = new FirewallsClient(clientOptionsFor(impersonated))
 
   try {
@@ -109,8 +108,8 @@ export async function patchGcpFirewall(
   name: string,
   patch: GcpFirewallPatch,
 ): Promise<GcpFirewallRule> {
-  ensureConfigured()
   const impersonated = await impersonateSa(handle.serviceAccountEmail, handle.teamId)
+  const { FirewallsClient } = await import('@google-cloud/compute')
   const client = new FirewallsClient(clientOptionsFor(impersonated))
 
   const firewallResource: Record<string, unknown> = {}

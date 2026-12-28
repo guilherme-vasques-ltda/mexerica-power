@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -11,6 +12,7 @@ import {
   requestArtifactOpen,
   takeRequestedArtifact,
   readPickedArtifactVersion,
+  showingArtifactPdf,
   subscribeSessionArtifacts,
 } from './sessionArtifacts.ts'
 
@@ -117,4 +119,23 @@ test('a pinned version the chat does not hold opens the latest instead', () => {
   publishSessionArtifacts(owner, 's9', new Map([['page', [v('n1', 1)]]]))
   assert.deepEqual(takeRequestedArtifact('s9'), { artifactId: 'page', version: null })
   releaseSessionArtifacts(owner, 's9')
+})
+
+test('PDF mode stays in its chat and resets on a new version or after the chat closes', () => {
+  const owner = view()
+  const publish = (versions: ArtifactVersion[]) =>
+    publishSessionArtifacts(owner, 'pdf', new Map([['page', versions]]))
+
+  publish([v('a', 1)])
+  pickArtifactVersion('pdf', 'page', null, true)
+  assert.equal(showingArtifactPdf('pdf', 'page'), true)
+  assert.equal(showingArtifactPdf('other', 'page'), false)
+  pickArtifactVersion('pdf', 'page', null)
+  assert.equal(showingArtifactPdf('pdf', 'page'), false)
+  pickArtifactVersion('pdf', 'page', 1, true)
+  publish([v('a', 1), v('b', 2)])
+  assert.equal(showingArtifactPdf('pdf', 'page'), false)
+  pickArtifactVersion('pdf', 'page', null, true)
+  releaseSessionArtifacts(owner, 'pdf')
+  assert.equal(showingArtifactPdf('pdf', 'page'), false)
 })

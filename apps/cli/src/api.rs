@@ -285,6 +285,11 @@ impl Api {
         self.call(Method::GET, "/mexerica-voice/keys", &[], None).await
     }
 
+    /// Whether the hidden order check is on, and the last four characters of the keys it uses.
+    pub async fn outside_check(&self) -> Result<Value, ApiError> {
+        self.call(Method::GET, "/mexerica-outside-check", &[], None).await
+    }
+
     pub async fn voice_remove_key(&self, provider: &str) -> Result<(), ApiError> {
         self.remove(&format!("/mexerica-voice/keys/{}", provider)).await
     }

@@ -90,7 +90,7 @@ function live(
       },
       apps: {
         resolve: async () => null,
-        resolveBundle: () => null,
+        resolveBundle: async () => null,
         running: async () => false,
         open: async () => {},
       },

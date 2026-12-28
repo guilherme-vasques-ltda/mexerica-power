@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { namedRecipients } from '@/mexerica/channel-mentions'
+import { allowedMembers, assertChatInvitation } from '@/mexerica/moderation/blocks'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { notificationIdentity } from '@/lib/push/notification-identity'
@@ -72,11 +75,12 @@ export async function resolveMentions(
 async function textMentions(teamId: string, text: string): Promise<string[]> {
   if (!text.includes('@')) return []
 
-  return (await getTeamMembers(teamId)).flatMap((member) => {
-    const name = mentionName(member)
+  const members = await getTeamMembers(teamId)
 
-    return name && text.includes(`@${name}`) ? [member.id] : []
-  })
+  return namedRecipients(
+    text,
+    members.map((member) => ({ id: member.id, name: mentionName(member) })),
+  ).ids
 }
 
 type Mentioning = { id: string; text: string; metadata: MessageMetadata }
@@ -95,8 +99,12 @@ export async function noteMentions(
   const people = new Set([conversation.userId, ...(conversation.participantIds ?? [])])
   const claimed =
     message.metadata.mentions?.map((mention) => mention.id) ??
-    (await textMentions(conversation.teamId, message.text))
-  const mentioned = [...new Set(claimed)].filter((id) => people.has(id) && id !== author)
+    (message.metadata.botMentions ? [] : await textMentions(conversation.teamId, message.text))
+  const recipients = [...new Set(claimed)].filter((id) => people.has(id) && id !== author)
+  const actor = author ?? sender.onBehalfOf?.id
+  const mentioned = actor
+    ? await allowedMembers(conversation.teamId, actor, recipients)
+    : recipients
 
   if (mentioned.length === 0 && !author) return
   const replies = await Promise.all(mentioned.map((id) => canReplyIn(conversation, id)))
@@ -185,6 +193,9 @@ export async function inviteToConversation(
   userIds: readonly string[],
 ): Promise<AgentConversation | null> {
   if (userIds.length === 0) return await agentConversations().findOne({ sessionId })
+  const channel = await agentConversations().findOne({ sessionId, teamId })
+
+  if (channel) await assertChatInvitation(channel, actorId, userIds)
   const actor = (await getTeamMembers(teamId)).find((member) => member.id === actorId)
   const name = (actor && mentionName(actor)) || 'Someone'
 

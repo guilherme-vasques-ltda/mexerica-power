@@ -53,8 +53,6 @@ test('the VPS lookup works without an installed Desktop engine and rechecks the 
     namedExports: {
       engineCatalog: undefined,
       engineIssue: undefined,
-      commitLocalAgent: assert.fail,
-      discardLocalAgent: assert.fail,
       getLocalRuntimeState: assert.fail,
       setLocalCustomProvider: assert.fail,
     },

@@ -48,7 +48,6 @@ test('an owner with 50 enabled Triggers in a team can create a 51st', async () =
     userId,
     teamId,
     source: 'user',
-    credentialMode: 'all',
   })
 
   expect(created.enabled).toBe(true)

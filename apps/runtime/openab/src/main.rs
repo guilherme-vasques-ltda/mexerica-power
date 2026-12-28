@@ -5,16 +5,7 @@ mod acp_tunnel;
 mod acp_tunnel_source;
 mod ctl;
 mod listen_report;
-#[cfg(any(
-    feature = "telegram",
-    feature = "line",
-    feature = "feishu",
-    feature = "googlechat",
-    feature = "wecom",
-    feature = "teams",
-    feature = "acp",
-    feature = "lineworks",
-))]
+#[cfg(feature = "gateway-embedded")]
 mod unified_adapter;
 use openab_core::acp;
 use openab_core::adapter::{self, AdapterRouter};
@@ -269,8 +260,8 @@ fn gateway_section_trust(gw: &config::GatewayConfig) -> openab_core::trust::Trus
 /// platform is active but still trust-driven by the deprecated uniform
 /// `GATEWAY_ALLOW_ALL_USERS`/`GATEWAY_ALLOWED_USERS` env — log the Phase 1
 /// deprecation warning (#1356). Shared by the `[wecom]`/`[googlechat]`/`[teams]`/
-/// `[feishu]`/`[lineworks]` overrides; same override shape as the bespoke
-/// `[telegram]`/`[line]` blocks.
+/// `[feishu]`/`[lineworks]`/`[line]` overrides; same override shape as the
+/// bespoke `[telegram]` block.
 ///
 /// L2 (channels) stays on the shared gateway values passed in; L3 mirrors the
 /// resolved section (config → `{env_prefix}_*` env → deny-all).
@@ -522,16 +513,7 @@ async fn main() -> anyhow::Result<()> {
     // values are non-empty, so this recompute is the authoritative one).
     // cfg-gated like the unified block that consumes it, else unused under
     // default features.
-    #[cfg(any(
-        feature = "telegram",
-        feature = "line",
-        feature = "feishu",
-        feature = "googlechat",
-        feature = "wecom",
-        feature = "teams",
-        feature = "acp",
-        feature = "lineworks",
-    ))]
+    #[cfg(feature = "gateway-embedded")]
     let unified_platform_enabled = has_unified_platform(&cfg);
 
     let shutdown_hook = cfg.hooks.pre_shutdown.clone();
@@ -574,17 +556,13 @@ async fn main() -> anyhow::Result<()> {
     #[cfg(feature = "acp")]
     let facade_serving = cfg.mcp.is_some();
     // Startup, not per-session: report whether the facade is serving, so an operator learns it
-    // here rather than by inferring it from tools that never appear. This is NOT the
-    // `OPENAB_BROWSER_MODE` migration notice — that was removed (see `acp_mcp`), and nothing
-    // reports the variable now.
+    // here rather than by inferring it from tools that never appear.
     #[cfg(feature = "acp")]
     openab_core::acp_mcp::report_facade_status(cfg.mcp.is_some(), &cfg.agent.working_dir);
     if let Some(mcp_cfg) = cfg.mcp.clone() {
         let listen = mcp_cfg.listen.clone();
         let tokens = facade_sessions.clone();
-        // The ACP tunnel source is registered unconditionally under the `acp` feature. It used to
-        // be skipped in bridge mode; with the bridge gone there is no mode in which the facade
-        // runs without it.
+        // The ACP tunnel source is registered unconditionally under the `acp` feature.
         #[cfg(feature = "acp")]
         let sources: Vec<Arc<dyn openab_mcp::mcp::sources::CapabilitySource>> = vec![Arc::new(
             acp_tunnel_source::AcpTunnelSource::new(acp_tunnel.clone()),
@@ -612,7 +590,7 @@ async fn main() -> anyhow::Result<()> {
     .with_prewarm(cfg.pool.prewarm);
     // Facade session wiring: only when the facade is actually serving. With no `[mcp]` there is
     // no registrar and no facade url, and the pool simply starts sessions without browser
-    // capabilities — there is no longer a proxy path for it to fall back to.
+    // capabilities.
     #[cfg(feature = "acp")]
     let pool_inner = pool_inner.with_facade_sessions(
         facade_serving.then(|| {
@@ -648,11 +626,10 @@ async fn main() -> anyhow::Result<()> {
         info!(model = %cfg.stt.model, base_url = %cfg.stt.base_url, "STT enabled");
     }
 
-    // Build the per-platform trust registry for the gateway platforms from the
-    // same GATEWAY_* env the unified bridge uses (behavior-preserving: defaults
-    // allow-all, matching today's should_skip_event). L2/L3 enforcement moves to
-    // the router's ingress gate; should_skip_event keeps only bot + @mention
-    // gating for the unified path. Discord/Slack are wired in a later PR.
+    // Build the per-platform trust registry for the gateway platforms from the GATEWAY_*
+    // env the unified bridge uses (channels open by default, users deny-all). L2/L3 are
+    // enforced at the router's ingress gate; should_skip_event keeps only bot + @mention
+    // gating for the unified path.
     let gateway_trust = {
         use openab_core::trust::{PlatformTrustConfigs, TrustConfig};
         let env_bool = |k: &str, default: bool| {
@@ -670,8 +647,7 @@ async fn main() -> anyhow::Result<()> {
         };
         let allow_all_channels = env_bool("GATEWAY_ALLOW_ALL_CHANNELS", true);
         let allowed_channels = env_set("GATEWAY_ALLOWED_CHANNELS");
-        // L3 identity: trust-none by default (Phase 3). Was `true` in #1267
-        // (behavior-preserving); now defaults deny-all — set GATEWAY_ALLOW_ALL_USERS=true
+        // L3 identity: trust-none by default — set GATEWAY_ALLOW_ALL_USERS=true
         // or list GATEWAY_ALLOWED_USERS to admit senders. L2 (channels) stays open.
         let allow_all_users = env_bool("GATEWAY_ALLOW_ALL_USERS", false);
         let allowed_users = env_set("GATEWAY_ALLOWED_USERS");
@@ -701,8 +677,7 @@ async fn main() -> anyhow::Result<()> {
         // [gateway] section seed for the standalone WS platform: the WebSocket
         // path now enforces L2/L3 via this registry (gate_gateway_event) instead
         // of its own inline allowlist checks, so the section's values must land
-        // here (behavior-preserving: same resolve_allow_all semantics the old
-        // inline filter used). Precedence: GATEWAY_* env (uniform seed above)
+        // here. Precedence: GATEWAY_* env (uniform seed above)
         // < [gateway] (this insert) < [<platform>] section
         // (platform_trust_override below, which runs in both modes).
         if let Some(ref gw) = cfg.gateway {
@@ -796,55 +771,15 @@ async fn main() -> anyhow::Result<()> {
         // (channels) has no LINE-specific concept distinct from the generic
         // gateway model yet (group policy is a follow-up), so it stays on the
         // shared GATEWAY_* values set above.
-        //
-        // NOTE: deliberately NOT routed through platform_trust_override —
-        // LineConfig is a bespoke type that grows group-policy fields next
-        // (#1355 follow-up), unlike the shared PlatformTrustConfig used by
-        // wecom/googlechat/teams below.
-        //
-        // Also resolves when running env-only (no [line] section but
-        // LINE_ALLOW_ALL_USERS / LINE_ALLOWED_USERS set), matching the
-        // Telegram pattern.
-        let line_resolved = if let Some(l) = &cfg.line {
-            Some(l.resolve())
-        } else if config::LineConfig::env_trust_present() {
-            Some(config::LineConfig::default().resolve())
-        } else {
-            None
-        };
-        match line_resolved {
-            Some(r) => {
-                reg.insert(
-                    "line",
-                    TrustConfig::new(
-                        Some(allow_all_channels),
-                        allowed_channels.clone(),
-                        None,
-                        Some(r.allow_all_users),
-                        r.allowed_users,
-                    ),
-                );
-            }
-            None => {
-                // Phase 1 deprecation (#1355/#1356): LINE trust still rides on
-                // the uniform GATEWAY_* seed. Warn when the unified LINE
-                // adapter is active and the legacy env is what admits users,
-                // so operators migrate before Phase 2 turns this into an error.
-                let line_active =
-                    cfg!(feature = "line") && std::env::var("LINE_CHANNEL_SECRET").is_ok();
-                let legacy_env_set = std::env::var("GATEWAY_ALLOW_ALL_USERS").is_ok()
-                    || std::env::var("GATEWAY_ALLOWED_USERS").is_ok();
-                if line_active && legacy_env_set {
-                    warn!(
-                        "LINE trust is driven by deprecated GATEWAY_ALLOW_ALL_USERS/\
-                         GATEWAY_ALLOWED_USERS env vars — migrate to a [line] section \
-                         (allow_all_users/allowed_users) or LINE_ALLOW_ALL_USERS/\
-                         LINE_ALLOWED_USERS; the uniform GATEWAY_* fallback will \
-                         become a startup error in Phase 2 (#1356)"
-                    );
-                }
-            }
-        }
+        platform_trust_override(
+            &mut reg,
+            "line",
+            &cfg.line.as_ref().map(|l| l.trust_config()),
+            "LINE",
+            cfg!(feature = "line") && std::env::var("LINE_CHANNEL_SECRET").is_ok(),
+            allow_all_channels,
+            &allowed_channels,
+        );
 
         // WeCom / Google Chat / MS Teams: same first-class override shape as
         // LINE above, via the shared [wecom]/[googlechat]/[teams] trust
@@ -983,7 +918,6 @@ async fn main() -> anyhow::Result<()> {
         Arc::new(slack::SlackAdapter::new(
             s.bot_token.clone(),
             session_ttl_dur,
-            s.allow_bot_messages,
             s.assistant_mode,
             multibot_cache.clone(),
             s.streaming,
@@ -1168,7 +1102,6 @@ async fn main() -> anyhow::Result<()> {
         None
     };
 
-    // Spawn cron scheduler (background task)
     // Spawn embedded webhook server when gateway adapters are compiled in (unified mode).
     // In unified mode, platform webhooks hit this axum server directly → Dispatcher.submit(),
     // bypassing the WebSocket hop of the two-process model.
@@ -1177,16 +1110,7 @@ async fn main() -> anyhow::Result<()> {
     #[cfg(feature = "feishu")]
     let mut unified_feishu_handle: Option<tokio::task::JoinHandle<()>> = None;
 
-    #[cfg(any(
-        feature = "telegram",
-        feature = "line",
-        feature = "feishu",
-        feature = "googlechat",
-        feature = "wecom",
-        feature = "teams",
-        feature = "acp",
-        feature = "lineworks",
-    ))]
+    #[cfg(feature = "gateway-embedded")]
     let (_unified_handle, shared_unified_adapter) = {
         use openab_core::gateway::{process_gateway_event, GatewayEventContext};
 
@@ -2160,16 +2084,6 @@ mod tests {
     }
 
     #[test]
-    fn cli_run_with_remote_url() {
-        let cli = Cli::try_parse_from(["openab", "run", "-c", "https://example.com/config.toml"])
-            .unwrap();
-        match cli.command.unwrap() {
-            Commands::Run { config } => assert!(config.unwrap().starts_with("https://")),
-            _ => panic!("expected Run"),
-        }
-    }
-
-    #[test]
     fn cli_setup_subcommand() {
         let cli = Cli::try_parse_from(["openab", "setup"]).unwrap();
         assert!(matches!(cli.command.unwrap(), Commands::Setup { .. }));
@@ -2348,16 +2262,7 @@ agent_id = "1000002"
 /// Minimal machine-readable status for the ACP sandbox consumer (uptime,
 /// live ACP connections, running claude-agent-acp child processes). Read-only
 /// and unauthenticated like /health — expose it only on trusted networks.
-#[cfg(any(
-    feature = "telegram",
-    feature = "line",
-    feature = "feishu",
-    feature = "googlechat",
-    feature = "wecom",
-    feature = "teams",
-    feature = "acp",
-    feature = "lineworks",
-))]
+#[cfg(feature = "gateway-embedded")]
 async fn statusz() -> axum::Json<serde_json::Value> {
     let started = *PROCESS_STARTED.get_or_init(std::time::Instant::now);
 

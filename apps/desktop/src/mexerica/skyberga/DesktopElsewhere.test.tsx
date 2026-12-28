@@ -6,7 +6,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 const dom = new Window({
-  settings: { navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' } },
+  settings: { navigator: { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' } },
 })
 const browser: Record<string, unknown> = {
   window: dom,
@@ -24,7 +24,7 @@ const { DesktopSettings } = await import('./DesktopSettings')
 const { SKYBERGA_SECTION } = await import('./desktop-bridge.ts')
 const { unifiedSettingsGroups } = await import('../settings/catalog.ts')
 
-test('off the Mac, Settings lists Skyberga and says in one sentence where it runs', async () => {
+test('on Linux, Settings lists Skyberga and says in one sentence where it runs', async () => {
   const listed = unifiedSettingsGroups([], { berga: false, files: false }).some((group) =>
     group.items.some(({ key }) => key === SKYBERGA_SECTION),
   )
@@ -34,7 +34,7 @@ test('off the Mac, Settings lists Skyberga and says in one sentence where it run
   const root = createRoot(el as unknown as HTMLElement)
 
   await act(async () => root.render(createElement(DesktopSettings)))
-  assert.match(el.textContent ?? '', /runs only on the Mac for now/)
+  assert.match(el.textContent ?? '', /runs on Mac and Windows for now/)
   assert.equal(el.querySelector('button'), null)
   await act(() => root.unmount())
 })

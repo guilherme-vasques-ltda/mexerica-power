@@ -65,7 +65,10 @@ const firecrawlPage = z.object({
   success: z.literal(true),
   data: z.object({
     markdown: text,
-    metadata: z.object({ title: z.unknown(), url: text, sourceURL: text }).partial().nullish(),
+    metadata: z
+      .object({ title: z.unknown().optional(), url: text, sourceURL: text })
+      .partial()
+      .nullish(),
   }),
 })
 

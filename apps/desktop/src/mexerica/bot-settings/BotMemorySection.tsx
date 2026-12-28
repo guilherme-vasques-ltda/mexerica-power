@@ -21,11 +21,18 @@ export function BotMemorySection({ teamId, bot }: { teamId: string; bot: string 
   return (
     <SummarySection title={t('Memory')}>
       <div className="space-y-3 text-[13px]">
-        {targets.isError || !targets.data ? (
-          <ReadStatus query={targets} />
-        ) : target ? (
-          <Notebook inset owner={owner} filter="" target={target} />
-        ) : (
+        {(targets.isError || !targets.data) && <ReadStatus query={targets} />}
+        {target && (
+          <Notebook
+            key={JSON.stringify([userId, teamId, bot])}
+            inset
+            owner={owner}
+            filter=""
+            target={target}
+            failed={targets.isError}
+          />
+        )}
+        {targets.isSuccess && !target && (
           <p className="text-secondary">{t('This Bot has no notebook you can open here.')}</p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-control/60 pt-3">

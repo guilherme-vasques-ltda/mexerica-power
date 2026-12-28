@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
+import { CAPY_CAPTAIN_PAGE } from '../../mexerica/bot-bridge/capy-page'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 import { DEVICE_APPS_PAGE } from '../../mexerica/device-apps/page'
 import { MAIL_PAGE } from '../../mexerica/mail/page'
@@ -78,6 +79,7 @@ const UNFILTERABLE_PAGE_KEYS = new Set([
   PERSONAL_NOTES_PAGE,
   MAIL_PAGE,
   RESOURCE_MONITOR_PAGE,
+  CAPY_CAPTAIN_PAGE,
   BERGA_TOWER_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   // Cloudflare IAM is a status panel: summary card, warnings and granted-scope

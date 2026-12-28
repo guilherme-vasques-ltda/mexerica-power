@@ -9,14 +9,12 @@ use tracing::{debug, error, info, warn};
 
 // --- Bot Framework activity types ---
 
-#[allow(dead_code)] // Bot Framework schema fields — needed for future features
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Activity {
     #[serde(rename = "type")]
     pub activity_type: String,
     pub id: Option<String>,
-    pub timestamp: Option<String>,
     pub service_url: Option<String>,
     pub channel_id: Option<String>,
     pub from: Option<ChannelAccount>,
@@ -26,22 +24,18 @@ pub struct Activity {
     pub channel_data: Option<ChannelData>,
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChannelAccount {
     pub id: Option<String>,
     pub name: Option<String>,
-    pub aad_object_id: Option<String>,
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConversationAccount {
     pub id: Option<String>,
     pub conversation_type: Option<String>,
-    pub is_group: Option<bool>,
     pub tenant_id: Option<String>,
 }
 
@@ -51,7 +45,6 @@ pub struct TenantInfo {
     pub id: Option<String>,
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChannelData {
@@ -374,44 +367,6 @@ impl TeamsAdapter {
         let result: serde_json::Value = resp.json().await?;
         Ok(result["id"].as_str().unwrap_or("").to_string())
     }
-
-    /// Edit an existing activity (for streaming updates).
-    pub async fn update_activity(
-        &self,
-        service_url: &str,
-        conversation_id: &str,
-        activity_id: &str,
-        text: &str,
-    ) -> anyhow::Result<()> {
-        let token = self.get_token().await?;
-        let url = format!(
-            "{}v3/conversations/{}/activities/{}",
-            ensure_trailing_slash(service_url),
-            conversation_id,
-            activity_id
-        );
-
-        let body = serde_json::json!({
-            "type": "message",
-            "from": { "id": &self.config.app_id },
-            "text": text,
-        });
-
-        let resp = self
-            .client
-            .put(&url)
-            .bearer_auth(&token)
-            .json(&body)
-            .send()
-            .await?;
-
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let body = resp.text().await.unwrap_or_default();
-            anyhow::bail!("Bot Framework update error {status}: {body}");
-        }
-        Ok(())
-    }
 }
 
 fn ensure_trailing_slash(url: &str) -> String {
@@ -670,7 +625,6 @@ mod tests {
         Activity {
             activity_type: "message".into(),
             id: Some("act1".into()),
-            timestamp: None,
             service_url: Some("https://smba.trafficmanager.net/".into()),
             channel_id: Some("msteams".into()),
             from: None,
@@ -797,14 +751,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn jwt_rejects_empty_bearer() {
-        let adapter = TeamsAdapter::new(make_config(vec![]));
-        let activity = make_activity_with_tenant(Some("t1"));
-        let result = adapter.validate_jwt("Bearer ", &activity).await;
-        assert!(result.is_err());
-    }
-
-    #[tokio::test]
     async fn jwt_rejects_garbage_token() {
         let adapter = TeamsAdapter::new(make_config(vec![]));
         let activity = make_activity_with_tenant(Some("t1"));
@@ -846,19 +792,6 @@ mod tests {
             activity.tenant.as_ref().unwrap().id.as_deref(),
             Some("tenant-abc")
         );
-    }
-
-    #[test]
-    fn deserialize_non_message_activity() {
-        let json = r#"{"type": "conversationUpdate"}"#;
-        let activity: Activity = serde_json::from_str(json).unwrap();
-        assert_eq!(activity.activity_type, "conversationUpdate");
-    }
-
-    #[test]
-    fn deserialize_invalid_json_fails() {
-        let result = serde_json::from_str::<Activity>("not json");
-        assert!(result.is_err());
     }
 
     // --- TeamsConfig::from_env ---

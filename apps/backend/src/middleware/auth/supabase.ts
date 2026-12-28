@@ -11,7 +11,6 @@ import type { MiddlewareHandler } from 'hono'
 
 export type SupabaseIntegrationVariables = TeamAuthVariables & {
   supabaseIntegrationId: string
-  supabaseIntegrationLabel: string
   supabaseAccess?: BindingAccess
   /** The binding used for server-side requests through Composio. */
   supabaseBinding: SupabaseIntegrationBinding
@@ -41,7 +40,6 @@ export function requireSupabaseIntegration(): MiddlewareHandler<{
       )
     }
     c.set('supabaseIntegrationId', param)
-    c.set('supabaseIntegrationLabel', binding.label)
     c.set('supabaseAccess', binding.access)
     c.set('supabaseBinding', binding)
     await next()

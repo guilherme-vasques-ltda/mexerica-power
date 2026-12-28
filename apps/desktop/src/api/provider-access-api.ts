@@ -1,5 +1,5 @@
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { BindingAccess } from '../types/k8s-core.ts'
 
 export const providerAccessApi = {
   atlasBindAwsAccount: (teamId: string, roleArn: string) =>
@@ -26,8 +26,6 @@ export const providerAccessApi = {
     access: Pick<BindingAccess, 'memberAllowList'>,
     serviceAccountId?: string,
   ) => window.api.atlasUpdateGcpProjectAccess(teamId, projectId, access, serviceAccountId),
-  atlasBindCloudflareAccount: (teamId: string, accountId: string, apiKey: string) =>
-    window.api.atlasBindCloudflareAccount(teamId, accountId, apiKey),
   atlasUnbindCloudflareAccount: (teamId: string, accountId: string) =>
     window.api.atlasUnbindCloudflareAccount(teamId, accountId),
   atlasListBetterStackIntegrations: (teamId: string) =>
@@ -46,15 +44,6 @@ export const providerAccessApi = {
       telemetryApiToken,
       share,
     ),
-  atlasUpdateBetterStackIntegration: (
-    teamId: string,
-    integrationId: string,
-    patch: {
-      label?: string
-      uptimeApiToken?: string | null
-      telemetryApiToken?: string | null
-    },
-  ) => window.api.atlasUpdateBetterStackIntegration(teamId, integrationId, patch),
   atlasUnbindBetterStackIntegration: (teamId: string, integrationId: string) =>
     window.api.atlasUnbindBetterStackIntegration(teamId, integrationId),
   atlasListBetterStackMonitors: (teamId: string, integrationId: string) =>

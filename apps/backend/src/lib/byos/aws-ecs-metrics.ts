@@ -26,13 +26,13 @@ export async function getEcsClusterMetrics(
   roleArn: string,
   region: string,
   clusterName: string,
-  opts?: { rangeMinutes?: number; periodSec?: number },
+  opts?: { rangeMinutes?: number },
 ): Promise<AwsEcsClusterMetricsResponse> {
   const temp = await assumeRoleAsConnector(roleArn)
   const cw = new CloudWatchClient({ region, credentials: temp })
 
   const rangeMinutes = Math.max(5, Math.min(opts?.rangeMinutes ?? 60, 1440))
-  const periodSec = opts?.periodSec ?? (rangeMinutes <= 60 ? 60 : 300)
+  const periodSec = rangeMinutes <= 60 ? 60 : 300
   const endTime = new Date()
   const startTime = new Date(endTime.getTime() - rangeMinutes * 60_000)
 

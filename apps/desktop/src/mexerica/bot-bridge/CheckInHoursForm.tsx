@@ -53,7 +53,9 @@ export function CheckInHoursForm({
       await refresh()
       toast.success(t('Check-in times saved. Copy the message again and paste it for Dots.'))
     } catch (error) {
-      toast.apiError(t('Could not save the check-in times'), error)
+      toast.apiError(t('Could not save the check-in times'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setBusy(false)
     }

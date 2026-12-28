@@ -15,7 +15,7 @@ export type SlackWorkspaceBinding = {
 // A bound Lark (Feishu) CUSTOM app. Each team registers its own 企业自建应用, so
 // the binding holds that app's credentials: appId (plaintext identifier),
 // app_secret + event Encrypt Key encrypted at rest. domain picks the Feishu vs
-// Lark host. tenantKey/tenantName are learned from the first inbound event (for
+// Lark host. tenantName is learned from the first inbound event (for
 // display); the webhook routes by appId (carried in the request URL), because an
 // encrypted event body hides the app_id until decrypted.
 export type LarkAppBinding = {
@@ -26,7 +26,6 @@ export type LarkAppBinding = {
   // team must set one — the webhook fails closed without it.
   encryptedEncryptKey: EncryptedEnvelope
   domain: 'feishu' | 'larksuite'
-  tenantKey?: string
   tenantName?: string
   createdAt: Date
 }
@@ -44,22 +43,8 @@ export type BetterStackIntegrationBinding = {
   // every cluster posts alerts here. Stored so the agent can discover it
   // instead of asking the user to paste it per conversation.
   prometheusWebhookUrl?: string
-  encryptedUptimeApiToken?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
-  encryptedTelemetryApiToken?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedUptimeApiToken?: EncryptedEnvelope
+  encryptedTelemetryApiToken?: EncryptedEnvelope
   createdAt: Date
   access?: BindingAccess
 }
@@ -93,14 +78,7 @@ export type TailscaleOAuthClientBinding = {
   clientId: string
   // Absent on federated bindings, which hold no secret at all. Present on
   // OAuth-client bindings, including every binding created before federation.
-  encryptedClientSecret?: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedClientSecret?: EncryptedEnvelope
   // Presence marks the binding as federated: Nuphos signs a short-lived OIDC
   // JWT and exchanges it for an API token, so there is nothing to store, leak
   // or rotate. `audience` is what the customer's trust credential expects.
@@ -118,14 +96,7 @@ export type ZeaburIdentityBinding = {
 
 export type ZeaburProviderBinding = {
   id: ObjectId
-  encryptedToken: {
-    v: 1
-    alg: 'A256GCM'
-    keyId: string
-    iv: string
-    authTag: string
-    ciphertext: string
-  }
+  encryptedToken: EncryptedEnvelope
   identities: ZeaburIdentityBinding[]
   createdAt: Date
   lastSyncedAt?: Date
@@ -204,7 +175,7 @@ export type ResendIntegrationBinding = {
 
 // A connector reached through Composio (Figma, Supabase, Vercel, Canva). Composio holds the grant; the
 // binding keeps the connected account and the provider identity read on the callback.
-type ComposioIntegrationBinding = {
+export type ComposioIntegrationBinding = {
   id: ObjectId
   label: string
   handle: string

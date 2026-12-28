@@ -19,8 +19,6 @@ export const ADD_COMPUTER_UNAVAILABLE = 'Adding your own computer is not availab
  */
 export const PASSKEYS_ENABLED = true as boolean
 
-export const PASSKEYS_UNAVAILABLE = 'Passkeys are not available in this app yet.'
-
 /**
  * Antigravity on a Google Cloud project (the upstream option in a custom provider). It runs on
  * this computer's gcloud sign-in and is kept hidden until it is reviewed for this product.
@@ -35,7 +33,14 @@ export const ANTIGRAVITY_GOOGLE_CLOUD_UNAVAILABLE =
  * (MEXERICA_DECISION_FILES) and refuses them in the tool, so the transcript card,
  * which reads the call as the agent made it, does not draw them either.
  */
-export const DECISION_FILES_ENABLED = false as boolean
+declare const __E2E_DECISION_FILES__: boolean
+export const DECISION_FILES_ENABLED =
+  typeof __E2E_DECISION_FILES__ !== 'undefined' && __E2E_DECISION_FILES__
 
 export const MEXERICA_ENGINE_ENABLED = true as boolean
 export const MEXERICA_ENGINE_VPS_ENABLED = false as boolean
+
+// The Motion catalog entry and its in-chat studio ship together on Desktop.
+export const MEXERICA_MOTION_ENABLED = true as boolean
+
+export const MEXERICA_GAMES_ENABLED = true as boolean

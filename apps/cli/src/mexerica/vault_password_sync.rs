@@ -4,7 +4,7 @@
 //! reach. The same item or entry key is wrapped again; nothing is decrypted beyond its key, except
 //! an entry taken into this device, which is sealed again at its next revision.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Result;
 use base64::engine::general_purpose::STANDARD as B64;
@@ -16,18 +16,12 @@ use serde_json::{json, Value};
 use super::vault_password::{
     endorsement_matches, open_part, random_nonce, seal_part, unwrap_entry_key, wrap_entry_key, VaultKey,
 };
-use super::vault_password_flow::{Host, ListedWrap, Record, Wrap};
+use super::vault_password_flow::{Host, ListedWrap, OldWraps, Record, Wrap, WrapRef};
 use crate::api::ApiError;
 use crate::vault::{fingerprint, unwrap, wrap, Device, PublicKey};
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Synced {
-    /// Devices trusted here because the Vault key endorses them.
-    pub(crate) trusted: usize,
-    /// Items and entries taken into this device through the Vault key.
-    pub(crate) healed: usize,
-    /// Wraps written for the Vault key.
-    pub(crate) wrapped: usize,
     /// The server refused the wraps because something changed: the next sync takes them again.
     pub(crate) conflict: bool,
 }
@@ -41,9 +35,8 @@ pub(crate) async fn trust_endorsed<H: Host>(
     key: &VaultKey,
     own_id: &str,
     listed: &[Value],
-) -> Result<usize> {
+) -> Result<()> {
     let trusted = h.trusted()?;
-    let mut added = 0;
     for one in &record.endorsements {
         let Some(device) =
             listed.iter().find(|d| d["id"].as_str() == Some(one.device_id.as_str()) && d["state"] == "enrolled")
@@ -64,9 +57,8 @@ pub(crate) async fn trust_endorsed<H: Host>(
             continue;
         }
         h.trust(&print, id)?;
-        added += 1;
     }
-    Ok(added)
+    Ok(())
 }
 
 /// The backend's item name rule, so a name never changes the URL path.
@@ -101,9 +93,8 @@ impl<H: Host> Pass<'_, H> {
         self.known.get(key).filter(|w| !w.stale)
     }
 
-    async fn items(&self) -> Result<(Vec<Wrap>, usize)> {
+    async fn items(&self) -> Result<Vec<Wrap>> {
         let mut out = Vec::new();
-        let mut healed = 0;
         let vault_public = PublicKey::from_bytes(&self.vault.public())?;
         let vault_private = self.vault.hpke()?;
         let own_public = X25519HkdfSha256::sk_to_pk(&self.own.key);
@@ -120,11 +111,10 @@ impl<H: Host> Pass<'_, H> {
             if (mine && fresh) || (!mine && held.is_none()) {
                 continue;
             }
-            let taken: Result<(Wrap, bool)> = async {
+            let taken: Result<Wrap> = async {
                 let item = self.h.item(name).await?;
                 let keys = keys_of(&item);
                 let mut revision = item["updatedAt"].as_str().unwrap_or_default().to_string();
-                let mut took = false;
                 let item_key = match own_wrapped(&keys, &self.own.id) {
                     Some(wrapped) => unwrap(wrapped, name, &self.own.key)?,
                     None => {
@@ -136,31 +126,27 @@ impl<H: Host> Pass<'_, H> {
                             json!({ "ciphertext": item["ciphertext"], "keys": keys, "updatedAt": item["updatedAt"] });
                         let saved = self.h.put_item(name, &body).await?;
                         revision = saved["updatedAt"].as_str().unwrap_or_default().to_string();
-                        took = true;
                         item_key
                     }
                 };
-                let one = Wrap {
+                Ok(Wrap {
                     target: "item".into(),
                     reference: name.to_string(),
                     revision,
                     wrapped: wrap(&item_key, name, &vault_public)?,
-                };
-                Ok((one, took))
+                })
             }
             .await;
             // Changed or unreadable meanwhile: the next pass takes it again.
-            if let Ok((one, took)) = taken {
-                healed += usize::from(took);
+            if let Ok(one) = taken {
                 out.push(one);
             }
         }
-        Ok((out, healed))
+        Ok(out)
     }
 
-    async fn entries(&self) -> Result<(Vec<Wrap>, usize)> {
+    async fn entries(&self) -> Result<Vec<Wrap>> {
         let mut out = Vec::new();
-        let mut healed = 0;
         let user = self.h.user_id().to_string();
         let vault_private = self.vault.hpke()?;
         let own_public = X25519HkdfSha256::sk_to_pk(&self.own.key).to_bytes();
@@ -238,14 +224,55 @@ impl<H: Host> Pass<'_, H> {
             .await;
             // Changed or unreadable meanwhile: the next pass takes it again.
             if let Ok(one) = taken {
-                if own_key.is_none() {
-                    healed += 1;
-                }
                 out.push(one);
             }
         }
-        Ok((out, healed))
+        Ok(out)
     }
+}
+
+/// What a new Vault key takes over from the old one: each wrap the old key opens, wrapped again for the
+/// new one at the revision it had, so a stale one stays stale; and the ones it does not open, which reach
+/// nothing under any key.
+pub(crate) fn rewrap(known: &[ListedWrap], user: &str, old: &VaultKey, new: &VaultKey) -> Result<OldWraps> {
+    let old_private = old.hpke()?;
+    let new_public = PublicKey::from_bytes(&new.public())?;
+    let mut out = OldWraps::default();
+    for ListedWrap { wrap: one, .. } in known {
+        let name = &one.reference;
+        let wrapped = if one.target == "item" {
+            unwrap(&one.wrapped, name, &old_private).ok().map(|key| wrap(&key, name, &new_public))
+        } else {
+            unwrap_entry_key(&one.wrapped, user, name, &old_private)
+                .ok()
+                .map(|key| wrap_entry_key(&key, user, name, &new.public()))
+        };
+        match wrapped {
+            Some(wrapped) => out.wraps.push(Wrap { wrapped: wrapped?, ..one.clone() }),
+            None => out.unopened.push(WrapRef {
+                target: one.target.clone(),
+                reference: name.clone(),
+                revision: one.revision.clone(),
+            }),
+        }
+    }
+    Ok(out)
+}
+
+/// Whether this device does not read some item or entry of `wraps`, or cannot tell.
+pub(crate) async fn some_unread<H: Host>(h: &H, own_id: &str, wraps: &[Wrap]) -> Result<bool> {
+    let mut read = HashSet::new();
+    for one in h.items().await? {
+        if one["deviceIds"].as_array().is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(own_id))) {
+            read.insert(format!("item:{}", one["name"].as_str().unwrap_or_default()));
+        }
+    }
+    for one in h.entries().await.unwrap_or_default() {
+        if own_wrapped(&keys_of(&one), own_id).is_some() {
+            read.insert(format!("entry:{}", one["id"].as_str().unwrap_or_default()));
+        }
+    }
+    Ok(wraps.iter().any(|one| !read.contains(&format!("{}:{}", one.target, one.reference))))
 }
 
 /// One pass: takes into this device what only the Vault key reaches, then wraps for the Vault key
@@ -259,19 +286,15 @@ pub(crate) async fn sync_wraps<H: Host>(
 ) -> Result<Synced> {
     let known = known.into_iter().map(|w| (format!("{}:{}", w.wrap.target, w.wrap.reference), w)).collect();
     let pass = Pass { h, own, vault, known };
-    let (mut wraps, from_items) = pass.items().await?;
-    let (from_entries, healed_entries) = pass.entries().await?;
-    wraps.extend(from_entries);
-    let mut synced = Synced { healed: from_items + healed_entries, wrapped: wraps.len(), ..Synced::default() };
+    let mut wraps = pass.items().await?;
+    wraps.extend(pass.entries().await?);
     if !wraps.is_empty() {
         if let Err(error) = h.put_wraps(public_key, &wraps).await {
             if error.downcast_ref::<ApiError>().is_some_and(|e| e.status == 409) {
-                synced.conflict = true;
-                synced.wrapped = 0;
-                return Ok(synced);
+                return Ok(Synced { conflict: true });
             }
             return Err(error);
         }
     }
-    Ok(synced)
+    Ok(Synced::default())
 }

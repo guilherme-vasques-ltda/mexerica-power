@@ -22,6 +22,7 @@ const keys = [
   'MEXERICA_VOICE_AUDIO_TOOLS',
   'MEXERICA_VOICE_AUDIO_TOOLS_DAILY_LIMIT',
   'MEXERICA_VOICE_COST',
+  'MEXERICA_PLACE_AUTOMATIONS',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -75,6 +76,7 @@ describe('mexericaVoiceConfig', () => {
       audioToolsDailyLimit: 20,
       berga: false,
       cost: false,
+      places: false,
     })
   })
 
@@ -109,6 +111,17 @@ describe('mexericaVoiceConfig', () => {
     expect(mexericaVoiceConfig().berga).toBe(true)
     process.env.MEXERICA_VOICE = 'false'
     expect(mexericaVoiceConfig().berga).toBe(false)
+  })
+
+  test('a call prepares automations by place by default, by their own switch, and never with the area off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_PLACE_AUTOMATIONS
+    expect(mexericaVoiceConfig().places).toBe(true)
+    process.env.MEXERICA_PLACE_AUTOMATIONS = 'false'
+    expect(mexericaVoiceConfig().places).toBe(false)
+    process.env.MEXERICA_PLACE_AUTOMATIONS = 'true'
+    process.env.MEXERICA_VOICE = 'false'
+    expect(mexericaVoiceConfig().places).toBe(false)
   })
 
   test('the voice per Bot is on by default and has a switch to turn it off', () => {

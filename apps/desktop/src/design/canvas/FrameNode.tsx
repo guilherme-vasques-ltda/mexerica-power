@@ -19,8 +19,6 @@ import type { DesignNodeData } from './nodeParts'
 import type { DesignFrame, FramePreset } from '../schema'
 import type { NodeProps } from '@xyflow/react'
 
-// --- Frame -----------------------------------------------------------------
-
 // Below this zoom a desktop screen is under 170px wide: nothing to read, so
 // the page is not loaded at all and a far-out view of many screens stays cheap.
 const LIVE_ZOOM = 0.12

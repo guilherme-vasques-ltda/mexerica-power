@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { activeReserve, parseAccountReserve } from '../../../shared/mexerica/voice/voice-reserve'
-import { queryClient } from '../../lib/query/client'
+import { NOW, queryClient } from '../../lib/query/client'
 
 import { voiceKey } from './use-voice'
 import { currentVoiceToTextAccount } from './voice-to-text'
@@ -76,7 +76,7 @@ export async function accountReserveFor<A extends ReserveArea>(
 ) {
   if (!offer?.[area]?.primary.some((primary) => primary === provider)) return
   const result = await queryClient
-    .fetchQuery({ ...reserveQuery(userId, area), staleTime: 0 })
+    .fetchQuery({ ...reserveQuery(userId, area), ...NOW })
     .catch(() => null)
 
   return activeReserve(area, offer, result ?? undefined, provider)
@@ -84,7 +84,7 @@ export async function accountReserveFor<A extends ReserveArea>(
 
 export async function clearAccountReserveOnPrimaryChange(userId: string, area: ReserveArea) {
   const account = currentVoiceToTextAccount(userId)
-  const saved = await queryClient.fetchQuery({ ...reserveQuery(userId, area), staleTime: 0 })
+  const saved = await queryClient.fetchQuery({ ...reserveQuery(userId, area), ...NOW })
 
   if (!account || account !== currentVoiceToTextAccount(userId))
     throw new Error('The account changed')

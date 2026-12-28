@@ -31,7 +31,8 @@ extension VaultPasswordService {
             isTrusted: { device in VaultDeviceKey.meta(for: userId).map { trust.isConfirmed(device, me: $0) } ?? false },
             trust: { trust.trust($0, deviceId: $1) },
             sync: { own, vault, known, putWraps in try await sync.run(userId: userId, own: own, vault: vault, known: known, putWraps: putWraps) },
-            pending: { try await sync.pending(ownId: $0, known: $1) }
+            pending: { try await sync.pending(ownId: $0, known: $1) },
+            someUnread: { try await sync.someUnread(ownId: $0, wraps: $1) }
         ))
     }
 }

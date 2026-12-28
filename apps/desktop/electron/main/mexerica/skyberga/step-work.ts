@@ -1,21 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 420] -- One loop decides what each step may do next. */
+/* eslint max-lines: ["error", 440] -- One loop decides what each step may do next. */
 // Work in several steps across apps. It keeps what is left to do, waits out a pause, gives a slow
 // screen time to catch up and stops only when it is done or no longer knows what happened.
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
 import { createStepPlace, opens } from './step-place.ts'
-import { refusalCheck } from './step-retry.ts'
+import { GAVE_UP, refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
-import { resultRecord } from './step-result.ts'
-import { saves, sendsOnReturn } from './work-step.ts'
+import { jobOf, resultRecord } from './step-result.ts'
+import { readWorkSteps, saves, sendsOnReturn, shortcutAt } from './work-step.ts'
 
 import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
 import type { Place } from './step-place.ts'
+import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
 import type { ResultRequest } from './step-result.ts'
 import type { WorkStep } from './work-step.ts'
@@ -27,7 +28,7 @@ type Deps = ReturnType<typeof createStepHands> & {
   work: Pick<SkybergaWork, 'checkpoint' | 'signal' | 'paused'>
   activity?: (line: ReturnType<typeof activityOf> | null, continuous: boolean) => void
   /** Tells when the session pauses or goes on. */
-  sessions: Pick<SkybergaSessionController, 'subscribe'>
+  sessions: Pick<SkybergaSessionController, 'subscribe' | 'gaveUp'>
   hold: Pick<SkybergaHold, 'wait'>
 }
 
@@ -37,7 +38,7 @@ type Job = {
   turnId: string
   messageId?: string
   grant: SkybergaGrant
-  steps: readonly WorkStep[]
+  steps: WorkStep[]
   report: WorkReport
   abort: AbortController
   finished: Promise<void>
@@ -93,27 +94,34 @@ export function createStepWork(deps: Deps) {
     })
 
     shown = null
-    for (const [index, step] of current.steps.entries()) {
+    for (const [index, planned] of current.steps.entries()) {
       if (signal.aborted) return 'stopped'
+      const step = shortcutAt(planned, () => place.of(index, true))
       const began = performance.now()
       const report = (
         status: StepReport['status'],
         reason?: StepReport['reason'],
-        sentItem = false,
+        proof?: Parameters<typeof stepReport>[5],
       ) => {
-        current.report.steps.push(stepReport(step, index, began, status, reason, sentItem))
+        if (status === 'uncertain') attempted.interrupted(current.steps, index, place.of(index))
+        current.report.steps.push(stepReport(step, index, began, status, reason, proof))
         tell(current)
       }
 
+      if (step !== planned) {
+        current.steps[index] = step
+        current.report.marks = startingReport(current.id, current.steps).marks
+      }
       const lost = place.lost(index)
-      const changed = (): Ending => {
-        report('failed', 'target_changed')
+      const fail = (reason: StepReport['reason']): Ending => {
+        report('failed', reason)
 
         return 'failed'
       }
       const checkRefusal = refusalCheck(current.steps, index, signal, previous)
       const scrollUntil = performance.now() + SCROLL_MAX_MS
       let retrying = false
+      let scrolled = false
 
       for (;;) {
         const go = await deps.work.checkpoint(current.grant, signal)
@@ -121,8 +129,13 @@ export function createStepWork(deps: Deps) {
         if (!go) return 'stopped'
         if (go.lookAgain) cleared.clear()
         current.grant = go.grant
+        if (
+          step.selector?.role === 'AXSecureTextField' ||
+          (step.step?.action === 'click' && step.step.args.to?.role === 'AXSecureTextField')
+        )
+          return fail('locked')
         const paused = go.lookAgain && !step.keepsGoing
-        const still = lost ? 'changed' : await place.check(index, paused, retrying)
+        const still = lost ? 'changed' : await place.check(index, paused, retrying, go.dropped)
 
         if (signal.aborted) return 'stopped'
         const target = place.of(index)
@@ -133,21 +146,30 @@ export function createStepWork(deps: Deps) {
 
           return prior.status
         }
-        if (still === 'changed') return changed()
-        if (still === 'recipient') {
-          report('failed', 'recipient_unknown')
-
-          return 'failed'
-        }
+        if (still === 'changed') return fail('target_changed')
+        if (still === 'recipient') return fail('recipient_unknown')
         if (still === 'unreadable') {
           const after = await deps.work.checkpoint(current.grant, signal)
 
           if (!after) return 'stopped'
           // A pause during the reading, even one already over, is not a missing window.
           if (after.grant.generation !== current.grant.generation) continue
-          report('failed', 'screen_unavailable')
 
-          return 'failed'
+          return fail('screen_unavailable')
+        }
+        const run = (action: WorkStep) =>
+          deps.run(action, current.grant, current.turnId, signal, target)
+
+        if (still === 'up' || still === 'down') {
+          if (scrolled || paused || current.grant.mode !== 'act') return fail('target_changed')
+          const scroll = { action: 'window_scroll', direction: still, amount: 6 }
+          const { outcome } = await run(readWorkSteps([scroll])![0]!)
+
+          if (!outcome.ok && outcome.reason !== 'unconfirmed') return fail('target_changed')
+          scrolled = true
+          retrying = false
+          await pauseFor(SCROLL_PAUSE_MS, signal)
+          continue
         }
         if (step.ends && !cleared.has(step.ends)) {
           const kind = step.ends
@@ -164,7 +186,7 @@ export function createStepWork(deps: Deps) {
             if (!after) return 'stopped'
             if (after.lookAgain) continue
 
-            return changed()
+            return fail('target_changed')
           }
           const held = await deps.hold.wait(
             current.grant,
@@ -185,13 +207,7 @@ export function createStepWork(deps: Deps) {
           cleared.add(kind)
         }
         const { generation } = current.grant
-        const { outcome, sent } = await deps.run(
-          step,
-          current.grant,
-          current.turnId,
-          signal,
-          target,
-        )
+        const { outcome, sent, savedOnDesktop } = await run(step)
 
         if (sent) attempted.add(step, target)
         if (sent && !step.ends) {
@@ -219,7 +235,7 @@ export function createStepWork(deps: Deps) {
 
         if (outcome.ok || sentItem || (step.keepsGoing && outcome.reason === 'unconfirmed')) {
           if (sentItem) drafts = afterStep(drafts, step)
-          report('done', undefined, sentItem)
+          report('done', undefined, { sentItem, savedOnDesktop })
           if (opens(step)) textInDoubt = false
           await place.settle(index)
           break
@@ -248,7 +264,8 @@ export function createStepWork(deps: Deps) {
           // A pause cut it before anything was sent, so it is still the next step.
           if (after.grant.generation !== generation) continue
           current.grant = after.grant
-          if (reason === 'target_changed' && (await place.gone(index))) return changed()
+          if (reason === 'target_changed' && (await place.gone(index)))
+            return fail('target_changed')
           // Refused by the executor before it wrote anything: a slow computer, or a mark not drawn.
           const failure = await checkRefusal(reason, { place: target, look, appears })
 
@@ -256,12 +273,12 @@ export function createStepWork(deps: Deps) {
             retrying = true
             continue
           }
-          report('failed', failure)
 
-          return 'failed'
+          return fail(failure)
         }
         if (step.step?.action === 'type_text') textInDoubt = true
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
+          if (step.step?.action === 'type_text') attempted.interrupted(current.steps, index, target)
           report('unconfirmed')
           await place.settle(index, false)
           break
@@ -293,7 +310,11 @@ export function createStepWork(deps: Deps) {
       shown = { turnId: current.turnId, place: { window, content } }
     }
     const { report } = current
+    const { reason } = report.steps.at(-1) ?? {}
 
+    const missing = ending === 'failed' && reason ? GAVE_UP[reason] : undefined
+
+    if (go && missing) deps.sessions.gaveUp(go.grant, missing)
     report.status = ending ?? (signal.aborted ? 'stopped' : 'done')
     report.left = stepsLeft(current.steps, report.steps, report.status)
     tell(current)
@@ -320,6 +341,9 @@ export function createStepWork(deps: Deps) {
 
   return {
     current: () => job && reported(job),
+    /** Null for a session that is over: its work may still be winding down. */
+    onBar: (sessionId?: string) =>
+      job?.grant.sessionId === sessionId && job ? jobOf(job.steps, job.report) : null,
     result: (request: ResultRequest) => resultRecord(job, request),
     subscribe(listener: (report: WorkReport) => void) {
       listeners.add(listener)
@@ -360,7 +384,8 @@ export function createStepWork(deps: Deps) {
         effects = effectRecord(typed)
       }
       const previous = job
-      const steps = sendsOnReturn(asSaid, drafts)
+      const front: StepWindow | null = deps.here(grant)
+      const steps = sendsOnReturn(asSaid, drafts, front?.bundleId)
 
       started.add(id)
       previous?.abort.abort()

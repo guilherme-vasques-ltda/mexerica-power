@@ -111,6 +111,7 @@ describe('sendEmail', () => {
       to: 'a@example.com',
       teamName: 'Acme\r\nLabs',
       inviterName: 'Ada',
+      appUrl: 'https://example.com/invite',
     })
 
     await expect(sendEmail({ to: 'a@example.com', ...invitation })).resolves.toBeUndefined()

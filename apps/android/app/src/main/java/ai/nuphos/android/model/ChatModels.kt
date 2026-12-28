@@ -588,4 +588,6 @@ data class ComposerSubmission(
     val text: String,
     val attachments: List<ComposerAttachment> = emptyList(),
     val queueOnly: Boolean = false,
+    /** Draft label to (Bot id, mode). Restored intact when a post fails. */
+    val botMentions: Map<String, Pair<String, String>> = emptyMap(),
 )

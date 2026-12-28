@@ -10,7 +10,6 @@ const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('mexerica.projects.view', params.get('view') ?? 'list')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const api = {

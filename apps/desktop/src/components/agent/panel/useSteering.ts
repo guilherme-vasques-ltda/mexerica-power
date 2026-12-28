@@ -91,7 +91,11 @@ export function useSteering({
       } catch (error) {
         if (queuedId) {
           markSteering(false)
-          toast.apiError(t('Could not send into the running turn; it is still in the queue'), error)
+          toast.apiError(
+            t('Could not send into the running turn; it is still in the queue'),
+            error,
+            { fallback: t('Check your connection and try again.') },
+          )
 
           return
         }

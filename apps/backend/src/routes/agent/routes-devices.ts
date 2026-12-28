@@ -21,7 +21,6 @@ import {
   boxesAvailable,
   boxesReachable,
   createBox,
-  healBox,
   pauseBox,
   resumeBox,
 } from '@/lib/agent/devices/box-instabox'
@@ -159,7 +158,6 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
     pause: pauseBox,
     resume: resumeBox,
     delete: deleteBox,
-    heal: healBox,
     available: boxesAvailable,
     reachable: boxesReachable,
     state: boxState,
@@ -211,6 +209,8 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
         deps.access,
       )
 
+      if ((await deps.getAgentDevice(userId, deviceId))?.box?.provider === 'stock')
+        throw new AppError(409, 'box_state', 'This computer is not managed here')
       if (!(await deps.revokeCredential(userId, deviceId)))
         throw new AppError(404, 'credential_not_found', 'This device has no credential to revoke')
       await deps.disconnect(userId, deviceId)

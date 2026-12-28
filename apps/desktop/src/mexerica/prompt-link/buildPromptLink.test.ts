@@ -10,12 +10,8 @@ import { buildPromptLink, MAX_PROMPT_LINK_PROMPT_CHARS } from './buildPromptLink
 test('builds a public link and parses back to the same request', () => {
   const link = buildPromptLink({
     prompt: 'Fix the login page',
-    files: ['/repo/a.ts'],
-    cwd: '/repo',
-    source: 'github',
     teamId: 'team-1',
     projectId: 'project_1',
-    groupId: 'group-2',
     repo: 'owner/repo',
     pr: 12,
     title: 'Login fix',
@@ -24,12 +20,11 @@ test('builds a public link and parses back to the same request', () => {
   assert.ok(link?.startsWith(`${appLink('agent-chat')}?`))
   assert.deepEqual(parseAgentChatUrl(link ?? ''), {
     prompt: 'Fix the login page',
-    files: ['/repo/a.ts'],
-    cwd: '/repo',
-    source: 'github',
+    files: [],
+    cwd: undefined,
+    source: undefined,
     teamId: 'team-1',
     projectId: 'project_1',
-    groupId: 'group-2',
     repo: 'owner/repo',
     pr: 12,
     title: 'Login fix',

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { MEETING_LOCALES } from './notice'
-import { isBotWakeUtterance, SpeechWakeLimiter, WAKE_DETECTOR_LOCALES } from './wake-detector'
+import { isBotWakeUtterance, SpeechWakeLimiter } from './wake-detector'
 
 import type { MeetingLocale } from './notice'
 
@@ -282,11 +282,6 @@ const LOCALE_CASES: Record<MeetingLocale, LocaleWakeCase> = {
 }
 
 describe('isBotWakeUtterance (MEP-830 — all 21 Mexerica locales)', () => {
-  test('covers every shipped Mexerica product locale', () => {
-    expect([...WAKE_DETECTOR_LOCALES]).toEqual([...MEETING_LOCALES])
-    expect(new Set(Object.keys(LOCALE_CASES))).toEqual(new Set(MEETING_LOCALES))
-  })
-
   for (const locale of MEETING_LOCALES) {
     test(`[${locale}] wakes on explicit calls and ignores false triggers`, () => {
       const { positives, negatives } = LOCALE_CASES[locale]

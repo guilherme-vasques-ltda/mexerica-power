@@ -7,12 +7,12 @@ import { personalCredentials } from '@/models'
 
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
-import { bergaBrief, setupBergaBrief, updateBergaBrief } from './brief'
+import { bergaBrief, updateBergaBrief } from './brief'
 import { MAX_RULES } from './brief-learning'
 import { noteBergaComposioEvent } from './brief-signals'
-import { briefPreferences, briefSignals } from './brief-store'
+import { briefPreferences, briefSignals, setupBriefIndexes } from './brief-store'
 
-import type { BriefDeps } from './brief'
+import type { BriefDeps } from './brief-types'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { PersonalCredential } from '@/models/personal-credentials'
@@ -107,7 +107,7 @@ async function answerNext(scope: Scope, trigger: AgentTrigger, answer: string, m
 describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
   beforeAll(async () => {
     await connectDb()
-    await setupBergaBrief()
+    await setupBriefIndexes()
   })
 
   afterAll(async () => {

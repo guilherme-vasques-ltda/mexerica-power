@@ -74,13 +74,12 @@ export function setChatSummaryOpen(paneId: string, next: boolean): void {
 
   const key = keyOf(paneId)
 
-  // Re-adding moves the chat to the end, so the limit forgets the oldest first.
-  openKeys.delete(key)
   if (next) {
     openKeys.add(key)
-  } else if (revealFor !== null && paneSessions.get(paneId) === revealFor) {
+  } else {
+    openKeys.delete(key)
     // Closing drops a reveal this pane never made, so a later open stays put.
-    revealFor = null
+    if (revealFor !== null && paneSessions.get(paneId) === revealFor) revealFor = null
   }
   notify()
 }

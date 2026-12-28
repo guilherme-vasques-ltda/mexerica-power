@@ -50,7 +50,6 @@ mock.module('./state', () => ({
   useConnectAiLinks: () => [],
   useConnectAiCard: () => undefined,
   useLegacyAiLinks: () => ({ data: [] }),
-  setConnectAiLinks: assert.fail,
 }))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
 

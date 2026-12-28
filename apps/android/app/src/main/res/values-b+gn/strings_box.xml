@@ -23,7 +23,7 @@
     <string name="box_state_connecting">Oñembojoajúvo</string>
     <string name="box_state_paused">Opytu’u’imi</string>
     <string name="box_state_error">Noñepyrũi</string>
-    <string name="box_resume">Currículum rehegua</string>
+    <string name="box_resume">Eñepyrũ jey</string>
     <string name="box_create_failed">Ndaikatúi ojejapo komputadóra</string>
     <string name="box_refresh_failed">Ndaikatúi oñembopyahu computadoras. Eha’ã jey.</string>
     <string name="box_resume_failed">Ndaikatúi oñepyrũ jey computadora. Eha’ã jey.</string>

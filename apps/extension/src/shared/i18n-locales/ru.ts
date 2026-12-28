@@ -59,6 +59,7 @@ export const RU: Record<MessageKey, string> = {
   dropFilesHint: 'Перетащите сюда до {n} файлов',
   dropFilesSub: 'Картинки, видео, PDF или документы — ссылайтесь через @img1, @arq1…',
   maxFilesReached: 'Достигнут лимит: {n} файлов в одном сообщении.',
+  unsentElsewhere: 'Ваше сообщение не отправлено. Откройте «{name}», чтобы вернуть его.',
   insertTagHint: 'Нажмите, чтобы вставить {tag} в сообщение',
   downloadsTitle: 'Файлы помощника',
   downloadFile: 'Скачать',

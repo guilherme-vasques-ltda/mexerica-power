@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
+import type { Actor } from './access'
+import type { DriveInput } from './contract'
 import type { DocumentRow, Revision } from './storage'
 
 const WINDOW_MS = 15 * 60_000
@@ -47,4 +49,20 @@ export function retainRevision(row: DocumentRow, next: Revision, automatic: bool
   row.head = next
 
   return retired
+}
+
+export function revision(
+  actor: Actor,
+  input: Pick<DriveInput, 'title' | 'folder' | 'template'>,
+  version: number,
+): Revision {
+  return {
+    version,
+    title: input.title,
+    folder: input.folder,
+    template: input.template,
+    fileId: '',
+    author: actor.botId ?? actor.userId,
+    createdAt: new Date().toISOString(),
+  }
 }

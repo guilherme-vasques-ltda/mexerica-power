@@ -77,3 +77,12 @@ test('buildPieSlices sorts descending and groups slices above 12 into Other', ()
   assert.equal(result.slices[MAX_PIE_SLICES - 1].value, 1 + 2 + 3 + 4)
   assert.equal(result.total, 120)
 })
+
+test('chart categories and headings must also be safe to display as table cells', () => {
+  assert.equal(
+    tryParseChartPayload({ ...VALID_PIE, data: [{ channel: { label: 'nested' }, value: 20 }] }),
+    null,
+  )
+  assert.equal(tryParseChartPayload({ ...VALID_PIE, series: [{ key: 'value', label: {} }] }), null)
+  assert.equal(tryParseChartPayload({ ...VALID_PIE, description: [] }), null)
+})

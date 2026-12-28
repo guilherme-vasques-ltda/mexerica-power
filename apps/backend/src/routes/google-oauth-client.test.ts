@@ -5,6 +5,7 @@ import { MongoServerError, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import * as composioService from '@/lib/agent/trigger-service/composio'
+import { GOOGLE_PROVIDERS } from '@/lib/personal-credentials/google'
 import { AppError } from '@/lib/errors'
 import * as composioAccounts from '@/lib/personal-credentials/composio'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
@@ -30,6 +31,8 @@ type Grant = {
 }
 
 const TEAM = new ObjectId().toHexString()
+const ORIGINAL_PUBLIC_URL = config.agent.publicBackendUrl
+const ORIGINAL_BACKEND_URL = config.agent.backendUrl
 let doc: Record<string, unknown> | null = null
 let grants: Grant[] = []
 let failDelete = false
@@ -123,6 +126,7 @@ useDb({
   db: () =>
     ({
       collection: () => ({
+        updateMany: () => Promise.resolve({}),
         insertOne: (row: { userId: string; encryptedToken: EncryptedSecret }) => {
           if (failQueue) return Promise.reject(new Error('mongo is down'))
           queued.push(row)
@@ -133,7 +137,8 @@ useDb({
     }) as never,
 })
 useByosSecrets({
-  encryptLinearSecret: (plaintext: string) => ({ sealed: plaintext }) as unknown as EncryptedSecret,
+  encryptGoogleOAuthClientSecret: (plaintext: string) =>
+    ({ sealed: plaintext }) as unknown as EncryptedSecret,
   decryptLinearSecret: (envelope: EncryptedSecret) =>
     (envelope as unknown as { sealed: string }).sealed,
 })
@@ -167,6 +172,8 @@ const composioPauseSpy = spyOn(
 })
 
 afterAll(() => {
+  config.agent.publicBackendUrl = ORIGINAL_PUBLIC_URL
+  config.agent.backendUrl = ORIGINAL_BACKEND_URL
   revokeSpy.mockRestore()
   composioDeleteSpy.mockRestore()
   composioPauseSpy.mockRestore()
@@ -283,6 +290,7 @@ describe('team Google OAuth client', () => {
       clientId: CLIENT.clientId,
       composio: false,
       directOAuth: true,
+      redirectUris: expect.any(Array),
     })
     expect(text).not.toContain(CLIENT.clientSecret)
   })
@@ -307,6 +315,7 @@ describe('team Google OAuth client', () => {
       clientId: null,
       composio: false,
       directOAuth: true,
+      redirectUris: expect.any(Array),
     })
   })
 
@@ -668,5 +677,21 @@ describe('team Google OAuth client', () => {
       replaced.status === 200 ? 'other.apps.googleusercontent.com' : undefined,
     )
     expect(remaining()).toEqual(['alice:github', 'carol:gmail'])
+  })
+
+  test('returns redirectUris for all Google providers when public backend URL is configured', async () => {
+    config.agent.publicBackendUrl = 'https://api.example.com/'
+
+    const res = await app.request('/', { headers: { 'x-test-role': 'ADMINISTRATOR' } })
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      clientId: null,
+      composio: false,
+      directOAuth: true,
+      redirectUris: GOOGLE_PROVIDERS.map(
+        (provider) => `https://api.example.com/personal-credentials/${provider}/callback`,
+      ),
+    })
   })
 })

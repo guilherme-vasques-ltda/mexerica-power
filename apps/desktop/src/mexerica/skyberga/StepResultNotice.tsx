@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CircleAlert, CircleCheck, CircleMinus, Eye, ListChecks } from 'lucide-react'
+import { CircleAlert, ListChecks } from 'lucide-react'
 
 import { finalAction } from '../../../shared/mexerica/skyberga-result.ts'
 import { QuietDetails } from '../outside-signals/QuietDetails'
 
 import { sky } from './copy.ts'
+import { OutcomeMark } from './OutcomeMark'
+import { actionText, outcomeText } from './step-result-text.ts'
 
 import type { ResultLine, StepResult } from '../../../shared/mexerica/skyberga-result.ts'
 import type { SkyKey } from './copy.ts'
@@ -14,48 +16,12 @@ const statusText = {
   running: 'Your original request is still running.',
   unknown: 'I couldn’t confirm what happened. I won’t repeat the steps.',
 } satisfies Record<StepResult['status'], SkyKey>
-const actionText = {
-  open: 'App or website|stepResult',
-  type: 'Typing|stepResult',
-  click: 'Click|stepResult',
-  key: 'Key press|stepResult',
-  scroll: 'Scrolling|stepResult',
-  send: 'Sending|stepResult',
-  message: 'Message',
-  note: 'Note',
-  file: 'File',
-  submit: 'Form submission|stepResult',
-  delete: 'Permanent deletion|stepResult',
-  save: 'Saving changes|stepResult',
-} satisfies Record<ResultLine['action'], SkyKey>
-const outcomeText = {
-  changed: 'The screen changed|stepResult',
-  saved: 'The app confirmed the save',
-  sent: 'The chat marked the message as sent',
-  uncertain: 'Not confirmed',
-  skipped: 'Not done',
-  cancelled: 'You cancelled',
-  noNotice: 'Not done: notice unavailable',
-} satisfies Record<ResultLine['outcome'], SkyKey>
-
-function Mark({ outcome }: Pick<ResultLine, 'outcome'>) {
-  if (outcome === 'saved' || outcome === 'sent')
-    return <CircleCheck aria-hidden className="size-3.5 text-status-success" />
-  if (outcome === 'uncertain' || outcome === 'noNotice')
-    return <CircleAlert aria-hidden className="size-3.5 text-status-warning" />
-
-  return outcome === 'changed' ? (
-    <Eye aria-hidden className="size-3.5" />
-  ) : (
-    <CircleMinus aria-hidden className="size-3.5" />
-  )
-}
 
 function Lines({ lines }: { lines: ResultLine[] }) {
   return lines.map(({ action, outcome }, index) => (
     <li key={index} className="flex items-start gap-1.5">
       <span className="mt-0.5 flex w-3.5 shrink-0 justify-center">
-        <Mark outcome={outcome} />
+        <OutcomeMark outcome={outcome} />
       </span>
       <span>
         <span className="font-medium text-main">{sky(actionText[action])}</span>

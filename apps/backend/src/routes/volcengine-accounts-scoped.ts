@@ -12,50 +12,18 @@ import {
   requireCanDisconnect,
   requireTeamRole,
 } from '@/middleware/auth'
-import { teamByosBindings } from '@/models'
+import { requireCloudAccount } from '@/routes/cloud-accounts-shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { VolcengineAccountBinding } from '@/models'
-import type { MiddlewareHandler } from 'hono'
 
 type VolcengineAccountVariables = TeamAuthVariables & {
   volcengineBinding: VolcengineAccountBinding
 }
 
-/**
- * Resolve the `:accountId` binding and pin it on ctx. Deliberately does NOT
- * assume the role: admin repair routes (DELETE, access) must keep working even
- * when the OIDC connector is unconfigured. Routes that call VKE/ECS assume the
- * role lazily via `volcengineHandleFor`.
- */
-function requireVolcengineAccount(): MiddlewareHandler<{ Variables: VolcengineAccountVariables }> {
-  return async (c, next) => {
-    const teamId = parseObjectId(c.get('teamId'), 'teamId')
-    const accountIdParam = c.req.param('accountId')
-
-    if (!accountIdParam) throw new AppError(400, 'invalid_request', 'Missing accountId param')
-    const accountId = parseObjectId(accountIdParam, 'accountId')
-    const doc = await teamByosBindings().findOne(
-      { _id: teamId },
-      { projection: { volcengineAccounts: 1 } },
-    )
-    const binding = (doc?.volcengineAccounts ?? []).find((b) => b.id.equals(accountId))
-
-    if (!binding) {
-      throw new AppError(
-        404,
-        'volcengine_account_not_found',
-        'Volcengine account binding not found',
-      )
-    }
-    c.set('volcengineBinding', binding)
-    await next()
-  }
-}
-
 export const volcengineAccountScoped = new Hono<{ Variables: VolcengineAccountVariables }>()
 
-volcengineAccountScoped.use('*', requireVolcengineAccount())
+volcengineAccountScoped.use('*', requireCloudAccount('volcengine', 'Volcengine'))
 
 registerBindingAccessRoutes(volcengineAccountScoped, 'volcengineAccounts', (c) =>
   c.get('volcengineBinding'),

@@ -1,4 +1,5 @@
 import {
+  streamErrorContext,
   CHAT_STREAM_FRESH_RETRY_MAX_ATTEMPTS,
   CHAT_STREAM_IDLE_MAX_ATTEMPTS,
   CHAT_STREAM_IDLE_TIMEOUT_MS,
@@ -28,7 +29,7 @@ export async function resolveStreamOutcome(
   turnStartedAtMs: number,
   firstFrameSeen: boolean,
 ): Promise<'retry' | 'stop' | 'completed'> {
-  const { streamId, sessionId, teamId, explicitResume, state, emit } = ctx
+  const { streamId, sessionId, state, emit } = ctx
   const { idleTimedOut, contentStalled, needsFreshRetry, freshRetryReason } = read
 
   // Heartbeats without frames long enough that the run behind this stream is
@@ -87,17 +88,7 @@ export async function resolveStreamOutcome(
           freshRetryReason ??
           formatAgentLocalError(
             'Agent stream fresh retry budget was exhausted after mid-stream error frames.',
-            {
-              phase: 'fresh_retry_exhausted',
-              streamId,
-              sessionId,
-              teamId,
-              resumeFrom: state.resumeFrom,
-              reconnectAttempts: state.reconnectAttempts,
-              freshRetryAttempts: state.freshRetryAttempts,
-              explicitResume,
-              shouldResume,
-            },
+            streamErrorContext(ctx, 'fresh_retry_exhausted', shouldResume),
           ),
       })
 
@@ -131,16 +122,9 @@ export async function resolveStreamOutcome(
     'warn',
   )
   throw new Error(
-    formatAgentLocalError('Agent stream ended before atlas-turn-complete.', {
-      phase: 'missing_terminal_event',
-      streamId,
-      sessionId,
-      teamId,
-      resumeFrom: state.resumeFrom,
-      reconnectAttempts: state.reconnectAttempts,
-      freshRetryAttempts: state.freshRetryAttempts,
-      explicitResume,
-      shouldResume,
-    }),
+    formatAgentLocalError(
+      'Agent stream ended before atlas-turn-complete.',
+      streamErrorContext(ctx, 'missing_terminal_event', shouldResume),
+    ),
   )
 }

@@ -23,7 +23,7 @@ const followed = new Map<string, AbortController>()
 // Teams whose stream is up, so a window that asks later hears so too.
 const up = new Set<string>()
 
-/** Follows a team's changes until `unfollowAgentChanges`, reconnecting as long as it takes. */
+/** Follows a team's changes, reconnecting as long as it takes. */
 export function followAgentChanges(teamId: string) {
   if (followed.has(teamId)) {
     if (up.has(teamId))
@@ -35,11 +35,6 @@ export function followAgentChanges(teamId: string) {
 
   followed.set(teamId, ac)
   void follow(teamId, ac.signal)
-}
-
-export function unfollowAgentChanges(teamId: string) {
-  followed.get(teamId)?.abort()
-  followed.delete(teamId)
 }
 
 async function follow(teamId: string, signal: AbortSignal) {

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createChatBridge } from './skyberga-chat.ts'
 import { createLiveKeychainBridge, createSkybergaLiveBridge } from './skyberga-live.ts'
 import { STEP_RESULT_IPC, isStepResult } from '../../shared/mexerica/skyberga-result.ts'
 import type { StepResult } from '../../shared/mexerica/skyberga-result.ts'
@@ -236,6 +237,7 @@ export function createSkybergaPreloadApi(ipc: RendererIpc, isMainFrame: boolean)
           return 'bridge'
         }
       },
+      ...createChatBridge(ipc, listen),
       request(value: PanelRequest) {
         if (isPanelRequest(value)) void ipc.invoke(HOST_IPC, value).catch(() => {})
       },

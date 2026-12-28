@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">예상 비용</string>
     <string name="mexerica_outside_check_cost_help">텍스트 약 %3$s개에 월 %1$s~%2$s. Google과 OpenAI가 내 계정으로 청구합니다.</string>
     <string name="mexerica_outside_check_found">명령을 찾으면</string>
-    <string name="mexerica_outside_check_found_help">경고가 표시되고, 그 답변이 끝날 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다.</string>
+    <string name="mexerica_outside_check_found_help">경고가 표시되고, 내가 다시 메시지를 보낼 때까지 Bot이 스스로 작업하지 않습니다. Webhook 메시지는 내 결정을 기다립니다.</string>
     <string name="mexerica_outside_check_groups">그룹의 Bot과 Webhook</string>
     <string name="mexerica_outside_check_groups_help">다른 사람이 대화하더라도 Bot 소유자의 선택과 키가 적용됩니다.</string>
     <string name="mexerica_outside_check_google_help">모든 텍스트를 확인합니다. 결제가 켜진 계정을 사용하세요. 무료 요금제에서는 Google이 제품 개선에 텍스트를 사용할 수 있습니다.</string>

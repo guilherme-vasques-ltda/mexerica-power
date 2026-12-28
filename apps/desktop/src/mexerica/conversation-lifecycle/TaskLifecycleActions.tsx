@@ -31,8 +31,8 @@ import {
   useConversationLifecycleStatus,
 } from './queries'
 import { SnoozeUntilDialog } from './SnoozeUntilDialog'
-import { TaskCompletionNote } from './TaskCompletionNote'
 import { useTaskCompletionAction, useTaskCompletionPreference } from './taskCompletion'
+import { TaskCompletionNote } from './TaskCompletionNote'
 
 import type { ConversationLifecycle, ConversationLifecycleChange } from './contract'
 
@@ -178,6 +178,7 @@ export function TaskLifecycleMenu({
   const snoozed = Boolean(current.snoozedUntil)
 
   if (!enabled) return null
+  const primary = primaryAction(settled, snoozed)
 
   return (
     <>
@@ -189,31 +190,13 @@ export function TaskLifecycleMenu({
           <MoreHorizontal aria-hidden className="size-4" />
         </MenuTrigger>
         <MenuContent align="end" className="w-max min-w-[190px]">
-          {settled ? (
-            <MenuItem
-              icon={<RotateCcw className="h-3.5 w-3.5" />}
-              disabled={pending}
-              onClick={() => void update(sessionId, { state: 'active' })}
-            >
-              {t('Mark active')}
-            </MenuItem>
-          ) : snoozed ? (
-            <MenuItem
-              icon={<RotateCcw className="h-3.5 w-3.5" />}
-              disabled={pending}
-              onClick={() => void update(sessionId, { state: 'active' })}
-            >
-              {t('Cancel snooze')}
-            </MenuItem>
-          ) : (
-            <MenuItem
-              icon={<CheckCircle2 className="h-3.5 w-3.5" />}
-              disabled={pending}
-              onClick={() => void update(sessionId, { state: 'settled' })}
-            >
-              {t('Done for now')}
-            </MenuItem>
-          )}
+          <MenuItem
+            icon={<primary.icon className="h-3.5 w-3.5" />}
+            disabled={pending}
+            onClick={() => void update(sessionId, primary.change)}
+          >
+            {primary.label}
+          </MenuItem>
           <MenuSubmenu>
             <MenuSubmenuTrigger
               icon={<AlarmClock className="h-3.5 w-3.5" />}

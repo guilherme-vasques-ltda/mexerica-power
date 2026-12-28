@@ -19,11 +19,9 @@ export type ProvenanceSummaryInput = {
 
 const memories = (n: number) => `${String(n)} ${n === 1 ? 'memory' : 'memories'}`
 
-// Settled wording ladder for the provenance ribbon. Automatic mode: verified
-// use wins; otherwise one merged recall count (turn-start recall + the
-// agent's own lookups — the expanded list splits them into their two
-// sections). Index-ride/legacy modes keep their original shown/loaded
-// framing.
+// Settled wording ladder for the provenance ribbon. Automatic mode: the recall
+// count of the turn, plus the used count when there is one. Index-ride/legacy
+// modes keep their original shown/loaded framing.
 export function provenanceSummary({
   automatic,
   indexRide,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readBoundedBody } from '@/lib/agent/inbound-files'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
@@ -106,6 +107,7 @@ export async function shareTransferGroupsToSlackThread(args: {
   channel: string
   threadTs: string
   groups: TransferGroupView[]
+  failureText?: () => Promise<string>
 }): Promise<void> {
   // Only ready files are mirrored — no retry for groups still mid-upload when
   // the turn ends. That's by design: the file-transfer skill requires the
@@ -184,7 +186,9 @@ export async function shareTransferGroupsToSlackThread(args: {
       token: args.token,
       channel: args.channel,
       threadTs: args.threadTs,
-      text: `📎 This run produced files I couldn't attach here: ${names.join(', ')}. Download them from this conversation in the Nuphos desktop app.${scopeHint}`,
+      text: args.failureText
+        ? await args.failureText()
+        : `📎 This run produced files I couldn't attach here: ${names.join(', ')}. Download them from this conversation in the Nuphos desktop app.${scopeHint}`,
     })
   } catch (err) {
     logError('slack.files.fallback_error', err, {

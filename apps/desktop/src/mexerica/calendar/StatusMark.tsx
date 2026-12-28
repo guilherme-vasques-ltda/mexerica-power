@@ -7,6 +7,7 @@ import {
   Link2,
   ListTodo,
   Pause,
+  Play,
   Repeat,
   Send,
   Webhook,
@@ -24,9 +25,9 @@ import {
 
 import type { CalendarEvent, CalendarOccurrence } from './calendarData'
 
-const icons = { started: Check, missed: X, paused: Pause, webhook: Webhook, scheduled: undefined }
+const icons = { started: Play, missed: X, paused: Pause, webhook: Webhook, scheduled: undefined }
 const colors = {
-  started: 'text-status-success',
+  started: 'text-primary',
   missed: 'text-status-danger',
   paused: 'text-secondary',
   webhook: 'text-secondary',

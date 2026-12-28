@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The artifacts each conversation on screen holds, read off its messages by the
 // chat, so its dock tab can show one without loading the transcript again.
 // Like the session desktops, nothing is persisted: the transcript is the source,
@@ -20,6 +21,7 @@ const owners = new Map<string, Set<symbol>>()
 const byCall = new Map<string, CallRef>()
 /** The version number a viewer picked, per artifact; none means the latest. */
 const picked = new Map<string, number>()
+const pdfViews = new Set<string>()
 const listeners = new Set<() => void>()
 
 const pickKey = (sessionId: string, artifactId: string) => `${sessionId}\u0000${artifactId}`
@@ -75,7 +77,10 @@ export function publishSessionArtifacts(
     changed = true
     next.set(artifactId, line)
     // A new version follows the agent: whoever had an older one open sees it.
-    if (previous && line.length > previous.length) picked.delete(pickKey(sessionId, artifactId))
+    if (previous && line.length > previous.length) {
+      picked.delete(pickKey(sessionId, artifactId))
+      pdfViews.delete(pickKey(sessionId, artifactId))
+    }
   }
   if (!changed) return
   unindex(sessionId, before)
@@ -93,6 +98,7 @@ export function releaseSessionArtifacts(owner: symbol, sessionId: string): void 
   const before = bySession.get(sessionId)
 
   if (!before) return
+  for (const id of before.keys()) pdfViews.delete(pickKey(sessionId, id))
   unindex(sessionId, before)
   bySession.delete(sessionId)
   notify()
@@ -125,15 +131,22 @@ export function readPickedArtifactVersion(
   return sessionId ? picked.get(pickKey(sessionId, artifactId)) : undefined
 }
 
+export function showingArtifactPdf(sessionId: string, artifactId: string) {
+  return pdfViews.has(pickKey(sessionId, artifactId))
+}
+
 /** Show `version` in the artifact's tab; `null` goes back to following the latest. */
 export function pickArtifactVersion(
   sessionId: string,
   artifactId: string,
   version: number | null,
+  pdf = false,
 ): void {
   const key = pickKey(sessionId, artifactId)
 
-  if ((picked.get(key) ?? null) === version) return
+  if ((picked.get(key) ?? null) === version && pdfViews.has(key) === pdf) return
+  if (pdf) pdfViews.add(key)
+  else pdfViews.delete(key)
   if (version === null) picked.delete(key)
   else picked.set(key, version)
   notify()
@@ -151,12 +164,26 @@ export function artifactPagePath(teamId: string, artifactId: string): string {
  * conversation, so for anyone else the request simply never fires.
  */
 const requested = new Map<string, Map<string, number | null>>()
+/** Numbers the requests, so asking again for the same artifact is seen as new. */
+let requests = 0
+const tickets = new Map<string, number>()
+
+/** Zero when nothing this session was asked to open is still waiting. */
+export function requestedArtifactTicket(sessionId: string): number {
+  return requested.has(sessionId) ? (tickets.get(sessionId) ?? 0) : 0
+}
+
+export function dropRequestedArtifacts(sessionId: string): void {
+  if (requested.delete(sessionId)) notify()
+}
 
 export function requestArtifactOpen(sessionId: string, artifactId: string, version?: number): void {
   const forSession = requested.get(sessionId) ?? new Map<string, number | null>()
 
   forSession.set(artifactId, version ?? null)
   requested.set(sessionId, forSession)
+  requests += 1
+  tickets.set(sessionId, requests)
   notify()
 }
 

@@ -1,12 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
 
 import { t } from '../../i18n'
 
 import type { AccountColor } from '../../../shared/mexerica/mail-contract'
 
-export function AccountDot({ color, className }: { color: AccountColor; className?: string }) {
-  return <span aria-hidden data-mail-color={color} className={clsx('mail-dot', className)} />
+export function AccountDot({ color }: { color: AccountColor }) {
+  return <span aria-hidden data-mail-color={color} className="mail-dot" />
 }
 
 export function ListSkeleton() {

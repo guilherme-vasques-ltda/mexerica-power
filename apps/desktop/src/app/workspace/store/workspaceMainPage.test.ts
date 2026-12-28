@@ -174,6 +174,7 @@ test('a dock tab navigating to a management page stays put; the page opens in th
   const chatDock = selectBucket(state, 'chat-1')
 
   assert.equal(state.mainPageOpen, true)
+  assert.equal(state.sessionId, 'chat-1')
   assert.equal(selectMainPageTab(state)?.active, 'team.plans')
   assert.equal(selectMainPageTab(state)?.filter, 'plan=3')
   assert.notEqual(selectMainPageTab(state)?.id, dockTab?.id)
@@ -331,22 +332,6 @@ test('restored tabs load nothing until the teams arrive, then a team the account
     ),
     false,
   )
-})
-
-test('Plans opens in the main pane without replacing the current chat or dock', () => {
-  const { store, actions } = setup()
-  const dock = selectBucket(store.getState(), 'chat-1')
-
-  actions.updateActiveTab((tab) => ({ ...tab, active: 'team.plans' }))
-
-  assert.equal(store.getState().mainPageOpen, true)
-  assert.equal(store.getState().sessionId, 'chat-1')
-  assert.equal(selectMainPageTab(store.getState())?.active, 'team.plans')
-  assert.deepEqual(selectBucket(store.getState(), 'chat-1'), dock)
-
-  actions.selectSession('chat-1')
-  assert.equal(store.getState().mainPageOpen, false)
-  assert.deepEqual(selectBucket(store.getState(), 'chat-1'), dock)
 })
 
 test('opening the Inbox after switching team stays in the new team, whatever the old page’s dock held', () => {

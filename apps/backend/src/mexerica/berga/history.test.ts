@@ -294,17 +294,3 @@ test.each([5, 10])('keeps all %i work references and safety facts in a long chat
   expect(text).toContain('never repeat them')
   expect(text).toContain('no result was recorded')
 })
-
-test('Antigravity is declared unsupported for import, not imported partly', async () => {
-  const { BERGA_HISTORY_IMPORT_SOURCES } = await import('./history')
-
-  expect(
-    BERGA_HISTORY_IMPORT_SOURCES.filter((entry) => entry.supported).map((e) => e.source),
-  ).toEqual(['claude-code', 'codex'])
-  expect(
-    BERGA_HISTORY_IMPORT_SOURCES.find((entry) => entry.source === 'antigravity'),
-  ).toMatchObject({
-    supported: false,
-    reason: 'no_documented_history_format',
-  })
-})

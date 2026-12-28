@@ -17,7 +17,7 @@ import { CloudflareKvNamespaceDetailView } from './cloudflare-kv-detail'
 import { ErrorBlock } from './ErrorBlock'
 import { applyFilter } from './shared'
 
-import type { CfDetailRef, CfDrillProps, CfViewProps } from './cf-shared'
+import type { CfDrillProps, CfViewProps } from './cf-shared'
 import type { ResourceListLoader } from '../../lib/resourceListCache'
 import type { CloudflareKvNamespace } from '../../types'
 
@@ -28,13 +28,10 @@ export function CloudflareKvView({
   refreshKey,
   onCount,
   onLoading,
-  detail: propDetail,
-  setDetail: propSetDetail,
+  detail,
+  setDetail,
 }: CfViewProps & CfDrillProps) {
   const { pollTick, isActive } = useWorkspaceTab()
-  const [localDetail, setLocalDetail] = useState<CfDetailRef | null>(null)
-  const detail = propDetail !== undefined ? propDetail : localDetail
-  const setDetail = propSetDetail ?? setLocalDetail
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState<CloudflareKvNamespace | null>(null)
   const [pendingDelete, setPendingDelete] = useState<CloudflareKvNamespace | null>(null)

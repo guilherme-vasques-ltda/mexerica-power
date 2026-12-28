@@ -14,14 +14,17 @@ import {
   validateInput,
   validateTarget,
 } from './mcp-common'
+import { agentState } from './mcp-paradev-agent'
 import { createMcpTransport } from './mcp-transport'
 
 import type { Adapter, Remote } from './adapter'
 import type { McpTransport } from './mcp-transport'
 
+// A T3 run id embeds its thread id percent-encoded (`run:thread:mcp%3Alaunch%3A…:ordinal:1`).
+const t3RunId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_:%.-]{0,255}$/)
 const t3Run = z.object({
   threadId: idSchema,
-  runId: idSchema.nullish(),
+  runId: t3RunId.nullish(),
   status: z.string().nullable(),
 })
 const t3Read = z.object({
@@ -29,7 +32,7 @@ const t3Read = z.object({
     threadId: idSchema,
     projectId: idSchema,
     status: z.string(),
-    latestRunId: idSchema.nullish(),
+    latestRunId: t3RunId.nullish(),
     pendingRequestCount: z.number().int().nonnegative().optional(),
   }),
   items: z.array(z.object({ type: z.string(), text: z.string().nullable() })),
@@ -128,7 +131,8 @@ export function createT3Adapter(transport: McpTransport = createMcpTransport()):
     },
     async stop(target, token, remote) {
       requireId(remote.id)
-      if (remote.runId) requireId(remote.runId)
+      if (remote.runId && !t3RunId.safeParse(remote.runId).success)
+        throw new Rejected('Invalid run identifier')
       validateTarget(target, 't3')
       const client = await connect(target, token, transport)
 
@@ -257,18 +261,7 @@ export function createParadevAdapter(transport: McpTransport = createMcpTranspor
           [match[1] === 'chat' ? 'sessionId' : 'terminalId']: match[2],
         }
 
-        try {
-          const wait = parse(
-            z.object({ state: z.string() }),
-            await client.call('agents_wait', { ...ref, timeoutSeconds: 1 }),
-          )
-
-          status = state(wait.state)
-        } catch {
-          // The wait can fail while the agent works, so what the workspace itself says stands.
-          // It does not say this agent finished, so anything else stays uncertain.
-          if (status !== 'running' && status !== 'waiting') status = 'unknown'
-        }
+        status = await agentState(client, ref, status)
         if (includeResult && match[1] === 'terminal') {
           const transcript = parse(
             z.object({ text: z.string() }),

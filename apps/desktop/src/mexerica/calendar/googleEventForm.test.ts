@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  blankForm,
   canChange,
+  formFrom,
   formInput,
   formOf,
+  nextHourOn,
   parseGuests,
   warnsGuests,
   withOffset,
@@ -38,7 +39,7 @@ const saved = (over: Partial<GoogleCalendarEvent> = {}): GoogleCalendarEvent => 
 
 test('a new event sends every field, its time with the offset and the zone', () => {
   const form = {
-    ...blankForm(new Date(2026, 11, 18), new Date(2026, 11, 1, 9)),
+    ...formFrom(nextHourOn(new Date(2026, 11, 18), new Date(2026, 11, 1, 9))),
     title: ' Dentista ',
   }
   const input = formInput(form, ZONE)
@@ -55,7 +56,7 @@ test('a new event sends every field, its time with the offset and the zone', () 
 
 test('a new all-day event ends the day after its last day, as Google counts it', () => {
   const form = {
-    ...blankForm(new Date(2026, 11, 24)),
+    ...formFrom(nextHourOn(new Date(2026, 11, 24))),
     title: 'Viagem',
     allDay: true,
     startDate: '2026-12-24',
@@ -69,7 +70,10 @@ test('a new all-day event ends the day after its last day, as Google counts it',
 })
 
 test('no title, or an end before the start, cannot be saved', () => {
-  const form = { ...blankForm(new Date(2026, 11, 18), new Date(2026, 11, 18, 10)), title: 'x' }
+  const form = {
+    ...formFrom(nextHourOn(new Date(2026, 11, 18), new Date(2026, 11, 18, 10))),
+    title: 'x',
+  }
 
   assert.equal(formInput({ ...form, title: '  ' }, ZONE), null)
   assert.equal(formInput({ ...form, endTime: form.startTime }, ZONE), null)

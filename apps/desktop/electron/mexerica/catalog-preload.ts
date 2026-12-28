@@ -13,6 +13,14 @@ import type {
   LinearTaskPreviewInput,
 } from '../../shared/mexerica/linear-task'
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
+import type {
+  TodoistEffect,
+  TodoistProjectChoice,
+  TodoistPurpose,
+  TodoistResolve,
+  TodoistSyncChoice,
+} from '../../shared/mexerica/todoist'
 import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
@@ -25,16 +33,30 @@ export const catalogPreloadApi = {
   atlasCatalogCounts: (query: CatalogPageQuery) => ipcRenderer.invoke('atlas:catalogCounts', query),
   atlasCatalogConnections: (teamId: string) =>
     ipcRenderer.invoke('atlas:catalogConnections', teamId),
-  atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
-    ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
+  atlasStartCatalogConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again, bots),
+  mexericaBotsToConfirm: (teamId: string, id?: string) =>
+    ipcRenderer.invoke('mexerica:botsToConfirm', teamId, id),
+  mexericaBotAccess: (teamId: string, id: string) =>
+    ipcRenderer.invoke('mexerica:botAccess', teamId, id),
+  mexericaWriteBotAccess: (teamId: string, id: string, choice: BotAccessChoice, revision: number) =>
+    ipcRenderer.invoke('mexerica:writeBotAccess', teamId, id, choice, revision),
   atlasConnectCatalogInWindow: (
     teamId: string,
     toolkit: string,
     reconnect?: string,
     space?: 'team',
   ) => ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit, reconnect, space),
-  atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
-    ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
+  atlasStartCatalogKeyConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again, bots),
   atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
     ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
   mexericaTitanosMedia: (input: PrivateMedia) => ipcRenderer.invoke('mexerica:titanosMedia', input),
@@ -44,7 +66,7 @@ export const catalogPreloadApi = {
     teamId: string,
     provider: string,
     acceptBroad?: boolean,
-    target?: { add: true } | { connection: string; privateMedia?: true },
+    target?: { add: true; bots?: BotAccessChoice } | { connection: string; privateMedia?: true },
   ) => ipcRenderer.invoke('mexerica:officialMcpStart', teamId, provider, acceptBroad, target),
   mexericaDisconnectOfficialMcp: (teamId: string, provider: string) =>
     ipcRenderer.invoke('mexerica:officialMcpDisconnect', teamId, provider),
@@ -64,6 +86,12 @@ export const catalogPreloadApi = {
     allowed: boolean,
   ) =>
     ipcRenderer.invoke('mexerica:officialMcpSetBot', teamId, provider, connection, botId, allowed),
+  mexericaSetOfficialMcpNewBots: (
+    teamId: string,
+    provider: string,
+    connection: string,
+    allowed: boolean,
+  ) => ipcRenderer.invoke('mexerica:officialMcpSetNewBots', teamId, provider, connection, allowed),
   mexericaGoogleCalendarList: (teamId: string) =>
     ipcRenderer.invoke('mexerica:googleCalendarList', teamId),
   mexericaGoogleCalendarStart: (teamId: string) =>
@@ -110,8 +138,10 @@ export const catalogPreloadApi = {
   mexericaBoxAccountRemove: (teamId: string, id: string) =>
     ipcRenderer.invoke('mexerica:boxAccountRemove', teamId, id),
   mexericaOttoList: (teamId: string) => ipcRenderer.invoke('mexerica:ottoList', teamId),
-  mexericaOttoConnect: (teamId: string, key: string, name?: string) =>
-    ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name),
+  mexericaOttoConnect: (teamId: string, key: string, name?: string, bots?: BotAccessChoice) =>
+    ipcRenderer.invoke('mexerica:ottoConnect', teamId, key, name, bots),
+  mexericaOttoSetNewBots: (teamId: string, id: string, allowed: boolean) =>
+    ipcRenderer.invoke('mexerica:ottoSetNewBots', teamId, id, allowed),
   mexericaOttoRename: (teamId: string, id: string, name: string) =>
     ipcRenderer.invoke('mexerica:ottoRename', teamId, id, name),
   mexericaOttoRefresh: (teamId: string, id: string) =>
@@ -139,6 +169,30 @@ export const catalogPreloadApi = {
   ) => ipcRenderer.invoke('mexerica:calendlySetNotices', teamId, accountId, switches),
   mexericaCalendlyDisconnect: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('mexerica:calendlyDisconnect', teamId, accountId),
+  mexericaTodoistList: (teamId: string) => ipcRenderer.invoke('mexerica:todoistList', teamId),
+  mexericaTodoistStart: (teamId: string, purpose: TodoistPurpose, bots?: BotAccessChoice) =>
+    ipcRenderer.invoke('mexerica:todoistStart', teamId, purpose, bots),
+  mexericaTodoistSetNewBots: (teamId: string, allowed: boolean) =>
+    ipcRenderer.invoke('mexerica:todoistSetNewBots', teamId, allowed),
+  mexericaTodoistDisconnect: (teamId: string, purpose: TodoistPurpose) =>
+    ipcRenderer.invoke('mexerica:todoistDisconnect', teamId, purpose),
+  mexericaTodoistProjects: (teamId: string, purpose: TodoistPurpose) =>
+    ipcRenderer.invoke('mexerica:todoistProjects', teamId, purpose),
+  mexericaTodoistSetProjects: (teamId: string, choice: TodoistProjectChoice) =>
+    ipcRenderer.invoke('mexerica:todoistSetProjects', teamId, choice),
+  mexericaTodoistSetBot: (teamId: string, botId: string, effects: TodoistEffect[]) =>
+    ipcRenderer.invoke('mexerica:todoistSetBot', teamId, botId, effects),
+  mexericaTodoistPreviewSync: (teamId: string, choice: TodoistSyncChoice) =>
+    ipcRenderer.invoke('mexerica:todoistPreviewSync', teamId, choice),
+  mexericaTodoistStartSync: (teamId: string, choice: TodoistSyncChoice & { token: string }) =>
+    ipcRenderer.invoke('mexerica:todoistStartSync', teamId, choice),
+  mexericaTodoistPauseSync: (teamId: string, paused: boolean) =>
+    ipcRenderer.invoke('mexerica:todoistPauseSync', teamId, paused),
+  mexericaTodoistSyncNow: (teamId: string) => ipcRenderer.invoke('mexerica:todoistSyncNow', teamId),
+  mexericaTodoistResolve: (teamId: string, answer: TodoistResolve) =>
+    ipcRenderer.invoke('mexerica:todoistResolve', teamId, answer),
+  mexericaTodoistStopSync: (teamId: string) =>
+    ipcRenderer.invoke('mexerica:todoistStopSync', teamId),
   mexericaLinearList: (teamId: string) => ipcRenderer.invoke('mexerica:linearList', teamId),
   mexericaLinearTaskPreview: (teamId: string, input: LinearTaskPreviewInput) =>
     ipcRenderer.invoke('mexerica:linearTaskPreview', teamId, input),

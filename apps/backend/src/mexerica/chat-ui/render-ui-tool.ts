@@ -79,6 +79,13 @@ export function createRenderUiTool(options: {
   const { allowedIds, turn } = options
   const types = allowedIds.map((id) => id.slice(0, id.indexOf('@')))
   const [firstType = 'callout', ...otherTypes] = types
+  const drafts = [
+    types.includes('task-board') && 'task-board for moving proposed tasks between stages',
+    types.includes('layout-plan') &&
+      'layout-plan for arranging and swapping seats, booths or rooms',
+    types.includes('quantity-estimate') &&
+      'quantity-estimate for trying quantities and a reserve at a known unit price',
+  ].filter(Boolean)
 
   return tool({
     description:
@@ -90,6 +97,9 @@ export function createRenderUiTool(options: {
       'an email or a WhatsApp message (recipient, subject and the full body, all plain text; the card ' +
       'only copies, it never sends), a status-list for several items that are each done, failed or ' +
       'waiting (the app shows problems first). ' +
+      (drafts.length
+        ? `Interactive drafts: ${drafts.join(', ')}. Changes are local. Never imply that a task was updated or an order sent. `
+        : '') +
       'Keep your text as the answer; the block illustrates it. ' +
       `At most ${String(MAX_BLOCKS_PER_MESSAGE)} blocks per message. ` +
       'Optionally pass fallback: Markdown that says the same for apps that cannot draw it; when ' +

@@ -27,7 +27,7 @@ import type { UpdateFilter } from 'mongodb'
 const running = new Map<string, AbortController>()
 
 export type RuntimeLoginDeps<Target> = SignerDeps & {
-  prepare: (teamId: string, runtimeId: string, userId?: string) => Promise<Target>
+  prepare: (teamId: string, runtimeId: string, userId: string) => Promise<Target>
   exec: (
     target: Target,
     onFrame: (frame: RuntimeLoginFrame) => void,
@@ -40,14 +40,11 @@ export type RuntimeLoginDeps<Target> = SignerDeps & {
   commit?: (doc: RuntimeLoginDoc) => Promise<void>
 }
 
-/** Managed, self-hosted and local runtimes own their sign-in (a local one over its
- *  computer's tunnel, into the runtime's own config dir); a development runtime is
- *  signed in where it runs. Only those who manage a computer sign its agents in or out. */
-async function requireLocalLoginAccess(teamId: string, runtimeId: string, userId?: string) {
+/** Only those who manage a computer sign its agents in or out. */
+async function requireLocalLoginAccess(teamId: string, runtimeId: string, userId: string) {
   const ref = parseLocalRuntimeId(runtimeId)
 
   if (ref) {
-    if (!userId) throw new AppError(404, 'runtime_not_found', 'Agent is not available')
     const device = await requireAgentSignInAccess(userId, teamId, ref.deviceId)
 
     if (device.userId !== ref.userId)
@@ -58,12 +55,11 @@ async function requireLocalLoginAccess(teamId: string, runtimeId: string, userId
 export async function requireLoginInstance(
   teamId: string,
   runtimeId: string,
-  userId?: string,
+  userId: string,
 ): Promise<void> {
   // A computer's agent is reached through its tunnel, so one added a moment ago and
   // still signing in for the first time is found too, though nothing lists it yet.
   if (parseLocalRuntimeId(runtimeId)) {
-    if (!userId) throw new AppError(404, 'runtime_not_found', 'Agent is not available')
     await resolveLocalRuntimeEndpoint(teamId, runtimeId, userId, 'login')
 
     return

@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
-  Activity,
   Blocks,
+  Bot,
   CalendarDays,
+  Inbox,
+  Search,
   HardDrive,
   ListChecks,
   Mail,
@@ -13,12 +15,16 @@ import {
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
+import { CountBadge } from '../../components/ui/count-badge'
 import { t } from '../../i18n'
 import { BERGA_TOWER_PAGE } from '../berga/page'
+import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
 import { ProfileNews } from './ProfileNews'
-import { SkybergaRailToggle } from './SkybergaRailToggle'
+import { ResourceUseMenuItem } from './ResourceUseMenuItem'
+import { SkybergaControl } from '../skyberga/SkybergaControl'
+import { SkybergaEntry } from './SkybergaEntry'
 import { StatsMenuItem } from './StatsMenuItem'
 import '../../components/sidebar/sidebar-pages.css'
 import './app-rail.css'
@@ -42,6 +48,8 @@ export type AppRailProps = Pick<
   | 'onRejectInvitation'
 > & {
   /** The Bots, Tasks and Inbox tabs; left out with no team. */
+  teamNavigation?: 'footer' | 'apps' | 'rail'
+  onSearch?: () => void
   tabs?: {
     page: SidebarPage
     onPage: (page: SidebarPage) => void
@@ -52,13 +60,16 @@ export type AppRailProps = Pick<
   /** BERGA's fixed entry, above the tabs; left out where the server has no BERGA. */
   berga?: ReactNode
   stats?: SidebarStatsButtonProps
+  /** The team Skyberga opens in; left out with no team. */
+  skybergaTeam?: string
   drive?: { active: boolean; onOpen: () => void }
   calendar?: { active: boolean; onOpen: () => void }
   sharedTasks?: { active: boolean; onOpen: () => void }
   personalTasks?: { active: boolean; onOpen: () => void }
   people?: { active: boolean; onOpen: () => void }
   notes?: { active: boolean; onOpen: () => void }
-  mail?: { active: boolean; onOpen: () => void }
+  /** `failed`: the server could not be asked about E-mail, which the page offers to try again. */
+  mail?: { active: boolean; failed?: boolean; onOpen: () => void }
   resourceMonitor?: { active: boolean; onOpen: () => void }
   /** Connectors, Plugins and Marketplace: whether one is shown, and opening Connectors. */
   catalog?: { active: boolean; onOpen: () => void }
@@ -67,11 +78,15 @@ export type AppRailProps = Pick<
 /**
  * The column of icons left of the list, under the top bar. It stays when the
  * list collapses. On top: the page tabs. At the foot: Catalog, pending
- * invitations and the profile, whose menu is the way into Settings and Stats.
+ * invitations and the profile, whose menu is the way into Settings, Stats and Bot
+ * resource use.
  */
 export function AppRail({
   berga,
+  skybergaTeam,
   tabs,
+  teamNavigation = 'rail',
+  onSearch,
   stats,
   calendar,
   sharedTasks,
@@ -107,9 +122,44 @@ export function AppRail({
       className="sidebar-surface relative z-50 flex shrink-0 flex-col items-center gap-1 py-2"
     >
       {berga}
-      {tabs && (
+      {!berga && tabs && teamNavigation === 'apps' && (
+        <RailButton
+          icon={<Bot strokeWidth={1.8} aria-hidden />}
+          label={t('Bots')}
+          onClick={() => tabs.onPage(0)}
+        />
+      )}
+      {onSearch && (
+        <RailButton
+          icon={<Search strokeWidth={1.8} aria-hidden />}
+          label={t('Search')}
+          shortcut="mod+k"
+          onClick={onSearch}
+        />
+      )}
+      {tabs && teamNavigation !== 'rail' && (
+        <RailButton
+          data-tour-target="inbox"
+          icon={<Inbox strokeWidth={1.8} aria-hidden />}
+          label={t('Inbox')}
+          aria-pressed={stats?.active === 'team.inbox'}
+          badge={
+            tabs.counts[2] > 0 && (
+              <CountBadge
+                size="sm"
+                tone="attention"
+                count={tabs.counts[2]}
+                className="absolute -end-0.5 -top-0.5"
+              />
+            )
+          }
+          onClick={() => tabs.onPage(2)}
+        />
+      )}
+      {tabs && teamNavigation !== 'footer' && (
         <SidebarPageTabs
           orientation="vertical"
+          shortcutsOnly={teamNavigation === 'apps'}
           {...tabs}
           panels={
             stats?.active === 'team.home' ||
@@ -163,8 +213,9 @@ export function AppRail({
       )}
       {mail && (
         <RailButton
-          label={t('Email')}
+          label={mail.failed ? t("Email didn't load.") : t('Email')}
           icon={<Mail strokeWidth={1.8} aria-hidden />}
+          badge={mail.failed && <MailFailedMark />}
           aria-pressed={mail.active}
           onClick={mail.onOpen}
         />
@@ -178,15 +229,8 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
-      <SkybergaRailToggle />
-      {resourceMonitor && (
-        <RailButton
-          label={t('Bot resource use')}
-          icon={<Activity strokeWidth={1.8} aria-hidden />}
-          aria-pressed={resourceMonitor.active}
-          onClick={resourceMonitor.onOpen}
-        />
-      )}
+      <SkybergaEntry />
+      {skybergaTeam && <SkybergaControl key={skybergaTeam} teamId={skybergaTeam} />}
       {catalog && (
         <RailButton
           data-tour-target="connectors"
@@ -210,7 +254,12 @@ export function AppRail({
             user={user}
             onOpenUserSettings={onOpenUserSettings}
             onLogout={onLogout}
-            pages={stats && <StatsMenuItem onSelect={stats.onSelect} />}
+            pages={
+              <>
+                {resourceMonitor && <ResourceUseMenuItem onOpen={resourceMonitor.onOpen} />}
+                {stats && <StatsMenuItem onSelect={stats.onSelect} />}
+              </>
+            }
           />
           <ProfileNews />
         </div>

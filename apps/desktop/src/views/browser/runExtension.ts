@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AnchorRect, BrowserExtensionItem } from '../../api/browser-extension-types'
 
 type Activate = (id: string, tabId: number, anchor: AnchorRect) => Promise<void>
@@ -13,7 +14,7 @@ export function runExtension(
   tabId: number,
   anchor: Element,
 ): boolean {
-  if (item.error) return false
+  if (item.error || item.disabled) return false
   const { x, y, width, height } = anchor.getBoundingClientRect()
 
   activate(item.id, tabId, { x, y, width, height }).catch(() => {

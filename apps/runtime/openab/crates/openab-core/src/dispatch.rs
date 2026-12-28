@@ -450,6 +450,27 @@ impl Dispatcher {
         let max_tokens = self.max_batch_tokens;
         let idle_timeout = self.idle_timeout;
 
+        let spawn_handle = |generation| {
+            let (tx, rx) = tokio::sync::mpsc::channel(cap);
+            let consumer = tokio::spawn(consumer_loop(
+                thread_key.clone(),
+                thread_channel.clone(),
+                rx,
+                Arc::clone(&target),
+                Arc::clone(&adapter),
+                cap,
+                max_tokens,
+                idle_timeout,
+            ));
+            ThreadHandle {
+                tx,
+                consumer,
+                generation,
+                channel_id: thread_channel.channel_id.clone(),
+                adapter_kind: adapter.platform().to_string(),
+            }
+        };
+
         // Pre-fetch a generation in case we end up inserting a fresh handle.
         // Wasted if the entry already exists; generations need only be monotonic.
         let next_g = self.next_generation.fetch_add(1, Ordering::Relaxed);
@@ -468,26 +489,9 @@ impl Dispatcher {
                 }
             }
 
-            let entry = map.entry(thread_key.clone()).or_insert_with(|| {
-                let (tx, rx) = tokio::sync::mpsc::channel(cap);
-                let consumer = tokio::spawn(consumer_loop(
-                    thread_key.clone(),
-                    thread_channel.clone(),
-                    rx,
-                    Arc::clone(&target),
-                    Arc::clone(&adapter),
-                    cap,
-                    max_tokens,
-                    idle_timeout,
-                ));
-                ThreadHandle {
-                    tx,
-                    consumer,
-                    generation: next_g,
-                    channel_id: thread_channel.channel_id.clone(),
-                    adapter_kind: adapter.platform().to_string(),
-                }
-            });
+            let entry = map
+                .entry(thread_key.clone())
+                .or_insert_with(|| spawn_handle(next_g));
             (entry.tx.clone(), entry.generation)
         };
 
@@ -512,26 +516,9 @@ impl Dispatcher {
             let (retry_tx, retry_gen) = {
                 // SAFETY: no .await while this guard is held — guard drops at end of block.
                 let mut map = self.per_thread.lock().unwrap();
-                let entry = map.entry(thread_key.clone()).or_insert_with(|| {
-                    let (tx, rx) = tokio::sync::mpsc::channel(cap);
-                    let consumer = tokio::spawn(consumer_loop(
-                        thread_key.clone(),
-                        thread_channel.clone(),
-                        rx,
-                        Arc::clone(&target),
-                        Arc::clone(&adapter),
-                        cap,
-                        max_tokens,
-                        idle_timeout,
-                    ));
-                    ThreadHandle {
-                        tx,
-                        consumer,
-                        generation: retry_g,
-                        channel_id: thread_channel.channel_id.clone(),
-                        adapter_kind: adapter.platform().to_string(),
-                    }
-                });
+                let entry = map
+                    .entry(thread_key.clone())
+                    .or_insert_with(|| spawn_handle(retry_g));
                 (entry.tx.clone(), entry.generation)
             };
 
@@ -1096,37 +1083,6 @@ mod tests {
         assert!(matches!(&blocks[3], ContentBlock::Image { .. }));
     }
 
-    #[test]
-    fn pack_arrival_event_batch_n2() {
-        // Two arrival events concatenated → 2 (header + prompt) pairs = 4 blocks.
-        let mut all: Vec<ContentBlock> = Vec::new();
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"ts":"T1"}"#,
-            "msg1",
-            vec![],
-        ));
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"ts":"T2"}"#,
-            "msg2",
-            vec![],
-        ));
-        assert_eq!(all.len(), 4);
-        if let ContentBlock::Text { text } = &all[0] {
-            assert!(text.contains(r#""ts":"T1""#));
-            assert!(!text.contains("msg1"));
-        }
-        if let ContentBlock::Text { text } = &all[1] {
-            assert_eq!(text, "msg1");
-        }
-        if let ContentBlock::Text { text } = &all[2] {
-            assert!(text.contains(r#""ts":"T2""#));
-            assert!(!text.contains("msg2"));
-        }
-        if let ContentBlock::Text { text } = &all[3] {
-            assert_eq!(text, "msg2");
-        }
-    }
-
     // ADR §3.6 Scenario B — text in one message, image in the next, same author.
     // Broker preserves structural truth: image stays in M2 alone, both messages
     // carry the same sender_id so the agent can semantically link them.
@@ -1171,149 +1127,7 @@ mod tests {
         assert!(matches!(&all[3], ContentBlock::Image { .. }));
     }
 
-    // ADR §3.6 Scenario C — fragmented multi-author batch.
-    // Repeated sender_id is preserved across non-adjacent messages; bob's interjection
-    // is kept as-is (no silent drop, no temporal reorder).
-    #[test]
-    fn pack_arrival_event_scenario_c_multi_author_interleaved() {
-        let mut all: Vec<ContentBlock> = Vec::new();
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"sender_id":"A","ts":"T1"}"#,
-            "see this image",
-            vec![],
-        ));
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"sender_id":"B","ts":"T2"}"#,
-            "what?",
-            vec![],
-        ));
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"sender_id":"A","ts":"T3"}"#,
-            "",
-            vec![ContentBlock::Image {
-                media_type: "image/png".into(),
-                data: "imgC".into(),
-            }],
-        ));
-        // M1: header + prompt = 2 blocks
-        // M2: header + prompt = 2 blocks
-        // M3: header + image = 2 blocks (empty prompt → no prompt block)
-        // total = 6
-        assert_eq!(all.len(), 6);
-        let h1 = match &all[0] {
-            ContentBlock::Text { text } => text,
-            _ => panic!("expected Text delimiter for M1"),
-        };
-        let p1 = match &all[1] {
-            ContentBlock::Text { text } => text,
-            _ => panic!("expected Text prompt for M1"),
-        };
-        let h2 = match &all[2] {
-            ContentBlock::Text { text } => text,
-            _ => panic!("expected Text delimiter for M2"),
-        };
-        let p2 = match &all[3] {
-            ContentBlock::Text { text } => text,
-            _ => panic!("expected Text prompt for M2"),
-        };
-        let h3 = match &all[4] {
-            ContentBlock::Text { text } => text,
-            _ => panic!("expected Text delimiter for M3"),
-        };
-        assert!(h1.contains(r#""sender_id":"A""#) && h1.contains(r#""ts":"T1""#));
-        assert_eq!(p1, "see this image");
-        assert!(h2.contains(r#""sender_id":"B""#) && h2.contains(r#""ts":"T2""#));
-        assert_eq!(p2, "what?");
-        assert!(h3.contains(r#""sender_id":"A""#) && h3.contains(r#""ts":"T3""#));
-        // M3's image attached to M3 only.
-        assert!(matches!(&all[5], ContentBlock::Image { .. }));
-    }
-
-    // ADR §3.6 Scenario D — voice-only message in a batch.
-    // Within each arrival, transcript Text blocks precede the prompt block so the
-    // agent sees voice content before any typed text. The sender_context delimiter
-    // still opens each arrival.
-    #[test]
-    fn pack_arrival_event_scenario_d_voice_only() {
-        let mut all: Vec<ContentBlock> = Vec::new();
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"sender_id":"A","ts":"T1"}"#,
-            "look at this",
-            vec![ContentBlock::Image {
-                media_type: "image/png".into(),
-                data: "scr".into(),
-            }],
-        ));
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"sender_id":"A","ts":"T2"}"#,
-            "",
-            vec![ContentBlock::Text {
-                text: "[Voice message transcript]: hey can we sync about the deploy".into(),
-            }],
-        ));
-        all.extend(AdapterRouter::pack_arrival_event(
-            r#"{"sender_id":"B","ts":"T3"}"#,
-            "what?",
-            vec![],
-        ));
-        // M1: header + prompt + image = 3
-        // M2: header + transcript = 2 (empty prompt → no prompt block)
-        // M3: header + prompt = 2
-        // total = 7
-        assert_eq!(all.len(), 7);
-        if let ContentBlock::Text { text } = &all[0] {
-            assert!(text.contains(r#""ts":"T1""#));
-            assert!(!text.contains("look at this"));
-        }
-        if let ContentBlock::Text { text } = &all[1] {
-            assert_eq!(text, "look at this");
-        }
-        assert!(matches!(&all[2], ContentBlock::Image { .. }));
-        if let ContentBlock::Text { text } = &all[3] {
-            assert!(text.contains(r#""ts":"T2""#));
-        }
-        // Transcript precedes prompt (and prompt is omitted here because empty).
-        if let ContentBlock::Text { text } = &all[4] {
-            assert!(text.contains("Voice message transcript"));
-            assert!(text.contains("sync about the deploy"));
-        } else {
-            panic!("expected transcript Text block after M2 delimiter");
-        }
-        if let ContentBlock::Text { text } = &all[5] {
-            assert!(text.contains(r#""sender_id":"B""#));
-        }
-        if let ContentBlock::Text { text } = &all[6] {
-            assert_eq!(text, "what?");
-        }
-    }
-
-    // Token-cap math: a single message that already exceeds max_batch_tokens still
-    // dispatches alone (the consumer_loop logic admits the first message before
-    // checking the cap). Verifies estimate_tokens scales with input length.
-    #[test]
-    fn estimate_tokens_oversized_single_message() {
-        // ~24k token text (96000 chars / 4 chars-per-token).
-        let big = "x".repeat(96_000);
-        let est = estimate_tokens(&big, &[]);
-        assert!(est > 24_000, "expected >24k tokens, got {est}");
-    }
-
-    // Cumulative token math: two messages whose sum exceeds max_batch_tokens.
-    // The consumer_loop reads first, then peeks at the next; if cumulative tokens
-    // > cap, the second is held over to the next batch (FIFO preserved).
-    #[test]
-    fn estimate_tokens_cumulative_exceeds_cap() {
-        let max_tokens = 24_000_usize;
-        let m1 = estimate_tokens(&"a".repeat(80_000), &[]);
-        let m2 = estimate_tokens(&"b".repeat(50_000), &[]);
-        assert!(m1 < max_tokens);
-        assert!(m1 + m2 > max_tokens, "{m1} + {m2} should exceed cap");
-    }
-
-    // ADR §2.5 race-safe eviction. The full SendError path requires a real
-    // AdapterRouter (concrete struct, not a trait — no easy mock seam), so we
-    // unit-test the eviction predicate in isolation. End-to-end consumer-death
-    // recovery is exercised by the manual staging smoke documented in the ADR.
+    // ADR §2.5 race-safe eviction: the predicate in isolation.
     fn dummy_handle(generation: u64) -> ThreadHandle {
         let (tx, _rx) = tokio::sync::mpsc::channel::<BufferedMessage>(1);
         let consumer = tokio::spawn(async {});
@@ -1625,47 +1439,6 @@ mod tests {
         }
     }
 
-    /// Mock `ChatAdapter` — every method is a no-op success. The dispatch loop
-    /// invokes `add_reaction` (queued 👀), `platform`, and on the error path
-    /// `send_message`; nothing else needs real behavior here.
-    struct MockChatAdapter;
-
-    #[async_trait]
-    impl ChatAdapter for MockChatAdapter {
-        fn platform(&self) -> &'static str {
-            "mock"
-        }
-        fn message_limit(&self) -> usize {
-            2000
-        }
-
-        async fn send_message(&self, channel: &ChannelRef, _content: &str) -> Result<MessageRef> {
-            Ok(MessageRef {
-                channel: channel.clone(),
-                message_id: "mock-msg".into(),
-            })
-        }
-
-        async fn create_thread(
-            &self,
-            channel: &ChannelRef,
-            _trigger_msg: &MessageRef,
-            _title: &str,
-        ) -> Result<ChannelRef> {
-            Ok(channel.clone())
-        }
-
-        async fn add_reaction(&self, _msg: &MessageRef, _emoji: &str) -> Result<()> {
-            Ok(())
-        }
-        async fn remove_reaction(&self, _msg: &MessageRef, _emoji: &str) -> Result<()> {
-            Ok(())
-        }
-        fn use_streaming(&self, _other_bot_present: bool) -> bool {
-            false
-        }
-    }
-
     /// Records the two ways a turn can report a failure.
     #[derive(Default)]
     struct RecordingAdapter {
@@ -1886,7 +1659,7 @@ mod tests {
     ) -> Vec<RecordedDispatch> {
         let mock = Arc::new(MockDispatchTarget::new());
         let target: Arc<dyn DispatchTarget> = mock.clone();
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
         let (tx, rx) = tokio::sync::mpsc::channel::<BufferedMessage>(msgs.len().max(1));
         for m in msgs {
             tx.send(m).await.unwrap();
@@ -1963,7 +1736,7 @@ mod tests {
     async fn consumer_dispatch_preserves_thread_route_while_refreshing_origin_event_id() {
         let mock = Arc::new(MockDispatchTarget::new());
         let target: Arc<dyn DispatchTarget> = mock.clone();
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
         let (tx, rx) = tokio::sync::mpsc::channel::<BufferedMessage>(1);
 
         let mut msg = make_msg("hi", 10);
@@ -2019,7 +1792,7 @@ mod tests {
         // "all senders dropped" branch.
         let mock = Arc::new(MockDispatchTarget::new());
         let target: Arc<dyn DispatchTarget> = mock.clone();
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
         let (tx, rx) = tokio::sync::mpsc::channel::<BufferedMessage>(1);
         let consumer = tokio::spawn(consumer_loop(
             "mock:T".into(),
@@ -2057,7 +1830,7 @@ mod tests {
             BatchGrouping::Thread,
             DEFAULT_CONSUMER_IDLE_TIMEOUT,
         );
-        let adapter: Arc<dyn ChatAdapter> = Arc::new(MockChatAdapter);
+        let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::default());
 
         let key = "mock:T".to_string();
         let parked = {

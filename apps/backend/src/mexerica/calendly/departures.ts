@@ -1,12 +1,11 @@
 import { logEvent } from '@/lib/observability'
 
 import { membershipIn, teamMembers } from '../composio-departure-marks'
+import { startDepartureSweep } from '../official-mcp/departure-sweep'
 
 import { eraseWhere } from './connections'
 import { syncDueHooks } from './hooks'
 import { calendlyConnections, ready } from './store'
-
-const SWEEP_EVERY_MS = 5 * 60_000
 
 /** After a member leaves or is removed: every Calendly account of theirs there is removed. */
 export async function removeCalendlyOnDeparture(teamId: string, userId: string) {
@@ -55,16 +54,6 @@ async function sweepAll() {
   await syncDueHooks()
 }
 
-export function startCalendlySweep(sweep = sweepAll, firstAfterMs = 30_000) {
-  const tick = () => void sweep().catch(() => {})
-  const first = setTimeout(tick, firstAfterMs)
-  const timer = setInterval(tick, SWEEP_EVERY_MS)
-
-  first.unref()
-  timer.unref()
-
-  return () => {
-    clearTimeout(first)
-    clearInterval(timer)
-  }
+export const startCalendlySweep = () => {
+  startDepartureSweep(sweepAll)
 }

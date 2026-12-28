@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">ব্রাউজার খোলা যায়নি। আবার চেষ্টার আগে Connectors রিফ্রেশ করুন।</string>
-    <string name="connectors_select_team">Connectors দেখতে একটি টিম নির্বাচন করুন।</string>
+    <string name="connectors_browser_failed">ব্রাউজার খোলা যায়নি। আবার চেষ্টার আগে সংযোগকারী রিফ্রেশ করুন।</string>
+    <string name="connectors_select_team">সংযোগকারী দেখতে একটি টিম নির্বাচন করুন।</string>
     <string name="connectors_waiting_authorization">%1$s অনুমোদনের অপেক্ষায়।</string>
     <string name="connectors_browser_return_note">ব্রাউজার থেকে ফিরে আসা সংযোগ নিশ্চিত করে না।</string>
     <string name="connectors_cancel_authorization">অনুমোদন বাতিল করুন</string>
-    <string name="connectors_load_failed">Connectors লোড করা যায়নি।</string>
+    <string name="connectors_load_failed">সংযোগকারী লোড করা যায়নি।</string>
     <string name="connectors_retry">আবার চেষ্টা করুন</string>
-    <string name="connectors_empty_title">এখনো কোনো Connectors নেই</string>
+    <string name="connectors_empty_title">এখনো কোনো সংযোগকারী নেই</string>
     <string name="connectors_empty_body_admin">AI যেন কাজ করতে পারে সেজন্য ক্লাউড অ্যাকাউন্ট বা ইন্টিগ্রেশন যুক্ত করুন।</string>
     <string name="connectors_empty_body_member">টিম অ্যাডমিন ক্লাউড অ্যাকাউন্ট ও ইন্টিগ্রেশন যুক্ত করতে পারবেন।</string>
     <string name="connectors_add">সংযোগকারী যোগ করুন</string>
-    <string name="connectors_copy_id">Connector ID কপি করুন</string>
+    <string name="connectors_copy_id">সংযোগকারী ID কপি করুন</string>
     <string name="connectors_search">সংযোগকারী অনুসন্ধান করুন</string>
-    <string name="connectors_clear_search">Connector অনুসন্ধান মুছুন</string>
-    <string name="connectors_none_found">কোনো Connectors পাওয়া যায়নি</string>
+    <string name="connectors_clear_search">সংযোগকারী অনুসন্ধান মুছুন</string>
+    <string name="connectors_none_found">কোনো সংযোগকারী পাওয়া যায়নি</string>
     <string name="connectors_field_optional">%1$s (ঐচ্ছিক)</string>
     <string name="connectors_connecting">সংযোগ করা হচ্ছে...</string>
     <string name="connectors_connect">সংযোগ করুন</string>

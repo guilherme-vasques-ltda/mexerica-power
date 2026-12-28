@@ -17,7 +17,7 @@ enum MexericaPrivateRoomAPI {
         let computerUserId: String?
         let desktop: Bool?
 
-        enum CodingKeys: String, CodingKey { case id, name, publicKey, state, computer, desktop }
+        enum CodingKeys: String, CodingKey { case id, name, publicKey, state, computerLink, desktop }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             id = try c.decode(String.self, forKey: .id)
@@ -25,7 +25,7 @@ enum MexericaPrivateRoomAPI {
             publicKey = try c.decode(String.self, forKey: .publicKey)
             state = try c.decodeIfPresent(String.self, forKey: .state) ?? "pending"
             desktop = try? c.decodeIfPresent(Bool.self, forKey: .desktop)
-            let link = (try? c.decodeIfPresent(ComputerLink.self, forKey: .computer)) ?? nil
+            let link = (try? c.decodeIfPresent(ComputerLink.self, forKey: .computerLink)) ?? nil
             computerDeviceId = link?.deviceId
             computerUserId = link?.userId
         }

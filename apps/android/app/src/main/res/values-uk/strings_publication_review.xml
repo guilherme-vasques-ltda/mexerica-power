@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">На перевірці</string>
+    <string name="publication_review_approved">Схвалено до публікації</string>
+    <string name="publication_review_rejected">Публікацію відхилено</string>
+    <string name="publication_review_unsafe">Не вдалося безпечно показати вміст.</string>
+    <string name="publication_review_offensive">Образливий вміст.</string>
+    <string name="publication_review_private">Розкриває приватну інформацію.</string>
+    <string name="publication_review_public_changes">Публічні зміни перевіряються перед публікацією.</string>
+    <string name="publication_review_photo">Фото профілю перевіряються, перш ніж їх побачать інші.</string>
+    <string name="publication_review_name">Виберіть ім’я та ім’я користувача без образливих висловів.</string>
+    <string name="publication_review_cancel">Скасувати запит</string>
+</resources>

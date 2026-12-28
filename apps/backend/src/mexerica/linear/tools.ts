@@ -290,11 +290,3 @@ export async function linearToolModuleFor(
       Object.fromEntries(visible.map((spec) => [spec.name, wrap(handlersCtx, deps, spec)])),
   }
 }
-
-export const LINEAR_TOOL_MODULE = { linearToolModuleFor }
-
-// Re-exported for the surface tests that inspect the exact names.
-export { LINEAR_TOOLS }
-export const LINEAR_READ_TOOL_COUNT = READ_SPECS.length
-
-export { wrap as linearToolHandlerForTests }

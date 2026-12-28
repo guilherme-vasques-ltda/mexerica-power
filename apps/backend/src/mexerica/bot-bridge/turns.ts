@@ -20,13 +20,14 @@ import {
   turnLimit,
   unavailable,
 } from './store'
+import { turnMinutes } from './turn-deadline'
 
 import type { Grant, Scope, Turn } from './store'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { ClientSession, Filter } from 'mongodb'
 
-// A request past its half hour can no longer be fetched nor answered: it leaves on the next one.
+// A request past its deadline can no longer be fetched nor answered: it leaves on the next one.
 // Answered ones stay until then, only to recognise a retry; the limit counts what still waits.
 const liveTurns = { $filter: { input: '$turns', cond: { $gt: ['$$this.expiresAt', '$$NOW'] } } }
 const queuedTurns = {
@@ -103,6 +104,7 @@ export async function ask(
 
     return { id: previous.id }
   }
+  const expiresAt = after(turnMinutes(binding, binding.mongoNow))
   const turn: Omit<Turn, 'expiresAt'> = {
     id: randomUUID(),
     request,
@@ -139,7 +141,7 @@ export async function ask(
               turns: {
                 $concatArrays: [
                   liveTurns,
-                  [{ $mergeObjects: [{ $literal: turn }, { expiresAt: after(30) }] }],
+                  [{ $mergeObjects: [{ $literal: turn }, { expiresAt }] }],
                 ],
               },
             },

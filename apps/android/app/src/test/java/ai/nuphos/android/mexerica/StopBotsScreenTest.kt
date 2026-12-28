@@ -39,7 +39,7 @@ import java.io.File
 class StopBotsScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private val puts = java.util.Collections.synchronizedList(mutableListOf<Pair<String, String>>())
+    private val puts = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String>>()
     private var announced: Boolean? = false
     private var online = true
     private var refusal: String? = null

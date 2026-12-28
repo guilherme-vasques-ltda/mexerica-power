@@ -272,7 +272,4 @@ enum MexeriquinhaCatalog {
         "cajuca",
         "limao-sombrio",
     ]
-
-    /// Every art set, `base` included.
-    static let arts: [String] = ["amazon", "assistente", "base", "berga", "ceo", "chefe", "chiperica", "colheitor", "compras", "designer", "developer", "dono", "financeiro", "hacker", "holofruta", "marketing", "pesquisa", "pomarca", "rh", "suporte", "tesourango", "vendas"]
 }

@@ -11,16 +11,15 @@ import { refuseAgentIntoReserved } from '@/routes/agent/reserved-guard'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
 
+const runtimeFileSchema = z.object({
+  sessionId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/),
+  path: z.string().min(1).max(4096),
+})
+
 export function registerRuntimeFileRoutes(teamScoped: Hono<{ Variables: TeamAuthVariables }>) {
   teamScoped.get(
     '/agent-runtimes/:runtimeId/files/content',
-    zv(
-      'query',
-      z.object({
-        sessionId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/),
-        path: z.string().min(1).max(4096),
-      }),
-    ),
+    zv('query', runtimeFileSchema),
     async (c) => {
       const { sessionId, path } = c.req.valid('query')
 
@@ -38,42 +37,26 @@ export function registerRuntimeFileRoutes(teamScoped: Hono<{ Variables: TeamAuth
       )
     },
   )
-  teamScoped.get(
-    '/agent-runtimes/:runtimeId/files',
-    zv(
-      'query',
-      z.object({
-        sessionId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/),
-        path: z.string().min(1).max(4096),
-      }),
-    ),
-    async (c) => {
-      const { sessionId, path } = c.req.valid('query')
+  teamScoped.get('/agent-runtimes/:runtimeId/files', zv('query', runtimeFileSchema), async (c) => {
+    const { sessionId, path } = c.req.valid('query')
 
-      await refuseAgentIntoReserved(c, sessionId)
-      c.header('Cache-Control', 'no-store')
+    await refuseAgentIntoReserved(c, sessionId)
+    c.header('Cache-Control', 'no-store')
 
-      return c.json(
-        await listRuntimeFiles(
-          c.get('teamId'),
-          c.get('userId'),
-          c.req.param('runtimeId'),
-          sessionId,
-          path,
-        ),
-      )
-    },
-  )
+    return c.json(
+      await listRuntimeFiles(
+        c.get('teamId'),
+        c.get('userId'),
+        c.req.param('runtimeId'),
+        sessionId,
+        path,
+      ),
+    )
+  })
   // A file too large for the inline preview, moved through the transfer store.
   teamScoped.post(
     '/agent-runtimes/:runtimeId/files/transfer',
-    zv(
-      'json',
-      z.object({
-        sessionId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/),
-        path: z.string().min(1).max(4096),
-      }),
-    ),
+    zv('json', runtimeFileSchema),
     async (c) => {
       const { sessionId, path } = c.req.valid('json')
 

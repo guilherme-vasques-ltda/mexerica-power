@@ -5,10 +5,9 @@
 // keyset surface), identity module-mocked. existsInRealStore reads the fake map directly —
 // ground truth bypassing RecordsSurface.
 
-import { afterAll, expect, mock, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import * as configActual from '@/config'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
@@ -18,34 +17,7 @@ import { describeMemoryProviderConformance } from './conformance'
 
 import type { ConformanceHarness, ConformanceTenant } from './conformance'
 import type { MemoryObserver } from './types'
-import type * as dbActual from '@/lib/db'
-import type * as identityActual from '@/lib/identity'
 import type { ClientSession } from 'mongodb'
-
-// ── Config: rerank pinned off so search stays deterministic ────────────────
-// Eager namespace snapshots for post-suite restore: once mock.module installs,
-// the `*Actual` live bindings point AT the mock — spreading them later would
-// re-capture the mock. bun runs every test file in one process, so a mock of
-// a shared module (config) leaks into files that need the real one.
-// afterAll below re-mocks each specifier with these
-// snapshots to undo the pollution.
-const configModuleSnapshot = { ...configActual }
-
-afterAll(async () => {
-  await mock.module('@/config', () => configModuleSnapshot)
-})
-const realAgent = { ...configActual.config.agent }
-const realConfig = { ...configActual.config }
-
-await mock.module('@/config', () => ({
-  ...configActual,
-  config: {
-    ...realConfig,
-    agent: {
-      ...realAgent,
-    },
-  },
-}))
 
 useIdentity({
   getTeamMembership: async () => ({
@@ -57,11 +29,6 @@ useIdentity({
 // ── Mongo stand-in with fault injection ─────────────────────────────────────
 
 type FakeDoc = Record<string, unknown>
-
-let faultInjected = false
-const maybeFault = () => {
-  if (faultInjected) throw new Error('injected store fault (conformance)')
-}
 
 function lt(value: unknown, bound: unknown): boolean {
   if (value instanceof Date && bound instanceof Date) return value.getTime() < bound.getTime()
@@ -156,28 +123,20 @@ class FakeCursor {
 class FakeCollection {
   docs: FakeDoc[] = []
   async findOne(filter: FakeDoc, _options?: unknown): Promise<FakeDoc | null> {
-    maybeFault()
-
     return this.docs.find((d) => matchesFilter(d, filter)) ?? null
   }
   find(filter: FakeDoc, _options?: unknown) {
-    maybeFault()
-
     return new FakeCursor(this.docs.filter((d) => matchesFilter(d, filter)))
   }
   async countDocuments(filter: FakeDoc = {}) {
-    maybeFault()
-
     return this.docs.filter((d) => matchesFilter(d, filter)).length
   }
   async insertOne(doc: FakeDoc) {
-    maybeFault()
     this.docs.push(doc)
 
     return { insertedId: doc._id }
   }
   async updateOne(filter: FakeDoc, update: { $set?: FakeDoc; $unset?: FakeDoc }) {
-    maybeFault()
     const doc = this.docs.find((d) => matchesFilter(d, filter))
 
     if (doc) applyUpdate(doc, update)
@@ -185,7 +144,6 @@ class FakeCollection {
     return { matchedCount: doc ? 1 : 0, modifiedCount: doc ? 1 : 0 }
   }
   async updateMany(filter: FakeDoc, update: { $set?: FakeDoc; $inc?: Record<string, number> }) {
-    maybeFault()
     const hits = this.docs.filter((d) => matchesFilter(d, filter))
 
     for (const doc of hits) applyUpdate(doc, update)
@@ -193,7 +151,6 @@ class FakeCollection {
     return { matchedCount: hits.length, modifiedCount: hits.length }
   }
   async findOneAndUpdate(filter: FakeDoc, update: { $set?: FakeDoc; $unset?: FakeDoc }) {
-    maybeFault()
     const doc = this.docs.find((d) => matchesFilter(d, filter))
 
     if (!doc) return null
@@ -204,7 +161,6 @@ class FakeCollection {
     return before
   }
   async deleteMany(filter: FakeDoc) {
-    maybeFault()
     const before = this.docs.length
 
     this.docs = this.docs.filter((d) => !matchesFilter(d, filter))
@@ -292,17 +248,7 @@ const harness: ConformanceHarness = {
     )
   },
 
-  async withFaultInjection<T>(fn: () => Promise<T>): Promise<T> {
-    faultInjected = true
-    try {
-      return await fn()
-    } finally {
-      faultInjected = false
-    }
-  },
-
   async cleanup(): Promise<void> {
-    faultInjected = false
     fakeCollections.forEach((c) => {
       c.docs = []
     })

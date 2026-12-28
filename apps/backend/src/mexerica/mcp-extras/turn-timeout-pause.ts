@@ -8,39 +8,17 @@ import {
 
 export { holdConversationWatchdog, observeElicitationTurnFrame, registerConversationWatchdog }
 
-export function pauseConversationTurnTimeout(
-  params: {
-    teamId: string
-    sessionId: string
-    userId: string
-    conversationOwnerUserId?: string
-    elicitationId: string
-  },
-  publish: typeof publishPreviewFrame = publishPreviewFrame,
-): () => void {
+export function pauseConversationTurnTimeout(params: {
+  teamId: string
+  sessionId: string
+  userId: string
+  conversationOwnerUserId?: string
+  elicitationId: string
+}): () => void {
   const releaseWatchdog = holdConversationWatchdog(params.teamId, params.sessionId)
   let released = false
-
-  void publish(
-    {
-      userId: params.userId,
-      sessionId: params.sessionId,
-      conversationOwnerUserId: params.conversationOwnerUserId,
-    },
-    {
-      type: 'mcp-elicitation-state',
-      state: 'pending',
-      elicitationId: params.elicitationId,
-      teamId: params.teamId,
-      sessionId: params.sessionId,
-    },
-  ).catch(() => {})
-
-  return () => {
-    if (released) return
-    released = true
-    releaseWatchdog()
-    void publish(
+  const announce = (state: 'pending' | 'resolved') => {
+    void publishPreviewFrame(
       {
         userId: params.userId,
         sessionId: params.sessionId,
@@ -48,11 +26,20 @@ export function pauseConversationTurnTimeout(
       },
       {
         type: 'mcp-elicitation-state',
-        state: 'resolved',
+        state,
         elicitationId: params.elicitationId,
         teamId: params.teamId,
         sessionId: params.sessionId,
       },
     ).catch(() => {})
+  }
+
+  announce('pending')
+
+  return () => {
+    if (released) return
+    released = true
+    releaseWatchdog()
+    announce('resolved')
   }
 }

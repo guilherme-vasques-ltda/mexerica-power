@@ -2,31 +2,19 @@
 // to connect, `&linear=accounts` two accounts with Bots and actions, and `&linear=oauth-off` a
 // server where the sign-in door is off, `&linear=no-door` a server with no way to connect at all. A pasted key connects, a Bot or action change, a rename
 // and a disconnect are kept in memory. `lin_api_invalida` fails as Linear refusing the key.
+import { LINEAR_VERBS } from '../../shared/mexerica/linear'
+
 import { accountMocks } from './accounts'
 import { bots } from './official'
 
-const ALL = ['read', 'create', 'edit', 'comment']
+import type { LinearAccountView, LinearVerb } from '../../shared/mexerica/linear'
 
 const refuse = (code: string) =>
   new Error(
     `Error invoking remote method: __ATLAS_API_ERROR__${JSON.stringify({ code, message: '' })}`,
   )
 
-type Row = {
-  id: string
-  source: 'key' | 'oauth' | 'workspace'
-  name: string
-  linearUser: string | null
-  organization: { name: string; urlKey: string | null } | null
-  tokenTail: string | null
-  status: 'active' | 'reconnect'
-  canManage: boolean
-  bots: { botId: string; verbs: string[] }[]
-  newBots: string[]
-  createdAt: string
-}
-
-const seeded = (): Row[] => [
+const seeded = (): LinearAccountView[] => [
   {
     id: 'key:0123456789abcdef01234567',
     source: 'key',
@@ -36,8 +24,8 @@ const seeded = (): Row[] => [
     tokenTail: 'X9z1',
     status: 'active',
     canManage: true,
-    bots: [{ botId: bots[0]!.sessionId, verbs: ['read', 'create'] }],
-    newBots: [...ALL],
+    bots: [{ botId: bots[0].sessionId, verbs: ['read', 'create'] }],
+    newBots: [...LINEAR_VERBS],
     createdAt: '2026-12-19T00:00:00.000Z',
   },
   {
@@ -49,13 +37,13 @@ const seeded = (): Row[] => [
     tokenTail: null,
     status: 'active',
     canManage: true,
-    bots: [{ botId: bots[0]!.sessionId, verbs: ['read', 'edit'] }],
+    bots: [{ botId: bots[0].sessionId, verbs: ['read', 'edit'] }],
     newBots: [],
     createdAt: '2026-12-19T00:00:00.000Z',
   },
 ]
 
-const teamSeeded = (): Row[] => [
+const teamSeeded = (): LinearAccountView[] => [
   {
     id: 'workspace:abcdefabcdefabcdefabcdef',
     source: 'workspace',
@@ -66,10 +54,10 @@ const teamSeeded = (): Row[] => [
     status: 'active',
     canManage: true,
     bots: [
-      { botId: bots[0]!.sessionId, verbs: ['read', 'edit'] },
-      { botId: bots[1]!.sessionId, verbs: ['read', 'create', 'edit', 'comment'] },
+      { botId: bots[0].sessionId, verbs: ['read', 'edit'] },
+      { botId: bots[1].sessionId, verbs: ['read', 'create', 'edit', 'comment'] },
     ],
-    newBots: [...ALL],
+    newBots: [...LINEAR_VERBS],
     createdAt: '2026-12-19T00:00:00.000Z',
   },
 ]
@@ -127,7 +115,7 @@ export function linearMocks(params: URLSearchParams) {
       if (key === 'lin_api_invalida') throw refuse('linear_key_invalid')
       if (key === 'lin_api_sem_cifra') throw refuse('linear_unavailable')
       if (accounts.length >= 10) throw refuse('linear_too_many')
-      const created: Row = {
+      const created: LinearAccountView = {
         id: 'key:fedcba9876543210fedcba98',
         source: 'key',
         name: 'Pessoal',
@@ -137,7 +125,7 @@ export function linearMocks(params: URLSearchParams) {
         status: 'active',
         canManage: true,
         bots: [],
-        newBots: [...ALL],
+        newBots: [...LINEAR_VERBS],
         createdAt: new Date().toISOString(),
       }
 
@@ -157,14 +145,14 @@ export function linearMocks(params: URLSearchParams) {
 
       return Promise.resolve()
     },
-    mexericaLinearSetBot: (_team: string, id: string, botId: string, verbs: string[]) => {
+    mexericaLinearSetBot: (_team: string, id: string, botId: string, verbs: LinearVerb[]) => {
       const account = find(id)
 
       account.bots = [...account.bots.filter((each) => each.botId !== botId), { botId, verbs }]
 
       return Promise.resolve(account)
     },
-    mexericaLinearSetNewBots: (_team: string, id: string, verbs: string[]) => {
+    mexericaLinearSetNewBots: (_team: string, id: string, verbs: LinearVerb[]) => {
       const account = find(id)
 
       account.newBots = verbs
@@ -199,7 +187,7 @@ export function linearMocks(params: URLSearchParams) {
     atlasDeletePersonalCredential: (_provider: string, _team: string, id: string) => {
       accounts = accounts.filter((each) => each.id !== `oauth:${id}`)
 
-      return Promise.resolve()
+      return Promise.resolve({ revoked: true })
     },
     atlasUnbindLinear: (_team: string, id: string) => {
       accounts = accounts.filter((each) => each.id !== `workspace:${id}`)

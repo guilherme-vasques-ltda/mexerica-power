@@ -246,7 +246,6 @@ export function listedMessages(pages: ListedPage[]): MessageSummary[] {
 export function selectionBatches(
   messages: MessageSummary[],
   selected: ReadonlySet<string>,
-  size = 200,
 ): { accountId: string; messageIds: string[] }[] {
   const byAccount = new Map<string, string[]>()
 
@@ -256,9 +255,9 @@ export function selectionBatches(
   }
 
   return [...byAccount].flatMap(([accountId, ids]) =>
-    Array.from({ length: Math.ceil(ids.length / size) }, (_, index) => ({
+    Array.from({ length: Math.ceil(ids.length / MAIL_LIMITS.bulk) }, (_, index) => ({
       accountId,
-      messageIds: ids.slice(index * size, (index + 1) * size),
+      messageIds: ids.slice(index * MAIL_LIMITS.bulk, (index + 1) * MAIL_LIMITS.bulk),
     })),
   )
 }

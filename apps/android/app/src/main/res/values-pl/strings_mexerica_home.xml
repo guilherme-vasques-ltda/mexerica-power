@@ -3,7 +3,7 @@
     <string name="mexerica_home_tab_search">Szukaj</string>
     <string name="mexerica_home_tabs">Główne karty</string>
     <string name="mexerica_home_new_section">Nowa sesja</string>
-    <string name="mexerica_home_no_section">Mój Bots</string>
+    <string name="mexerica_home_no_section">Moje Boty</string>
     <string name="mexerica_home_hint">Przytrzymaj Bot i przeciągnij do sesji. Dotknij nazwy, aby otworzyć lub zamknąć</string>
     <string name="mexerica_home_hint_dismiss">Ukryj wskazówkę</string>
     <string name="mexerica_home_section_open">Otwórz</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_home_name_taken">Taka sesja już istnieje</string>
     <string name="mexerica_home_name_long">Użyj maksymalnie 40 znaków</string>
     <string name="mexerica_home_name_many">Możesz mieć do 50 sesji</string>
-    <string name="mexerica_home_move_to">Przejdź do</string>
+    <string name="mexerica_home_move_to">Przenieś do</string>
     <string name="mexerica_home_move_title">Przenieś %1$s do</string>
     <string name="mexerica_home_move_new">Nowa sesja z tym Bot</string>
     <string name="mexerica_home_current">Aktualny</string>

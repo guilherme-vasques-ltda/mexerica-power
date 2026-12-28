@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { FRAME_MS, readyText } from './streamPacing.ts'
+import { readyText } from './streamPacing.ts'
 
 test('plain text is ready at once, whatever its length', () => {
   for (const size of [0, 1, 1_000, 1_999, 2_000, 2_001]) {
@@ -9,10 +9,6 @@ test('plain text is ready at once, whatever its length', () => {
 
     assert.deepEqual(readyText(text), { chunk: text, rest: '' })
   }
-})
-
-test('one tick is a frame budget', () => {
-  assert.equal(FRAME_MS, 16)
 })
 
 test('a trailing link waits for its target and keeps the text before it', () => {

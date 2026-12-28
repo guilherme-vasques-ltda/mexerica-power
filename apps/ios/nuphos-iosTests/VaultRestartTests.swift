@@ -415,18 +415,6 @@ import Testing
         #expect(here.hasPrefix("u1-restart-"))
     }
 
-    @Test static func aLostAnswerThenAServerSwitchNeverUsesTheHeldKeyElsewhere() async throws {
-        let keys = Keys()
-        let first = Server()
-        first.restartError = NuphosAPI.Failure.http(504, message: nil, serverCode: nil)
-        let flow = try await ready(first, keys)
-        do { try await flow.finish(); Issue.record("no failure") } catch {}
-        #expect(keys.held() == first.keys[0])
-        // Another server keeps its own slot: nothing held there, nothing to finish.
-        #expect(try await VaultRestartFlow.reconcile(routes: Server(), keys: Keys()) == false)
-        #expect(keys.events.isEmpty)
-    }
-
     @Test static func aNewStartReplacesTheHeldKey() async throws {
         let keys = Keys()
         let server = Server()

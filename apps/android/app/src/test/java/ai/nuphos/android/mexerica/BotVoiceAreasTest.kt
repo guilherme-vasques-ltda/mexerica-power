@@ -43,7 +43,7 @@ class BotVoiceAreasTest {
     private lateinit var server: HttpServer
     private lateinit var token: String
     private data class Hit(val method: String, val path: String, val query: String?, val body: String)
-    private val hits = java.util.Collections.synchronizedList(mutableListOf<Hit>())
+    private val hits = java.util.concurrent.CopyOnWriteArrayList<Hit>()
     private val answers = mutableMapOf<String, Pair<Int, String>>()
 
     @Before fun serve() {

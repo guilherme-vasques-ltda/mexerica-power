@@ -1,7 +1,8 @@
 import { shell } from 'electron'
 
-import * as atlas from './atlas'
-import { connectorCallbackParams } from './connector-oauth-callback'
+import * as atlas from './atlas.ts'
+import { connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 export const POSTHOG_CALLBACK_HOST = 'posthog-callback'
 const FALLBACK_TIMEOUT_MS = 10 * 60 * 1000
@@ -73,22 +74,12 @@ export function cancelPending(teamId: string) {
   }
 }
 
-function callbackUrl(rawUrl: string): URL | null {
-  try {
-    const url = new URL(rawUrl)
-
-    return url.hostname === POSTHOG_CALLBACK_HOST || url.host === POSTHOG_CALLBACK_HOST ? url : null
-  } catch {
-    return null
-  }
-}
-
 export function isCallbackUrl(rawUrl: string): boolean {
-  return callbackUrl(rawUrl) !== null
+  return appCallbackUrl(rawUrl, POSTHOG_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  const parsed = callbackUrl(rawUrl)
+  const parsed = appCallbackUrl(rawUrl, POSTHOG_CALLBACK_HOST)
   const state = parsed?.searchParams.get('state')
   const p = state ? pending.get(state) : undefined
 

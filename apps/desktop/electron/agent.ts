@@ -26,7 +26,6 @@ export * from './agent/notify'
 export * from './agent/participants'
 export * from './agent/plans'
 export * from './agent/triggers'
-export * from './agent/types'
 
 export * from './agent/session-config'
 

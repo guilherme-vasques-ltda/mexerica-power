@@ -1,12 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 
 import type { ChannelReplyPayload } from './mention-types.ts'
 
 export const channelsApi = {
+  agentInspectBotMigration: (teamId: string) => window.api.agentInspectBotMigration(teamId),
+  agentStageBotMigration: (...args: Parameters<typeof window.api.agentStageBotMigration>) =>
+    window.api.agentStageBotMigration(...args),
+  agentDiscardBotMigration: (id: string) => window.api.agentDiscardBotMigration(id),
   agentGetBotImportStatus: (...args: Parameters<typeof window.api.agentGetBotImportStatus>) =>
     window.api.agentGetBotImportStatus(...args),
-  agentPreviewStarterBot: (...args: Parameters<typeof window.api.agentPreviewStarterBot>) =>
-    window.api.agentPreviewStarterBot(...args),
   agentChooseBotImport: (...args: Parameters<typeof window.api.agentChooseBotImport>) =>
     window.api.agentChooseBotImport(...args),
   agentListBotTemplates: () => window.api.agentListBotTemplates(),
@@ -32,6 +35,8 @@ export const channelsApi = {
   agentListChannelMentions: (teamId: string) => window.api.agentListChannelMentions(teamId),
   agentNotifyMention: (args: Parameters<typeof window.api.agentNotifyMention>[0]) =>
     window.api.agentNotifyMention(args),
+  agentNotifyBotPost: (args: Parameters<typeof window.api.agentNotifyBotPost>[0]) =>
+    window.api.agentNotifyBotPost(args),
   // A chat's agents carry their faces for every member, so a teammate's Bot posts with its own.
   agentListChannelAgents: async (channelId: string, teamId: string) => {
     const requestedAt = Date.now()

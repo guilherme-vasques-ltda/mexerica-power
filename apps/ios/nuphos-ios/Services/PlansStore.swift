@@ -2,8 +2,7 @@ import Foundation
 import Observation
 
 /// Plans opened from a link: the fetched plans, the members that made them,
-/// and the approve / mark-unplanned actions their page offers. Agents now
-/// ask for approval in the Inbox, so there is no Plans list.
+/// and the approve / mark-unplanned actions their page offers.
 @Observable
 final class PlansStore {
     private(set) var plans: [Plan] = []

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Invitations to join a team, a card each with Accept and Reject. Accepting joins the team, reads
@@ -10,6 +11,8 @@ struct TeamInvitationsList: View {
     /// Called with an invitation once it is no longer pending, and the team when this account joined it.
     var onAnswered: (TeamInvitation, Team?) -> Void
     @State private var answering: String?
+    @State private var joining: TeamInvitation?
+    @State private var alreadyMember = false
     /// What went wrong with one invitation's answer. Tapping Accept or Reject again is the retry.
     @State private var failures: [String: String] = [:]
 
@@ -19,11 +22,24 @@ struct TeamInvitationsList: View {
                 TeamInvitationSkeleton()
                 TeamInvitationSkeleton()
             }
-            ForEach(invitations) { invitation in
+            if let joining {
+                VStack(spacing: 8) {
+                    Text((alreadyMember ? String(localized: "Already a member") : String(localized: "Joined")) + " · " + joining.teamName)
+                    if answering != nil { ProgressView() }
+                    else {
+                        Text("Couldn't refresh your teams. Try again.").font(.footnote)
+                        Button("Refresh teams") {
+                            answering = joining.id
+                            Task { await refresh(joining); answering = nil }
+                        }.accessibilityIdentifier("invitations.refresh")
+                    }
+                }.padding(16).raisedCard()
+            }
+            ForEach(invitations.filter { $0.id != joining?.id }) { invitation in
                 TeamInvitationCard(
                     invitation: invitation,
                     busy: answering == invitation.id,
-                    locked: answering != nil,
+                    locked: answering != nil || joining != nil,
                     failure: failures[invitation.id],
                     onAnswer: { answer(invitation, accept: $0) }
                 )
@@ -38,7 +54,7 @@ struct TeamInvitationsList: View {
             defer { answering = nil }
             var answeredElsewhere = false
             do {
-                try await NuphosAPI.answerInvitation(token: store.token, id: invitation.id, accept: accept)
+                alreadyMember = try await NuphosAPI.answerInvitation(token: store.token, id: invitation.id, accept: accept)
             } catch {
                 // Answered or withdrawn meanwhile: the list is stale, not the action wrong.
                 guard case AgentChatAPI.Conflict.other(let code, _, _) = error, code == "invitation_not_found" else {
@@ -47,17 +63,30 @@ struct TeamInvitationsList: View {
                 }
                 answeredElsewhere = true
             }
-            guard accept else { return onAnswered(invitation, nil) }
-            await store.loadTeams()
-            let team = store.teams.first { $0.id == invitation.teamId }
-            // A reload that failed, or joined one begun before the accept, leaves the team out. Keep the
-            // card: accepting it again answers 404, which drops it and reads the teams once more.
-            if let team { store.select(team: team) } else if !answeredElsewhere {
-                failures[invitation.id] = String(localized: "Couldn't refresh your teams. Try again.")
+            guard accept else {
+                if !answeredElsewhere { store.joinedTeamNotice = String(localized: "Declined") + " · " + invitation.teamName }
+                return onAnswered(invitation, nil)
+            }
+            if answeredElsewhere {
+                await store.loadTeams()
+                let team = store.teams.first { $0.id == invitation.teamId }
+                if let team { store.select(team: team) }
+                onAnswered(invitation, team)
                 return
             }
-            onAnswered(invitation, team)
+            joining = invitation
+            await refresh(invitation)
         }
+    }
+
+    // Once accepted, only a read is retryable. Never post the answer twice.
+    private func refresh(_ invitation: TeamInvitation) async {
+        await store.loadTeams()
+        guard case .loaded = store.teamsPhase,
+              let team = store.teams.first(where: { $0.id == invitation.teamId }) else { return }
+        store.selectJoinedTeam(team, proposedRole: invitation.role, alreadyMember: alreadyMember)
+        joining = nil
+        onAnswered(invitation, team)
     }
 }
 

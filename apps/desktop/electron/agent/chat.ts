@@ -12,6 +12,7 @@ import { handleChatHttpFailure } from './chat-http-failure'
 import { resolveStreamOutcome } from './chat-outcome'
 import { consumeChatStream } from './chat-read'
 import {
+  streamErrorContext,
   CHAT_STREAM_CONNECT_STALL_BEACON_MS,
   CHAT_STREAM_RECONNECT_BASE_MS,
   CHAT_STREAM_RECONNECT_MAX_ATTEMPTS,
@@ -32,7 +33,11 @@ const UNANSWERED_ATTEMPTS = 3
 
 export const activeStreams = new Map<string, AbortController>()
 
-export async function startChat(args: StartChatArgs): Promise<void> {
+/** `hear` takes the events of a turn that no window shows, in place of the windows. */
+export async function startChat(
+  args: StartChatArgs,
+  hear?: (event: unknown) => void,
+): Promise<void> {
   const { streamId, sessionId, messages, continueAfterInterruption, resumeReason } = args
   const teamId = args.teamId ?? teamIdFromUrl(args.url)
 
@@ -60,7 +65,8 @@ export async function startChat(args: StartChatArgs): Promise<void> {
   previous?.abort()
   const emit = (event: unknown) => {
     if (activeStreams.get(streamId) !== ac) return
-    broadcast('agent:event', { streamId, event })
+    if (hear) hear(event)
+    else broadcast('agent:event', { streamId, event })
   }
   const state = createChatStreamState(Math.max(0, Math.floor(args.resumeFrom ?? 0)))
   let firstFrameSeen = false
@@ -253,17 +259,10 @@ export async function startChat(args: StartChatArgs): Promise<void> {
           const rawMessage = e instanceof Error ? e.message : String(e)
           const msg = rawMessage.includes('context=')
             ? rawMessage
-            : formatAgentLocalError(rawMessage, {
-                phase: 'reconnect_exhausted',
-                streamId,
-                sessionId,
-                teamId,
-                resumeFrom: state.resumeFrom,
-                reconnectAttempts: state.reconnectAttempts,
-                freshRetryAttempts: state.freshRetryAttempts,
-                explicitResume,
-                shouldResume: !state.forceFreshStart,
-              })
+            : formatAgentLocalError(
+                rawMessage,
+                streamErrorContext(ctx, 'reconnect_exhausted', !state.forceFreshStart),
+              )
 
           emit({ type: 'error', error: msg })
           break
@@ -293,16 +292,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
       const rawMessage = e instanceof Error ? e.message : String(e)
       const msg = rawMessage.includes('context=')
         ? rawMessage
-        : formatAgentLocalError(rawMessage, {
-            phase: 'outer_start_chat_exception',
-            streamId,
-            sessionId,
-            teamId,
-            resumeFrom: state.resumeFrom,
-            reconnectAttempts: state.reconnectAttempts,
-            freshRetryAttempts: state.freshRetryAttempts,
-            explicitResume,
-          })
+        : formatAgentLocalError(rawMessage, streamErrorContext(ctx, 'outer_start_chat_exception'))
 
       emit({ type: 'error', error: msg })
     }

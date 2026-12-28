@@ -1,4 +1,5 @@
 import { parseAtlasError } from '../../api/errors'
+import { Button } from '../../components/ui/button'
 import { LoadFailed, SubHeader } from '../../views/settings/shared'
 
 import { adminNumber, adminText } from './text'
@@ -102,6 +103,29 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
           ))}
         </tbody>
       </table>
+    </div>
+  )
+}
+
+/** Reads the next page of a paged list, while there is one. */
+export function LoadMore({
+  query,
+}: {
+  query: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }
+}) {
+  if (!query.hasNextPage) return null
+
+  return (
+    <div className="mt-3">
+      <Button
+        type="button"
+        size="sm"
+        variant="secondary"
+        disabled={query.isFetchingNextPage}
+        onClick={() => void query.fetchNextPage()}
+      >
+        {adminText('loadMore')}
+      </Button>
     </div>
   )
 }

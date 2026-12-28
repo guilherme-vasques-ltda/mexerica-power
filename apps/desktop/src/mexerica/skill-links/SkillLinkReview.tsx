@@ -5,7 +5,9 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { changedFileRows } from '../../views/skills/githubSkillUpdates'
 import { skillProblemText } from '../skill-problem'
+import { useSkillRun } from '../use-skill-run'
 
 import type { GithubSkillUpdate, SkillScope } from '../../api'
 import type { SkillLink, SkillLinkUpdate } from './contract'
@@ -14,11 +16,7 @@ export function ChangedFiles({
   changes,
   executables,
 }: Pick<SkillLinkUpdate, 'changes' | 'executables'>) {
-  const rows = [
-    ...changes.added.map((f) => `+ ${f}`),
-    ...changes.changed.map((f) => `~ ${f}`),
-    ...changes.removed.map((f) => `- ${f}`),
-  ]
+  const rows = changedFileRows(changes)
 
   return (
     <div className="max-h-32 overflow-auto rounded-md border border-line-control px-2 py-1 font-mono text-[11px] text-secondary">
@@ -45,18 +43,8 @@ export function Review({
 }) {
   const [report, setReport] = useState<GithubSkillUpdate | null>(null)
   const [confirmed, setConfirmed] = useState(false)
-  const [pending, setPending] = useState(false)
+  const { pending, run } = useSkillRun()
 
-  const run = async (title: string, action: () => Promise<void>, updating = false) => {
-    setPending(true)
-    try {
-      await action()
-    } catch (err) {
-      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code, updating) })
-    } finally {
-      setPending(false)
-    }
-  }
   const check = () =>
     run(t('Could not check for updates'), async () => {
       const { updates } = await api.teamSkillsGithubUpdates(teamId, scope)

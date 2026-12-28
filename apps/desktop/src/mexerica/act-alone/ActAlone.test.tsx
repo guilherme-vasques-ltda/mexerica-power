@@ -38,6 +38,7 @@ Object.assign(dom, {
 
 const { ActedLine } = await import('./ActedLine')
 const { AlonePanel } = await import('./AlonePanel')
+const { CreatedItemLine } = await import('../chat/CreatedItemLine')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 
@@ -173,5 +174,48 @@ test('choices that did not load are said so, never shown as on', async () => {
 
   assert.match(view.text(), /Could not load your choices/u)
   assert.equal(view.find('Act without asking when it can be undone'), undefined)
+  await view.unmount()
+})
+
+test('My tasks has its switch only where the server knows it', async () => {
+  let view = await render(panel())
+
+  assert.equal(view.find('Always ask first: My tasks'), undefined)
+  assert.ok(view.find('Always ask first: Notes'))
+  await view.unmount()
+
+  queryClient.clear()
+  const kinds = ['note', 'person', 'bot_face', 'rename', 'task']
+
+  answers.alone = ok({ off: false, ask: [], kinds })
+  answers.setAlone = ok({ off: false, ask: ['task'], kinds })
+  view = await render(panel())
+  await view.press('Always ask first: My tasks')
+  assert.deepEqual(sent.at(-1), { kind: 'setAlone', change: { kind: 'task', ask: true } })
+  assert.equal(view.find('Always ask first: My tasks')?.getAttribute('aria-checked'), 'true')
+  await view.unmount()
+})
+
+test('an edited task says what changed in words and can be undone', async () => {
+  const edited = {
+    area: 'tasks' as const,
+    title: 'Rent',
+    updated: true,
+    acted: { id, teamId: 't1' },
+    changes: [
+      { field: 'priority', from: 'none', to: 'high' },
+      { field: 'due', from: '', to: '2026-12-28 09:00' },
+    ],
+  }
+  const view = await render(createElement(CreatedItemLine, { item: edited }))
+
+  assert.match(
+    view.text(),
+    /Task updated: Rent · Priority: No priority → High · Date: — → .*28.*, 09:00/u,
+  )
+  answers.undoAction = ok({ state: 'undone' })
+  await view.press('Undo')
+  assert.deepEqual(sent.at(-1), { kind: 'undoAction', id })
+  assert.match(view.text(), /Undone/u)
   await view.unmount()
 })

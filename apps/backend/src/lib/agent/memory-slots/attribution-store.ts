@@ -17,13 +17,11 @@ import { notHidden } from '../memory-native/store/reads'
 
 import { attributionEvents, attributionScores } from './attribution-db'
 import { retentionScorePipeline } from './attribution-pipeline'
-import { MIN_SCORE_TURNS } from './attribution-rollup'
 
 import type { MemoryRetentionScore } from './attribution-types'
 
 export {
   attributionEvents,
-  attributionKey,
   attributionScores,
   attributionTurns,
   deriveTier,
@@ -140,8 +138,7 @@ export function shutdownMemoryRetentionRollup(): void {
 // GET /memories/scorecard is a runtime-owned analytics surface, but it needs
 // two reads against the native stores: the learned-last-7d count and the
 // caller-supplied id ownership check. They live here — the grandfathered
-// runtime→native touch point — so routes/agent.ts stops importing
-// memory-native/store. Filter shapes are the legacy route code, verbatim.
+// runtime→native touch point.
 
 /** Live auto-learned records visible to the caller, created since `since` —
  * the scorecard's learnedLast7d counter. */

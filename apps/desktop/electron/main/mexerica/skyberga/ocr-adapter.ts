@@ -29,6 +29,10 @@ export type OcrAdapterResult =
   | { ok: false; error: QuickRunError }
 
 const MAX_STDOUT_BYTES = 256 * 1024
+/** The slower reading, for what the quick one got a letter wrong in. */
+const ACCURATE_MS = 2500
+/** Starting the helper and taking the picture, on top of the reading itself. */
+const STARTUP_MS = 600
 
 export function createOcrAdapter(options: Options) {
   const platform = options.platform ?? process.platform
@@ -41,6 +45,7 @@ export function createOcrAdapter(options: Options) {
     expected: SurfaceIdentity,
     signal: AbortSignal,
     authorize: () => boolean,
+    accurate = false,
   ): Promise<OcrAdapterResult> => {
     if (platform !== 'darwin') return { ok: false, error: 'quick_unsupported' }
     const target = { ...expected }
@@ -59,7 +64,9 @@ export function createOcrAdapter(options: Options) {
 
     if (!before) return { ok: false, error: 'quick_target_missing' }
 
-    const timeoutMs = Math.min(1000, Math.max(50, options.timeoutMs ?? QUICK_LIMITS.ocrTimeoutMs))
+    const timeoutMs = accurate
+      ? ACCURATE_MS
+      : Math.min(1000, Math.max(50, options.timeoutMs ?? QUICK_LIMITS.ocrTimeoutMs))
     const child = (options.launch ?? spawn)(options.executable, [], {
       stdio: ['pipe', 'pipe', 'pipe'],
     })
@@ -73,7 +80,7 @@ export function createOcrAdapter(options: Options) {
         failed = true
         child.kill('SIGKILL')
       }
-      const timer = setTimeout(stop, timeoutMs + 150)
+      const timer = setTimeout(stop, timeoutMs + STARTUP_MS)
 
       signal.addEventListener('abort', stop, { once: true })
       if (signal.aborted) stop()
@@ -130,6 +137,7 @@ export function createOcrAdapter(options: Options) {
             protectedApps: options.protectedApps?.() ?? [],
             maxLabels: QUICK_LIMITS.ocrMaxLabels,
             timeoutMs,
+            ...(accurate ? { accurate } : {}),
           }) + '\n',
         )
       }

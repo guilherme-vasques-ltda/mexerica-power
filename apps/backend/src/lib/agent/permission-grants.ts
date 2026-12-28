@@ -13,13 +13,8 @@ import type {
 } from './permission-grants-types'
 import type { Collection, ObjectId as ObjectIdType } from 'mongodb'
 
-export { changeTargetPrincipalArn, getProposalChanges } from './permission-grants-types'
-export type {
-  PermissionChangeAction,
-  PermissionGrantChange,
-  PermissionGrantProposal,
-  PermissionGrantStatus,
-} from './permission-grants-types'
+export { getProposalChanges } from './permission-grants-types'
+export type { PermissionGrantProposal } from './permission-grants-types'
 
 function changeVerb(action: PermissionChangeAction): string {
   if (action === 'revoke') return 'Revoke'
@@ -70,13 +65,6 @@ export async function getPermissionGrantProposal(
     teamId,
     ...withoutHiddenSessions(),
   })
-}
-
-export async function listPermissionGrantProposalsForSession(
-  teamId: string,
-  sessionId: string,
-): Promise<PermissionGrantProposal[]> {
-  return permissionGrantProposals().find({ teamId, sessionId }).sort({ createdAt: 1 }).toArray()
 }
 
 /**

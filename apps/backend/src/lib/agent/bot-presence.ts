@@ -12,12 +12,7 @@ import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instance
 import type { RuntimeQuota } from '@/lib/claude-code-preview/runtime-quota-shape'
 
 export type BotOfflineReason =
-  | 'owner_removed'
-  | 'runtime_deleted'
-  | 'runtime_disabled'
-  | 'computer_offline'
-  | 'sign_in_required'
-  | 'usage_limit'
+  'owner_removed' | 'runtime_deleted' | 'computer_offline' | 'sign_in_required' | 'usage_limit'
 
 export type BotPresence =
   | { state: 'online' }

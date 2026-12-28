@@ -28,38 +28,63 @@ let actions: ReturnType<typeof createCatalogActions> | undefined
 
 const field = (value: string) => stripPromptControlChars(value).replace(/\s+/gu, ' ').slice(0, 64)
 
+type CatalogAgent = {
+  userId: string
+  sessionId: string
+  conversationOwnerUserId?: string
+  credentialLimit?: unknown
+  turnKey?: string
+}
+
+/** The Bot whose catalog connections a turn uses; undefined when the turn is not its owner's own. */
+async function catalogBotOf(agent: CatalogAgent, teamId: string, flags: Flags) {
+  if (!flags.mexericaComposioCatalog || !flags.composio.apiKey?.trim()) return
+  if (agent.credentialLimit) return
+  const owner = agent.conversationOwnerUserId ?? agent.userId
+
+  if (owner !== agent.userId) return
+  const conversation = await getConversationBySessionId(agent.sessionId)
+
+  if (!conversation || conversation.userId !== owner || conversation.teamId !== teamId) return
+  const source = await credentialSource(conversation)
+
+  return { teamId, ownerUserId: owner, botId: source?.sessionId ?? agent.sessionId }
+}
+
+/** The services its owner connected and could give this Bot, and did not. By service alone. */
+export async function catalogServicesNotGiven(
+  agent: CatalogAgent,
+  teamId: string,
+  flags: Flags = config.byos,
+): Promise<string[]> {
+  const bot = await catalogBotOf(agent, teamId, flags)
+
+  if (!bot) return []
+  actions ??= createCatalogActions()
+  const rows = await actions.offered(bot)
+
+  return rows.flatMap(({ row, given }) => (given ? [] : [row.toolkit]))
+}
+
 /**
  * The catalog connections a conversation's own bot may use right now. Only the owner's
  * own turns see them, as for every personal connection, less those the Bot's packs keep out of the
  * turn. `begin` is for the assembly of the turn's prompt alone.
  */
 export async function catalogConnectionsForAgent(
-  agent: {
-    userId: string
-    sessionId: string
-    conversationOwnerUserId?: string
-    credentialLimit?: unknown
-    turnKey?: string
-  },
+  agent: CatalogAgent,
   teamId: string,
   flags: Flags = config.byos,
   begin = false,
 ): Promise<CatalogPromptConnection[]> {
-  if (!flags.mexericaComposioCatalog || !flags.composio.apiKey?.trim()) return []
-  if (agent.credentialLimit) return []
-  const owner = agent.conversationOwnerUserId ?? agent.userId
+  const bot = await catalogBotOf(agent, teamId, flags)
 
-  if (owner !== agent.userId) return []
-  const conversation = await getConversationBySessionId(agent.sessionId)
-
-  if (!conversation || conversation.userId !== owner || conversation.teamId !== teamId) return []
-  const source = await credentialSource(conversation)
-
+  if (!bot) return []
   actions ??= createCatalogActions()
-  const bot = { teamId, ownerUserId: owner, botId: source?.sessionId ?? agent.sessionId }
   const granted = await actions.granted(bot)
 
   if (granted.length === 0) return []
+  const owner = bot.ownerUserId
   const packs = await botPacksForTurn({
     sessionId: agent.sessionId,
     teamId,
@@ -104,8 +129,6 @@ export function renderCatalogPrompt(connections: CatalogPromptConnection[], team
 
   return lines.join('\n')
 }
-
-type CatalogAgent = Parameters<typeof catalogConnectionsForAgent>[0]
 
 /** The opening-text section for this conversation's catalog connections, or ''. */
 export async function catalogPromptSection(agent: CatalogAgent, teamId: string) {

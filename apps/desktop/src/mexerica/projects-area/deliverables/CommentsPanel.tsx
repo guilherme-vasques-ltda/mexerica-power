@@ -37,6 +37,8 @@ const Quote = ({ text, detached }: { text: string; detached: boolean }) => (
 
 function Thread({
   comment,
+  shown,
+  failed,
   active,
   canComment,
   busy,
@@ -47,6 +49,10 @@ function Thread({
   onStatus,
 }: {
   comment: DeliverableComment
+  /** Whether the filter shows it; a reply being written keeps it on screen. */
+  shown: boolean
+  /** The last read failed: only the reply being written stays, nothing from the server. */
+  failed: boolean
   active: boolean
   canComment: boolean
   busy: boolean
@@ -59,42 +65,54 @@ function Thread({
   const [replying, setReplying] = useState(false)
   const resolved = comment.status === 'resolved'
 
+  if (!replying && (failed || !shown)) return null
+
   return (
     <li
       aria-label={t('Comment {number}', { number: String(comment.number) })}
       className={`space-y-2 rounded-xl border bg-surface-raised p-3 ${active ? 'border-action-primary' : 'border-line-control/60'}`}
     >
-      <button
-        type="button"
-        className="block w-full text-start"
-        onClick={onFocus}
-        aria-label={t('Show the passage of comment {number}', { number: String(comment.number) })}
-      >
-        <Quote text={comment.anchor.quote} detached={comment.detached} />
-      </button>
-      {comment.detached && (
-        <p className="text-[11.5px] text-tertiary">{t('This passage is no longer in the text.')}</p>
-      )}
-      <div className="space-y-1">
-        <p className="text-[11.5px] text-tertiary">
-          {nameOf(comment.author)} · {whenOf(comment.createdAt)}
-          {resolved && <> · {t('Resolved|comment')}</>}
-        </p>
-        <p className="whitespace-pre-wrap break-words text-[12.5px] text-main">{comment.body}</p>
-      </div>
-      {comment.replies.length > 0 && (
-        <ul className="space-y-2 border-s border-line-control/60 ps-3">
-          {comment.replies.map((reply) => (
-            <li key={reply.id} className="space-y-0.5">
-              <p className="text-[11.5px] text-tertiary">
-                {nameOf(reply.author)} · {whenOf(reply.createdAt)}
-              </p>
-              <p className="whitespace-pre-wrap break-words text-[12.5px] text-main">
-                {reply.body}
-              </p>
-            </li>
-          ))}
-        </ul>
+      {!failed && (
+        <>
+          <button
+            type="button"
+            className="block w-full text-start"
+            onClick={onFocus}
+            aria-label={t('Show the passage of comment {number}', {
+              number: String(comment.number),
+            })}
+          >
+            <Quote text={comment.anchor.quote} detached={comment.detached} />
+          </button>
+          {comment.detached && (
+            <p className="text-[11.5px] text-tertiary">
+              {t('This passage is no longer in the text.')}
+            </p>
+          )}
+          <div className="space-y-1">
+            <p className="text-[11.5px] text-tertiary">
+              {nameOf(comment.author)} · {whenOf(comment.createdAt)}
+              {resolved && <> · {t('Resolved|comment')}</>}
+            </p>
+            <p className="whitespace-pre-wrap break-words text-[12.5px] text-main">
+              {comment.body}
+            </p>
+          </div>
+          {comment.replies.length > 0 && (
+            <ul className="space-y-2 border-s border-line-control/60 ps-3">
+              {comment.replies.map((reply) => (
+                <li key={reply.id} className="space-y-0.5">
+                  <p className="text-[11.5px] text-tertiary">
+                    {nameOf(reply.author)} · {whenOf(reply.createdAt)}
+                  </p>
+                  <p className="whitespace-pre-wrap break-words text-[12.5px] text-main">
+                    {reply.body}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
       {canComment &&
         (replying ? (
@@ -227,39 +245,44 @@ export function CommentsPanel({
           <div className="h-16 rounded-xl bg-surface-muted" />
           <div className="h-16 rounded-xl bg-surface-muted" />
         </div>
-      ) : failed ? (
-        <div role="alert" className="space-y-2">
-          <p className="text-[12.5px] text-secondary">{t('Could not load the comments.')}</p>
-          <Button size="xs" variant="secondary" onClick={onRetry}>
-            <RotateCcw className="size-3.5" aria-hidden />
-            {t('Try again')}
-          </Button>
-        </div>
-      ) : shown.length === 0 ? (
-        <p className="text-[12.5px] text-secondary">
-          {filter === 'open'
-            ? t('No open comments.')
-            : filter === 'resolved'
-              ? t('No resolved comments.')
-              : t('No comments yet.')}
-        </p>
       ) : (
-        <ul className="space-y-2">
-          {shown.map((comment) => (
-            <Thread
-              key={comment.id}
-              comment={comment}
-              active={comment.id === activeId}
-              canComment={canComment}
-              busy={busy}
-              nameOf={nameOf}
-              whenOf={whenOf}
-              onFocus={() => onFocus(comment)}
-              onReply={(body) => onReply(comment, body)}
-              onStatus={(status) => onStatus(comment, status)}
-            />
-          ))}
-        </ul>
+        <>
+          {failed ? (
+            <div role="alert" className="space-y-2">
+              <p className="text-[12.5px] text-secondary">{t('Could not load the comments.')}</p>
+              <Button size="xs" variant="secondary" onClick={onRetry}>
+                <RotateCcw className="size-3.5" aria-hidden />
+                {t('Try again')}
+              </Button>
+            </div>
+          ) : shown.length === 0 ? (
+            <p className="text-[12.5px] text-secondary">
+              {filter === 'open'
+                ? t('No open comments.')
+                : filter === 'resolved'
+                  ? t('No resolved comments.')
+                  : t('No comments yet.')}
+            </p>
+          ) : null}
+          <ul className="space-y-2">
+            {items.map((comment) => (
+              <Thread
+                key={comment.id}
+                comment={comment}
+                shown={shown.includes(comment)}
+                failed={failed}
+                active={comment.id === activeId}
+                canComment={canComment}
+                busy={busy}
+                nameOf={nameOf}
+                whenOf={whenOf}
+                onFocus={() => onFocus(comment)}
+                onReply={(body) => onReply(comment, body)}
+                onStatus={(status) => onStatus(comment, status)}
+              />
+            ))}
+          </ul>
+        </>
       )}
     </aside>
   )

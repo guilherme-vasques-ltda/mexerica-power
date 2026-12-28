@@ -12,33 +12,25 @@ import type { JournalDoc, JsonValue } from '@/lib/journal'
 import type { Collection } from 'mongodb'
 
 /**
- * Tools whose journal write failure must block execution: everything that
- * mutates infrastructure or sends outward-facing messages. All remaining
- * server tools are read-only and journal fail-open (logged, never blocking).
- * Exported as the canonical "mutation" classification for audit queries — the
- * mutations-only listing filter uses the same set.
+ * The calls "Mutations only" shows: what changes files, runs commands, or sends something out.
+ * A runtime that names no tool of its own is journaled under the name of its call's kind (turn.ts).
  */
 export const MUTATING_TOOL_NAMES = [
   'bash',
-  // The database statement itself remains sealed in the Plan action. The
-  // journal records only the bounded tool input (connectionId + planId), but
-  // that intent must land before the approved mutation reaches the gateway.
+  'Bash',
+  'Edit',
+  'MultiEdit',
+  'Write',
+  'NotebookEdit',
+  'Delete',
+  'Move',
   'database_change_execute',
   'slack_reply',
   'slack_react',
   'slack_post',
-  'sonarqube_scan_fixture',
 ] as const
-export const FAIL_CLOSED_TOOLS = new Set<string>(MUTATING_TOOL_NAMES)
 
-/** Client-side tools executed by the desktop app; the backend only ever sees their reported results. */
-const CLIENT_TOOL_NAMES = new Set([
-  'local_exec',
-  'port_forward_start',
-  'port_forward_stop',
-  'port_forward_list',
-])
-
+export const INPUT_PREVIEW_CHARS = 4000
 export const OUTPUT_PREVIEW_CHARS = 400
 
 let journalCollection: Collection<JournalDoc> | null = null
@@ -109,72 +101,4 @@ export function fingerprint(original: string): Record<string, JsonValue> {
     hmacKeyId: config.journal.hmacKeyId,
     hmacKeyVersion: config.journal.hmacKeyVersion,
   }
-}
-
-export type TranscriptMessageLike = { id: string; role: string; parts: unknown[] }
-
-/** Compact, secret-free description of a credential grant. */
-export function summarizeCredentialAccess(access: Record<string, unknown>): JsonValue {
-  const summary: Record<string, JsonValue> = {}
-
-  for (const [provider, value] of Object.entries(access)) {
-    if (Array.isArray(value)) {
-      summary[provider] = value.map((entry) =>
-        typeof entry === 'object' && entry !== null
-          ? ((entry as { id?: unknown; arn?: unknown; name?: unknown }).id ??
-            (entry as { arn?: unknown }).arn ??
-            (entry as { name?: unknown }).name ??
-            'unknown')
-          : entry,
-      ) as JsonValue
-    } else if (value !== undefined) {
-      summary[provider] = (value ?? null) as JsonValue
-    }
-  }
-
-  return summary
-}
-
-type ClientToolResultPart = {
-  messageId: string
-  toolName: string
-  toolCallId: string
-  state: string
-  output: unknown
-}
-
-/** Pull client-executed tool results (desktop-reported) out of incoming UI messages. */
-export function extractClientToolResults(
-  messages: TranscriptMessageLike[],
-): ClientToolResultPart[] {
-  const results: ClientToolResultPart[] = []
-
-  for (const message of messages) {
-    if (message.role !== 'assistant') continue
-    for (const part of message.parts) {
-      if (typeof part !== 'object' || part === null) continue
-      const candidate = part as {
-        type?: unknown
-        toolCallId?: unknown
-        state?: unknown
-        output?: unknown
-      }
-
-      if (typeof candidate.type !== 'string' || !candidate.type.startsWith('tool-')) continue
-      const toolName = candidate.type.slice('tool-'.length)
-
-      if (!CLIENT_TOOL_NAMES.has(toolName)) continue
-      if (candidate.state !== 'output-available') continue
-      if (typeof candidate.toolCallId !== 'string') continue
-      results.push({
-        messageId: message.id,
-        toolName,
-        toolCallId: candidate.toolCallId,
-        state: candidate.state,
-        output: candidate.output,
-      })
-    }
-  }
-
-  return results
 }

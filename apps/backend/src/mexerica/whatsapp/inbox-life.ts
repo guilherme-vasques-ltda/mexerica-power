@@ -55,7 +55,6 @@ export async function liveInbox(
   create: false | { generation: number },
 ): Promise<LiveInbox | null> {
   await readyInbox()
-  // A writer of an older generation than the inbox, or one a removal passed, gets nothing.
   const tooOld = async (doc: InboxDoc) =>
     create !== false &&
     (create.generation < doc.generation || create.generation < (await floorOf(botId)))

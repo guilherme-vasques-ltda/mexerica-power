@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">আনুমানিক খরচ</string>
     <string name="mexerica_outside_check_cost_help">প্রায় %3$sটি লেখার জন্য মাসে %1$s থেকে %2$s, যা Google ও OpenAI আপনার অ্যাকাউন্ট থেকে নেয়।</string>
     <string name="mexerica_outside_check_found">আদেশ পাওয়া গেলে</string>
-    <string name="mexerica_outside_check_found_help">আপনি একটি সতর্কতা দেখেন, এবং সেই উত্তর শেষ না হওয়া পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।</string>
+    <string name="mexerica_outside_check_found_help">আপনি একটি সতর্কতা দেখেন, এবং আপনি তাকে আবার না লেখা পর্যন্ত Bot নিজে থেকে কিছু করে না। webhook-এর বার্তা আপনার জন্য অপেক্ষা করে।</string>
     <string name="mexerica_outside_check_groups">গ্রুপের Bots ও webhooks</string>
     <string name="mexerica_outside_check_groups_help">অন্য কেউ কথা বললেও Bot-এর মালিকের পছন্দ ও কী কার্যকর হয়।</string>
     <string name="mexerica_outside_check_google_help">প্রতিটি লেখা যাচাই করে। বিলিং চালু আছে এমন অ্যাকাউন্ট ব্যবহার করুন: বিনামূল্যের প্ল্যানে Google তাদের পণ্য উন্নত করতে লেখাটি ব্যবহার করতে পারে।</string>

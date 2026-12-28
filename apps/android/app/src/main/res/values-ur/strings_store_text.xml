@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Connectors لوڈ نہیں ہو سکے۔</string>
+    <string name="storetext_connectors_load_failed">کنیکٹرز لوڈ نہیں ہو سکے۔</string>
     <string name="storetext_connectors_check_fields">نشان زدہ خانے دیکھیں۔</string>
-    <string name="storetext_connectors_saved">Connector محفوظ اور مصدقہ ہوا۔</string>
+    <string name="storetext_connectors_saved">کنیکٹر محفوظ اور مصدقہ ہوا۔</string>
     <string name="storetext_connectors_save_unverified">جواب کی تصدیق نہیں ہوئی۔</string>
     <string name="storetext_connectors_save_interrupted">محفوظ کرنا رکا۔</string>
     <string name="storetext_connectors_save_unconfirmed">محفوظ کرنا مصدقہ نہیں۔</string>
@@ -12,7 +12,7 @@
     <string name="storetext_connectors_auth_expired">اجازت ختم ہو گئی۔ تازہ کریں۔</string>
     <string name="storetext_connectors_no_pending">کوئی زیر التواء اجازت نہیں۔</string>
     <string name="storetext_connectors_auth_other_team">اجازت دوسری ٹیم کی ہے۔</string>
-    <string name="storetext_connectors_auth_missing">متوقع Connector نہیں ملا۔</string>
+    <string name="storetext_connectors_auth_missing">متوقع کنیکٹر نہیں ملا۔</string>
     <string name="storetext_connectors_auth_unconfirmed">اجازت مصدقہ نہیں ہوئی۔</string>
     <string name="storetext_personal_credential_no_code">فراہم کنندہ نے تصدیقی کوڈ نہیں بھیجا۔</string>
     <string name="storetext_connectors_linked_slack">منسلک Slack چینلز</string>

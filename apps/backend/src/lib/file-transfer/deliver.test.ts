@@ -11,7 +11,6 @@ const itemId = new ObjectId()
 let groupUserId = 'user'
 let groupSessionId: string | undefined
 let groupDirection = 'upload'
-let deliveredItemIds: string[] | undefined
 let itemStatus = 'ready'
 let deletedKeys: string[] = []
 let deleteFails = false
@@ -33,7 +32,6 @@ useModels({
       direction: groupDirection,
       status: 'ready',
       ...(groupSessionId ? { sessionId: groupSessionId } : {}),
-      ...(deliveredItemIds ? { deliveredItemIds } : {}),
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + 60_000),
     }),
@@ -81,7 +79,6 @@ beforeEach(() => {
   groupUserId = 'user'
   groupSessionId = undefined
   groupDirection = 'upload'
-  deliveredItemIds = undefined
   itemStatus = 'ready'
   deletedKeys = []
   deleteFails = false
@@ -100,16 +97,6 @@ test('delivery confirmation deletes the temporary objects once, per item', async
   expect(deletedKeys).toEqual(['transfers/x'])
   expect(result.deliveredAt).toBeTruthy()
   expect(result.confirmedItemIds).toHaveLength(1)
-})
-
-test('a repeated confirmation deletes nothing again', async () => {
-  deliveredItemIds = [new ObjectId().toHexString()]
-
-  const result = await confirm([deliveredItemIds[0]!])
-
-  // The named id does not match the only item, so nothing is targeted.
-  expect(result.deleted).toBe(0)
-  expect(deletedKeys).toEqual([])
 })
 
 test('an explicit empty list confirms nothing (Kodus high)', async () => {

@@ -59,6 +59,7 @@ export const UR: Record<MessageKey, string> = {
   dropFilesHint: 'یہاں زیادہ سے زیادہ {n} فائلیں چھوڑیں',
   dropFilesSub: 'تصاویر، ویڈیوز، PDF یا دستاویزات — @img1، @arq1… سے لکھیں',
   maxFilesReached: 'ہر پیغام میں زیادہ سے زیادہ {n} فائلوں کی حد پوری ہو گئی۔',
+  unsentElsewhere: 'آپ کا پیغام نہیں بھیجا گیا۔ اسے واپس پانے کے لیے ”{name}“ کھولیں۔',
   insertTagHint: 'پیغام میں {tag} شامل کرنے کے لیے کلک کریں',
   downloadsTitle: 'معاون کی فائلیں',
   downloadFile: 'ڈاؤن لوڈ',

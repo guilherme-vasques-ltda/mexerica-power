@@ -49,6 +49,10 @@ function openFenceAt(text: string): string | null {
   return open
 }
 
+// The most of a fence marker repeated in the next chunk: a longer one would fill
+// the chunk by itself and leave no room for the text.
+const MAX_REOPENED_FENCE = 100
+
 // Splits an utterance that exceeds Slack's per-message ceiling, cutting at
 // paragraph/line/word boundaries when possible.
 //
@@ -70,7 +74,7 @@ export function splitSlackText(text: string, limit = 3500): string[] {
     if (cut < limit * 0.5) cut = limit
     let chunk = remaining.slice(0, cut).trim()
     let rest = remaining.slice(cut).trim()
-    const openFence = rest ? openFenceAt(chunk) : null
+    const openFence = rest ? openFenceAt(chunk)?.slice(0, MAX_REOPENED_FENCE) : null
 
     if (openFence) {
       chunk = `${chunk}\n${openFence}`

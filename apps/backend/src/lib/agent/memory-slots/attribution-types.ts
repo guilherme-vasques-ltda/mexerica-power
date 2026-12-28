@@ -42,16 +42,6 @@ export type MemoryAttributionEvent = {
   updatedAt: Date
 }
 
-/** Why the turn's recall produced what it produced. `recalledCount: 0` alone
- * cannot distinguish "searched and matched nothing" from "never searched" —
- * the distinction this field exists to make durable. */
-export type TurnRecallOutcome =
-  | 'matched' // search ran, >=1 entry survived the score floor
-  | 'no_match' // search ran fine and legally found nothing
-  | 'empty_query' // no searchable text (edge/system-only turn)
-  | 'failed' // recall raced out or threw; fail-open ate the error
-  | 'not_planned' // recall deliberately skipped (approval/permission resume)
-
 /** Distiller decision this turn (mirrors `judge`). This is the denominator
  * that makes auto-ingest measurable: without it, learn=false turns are
  * silent and the distiller's skip/yield rates cannot be computed at all. */
@@ -66,9 +56,9 @@ export type TurnDistillOutcome =
   | 'skipped_disabled' // MEMORY_AUTO_INGEST off
   | 'failed' // distiller model error/timeout
 
-/** One row per (conversationId, turnKey). deliveryMode, recalledCount,
- * recallOutcome and distill only exist on rows written while the runtime
- * still recalled and learned on its own; newer rows omit them. */
+/** One row per (conversationId, turnKey). recalledCount and distill only exist
+ * on rows written while the runtime still recalled and learned on its own;
+ * newer rows omit them. */
 export type MemoryTurnSummary = {
   _id?: ObjectId
   provider: string
@@ -76,9 +66,7 @@ export type MemoryTurnSummary = {
   userId: string
   conversationId: string
   turnKey: string
-  deliveryMode?: string
   recalledCount?: number
-  recallOutcome?: TurnRecallOutcome
   fetchedCount: number
   judge:
     | 'ran'

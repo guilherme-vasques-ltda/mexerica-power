@@ -58,6 +58,8 @@ export type StorageSpace = {
   folders?: string[]
   /** When the space got its starting folders: once, so one the person removed never comes back. */
   defaultFoldersAt?: Date
+  /** Exact names added by the initial seed. Existing folders with the same name stay editable. */
+  systemFolders?: string[]
   createdAt: Date
   updatedAt: Date
 }
@@ -66,7 +68,7 @@ export type StorageFileOrigin =
   /** A Drive revision, or the text of one comment on it (MEP-427). */
   | { kind: 'document'; staged?: true; comment?: true }
   | { kind: 'upload' }
-  | { kind: 'agent' }
+  | { kind: 'agent'; prototypeId?: string; prototypeBotId?: string }
   | { kind: 'transfer'; transferGroupId: string; transferItemId: string }
   /** A received WhatsApp media: its message and the inbox contact's id, never the number. */
   | { kind: 'whatsapp'; messageId?: string; contactId?: string; at?: string }

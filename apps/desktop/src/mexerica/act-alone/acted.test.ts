@@ -55,6 +55,21 @@ test('a saved note carries what it replaced and the action that undoes it', () =
   assert.equal(read({ acted: { id: 'x', teamId: 't1' } })?.acted, undefined)
 })
 
+test('an edited task carries its undo; an older server without one stays a plain step', () => {
+  const TASK = 'mcp__nuphos-tools__personal_task_update'
+  const edited = { area: 'tasks', title: 'Aluguel', open: '/teams/t1/personal-tasks', changes }
+  const kept = { id, teamId: 't1' }
+
+  assert.deepEqual(readCreatedItem(TASK, { edited: { ...edited, acted: kept } }), {
+    ...edited,
+    updated: true,
+    acted: kept,
+  })
+  assert.equal(isActedPart(part(TASK, { edited: { ...edited, acted: kept } })), true)
+  assert.equal(isActedPart(part(TASK, { edited })), false)
+  assert.equal(readCreatedItem(TASK, { unchanged: edited }), null)
+})
+
 test('what was done without asking is never folded away or hidden', () => {
   const parts: Part[] = [
     part('bash', 'ok'),

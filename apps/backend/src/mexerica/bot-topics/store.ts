@@ -17,7 +17,7 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { BotTopicScope } from './root'
 
 export type BotTopicSummary = Pick<AgentConversation, 'sessionId' | 'title'>
-export { getBotTopicRoot, isBotTopicRoot, resolveBotTopicRoot } from './root'
+export { getBotTopicRoot, resolveBotTopicRoot } from './root'
 
 export async function listBotTopics(botTopicOf: string, scope: BotTopicScope) {
   const topics = await agentConversations()

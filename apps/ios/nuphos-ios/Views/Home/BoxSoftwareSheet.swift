@@ -135,7 +135,12 @@ struct BoxSoftwareSheet: View {
         if row.updating, let latest = row.latest {
             Text("Installing \(latest)…").foregroundStyle(Theme.link)
         } else if row.error != nil {
-            Text("Couldn't update").foregroundStyle(Theme.attention)
+            HStack(spacing: 6) {
+                Text("Couldn't update").foregroundStyle(Theme.attention)
+                if let current = row.current {
+                    Text(verbatim: current).foregroundStyle(Theme.muted)
+                }
+            }
         } else if row.newer, let current = row.current, let latest = row.latest {
             HStack(spacing: 6) {
                 Text(verbatim: current).foregroundStyle(Theme.muted)

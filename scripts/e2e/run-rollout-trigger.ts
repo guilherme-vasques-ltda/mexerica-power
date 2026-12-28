@@ -8,9 +8,10 @@ import { join, resolve } from 'node:path'
 import { connect, createServer } from 'node:net'
 
 import { agentEvents, agentLog } from './agent-log.ts'
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { startDesktop } from './desktop.ts'
+import { discordGatewayPreload } from './discord-stub.ts'
 import { artifacts, freePorts, logPath, spawn, stopAll, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
 import { signInScenarios } from './sign-in-scenarios.ts'
@@ -88,7 +89,7 @@ try {
   const replica = async (name: string) => {
     const [port] = await freePorts(1)
     const url = `http://127.0.0.1:${String(port)}`
-    const child = spawn(name, ['bun', 'run', 'src/index.ts'], {
+    const child = spawn(name, ['bun', 'run', '--preload', discordGatewayPreload, 'src/index.ts'], {
       cwd: BACKEND_DIR,
       env: { ...stack.backendEnv, PORT: String(port), NUPHOS_BACKEND_URL: url },
     })
@@ -166,7 +167,7 @@ try {
   // A's replacement is up before the deploy, as Kubernetes starts it first.
   const c = await replica('backend-c')
 
-  await desktop.page.getByRole('tab', { name: 'Tasks' }).click()
+  await desktop.page.getByRole('tab', { name: 'Jobs' }).click()
   await openRow(desktop.page, 'E2E rollout Trigger')
   if (slowMs) lb.target.delayMs = slowMs
   else writeFileSync(holdOpening, '')

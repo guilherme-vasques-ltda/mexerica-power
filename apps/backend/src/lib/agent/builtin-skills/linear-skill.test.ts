@@ -456,15 +456,6 @@ describe('linear skill stateless helpers', () => {
     }
   })
 
-  test('documents the fresh-shell fast path', async () => {
-    const skill = await Bun.file(path.join(linearDir, 'SKILL.md')).text()
-
-    expect(skill).toContain('Every shell tool call starts in a fresh process')
-    expect(skill).toContain('issue-context.sh')
-    expect(skill).toContain('do not inspect the token')
-    expect(skill).toContain('Never\ndefine a `lin()` function')
-  })
-
   test('pins credential-bearing requests to Linear', async () => {
     const graphql = await Bun.file(path.join(scriptsDir, 'graphql.sh')).text()
 

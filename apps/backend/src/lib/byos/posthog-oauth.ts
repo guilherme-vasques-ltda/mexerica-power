@@ -89,9 +89,6 @@ type TokenResponse = {
   expires_in?: number
   scope?: string
   scoped_teams?: number[] | null
-  scoped_organizations?: string[] | null
-  posthog_region?: string
-  posthog_base_url?: string
 }
 
 export type PosthogTokens = {
@@ -100,7 +97,6 @@ export type PosthogTokens = {
   expiresAt: Date | null
   scope: string
   scopedTeams: number[]
-  scopedOrganizations: string[]
 }
 
 function parseTokens(body: TokenResponse): PosthogTokens {
@@ -113,7 +109,6 @@ function parseTokens(body: TokenResponse): PosthogTokens {
       typeof body.expires_in === 'number' ? new Date(Date.now() + body.expires_in * 1000) : null,
     scope: body.scope ?? '',
     scopedTeams: body.scoped_teams ?? [],
-    scopedOrganizations: body.scoped_organizations ?? [],
   }
 }
 

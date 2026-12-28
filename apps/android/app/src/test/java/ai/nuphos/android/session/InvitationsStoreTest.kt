@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.*
@@ -17,10 +18,11 @@ class InvitationsStoreTest {
 
     private class Invites(var pending: List<TeamInvitation>) : InvitationsTransport {
         val answered = mutableListOf<String>()
+        var existing = false
         var error: Exception? = null
         var wait: CompletableDeferred<Unit>? = null
         override suspend fun pending() = pending
-        override suspend fun accept(id: String) { answered += "accept:$id"; wait?.await(); error?.let { throw it } }
+        override suspend fun accept(id: String): Boolean { answered += "accept:$id"; wait?.await(); error?.let { throw it }; return existing }
         override suspend fun reject(id: String) { answered += "reject:$id"; wait?.await(); error?.let { throw it } }
     }
 
@@ -51,6 +53,18 @@ class InvitationsStoreTest {
         assertEquals(joined, selected)
         assertEquals(listOf(other), store.state.invitations)
         assertNull(store.state.busyId)
+    }
+
+    @Test fun membershipReadOutranksTheProposedRole() = runTest {
+        val offer = invitation.copy(role = "ADMINISTRATOR")
+        val invites = Invites(listOf(offer)).apply { existing = true }
+        val store = InvitationsStore(invites, Teams(listOf(joined.copy(role = "VIEWER"))), this, { true }, { _, _ -> true }, {})
+        store.refresh(); advanceUntilIdle()
+        store.accept(offer); advanceUntilIdle()
+        assertTrue(store.state.alreadyMember)
+        assertEquals("ADMINISTRATOR", store.state.proposedRole)
+        assertEquals("VIEWER", store.state.joined?.role)
+        assertTrue(store.state.invitations.isEmpty())
     }
 
     @Test fun retryAfterAcceptOnlyReadsMemberships() = runTest {

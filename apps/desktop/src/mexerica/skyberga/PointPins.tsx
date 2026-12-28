@@ -120,7 +120,7 @@ function PinNote({ pins, pinning, problem }: PointPinsProps) {
 
   return (
     <p data-pin-hint className="text-[11.5px] text-tertiary">
-      {sky('Shift+click pins more targets • drag to crop an area')}
+      {sky('Click what you want, or drag over an area. Esc leaves.')}
     </p>
   )
 }

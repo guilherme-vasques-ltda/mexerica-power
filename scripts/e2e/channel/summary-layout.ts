@@ -2,14 +2,18 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 
 import { artifacts, until } from '../processes.ts'
-import { newTask, send } from '../ui.ts'
+import { newTask, openJobs, send } from '../ui.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
 import type { Page } from 'playwright-core'
 
 const SUBTASKS = 11
-const summary = (page: Page) => page.getByLabel('Task summary', { exact: true })
+const summary = (page: Page) =>
+  page.getByRole('complementary', { name: 'Job summary', exact: true })
+const summaryToggle = (page: Page) =>
+  page.getByRole('button', { name: 'Toggle job summary', exact: true })
+const helperJobs = 'Helper jobs'
 const region = (page: Page, name: string) =>
   summary(page).getByRole('region', { name, exact: true })
 const toggle = (page: Page, name = 'Triggers') =>
@@ -55,11 +59,7 @@ async function api(stack: Stack, method: string, path: string, body?: object) {
 }
 
 async function showSummary(page: Page) {
-  if (!(await summary(page).isVisible()))
-    await page
-      .getByRole('button', { name: /task summary$/ })
-      .first()
-      .click()
+  if (!(await summary(page).isVisible())) await summaryToggle(page).click()
   await region(page, 'Triggers').waitFor()
 }
 
@@ -116,9 +116,9 @@ const scenario: Scenario = {
     // This window hears nothing of the imports; a reload reads them.
     await page.reload()
     await showSummary(page)
-    const subtasks = region(page, 'Sub-tasks').getByRole('button', { name: /Release check/ })
+    const subtasks = region(page, helperJobs).getByRole('button', { name: /Release check/ })
     // The list previews ten rows and keeps the eleventh behind its button.
-    const more = region(page, 'Sub-tasks').getByRole('button', { name: 'Show 1 more', exact: true })
+    const more = region(page, helperJobs).getByRole('button', { name: 'Show 1 more', exact: true })
 
     await until('preview offers the rest', async () => ((await more.count()) ? true : undefined))
     assert.equal(await subtasks.count(), 10)
@@ -145,7 +145,7 @@ const scenario: Scenario = {
     await until('handle hidden at rest', async () => (await handleOpacity(page)) === 0)
     await shoot(page, 'expanded')
     await page.waitForTimeout(800)
-    await region(page, 'Sub-tasks').screenshot({ path: `${artifacts}/summary-subtasks-light.png` })
+    await region(page, helperJobs).screenshot({ path: `${artifacts}/summary-subtasks-light.png` })
     await toggle(page).click()
     assert.equal(await toggle(page).getAttribute('aria-expanded'), 'false')
     await shoot(page, 'collapsed')
@@ -164,22 +164,20 @@ const scenario: Scenario = {
     await handle(page).blur()
     // Carry Sub-tasks above Triggers by its grip.
     await toggle(page).scrollIntoViewIfNeeded()
-    const source = await handle(page, 'Sub-tasks').boundingBox()
+    const source = await handle(page, helperJobs).boundingBox()
     const target = await region(page, 'Triggers').boundingBox()
 
     assert.ok(source && target)
     const x = source.x + source.width / 2
 
     await page.mouse.move(x, source.y + source.height / 2)
-    await until('hovered handle shows', async () => (await handleOpacity(page, 'Sub-tasks')) === 1)
+    await until('hovered handle shows', async () => (await handleOpacity(page, helperJobs)) === 1)
     await page.mouse.down()
     await page.mouse.move(x, source.y - 12, { steps: 4 })
     await page.waitForTimeout(150)
     await page.mouse.move(x, target.y + 12, { steps: 30 })
     await shoot(page, 'mid-drag')
-    assert.ok(
-      await region(page, 'Sub-tasks').evaluate((node) => node.hasAttribute('data-dragging')),
-    )
+    assert.ok(await region(page, helperJobs).evaluate((node) => node.hasAttribute('data-dragging')))
     const gaps = await restingGaps(page)
 
     assert.ok(
@@ -217,7 +215,7 @@ const scenario: Scenario = {
     await openTask(page, stack, other.team.id, 'summary-layout-other')
     assert.equal(await toggle(page).getAttribute('aria-expanded'), 'true')
     await switchTeam('E2E')
-    await page.getByRole('tab', { name: 'Tasks' }).click()
+    await openJobs(page)
     await page
       .locator('[data-sidebar-row]')
       .filter({ hasText: 'Plan the release notes' })
@@ -232,10 +230,7 @@ const scenario: Scenario = {
       (teamId) => localStorage.removeItem(`chat-summary-layout:${teamId}`),
       stack.teamId,
     )
-    await page
-      .getByRole('button', { name: /task summary$/ })
-      .first()
-      .click()
+    await summaryToggle(page).click()
   },
 }
 

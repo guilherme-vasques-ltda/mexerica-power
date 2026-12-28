@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 
 import { colorFor, formatValue } from '../grafana/format'
+import { lastNumber } from '../grafana/table'
 import { t } from '../i18n'
 
 import type { DataFrame } from '../grafana/types'
@@ -74,19 +75,8 @@ function buildSlices(frames: DataFrame[]): Slice[] {
     const numberField = frame.fields.find((field) => field.type === 'number')
 
     if (!numberField) continue
-    let value: number | null = null
+    const value = lastNumber(numberField.values)
 
-    for (let index = numberField.values.length - 1; index >= 0; index -= 1) {
-      const raw = numberField.values[index]
-
-      if (raw == null) continue
-      const candidate = Number(raw)
-
-      if (Number.isFinite(candidate)) {
-        value = candidate
-        break
-      }
-    }
     if (value == null || value < 0) continue
     slices.push({ name: frame.name || numberField.name || t('Series'), value })
   }

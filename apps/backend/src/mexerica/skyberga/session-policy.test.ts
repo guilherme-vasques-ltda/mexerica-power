@@ -5,7 +5,7 @@ import type { ActionIntent, SkybergaGrant } from '../../../../../packages/skyber
 import { mexericaSkybergaConfig } from '../../config/mexerica-skyberga'
 
 import { createSessionGrants } from './session-grant'
-import { createSkybergaPolicy, skybergaCommandStatus } from './session-policy'
+import { createSkybergaPolicy } from './session-policy'
 
 const owner = { deviceId: 'desk', userId: 'u', conversationId: 'chat' }
 const first: SkybergaGrant = { ...owner, sessionId: 'session', generation: 1, mode: 'show' }
@@ -208,12 +208,6 @@ test('invalid or unreachable device responses fail closed, and revocation during
   })
 
   expect(await policy(owner, request)).toEqual({ kind: 'policy_denied', status: 403 })
-})
-
-test('HTTP adapters map contention to 409 without disclosing a snapshot', () => {
-  expect(skybergaCommandStatus({ ok: false, error: 'busy_session' })).toBe(409)
-  expect(skybergaCommandStatus({ ok: false, error: 'policy_denied' })).toBe(403)
-  expect(skybergaCommandStatus({ ok: false, error: 'comm_error' })).toBe(503)
 })
 
 test('B.1 backend rejects mismatched legacy route, operation, intent and extra fields before the device', async () => {

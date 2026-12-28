@@ -3,19 +3,14 @@ import type { Recording } from './transcription-upload'
 
 export const GOOGLE_TRANSCRIPTION_MODEL = 'gemini-3.5-transcribe'
 
-export function googleTranscriptionRequest(
-  key: string,
-  audio: Recording,
-  hints?: DictationHints,
-  model: typeof GOOGLE_TRANSCRIPTION_MODEL | 'gemini-transcribe-1' = GOOGLE_TRANSCRIPTION_MODEL,
-) {
+export function googleTranscriptionRequest(key: string, audio: Recording, hints?: DictationHints) {
   return {
     url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
     init: {
       method: 'POST',
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model,
+        model: GOOGLE_TRANSCRIPTION_MODEL,
         store: false,
         input: [
           {

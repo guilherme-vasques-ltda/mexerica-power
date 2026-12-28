@@ -271,20 +271,9 @@ export const mongoGateStateStore: GateStateStore = {
   },
 }
 
-/** Drops what a gate remembered: its steps, last result and error count. */
-export const discardReadsGateState = (
-  source: GateSource,
-  sourceId: string,
-  store: GateStateStore = mongoGateStateStore,
-) => store.discard(gateStateKey(source, sourceId))
-
 /** The owner took the consent back: what the gate remembered is emptied and closed to writes. */
-export const revokeReadsGateState = (
-  source: GateSource,
-  sourceId: string,
-  owner?: GateRowOwner,
-  store: GateStateStore = mongoGateStateStore,
-) => store.revoke(gateStateKey(source, sourceId), new Date(), undefined, owner)
+export const revokeReadsGateState = (source: GateSource, sourceId: string, owner?: GateRowOwner) =>
+  mongoGateStateStore.revoke(gateStateKey(source, sourceId), new Date(), undefined, owner)
 
 /** A gate saved with a new consent starts from an empty row of that consent. */
 export const floorReadsGateState = (
@@ -292,5 +281,4 @@ export const floorReadsGateState = (
   sourceId: string,
   consentAt: number,
   owner?: GateRowOwner,
-  store: GateStateStore = mongoGateStateStore,
-) => store.floor(gateStateKey(source, sourceId), new Date(), consentAt, owner)
+) => mongoGateStateStore.floor(gateStateKey(source, sourceId), new Date(), consentAt, owner)

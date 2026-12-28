@@ -156,7 +156,7 @@ fun RuntimeInventory(store: RuntimesStore, onRuntime: (String) -> Unit, onAdd: (
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     onClick = {
                         confirmingBox = null
-                        if (deleteBox != null && store.devices.any { it.id == device.id && it.box != null && it.access == "owner" }) {
+                        if (deleteBox != null && store.devices.any { it.id == device.id && it.box != null && !it.isStockBox && it.access == "owner" }) {
                             deletingBox = true
                             deleteScope.launch {
                                 try {
@@ -225,11 +225,11 @@ fun RuntimeInventory(store: RuntimesStore, onRuntime: (String) -> Unit, onAdd: (
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
                     Column {
                         // This phone's runtimes, and their sign-in, wait until it is online, as on iOS: until then they could not answer.
-                        val waiting = phone != null && !phone.online
+                        val waiting = (phone != null && !phone.online) || group.device?.isStockBox == true
                         RuntimeInventoryHost(group, phone = phone != null, showCount = !waiting)
                         // This phone's own controls sit with its runtime rows, not in a card of their own.
                         phone?.controls?.invoke()
-                        val desktopId = group.device?.takeIf { it.online }?.desktopRuntimeId
+                        val desktopId = group.device?.takeIf { it.online && !it.isStockBox }?.desktopRuntimeId
                         if (desktopId != null && onDesktop != null) {
                             TextButton(onClick = { onDesktop(desktopId) }, modifier = Modifier.padding(start = 60.dp)) {
                                 Icon(Icons.Outlined.Computer, null, Modifier.size(18.dp))
@@ -237,7 +237,7 @@ fun RuntimeInventory(store: RuntimesStore, onRuntime: (String) -> Unit, onAdd: (
                                 Text(stringResource(R.string.shell_desktop))
                             }
                         }
-                        group.device?.let { device -> resume?.let { Column(Modifier.padding(start = 60.dp, end = 20.dp, bottom = 8.dp)) { it(device) } } }
+                        group.device?.takeUnless { it.isStockBox }?.let { device -> resume?.let { Column(Modifier.padding(start = 60.dp, end = 20.dp, bottom = 8.dp)) { it(device) } } }
                         if (!waiting) group.runtimes.forEach { runtime ->
                             HorizontalDivider(Modifier.padding(start = 60.dp, end = 20.dp), thickness = (1f / androidx.compose.ui.platform.LocalDensity.current.density).dp, color = MaterialTheme.colorScheme.outlineVariant)
                             Surface(onClick = { onRuntime(runtime.id) }, enabled = runtime.provider != "mexerica-engine", color = MaterialTheme.colorScheme.surface,
@@ -275,7 +275,7 @@ fun RuntimeInventory(store: RuntimesStore, onRuntime: (String) -> Unit, onAdd: (
                             else stringResource(R.string.new_runtime_install, group.title),
                             modifier = Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val device = group.device
-                        if (deleteBox != null && device?.box != null && device.access == "owner") {
+                        if (deleteBox != null && device?.box != null && !device.isStockBox && device.access == "owner") {
                             TextButton(
                                 onClick = { confirmingBox = device },
                                 enabled = !deletingBox && !store.loading,
@@ -310,7 +310,15 @@ private fun RuntimeInventoryHost(group: RuntimeGroup, phone: Boolean = false, sh
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(group.title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-            val boxState = when (group.device?.box?.state) {
+            val host = group.device
+            val boxState = if (host?.isStockBox == true) {
+                Text("Mexerica Cloud", style = MaterialTheme.typography.bodySmall)
+                when {
+                    host.stockSuspended -> R.string.cloud_computer_suspended
+                    host.online && host.box?.state == "running" -> R.string.computer_notifications_online
+                    else -> R.string.agent_offline
+                }
+            } else when (host?.box?.state) {
                 "creating" -> R.string.box_state_starting; "connecting" -> R.string.box_state_connecting
                 "paused" -> R.string.box_state_paused; "error" -> R.string.box_state_error; else -> null
             }
@@ -318,7 +326,7 @@ private fun RuntimeInventoryHost(group: RuntimeGroup, phone: Boolean = false, sh
             // The count matches the rows below it, so it is left out while this phone's rows are hidden.
             if (showCount) Text(pluralStringResource(R.plurals.agent_runtime_count, group.runtimes.size, group.runtimes.size),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            group.device?.takeIf { it.online && it.metricsStatus == "live" && it.cpuPercent != null && it.memory != null && it.disk != null }?.let { device ->
+            group.device?.takeIf { !it.stockSuspended && it.online && it.metricsStatus == "live" && it.cpuPercent != null && it.memory != null && it.disk != null }?.let { device ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RuntimeResourceMeter(stringResource(R.string.agent_meter_cpu), requireNotNull(device.cpuPercent), Modifier.weight(1f))
                     RuntimeResourceMeter(stringResource(R.string.agent_meter_mem), requireNotNull(device.memory).percent.toDouble(), Modifier.weight(1f))

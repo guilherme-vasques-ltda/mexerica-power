@@ -31,6 +31,8 @@ struct VaultPasswordWrite: Encodable, Equatable, Sendable {
     let sealed: String
     let previous: String?
     let endorsements: [VaultPasswordRecord.Endorsement]
+    /// What a new Vault key takes over from the old one; not sent otherwise, as an older server refuses it.
+    var taken: VaultPasswordOldWraps?
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -41,9 +43,24 @@ struct VaultPasswordWrite: Encodable, Equatable, Sendable {
         try c.encode(sealed, forKey: .sealed)
         try c.encode(previous, forKey: .previous)
         try c.encode(endorsements, forKey: .endorsements)
+        try c.encodeIfPresent(taken?.wraps, forKey: .wraps)
+        try c.encodeIfPresent(taken?.unopened, forKey: .unopened)
     }
 
-    enum CodingKeys: String, CodingKey { case kind, kdf, salt, publicKey, sealed, previous, endorsements }
+    enum CodingKeys: String, CodingKey { case kind, kdf, salt, publicKey, sealed, previous, endorsements, wraps, unopened }
+}
+
+/// The old Vault key's wraps, as they go with a new one.
+struct VaultPasswordOldWraps: Equatable, Sendable {
+    struct Ref: Encodable, Equatable, Sendable {
+        let target: String
+        let ref: String
+        let revision: String
+    }
+
+    var wraps: [VaultPasswordWrap] = []
+    /// The ones the old key does not open.
+    var unopened: [Ref] = []
 }
 
 /// An item or entry key wrapped for the Vault key.
@@ -69,6 +86,8 @@ struct VaultPasswordWrap: Codable, Equatable, Sendable {
 protocol VaultPasswordRoutes: Sendable {
     /// Whether the server announces `vaultPassword: 1`; absent, the app keeps approval by another device only.
     func available() async -> Bool
+    /// Whether the server takes the old wraps in the same write as a new Vault key.
+    func takesWraps() async -> Bool
     func record() async throws -> VaultPasswordRecord?
     func put(_ write: VaultPasswordWrite) async throws -> VaultPasswordRecord
     func endorse(publicKey: String, deviceId: String, mac: String) async throws
@@ -103,9 +122,9 @@ struct VaultPasswordAPI: VaultPasswordRoutes {
                      device: @escaping @Sendable () async throws -> (deviceId: String, privateKey: Curve25519.KeyAgreement.PrivateKey)) -> VaultPasswordAPI {
         VaultPasswordAPI(
             call: { method, path, body in
-                try await ConnectorsAPI.raw(method, base + path, token: token, body: body.map { Body(value: $0) }, timeout: 30)
+                try await ConnectorsAPI.raw(method, base + path, token: token, body: body.map { Body(value: $0) })
             },
-            capabilities: { try? await ConnectorsAPI.raw("GET", "mexerica-vault/capabilities", token: token, body: ConnectorsAPI.Empty?.none, timeout: 30) },
+            capabilities: { try? await ConnectorsAPI.raw("GET", "mexerica-vault/capabilities", token: token, body: ConnectorsAPI.Empty?.none) },
             userId: userId, device: device
         )
     }
@@ -138,11 +157,19 @@ struct VaultPasswordAPI: VaultPasswordRoutes {
         }
     }
 
-    func available() async -> Bool {
-        struct Reply: Decodable { let vaultPassword: Int? }
-        guard let data = await capabilities() else { return false }
-        return (try? JSONDecoder().decode(Reply.self, from: data))?.vaultPassword == 1
+    private struct Offered: Decodable {
+        let vaultPassword: Int?
+        let vaultPasswordWraps: Int?
     }
+
+    private func offered() async -> Offered? {
+        guard let data = await capabilities() else { return nil }
+        return try? JSONDecoder().decode(Offered.self, from: data)
+    }
+
+    func available() async -> Bool { await offered()?.vaultPassword == 1 }
+
+    func takesWraps() async -> Bool { await offered()?.vaultPasswordWraps == 1 }
 
     func record() async throws -> VaultPasswordRecord? {
         struct Reply: Decodable { let password: VaultPasswordRecord? }

@@ -1,0 +1,15 @@
+{
+  "name": "@mexerica/page-export",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Turns a page a Bot made into one self-contained file, the same way on the Desktop and the server.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/assemble.ts",
+    "./cdns": "./src/cdns.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/*.test.ts"
+  }
+}

@@ -122,13 +122,12 @@ export function createMemorySettingsBridge(
 
       if (asks && !(patch.consent ?? state.decision.consent))
         return Promise.reject(new TypeError('Consent is needed to use a key saved in Mexerica'))
-      // As in main: Live is allowed only for a config that exists, and a new config starts
-      // without permission, whatever the old one had.
+      // As in main: Live is allowed only for a config that exists, and choosing one allows it.
       const chosen = plain.liveConfig ?? state.liveConfig ?? null
 
       if (plain.liveConsent === true && (chosen === null || plain.liveConfig !== undefined))
         return Promise.reject(new TypeError('Live is allowed for a config already chosen'))
-      if (plain.liveConfig !== undefined || plain.enabled === false) plain.liveConsent = false
+      if (plain.liveConfig !== undefined) plain.liveConsent ??= true
       state = {
         ...state,
         ...plain,

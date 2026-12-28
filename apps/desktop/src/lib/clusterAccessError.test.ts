@@ -1,31 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import {
-  classifyProbe,
-  isForbiddenK8sError,
-  isUnreachableK8sError,
-  parseForbiddenSubject,
-} from './clusterAccessError.ts'
-
-test('recognises the k8s 403 shapes', () => {
-  assert.ok(
-    isForbiddenK8sError('nodes is forbidden: User "1000012345" cannot list resource "nodes"'),
-  )
-  assert.ok(isForbiddenK8sError('{"kind":"Status","reason":"Forbidden","code":403}'))
-  assert.ok(isForbiddenK8sError('HTTP-Code: 403'))
-  assert.ok(!isForbiddenK8sError('connect ECONNREFUSED 10.0.0.1:443'))
-})
-
-test('extracts the denied identity from a 403 body', () => {
-  assert.equal(
-    parseForbiddenSubject('nodes is forbidden: User "1000012345" cannot list resource "nodes"'),
-    '1000012345',
-  )
-  // Escaped quotes survive the trip through IPC-serialised JSON bodies.
-  assert.equal(parseForbiddenSubject('User \\"qcs-role\\" cannot list'), 'qcs-role')
-  assert.equal(parseForbiddenSubject('nodes is forbidden'), null)
-})
+import { classifyProbe, isUnreachableK8sError } from './clusterAccessError.ts'
 
 test('recognises "never reached the API server" as unreachable, not denied', () => {
   // What the main process's request deadline produces once it crosses IPC.
@@ -33,7 +9,6 @@ test('recognises "never reached the API server" as unreachable, not denied', () 
     'Error: The Kubernetes API did not respond within 30s — the cluster endpoint may be unreachable from this machine.'
 
   assert.ok(isUnreachableK8sError(timeout))
-  assert.ok(!isForbiddenK8sError(timeout))
 
   for (const code of ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET']) {
     assert.ok(

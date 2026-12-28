@@ -22,6 +22,7 @@ import {
   requireTeamRole,
 } from '@/middleware/auth'
 import { jiraPendingOAuth, teamByosBindings } from '@/models'
+import { registerOAuthCancel } from '@/routes/connector-oauth-shared'
 
 import type { TeamAuthVariables, JiraSiteVariables } from '@/middleware/auth'
 import type { JiraSiteBinding } from '@/models'
@@ -99,20 +100,7 @@ jiraSitesRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async (c)
   })
 })
 
-jiraSitesRoutes.delete('/start-oauth/:state', requireTeamRole('ADMINISTRATOR'), async (c) => {
-  // Allow the desktop to cancel a pending grant if the user closes the dialog
-  // before authorising in the browser. Idempotent.
-  const state = c.req.param('state')
-
-  if (!state || !/^[a-f0-9]{1,128}$/i.test(state)) {
-    throw new AppError(400, 'invalid_state', 'Invalid state token')
-  }
-  const teamId = parseObjectId(c.get('teamId'), 'teamId')
-
-  await jiraPendingOAuth().deleteOne({ _id: state, teamId })
-
-  return c.body(null, 204)
-})
+registerOAuthCancel(jiraSitesRoutes, jiraPendingOAuth)
 
 const bindingScoped = new Hono<{ Variables: JiraSiteVariables }>()
 

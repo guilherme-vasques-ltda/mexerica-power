@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { useHelpMenu } from '../../components/sidebar/useHelpMenu'
@@ -20,8 +20,10 @@ import { mergePages } from '../berga/tower-model'
 import { BotsSettings } from '../bot-settings/BotsSettings'
 import { CONNECT_AI_SECTION } from '../connect-ai/settings-nav'
 import { ConnectedAppsSection } from '../connected-apps/ConnectedAppsSection'
+import { ContactDialog } from '../contact/ContactDialog'
 import { FilesSettings } from '../files/FilesSettings'
 import { STORAGE_CONNECT_ANCHOR } from '../files/settings-link'
+import { MyPages } from '../pages/MyPages'
 import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
@@ -33,6 +35,7 @@ import {
   CONNECTED_APPS_SECTION,
   ENGINES_SECTION,
   FILES_SECTION,
+  PAGES_SECTION,
   APPEARANCE_SECTION,
   HELP_SECTION,
   PROJECTS_SECTION,
@@ -49,9 +52,10 @@ export type SectionContext = {
   visit?: number
   onClose?: () => void
   teamId: string | undefined
+  teamName?: string
   userId: string
   onSelect: (section: string) => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenConversation?: (sessionId: string, teamId?: string) => void
   onOpenShortcutsHelp?: () => void
 }
 
@@ -118,6 +122,7 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
   const help = useHelpMenu(onOpenShortcutsHelp)
   const { changelog, update } = help
   const { markSeen, unread } = changelog
+  const [contactOpen, setContactOpen] = useState(false)
 
   // Opening Help reads the news, as opening the old Help menu did.
   useEffect(() => {
@@ -141,6 +146,12 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
             </Button>
           </div>
         )}
+        <div className={ROW}>
+          <span className="text-[13px] text-main">{t('Talk to the people who make Mexerica')}</span>
+          <Button size="sm" variant="secondary" onClick={() => setContactOpen(true)}>
+            {t('Open')}
+          </Button>
+        </div>
         {onOpenShortcutsHelp && (
           <div className={ROW}>
             <span className="flex items-center gap-2 text-[13px] text-main">
@@ -179,6 +190,7 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
         </div>
       </div>
       {help.dialogs}
+      {contactOpen && <ContactDialog onClose={() => setContactOpen(false)} />}
     </div>
   )
 }
@@ -198,6 +210,7 @@ export function MexericaSettingsSection({
   const Screen = SCREENS_WITHOUT_CONTEXT[section]
 
   if (Screen) return <Screen />
+  if (section === PAGES_SECTION) return <MyPages onOpenConversation={context.onOpenConversation} />
   if (section === HELP_SECTION) return <HelpSection {...context} />
   // Engines was its own screen before AI for Bots; a link to it still lands there.
   if (section === CONNECT_AI_SECTION || section === ENGINES_SECTION)
@@ -208,6 +221,7 @@ export function MexericaSettingsSection({
     return (
       <AppearanceWithParts
         teamId={teamId}
+        teamName={context.teamName}
         userId={context.userId}
         anchor={context.anchor}
         appearance={fallback}

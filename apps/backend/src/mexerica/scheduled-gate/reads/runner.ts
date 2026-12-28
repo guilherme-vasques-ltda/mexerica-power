@@ -10,7 +10,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { releaseGateSlot, tryAcquireGateSlot } from '../concurrency'
 
 import { liveGatePauseDeps, pauseAfterErrors } from './auto-pause'
-import { ReadsFailure } from './failure'
+import { ReadsFailure, withTimeout } from './failure'
 import { liveDestinationPrivate } from './destination'
 import { liveReadsPort } from './reader'
 import { standingOf } from './standing'
@@ -99,21 +99,6 @@ const finish = (
   durationMs: Date.now() - startedAt,
   ...extra,
 })
-
-async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const limit = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      reject(new ReadsFailure('timeout'))
-    }, ms)
-  })
-
-  try {
-    return await Promise.race([work, limit])
-  } finally {
-    clearTimeout(timer)
-  }
-}
 
 function reasonOf(error: unknown): ReadsReason {
   return error instanceof ReadsFailure ? error.reason : 'read_failed'

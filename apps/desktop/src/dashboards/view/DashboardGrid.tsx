@@ -12,14 +12,14 @@ export function DashboardGrid({
   loading,
   onOpen,
   onMenu,
-  hasMenu = () => true,
+  hasMenu,
 }: {
   dashboards: NuphosDashboard[]
   loading: boolean
   onOpen: (dashboard: NuphosDashboard) => void
-  onMenu?: (dashboard: NuphosDashboard, position: { x: number; y: number }) => void
+  onMenu: (dashboard: NuphosDashboard, position: { x: number; y: number }) => void
   /** Whether this member may do anything from a dashboard's menu; its button is left out otherwise. */
-  hasMenu?: (dashboard: NuphosDashboard) => boolean
+  hasMenu: (dashboard: NuphosDashboard) => boolean
 }) {
   if (loading) return <div className="h-24 animate-pulse rounded-xl bg-surface-muted" />
 
@@ -30,7 +30,7 @@ export function DashboardGrid({
           key={dashboard.id}
           className="group relative min-w-0 rounded-xl border border-line-control hover:bg-state-hover"
           onContextMenu={(event) => {
-            if (!onMenu || !hasMenu(dashboard)) return
+            if (!hasMenu(dashboard)) return
             event.preventDefault()
             onMenu(dashboard, { x: event.clientX, y: event.clientY })
           }}
@@ -54,7 +54,7 @@ export function DashboardGrid({
               {t('Updated')} · {new Date(dashboard.updatedAt).toLocaleDateString()}
             </span>
           </button>
-          {onMenu && hasMenu(dashboard) && (
+          {hasMenu(dashboard) && (
             <button
               type="button"
               aria-label={t('More actions')}

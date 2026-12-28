@@ -404,6 +404,58 @@ test('waking up leaves a tunnel that is still answering alone', (t) => {
   client.stop()
 })
 
+test('waking after a long sleep redials in 500ms instead of waiting on a tunnel the backend closed', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const { backends, changes, client } = setup()
+
+  backends[0]?.emit('open')
+  // The computer sleeps: the clock moves and no timer runs before the wake is heard.
+  t.mock.timers.setTime(Date.now() + 60_000)
+  client.reconnectNow()
+  assert.deepEqual(changes.at(-1), [false, false])
+  t.mock.timers.tick(500)
+
+  assert.equal(backends.length, 2)
+  // The unlock that follows leaves the new dial alone.
+  client.reconnectNow()
+  assert.equal(backends.length, 2)
+  client.stop()
+})
+
+test('a short sleep, which the backend waited out, keeps the tunnel and its streams', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const { backends, client } = setup()
+
+  backends[0]?.emit('open')
+  t.mock.timers.setTime(Date.now() + 24_000)
+  client.reconnectNow()
+  backends[0]?.emit('message', { data: JSON.stringify({ t: 'ping' }) })
+  t.mock.timers.tick(5_000)
+
+  assert.equal(backends.length, 1)
+  client.stop()
+})
+
+test('for 30s after a wake at most 2s pass between dials that fail', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const { backends, backend, client } = setup()
+
+  backend().emit('open')
+  backend().emit('close', { code: 1006 })
+  client.reconnectNow()
+  // Past the window, the usual backoff is back.
+  for (const wait of [500, 1_000, ...Array<number>(15).fill(2_000), 10_000]) {
+    const dials = backends.length
+
+    backend().emit('close', { code: 1006 })
+    t.mock.timers.tick(wait - 1)
+    assert.equal(backends.length, dials)
+    t.mock.timers.tick(1)
+    assert.equal(backends.length, dials + 1)
+  }
+  client.stop()
+})
+
 test('a takeover by another app on this computer asks back until that app is gone', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { backend, reclaims, changes, client } = setup()

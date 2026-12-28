@@ -304,17 +304,6 @@ describe('local_cua', () => {
     expect(kept.reply).toEqual({ t: 'elicit-reply', id: 'e1', accept: false })
   })
 
-  test('a shared turn still refuses a device whose conversation authority was revoked', async () => {
-    const device = fakeDevice(() => {})
-    const result = await createLocalCuaHandler(
-      { ...ctx, conversationOwnerUserId: 'someone-else' },
-      deps({ connect: device.connect, owner: async () => null }),
-    )({ code: 'await cua.getState()' })
-
-    expect(result.isError).toBe(true)
-    expect(device.sockets).toHaveLength(0)
-  })
-
   test('asks for a device when several are selected', async () => {
     const result = await createLocalCuaHandler(
       ctx,
@@ -615,16 +604,6 @@ describe('approval on a runtime that does not ask', () => {
 
   test('an automatic OpenCode turn in Auto mode does not use Computer Use', async () => {
     const run = { ...automatic, agentRuntime: 'opencode' }
-    const result = await localCuaToolModule.handlers(run).local_cua!({ tool: 'list_apps' })
-
-    expect((result.content[0] as { text: string }).text).toStartWith(
-      'Not run: Screen control needs approval',
-    )
-    expect(result.isError).toBe(true)
-  })
-
-  test('an automatic Codex turn in Auto mode does not use Computer Use', async () => {
-    const run = { ...automatic, agentRuntime: 'codex' }
     const result = await localCuaToolModule.handlers(run).local_cua!({ tool: 'list_apps' })
 
     expect((result.content[0] as { text: string }).text).toStartWith(

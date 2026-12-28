@@ -53,6 +53,8 @@ function refresh(teamId: string, userId: string, kind: AloneKind) {
     person: () => peopleKeys.all(peopleScope(teamId, userId)),
     bot_face: () => queryKeys.agentSessions(teamId),
     rename: () => queryKeys.agentSessions(teamId),
+    // My tasks keeps no cache of its own to refresh.
+    task: () => [...bergaKeys.all(teamId, userId), 'history'],
   }
 
   return Promise.all([

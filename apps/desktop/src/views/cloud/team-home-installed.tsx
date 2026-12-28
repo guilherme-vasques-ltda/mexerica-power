@@ -45,7 +45,7 @@ function InstalledConnector({
         )}
       >
         <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          <IntegrationPlatformIcon provider={row.provider} size={20} />
+          <IntegrationPlatformIcon provider={row.provider} />
         </span>
         {attention && (
           <span className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-warning" />

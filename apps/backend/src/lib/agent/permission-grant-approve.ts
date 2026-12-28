@@ -6,9 +6,6 @@ import {
 import type { PermissionGrantProposal } from '@/lib/agent/permission-grants'
 
 export type ApprovePermissionGrantResult =
-  /** The proposal reached a terminal state — `executed`, or `failed` with the
-   *  per-change errors on the document. IAM is not transactional, so a partial
-   *  batch is a real outcome, not an exception. */
   | { ok: true; proposal: PermissionGrantProposal }
   | { ok: false; reason: 'not_found' | 'not_pending'; message: string }
 
@@ -22,7 +19,7 @@ export async function approvePermissionGrantProposal(_args: {
   proposalId: string
   actorUserId: string
 }): Promise<ApprovePermissionGrantResult> {
-  // Historical cards and Slack buttons may still call this entry point.
+  // Only the HTTP approve route for historical proposals still calls this.
   // The retired workflow must never mint a privileged credential or write IAM.
 
   return {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -19,7 +20,7 @@ mock.module('../agent/channelPeople', () => ({
 const { chatSidebarItem } = await import('./chat-item')
 const { SidebarItemContextMenu } = await import('./item-context-menu')
 
-type MenuItem = { key: string; label: string; onSelect: () => void }
+type MenuItem = { key: string; label: string; disabled?: boolean; onSelect: () => void }
 
 const conversation: AgentConversation = {
   sessionId: 'chat-a',
@@ -53,6 +54,9 @@ function menuFor(row: Partial<AgentConversation>): MenuItem[] {
       calls.push(`archive ${sessionId}`)
     },
     confirmArchiveBot: ignore,
+    confirmLeaveChat: (sessionId) => {
+      calls.push(`confirm chat ${sessionId}`)
+    },
     confirmLeaveTask: (sessionId) => {
       calls.push(`confirm leave ${sessionId}`)
     },
@@ -66,7 +70,18 @@ function menuFor(row: Partial<AgentConversation>): MenuItem[] {
 }
 const labels = (row: Partial<AgentConversation>) => menuFor(row).map((item) => item.label)
 
-test('a group chat is left from its menu, by a member and by its owner', () => {
+test('a watched group can be unwatched, except for external or older listings', () => {
+  const group = { kind: 'channel' as const, group: true as const }
+
+  assert.ok(labels({ ...group, watching: true }).includes('Unwatch chat'))
+  assert.ok(labels({ ...group, watching: false }).includes('Watch chat'))
+  assert.ok(!menuFor(group).some((item) => item.key === 'watch'))
+  assert.ok(
+    !menuFor({ ...group, watching: true, external: 'slack' }).some((item) => item.key === 'watch'),
+  )
+})
+
+test('a group chat asks for confirmation from its menu, by a member and by its owner', () => {
   for (const isOwner of [false, true]) {
     const items = menuFor({ kind: 'channel', isOwner })
 
@@ -74,7 +89,7 @@ test('a group chat is left from its menu, by a member and by its owner', () => {
     assert.ok(!items.some((item) => item.label.startsWith('Archive')))
     calls.length = 0
     items.find((item) => item.key === 'leave')?.onSelect()
-    assert.deepEqual(calls, ['leave chat-a team-a me'])
+    assert.deepEqual(calls, ['confirm chat chat-a'])
   }
 })
 
@@ -148,6 +163,7 @@ test('Move to on a pinned Bot unpins it first, so it shows in the Session', asyn
         archiveChat: () => Promise.resolve(),
         confirmArchiveBot: ignore,
         confirmLeaveTask: ignore,
+        confirmLeaveChat: ignore,
         changeGroupPhoto: ignore,
         unlinkChat: () => Promise.resolve(),
       }) as ReactElement<{ items: MenuItem[] }>
@@ -161,6 +177,32 @@ test('Move to on a pinned Bot unpins it first, so it shows in the Session', asyn
     .find((item) => item.key === 'move-to:s1')
     ?.onSelect()
   assert.deepEqual(toggled, ['agent-session:a'], 'an unpinned Bot is not toggled')
+  queryClient.clear()
+})
+
+test('only its owner moves a Bot to a project; a teammate reads which one it is in', async () => {
+  const { queryClient } = await import('../../lib/query/client')
+  const { projectKeys } = await import('../../mexerica/projects/queries')
+  const projects = (row: Partial<AgentConversation> & { mexericaProjectId?: string }) =>
+    menuFor({ avatar: '05-rembrandt', ...row })
+      .filter((item) => item.key.startsWith('project:') && item.label)
+      .map((item) => `${item.label}${item.disabled ? ' (only read)' : ''}`)
+  const all = ['Shop', 'Fair', 'No project']
+
+  queryClient.setQueryData(projectKeys.list('team-a', 'me'), [
+    { id: 'p1', name: 'Shop' },
+    { id: 'p2', name: 'Fair' },
+  ])
+  assert.deepEqual(projects({ isOwner: true }), all)
+  assert.deepEqual(projects({}), all, 'an older server does not say whose it is')
+  // An administrator is refused too: the server asks for the owner of the Bot, whatever the role.
+  for (const canManage of [false, true]) {
+    const theirs = { isOwner: false, canManage }
+
+    assert.deepEqual(projects(theirs), [])
+    assert.deepEqual(projects({ ...theirs, mexericaProjectId: 'p2' }), ['Fair (only read)'])
+    assert.deepEqual(projects({ ...theirs, mexericaProjectId: 'hidden' }), [])
+  }
   queryClient.clear()
 })
 

@@ -11,9 +11,7 @@ export type EndEventCtx = Pick<
   PanelCtx,
   | 'fireStopNotification'
   | 'deferEndUntilTextDrained'
-  | 'kubeContextRef'
   | 'pendingEndEffectsRef'
-  | 'queueTranscriptSync'
   | 'setTabs'
   | 'stoppedRunIdsRef'
   | 'streamOwnersRef'
@@ -22,7 +20,6 @@ export type EndEventCtx = Pick<
   | 'textBuffersRef'
   | 'turnCompleteRef'
   | 'turnPausedRef'
-  | 'urlRef'
 >
 
 export function runEndEvent(ctx: EndEventCtx, streamId: string) {
@@ -70,7 +67,6 @@ export function runEndEvent(ctx: EndEventCtx, streamId: string) {
 
   setTabs((prev) =>
     decideEndOfStream(
-      ctx,
       { streamId, pendingText, sawTurnComplete, sawTurnPaused, stopRequested, decision },
       prev,
     ),
@@ -105,9 +101,8 @@ export function runEndEvent(ctx: EndEventCtx, streamId: string) {
   if (decision.updaterRan) applyEndEventEffects()
   else {
     // React ran the updater during a later render instead of eagerly, so the
-    // decisions do not exist yet. #616 made this survivable; this makes it
-    // visible, because a queue that never drains is exactly how a turn hangs
-    // with nothing to show for it.
+    // decisions do not exist yet. Make that visible, because a queue that never
+    // drains is exactly how a turn hangs with nothing to show for it.
     const queuedAt = Date.now()
 
     track('agent_end_effects_deferred', { stream_id: streamId })

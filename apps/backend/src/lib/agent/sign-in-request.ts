@@ -42,8 +42,6 @@ export const NOTIFY_REPEAT_MS = 30 * 60_000
 export const NUDGES_PER_HOUR = 10
 const NUDGES_PER_DAY = 30
 
-export { ASK_OPEN_MS }
-
 /** The ask holding this conversation's sends: only one about the agent it runs on now. */
 export function openSignInRequest(
   conversation: Partial<NudgeConversation> | null | undefined,
@@ -68,7 +66,7 @@ export function releaseWhenAskLapses(
     setTimeout(work, ms).unref(),
 ): void {
   if (lapses.has(key)) return
-  const delayMs = Math.max(new Date(ask.askedAt).getTime() + ASK_OPEN_MS - now, 0) + 1_000
+  const delayMs = Math.max(new Date(ask.askedAt).getTime() + ASK_OPEN_MS - now, 0) + 100
 
   lapses.set(
     key,

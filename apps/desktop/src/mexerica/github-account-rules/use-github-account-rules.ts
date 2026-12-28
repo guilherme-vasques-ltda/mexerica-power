@@ -8,7 +8,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { githubAccountRulesWriteError } from './contract'
 
-import type { GithubAccountRulesView, GithubAccountRules } from './contract'
+import type { GithubAccountRules } from './contract'
 
 export const githubAccountRulesKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'github-account-rules'] as const
@@ -53,5 +53,3 @@ export function useSaveGithubAccountRules(teamId: string) {
     queryClient,
   )
 }
-
-export type { GithubAccountRulesView }

@@ -117,6 +117,9 @@ const stageRepair = {
   action: 'automation_resume' as const,
 }
 let stopped: object[] = []
+let answerLost = false
+/** Holds or fails the list read that follows a start. */
+let reread: (() => Promise<boolean>) | undefined
 let decided: ((op: WorkflowsOperation, run: WorkflowRun) => void) | undefined
 let workflows: Workflow[] = []
 let runs: WorkflowRun[] = []
@@ -127,6 +130,8 @@ function reset() {
   opened.length = 0
   failures = {}
   stopped = []
+  answerLost = false
+  reread = undefined
   decided = undefined
   workflows = [
     makeWorkflow(w1, 'Corrigir PR'),
@@ -215,7 +220,12 @@ Object.assign(dom, {
 
         return errorResponse(failure.status, failure.code, failure.message)
       }
-      if (op.kind === 'workflows') return { ok: true, value: { workflows, runs } }
+      if (op.kind === 'workflows') {
+        if (reread && ops.some((earlier) => earlier.kind === 'startWorkflowRun'))
+          if (!(await reread())) return errorResponse(0, 'projects_unreachable', 'No answer')
+
+        return { ok: true, value: { workflows, runs: [...runs] } }
+      }
       if (op.kind === 'workflowTemplates') return { ok: true, value: templates }
       if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
       if (op.kind === 'setWorkflowEnabled') {
@@ -230,6 +240,7 @@ Object.assign(dom, {
         const started = makeRun('555555555555555555555555', op.workflowId)
 
         runs.unshift(started)
+        if (answerLost) return errorResponse(0, 'projects_unreachable', 'No answer')
 
         return { ok: true, value: started }
       }
@@ -452,10 +463,6 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
       'approve request',
     )
     await settle(() => view.container.textContent?.includes('Aprovado') === true, 'approval result')
-
-    const rejectOp = ops.find((op) => op.kind === 'decideWorkflowRun')
-
-    assert.equal(rejectOp?.decision, 'approve')
   } finally {
     await view.close()
   }
@@ -498,6 +505,60 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
     await settle(() => ops.some((op) => op.kind === 'startWorkflowRun'), 'start request')
   } finally {
     await second.close()
+  }
+})
+
+/** The page of a workflow without runs, its start pressed and the run made with its answer lost. */
+async function startWithoutAnswer() {
+  runs = []
+  answerLost = true
+  const view = await mount()
+  const start = () => button(view.container, 'Iniciar execução')
+  const reads = () => ops.filter((op) => op.kind === 'workflows').length
+
+  await settle(() => start() !== undefined, 'the workflow')
+  const before = reads()
+
+  await click(start())
+  await settle(() => messages.length > 0, 'the failure')
+
+  return { view, start, rereads: () => reads() - before }
+}
+
+test('a run that started with its answer lost shows before the button works again', async () => {
+  let release: (() => void) | undefined
+
+  reread = () =>
+    new Promise((resolve) => {
+      release = () => resolve(true)
+    })
+  const { view, start, rereads } = await startWithoutAnswer()
+
+  try {
+    // The second workflow is off, so the first button with these words is the one just pressed.
+    await settle(() => rereads() === 1, 'the list read again')
+    assert.ok(button(view.container, 'Iniciando…')?.hasAttribute('disabled'))
+    release?.()
+    await settle(() => button(view.container, 'Iniciando…') === undefined, 'the button')
+    assert.equal(start()?.hasAttribute('disabled'), false)
+    assert.match(view.container.textContent ?? '', /Na fila/)
+    assert.equal(messages.length, 1)
+  } finally {
+    await view.close()
+  }
+})
+
+test('the list stays and the button comes back when it cannot be read again either', async () => {
+  reread = async () => false
+  const { view, start } = await startWithoutAnswer()
+
+  try {
+    await settle(() => button(view.container, 'Iniciando…') === undefined, 'the button')
+    assert.equal(start()?.hasAttribute('disabled'), false)
+    assert.match(view.container.textContent ?? '', /Corrigir PR/)
+    assert.equal(messages.length, 1)
+  } finally {
+    await view.close()
   }
 })
 
@@ -988,6 +1049,28 @@ test('a repair refused over its shared conversation says where to create it', as
       'the shared conversation toast',
     )
     assert.notEqual(modal(), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a repair that started with its answer lost closes its dialog', async () => {
+  onlyRepair({})
+  runs = []
+  answerLost = true
+  stopped = [{ id: automationId, name: 'Relatório diário', failures: 5, stoppedAt: at }]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const modal = () => view.container.querySelector('[data-modal]')
+
+    await settle(() => modal()?.querySelector('select') !== null, 'the stopped automations')
+    await click(button(modal() as unknown as ParentNode, 'Iniciar execução'))
+    await settle(() => modal() === null, 'the dialog to close')
+    assert.match(view.container.textContent ?? '', /Na fila/)
+    assert.equal(messages.length, 1)
   } finally {
     await view.close()
   }

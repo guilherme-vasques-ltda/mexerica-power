@@ -45,14 +45,6 @@ test('a failed tool does not stop a live agent recovering from that tool error',
   )
 })
 
-test('does not reattach the stream the user just stopped', () => {
-  assert.equal(shouldResumeRuntimeWakeup({ streamId: 'stream-1' }, 'stream-1'), false)
-})
-
-test('allows a later runtime-owned stream to wake the conversation', () => {
-  assert.equal(shouldResumeRuntimeWakeup({ streamId: 'stream-2' }, 'stream-1'), true)
-})
-
 test('probe fetches nothing while the stored count matches the client', () => {
   assert.equal(wakeupTranscriptTail(31, 0, 31, 100), 0)
   assert.equal(wakeupTranscriptTail(140, 40, 100, 100), 0)

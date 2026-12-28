@@ -229,6 +229,33 @@ test('the profile menu opens Stats, between the accounts and Settings', async ()
   }
 })
 
+test('Bot resource use is in the profile menu above Stats, not on the rail', async () => {
+  const calls: string[] = []
+  const view = await render({
+    ...team(calls),
+    resourceMonitor: { active: false, onOpen: () => calls.push('resources') },
+  })
+
+  Object.defineProperty(dom, 'api', {
+    configurable: true,
+    value: { authListAccounts: () => Promise.resolve([]) },
+  })
+  try {
+    assert.equal(view.button('Bot resource use'), undefined)
+    await act(() => view.button('Example Person')?.click())
+    const items = [...dom.document.querySelectorAll('[role="menuitem"]')]
+    const names = items.map((item) => item.textContent?.trim())
+    const at = names.indexOf('Bot resource use')
+
+    assert.ok(at >= 0, names.join(' | '))
+    assert.equal(names[at + 1], 'Stats')
+    await act(() => (items[at] as unknown as HTMLElement).click())
+    assert.deepEqual(calls, ['resources'])
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('Settings has no button of its own: the profile menu opens it once', async () => {
   const calls: string[] = []
   const view = await render(team(calls))

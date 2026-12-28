@@ -82,7 +82,3 @@ export function normalizeHostUrl(input: string): string {
   // Strip trailing slashes + the path; we only want origin.
   return url.origin
 }
-
-export function isDefaultHost(hostUrl: string): boolean {
-  return normalizeHostUrl(hostUrl) === 'https://gitlab.com'
-}

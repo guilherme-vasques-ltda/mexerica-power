@@ -4,8 +4,6 @@ import { useDb } from '@/lib/test/doubles/db'
 
 import { getConversations } from './conversations-list'
 
-import type * as dbActual from '@/lib/db'
-
 type Doc = Record<string, unknown>
 
 let lastQuery: Doc | undefined

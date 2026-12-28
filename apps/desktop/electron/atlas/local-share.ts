@@ -3,7 +3,6 @@ import { call } from './client.ts'
 import type {
   LocalAgentShareState,
   LocalShareInput,
-  LocalShareTrust,
   SignInAsk,
 } from '../../src/api/device-types.ts'
 import type { AccessHistoryPage } from '../../src/api/device-access-types.ts'
@@ -23,27 +22,6 @@ export function setDeviceShare(
   input: LocalShareInput,
 ): Promise<LocalAgentShareState> {
   return call<LocalAgentShareState>('PUT', share(deviceId, teamId), input, { retry: false })
-}
-
-const trusts = (deviceId: string, teamId: string, actorId?: string) =>
-  `/agent/devices/${encodeURIComponent(deviceId)}/share-trusts${
-    actorId ? `/${encodeURIComponent(actorId)}` : ''
-  }?teamId=${encodeURIComponent(teamId)}`
-
-/** Teammates the owner trusts on this computer in this team. */
-export async function listShareTrusts(
-  deviceId: string,
-  teamId: string,
-): Promise<LocalShareTrust[]> {
-  return (await call<{ trusts: LocalShareTrust[] }>('GET', trusts(deviceId, teamId))).trusts
-}
-
-export async function dropShareTrust(
-  deviceId: string,
-  teamId: string,
-  actorId: string,
-): Promise<void> {
-  await call('DELETE', trusts(deviceId, teamId, actorId), undefined, { retry: false })
 }
 
 const runtime = (teamId: string, runtimeId: string) =>

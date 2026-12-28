@@ -14,15 +14,15 @@ export type LinearSecret = {
   ciphertext: string
 }
 
-type Settings = { encryptionKey?: string; encryptionKeyId: string }
-
 const unavailable = () =>
   new AppError(503, 'linear_unavailable', 'Linear is not configured on this server')
 
 const reconnect = () =>
   new AppError(409, 'linear_reconnect', 'Connect this Linear account again to keep using it')
 
-function keys(settings: Settings = config.byos.linear) {
+function keys() {
+  const settings = config.byos.linear
+
   if (!settings.encryptionKey) throw unavailable()
   try {
     return {
@@ -35,9 +35,9 @@ function keys(settings: Settings = config.byos.linear) {
 }
 
 /** Whether Linear keys can be stored and read on this server. */
-export function sealAvailable(settings: Settings = config.byos.linear): boolean {
+export function sealAvailable(): boolean {
   try {
-    keys(settings)
+    keys()
 
     return true
   } catch {

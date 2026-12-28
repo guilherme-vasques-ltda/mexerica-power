@@ -15,7 +15,6 @@ if (params.get('os') === 'mac') {
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
 if (classic) localStorage.setItem('mexerica.style', 'classic')
 else localStorage.removeItem('mexerica.style')
 if (params.get('switch') === 'off') localStorage.setItem('mexerica.effortShortcuts', '0')

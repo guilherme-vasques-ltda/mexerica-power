@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useBergaCompanion } from '../../mexerica/berga/companion'
+import { useStarredPanelLinkOpeners } from '../../mexerica/favorite-panel/open'
+
 import { useWorkspaceAccounts } from './useWorkspaceAccounts'
 import { useWorkspaceActiveTab } from './useWorkspaceActiveTab'
 import { useWorkspaceAgentLinks } from './useWorkspaceAgentLinks'
@@ -5,7 +9,6 @@ import { useWorkspaceBreadcrumb } from './useWorkspaceBreadcrumb'
 import { useWorkspaceChatLinks } from './useWorkspaceChatLinks'
 import { useWorkspaceClusterEntry } from './useWorkspaceClusterEntry'
 import { useWorkspaceInvitations } from './useWorkspaceInvitations'
-import { useWorkspaceLinkOpeners } from './useWorkspaceLinkOpeners'
 import { useWorkspaceNamespaces } from './useWorkspaceNamespaces'
 import { useWorkspaceRefresh } from './useWorkspaceRefresh'
 import { useWorkspaceScopeActions } from './useWorkspaceScopeActions'
@@ -58,7 +61,7 @@ export function useWorkspaceController(props: WorkspaceProps) {
   const acc14 = { ...acc14a, ...s14b }
   const s15 = useWorkspaceToolbar(acc14)
   const acc15 = { ...acc14, ...s15 }
-  const s16 = useWorkspaceLinkOpeners(acc15)
+  const s16 = useStarredPanelLinkOpeners(acc15)
   const acc16 = { ...acc15, ...s16 }
   const s17 = useWorkspaceChatLinks(acc16)
   const acc17 = { ...acc16, ...s17 }
@@ -67,7 +70,16 @@ export function useWorkspaceController(props: WorkspaceProps) {
   const s19 = useWorkspaceShortcuts(acc18)
   const acc19 = { ...acc18, ...s19 }
 
-  return acc19
+  const companion = useBergaCompanion({
+    teamId: acc19.scope?.teamId,
+    userId: props.user.id,
+    sessionId: acc19.selectedSessionId,
+    page: acc19.mainPageTab?.active ?? acc19.taskSessionId ?? undefined,
+    dockOpen: acc19.dockOpen,
+    closeDock: () => acc19.workspaceActions.setDockOpen(false),
+  })
+
+  return { ...acc19, companion }
 }
 
 export type WorkspaceController = ReturnType<typeof useWorkspaceController>

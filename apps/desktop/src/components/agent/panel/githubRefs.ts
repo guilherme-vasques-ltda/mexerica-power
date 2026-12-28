@@ -1,5 +1,5 @@
+import type { GithubRefKey } from '../../../../shared/types/github-pr-detail.ts'
 import type { Part } from './parts.ts'
-import type { GithubRefKey } from '../../../types/github-pr-detail.ts'
 
 /** `url` is the canonical key for lookup and dedupe; `href` is where the link actually points. */
 export type GithubRef = GithubRefKey & { kind: 'pull' | 'issue'; url: string; href: string }

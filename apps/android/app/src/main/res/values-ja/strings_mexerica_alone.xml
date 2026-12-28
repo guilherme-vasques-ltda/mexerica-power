@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">さらに読み込む</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">今日</string>
+    <string name="mexerica_alone_my_tasks">マイタスク</string>
+    <string name="mexerica_alone_field_priority">優先度</string>
+    <string name="mexerica_alone_field_date">日付</string>
+    <string name="mexerica_alone_priority_none">優先度なし</string>
+    <string name="mexerica_alone_priority_low">低</string>
+    <string name="mexerica_alone_priority_normal">中</string>
+    <string name="mexerica_alone_priority_high">高</string>
+    <string name="mexerica_alone_task_updated">タスクを更新しました: %1$s</string>
 </resources>

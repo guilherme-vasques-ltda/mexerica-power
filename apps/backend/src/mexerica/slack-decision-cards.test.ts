@@ -37,7 +37,6 @@ let activeChannelGrant: SlackChannelMapping | null = null
 let freshConversation: AgentConversation | null = null
 let recordMatchedCount = 1
 let markPublishMatchedCount = 1
-let failPost = false
 let failUpdate = false
 let postSeq = 0
 let onPostMessage: (() => void) | null = null
@@ -78,7 +77,6 @@ useSlackInstallations({
 })
 useSlackApi({
   postSlackMessage: (args) => {
-    if (failPost) return Promise.reject(new Error('slack post failed'))
     posted.push(args)
     onPostMessage?.()
     postSeq += 1
@@ -149,7 +147,6 @@ beforeEach(() => {
   freshConversation = null
   recordMatchedCount = 1
   markPublishMatchedCount = 1
-  failPost = false
   failUpdate = false
   onPostMessage = null
 })
@@ -352,7 +349,7 @@ describe('Slack decision card Block Kit builder', () => {
         }
       }
     }
-    expect(clampEscapedMrkdwn(`${'a'.repeat(2997)}&amp;`, 3000)).toBe(`${'a'.repeat(2997)}…`)
+    expect(clampEscapedMrkdwn(`${'a'.repeat(2997)}&amp;`)).toBe(`${'a'.repeat(2997)}…`)
   })
 
   test('renders Slack answered choice in dedicated plain_text block isolated from mrkdwn', () => {

@@ -23,14 +23,12 @@ export type LiveCatalogCall = DiscoveryAudience & {
 }
 
 type Card = {
-  audience: DiscoveryAudience
   target: CatalogTarget
   server: string
   tool: string
   arguments: object
   binding: string
   requiresHuman: boolean
-  externalRead: boolean
 }
 
 type Dispatch = {
@@ -96,20 +94,12 @@ export async function dispatchCatalogTool(
   }
   const decision = await deps.approve(
     {
-      audience: {
-        teamId: initial.teamId,
-        sessionId: initial.sessionId,
-        actorId: initial.actorId,
-        turnId: initial.turnId,
-        executionId: initial.executionId,
-      },
       target,
       server: initial.target.server,
       tool: initial.target.tool,
       arguments: prepared.visible,
       binding,
       requiresHuman: initial.requiresHuman ?? false,
-      externalRead: initial.externalRead ?? false,
     },
     async () => Boolean(await currentCall()),
   )

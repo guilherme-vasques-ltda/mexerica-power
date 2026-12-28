@@ -3,9 +3,9 @@ import { test } from 'node:test'
 
 import {
   buildBackgroundWorkModel,
+  commandItemsOf,
   formatBackgroundSummary,
   formatElapsedLabel,
-  INLINE_VISIBLE_LIMIT,
   OUTPUT_MAX_DISPLAY_LIMIT,
   OUTPUT_PREVIEW_LIMIT,
   RECENT_DONE_WINDOW_MS,
@@ -43,13 +43,12 @@ test('empty inputs yield an empty model', () => {
     sessionId: 'parent-1',
     conversations: [],
     runtimeStates: new Map(),
-    runtimeState: undefined,
+    commands: [],
     now: NOW,
   })
 
   assert.equal(model.hasItems, false)
   assert.equal(model.hasActive, false)
-  assert.equal(model.totalCount, 0)
   assert.deepEqual(model.items, [])
   assert.equal(formatBackgroundSummary(0, 0), '')
 })
@@ -108,7 +107,7 @@ test('combines active sub-tasks, running commands, and recent done sub-tasks whi
     sessionId: 'parent-1',
     conversations: [[running, waiting, recentDone, staleDone]],
     runtimeStates,
-    runtimeState: parentRuntime,
+    commands: commandItemsOf(parentRuntime),
     now: NOW,
   })
 
@@ -116,7 +115,6 @@ test('combines active sub-tasks, running commands, and recent done sub-tasks whi
   assert.equal(model.hasActive, true)
   assert.equal(model.activeCount, 3)
   assert.equal(model.doneCount, 1)
-  assert.equal(model.totalCount, 4)
 
   // Ordering: active sub-tasks, then running commands, then recently done sub-tasks.
   assert.deepEqual(
@@ -124,10 +122,11 @@ test('combines active sub-tasks, running commands, and recent done sub-tasks whi
     ['subtask:sub-waiting', 'subtask:sub-running', 'command:tool-1', 'subtask:sub-done-recent'],
   )
 
-  const doneItem = model.subTasks.find((item) => item.sessionId === 'sub-done-recent')
+  const subTasks = model.items.filter((item) => item.kind === 'subtask')
+  const doneItem = subTasks.find((item) => item.sessionId === 'sub-done-recent')
 
   assert.equal(doneItem?.elapsedSeconds, 240)
-  const runningItem = model.subTasks.find((item) => item.sessionId === 'sub-running')
+  const runningItem = subTasks.find((item) => item.sessionId === 'sub-running')
 
   assert.equal(runningItem?.elapsedSeconds, 95)
 
@@ -151,13 +150,15 @@ test('handles missing and invalid timestamps without producing NaN', () => {
     sessionId: 'parent-1',
     conversations: [[broken]],
     runtimeStates,
-    runtimeState: undefined,
+    commands: [],
     now: NOW,
   })
 
-  assert.equal(model.subTasks.length, 1)
-  assert.equal(model.subTasks[0].title, 'Untitled job')
-  assert.equal(model.subTasks[0].elapsedSeconds, null)
+  const subTasks = model.items.filter((item) => item.kind === 'subtask')
+
+  assert.equal(subTasks.length, 1)
+  assert.equal(subTasks[0].title, 'Untitled job')
+  assert.equal(subTasks[0].elapsedSeconds, null)
   assert.equal(formatElapsedLabel(null), null)
   assert.equal(formatElapsedLabel(Number.NaN), null)
   assert.equal(formatElapsedLabel(0), null)
@@ -180,43 +181,13 @@ test('truncates long command output and tracks preview flag', () => {
     ],
   })
 
-  const model = buildBackgroundWorkModel({
-    sessionId: 'parent-1',
-    conversations: [],
-    runtimeStates: new Map(),
-    runtimeState: parentRuntime,
-    now: NOW,
-  })
+  const commands = commandItemsOf(parentRuntime)
 
-  assert.equal(model.commands.length, 1)
-  assert.equal(model.commands[0].outputTruncated, true)
-  assert.equal(model.commands[0].fullOutput, longOutput)
-  assert.equal(model.commands[0].outputPreview.length, OUTPUT_PREVIEW_LIMIT + 1)
-  assert.ok(model.commands[0].outputPreview.endsWith('…'))
-})
-
-test('supports large lists beyond INLINE_VISIBLE_LIMIT', () => {
-  const many = Array.from({ length: INLINE_VISIBLE_LIMIT + 4 }, (_, index) =>
-    makeConversation({
-      sessionId: `sub-${String(index)}`,
-      title: `Worker ${String(index)}`,
-      lastActiveAt: new Date(NOW - index * 1000).toISOString(),
-    }),
-  )
-  const runtimeStates = new Map<string, RuntimeExecution>(
-    many.map((conv) => [conv.sessionId, makeRuntime({ state: 'active', phase: 'executing' })]),
-  )
-
-  const model = buildBackgroundWorkModel({
-    sessionId: 'parent-1',
-    conversations: [many],
-    runtimeStates,
-    runtimeState: undefined,
-    now: NOW,
-  })
-
-  assert.equal(model.totalCount, INLINE_VISIBLE_LIMIT + 4)
-  assert.equal(model.activeCount, INLINE_VISIBLE_LIMIT + 4)
+  assert.equal(commands.length, 1)
+  assert.equal(commands[0].outputTruncated, true)
+  assert.equal(commands[0].fullOutput, longOutput)
+  assert.equal(commands[0].outputPreview.length, OUTPUT_PREVIEW_LIMIT + 1)
+  assert.ok(commands[0].outputPreview.endsWith('…'))
 })
 
 test('caps huge command output to OUTPUT_MAX_DISPLAY_LIMIT keeping tail', () => {
@@ -235,17 +206,11 @@ test('caps huge command output to OUTPUT_MAX_DISPLAY_LIMIT keeping tail', () => 
     ],
   })
 
-  const model = buildBackgroundWorkModel({
-    sessionId: 'parent-1',
-    conversations: [],
-    runtimeStates: new Map(),
-    runtimeState: parentRuntime,
-    now: NOW,
-  })
+  const commands = commandItemsOf(parentRuntime)
 
-  assert.equal(model.commands.length, 1)
-  assert.equal(model.commands[0].outputTruncated, true)
-  assert.equal(model.commands[0].fullOutput.length, OUTPUT_MAX_DISPLAY_LIMIT + 1)
-  assert.ok(model.commands[0].fullOutput.startsWith('…'))
-  assert.ok(model.commands[0].fullOutput.endsWith('-END'))
+  assert.equal(commands.length, 1)
+  assert.equal(commands[0].outputTruncated, true)
+  assert.equal(commands[0].fullOutput.length, OUTPUT_MAX_DISPLAY_LIMIT + 1)
+  assert.ok(commands[0].fullOutput.startsWith('…'))
+  assert.ok(commands[0].fullOutput.endsWith('-END'))
 })

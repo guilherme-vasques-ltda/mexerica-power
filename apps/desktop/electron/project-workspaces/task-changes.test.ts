@@ -7,8 +7,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { readUntracked } from './task-changes-files.ts'
-import { MAX_FILES, taskChanges } from './task-changes.ts'
+import { MAX_FILES, readUntracked } from './task-changes-files.ts'
+import { taskChanges } from './task-changes.ts'
 
 import type { WorktreeRecord } from '../../src/mexerica/project-workspaces/contract.ts'
 import type { TestContext } from 'node:test'

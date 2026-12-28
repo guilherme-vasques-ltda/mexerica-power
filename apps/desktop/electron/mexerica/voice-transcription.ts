@@ -1,3 +1,4 @@
+import { voiceModelId } from '../../shared/mexerica/voice/model-catalog.ts'
 import {
   dictationReserveProvider,
   RESERVE_HEADER,
@@ -9,17 +10,15 @@ import {
   VOICE_OFFLINE,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
-import { voiceModelId } from '../../shared/mexerica/voice/model-catalog.ts'
 import { parseTranscript } from '../../src/mexerica/voice/transcript.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
-import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { AccountChangedError } from '../auth-session.ts'
-import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { accountOf } from '../main/account-leave-core.ts'
 
 import { requireMuseDictationVersion } from './muse-dictation-consent.ts'
-import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+import { VOICE_ERRORS } from './voice-errors.ts'
+import { requireSafeVoice, voiceHeaders } from './voice-request.ts'
 
 import type { VoiceModelProvider } from '../../shared/mexerica/voice/model-catalog.ts'
 
@@ -123,8 +122,7 @@ async function dictate(
 
   // The take was recorded under one account, user and server: it never goes out under another.
   if (accountOf(current) !== account) throw new AccountChangedError()
-  if (!voiceOriginIsSafe(current.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  requireSafeVoice(current)
   const museVersion =
     (fields.catalogProvider ?? fields.provider) === 'meta'
       ? await requireMuseDictationVersion(current)
@@ -148,10 +146,7 @@ async function dictate(
     res = await fetch(`${current.api}${path}`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${current.token}`,
-        [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-        'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
-        'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+        ...voiceHeaders(current),
       },
       body: form,
       redirect: 'error',

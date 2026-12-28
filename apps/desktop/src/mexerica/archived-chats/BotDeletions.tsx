@@ -1,22 +1,18 @@
 import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
-import { fileCount, size } from '../files/labels'
+import { size } from '../files/labels'
 
 import type { BotDeletion } from '../../../shared/mexerica/bot-deletion'
 
 function outcome(deletion: BotDeletion): string | undefined {
   if (deletion.state === 'done')
     return deletion.freed.files > 0
-      ? t('Space freed: {size} ({files})', {
-          size: size(deletion.freed.bytes),
-          files: fileCount(deletion.freed.files),
-        })
-      : t('It had no stored files.')
-  if (deletion.waiting === 'computer')
-    return t('Waiting for your computer to turn on to delete the files kept there.')
+      ? t('{size} freed', { size: size(deletion.freed.bytes) })
+      : undefined
+  if (deletion.waiting === 'computer') return t('Waiting for your computer to turn on.')
 
-  return deletion.waiting && t('Something didn’t answer. Mexerica keeps trying on its own.')
+  return deletion.waiting && t('Something didn’t answer. Trying again.')
 }
 
 /** How each confirmed deletion is going. The space freed is told only once it is over. */

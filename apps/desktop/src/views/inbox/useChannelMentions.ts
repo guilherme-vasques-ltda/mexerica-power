@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api'
@@ -14,7 +15,11 @@ const MENTION_POLL_MS = 10_000
  * already shown.
  */
 export function useChannelMentions(teamId: string): ChannelMention[] | null {
-  const { data } = useQuery({
+  return useMentionList(teamId).data ?? null
+}
+
+export function useMentionList(teamId: string) {
+  return useQuery({
     queryKey: queryKeys.channelMentions(teamId),
     queryFn: async () => (await api.agentListChannelMentions(teamId)).mentions,
     refetchInterval: MENTION_POLL_MS,
@@ -23,6 +28,4 @@ export function useChannelMentions(teamId: string): ChannelMention[] | null {
     // A new one is notified, so it is read in the background too.
     refetchIntervalInBackground: true,
   })
-
-  return data ?? null
 }

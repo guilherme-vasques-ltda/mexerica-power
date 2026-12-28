@@ -52,7 +52,7 @@ use crate::mcp::flow::parse_redirect_params;
 use crate::mcp::redact_secrets;
 use crate::mcp::runtime::classify_stored_creds;
 
-/// Gmail REST base for the authorized user. Overridable for tests.
+/// Gmail REST base for the authorized user.
 const GMAIL_API_BASE: &str = "https://gmail.googleapis.com/gmail/v1/users/me";
 const GOOGLE_AUTHORIZE_URL: &str = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -105,7 +105,6 @@ pub struct GmailNative {
     http: reqwest::Client,
     store: McpCredentialStore,
     oauth: OauthApp,
-    api_base: String,
     /// Serializes token refresh so concurrent tool calls trigger one refresh.
     refresh_lock: Mutex<()>,
 }
@@ -116,15 +115,8 @@ impl GmailNative {
             http: crate::http_client::client(),
             store: McpCredentialStore::new(auth_path(), CREDENTIAL_KEY),
             oauth,
-            api_base: GMAIL_API_BASE.to_string(),
             refresh_lock: Mutex::new(()),
         }
-    }
-
-    #[cfg(test)]
-    fn with_api_base(mut self, base: &str) -> Self {
-        self.api_base = base.to_string();
-        self
     }
 
     /// Valid bearer token: cached when fresh, refreshed via the stored
@@ -217,7 +209,7 @@ impl GmailNative {
 
     async fn api_get(&self, path_and_query: &str) -> Result<Value> {
         let token = self.access_token().await?;
-        let url = format!("{}/{}", self.api_base, path_and_query);
+        let url = format!("{GMAIL_API_BASE}/{path_and_query}");
         let resp = self
             .http
             .get(&url)
@@ -230,7 +222,7 @@ impl GmailNative {
 
     async fn api_post(&self, path: &str, payload: &Value) -> Result<Value> {
         let token = self.access_token().await?;
-        let url = format!("{}/{}", self.api_base, path);
+        let url = format!("{GMAIL_API_BASE}/{path}");
         let resp = self
             .http
             .post(&url)

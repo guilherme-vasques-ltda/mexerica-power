@@ -4,9 +4,7 @@ import MarkdownParser
 // re-exports — no separate product to link.
 import MarkdownView
 import SwiftUI
-#if canImport(UIKit)
 import UIKit
-#endif
 
 extension EnvironmentValues {
     /// Set where a message's text can take a reaction: its selection menu offers
@@ -39,8 +37,10 @@ struct AssistantMarkdown: View {
     var chips: [EntityRef: ResolvedEntity]?
     /// A Bot's reply: each `mexerica-ui` fence draws as its block (MEP-1106). Elsewhere it stays code.
     var drawsBlocks = false
+    var onTextAppear: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scenePhase) private var scenePhase
 
     private var rendered: String {
         streaming ? StreamingMarkdown.closingOpenMarkers(in: text) : text
@@ -73,11 +73,7 @@ struct AssistantMarkdown: View {
 
     /// A finished page runs in a sandboxed web view; where it cannot, or fails, it stays the code it was.
     @ViewBuilder private func visualization(_ html: String) -> some View {
-        #if canImport(UIKit)
         VisualizeBlock(html: html) { markdown(Self.fenced(html), selectionRequest: 0) }
-        #else
-        markdown(Self.fenced(html), selectionRequest: 0)
-        #endif
     }
 
     /// `html` as a code fence that no backtick run inside it can close.
@@ -96,12 +92,18 @@ struct AssistantMarkdown: View {
         let parts = drawsBlocks ? MexericaUIBlocks.segments(of: text) : [.markdown(text)]
         if parts.count == 1, case .markdown(let plain) = parts[0] {
             markdownWithCallouts(plain, selectionRequest: selectionRequest)
+                .onChange(of: scenePhase == .active && plain.contains { !$0.isWhitespace }, initial: true) {
+                    if $1 { onTextAppear?() }
+                }
         } else {
             VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
                     switch part {
                     case .markdown(let chunk):
                         markdownWithCallouts(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
+                            .onChange(of: scenePhase == .active && chunk.contains { !$0.isWhitespace }, initial: true) {
+                                if $1 { onTextAppear?() }
+                            }
                     case .block(let block):
                         UIBlockView(block: block, onLink: onLink)
                     }
@@ -156,7 +158,6 @@ struct AssistantMarkdown: View {
 
     static var theme: MarkdownTheme {
         var theme = MarkdownTheme.default
-        #if canImport(UIKit)
         theme.colors.body = .label
         theme.colors.code = .label
         theme.fonts.body = Theme.Text.uiFont(.body)
@@ -167,7 +168,6 @@ struct AssistantMarkdown: View {
         theme.fonts.largeTitle = Theme.Text.uiFont(.title3, weight: .bold)
         theme.fonts.title = Theme.Text.uiFont(.body, weight: .semibold)
         theme.fonts.footnote = Theme.Text.uiFont(.footnote)
-        #endif
         theme.spacings.paragraph = 22
         theme.spacings.headingBefore = 24
         theme.spacings.list = 12
@@ -278,13 +278,10 @@ private struct MarkdownImage: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        #if os(iOS)
         .fullScreenCover(isPresented: $previewing) { MediaPager(urls: [url], current: url, redirects: redirects) }
-        #endif
     }
 }
 
-#if canImport(UIKit)
 private struct MarkdownTextRepresentable: UIViewRepresentable {
     let text: String
     let theme: MarkdownTheme
@@ -324,6 +321,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
         if let view = view as? ReactionMenuMarkdownTextView {
             view.addReaction = context.environment.addReaction
             view.rewind = context.environment.rewindMenu
+            view.report = context.environment.moderationActions
             if view.chips != chips {
                 view.chips = chips
                 view.invalidateInlineDecoration()
@@ -483,6 +481,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
 private final class ReactionMenuMarkdownTextView: MarkdownTextView {
     var addReaction: (() -> Void)?
     var rewind: RewindMenu?
+    var report: ModerationActions?
     /// See `AssistantMarkdown.chips`.
     var chips: [EntityRef: ResolvedEntity]?
 
@@ -532,37 +531,36 @@ private final class ReactionMenuMarkdownTextView: MarkdownTextView {
 
     override func textLabelView(_ textLabelView: TextLabelView, editMenuForSelection range: NSRange,
                                 suggestedActions: [UIMenuElement]) -> UIMenu? {
-        guard addReaction != nil || rewind != nil else {
+        guard addReaction != nil || rewind != nil || report != nil else {
             return super.textLabelView(textLabelView, editMenuForSelection: range, suggestedActions: suggestedActions)
         }
         let add = UIAction(title: String(localized: "Add reaction"), image: UIImage(named: "lucide-smile-plus")) { [weak self, weak textLabelView] _ in
             textLabelView?.selectionRange = nil
             self?.addReaction?()
         }
-        guard let rewind else { return UIMenu(children: [add] + suggestedActions) }
-        // Right after Copy, which the system groups with Select All: past that group it hides behind the bar's arrow.
-        let back = rewind.action(short: addReaction != nil) { [weak textLabelView] in textLabelView?.selectionRange = nil }
-        let own: [UIMenuElement] = suggestedActions.first.map { ($0 as? UIMenu)?.children ?? [$0] } ?? []
-        var items = own + Array(suggestedActions.dropFirst())
-        items.insert(back, at: min(1, own.count))
+        var items = suggestedActions
+        if let rewind {
+            let back = rewind.action(short: addReaction != nil) { [weak textLabelView] in textLabelView?.selectionRange = nil }
+            let own: [UIMenuElement] = suggestedActions.first.map { ($0 as? UIMenu)?.children ?? [$0] } ?? []
+            items = own + Array(suggestedActions.dropFirst())
+            items.insert(back, at: min(1, own.count))
+        }
         if addReaction != nil { items.insert(add, at: 0) }
+        if report != nil {
+            items.append(UIAction(title: String(localized: "Report message"), image: UIImage(systemName: "flag")) { [weak self, weak textLabelView] _ in
+                textLabelView?.selectionRange = nil
+                self?.report?.message()
+            })
+        }
+        if report?.member != nil {
+            items.append(UIAction(title: String(localized: "Report member"), image: UIImage(systemName: "person.crop.circle.badge.exclamationmark")) { [weak self, weak textLabelView] _ in
+                textLabelView?.selectionRange = nil
+                self?.report?.member?()
+            })
+        }
         return UIMenu(children: items)
     }
 }
-#else
-private struct MarkdownTextRepresentable: View {
-    let text: String
-    let theme: MarkdownTheme
-    let typeSize: DynamicTypeSize
-    let plain: Bool
-    let keepsLineBreaks: Bool
-    let selectable: Bool
-    let onLink: ((URL) -> Void)?
-    var body: some View {
-        if plain { Text(text) } else { MarkdownView(SingleTilde.escaped(text), theme: theme) }
-    }
-}
-#endif
 
 /// The package's renderer joins a soft break (a single newline) into a space
 /// and has no option to keep it, so the parsed tree turns each soft break into

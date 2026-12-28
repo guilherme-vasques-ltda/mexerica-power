@@ -1,12 +1,10 @@
 import { Hono } from 'hono'
-import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
-import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { CONNECTION_EFFECTS } from '../connection-policy'
-import { currentEntry } from '../official-mcp/membership'
+import { currentOwner as owner, personSession } from '../official-mcp/person'
 
 import { calendlyAvailable, requireCalendly } from './availability'
 import { connectAccount } from './connect'
@@ -44,18 +42,7 @@ type Vars = { Variables: AuthVariables & { teamId: string } }
  * The person's Calendly accounts are managed here only by the person, signed in to the app: a CLI
  * token, an agent run or a conversation's token is refused, so a Bot never allows itself.
  */
-export const personOnly = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
-  if (
-    !c.get('sessionId') ||
-    c.get('cliToken') ||
-    c.get('agentRun') ||
-    c.get('previewConversationOwnerUserId') ||
-    c.get('previewCredentialLimit')
-  ) {
-    throw new AppError(403, 'calendly_person_only', 'Only the person, in the app, can do this')
-  }
-  await next()
-})
+export const personOnly = personSession('calendly_person_only')
 
 /** A person's own Calendly accounts in a team: connect with a key, name, allow Bots, read. */
 export function createCalendlyRoutes(deps: CalendlyDeps = {}) {
@@ -66,16 +53,6 @@ export function createCalendlyRoutes(deps: CalendlyDeps = {}) {
     await next()
   })
   team.use('*', personOnly)
-
-  const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
-    const teamId = c.get('teamId')
-    const userId = c.get('userId')
-    const membership = await currentEntry(teamId, userId)
-
-    if (membership === null) throw new AppError(403, 'forbidden', 'Only a member of this team')
-
-    return { teamId, userId, membership }
-  }
 
   team.get('/', async (c) => {
     const available = calendlyAvailable()

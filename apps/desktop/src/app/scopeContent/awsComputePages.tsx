@@ -82,8 +82,7 @@ export function renderAwsComputePages(ctx: ScopeRenderContext): React.ReactNode 
       <NaclsView
         loader={withResourceListCache(
           awsResourceListCacheKey(scope.teamId, scope.accountId, awsRoleId, 'nacls'),
-          () =>
-            api.atlasListAwsNacls(scope.teamId, scope.accountId, undefined, undefined, awsRoleId),
+          () => api.atlasListAwsNacls(scope.teamId, scope.accountId, awsRoleId),
         )}
         filter={filter}
         refreshKey={refreshKey}

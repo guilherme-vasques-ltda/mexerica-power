@@ -59,6 +59,7 @@ export const UK: Record<MessageKey, string> = {
   dropFilesHint: 'Перетягніть сюди до {n} файлів',
   dropFilesSub: 'Зображення, відео, PDF або документи — згадуйте через @img1, @arq1…',
   maxFilesReached: 'Досягнуто ліміт: {n} файлів в одному повідомленні.',
+  unsentElsewhere: 'Ваше повідомлення не надіслано. Відкрийте «{name}», щоб повернути його.',
   insertTagHint: 'Натисніть, щоб вставити {tag} у повідомлення',
   downloadsTitle: 'Файли помічника',
   downloadFile: 'Завантажити',

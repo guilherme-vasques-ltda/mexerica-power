@@ -1,3 +1,4 @@
+import { mapPool } from '@/lib/concurrency'
 import { AppError } from '@/lib/errors'
 import { mcpListFailure } from '@/lib/mcp/remote-declaration'
 import { mcpServerUrlReason } from '@/lib/mcp/team-servers'
@@ -21,24 +22,6 @@ function decryptServerHeaders(
   return server.headers.map((h) => ({ name: h.name, value: decrypt(h.value) }))
 }
 
-async function runBounded<T>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<void>,
-): Promise<void> {
-  let index = 0
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    for (;;) {
-      const next = index++
-
-      if (next >= items.length) return
-      await fn(items[next]!)
-    }
-  })
-
-  await Promise.all(workers)
-}
-
 export async function listPromptsForScope(
   scope: PromptServerScope,
   deps: McpExtrasRouteDeps,
@@ -56,7 +39,7 @@ export async function listPromptsForScope(
   const prompts: McpPromptDescriptor[] = []
   const warnings: { serverId: string; serverName: string; reason: string }[] = []
 
-  await runBounded(servers, PROMPT_CONCURRENCY, async (server) => {
+  await mapPool(servers, PROMPT_CONCURRENCY, async (server) => {
     const serverId = server._id.toHexString()
 
     if (queryServerBoundary(server).kind !== 'legacy') return

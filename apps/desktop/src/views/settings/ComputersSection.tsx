@@ -8,8 +8,6 @@ import { NoTeam, SettingsPageFrame } from './TeamPageSections'
 
 import type { AtlasTeam } from '../../types'
 
-const noop = () => {}
-
 /** Reuses the complete computer/runtime page, including its details and Add action. */
 export function ComputersSection({ team }: { team: AtlasTeam | undefined }) {
   const [filter, setFilter] = useState('')
@@ -30,14 +28,7 @@ export function ComputersSection({ team }: { team: AtlasTeam | undefined }) {
     >
       <PageAsideContext.Provider value={aside}>
         <div className="flex min-h-0 flex-1 @container">
-          <AgentSection
-            teamId={team.id}
-            isAdmin={team.role === 'ADMINISTRATOR'}
-            filter={filter}
-            refreshKey={0}
-            onCount={noop}
-            onLoading={noop}
-          />
+          <AgentSection teamId={team.id} isAdmin={team.role === 'ADMINISTRATOR'} filter={filter} />
           <div ref={setAside} className="flex min-h-0 shrink-0" />
         </div>
       </PageAsideContext.Provider>

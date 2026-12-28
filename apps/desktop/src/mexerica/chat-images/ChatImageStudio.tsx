@@ -2,8 +2,11 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
+import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { BotMotion } from '../chat/BotMotion'
+import { ModalBody } from '../dialog/ModalLayout'
 
 import { ChatImageConsent } from './ChatImageConsent'
 import { CHAT_IMAGE_LIMIT } from './chatImageCopy'
@@ -124,9 +127,17 @@ export function ChatImageStudio({
       scrollResetKey={consent ? 'consent' : view.kind}
     >
       {catalog.isPending ? (
-        <p role="status" className="px-5 pb-6 text-[13px] text-secondary">
+        <p role="status" className="flex items-center gap-2 px-5 pb-6 text-[13px] text-secondary">
+          <BotMotion state="loading" />
           {t('Loading…')}
         </p>
+      ) : catalog.isError && !catalog.data ? (
+        <ModalBody className="flex flex-wrap items-center justify-between gap-2 pb-5">
+          <p role="status">{t('Could not load image creation.')}</p>
+          <Button size="sm" variant="secondary" onClick={() => void catalog.refetch()}>
+            {t('Retry')}
+          </Button>
+        </ModalBody>
       ) : view.kind === 'meta' && catalog.data && meta.data ? (
         <ChatImageMetaForm
           teamId={scope.teamId}
@@ -170,7 +181,12 @@ export function ChatImageStudio({
           }}
         />
       ) : consent && request.phase === 'running' && window.api.onImageStudioProgress ? (
-        <ChatImageProgress progress={request.progress} editing={editingRequest} onCancel={stop} />
+        <ChatImageProgress
+          progress={request.progress}
+          preview={request.advancedQuote?.preview}
+          editing={editingRequest}
+          onCancel={stop}
+        />
       ) : consent && request.quote ? (
         <ChatImageDirectConsent
           quote={request.quote}

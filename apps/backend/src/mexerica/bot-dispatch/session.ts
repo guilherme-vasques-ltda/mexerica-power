@@ -15,21 +15,21 @@ import type { BotDispatchDeliveryKey } from './idempotency'
 import type { BotTurnDeps, DispatchBotTurnResult, DispatchTurnInput } from './session-deps'
 import type { AgentConversation } from '@/lib/agent/db'
 
-export { buildExternalWebhookPrompt, MAX_TOTAL_PROMPT_CHARS } from './prompt'
+export { buildExternalWebhookPrompt } from './prompt'
 export type { BotTurnDeps, DispatchBotTurnResult, DispatchTurnInput } from './session-deps'
-export { ensureBotWorkSession, findBotResourceSessionIds, listTeamBots } from './work-session'
-export type { EnsureBotWorkSessionResult, SessionResourceDraft } from './work-session'
+export { findBotResourceSessionIds, listTeamBots } from './work-session'
+export type { SessionResourceDraft } from './work-session'
 
 function ignoreNonFatalError(): void {
   return
 }
 
-function duplicateDeliveryResult(sessionId: string): DispatchBotTurnResult {
+function duplicateDeliveryResult(sessionId: string, commentNeeded = false): DispatchBotTurnResult {
   return {
     dispatched: false,
     sessionId,
     handledSessionId: sessionId,
-    commentNeeded: false,
+    commentNeeded,
     reason: 'duplicate_delivery',
   }
 }
@@ -55,13 +55,7 @@ async function finalizeDispatchedReceipt(
   const accepted = await deps.findAcceptedDelivery(deliveryKey)
 
   if (accepted) {
-    return {
-      dispatched: false,
-      sessionId: accepted.sessionId,
-      handledSessionId: accepted.sessionId,
-      commentNeeded: !accepted.commentPosted,
-      reason: 'duplicate_delivery',
-    }
+    return duplicateDeliveryResult(accepted.sessionId, !accepted.commentPosted)
   }
   throw new BotDispatchTransientError(
     dispatched
@@ -258,13 +252,7 @@ export async function dispatchTurnToBot(input: DispatchTurnInput): Promise<Dispa
   const denied = await authorizeTurnDispatch(input, deps)
 
   if (prior) {
-    return {
-      dispatched: false,
-      sessionId: prior.sessionId,
-      handledSessionId: prior.sessionId,
-      commentNeeded: !prior.commentPosted && !denied,
-      reason: 'duplicate_delivery',
-    }
+    return duplicateDeliveryResult(prior.sessionId, !prior.commentPosted && !denied)
   }
   if (denied) return denied
   const teamId = input.bot.teamId
@@ -273,13 +261,7 @@ export async function dispatchTurnToBot(input: DispatchTurnInput): Promise<Dispa
   const claim = await deps.claimDelivery({ ...deliveryKey, teamId, ownerId: input.bot.userId })
 
   if (claim.kind === 'already_dispatched') {
-    return {
-      dispatched: false,
-      sessionId: claim.sessionId,
-      handledSessionId: claim.sessionId,
-      commentNeeded: !claim.commentPosted,
-      reason: 'duplicate_delivery',
-    }
+    return duplicateDeliveryResult(claim.sessionId, !claim.commentPosted)
   }
   if (claim.kind === 'in_flight') {
     throw new BotDispatchTransientError('Webhook delivery is currently in flight')

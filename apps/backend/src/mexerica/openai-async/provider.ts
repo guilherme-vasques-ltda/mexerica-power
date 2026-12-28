@@ -90,7 +90,7 @@ export function resultItem(value: unknown, index: number): ResultItem {
 
 const batchLine = z.object({
   custom_id: z.string(),
-  response: z.object({ status_code: z.literal(200), body: z.unknown() }),
+  response: z.object({ status_code: z.literal(200), body: z.unknown().optional() }),
 })
 
 export function batchResults(text: string, count: number): ResultItem[] {

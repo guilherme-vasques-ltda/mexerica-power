@@ -33,6 +33,7 @@ import { createSetupRequestRoutes } from './composio-setup-requests'
 import { leavingAmong } from './composio-team-connections'
 import { resolveLanguage } from './error-copy'
 import { botAudience } from './plugins/audience'
+import { botAccessChoice } from './connection-bot-access'
 import { connectionNames } from './connection-names'
 
 import type { ComposioConnection } from './composio-connections'
@@ -52,8 +53,13 @@ type Sweeps = { sweep: () => Promise<void>; departures?: () => Promise<void> }
 const DESKTOP_RETURN = appLink('composio-connection')
 
 const startBody = z
-  .object({ toolkit: toolkitSlug, reconnect: z.string().min(1).max(64).optional() })
+  .object({
+    toolkit: toolkitSlug,
+    reconnect: z.string().min(1).max(64).optional(),
+    bots: botAccessChoice.optional(),
+  })
   .strict()
+  .refine(({ reconnect, bots }) => !reconnect || !bots)
 const completeBody = z
   .object({
     state: z.string().min(1).max(128),
@@ -146,6 +152,7 @@ export function createComposioConnectionRoutes(
         userId: c.get('userId'),
         toolkit: body.toolkit,
         ...(body.reconnect === undefined ? {} : { reconnect: body.reconnect }),
+        ...(body.bots ? { botAccess: body.bots } : {}),
       }),
     )
   })
@@ -159,7 +166,7 @@ export function createComposioConnectionRoutes(
   )
 
   team.post('/start-personal-key', zv('json', startBody), async (c) => {
-    const { toolkit, reconnect } = c.req.valid('json')
+    const { toolkit, reconnect, bots } = c.req.valid('json')
 
     return c.json(
       await store.start({
@@ -167,6 +174,7 @@ export function createComposioConnectionRoutes(
         userId: c.get('userId'),
         toolkit,
         ...(reconnect === undefined ? {} : { reconnect }),
+        ...(bots ? { botAccess: bots } : {}),
         personalKey: true,
       }),
     )
@@ -174,15 +182,18 @@ export function createComposioConnectionRoutes(
 
   team.post(
     '/start-project',
-    zv('json', z.strictObject({ toolkit: z.literal('sentry') })),
+    zv('json', z.strictObject({ toolkit: z.literal('sentry'), bots: botAccessChoice.optional() })),
     async (c) => {
       if (!flags.mexericaComposioProjectConnectors) return c.notFound()
+
+      const { toolkit, bots } = c.req.valid('json')
 
       return c.json(
         await store.start({
           teamId: c.get('teamId'),
           userId: c.get('userId'),
-          toolkit: c.req.valid('json').toolkit,
+          toolkit,
+          ...(bots ? { botAccess: bots } : {}),
           projectCandidate: true,
         }),
       )

@@ -1,5 +1,5 @@
+import type { CanvaBindResult, CanvaIntegration } from '../../shared/types/canva.ts'
 import type { BindingShare } from '../lib/bindingShare.ts'
-import type { CanvaBindResult, CanvaIntegration } from '../types/canva.ts'
 
 export type WindowCanvaApi = {
   atlasListCanvaIntegrations(teamId: string): Promise<CanvaIntegration[]>

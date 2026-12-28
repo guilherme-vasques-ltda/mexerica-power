@@ -1,5 +1,6 @@
 // #3802: a webhook Trigger whose secret leaked could not get a new one.
-import { client, createWebhook, deliver, taskWith } from './trigger-scenarios.ts'
+import { rest } from './leave-helpers.ts'
+import { createWebhook, deliver, taskWith } from './trigger-scenarios.ts'
 import { newTask, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
@@ -15,7 +16,7 @@ export const webhookSecretScenarios: Scenario[] = [
       await page.getByText('ACK E2E_DELIVERY:rotate-home').waitFor()
       const sessionId = await taskWith(stack, 'E2E_DELIVERY:rotate-home')
       const hook = await createWebhook(stack, sessionId, 'Rotated alerts')
-      const rotated = await client(stack)<{ webhookUrl: string; webhookSecret: string }>(
+      const rotated = await rest(stack, stack.token)<{ webhookUrl: string; webhookSecret: string }>(
         'POST',
         `/agent/triggers/${hook.id}/rotate-secret?teamId=${stack.teamId}`,
       )

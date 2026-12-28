@@ -1,12 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; the picker's effort column adds its lines */
 import clsx from 'clsx'
 import { Cpu, Loader2 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
-import { effortLabel } from '../../../lib/configLabels'
-import { effortStops } from '../../../lib/effortStops'
+import { useModelShortcut } from '../../../mexerica/chat/useModelShortcut'
+import { QuickEffort } from '../../../mexerica/chat/QuickEffort'
 import { ChatModelPicker } from '../../../mexerica/chat/ChatModelPicker'
 import { chatSpeedMode } from '../../../mexerica/chat/chatSpeedMode'
 import { ModelPickerChip } from '../../../mexerica/chat/ModelPickerChip'
@@ -19,14 +17,7 @@ import { SummaryMenuNote, SummaryMenuRow, SummaryRow } from '../summary/ChatSumm
 import { ModelEffortPanel } from './ModelEffortPanel'
 import { ModelMenuFooter } from './ModelFooter'
 import { ModelMenu } from './ModelMenu'
-import {
-  composerOf,
-  effortName,
-  modelHint,
-  modelName,
-  ownsShortcut,
-  unconfirmedModelName,
-} from './modelSelectorParts'
+import { effortName, modelHint, modelName, unconfirmedModelName } from './modelSelectorParts'
 
 import type { ChatEngine } from '../../../mexerica/chat/ChatEngineRow'
 import type { AgentProvider } from '../../../types/runtime'
@@ -53,7 +44,6 @@ function chipLabel(name: string, fast: string | undefined) {
 export function ModelSelector({
   control,
   disabled,
-  hero = false,
   disabledHint,
   asRow,
   inComposer,
@@ -61,8 +51,6 @@ export function ModelSelector({
 }: {
   control: ModelControl
   disabled: boolean
-  /** Sized like the hero composer's other controls; compact otherwise. */
-  hero?: boolean
   /** Why the picker is disabled, when it is not just waiting for the task. */
   disabledHint?: string
   /** A row of a details panel, opening the menu under it, instead of a composer chip. */
@@ -73,9 +61,6 @@ export function ModelSelector({
   const { data, loading, slow, saving, error, writeError } = control
   // A refused change reports its own reason; a stalled connection keeps its note.
   const failure = writeError ?? error
-  const chipRef = useRef<HTMLButtonElement>(null)
-  const sliderRef = useRef<HTMLInputElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
   const options = data?.options.map((option) => {
     const queued = control.queued?.find((selection) => selection.configId === option.id)
 
@@ -100,9 +85,6 @@ export function ModelSelector({
   if (error || status === 'offline') name = t('Model unavailable')
   if (model) name = unconfirmedModelName(provider, model) ?? (modelName(model) || name)
   const level = effortName(effort)
-  const effortLevels = [
-    ...new Set([level, ...effortStops(effort?.options ?? []).map((choice) => effortLabel(choice))]),
-  ].filter(Boolean)
   const blocked =
     disabled || saving || (status !== 'ready' && status !== 'dormant' && status !== 'busy')
   const hint = modelHint(status, Boolean(model), busy, Boolean(effort || fast), data?.reason)
@@ -110,34 +92,12 @@ export function ModelSelector({
   const setOpen = control.setOpen
   const open = control.open
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        !event.ctrlKey ||
-        !event.shiftKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.code !== 'KeyM'
-      )
-        return
-      const chip = chipRef.current
+  const { chipRef, menuRef, sliderRef, finalFocus, onOpenChangeComplete } = useModelShortcut(
+    open,
+    setOpen,
+    Boolean(model),
+  )
 
-      // ⌃⇧M again closes it, wherever focus went inside the popover.
-      if (open) {
-        event.preventDefault()
-        setOpen(false)
-
-        return
-      }
-      if (!chip?.isConnected || !ownsShortcut(chip)) return
-      event.preventDefault()
-      setOpen(true)
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, setOpen])
   useApplyEnginePick(control)
   useEffortStepShortcut({
     enabled: Boolean(inComposer),
@@ -150,9 +110,12 @@ export function ModelSelector({
   // A runtime that exposes no model controls gets no picker at all.
   if (status === 'unsupported') return null
   const select = (configId: string, value: string) => control.select({ configId, value })
-  const pickModel = (value: string) => {
+  const pickModel = (value: string, nextEffort?: string) => {
     if (!model) return
-    select(model.id, value)
+    const selection = { configId: model.id, value }
+
+    if (nextEffort && effort) control.select(selection, { configId: effort.id, value: nextEffort })
+    else control.select(selection)
     control.setOpen(false)
   }
   const footer = {
@@ -175,22 +138,6 @@ export function ModelSelector({
     onRetry: error || status === 'offline' ? control.refresh : undefined,
     retrying: loading || saving,
   }
-  // Closing returns to the message box, so typing carries on, unless the person
-  // already moved on: the runtime list opened while this menu closed lost focus
-  // to it and closed again (#3862).
-  const finalFocus = () => {
-    const focused = document.activeElement
-    // The chip counts as the menu's own: pressing it to close still returns to typing.
-    const movedOn =
-      focused !== null &&
-      focused !== document.body &&
-      !menuRef.current?.contains(focused) &&
-      !chipRef.current?.contains(focused)
-
-    return movedOn
-      ? false
-      : (composerOf(chipRef.current)?.querySelector<HTMLElement>('[aria-label="Message"]') ?? true)
-  }
 
   // Shown once the task's own settings are known, never a placeholder before them.
   if (loading && !slow && !error && !data) return null
@@ -203,13 +150,20 @@ export function ModelSelector({
   const effortColumn = Boolean(searchable && control.engine)
   const chip = (
     <ModelPickerChip
-      {...{ chipRef, open, hero, saving, name, level, unavailable: status === 'offline' }}
+      {...{
+        chipRef,
+        open,
+        saving,
+        name,
+        level: inComposer && effort && model ? '' : level,
+        unavailable: status === 'offline',
+      }}
       label={chipLabel([name, level].filter(Boolean).join(' '), fast?.currentValue)}
       provider={provider}
       runtimeId={control.runtimeId}
       hasModel={Boolean(model)}
       searchable={Boolean(searchable)}
-      levels={effortLevels}
+      levels={[]}
       fast={fast?.currentValue}
     />
   )
@@ -240,44 +194,51 @@ export function ModelSelector({
     </>
   )
 
+  const quick = inComposer && model && effort && (
+    <QuickEffort effort={effort} disabled={blocked} onSelect={select} />
+  )
+
   if (searchable) {
     return (
-      <ChatModelPicker
-        {...{ open, setOpen, blocked, chipRef, menuRef, finalFocus }}
-        model={searchable}
-        trigger={
-          asRow ? (
-            <span ref={chipRef} className="block">
-              <SummaryRow
-                icon={
-                  saving ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Cpu className="size-3.5" strokeWidth={1.8} />
-                  )
-                }
-                label={t('AI used')}
-                title={[name, level].filter(Boolean).join(' · ')}
-                note={
-                  <SummaryMenuNote>{[name, level].filter(Boolean).join(' · ')}</SummaryMenuNote>
-                }
-                onClick={() => setOpen(!open)}
-              />
-            </span>
-          ) : (
-            chip
-          )
-        }
-        side={asRow ? 'bottom' : 'top'}
-        engineRow={!asRow}
-        footer={panelFooter}
-        onSelect={pickModel}
-        effort={effort}
-        onSelectEffort={select}
-        teamId={control.teamId}
-        runtimeId={control.runtimeId}
-        engine={control.engine}
-      />
+      <>
+        <ChatModelPicker
+          {...{ open, setOpen, blocked, chipRef, menuRef, finalFocus }}
+          model={searchable}
+          trigger={
+            asRow ? (
+              <span ref={chipRef} className="block">
+                <SummaryRow
+                  icon={
+                    saving ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Cpu className="size-3.5" strokeWidth={1.8} />
+                    )
+                  }
+                  label={t('AI used')}
+                  title={[name, level].filter(Boolean).join(' · ')}
+                  note={
+                    <SummaryMenuNote>{[name, level].filter(Boolean).join(' · ')}</SummaryMenuNote>
+                  }
+                  onClick={() => setOpen(!open)}
+                />
+              </span>
+            ) : (
+              chip
+            )
+          }
+          side={asRow ? 'bottom' : 'top'}
+          engineRow={!asRow}
+          footer={panelFooter}
+          onSelect={pickModel}
+          effort={effort}
+          onSelectEffort={select}
+          teamId={control.teamId}
+          runtimeId={control.runtimeId}
+          engine={control.engine}
+        />
+        {quick}
+      </>
     )
   }
 
@@ -288,22 +249,7 @@ export function ModelSelector({
     <Menu
       open={control.open}
       onOpenChange={control.setOpen}
-      // Start on the current model, scrolled into view and highlighted, so ↑/↓
-      // move from where the user is. Base UI's Menu offers no way to set the
-      // highlighted item and does not follow focus, but it highlights the item
-      // the pointer moves over, so the checked row is given one such move.
-      onOpenChangeComplete={(shown) => {
-        if (!shown) return
-        const checked = menuRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')
-
-        if (!checked) {
-          if (!model) sliderRef.current?.focus()
-
-          return
-        }
-        checked.focus()
-        checked.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))
-      }}
+      onOpenChangeComplete={onOpenChangeComplete}
     >
       {asRow ? (
         <SummaryMenuRow

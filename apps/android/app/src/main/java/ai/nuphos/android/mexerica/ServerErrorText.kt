@@ -77,6 +77,7 @@ object ServerErrorText {
         "vault_last_enrolled" -> R.string.vault_error_last_enrolled
         "vault_session_required" -> R.string.vault_error_session_required
         "vault_password_changed" -> R.string.vault_error_password_changed
+        "vault_password_items_left" -> R.string.vault_error_password_items_left
         "vault_password_not_set" -> R.string.vault_error_password_not_set
         "vault_password_proof_failed" -> R.string.vault_error_password_proof_failed
         "vault_password_device_not_yours" -> R.string.vault_error_password_device_not_yours
@@ -88,6 +89,7 @@ object ServerErrorText {
         "rate_limited" -> R.string.mx_server_error_rate_limited
         "user_not_found" -> R.string.mx_server_error_user_not_found
         "username_taken" -> R.string.mx_server_error_username_taken
+        "profile_name_offensive" -> R.string.publication_review_name
         "invalid_user_code" -> R.string.mx_server_error_invalid_user_code
         "email_not_configured" -> R.string.mx_server_error_email_not_configured
         "session_required" -> R.string.mx_server_error_session_required

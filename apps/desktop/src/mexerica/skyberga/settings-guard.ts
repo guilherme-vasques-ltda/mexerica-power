@@ -26,6 +26,17 @@ const NEEDS_CONSENT = 'A key saved in Mexerica is asked for only with consent gi
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
+const savedHere = new Set<(settings: SkybergaSettingsState) => void>()
+
+/** Hears each settings change saved from this window, by any part of it. */
+export function onSettingsSaved(listener: (settings: SkybergaSettingsState) => void) {
+  savedHere.add(listener)
+
+  return () => {
+    savedHere.delete(listener)
+  }
+}
+
 /** Whether a patch asks to start using a key Mexerica already holds. */
 const asksReuse = (patch: unknown) =>
   isObject(patch) &&
@@ -100,7 +111,11 @@ export function guardSettings(settings: SkybergaSettingsBridge): SkybergaSetting
       )
         return Promise.reject(new TypeError(UNKNOWN_SHAPE))
 
-      return ask(() => settings.update(patch), readSettings, whole)
+      return ask(() => settings.update(patch), readSettings, whole).then((saved) => {
+        for (const listener of savedHere) listener(saved)
+
+        return saved
+      })
     },
     pickApp: async () => readApp(await settings.pickApp()),
     // Called with nothing for the TypeSafe key, as it always was, and with the one word that

@@ -43,7 +43,6 @@ final class AIConsentUITests: XCTestCase {
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 20), "agreeing left the user on the consent screen")
     }
 
-    /// The notice is read in the person's language: every language the app ships, not only Chinese.
     /// The notice's legal text ships in English until a native speaker reviews each translation
     /// (#3031), while the screen's buttons follow the app's language.
     func testTheNoticeStaysInEnglishWhileItsButtonsAreTranslated() {

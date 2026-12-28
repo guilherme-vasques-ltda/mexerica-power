@@ -48,7 +48,7 @@
     <string name="mexerica_catalog_grid_attention">З’єднання %1$d з %2$d потребують уваги</string>
     <string name="mexerica_catalog_grid_manage">Керувати</string>
     <string name="mexerica_catalog_grid_add_another">Додайте інший обліковий запис</string>
-    <string name="mexerica_catalog_grid_search">Пошук сполучників</string>
+    <string name="mexerica_catalog_grid_search">Пошук конекторів</string>
     <string name="mexerica_catalog_grid_social">Соціальні мережі</string>
     <string name="mexerica_catalog_grid_line_social">Соцмережі й дописи.</string>
     <string name="mexerica_catalog_grid_media">Відео та медіа</string>

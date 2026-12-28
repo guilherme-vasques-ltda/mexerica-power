@@ -323,6 +323,10 @@ describe('parseScheduledGate (MEP-1207)', () => {
     'https://[fec0::1]/check',
     'https://service.local/check',
     'https://service.internal/check',
+    'https://192.0.2.10/check',
+    'https://198.18.0.1/check',
+    'https://[2001:db8::1]/check',
+    'https://service.default.svc/check',
   ])('rejects unsafe http gate url %s', (url) => {
     expectAppError(
       () => parseScheduledGate({ kind: 'http', url }, OWNER, OWNER, HTTP_ON),

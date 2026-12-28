@@ -5,7 +5,6 @@ use sha2::{Digest, Sha256};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use tracing::warn;
 
 static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -65,19 +64,8 @@ fn write_private(dir: &Path, name: &str, value: &str) -> std::io::Result<()> {
 /// and returns it, or `None` when the meta carries none. A meta that omits a
 /// credential revokes its file; `None` meta leaves the directory untouched.
 /// Values are never logged.
-pub fn write_session_credentials(
-    root: &Path,
-    thread_id: &str,
-    meta: Option<&serde_json::Value>,
-) -> Option<PathBuf> {
-    try_write_session_credentials(root, thread_id, meta).unwrap_or_else(|error| {
-        warn!(%error, "could not write session credentials");
-        None
-    })
-}
-
-/// [`write_session_credentials`] that reports the first failure, so a caller
-/// can tell the agent may still read its previous credentials.
+/// Reports the first failure, so a caller can tell the agent may still read its
+/// previous credentials.
 pub fn try_write_session_credentials(
     root: &Path,
     thread_id: &str,
@@ -136,13 +124,13 @@ mod tests {
     #[test]
     fn writes_only_named_string_credentials_privately() {
         let root = tempfile::tempdir().unwrap();
-        assert!(write_session_credentials(root.path(), "t", None).is_none());
-        assert!(write_session_credentials(root.path(), "t", Some(&json!({"x": 1}))).is_none());
+        assert!(try_write_session_credentials(root.path(), "t", None).unwrap().is_none());
+        assert!(try_write_session_credentials(root.path(), "t", Some(&json!({"x": 1}))).unwrap().is_none());
 
         let meta = json!({SESSION_CREDENTIALS_META_KEY: {
             "TOKEN": "v1", "../escape": "x", "N": 3, "_OK_2": "ok"
         }});
-        let dir = write_session_credentials(root.path(), "acp:a", Some(&meta)).unwrap();
+        let dir = try_write_session_credentials(root.path(), "acp:a", Some(&meta)).unwrap().unwrap();
         assert_eq!(dir, session_credentials_dir(root.path(), "acp:a"));
         assert_ne!(dir, session_credentials_dir(root.path(), "acp:b"));
         assert_eq!(std::fs::read_to_string(dir.join("TOKEN")).unwrap(), "v1");
@@ -155,7 +143,7 @@ mod tests {
         assert_eq!(names, ["TOKEN", "_OK_2"]);
 
         let meta = json!({SESSION_CREDENTIALS_META_KEY: {"TOKEN": "v2", "_OK_2": 7}});
-        write_session_credentials(root.path(), "acp:a", Some(&meta)).unwrap();
+        try_write_session_credentials(root.path(), "acp:a", Some(&meta)).unwrap().unwrap();
         assert_eq!(std::fs::read_to_string(dir.join("TOKEN")).unwrap(), "v2");
         assert!(
             !dir.join("_OK_2").exists(),
@@ -170,19 +158,19 @@ mod tests {
             assert_eq!(mode(&dir.join("TOKEN")), 0o600);
         }
 
-        assert!(write_session_credentials(root.path(), "acp:a", None).is_none());
+        assert!(try_write_session_credentials(root.path(), "acp:a", None).unwrap().is_none());
         assert!(
             dir.join("TOKEN").exists(),
             "no meta leaves the directory untouched"
         );
         let empty = json!({SESSION_CREDENTIALS_META_KEY: {}});
-        assert!(write_session_credentials(root.path(), "acp:a", Some(&empty)).is_none());
+        assert!(try_write_session_credentials(root.path(), "acp:a", Some(&empty)).unwrap().is_none());
         assert!(
             !dir.exists(),
             "an empty replacement revokes every credential"
         );
-        write_session_credentials(root.path(), "acp:a", Some(&meta)).unwrap();
-        assert!(write_session_credentials(root.path(), "acp:a", Some(&json!({}))).is_none());
+        try_write_session_credentials(root.path(), "acp:a", Some(&meta)).unwrap().unwrap();
+        assert!(try_write_session_credentials(root.path(), "acp:a", Some(&json!({}))).unwrap().is_none());
         assert!(
             !dir.exists(),
             "meta without credentials revokes every credential"

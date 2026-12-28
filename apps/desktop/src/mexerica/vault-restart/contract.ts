@@ -4,7 +4,7 @@ export type RestartMethod = 'password' | 'google' | 'apple' | 'oidc'
 export type RestartStep = 'password' | 'social' | 'email_code' | 'mfa'
 
 /** Where a confirmation stands: the steps left, none once the server issued its receipt. */
-export type RestartProgress = { steps: RestartStep[]; done: boolean; browser?: boolean }
+export type RestartProgress = { steps: RestartStep[] }
 export type RestartAnswers = { password?: string; mfaCode?: string; emailCode?: string }
 export type RestartDone = { generation: number; sessionsEnded: number }
 /** What the server says of the last restart; `retiredHere` when this sign-in's device was retired. */

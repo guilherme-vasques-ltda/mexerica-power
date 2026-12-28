@@ -23,7 +23,6 @@ const MOVE = {
   id: 'm1',
   state: 'copied' as const,
   stoppedByChange: false,
-  toBucket: 'meu-balde',
   total: 4,
   copied: 3,
   oldCopies: 3,

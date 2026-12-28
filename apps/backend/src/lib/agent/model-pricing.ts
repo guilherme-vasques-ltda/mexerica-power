@@ -8,11 +8,6 @@ import type {
 // ~10% of the input rate. cacheWrite is the 5-minute-TTL cache-write rate —
 // 1.25x the input rate, i.e. a PREMIUM, not a discount. Both are subsets of the
 // reported inputTokens total, so only the remainder pays the plain input rate.
-//
-// Pricing cache writes at the input rate (what this table did before the four
-// rates were split) under-billed the 2026-07-31..08-07 Vertex Opus 5 window by
-// $73.99 against the GCP billing export: 58,777,038 cache-write tokens charged
-// at $5/M instead of $6.25/M.
 type ModelPrice = {
   input: number
   output: number
@@ -34,7 +29,6 @@ const MODEL_PRICES: [key: string, price: ModelPrice][] = [
   ['opus-4-5', { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 }],
   ['opus-4-1', { input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 }],
   ['opus-4', { input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 }],
-  // Sonnet 5 introductory pricing through 2026-08-31; reverts to 3 / 15 / 0.3.
   ['sonnet-5', { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 }],
   ['sonnet-4-6', { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 }],
   ['sonnet-4-5', { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 }],

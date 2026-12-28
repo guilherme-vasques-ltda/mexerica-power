@@ -3,6 +3,7 @@
     <string name="mexerica_projects_title">Progetti</string>
     <string name="mexerica_projects_leave">Lascia il progetto</string>
     <string name="mexerica_projects_failed">Impossibile salvare. Riprova.</string>
+    <string name="mexerica_projects_changed">Qualcun altro ha modificato questo progetto. Riaprilo per vedere le modifiche prima di salvare.</string>
     <string name="mexerica_projects_empty">Nessun progetto. Un progetto raggruppa i repository GitHub del team e le istruzioni.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repository</item>
@@ -27,12 +28,12 @@
     <string name="mexerica_projects_no_more_repos">Niente più repository. Connetti GitHub in Impostazioni per vedere di più.</string>
     <string name="mexerica_projects_add_repo">Collega un repository GitHub</string>
     <string name="mexerica_projects_who">Chi lo vede</string>
-    <string name="mexerica_projects_shared_bots">Bots le altre persone con cui parlano possono partecipare solo a progetti visualizzati dall\'intero team.</string>
+    <string name="mexerica_projects_shared_bots">I Bot con cui parlano altre persone possono partecipare solo a progetti visualizzati dall\'intero team.</string>
     <string name="mexerica_projects_delete">Elimina progetto</string>
     <string name="mexerica_projects_create">Crea progetto</string>
     <string name="mexerica_projects_save">Salva</string>
     <string name="mexerica_projects_delete_title">Eliminare %1$s?</string>
-    <string name="mexerica_projects_delete_body">I suoi lavori e Bots rimangono, senza il progetto. I cloni già presenti sui computer non vengono eliminati. Le esecuzioni dei flussi di lavoro ancora aperte vengono annullate.</string>
+    <string name="mexerica_projects_delete_body">Se il progetto ha un proprio Bot, quel Bot e i lavori che ha aperto vengono archiviati, anche se ancora in corso. Gli altri lavori e Bot restano, senza il progetto. I cloni già presenti sui computer non vengono eliminati. Le esecuzioni dei flussi di lavoro ancora aperte vengono annullate.</string>
     <string name="mexerica_projects_bot_menu">Progetto</string>
     <string name="mexerica_projects_bot_title">Progetto per %1$s</string>
     <string name="mexerica_projects_none">Nessun progetto</string>

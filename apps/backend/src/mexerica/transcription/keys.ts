@@ -5,19 +5,6 @@ import type { Upstream, VoiceKeyStatus } from '@/mexerica/voice/keys'
 /** The vault's name for a person's own transcription key; the same vault as the voice keys. */
 export const TRANSCRIPTION_KEY_PROVIDER = 'mamute' as const
 
-const KEY_SHAPE = /^[\x21-\x7e]{20,400}$/u
-
-/** A key as typed: trimmed, printable ASCII, no spaces inside. Anything else is refused. */
-export function transcriptionKeyText(value: unknown): string {
-  const key = typeof value === 'string' ? value.trim() : ''
-
-  if (!KEY_SHAPE.test(key)) {
-    throw new AppError(422, 'transcription_key_malformed', 'This does not look like an API key')
-  }
-
-  return key
-}
-
 /**
  * Asks the provider whether the key works, by reading the account's transcription balance. Only
  * the outcome comes back: the answer is never read, logged or passed on.

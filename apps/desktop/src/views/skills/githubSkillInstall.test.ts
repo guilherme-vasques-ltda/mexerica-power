@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { installableNames, MAX_INSTALL_NAMES, previewSourceLabel } from './githubSkillInstall.ts'
 
-import type { GithubSkillPreview } from '../../api/plan-types.ts'
+import type { GithubSkillPreview } from '../../../shared/types/plan-types.ts'
 
 const candidate = (name: string, problem: string | null) => ({
   name,

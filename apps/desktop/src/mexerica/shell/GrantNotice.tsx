@@ -35,15 +35,19 @@ function screenSeen(grants: MacGrants): boolean {
   }
 }
 
-/** Checks the macOS grants Skyberga needs and, when one is missing, says which and opens it. */
+/** Checks the macOS grants Skyberga needs and, when one is missing, says which and opens it. The
+ * check resolves to whether it had something to say. */
 export function useGrantNotice(grants: Grants = macGrants) {
   const [notice, setNotice] = useState<RailNotice | null>(null)
 
   return {
     check: async () => {
       const read = await grants.read().catch(() => null)
+      const next = railNotice(read, screenSeen(read))
 
-      setNotice(railNotice(read, screenSeen(read)))
+      setNotice(next)
+
+      return next !== null
     },
     dialog: (
       <AppAlertDialog

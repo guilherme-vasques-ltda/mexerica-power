@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.ServerErrorText
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -16,6 +17,7 @@ import ai.nuphos.android.model.Team
 import ai.nuphos.android.model.TeamMember
 import ai.nuphos.android.model.TeamMembersEnvelope
 import ai.nuphos.android.model.TeamsEnvelope
+import ai.nuphos.android.model.Words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -53,7 +55,8 @@ object NuphosApi {
 
         data object InvalidResponse : Failure() {
             private fun readResolve(): Any = InvalidResponse
-            override val message = "Mexerica returned something we could not read."
+            // Read each time: this object outlives a change of language.
+            override val message get() = Words(R.string.fixed_response_unreadable)
         }
     }
 
@@ -71,16 +74,11 @@ object NuphosApi {
     suspend fun onboardingTeams(token: String, timeoutSeconds: Long): List<Team> =
         get<RequiredTeamsEnvelope>("teams", token, timeoutSeconds = timeoutSeconds).teams
 
-    @Serializable
-    private data class Invitation(val acceptedAt: String? = null, val rejectedAt: String? = null)
-
-    @Serializable
-    private data class InvitationsEnvelope(val invitations: List<Invitation>? = null)
-
-    /** `GET /invitations`: how many invitations to a workspace this account has not answered yet, as iOS reads it. */
+    /** Onboarding and the invitation cards read the same pending pages. */
     suspend fun pendingInvitations(token: String, timeoutSeconds: Long = 20): Int =
-        get<InvitationsEnvelope>("invitations", token, timeoutSeconds = timeoutSeconds).invitations.orEmpty()
-            .count { it.acceptedAt == null && it.rejectedAt == null }
+        pendingInvitationPages { query ->
+            get("invitations", token, query, timeoutSeconds = timeoutSeconds)
+        }.size
 
     suspend fun teamMembers(token: String, teamId: String, includeRemoved: Boolean = true): List<TeamMember> {
         val query = if (includeRemoved) listOf("includeRemoved" to "true") else emptyList()

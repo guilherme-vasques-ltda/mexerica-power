@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 
 import { isBergaStep } from '@/mexerica/berga/step-key'
 import { helperReadGrants } from '@/mexerica/plugins/private-history'
+import { projectWorkOf } from '@/mexerica/projects/bot-marker'
 import { assertRoomBelow } from '@/mexerica/reserved-bots/boundary'
 import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
@@ -25,7 +26,7 @@ export async function prepareThread(
   source: AgentConversation,
   prompt: string,
   title: string,
-  pick: ThreadModelPick & { runtimeId?: string; requestId?: string },
+  pick: ThreadModelPick & { runtimeId?: string; requestId?: string; stopPoints?: string[] },
 ) {
   // Mexerica (MEP-1574): a Task is not made so deep inside a reserved Bot that its boundary cannot be checked.
   await assertRoomBelow(actor.sessionId)
@@ -62,10 +63,11 @@ export async function prepareThread(
     delegation,
     originChannelIds,
     // Mexerica (MEP-1783): written with the job itself, so it never starts without them.
-    jobStopPoints: stopPointsForJob(source),
+    jobStopPoints: stopPointsForJob(source, pick.stopPoints),
     // Mexerica: a Bot that read plugin data passes none of its old readers on (MEP-1968).
     parentGrants: privateStep ? { generalAccess: 'none' } : await helperReadGrants(source),
     workspace: source.workspace,
+    ...projectWorkOf(source),
     ...(trigger ? { trigger } : {}),
   })
 

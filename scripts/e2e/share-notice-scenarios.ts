@@ -1,11 +1,10 @@
 // Computers a teammate shares with you: the notice, once, in the app, and how their cards read.
-import { client, must } from './binding-access-scenarios.ts'
+import { appComputer } from './agent-sign-in-scenarios.ts'
+import { client, join, must } from './binding-access-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { startSecondComputer } from './second-computer.ts'
 import { openComputers } from './ui.ts'
 
-import type { Client } from './binding-access-scenarios.ts'
-import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
@@ -30,37 +29,13 @@ const listed = (page: Page, teamId: string) =>
     teamId,
   )
 
-/** Signs a teammate in and has them accept an invitation to the stack's team. */
-async function teammate(stack: Stack, owner: Client): Promise<{ as: Client; token: string }> {
-  const email = `e2e-sharer-${String(Date.now())}@example.com`
-  const anonymous = client(stack.apiUrl, '')
-
-  await anonymous('POST', '/auth/email/request-code', { email })
-  await until('the teammate sign-in code to be logged', async () => stack.signInCode(email))
-  const verified = await anonymous('POST', '/auth/email/verify-code', {
-    email,
-    code: stack.signInCode(email),
-  })
-  const token = (verified.body as { token: string }).token
-  const as = client(stack.apiUrl, token)
-  const invited = await owner('POST', `/teams/${stack.teamId}/invitations`, { inviteeEmail: email })
-  const invitationId = (invited.body as { invitation: { id: string } }).invitation.id
-
-  must(
-    (await as('POST', `/invitations/${invitationId}/accept`)).status === 200,
-    'the teammate to accept the invitation',
-  )
-
-  return { as, token }
-}
-
 export const shareNoticeScenarios: Scenario[] = [
   {
     name: 'a computer a teammate shares with you is announced once, in the app',
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
       const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
-      const sharer = await teammate(stack, owner)
+      const sharer = await join(stack, owner, 'sharer')
       // Their own computer: registered with their sign-in, so they own it.
       const computer = await startSecondComputer({ ...stack, token: sharer.token }, LABEL)
       const share = `/agent/devices/${computer.deviceId}/share?teamId=${stack.teamId}`
@@ -71,7 +46,7 @@ export const shareNoticeScenarios: Scenario[] = [
       try {
         // Seen before it is shared, so only the share is news.
         await look()
-        const shared = await sharer.as('PUT', share, {
+        const shared = await sharer.member('PUT', share, {
           level: 'full',
           everyone: false,
           userIds: [me.user?.id ?? me.id ?? ''],
@@ -88,7 +63,7 @@ export const shareNoticeScenarios: Scenario[] = [
         await page.waitForTimeout(3000)
         must((await notice.count()) === shown, 'the share to be announced only once')
       } finally {
-        await sharer.as('PUT', share, { level: 'off', everyone: false, userIds: [] })
+        await sharer.member('PUT', share, { level: 'off', everyone: false, userIds: [] })
         await computer.stop()
       }
     },
@@ -99,28 +74,10 @@ export const shareNoticeScenarios: Scenario[] = [
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
       const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
-      let deviceId = ''
-
-      await until('the app to be online as its computer', async () => {
-        const state = await page.evaluate(() =>
-          (
-            window as unknown as {
-              api: {
-                localRuntimeGetState: () => Promise<{ deviceId?: string; connection?: string }>
-              }
-            }
-          ).api
-            .localRuntimeGetState()
-            .catch(() => null),
-        )
-
-        deviceId = state?.connection === 'online' ? (state.deviceId ?? '') : ''
-
-        return deviceId
-      })
-      const sharer = await teammate(stack, owner)
+      const deviceId = await appComputer(page)
+      const sharer = await join(stack, owner, 'sharer')
       // The same machine as another account registers it: one hardware id, two records.
-      const registered = await sharer.as('PUT', '/agent/devices', {
+      const registered = await sharer.member('PUT', '/agent/devices', {
         deviceId,
         label: SAME_MAC,
         platform: 'darwin',
@@ -133,7 +90,7 @@ export const shareNoticeScenarios: Scenario[] = [
       try {
         must(
           (
-            await sharer.as('PUT', share, {
+            await sharer.member('PUT', share, {
               level: 'full',
               everyone: false,
               userIds: [me.user?.id ?? me.id ?? ''],
@@ -162,8 +119,8 @@ export const shareNoticeScenarios: Scenario[] = [
         )
         await page.getByText('Back to app', { exact: true }).click()
       } finally {
-        await sharer.as('PUT', share, { level: 'off', everyone: false, userIds: [] })
-        await sharer.as('DELETE', `/agent/devices/${deviceId}`)
+        await sharer.member('PUT', share, { level: 'off', everyone: false, userIds: [] })
+        await sharer.member('DELETE', `/agent/devices/${deviceId}`)
       }
     },
   },

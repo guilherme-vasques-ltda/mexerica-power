@@ -173,7 +173,6 @@ describe.skipIf(!database)('Plugins • approved plans using isolated MongoDB', 
       code: 'plugin_credential_rejected',
     })
     delete h.adapter.resolve
-    h.adapter.verify = async () => 'Verified'
     let calls = 0
 
     h.adapter.verify = async () => {

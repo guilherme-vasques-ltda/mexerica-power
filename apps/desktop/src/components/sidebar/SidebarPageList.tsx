@@ -4,7 +4,9 @@ import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { t } from '../../i18n'
+import { CAPY_CAPTAIN_PAGE } from '../../mexerica/bot-bridge/capy-page'
 import { PersonalCapy } from '../../mexerica/bot-bridge/PersonalCapy'
+import { usePersonalCapyScope } from '../../mexerica/bot-bridge/usePersonalCapy'
 import { LifecycleFilterSwitch } from '../../mexerica/conversation-lifecycle/LifecycleFilterSwitch'
 import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups, NewSessionButton } from '../../mexerica/home/BotSessionGroups'
@@ -43,6 +45,8 @@ export function SidebarPageList({
   const taskList = useRef<HTMLElement | null>(null)
   const [unreadOnly, setUnreadOnly] = useState(false)
   const sessions = useBotSections(listProps.scope.teamId)
+
+  const capyScope = usePersonalCapyScope(listProps.scope.teamId, activePage)
 
   useTaskReflow(taskList)
   const source = sections.filter((section) =>
@@ -91,6 +95,21 @@ export function SidebarPageList({
     toggleGroup: (section: Pick<Section, 'title' | 'defaultCollapsed'>) =>
       listProps.toggleGroup(scoped(section)),
   }
+  const capyFold = { title: 'capy-captains' }
+  const capy = (
+    <PersonalCapy
+      teamId={listProps.scope.teamId}
+      active={activePage}
+      current={listProps.active === CAPY_CAPTAIN_PAGE}
+      onOpen={() => listProps.onSelect(CAPY_CAPTAIN_PAGE)}
+      fold={{
+        collapsed: listProps.isGroupCollapsed(capyFold),
+        toggle: () => listProps.toggleGroup(capyFold),
+      }}
+    />
+  )
+  // Where the Bots list has sections, Capy Captains is one of them, wherever the person put it.
+  const capyArranged = showSessions && activePage && capyScope.supported && !capyScope.changing
   const list = filtered ? (
     <SidebarSectionList
       {...props}
@@ -107,6 +126,7 @@ export function SidebarPageList({
         items: source.flatMap((section) => section.items).filter(pinned),
         unpin: listProps.toggleFavorite,
       }}
+      capy={capyArranged ? capy : undefined}
     />
   ) : (
     <SidebarSectionList {...props} sections={visible} />
@@ -211,7 +231,7 @@ export function SidebarPageList({
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
           >
-            <PersonalCapy teamId={listProps.scope.teamId} active={activePage} />
+            {!capyArranged && capy}
             {content(
               lifecycle?.enabled && lifecycle.filter !== 'active'
                 ? t('No conversations to show.')

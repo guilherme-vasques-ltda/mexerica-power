@@ -18,7 +18,6 @@ const view = params.get('state') ?? 'setup'
 const state = view === 'missed-chat' ? 'missed' : view
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const channel = '33333333-3333-4333-8333-333333333333'

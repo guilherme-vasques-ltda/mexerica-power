@@ -34,16 +34,10 @@ export function compactionOutcome(outcome: AgentRunOutcome) {
 }
 
 export type ResolvePromptCacheTtlInput = {
-  promptCacheTtlMs?: number
-  extendedPromptCache?: boolean
   rawUsage?: Record<string, unknown>
 }
 
 export type IdleCompactionSkipReason =
-  | 'disabled'
-  | 'unsupported_provider'
-  | 'conversation_archived'
-  | 'already_compacted'
   | 'last_turn_was_compact'
   | 'not_recurring_same_session'
   | 'below_min_context_tokens'
@@ -66,22 +60,12 @@ export type IdleCompactionDecision =
     }
 
 export type EvaluateIdleWarmCompactionInput = {
-  enabled: boolean
-  provider: string
-  archived?: boolean
-  deleted?: boolean
   lastTurnText?: string
-  alreadyCompactedForTurn?: boolean
-  isRecurringSameSession: boolean
   nextScheduledRunAt: Date | null | undefined
   contextTokens: number
-  minContextTokens?: number
   lastTurnCompletedAt: Date
   now: Date
-  promptCacheTtlMs?: number
-  extendedPromptCache?: boolean
   rawUsage?: Record<string, unknown>
-  safetyMarginMs?: number
 }
 
 function readPositiveNumber(value: unknown): number | undefined {
@@ -108,10 +92,7 @@ function hasExtendedCacheUsage(rawUsage: Record<string, unknown> | undefined): b
 }
 
 export function resolvePromptCacheTtlMs(input: ResolvePromptCacheTtlInput): number {
-  const explicit = readPositiveNumber(input.promptCacheTtlMs)
-
-  if (explicit !== undefined) return explicit
-  if (input.extendedPromptCache === true || hasExtendedCacheUsage(input.rawUsage)) {
+  if (hasExtendedCacheUsage(input.rawUsage)) {
     return EXTENDED_PROMPT_CACHE_TTL_MS
   }
 
@@ -134,23 +115,17 @@ export function isCompactCommandText(text: string | undefined): boolean {
 export function evaluateIdleWarmCompaction(
   input: EvaluateIdleWarmCompactionInput,
 ): IdleCompactionDecision {
-  if (!input.enabled) return { action: 'skip', reason: 'disabled' }
-  if (input.provider !== 'claude-code') return { action: 'skip', reason: 'unsupported_provider' }
-  if (input.archived || input.deleted) return { action: 'skip', reason: 'conversation_archived' }
-  if (input.alreadyCompactedForTurn) return { action: 'skip', reason: 'already_compacted' }
   if (isCompactCommandText(input.lastTurnText)) {
     return { action: 'skip', reason: 'last_turn_was_compact' }
   }
 
   const nextRunMs = input.nextScheduledRunAt?.getTime() ?? Number.NaN
 
-  if (!input.isRecurringSameSession || !Number.isFinite(nextRunMs)) {
+  if (!Number.isFinite(nextRunMs)) {
     return { action: 'skip', reason: 'not_recurring_same_session' }
   }
 
-  const minContextTokens = input.minContextTokens ?? DEFAULT_MIN_CONTEXT_TOKENS
-
-  if (!Number.isFinite(input.contextTokens) || input.contextTokens < minContextTokens) {
+  if (!Number.isFinite(input.contextTokens) || input.contextTokens < DEFAULT_MIN_CONTEXT_TOKENS) {
     return { action: 'skip', reason: 'below_min_context_tokens' }
   }
 
@@ -162,10 +137,7 @@ export function evaluateIdleWarmCompaction(
   }
 
   const ttlMs = resolvePromptCacheTtlMs(input)
-  const safetyMarginMs = Math.min(
-    Math.max(0, input.safetyMarginMs ?? defaultSafetyMarginMs(ttlMs)),
-    Math.floor(ttlMs / 2),
-  )
+  const safetyMarginMs = defaultSafetyMarginMs(ttlMs)
   const expiresMs = completedMs + ttlMs
   const hardDeadlineMs = expiresMs - safetyMarginMs
 

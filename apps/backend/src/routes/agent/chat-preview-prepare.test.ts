@@ -168,7 +168,6 @@ test('earlier inputs of the turn stay attributed in the lead', () => {
   expect(text).toBe('second')
   expect(lead()).toStartWith('from Slack')
   expect(lead()).toContain('first')
-  expect(lead()).toEndWith(lead().slice(lead().lastIndexOf('<nuphos_message_metadata>')))
   expect(lead().lastIndexOf(header('m2'))).toBeGreaterThan(lead().indexOf('first'))
 })
 

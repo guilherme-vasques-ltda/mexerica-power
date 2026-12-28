@@ -72,7 +72,6 @@ export type AssembleMcpServersArgs = {
   }) => Promise<Declaration>
   /** Bytes the nuphos servers already occupy. Measured when omitted on Antigravity. */
   reservedBytes?: number
-  log?: (fields: Record<string, unknown>) => void
 }
 
 const HEX_ID = /^[a-f0-9]{24}$/i
@@ -286,7 +285,6 @@ export async function assembleConversationMcpServers(
     notices.push(...planned.omitted.map(({ eager, bytes }) => sizeNotice(eager.name, bytes)))
     if (planned.notice) notices.push(planned.notice)
   }
-  args.log?.(customMcpLogFields(servers, notices))
 
   return { servers, notices }
 }

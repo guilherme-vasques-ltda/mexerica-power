@@ -10,10 +10,8 @@ import type { GithubDispatchDeps } from './github-dispatch-deps'
 import type { ParsedGithubDispatchEvent } from './github-parse'
 import type { AgentConversation } from '@/lib/agent/db'
 
-export { parseGithubDispatchEvent } from './github-parse'
 export type { GithubPermissionVerdict } from './github-api'
 export type { GithubDispatchDeps } from './github-dispatch-deps'
-export type { ParsedGithubDispatchEvent } from './github-parse'
 
 export type GithubDispatchedEntry = {
   teamId: string

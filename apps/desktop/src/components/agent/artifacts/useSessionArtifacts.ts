@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import {
@@ -11,6 +12,7 @@ import {
   subscribeSessionArtifacts,
   takeRequestedArtifact,
 } from '../../../lib/sessionArtifacts'
+import { useConversationOnScreen } from '../../../mexerica/favorite-panel/onScreen'
 
 import { collectArtifacts } from './artifactPayload'
 
@@ -66,15 +68,18 @@ export function useArtifactCall(toolCallId: string) {
 
 /**
  * Opens an artifact a link asked for once this chat holds it, the way clicking
- * its card would: the pinned version beside the conversation.
+ * its card would: the pinned version beside the conversation. A chat kept
+ * hidden leaves the request waiting.
  */
 export function useOpenRequestedArtifact(
   sessionId: string,
   teamId: string | undefined,
   open: ((href: string, beside: boolean) => boolean) | undefined,
 ) {
+  const onScreen = useConversationOnScreen()
+
   useEffect(() => {
-    if (!teamId || !open) return
+    if (!teamId || !open || !onScreen) return
     const check = () => {
       const request = takeRequestedArtifact(sessionId)
 
@@ -86,5 +91,5 @@ export function useOpenRequestedArtifact(
     check()
 
     return subscribeSessionArtifacts(check)
-  }, [sessionId, teamId, open])
+  }, [sessionId, teamId, open, onScreen])
 }

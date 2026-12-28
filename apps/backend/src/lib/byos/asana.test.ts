@@ -45,17 +45,6 @@ describe('parseTokenResponse', () => {
     expect(ms).toBeLessThanOrEqual(Date.now() + 3600 * 1000)
   })
 
-  test('null refresh token when a refresh response omits one, so the stored ciphertext stays (Asana does not rotate)', () => {
-    const out = parseTokenResponse({
-      access_token: 'new-acc',
-      token_type: 'bearer',
-      expires_in: 3600,
-    })
-
-    expect(out.accessToken).toBe('new-acc')
-    expect(out.refreshToken).toBeNull()
-  })
-
   test('null refresh token and null account when neither is present', () => {
     const out = parseTokenResponse({ access_token: 'a', token_type: 'bearer' })
 

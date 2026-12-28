@@ -5,11 +5,17 @@ import { ALONE_KINDS } from './types'
 import type { AloneChange, AloneSettings } from './types'
 
 function parseSettings(value: unknown): AloneSettings {
-  const { off, ask } = (value ?? {}) as Record<string, unknown>
+  const { off, ask, kinds } = (value ?? {}) as Record<string, unknown>
 
   if (typeof off !== 'boolean' || !Array.isArray(ask)) throw new Error('Invalid choices')
 
-  return { off, ask: ALONE_KINDS.filter((kind) => ask.includes(kind)) }
+  return {
+    off,
+    ask: ALONE_KINDS.filter((kind) => ask.includes(kind)),
+    kinds: ALONE_KINDS.filter((kind) =>
+      Array.isArray(kinds) ? kinds.includes(kind) : kind !== 'task',
+    ),
+  }
 }
 
 export const readAlone = async (teamId: string) =>

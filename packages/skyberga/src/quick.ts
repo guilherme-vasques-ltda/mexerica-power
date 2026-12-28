@@ -9,7 +9,6 @@ export const QUICK_LIMITS = Object.freeze({
   maxFindQueryChars: 200,
   maxScrollNotches: 20,
   defaultScrollNotches: 3,
-  pageScrollRatio: 0.85,
   ocrMaxLabels: 200,
   ocrMaxTextChars: 200,
   ocrTimeoutMs: 400,
@@ -33,10 +32,8 @@ export const VERIFY_LIMITS = Object.freeze({
   maxTimeoutMs: 8000,
   jevTimeoutMs: 1500,
   regionThreshold: 0.015,
-  maxContradictionRechecks: 1,
   maxExpectTextChars: 120,
   maxGoalChars: 240,
-  maxStepIdChars: 64,
 } as const)
 
 export const QUICK_ERRORS = Object.freeze([
@@ -146,46 +143,3 @@ export const isVerificationJournalEntry = record(
   },
 )
 export type VerificationJournalEntry = Infer<typeof isVerificationJournalEntry>
-
-const MODEL_MESSAGES: Readonly<Record<QuickErrorCode, string>> = Object.freeze({
-  quick_unknown: 'Local quick command did not match a known instant action.',
-  quick_unsupported: 'This local quick command is not supported on this device.',
-  quick_not_allowed: 'This local quick command is not allowed in the current session mode.',
-  quick_protected_app: 'Instant commands cannot act on a protected app or the Skyberga panel.',
-  quick_ambiguous: 'Multiple matching labels were found; ask the user to clarify.',
-  quick_target_missing: 'No matching target was found in the active window.',
-  quick_stale_target: 'The target moved or changed after approval; re-observe before trying again.',
-  quick_review_cancelled: 'The user cancelled the approval card for this click.',
-  quick_paused: 'The Skyberga session is paused.',
-  quick_url_invalid: 'Only plain http or https URLs without credentials can be opened.',
-})
-
-const VOICE_MODEL_MESSAGES: Readonly<Record<VoiceErrorCode, string>> = Object.freeze({
-  voice_unavailable: 'Voice input is unavailable right now.',
-  voice_local_unavailable: 'On-device speech recognition is unavailable on this device.',
-  voice_wake_required: 'Say the configured wake word before issuing a continuous voice command.',
-  voice_permission_denied: 'macOS has not allowed the microphone or speech recognition.',
-  voice_language_missing: 'This Mac has no on-device speech recognition for this language.',
-})
-
-const VERIFY_MODEL_MESSAGES: Readonly<Record<VerifyErrorCode, string>> = Object.freeze({
-  verify_unconfirmed: 'Could not confirm the expected result from current screen evidence.',
-  verify_failed: 'The expected change did not appear on the target window.',
-  plan_aborted: 'Stopped the plan because an unexpected dialog or window change appeared.',
-  plan_step_failed: 'Stopped the plan because a step did not produce its expected effect.',
-})
-
-/** Short English summary safe to share with the model; never echoes typed or searched text. */
-export function quickErrorForModel(code: QuickErrorCode): string {
-  return MODEL_MESSAGES[code]
-}
-
-/** Short English summary safe to share with the model; never echoes spoken text. */
-export function voiceErrorForModel(code: VoiceErrorCode): string {
-  return VOICE_MODEL_MESSAGES[code]
-}
-
-/** Short English summary safe to share with the model; never echoes screen or typed text. */
-export function verifyErrorForModel(code: VerifyErrorCode): string {
-  return VERIFY_MODEL_MESSAGES[code]
-}

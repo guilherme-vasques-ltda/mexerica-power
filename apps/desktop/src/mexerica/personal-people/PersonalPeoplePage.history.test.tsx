@@ -27,7 +27,6 @@ const A: PeopleScope = {
 }
 const stores = new Map<string, { revision: number; people: Person[] }>()
 const calls: { scope: PeopleScope; request: PeopleRequest }[] = []
-let extras = false
 let history = true
 const ok = (value: unknown): PeopleReply => ({ ok: true, value })
 
@@ -42,13 +41,12 @@ async function server(scope: PeopleScope, request: PeopleRequest): Promise<Peopl
       personalPeople: true,
       version: 1,
       teamName: 'Equipe A',
-      ...(extras ? { personExtras: 1 } : {}),
       ...(history ? { personLog: 1 } : {}),
     })
   if (request.kind === 'snapshot') return ok(structuredClone(store))
   const op = request.operation
 
-  if (!extras && 'fields' in op && 'contact' in op.fields)
+  if ('fields' in op && 'contact' in op.fields)
     return { ok: false, status: 400, code: 'invalid_request' }
   if (!history && 'fields' in op && 'log' in op.fields)
     return { ok: false, status: 400, code: 'invalid_request' }
@@ -109,31 +107,6 @@ const nameField = () =>
     '[role="dialog"] input, .personal-area-detail form input',
   ) as unknown as HTMLInputElement
 
-async function addPerson(name: string) {
-  await act(() => button('New person').click())
-  await settle()
-  type(nameField(), name)
-  await settle()
-  await act(() => button('Save').click())
-  await settle()
-}
-async function editRow(index: number) {
-  await act(() =>
-    (
-      [...container.querySelectorAll('ul[aria-label="People"] li button')].at(
-        index,
-      ) as unknown as HTMLButtonElement
-    ).click(),
-  )
-  await settle()
-  await act(() => button('Edit here').click())
-  await settle()
-}
-const rowNames = () =>
-  [...container.querySelectorAll('ul[aria-label="People"] li button span:first-child')].map(
-    (el) => el.textContent,
-  )
-
 const seed = (): Person => ({
   id: 'p1',
   rev: 1,
@@ -180,7 +153,6 @@ afterEach(async () => {
   root = undefined
   stores.clear()
   calls.length = 0
-  extras = false
   history = true
 })
 

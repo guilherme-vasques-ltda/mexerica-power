@@ -880,10 +880,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       canWrite: true,
       files: [],
       folders: DEFAULT_FOLDERS.en,
+      lockedFolders: DEFAULT_FOLDERS.en,
+      fileLinks: true,
     })
     for (const prefix of [files, `${base}/mexerica-storage/files`]) {
       const path = `${prefix}/${revision._id}`
 
+      await rejects(call(editor, path), 404, 'not_found')
       await rejects(call(editor, `${path}/download`), 404, 'not_found')
       await rejects(call(editor, `${path}/trash`, 'POST'), 404, 'not_found')
     }
@@ -909,7 +912,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       canWrite: true,
       files: [],
       folders: DEFAULT_FOLDERS.en,
+      lockedFolders: DEFAULT_FOLDERS.en,
+      fileLinks: true,
     })
+    await rejects(call(owner, path), 404, 'not_found')
     await rejects(call(owner, `${path}/download`), 404, 'not_found')
     await rejects(call(owner, `${path}/trash`, 'POST'), 404, 'not_found')
     const { url } = await json<{ url: string }>(call(editor, `${path}/download`))

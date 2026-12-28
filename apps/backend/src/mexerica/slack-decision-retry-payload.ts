@@ -3,10 +3,10 @@ import {
   recordClosedInputRequestSlackMessage,
   recordInputRequestSlackMessage,
 } from '@/lib/agent/db/pending-decision'
-import { AppError } from '@/lib/errors'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 
 import { buildDecisionCardBlocks, buildDecisionFallbackText } from './slack-decision-blocks'
+import { toReconcileDbError } from './slack-decision-errors'
 import {
   buildResolvedCopy,
   buildResolvedDecisionBlocks,
@@ -144,12 +144,9 @@ export async function loadConversationForJob(sessionId: string) {
   try {
     return await getConversationBySessionId(sessionId)
   } catch (error) {
-    throw new AppError(
-      503,
-      'slack_reconcile_db_error',
+    throw toReconcileDbError(
       'Transient error reading conversation for Slack reconciliation retry',
-      undefined,
-      { cause: error },
+      error,
     )
   }
 }
@@ -224,12 +221,9 @@ export async function hasMatchingOrphanThreadBinding(
   try {
     thread = await getSlackAgentThreadBySessionId(job.sessionId)
   } catch (error) {
-    throw new AppError(
-      503,
-      'slack_reconcile_db_error',
+    throw toReconcileDbError(
       'Transient error reading Slack thread binding for orphan reconciliation retry',
-      undefined,
-      { cause: error },
+      error,
     )
   }
   if (!thread) return false
@@ -254,13 +248,7 @@ export async function persistOrphanOpenRef(
       expectedRevision,
     )
   } catch (error) {
-    throw new AppError(
-      503,
-      'slack_reconcile_db_error',
-      'Transient error persisting Slack decision card reference',
-      undefined,
-      { cause: error },
-    )
+    throw toReconcileDbError('Transient error persisting Slack decision card reference', error)
   }
 }
 
@@ -275,12 +263,9 @@ export async function persistOrphanClosedRef(
       job.ref,
     )
   } catch (error) {
-    throw new AppError(
-      503,
-      'slack_reconcile_db_error',
+    throw toReconcileDbError(
       'Transient error persisting closed Slack decision card reference',
-      undefined,
-      { cause: error },
+      error,
     )
   }
 }

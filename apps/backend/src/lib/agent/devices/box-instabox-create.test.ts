@@ -120,26 +120,6 @@ test('a key the account no longer accepts fails the create with a 4xx too', asyn
   expect(deleted).toHaveLength(1)
 })
 
-test('an accepted order answers at once, while the machine still boots in the background', async () => {
-  // instabox accepts the POST; the machine itself never becomes ready within this test.
-  spies.push(spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 202 })))
-  spies.push(
-    spyOn(Sandbox, 'create').mockImplementation(((
-      _template: string,
-      options?: { fetch?: typeof fetch },
-    ) => {
-      void options?.fetch?.('https://instabox.test/v1/machines', { method: 'POST' })
-
-      return new Promise<Sandbox>(() => {})
-    }) as typeof Sandbox.create),
-  )
-
-  const created = await createBox('u1', teamId, 'Box', { accountId })
-
-  expect(created.deviceId).toBeString()
-  expect(deleted).toEqual([])
-})
-
 test("the machine is named after Mexerica and the computer's id, as the person sees it at instabox", async () => {
   const names: (string | undefined)[] = []
 
@@ -187,7 +167,7 @@ test('an order waits out an instabox that queues it for minutes (#4146)', async 
   expect(budgets[0]).toBeGreaterThanOrEqual(10 * 60_000)
 })
 
-test('the order leaves the idle setting out, so a plan that keeps its idle pause accepts it', async () => {
+test('an accepted order answers at once and leaves the idle setting out, so a plan that keeps its idle pause accepts it', async () => {
   const orders: { autoSuspendMs?: number }[] = []
 
   spies.push(spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 202 })))

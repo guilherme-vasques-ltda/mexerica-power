@@ -1,13 +1,16 @@
 // A scan of a folder that never follows a link (MEP-1305): `lstat` only, bounded in entries and
 // depth, and blind to the folders tools rebuild and to the copies themselves.
+import { lstatSync } from 'node:fs'
 import { lstat, readdir } from 'node:fs/promises'
 import path from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 
 import { controls, isInside } from '../../project-workspaces/paths.ts'
 
 import { LIMITS, RESTORE_PREFIX, SKIPPED_NAMES } from './limits.ts'
 
 import type { Entry, EntryKind, Scan } from './types.ts'
+import type { Dirent } from 'node:fs'
 
 type Stats = Awaited<ReturnType<typeof lstat>>
 
@@ -37,6 +40,34 @@ export function entryOf(stat: Stats): Entry {
 const skipped = (name: string) =>
   SKIPPED_NAMES.has(name) || name.startsWith(RESTORE_PREFIX) || controls.test(name)
 
+const SLOW_CALL_MS = 0.2
+const SLOW_CALLS = 8
+const STRETCH = 500
+
+/**
+ * `lstat`, in place for a plain file: on a local disk a trip to the thread pool costs far more
+ * than the call. A folder may be another disk that hangs, so it always takes the trip, and so
+ * does every file once most calls wait on the disk: the worker never stands still for one folder.
+ */
+function statReader() {
+  let slow = 0
+  let calls = 0
+
+  return async (file: string, plain: boolean) => {
+    if (!plain || slow >= SLOW_CALLS) return lstat(file)
+    calls += 1
+    if (calls % STRETCH === 0) await setImmediate()
+    const from = performance.now()
+    const stat = lstatSync(file)
+
+    slow = Math.max(slow + (performance.now() - from > SLOW_CALL_MS ? 1 : -1), 0)
+
+    return stat
+  }
+}
+
+const list = (dir: string) => readdir(dir, { withFileTypes: true })
+
 /** `avoid` is every folder the scan must not enter, the copies included. */
 export async function walk(
   root: string,
@@ -46,17 +77,23 @@ export async function walk(
   const entries: Record<string, Entry> = {}
   let count = 0
   let partial = false
+  const read = statReader()
+  const near = avoid.filter((folder) => isInside(root, folder) || isInside(folder, root))
   const visit = async (dir: string, rel: string, depth: number): Promise<void> => {
-    let names: string[]
+    let names: Dirent[]
 
     try {
-      names = (await readdir(dir)).sort(byCodePoint)
+      // Where a disk does not tell the types, one entry gone meanwhile fails the list: ask again.
+      names = await list(dir).catch(() => list(dir))
+      names.sort((a, b) => byCodePoint(a.name, b.name))
     } catch {
       partial = true
 
       return
     }
-    for (const name of names) {
+    for (const item of names) {
+      const { name } = item
+
       if (skipped(name) || name.includes('/') || name.includes('\\')) continue
       if (count >= limits.entries) {
         partial = true
@@ -65,12 +102,12 @@ export async function walk(
       }
       const abs = path.join(dir, name)
 
-      if (avoid.some((folder) => abs === folder || isInside(folder, abs))) continue
+      if (near.some((folder) => isInside(folder, abs))) continue
       const childRel = rel ? `${rel}/${name}` : name
       let stat: Stats
 
       try {
-        stat = await lstat(abs)
+        stat = await read(abs, item.isFile())
       } catch {
         partial = true
         continue

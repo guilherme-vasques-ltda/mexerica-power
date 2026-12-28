@@ -251,19 +251,23 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn post_echo_success_sends_one_message_no_reactions() {
+    async fn run_echo(entries: &[EchoEntry], echo: bool) -> Arc<MockAdapter> {
         let mock = Arc::new(MockAdapter::default());
         let adapter: Arc<dyn ChatAdapter> = mock.clone();
-        let entries = vec![EchoEntry::Success("hello".into())];
         post_echo(
             &adapter,
             &test_channel(),
             &test_trigger(),
-            &entries,
-            &cfg(true),
+            entries,
+            &cfg(echo),
         )
         .await;
+        mock
+    }
+
+    #[tokio::test]
+    async fn post_echo_success_sends_one_message_no_reactions() {
+        let mock = run_echo(&[EchoEntry::Success("hello".into())], true).await;
 
         assert_eq!(mock.sent_messages.lock().unwrap().len(), 1);
         assert_eq!(mock.sent_messages.lock().unwrap()[0].1, "> 🎤 hello");
@@ -272,17 +276,7 @@ mod tests {
 
     #[tokio::test]
     async fn post_echo_failure_adds_warning_reaction() {
-        let mock = Arc::new(MockAdapter::default());
-        let adapter: Arc<dyn ChatAdapter> = mock.clone();
-        let entries = vec![EchoEntry::Failed];
-        post_echo(
-            &adapter,
-            &test_channel(),
-            &test_trigger(),
-            &entries,
-            &cfg(true),
-        )
-        .await;
+        let mock = run_echo(&[EchoEntry::Failed], true).await;
 
         assert_eq!(mock.sent_messages.lock().unwrap().len(), 1);
         assert_eq!(
@@ -296,17 +290,7 @@ mod tests {
 
     #[tokio::test]
     async fn post_echo_mixed_one_message_one_reaction() {
-        let mock = Arc::new(MockAdapter::default());
-        let adapter: Arc<dyn ChatAdapter> = mock.clone();
-        let entries = vec![EchoEntry::Success("ok".into()), EchoEntry::Failed];
-        post_echo(
-            &adapter,
-            &test_channel(),
-            &test_trigger(),
-            &entries,
-            &cfg(true),
-        )
-        .await;
+        let mock = run_echo(&[EchoEntry::Success("ok".into()), EchoEntry::Failed], true).await;
 
         assert_eq!(mock.sent_messages.lock().unwrap().len(), 1);
         assert_eq!(
@@ -318,17 +302,7 @@ mod tests {
 
     #[tokio::test]
     async fn post_echo_disabled_is_noop() {
-        let mock = Arc::new(MockAdapter::default());
-        let adapter: Arc<dyn ChatAdapter> = mock.clone();
-        let entries = vec![EchoEntry::Success("hi".into()), EchoEntry::Failed];
-        post_echo(
-            &adapter,
-            &test_channel(),
-            &test_trigger(),
-            &entries,
-            &cfg(false),
-        )
-        .await;
+        let mock = run_echo(&[EchoEntry::Success("hi".into()), EchoEntry::Failed], false).await;
 
         assert!(mock.sent_messages.lock().unwrap().is_empty());
         assert!(mock.reactions.lock().unwrap().is_empty());
@@ -336,17 +310,7 @@ mod tests {
 
     #[tokio::test]
     async fn post_echo_empty_entries_is_noop() {
-        let mock = Arc::new(MockAdapter::default());
-        let adapter: Arc<dyn ChatAdapter> = mock.clone();
-        let entries: Vec<EchoEntry> = vec![];
-        post_echo(
-            &adapter,
-            &test_channel(),
-            &test_trigger(),
-            &entries,
-            &cfg(true),
-        )
-        .await;
+        let mock = run_echo(&[], true).await;
 
         assert!(mock.sent_messages.lock().unwrap().is_empty());
         assert!(mock.reactions.lock().unwrap().is_empty());

@@ -10,6 +10,7 @@ import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { LoadFailed } from '../../../views/settings/shared'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
+import { useTeamConversations } from '../useTeamConversations'
 
 import { createWorkflow } from './client'
 import { notifyWorkflowError } from './errors'
@@ -20,12 +21,7 @@ import {
   workflowStagesFromTemplate,
 } from './labels'
 import { DEFAULT_CONCURRENT_RUNS, WORKFLOW_LIMITS } from './model'
-import {
-  refreshWorkflows,
-  useWorkflowSessions,
-  workflowConversations,
-  workflowTemplatesQuery,
-} from './queries'
+import { refreshWorkflows, workflowConversations, workflowTemplatesQuery } from './queries'
 
 import type { WorkflowTemplate } from './model'
 
@@ -157,7 +153,7 @@ export function NewWorkflowModal({
   onClose: () => void
 }) {
   const templatesQuery = useQuery(workflowTemplatesQuery(teamId, userId, projectId), queryClient)
-  const sessions = useWorkflowSessions(teamId, true)
+  const sessions = useTeamConversations(teamId, true)
   const conversations = workflowConversations(sessions, projectId, userId)
   const templates = templatesQuery.data ?? []
   const [chosenId, setChosenId] = useState('')

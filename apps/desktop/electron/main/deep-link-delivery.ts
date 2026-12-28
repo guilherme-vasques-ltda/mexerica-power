@@ -145,5 +145,3 @@ export function createDeepLinkDelivery(resolveTarget: () => DeepLinkTarget | nul
     pendingCount: () => pending.length,
   }
 }
-
-export type DeepLinkDelivery = ReturnType<typeof createDeepLinkDelivery>

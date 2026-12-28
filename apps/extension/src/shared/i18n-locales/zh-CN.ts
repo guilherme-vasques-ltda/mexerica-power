@@ -59,6 +59,7 @@ export const ZH_CN: Record<MessageKey, string> = {
   dropFilesHint: '最多拖放 {n} 个文件到这里',
   dropFilesSub: '图片、视频、PDF 或文档 — 可用 @img1、@arq1… 引用',
   maxFilesReached: '每条消息最多添加 {n} 个文件。',
+  unsentElsewhere: '消息未发送。打开“{name}”即可取回。',
   insertTagHint: '点击在消息中插入 {tag}',
   downloadsTitle: '助手文件',
   downloadFile: '下载',

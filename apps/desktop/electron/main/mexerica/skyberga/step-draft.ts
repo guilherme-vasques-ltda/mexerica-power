@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { controlIdentityOf } from './control-identity.ts'
 import { driverFrame } from './geometry.ts'
+import { nameless } from './named-alike.ts'
 import { showsPage } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { ControlIdentity } from './control-identity.ts'
@@ -17,7 +18,18 @@ export type DraftCheck = {
   identity: ControlIdentity
 }
 
-export type StepBinding = { place?: string; draft?: DraftCheck }
+export type StepBinding = {
+  place?: string
+  draft?: DraftCheck
+  /** The three seconds to cancel this step were already counted. */
+  counted?: boolean
+  /** The work goes on after this step even when its effect was not seen. */
+  goesOn?: boolean
+  /** Who asked tries again by itself when nothing was sent, and says it when it gives up. */
+  retried?: boolean
+  /** The step was left to the person: a password, the Vault or a purchase nobody asked for. */
+  onLocked?: () => void
+}
 
 const plain = (text?: string) => text?.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim()
 
@@ -244,25 +256,23 @@ export function expectedDraft(snapshot: AxSnapshot, action: WorkStep): DraftChec
 
   if (!['AXTextField', 'AXTextArea', 'AXComboBox'].includes(role)) return null
   const wanted = plain(redactedLabel)
-  const matches = snapshot.nodes.filter(
-    (node) =>
-      node.role === role &&
-      node.enabled !== false &&
-      (!wanted ||
-        [node.title, node.description, node.label].some((name) => plain(name) === wanted)),
-  )
+  const fields = snapshot.nodes.filter((node) => node.role === role && node.enabled !== false)
+  const matches = wanted
+    ? fields.filter((node) =>
+        [node.title, node.description, node.label].some((name) => plain(name) === wanted),
+      )
+    : fields.length > 1
+      ? fields.filter(nameless)
+      : fields
   const field = matches[0]
 
   if (matches.length !== 1 || !field?.frame) return null
-  const identity = controlIdentityOf(field)
-
-  if (!Object.values(identity).some(Boolean)) return null
 
   return {
     title: textFingerprint(snapshot.windowTitle),
     text: textFingerprint(action.step.args.text),
     role,
     bounds: field.frame,
-    identity,
+    identity: controlIdentityOf(field),
   }
 }

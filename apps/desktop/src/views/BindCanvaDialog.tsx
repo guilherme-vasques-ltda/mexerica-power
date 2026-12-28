@@ -90,12 +90,7 @@ export function BindCanvaDialog({ open, teamId, onClose, onBound }: Props) {
         )}
 
         {phase !== 'waiting' && (
-          <BindShareField
-            teamId={teamId}
-            provider="canva"
-            value={shareList}
-            onChange={setShareList}
-          />
+          <BindShareField teamId={teamId} value={shareList} onChange={setShareList} />
         )}
 
         {phase === 'waiting' && (
@@ -122,7 +117,7 @@ export function BindCanvaDialog({ open, teamId, onClose, onBound }: Props) {
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control bg-state-selected">
+      <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line-control bg-surface-sunken/60">
         <button
           onClick={close}
           className="h-8 px-3 rounded-md text-[12.5px] text-secondary hover:text-main hover:bg-state-hover"

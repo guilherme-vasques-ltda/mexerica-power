@@ -81,18 +81,15 @@ export type ResourceActor = {
   userId: string
   teamId: string
   sessionId: string
-  resourceReadOptions?: { signal: AbortSignal; maxLinks: number }
 }
 
 export async function resourceConversation(actor: ResourceActor, manage = false) {
-  const { signal } = actor.resourceReadOptions ?? {}
-  const conversation = await getConversationBySessionId(actor.sessionId, actor.resourceReadOptions)
+  const conversation = await getConversationBySessionId(actor.sessionId)
 
-  signal?.throwIfAborted()
   if (
     !conversation ||
     conversation.teamId !== actor.teamId ||
-    !(await getTeamMembership(actor.userId, actor.teamId, signal)) ||
+    !(await getTeamMembership(actor.userId, actor.teamId)) ||
     !(await resolveConversationAccess(conversation, actor.userId))
   ) {
     throw new AppError(404, 'not_found', 'Conversation not found')

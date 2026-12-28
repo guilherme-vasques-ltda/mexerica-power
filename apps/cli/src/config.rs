@@ -616,13 +616,10 @@ pub(crate) mod tests {
 
     use super::{
         desktop_session_for, env_first, forget_rejected, issued_by, read_session_file, same_backend, saved_session,
-        sibling, sign_ins, target, valid_backend, with_set_aside, write_private, write_session, Prefs, Session,
+        sibling, sign_ins, target, valid_backend, with_set_aside, write_private, write_session, Session,
         DEFAULT_API_URL,
     };
     use crate::secret;
-
-    /// The tests that point `NUPHOS_CLI_CONFIG` at a file of their own run one at a time.
-    static OWN_FILE: Mutex<()> = Mutex::new(());
 
     /// A sign-in file of this test's own, holding `text`.
     fn own_file(name: &str, text: &str) -> PathBuf {
@@ -689,7 +686,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_new_sign_in_takes_another_keychain_item_than_one_a_set_aside_sign_in_names() {
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let api = "https://collide.example.com";
         // The item an older build may have named as this build names the new one.
         let theirs = format!("u9@{api}");
@@ -738,7 +735,7 @@ pub(crate) mod tests {
         use std::fs;
         use std::os::unix::fs::PermissionsExt;
 
-        let _own = OWN_FILE.lock().unwrap_or_else(|error| error.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|error| error.into_inner());
         let api = "https://rotate.example.test";
         let previous = format!("fixture@{api}");
         let prefix = format!("{previous}#");
@@ -790,7 +787,7 @@ pub(crate) mod tests {
         use std::collections::HashSet;
         use std::sync::Barrier;
 
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let api = "https://concurrent.example.test";
         let prefix = format!("fixture@{api}#");
         let path = own_file("concurrent", "");
@@ -839,7 +836,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_sign_in_that_shares_its_keychain_item_with_a_set_aside_one_is_not_used() {
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let api = "https://shared.example.com";
         let top = format!("api: {api}\nkeychainAccount: shared-item\nuserInfo:\n  id: u8\n");
         let text = format!("{top}accounts:\n- keychainAccount: shared-item\n");
@@ -1002,7 +999,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_rejected_sign_in_does_not_clear_a_new_keychain_item_for_the_same_token() {
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let path = own_file("delayed-keychain-rejection", "");
         let sign_in = Session {
             token: Some("fixture".into()),
@@ -1028,12 +1025,12 @@ pub(crate) mod tests {
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 
-    /// Tests that point `NUPHOS_CLI_CONFIG` at their own file.
-    pub(crate) static CONFIG_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    /// The tests that point `NUPHOS_CLI_CONFIG` at a file of their own run one at a time, in every module.
+    pub(crate) static CONFIG_ENV: Mutex<()> = Mutex::new(());
 
     #[test]
     fn env_first_prefers_the_new_name_and_falls_back_when_empty() {
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let fresh = "MEXERICA_TEST_FIRST_X";
         let legacy = "NUPHOS_TEST_FIRST_X";
         let keys = [fresh, legacy];
@@ -1060,7 +1057,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_rejected_env_token_keeps_the_saved_sign_in() {
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("nuphos-cli-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::env::set_var("NUPHOS_CLI_CONFIG", dir.join("cli.yaml"));
@@ -1097,7 +1094,7 @@ pub(crate) mod tests {
     fn validation_after_interactive_login_clears_only_a_rejected_current_sign_in() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
             for (name, replace, reject) in [
                 ("rejected-current", false, true),
@@ -1160,7 +1157,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_late_rejection_keeps_a_newer_sign_in() {
-        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let _own = CONFIG_ENV.lock().unwrap_or_else(|e| e.into_inner());
         let dir = tempfile::tempdir().unwrap();
         std::env::set_var("NUPHOS_CLI_CONFIG", dir.path().join("cli.yaml"));
         let rejected =
@@ -1194,13 +1191,5 @@ pub(crate) mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "token: second\n");
         assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
-    }
-
-    #[test]
-    fn full_access_is_unpicked_by_default_but_keeps_an_explicit_choice() {
-        assert_eq!(Prefs::default().full_access, None);
-        assert_eq!(serde_json::from_str::<Prefs>("{}").unwrap().full_access, None);
-        assert_eq!(serde_json::from_str::<Prefs>(r#"{"fullAccess":true}"#).unwrap().full_access, Some(true));
-        assert_eq!(serde_json::from_str::<Prefs>(r#"{"fullAccess":false}"#).unwrap().full_access, Some(false));
     }
 }

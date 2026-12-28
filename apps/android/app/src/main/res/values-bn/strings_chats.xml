@@ -123,7 +123,7 @@
     <string name="chats_wake_failed">কম্পিউটার জাগানো যায়নি।</string>
     <string name="chat_integration_pick_hint">এই জবে ব্যবহার করতে একটি যুক্ত অ্যাকাউন্ট বেছে নিন।</string>
     <string name="chat_integration_owner_hint">জবের মালিক এই জবের জন্য ক্রেডেনশিয়াল বেছে নিতে পারবেন।</string>
-    <string name="chat_integration_connect_hint_admin">অ্যাকাউন্ট এখনো যুক্ত হয়নি? Connectors-এ যোগ করুন, তারপর এখানে ফিরে বেছে নিন।</string>
-    <string name="chat_integration_connect_hint_member">অ্যাকাউন্ট এখনো যুক্ত হয়নি? টিম অ্যাডমিনকে Connectors-এ যোগ করতে বলুন, তারপর এখানে ফিরে বেছে নিন।</string>
+    <string name="chat_integration_connect_hint_admin">অ্যাকাউন্ট এখনো যুক্ত হয়নি? সংযোগকারীতে যোগ করুন, তারপর এখানে ফিরে বেছে নিন।</string>
+    <string name="chat_integration_connect_hint_member">অ্যাকাউন্ট এখনো যুক্ত হয়নি? টিম অ্যাডমিনকে সংযোগকারীতে যোগ করতে বলুন, তারপর এখানে ফিরে বেছে নিন।</string>
     <string name="chats_working_open">জব খুলুন</string>
 </resources>

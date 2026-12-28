@@ -35,6 +35,7 @@ mock.module('../../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => opened.push(href),
 }))
 mock.module('../../ui/toast', () => ({
+  toastManager: {},
   toast: {
     error: (title: unknown, description?: unknown, opts?: { action?: Toast['action'] }) =>
       toasts.push({ title, description, action: opts?.action }),

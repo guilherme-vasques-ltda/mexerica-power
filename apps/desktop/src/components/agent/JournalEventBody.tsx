@@ -32,18 +32,6 @@ import { shownToolLabel, toolNameOf, toolResultFailed } from './journalEventTool
 
 import type { AgentJournalEvent } from '../../api'
 
-export {
-  AuthorizationChip,
-  ClampedText,
-  ClientTrustChip,
-  CommandCard,
-  CredentialGrantBody,
-  RedactionChip,
-  ReasoningBlock,
-  ReasoningText,
-  ToolOutputBody,
-  VerifiedMark,
-}
 export { JournalIntegrityBadge } from './JournalEventChips'
 
 /**

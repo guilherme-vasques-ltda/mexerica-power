@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { channelMentionFields } from '../../shared/mexerica/channel-mentions.ts'
+import { DESKTOP_UI_CATALOG } from '../../shared/mexerica/chat-ui-catalog.ts'
 import { isMexeriquinha } from '../../src/mexerica/mexeriquinhas.ts'
 import { botFaceCapabilities } from '../mexerica/bot-faces.ts'
 import { agentAccount, callJson, teamQuery } from './http.ts'
@@ -139,10 +141,13 @@ export async function postChannelMessage(
       text,
       id,
       ...(upload ? { upload } : {}),
-      ...(mentions?.length ? { mentions } : {}),
+      ...channelMentionFields(mentions),
       ...(replyTo ? { replyTo } : {}),
-      // This app draws the card of a turn that stops by itself (MEP-1787).
-      clientCapabilities: { turnPause: true },
+      clientCapabilities: {
+        turnPause: true,
+        uiCatalog: [...DESKTOP_UI_CATALOG],
+        chartTypes: ['area', 'bar', 'line', 'pie', 'donut'],
+      },
     },
     undefined,
     account,

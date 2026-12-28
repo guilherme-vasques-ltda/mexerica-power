@@ -1,7 +1,7 @@
 import { gh, NAME } from './github-cli.ts'
 import { parseRefSummary, REF_SUMMARY_QUERY } from './github-ref-summary.ts'
 
-import type { GithubRefKey, GithubRefSummary } from '../src/types/github-pr-detail.ts'
+import type { GithubRefKey, GithubRefSummary } from '../shared/types/github-pr-detail.ts'
 
 /** Null when gh is missing, signed out, or cannot see the repository. */
 export async function githubCliRefSummary(ref: GithubRefKey): Promise<GithubRefSummary | null> {

@@ -14,8 +14,7 @@ import type { AtlasTeam } from '../types'
  * It takes over the window rather than letting the affected tab render, because
  * the failure is not confined to that tab: the team picker has no name to show
  * for it, every request it makes is rejected, and a listing that quietly widens
- * its scope answers with another team's data. Switching tabs used to hide all
- * of that. Recovery is picking a workspace — which rebuilds the tab strip
+ * its scope answers with another team's data. Recovery is picking a workspace — which rebuilds the tab strip
  * around one team — or reloading, for a list that is merely stale.
  */
 export function UnknownTeamGate({

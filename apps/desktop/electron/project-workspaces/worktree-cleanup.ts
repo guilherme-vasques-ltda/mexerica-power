@@ -14,7 +14,8 @@ export async function removeEmptyDirectory(directory: string) {
   await rmdir(directory).catch(() => {})
 }
 
-async function verifyStorageParents(directory: string, record: StoredWorktree) {
+/** The folders above a copy must be real directories, not links. Missing ones are allowed. */
+export async function verifyStorageParents(directory: string, record: StoredWorktree) {
   const parents = record.setId
     ? [directory, path.join(directory, 'sets'), setRootPath(directory, requireUuid(record.setId))]
     : [

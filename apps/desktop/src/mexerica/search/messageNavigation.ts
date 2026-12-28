@@ -16,6 +16,10 @@ export type RevealTabState = {
 }
 
 export const MAX_EARLIER_REVEAL_PAGES = 5
+/** The most messages one read asks for: a turn can carry megabytes of tool output. */
+const REVEAL_READ_LIMIT = 100
+/** Messages read above the one searched for, so it does not open at the very top. */
+const REVEAL_CONTEXT = 20
 
 let pendingReveal: MessageRevealTarget | null = null
 const listeners = new Set<() => void>()
@@ -66,16 +70,18 @@ async function pageRendered(getActiveTab: () => RevealTabState | undefined): Pro
     await new Promise((resolve) => setTimeout(resolve, 20))
 }
 
+/** Nearby hits extend the live tail. A distant hit is read independently in one page. */
 export async function revealAgentConversationMessage(args: {
   target: MessageRevealTarget
   getActiveTab: () => RevealTabState | undefined
-  loadEarlierMessages: (tabId: string) => Promise<void>
+  loadEarlierMessages: (tabId: string, limit: number) => Promise<void>
+  openWindow: (page: { before: number; limit: number }) => Promise<'shown' | 'not_found' | 'failed'>
   locateMessage: (messageId: string) => boolean
-  maxPages?: number
-}): Promise<'located' | 'aborted' | 'not_found'> {
-  const maxPages = args.maxPages ?? MAX_EARLIER_REVEAL_PAGES
+}): Promise<'located' | 'aborted' | 'shown' | 'not_found' | 'failed'> {
+  let readFrom: number | undefined
+  let retried = false
 
-  for (let page = 0; page <= maxPages; page += 1) {
+  for (;;) {
     const tab = args.getActiveTab()
 
     if (!tab || tab.sessionId !== args.target.sessionId) return 'aborted'
@@ -83,12 +89,27 @@ export async function revealAgentConversationMessage(args: {
 
     const baseIndex = tab.historyBaseIndex ?? 0
 
-    if (baseIndex <= 0 || args.target.messageIndex >= baseIndex || page >= maxPages) {
-      return 'not_found'
+    if (baseIndex <= 0 || args.target.messageIndex >= baseIndex) return 'not_found'
+    const index = args.target.messageIndex
+
+    if (index >= 0 && baseIndex - index > REVEAL_READ_LIMIT) {
+      const outcome = await args.openWindow({
+        before: index + REVEAL_CONTEXT + 1,
+        limit: 2 * REVEAL_CONTEXT + 1,
+      })
+
+      return args.getActiveTab()?.id === tab.id ? outcome : 'aborted'
     }
-    await args.loadEarlierMessages(tab.id)
+    // Nothing came: once more, then stop.
+    if (baseIndex === readFrom) {
+      if (retried) return 'failed'
+      retried = true
+    }
+    readFrom = baseIndex
+    await args.loadEarlierMessages(
+      tab.id,
+      Math.min(baseIndex - args.target.messageIndex + REVEAL_CONTEXT, REVEAL_READ_LIMIT),
+    )
     await pageRendered(args.getActiveTab)
   }
-
-  return 'not_found'
 }

@@ -25,7 +25,6 @@ export type TaskOperation =
   | { kind: 'capability' }
   | { kind: 'recipients' }
   | { kind: 'list' }
-  | { kind: 'detail'; id: string }
   | { kind: 'create'; body: TaskText & { assigneeId: string; joinedAt: string; key: string } }
   | {
       kind: 'change'

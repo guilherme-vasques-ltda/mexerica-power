@@ -9,8 +9,8 @@
     <string name="mexerica_chat_connect_add_as_new">Dodaj jako nowy</string>
     <string name="mexerica_chat_connect_cancel">Anuluj</string>
     <string name="mexerica_chat_connect_name">Nazwa połączenia</string>
-    <string name="mexerica_chat_connect_which_bots">Który Bots go używa?</string>
-    <string name="mexerica_chat_connect_no_bots">Nie masz Bots do włączenia.</string>
+    <string name="mexerica_chat_connect_which_bots">Które Boty go używają?</string>
+    <string name="mexerica_chat_connect_no_bots">Nie masz Botów do włączenia.</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (ten czat)</string>
     <string name="mexerica_chat_connect_what_they_may_do">Co mogą zrobić</string>
     <string name="mexerica_chat_connect_effect_read">Przeczytaj</string>

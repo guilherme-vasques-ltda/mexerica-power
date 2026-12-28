@@ -17,9 +17,6 @@ import type { BotChatPlanSource, ChatRef, Reply } from './source'
 import type { AgentMessage } from '@/lib/agent/db/shared'
 import type { PlanEntry } from '@/lib/claude-code-preview/plan-update'
 
-export { botChatPlanSource } from './source'
-export type { BotChatPlanSource } from './source'
-
 /**
  * The checklist of the Bot's turn in one private 1:1 chat, as the chat's owner may read it:
  * while the turn runs, or once it ended with `after`, the Bot's own post in the chat that the

@@ -214,6 +214,7 @@ describe('the opt-in Bot calendar path', () => {
       direct: {
         conversation: () => Promise.resolve({ ...ctx, avatar: '05-rembrandt' }),
         humanTurn,
+        chatTurn: () => Promise.resolve(false),
         member: yes,
       },
       membership,

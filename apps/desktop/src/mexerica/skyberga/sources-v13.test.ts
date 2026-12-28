@@ -57,10 +57,6 @@ test('the five sources have a name, a short name for the panel, and say who rece
     JEV_SOURCES.map((source) => en(SOURCE_COPY[source].name)),
     ['Mexerica Cloud', 'TypeSafe key', 'OpenRouter', 'Gemini Decisions', 'OpenAI Decisions'],
   )
-  assert.deepEqual(
-    JEV_SOURCES.map((source) => pt(SOURCE_COPY[source].receiver)),
-    ['o Mexerica Cloud', 'a TypeSafe', 'o OpenRouter', 'o Google', 'a OpenAI'],
-  )
   // Short enough for the foot of a 320 pt panel, beside the microphone and the send button.
   for (const source of JEV_SOURCES)
     for (const say of [en, pt]) assert.ok(say(SOURCE_COPY[source].short).length <= 14, source)

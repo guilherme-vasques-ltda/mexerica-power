@@ -45,6 +45,8 @@ export type TeamPreviewClient = Pick<
 export type TeamRuntimeEndpoint = {
   runtimeId?: string
   provider?: OpenAbProvider
+  /** The verified embedded profile selected for this turn. */
+  engineKind?: 'card' | 'managed'
   url: string
   authKey: string
   /** Runs outside this cluster, so anything it is handed must be publicly reachable. */

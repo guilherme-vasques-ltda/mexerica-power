@@ -16,7 +16,8 @@ import type {
   ChatImageResult,
   ChatImageScope,
 } from '../../../shared/mexerica/chat-images'
-import type { ChatImageMetaConnect, ChatImageMetaState } from './chatImageDirect'
+import type { MetaImageConnect } from '../../../shared/mexerica/meta-image-access'
+import type { ChatImageMetaState } from './chatImageDirect'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -110,7 +111,7 @@ const calls = {
   directPrepare: [] as ChatImageDirectDraft[],
   run: [] as string[],
   cancel: [] as string[],
-  connect: [] as ChatImageMetaConnect[],
+  connect: [] as MetaImageConnect[],
   revoke: [] as { revision: string }[],
 }
 let catalog: ChatImageCatalog
@@ -188,7 +189,7 @@ function reset() {
 
         return metaState
       },
-      imageStudioMetaConnect: async (teamId: string, input: ChatImageMetaConnect) => {
+      imageStudioMetaConnect: async (teamId: string, input: MetaImageConnect) => {
         assert.equal(teamId, scope.teamId)
         calls.connect.push(input)
         metaState = connected

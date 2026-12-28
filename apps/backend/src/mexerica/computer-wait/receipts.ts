@@ -10,7 +10,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages, takePendingUserMessages } from '@/lib/agent/pending-queue'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
-import { sessionReleased } from '@/lib/agent/session-released'
+import { computerWaitEnded } from '@/lib/agent/session-released'
 import { OpenAbRpcError } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { controlRegistry } from '@/lib/claude-code-preview/agent-chat-registry'
 import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/conversation-chat-route'
@@ -179,7 +179,8 @@ export async function reconcileComputerWait(
         receipt,
         outcome,
       })
-      if (ending) sessionReleased(wait.ownerUserId, wait.sessionId)
+      // Held for the receipt, the session is let go below, and that starts the queue.
+      computerWaitEnded(wait.ownerUserId, wait.sessionId)
     }
 
     return outcome

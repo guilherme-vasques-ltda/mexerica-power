@@ -13,11 +13,9 @@ export type MeetingTranscriptLine = {
 
 export type MeetingNoteInput = {
   title: string
-  startedAt: Date | string
-  /** The start as the app writes dates; a plain `YYYY-MM-DD HH:mm` when left out. */
-  dateLabel?: string
+  /** The start as the app writes dates. */
+  dateLabel: string
   durationMs: number
-  source?: 'local' | 'bot'
   /** Writes a consent audit marker in the header when participants were confirmed notified. */
   consentConfirmed?: boolean
   participants?: readonly string[]
@@ -35,7 +33,6 @@ export type MeetingNoteInput = {
 
 export type MeetingNoteLabels = {
   localSource: string
-  botSource: string
   consent: string
   duration: string
   participants: string
@@ -50,7 +47,6 @@ export type MeetingNoteLabels = {
 
 export const DEFAULT_MEETING_NOTE_LABELS: MeetingNoteLabels = {
   localSource: 'Local recording (no bot)',
-  botSource: 'Bot in call',
   consent: 'Consent confirmed',
   duration: 'Duration',
   participants: 'Participants',
@@ -68,16 +64,6 @@ export type BuiltMeetingNote = {
   category: typeof MEETINGS_CATEGORY
   body: string
   truncated: boolean
-}
-
-function formatLocalDateTime(date: Date): string {
-  const year = String(date.getFullYear())
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-
-  return `${year}-${month}-${day} ${hours}:${minutes}`
 }
 
 export function formatMeetingDuration(durationMs: number): string {
@@ -281,26 +267,21 @@ export function addMeetingSummary(body: string, sections: readonly string[]): st
 
 /**
  * Formats a completed meeting as a Personal Note under the built-in `meetings` category.
- * Uses local time in the header and always keeps metadata, summary/excerpt, and consent
+ * Always keeps metadata, summary/excerpt, and consent
  * intact even when a very long transcript has to be trimmed to fit `MAX_MEETING_NOTE_BODY`.
  */
 export function buildMeetingNote(input: MeetingNoteInput): BuiltMeetingNote {
   const words = { ...DEFAULT_MEETING_NOTE_LABELS, ...input.labels }
   const title = input.title.trim().slice(0, 200) || 'Meeting'
-  const started = input.startedAt instanceof Date ? input.startedAt : new Date(input.startedAt)
-  const dateLabel =
-    input.dateLabel?.trim() ||
-    (Number.isFinite(started.getTime()) ? formatLocalDateTime(started) : '')
-  const sourceLabel = input.source === 'bot' ? words.botSource : words.localSource
   const participants = (input.participants ?? [])
     .map((name) => name.trim())
     .filter(Boolean)
     .slice(0, 50)
   const headerLines = [
-    dateLabel,
+    input.dateLabel.trim(),
     `${words.duration}: ${formatMeetingDuration(input.durationMs)}`,
     ...(participants.length > 0 ? [`${words.participants}: ${participants.join(', ')}`] : []),
-    [sourceLabel, ...(input.consentConfirmed ? [words.consent] : [])].join(' · '),
+    [words.localSource, ...(input.consentConfirmed ? [words.consent] : [])].join(' · '),
   ].filter(Boolean)
 
   const sections: string[] = [headerLines.join('\n')]

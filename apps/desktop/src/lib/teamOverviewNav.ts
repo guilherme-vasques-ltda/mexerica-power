@@ -9,6 +9,7 @@ import {
   FolderOpen,
   Inbox,
   Mail,
+  MessagesSquare,
   Archive,
   SquarePen,
   Brain,
@@ -32,6 +33,7 @@ import {
 } from 'lucide-react'
 
 import { t } from '../i18n/index.ts'
+import { CAPY_CAPTAIN_PAGE } from '../mexerica/bot-bridge/capy-page.ts'
 import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
 import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
 import { DEVICE_APPS_PAGE } from '../mexerica/device-apps/page.ts'
@@ -111,7 +113,6 @@ export function isDrivePage(active: string): active is DrivePage {
 export function isFullWidthTeamPage(active: string): boolean {
   return (
     active === 'team.home' ||
-    active === 'team.schedule' ||
     active === PERSONAL_TASKS_PAGE ||
     active === 'team.integrations' ||
     active === 'team.accounts' ||
@@ -131,6 +132,7 @@ export function isFullWidthTeamPage(active: string): boolean {
 
 const MAIN_PANE_NAV_ITEMS = [
   ...DRIVE_NAV_ITEMS,
+  { key: CAPY_CAPTAIN_PAGE, label: t('Capy Captains'), icon: MessagesSquare },
   { key: RESOURCE_MONITOR_PAGE, label: t('Bot resource use'), icon: Activity },
   { key: 'team.plugins', label: t('Plugins'), icon: Puzzle },
   { key: DEVICE_APPS_PAGE, label: t('Device apps'), icon: Smartphone },

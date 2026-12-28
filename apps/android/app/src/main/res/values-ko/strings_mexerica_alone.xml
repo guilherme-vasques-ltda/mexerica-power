@@ -35,4 +35,12 @@
     <string name="mexerica_alone_load_more">더 불러오기</string>
     <string name="mexerica_alone_bot">Bot</string>
     <string name="mexerica_alone_today">오늘</string>
+    <string name="mexerica_alone_my_tasks">내 할 일</string>
+    <string name="mexerica_alone_field_priority">우선순위</string>
+    <string name="mexerica_alone_field_date">날짜</string>
+    <string name="mexerica_alone_priority_none">우선순위 없음</string>
+    <string name="mexerica_alone_priority_low">낮음</string>
+    <string name="mexerica_alone_priority_normal">보통</string>
+    <string name="mexerica_alone_priority_high">높음</string>
+    <string name="mexerica_alone_task_updated">할 일을 업데이트했습니다: %1$s</string>
 </resources>

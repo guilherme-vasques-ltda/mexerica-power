@@ -296,7 +296,6 @@ describe('a project conversation (MEP-1314)', () => {
     expect(sent.map((input) => JSON.parse(input))).toEqual([
       { action: 'projectFolder', teamId: 'team-1', projectId, folder: 'Mexerica/loja' },
     ])
-    expect(sent.join('')).not.toContain(path)
   })
 
   test('without a usable answer no folder goes along, so the default one is used there', async () => {

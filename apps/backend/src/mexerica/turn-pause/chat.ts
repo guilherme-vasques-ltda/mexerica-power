@@ -1,12 +1,8 @@
-// MEP-1787: the pause in a Bot's own chat and in a group. Those posts go to the chat, not to the Bot,
-// so what the app announced is kept on the post, and the turn the post woke reads it there. It
-// outlasts a restart and a notice that waited in the queue, and no app has to announce it twice.
 import { isBotChat } from '@/lib/agent/db/archive'
 import { guestOf } from '@/lib/agent/db/bot-guests'
 import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
-import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import { logError } from '@/lib/observability'
 
 import { isPauseNote, pauseOfNote } from './actor'
 import { readTarget } from './note-permission'
@@ -15,57 +11,6 @@ import { findTurnPause } from './store'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TurnPause } from './store'
-
-/** Whether the app that sent this post says it draws the card. */
-export const announcesTurnPause = (body: Record<string, unknown>): boolean =>
-  (body.clientCapabilities as { turnPause?: unknown } | null | undefined)?.turnPause === true
-
-type Room = Pick<AgentConversation, 'sessionId' | 'userId'>
-
-/** Keeps on a person's post that the app it was typed in draws the card. Never stops the post. */
-export async function stampPauseClient(
-  channel: Room,
-  post: { id: string; signedIn?: boolean; turnPause?: boolean },
-): Promise<void> {
-  if (!post.signedIn || !post.turnPause) return
-  await agentMessages()
-    .updateOne(
-      { sessionId: channel.sessionId, userId: channel.userId, messageId: post.id },
-      { $set: { turnPauseClient: true } },
-    )
-    .catch((error: unknown) => {
-      logError('agent.turn_pause.stamp_failed', error, { session_id: channel.sessionId })
-    })
-}
-
-/**
- * Whether the turn answers one chat of the app whose last person to write did so in an app that
- * draws the card. A Bot's post wakes another Bot too, so the person is looked for, not the newest
- * post. Slack and Telegram chats stay outside the pause, and a failed read pauses nothing.
- */
-export async function chatDrawsCard(channelIds: readonly string[] = []): Promise<boolean> {
-  const [channelId, ...others] = channelIds
-
-  if (!channelId || others.length > 0) return false
-  try {
-    const channel = await agentConversations().findOne(
-      { sessionId: channelId, kind: 'channel', external: { $exists: false } },
-      { projection: { userId: 1 } },
-    )
-
-    if (!channel) return false
-    const last = await agentMessages().findOne(
-      { sessionId: channelId, userId: channel.userId, 'metadata.sender.type': 'user' },
-      { sort: { index: -1 }, projection: { turnPauseClient: 1 } },
-    )
-
-    return (last as { turnPauseClient?: unknown } | null)?.turnPauseClient === true
-  } catch (error) {
-    logError('agent.turn_pause.chat_lookup_failed', error, { session_id: channelId })
-
-    return false
-  }
-}
 
 type Input = { id: string; metadata?: unknown }
 

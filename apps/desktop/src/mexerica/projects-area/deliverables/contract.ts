@@ -60,7 +60,7 @@ export type DeliverableDraft = {
 export type DeliverableChanges = Partial<DeliverableDraft>
 
 export type { CommentStatus, DeliverableCommentsOperation } from './commentContract.ts'
-export { COMMENT_LIMITS, COMMENT_STATUSES } from './commentContract.ts'
+export { COMMENT_LIMITS } from './commentContract.ts'
 
 export type DeliverablesOperation =
   | DeliverableCommentsOperation
@@ -136,8 +136,8 @@ export const isFolder = (value: string): boolean =>
           part !== '..',
       ))
 
-const folderValue = (value: unknown, fallback = ''): string => {
-  if (value === undefined) return fallback
+const folderValue = (value: unknown): string => {
+  if (value === undefined) return ''
 
   return typeof value === 'string' && isFolder(value) ? value : fail('Invalid folder')
 }

@@ -30,6 +30,7 @@ Object.assign(dom, {
 })
 const answered: string[] = []
 let enabled = true
+let unloaded: { isFetching: boolean } | null = null
 
 const row = (sessionId: string, live: string, minutes: number, extra = {}) => ({
   sessionId,
@@ -78,8 +79,13 @@ const realQueries = await import('./queries')
 mock.module('./queries', () => ({ ...realQueries, useBergaEnabled: () => enabled }))
 mock.module('./useTower', () => ({
   useTower: () => ({
-    tower: { isPending: false, hasNextPage: false, refetch: () => Promise.resolve() },
-    page,
+    tower: {
+      isPending: false,
+      hasNextPage: false,
+      refetch: () => Promise.resolve(),
+      ...unloaded,
+    },
+    page: unloaded ? undefined : page,
     rows,
     names: new Map(),
     counts: { all: 10, needs: 1, active: 1, blocked: 1, done: 7 },
@@ -105,6 +111,7 @@ beforeEach(() => {
   answered.length = 0
   external.length = 0
   enabled = true
+  unloaded = null
   dom.document.body.innerHTML = ''
 })
 
@@ -231,4 +238,15 @@ test('a row says who asked, its project and its pull requests, and a pull reques
 
   assert.equal(asking.querySelectorAll('[data-feed-pr]').length, 0, 'an older row shows none')
   await view.unmount()
+})
+
+test('Retry waits while the tower is loading again', async () => {
+  for (const isFetching of [false, true]) {
+    unloaded = { isFetching }
+    const view = await render()
+    const retry = view.q('button').find((b) => b.textContent === 'Retry')
+
+    assert.equal(retry?.hasAttribute('disabled'), isFetching)
+    await view.unmount()
+  }
 })

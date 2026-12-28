@@ -17,8 +17,9 @@ import { createVisionService } from '../../electron/main/mexerica/vision/service
 const MB = 1024 * 1024
 const MAX_VISION_BYTES = 5 * MB
 const origin = 'http://vision.test'
-const vision = new URL('../../src/mexerica/vision/', import.meta.url)
-const module = (name) => stripTypeScriptTypes(readFileSync(new URL(name, vision), 'utf8'))
+// The page asks for a module by its path in the app, so its relative imports resolve too.
+const app = new URL('../../', import.meta.url)
+const module = (name) => stripTypeScriptTypes(readFileSync(new URL(name, app), 'utf8'))
 
 async function simulatedProvider() {
   const root = mkdtempSync(join(tmpdir(), 'vision-resize-'))
@@ -122,7 +123,8 @@ try {
   const page = await browser.newPage()
   const external = []
 
-  await page.route('**/*', (route) => {
+  let fixtures = {}
+  const serve = (route) => {
     const url = new URL(route.request().url())
 
     if (url.origin !== origin) {
@@ -135,12 +137,16 @@ try {
         contentType: 'text/html',
         body: '<!doctype html><title>vision</title>',
       })
+    if (url.pathname.startsWith('/fx/'))
+      return route.fulfill({ body: Buffer.from(fixtures[url.pathname.slice(4)], 'base64') })
 
     return route.fulfill({ contentType: 'text/javascript', body: module(url.pathname.slice(1)) })
-  })
+  }
+
+  await page.route('**/*', serve)
   await page.goto(origin + '/')
   await page.evaluate(async () => {
-    const { prepareVisionImage } = await import('/resize.ts')
+    const { prepareVisionImage } = await import('/src/mexerica/vision/resize.ts')
     let seed = 7
     const random = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32
 
@@ -295,15 +301,15 @@ try {
       return ~crc >>> 0
     }
 
-    async function giant(type, name) {
+    async function giant(type, name, pngEdge = 60000) {
       const bytes = new Uint8Array(
         await (await encoded(64, 64, 255, type, 0.9, name)).arrayBuffer(),
       )
       const view = new DataView(bytes.buffer)
 
       if (type === 'image/png') {
-        view.setUint32(16, 60000)
-        view.setUint32(20, 60000)
+        view.setUint32(16, pngEdge)
+        view.setUint32(20, pngEdge)
         view.setUint32(29, crc32(bytes.subarray(12, 29)))
       } else {
         const sof = bytes.findIndex((byte, i) => byte === 0xff && bytes[i + 1] === 0xc0)
@@ -334,18 +340,7 @@ try {
       'green.png',
       { type: 'image/png' },
     )
-    const budget = await giant('image/png', 'budget.png')
-
-    const overBudget = await (async () => {
-      const bytes = new Uint8Array(await budget.arrayBuffer())
-      const view = new DataView(bytes.buffer)
-
-      view.setUint32(16, 20000)
-      view.setUint32(20, 20000)
-      view.setUint32(29, crc32(bytes.subarray(12, 29)))
-
-      return new File([bytes], 'budget.png', { type: 'image/png' })
-    })()
+    const overBudget = await giant('image/png', 'budget.png', 20000)
 
     async function withMetadata(file, bytes) {
       const source = new Uint8Array(await file.arrayBuffer())
@@ -370,10 +365,7 @@ try {
       'jpeg-segment-truncated': new File([notes.slice(0, 500_000)], 'cut.jpg', {
         type: 'image/jpeg',
       }),
-      'jpeg-metadata-small': await withMetadata(
-        await encoded(800, 600, 90, 'image/jpeg', 0.9, 'notes.jpg'),
-        1.45 * 1024 * 1024,
-      ),
+      'jpeg-metadata-small': notes,
       'jpeg-metadata-large': await withMetadata(
         await encoded(4032, 3024, 255, 'image/jpeg', 0.9, 'heavy.jpg'),
         12.48 * 1024 * 1024,
@@ -446,7 +438,7 @@ try {
       clean && provider.bodies.at(-1)?.includes(Buffer.from(clean).toString('base64')),
     )
   }
-  const fixtures = await page.evaluate(async () => {
+  fixtures = await page.evaluate(async () => {
     let seed = 329
     const random = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32
 
@@ -504,21 +496,7 @@ try {
   })
   const memory = await browser.newPage()
 
-  await memory.route('**/*', (route) => {
-    const url = new URL(route.request().url())
-
-    if (url.origin !== origin) {
-      external.push(url.href)
-
-      return route.abort()
-    }
-    if (url.pathname === '/')
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
-    if (url.pathname.startsWith('/fx/'))
-      return route.fulfill({ body: Buffer.from(fixtures[url.pathname.slice(4)], 'base64') })
-
-    return route.fulfill({ contentType: 'text/javascript', body: module(url.pathname.slice(1)) })
-  })
+  await memory.route('**/*', serve)
   await page.close()
   await memory.goto(origin + '/')
   await memory.evaluate(async () => {
@@ -539,7 +517,7 @@ try {
 
     window.camera = await load('camera48.jpg', 'image/jpeg')
     window.sheet = await load('sheet120.png', 'image/png')
-    const vision = await import('/resize.ts')
+    const vision = await import('/src/mexerica/vision/resize.ts')
     const shape = (file) => file && [file.name, file.type, file.size]
     const named = (name) => new File([window.sheet], name, { type: 'image/png' })
 

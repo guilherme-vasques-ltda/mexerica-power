@@ -1,19 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-  attachDynamicStateToLastUser,
-  buildStableChatMessages,
-  buildVolatileStateInput,
-  renderDynamicState,
-  stripVolatileSystemBlocks,
-  toClientTimeState,
-  toPendingState,
-  toRecalledMemoryEntries,
-  uiMessagesToChatMessages,
-} from './index'
+import { attachDynamicStateToLastUser, buildStableChatMessages } from './builder'
+import { renderDynamicState } from './dynamic-state'
+import { stripVolatileSystemBlocks } from './system-hygiene'
 
 import type { ChatMessage } from './types'
-import type { UIMessage } from 'ai'
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object') {
@@ -364,60 +355,5 @@ describe('cache-prefix builder', () => {
     expect(Buffer.byteLength(massiveDynamic, 'utf8')).toBeLessThanOrEqual(2_048)
     expect(massiveDynamic.endsWith('</mexerica_turn_state>')).toBe(true)
     expect(elapsedMs).toBeLessThan(200)
-  })
-
-  test('adapts Todo, client time, PersonalRecallItem, and UIMessage structures purely', () => {
-    const now = new Date('2026-12-16T15:30:00Z')
-    const pending = toPendingState({
-      inboxCount: 2,
-      inboxOldest: new Date('2026-12-16T12:00:00Z'),
-      todosTotal: 3,
-      todos: [
-        { id: 't1', title: 'Review PR', createdAt: new Date('2026-12-16T15:10:00Z') },
-        {
-          _id: { toHexString: () => 'hex2' },
-          title: 'Ship',
-          createdAt: new Date('2026-12-16T10:00:00Z'),
-        },
-      ],
-      now,
-    })
-
-    expect(pending).toEqual({
-      inboxCount: 2,
-      inboxOldestLabel: '3h',
-      todosTotal: 3,
-      todos: [
-        { id: 't1', title: 'Review PR', ageLabel: '<1h' },
-        { id: 'hex2', title: 'Ship', ageLabel: '5h' },
-      ],
-    })
-
-    expect(toClientTimeState('America/Sao_Paulo', now)).toEqual({
-      timeZone: 'America/Sao_Paulo',
-      clientDate: '2026-12-16',
-      clientTime: '12:30',
-    })
-    expect(toClientTimeState('Invalid/Zone', now)).toEqual({})
-
-    const memories = toRecalledMemoryEntries([{ id: 'r1', mode: 'profile', text: 'Uses Bun.' }])
-    const volatile = buildVolatileStateInput({
-      timeZone: 'America/Sao_Paulo',
-      now,
-      pending,
-      recalledMemories: [{ id: 'r1', mode: 'profile', text: 'Uses Bun.' }],
-    })
-
-    expect(volatile?.recalledMemories).toEqual(memories)
-
-    const uiMessages: UIMessage[] = [
-      { id: '1', role: 'user', parts: [{ type: 'text', text: 'Hello' }] },
-      { id: '2', role: 'assistant', parts: [{ type: 'text', text: 'Hi!' }] },
-    ]
-
-    expect(uiMessagesToChatMessages(uiMessages)).toEqual([
-      { role: 'user', content: 'Hello' },
-      { role: 'assistant', content: 'Hi!' },
-    ])
   })
 })

@@ -144,6 +144,21 @@ describe('the GPT-Live router', () => {
     expect(await efforts('send_to_bot', 'card-1')).toEqual(['low'])
   })
 
+  test('where an automation by place may be asked for, nothing is sent on the quick answer', async () => {
+    const said = [await forProvider('quando eu chegar em casa, acenda as luzes', 'request')]
+    const words = { event: 'arrive', place: 'casa', task: 'acenda as luzes' } as const
+    const quick = fakeOpenAI(completed(call('send_to_bot', {})))
+    const whole = fakeOpenAI(completed(call('place_automation', words)))
+    const fetcher = (url: string, init: RequestInit) =>
+      ((init.body as string).includes('"effort":"low"') ? whole : quick).fetcher(url, init)
+
+    expect(await openAIRouter(KEY, fetcher, true)({ said, card: null })).toEqual({
+      name: 'place_automation',
+      ...words,
+    })
+    expect([quick.requests.length, whole.requests.length]).toEqual([0, 1])
+  })
+
   test('an HTTP error is a code, never the response body or the key', async () => {
     const api = fakeOpenAI(completed(call('end_call', {})), 403)
     const error = await openAIRouter(

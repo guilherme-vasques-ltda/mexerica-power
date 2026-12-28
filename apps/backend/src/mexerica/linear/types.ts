@@ -6,8 +6,6 @@ export type LinearSource = 'key' | 'oauth' | 'workspace'
 
 export const LINEAR_VERBS: readonly LinearVerb[] = ['read', 'create', 'edit', 'comment']
 
-export const DEFAULT_LINEAR_VERBS: readonly LinearVerb[] = LINEAR_VERBS
-
 export type LinearAccountView = {
   /** 'key:<hex24>' | 'oauth:<personalCredentialId>' | 'workspace:<bindingId>'. */
   id: string

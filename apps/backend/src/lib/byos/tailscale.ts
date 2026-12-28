@@ -2,12 +2,7 @@ import { mintTailscaleAccessToken, TAILSCALE_API, TailscaleApiError } from './ta
 
 import type { TailscaleAuthHandle } from './tailscale-auth'
 
-export type {
-  TailscaleAccessToken,
-  TailscaleAuthHandle,
-  TailscaleFederatedHandle,
-  TailscaleOAuthHandle,
-} from './tailscale-auth'
+export type { TailscaleAuthHandle } from './tailscale-auth'
 export {
   mintTailscaleAccessToken,
   tailscaleFederationAudience,
@@ -55,40 +50,15 @@ export type TailscaleAuthKey = {
   expiresAt: string
 }
 
-async function tailscaleGet<T>(token: string, path: string): Promise<T> {
+/** A GET, or a POST when there is a body. */
+async function tailscaleRequest<T>(token: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${TAILSCALE_API}${path}`, {
     headers: {
       Accept: 'application/json',
       Authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
-    signal: AbortSignal.timeout(15_000),
-  })
-
-  if (!res.ok) {
-    let reason = `HTTP ${String(res.status)}`
-
-    try {
-      const body = (await res.json()) as { message?: string; error?: string }
-
-      reason = body.message ?? body.error ?? reason
-    } catch {
-      // ignore
-    }
-    throw new TailscaleApiError(res.status, reason)
-  }
-
-  return res.json() as Promise<T>
-}
-
-async function tailscalePost<T>(token: string, path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${TAILSCALE_API}${path}`, {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
+    ...(body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
     signal: AbortSignal.timeout(15_000),
   })
 
@@ -127,7 +97,7 @@ export async function createTailscaleAuthKey(
   options: { tag: string; description: string; expirySeconds: number },
 ): Promise<TailscaleAuthKey> {
   const token = await mintTailscaleAccessToken(handle)
-  const created = await tailscalePost<{ key?: string; expires?: string }>(
+  const created = await tailscaleRequest<{ key?: string; expires?: string }>(
     token.accessToken,
     '/tailnet/-/keys',
     {
@@ -178,7 +148,7 @@ export async function listTailscaleDevices(
   handle: TailscaleAuthHandle,
 ): Promise<TailscaleDevice[]> {
   const token = await mintTailscaleAccessToken(handle)
-  const data = await tailscaleGet<{ devices?: DeviceResult[] }>(
+  const data = await tailscaleRequest<{ devices?: DeviceResult[] }>(
     token.accessToken,
     '/tailnet/-/devices',
   )

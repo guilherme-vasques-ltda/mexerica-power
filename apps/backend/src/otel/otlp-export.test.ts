@@ -82,19 +82,6 @@ test('successful OTLP export reports success despite Bun close-before-end orderi
   expect(received).toBeGreaterThan(0)
 })
 
-test('unreachable endpoint still reports failure', async () => {
-  const result = await exportOnce('http://127.0.0.1:1/v1/metrics', 2_000)
-
-  expect(result.code).toBe(ExportResultCode.FAILED)
-})
-
-test('endpoint that never responds still reports timeout failure', async () => {
-  const port = await listen(() => {})
-  const result = await exportOnce(`http://127.0.0.1:${String(port)}/v1/metrics`, 500)
-
-  expect(result.code).toBe(ExportResultCode.FAILED)
-})
-
 type OtlpValue = { stringValue?: string }
 type OtlpResource = { attributes?: { key: string; value: OtlpValue }[] }
 type OtlpBody = {

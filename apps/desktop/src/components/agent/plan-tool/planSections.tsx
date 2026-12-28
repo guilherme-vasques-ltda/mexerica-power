@@ -11,17 +11,10 @@ import type { PlanCost, PlanDecision, PlanRisk } from '../planPayload'
 
 /**
  * Section shell shared by Decisions / Cost / Risk.
- *
- * Floating: a bare, neutral-colored icon sits inline to the LEFT OF THE TITLE,
- * and the body spans the card's full width below — no left icon gutter, so the
- * icon no longer occupies the whole vertical run of the block.
- *
- * Stacked (non-floating): keeps the tinted icon box in a left column with the
- * title + body to its right.
+ * A tinted icon box in a left column with the title + body to its right.
  */
 function PlanSection({
   revealKey,
-  floating,
   Icon,
   title,
   titleClassName,
@@ -30,34 +23,16 @@ function PlanSection({
   children,
 }: {
   revealKey: string | number
-  floating?: boolean
   Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>
   title: string
   /** Color class for the title text (kept per-section: violet / emerald / red). */
   titleClassName: string
-  /** Tinted icon-box classes used only in the stacked (non-floating) layout. */
+  /** Tinted icon-box classes. */
   iconBoxClassName: string
-  /** Extra padding/border/background for the stacked layout's section row. */
+  /** Extra padding/border/background for the section row. */
   sectionClassName?: string
   children: React.ReactNode
 }) {
-  if (floating) {
-    return (
-      <PlanRevealSection revealKey={revealKey} className="px-4 py-3.5">
-        <div
-          className={clsx(
-            'flex items-center gap-2 text-[12px] font-medium leading-relaxed',
-            titleClassName,
-          )}
-        >
-          <Icon className="h-3.5 w-3.5 flex-shrink-0 text-secondary" strokeWidth={2} />
-          <span>{title}</span>
-        </div>
-        {children}
-      </PlanRevealSection>
-    )
-  }
-
   return (
     <PlanRevealSection
       revealKey={revealKey}
@@ -81,17 +56,10 @@ function PlanSection({
   )
 }
 
-export function PlanDecisionsView({
-  decisions,
-  floating,
-}: {
-  decisions: PlanDecision[]
-  floating?: boolean
-}) {
+export function PlanDecisionsView({ decisions }: { decisions: PlanDecision[] }) {
   return (
     <PlanSection
       revealKey={`decisions-${String(decisions.length)}`}
-      floating={floating}
       Icon={SlidersHorizontal}
       title={t('Decisions')}
       titleClassName="text-primary"
@@ -110,20 +78,13 @@ export function PlanDecisionsView({
   )
 }
 
-export function PlanDatabaseActionView({
-  action,
-  floating,
-}: {
-  action: MongoDatabasePlanAction
-  floating?: boolean
-}) {
+export function PlanDatabaseActionView({ action }: { action: MongoDatabasePlanAction }) {
   const origin = action.sourceAgentOrigin ? ` · ${action.sourceAgentOrigin}` : ''
   const source = action.proposalSource === 'agent' ? `${t('Task')}${origin}` : t('Human')
 
   return (
     <PlanSection
       revealKey={`database-action-${action.id}-${action.statementDigest}`}
-      floating={floating}
       Icon={Database}
       title={t('Database change · {kind}', { kind: action.kind.toUpperCase() })}
       titleClassName="text-data-1"
@@ -171,7 +132,7 @@ export function PlanDatabaseActionView({
   )
 }
 
-export function PlanCostView({ cost, floating }: { cost: PlanCost; floating?: boolean }) {
+export function PlanCostView({ cost }: { cost: PlanCost }) {
   const lines: { label: string; value: string; tone: 'cost' | 'savings' }[] = []
 
   if (cost.oneTime) lines.push({ label: t('One-time'), value: cost.oneTime, tone: 'cost' })
@@ -181,7 +142,6 @@ export function PlanCostView({ cost, floating }: { cost: PlanCost; floating?: bo
   return (
     <PlanSection
       revealKey={`cost-${cost.summary}`}
-      floating={floating}
       Icon={DollarSign}
       title={t('Cost')}
       titleClassName="text-status-success/90"
@@ -210,11 +170,10 @@ export function PlanCostView({ cost, floating }: { cost: PlanCost; floating?: bo
   )
 }
 
-export function PlanRiskView({ risk, floating }: { risk: PlanRisk; floating?: boolean }) {
+export function PlanRiskView({ risk }: { risk: PlanRisk }) {
   return (
     <PlanSection
       revealKey={`risk-${risk.worstCase}`}
-      floating={floating}
       Icon={AlertTriangle}
       title={t('Risk')}
       titleClassName="text-status-attention/90"

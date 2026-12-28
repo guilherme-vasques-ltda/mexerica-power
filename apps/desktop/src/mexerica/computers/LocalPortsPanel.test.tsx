@@ -7,7 +7,7 @@ import { act } from 'react'
 import type {
   LocalPortsSnapshot,
   LocalProcessActionRequest,
-} from '../../api/local-diagnostics-types'
+} from '../../../shared/types/local-diagnostics-types'
 
 const queries: boolean[] = []
 const actions: LocalProcessActionRequest[] = []

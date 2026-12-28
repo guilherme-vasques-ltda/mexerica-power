@@ -260,12 +260,12 @@ async function freePort() {
   return port
 }
 
-async function waitFor(predicate, { deadline, signal }, interval = 100) {
+async function waitFor(predicate, { deadline, signal }) {
   for (;;) {
     signal.throwIfAborted()
     remaining(deadline)
     if (await predicate()) return
-    await delay(remaining(deadline, interval), undefined, { signal })
+    await delay(remaining(deadline, 100), undefined, { signal })
   }
 }
 
@@ -566,7 +566,7 @@ async function exerciseRenderer(client, { platform, deadline, signal, observatio
 
 async function runAttempt(prepared, options) {
   const { stage, log } = options
-  const port = await (options.allocatePort ?? freePort)()
+  const port = await freePort()
   options.signal.throwIfAborted()
   stage('launch')
   const process = subprocess(prepared, { ...options, port })

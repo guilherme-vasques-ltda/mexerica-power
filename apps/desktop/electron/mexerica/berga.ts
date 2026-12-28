@@ -3,6 +3,7 @@ import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { activeLocaleCode } from '../main/i18n.ts'
 
 import { clockSettings } from './clock-format.ts'
+import { failureText } from './failure-text.ts'
 
 import type { BergaOperation, BergaResponse } from '../../src/mexerica/berga/contract.ts'
 
@@ -35,10 +36,10 @@ export async function runBerga(teamId: string, op: BergaOperation): Promise<Berg
         ok: false,
         status: error.status,
         ...(error.code ? { code: error.code } : {}),
-        message: error.message,
+        message: failureText(error, 'Berga unavailable'),
       }
 
-    return { ok: false, status: 0, message: 'Berga unavailable' }
+    return { ok: false, status: 0, message: failureText(error, 'Berga unavailable') }
   }
 }
 

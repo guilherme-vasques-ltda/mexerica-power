@@ -1,5 +1,3 @@
-import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
-
 import { normalizeHexColor } from './linearColor'
 
 import type { LinearIssueState } from '../../types'
@@ -25,20 +23,6 @@ export function StateBadge({ state }: { state: LinearIssueState }) {
       <ColorDot color={state.color} />
       {state.name}
     </span>
-  )
-}
-
-export function Timestamp({ value }: { value: string }) {
-  const date = new Date(value)
-
-  return (
-    <time
-      dateTime={value}
-      title={Number.isNaN(date.getTime()) ? undefined : date.toLocaleString()}
-      className="text-tertiary"
-    >
-      {relativeTimeFromNow(value)}
-    </time>
   )
 }
 

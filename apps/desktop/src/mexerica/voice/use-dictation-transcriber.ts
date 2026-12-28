@@ -31,10 +31,9 @@ import type { ModelKey } from './model-selection'
 import type { SavedKey } from './saved-keys'
 
 async function interruptibleTake<T>(
-  invoke: (requestId?: string) => Promise<T>,
-  signal: AbortSignal | undefined,
+  invoke: (requestId: string) => Promise<T>,
+  signal: AbortSignal,
 ) {
-  if (!signal) return invoke()
   if (signal.aborted) throw new TakeDiscarded()
   const requestId = crypto.randomUUID()
   const stop = () => {
@@ -110,7 +109,7 @@ async function voiceOffer(userId: string): Promise<{
 function takeDeps(
   userId: TakeDeps['userId'],
   signed: TakeDeps['signed'],
-  signal: AbortSignal | undefined,
+  signal: AbortSignal,
 ): TakeDeps<{ text: string; language: string | null }> {
   return {
     userId,
@@ -135,9 +134,7 @@ function takeDeps(
           ),
         signal,
       ),
-    reserve: signal
-      ? (id, offer, provider) => accountReserveFor(id, 'dictation', offer, provider)
-      : undefined,
+    reserve: (id, offer, provider) => accountReserveFor(id, 'dictation', offer, provider),
     reserveUsed: (name) => {
       const provider = dictationReserveProvider(name)
 
@@ -211,7 +208,7 @@ export function useDictationTranscriber() {
       file: Recording,
       prompt: string | undefined,
       discarded: () => boolean,
-      signal?: AbortSignal,
+      signal: AbortSignal,
     ) =>
       sendTake(
         takeDeps(() => userId.current, account.current, signal),

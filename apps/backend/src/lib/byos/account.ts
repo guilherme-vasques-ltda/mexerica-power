@@ -1,12 +1,8 @@
 export {
   extractAwsAccountId,
-  findAwsBinding,
   findAwsBindingByRoleArn,
   findAwsOidcTeamForRoleArn,
-  findGcpBinding,
-  findGcpBindingByServiceAccount,
   listAwsBindingsForAccount,
-  listAzureBindingsForSubscription,
   listGcpBindingsForProject,
 } from './account-cloud'
 export {
@@ -34,7 +30,6 @@ export {
   removeGithubInstallationFromAllTeams,
 } from './account-integrations'
 export {
-  findZeaburProvider,
   findZeaburProviderByZeaburId,
   listZeaburProviderBindings,
   syncZeaburProviderBindings,

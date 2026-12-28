@@ -8,7 +8,6 @@ import { withCapture } from './capture'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const k8sChannels = {
-  'k8s:listContexts': () => k8s.listContexts(),
   'k8s:probeClusterAccess': (_e: unknown, ctx: string) => k8s.probeClusterAccess(ctx),
   'k8s:listNamespaceNames': (_e: unknown, ctx: string) => k8s.listNamespaceNames(ctx),
   'k8s:listNamespaces': (_e: unknown, ctx: string) => k8s.listNamespaces(ctx),
@@ -28,7 +27,6 @@ export const k8sChannels = {
   'k8s:listCronJobs': (_e: unknown, ctx: string, ns: string | null) => k8s.listCronJobs(ctx, ns),
   'k8s:getCronJobDetail': (_e: unknown, ctx: string, ns: string, name: string) =>
     k8s.getCronJobDetail(ctx, ns, name),
-  'k8s:listIngresses': (_e: unknown, ctx: string, ns: string | null) => k8s.listIngresses(ctx, ns),
   'k8s:listNetworkPolicies': (_e: unknown, ctx: string, ns: string | null) =>
     k8s.listNetworkPolicies(ctx, ns),
   'k8s:listEndpointSlices': (_e: unknown, ctx: string, ns: string | null) =>
@@ -36,7 +34,6 @@ export const k8sChannels = {
   'k8s:listConfigMaps': (_e: unknown, ctx: string, ns: string | null) =>
     k8s.listConfigMaps(ctx, ns),
   'k8s:listSecrets': (_e: unknown, ctx: string, ns: string | null) => k8s.listSecrets(ctx, ns),
-  'k8s:listStorageClasses': (_e: unknown, ctx: string) => k8s.listStorageClasses(ctx),
   'k8s:listServiceAccounts': (_e: unknown, ctx: string, ns: string | null) =>
     k8s.listServiceAccounts(ctx, ns),
   'k8s:listRoles': (_e: unknown, ctx: string, ns: string | null) => k8s.listRoles(ctx, ns),
@@ -264,12 +261,12 @@ export const k8sChannels = {
   'k8s:listPortForwards': () => k8s.listPortForwards(),
   'k8s:watch:subscribe': (
     e: IpcMainInvokeEvent,
-    args: { context: string; kind: k8sWatch.WatchKind; namespace: string | null },
+    args: { context: string; kind: k8sWatch.K8sWatchKind; namespace: string | null },
   ) => k8sWatch.subscribe(e.sender, args.context, args.kind, args.namespace),
   'k8s:watch:unsubscribe': (_e: unknown, subscriptionId: string) =>
     k8sWatch.unsubscribe(subscriptionId),
   'k8s:watch:refresh': (
     _e: unknown,
-    args: { context: string; kind: k8sWatch.WatchKind; namespace: string | null },
+    args: { context: string; kind: k8sWatch.K8sWatchKind; namespace: string | null },
   ) => k8sWatch.refresh(args.context, args.kind, args.namespace),
 } as const

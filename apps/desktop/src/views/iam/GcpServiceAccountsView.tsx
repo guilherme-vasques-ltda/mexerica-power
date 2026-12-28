@@ -1,22 +1,20 @@
 import clsx from 'clsx'
 import { Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { api, parseAtlasError } from '../../api'
 import { ContextMenu } from '../../components/ContextMenu'
 import { Table } from '../../components/Table'
 import { t } from '../../i18n'
 import { useTeamMembers } from '../../lib/bindingAccess'
-import { formatAge } from '../../utils'
 
-import { AccessMembersAvatarGroup } from './AccessMembersAvatarGroup'
-import { accessSortValue } from './common'
 import { ResizableDetailPane } from './detailPane'
 import { GcpIamPermissionsView } from './GcpIamPermissionsView'
+import { identityColumns, useAccessOverrides } from './identityTable'
 import { BindAnotherIdentity, BindingWarningIndicator, RetiredBindingBadge } from './shared'
 
 import type { ContextMenuItem } from '../../components/ContextMenu'
-import type { BindingAccess, GcpProject } from '../../types'
+import type { GcpProject } from '../../types'
 
 export function GcpServiceAccountsView({
   teamId,
@@ -48,7 +46,7 @@ export function GcpServiceAccountsView({
   onCloseDetail: () => void
 }) {
   const members = useTeamMembers(teamId)
-  const [accessOverrides, setAccessOverrides] = useState<Record<string, BindingAccess>>({})
+  const { overrides, setAccess } = useAccessOverrides(onAccessChanged)
   const [menu, setMenu] = useState<{ serviceAccount: GcpProject; x: number; y: number } | null>(
     null,
   )
@@ -68,18 +66,6 @@ export function GcpServiceAccountsView({
 
   const selectedServiceAccount = serviceAccounts.find(
     (serviceAccount) => serviceAccount.serviceAccountId === selectedServiceAccountId,
-  )
-  const accessForServiceAccount = useCallback(
-    (serviceAccount: GcpProject) =>
-      accessOverrides[serviceAccount.serviceAccountId] ?? serviceAccount.access,
-    [accessOverrides],
-  )
-  const handleAccessChanged = useCallback(
-    (serviceAccountId: string, access: BindingAccess) => {
-      setAccessOverrides((prev) => ({ ...prev, [serviceAccountId]: access }))
-      onAccessChanged()
-    },
-    [onAccessChanged],
   )
 
   const menuItems = (serviceAccount: GcpProject): ContextMenuItem[] => [
@@ -171,54 +157,11 @@ export function GcpServiceAccountsView({
                   </div>
                 ),
               },
-              {
-                key: 'access',
-                header: t('Access'),
-                width: 110,
-                sortAccessor: (serviceAccount) => serviceAccount.canUse !== false,
-                render: (serviceAccount) => (
-                  <span
-                    className={clsx(
-                      'text-[11px] font-medium px-1.5 py-0.5 rounded',
-                      serviceAccount.canUse === false
-                        ? 'bg-error/15 text-error'
-                        : 'bg-success/15 text-success',
-                    )}
-                  >
-                    {serviceAccount.canUse === false ? t('Denied') : t('Allowed')}
-                  </span>
-                ),
-              },
-              {
-                key: 'age',
-                header: t('Age'),
-                width: 110,
-                sortAccessor: (serviceAccount) => serviceAccount.createdAt ?? '',
-                render: (serviceAccount) => (
-                  <span className="text-tertiary">
-                    {serviceAccount.createdAt
-                      ? t('{age} ago', { age: formatAge(serviceAccount.createdAt) })
-                      : '—'}
-                  </span>
-                ),
-              },
-              {
-                key: 'members',
-                header: '',
-                width: 220,
-                sortAccessor: (serviceAccount) =>
-                  accessSortValue(
-                    accessForServiceAccount(serviceAccount)?.memberAllowList,
-                    members,
-                  ),
-                render: (serviceAccount) => (
-                  <AccessMembersAvatarGroup
-                    allowList={accessForServiceAccount(serviceAccount)?.memberAllowList}
-                    members={members}
-                    resourceLabel="service account"
-                  />
-                ),
-              },
+              ...identityColumns<GcpProject>(
+                (r) => overrides[r.serviceAccountId] ?? r.access,
+                members,
+                'service account',
+              ),
             ]}
           />
         )}
@@ -242,7 +185,7 @@ export function GcpServiceAccountsView({
               isRetiredBinding={selectedServiceAccount.purpose === 'permission-admin'}
               onLoading={onLoading}
               onAccessChanged={(access) =>
-                handleAccessChanged(selectedServiceAccount.serviceAccountId, access)
+                setAccess(selectedServiceAccount.serviceAccountId, access)
               }
               onClose={requestClose}
             />

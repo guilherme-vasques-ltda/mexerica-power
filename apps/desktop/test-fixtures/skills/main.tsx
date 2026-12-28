@@ -6,7 +6,6 @@ const params = new URLSearchParams(location.search)
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const OLD = 'a41f9c2e8d7b6a5c4d3e2f1a0b9c8d7e6f5a4b3c'

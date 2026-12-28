@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type NotifiableRun = {
   userId: string
   sessionId: string
@@ -7,7 +8,7 @@ export type NotifiableRun = {
   awaitingAuthorization?: boolean
   awaitingDecision?: string
   approvalPushed?: boolean
-  activityRecorded?: Promise<unknown>
+  activityRecorded?: Promise<void | import('@/mexerica/push-read/signals').Reply>
   trace?: { userId: string; teamId?: string }
   channelWoken?: boolean // see AgentRun.channelWoken
   noNews?: string // see AgentRun.noNews

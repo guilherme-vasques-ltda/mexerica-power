@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
+import { contextPolicy, savePolicy, policyChange } from '@/mexerica/context-policy'
+import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { conversationTurnInFlight } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
@@ -11,6 +14,11 @@ import {
   listInstructions,
   updateInstruction,
 } from '@/lib/instructions/service'
+import {
+  contextEdit,
+  listInstructionContext,
+  saveInstructionContext,
+} from '@/mexerica/instruction-context'
 import { zv } from '@/lib/validate'
 
 import type { InstructionActor } from '@/lib/instructions/schema'
@@ -57,6 +65,35 @@ const refuseIdleConversationWrites: MiddlewareHandler<{
 }
 
 instructionsRoutes.get('/', async (c) => c.json(await listInstructions(actorOf(c))))
+
+// Private Desktop settings are never available to a Bot or CLI, even during a live run.
+const signedIn: MiddlewareHandler<{ Variables: InstructionsVariables }> = async (c, next) => {
+  if (c.req.path.endsWith('/context') && !config.mexericaInstructionContext)
+    throw new AppError(404, 'not_found', 'Not found')
+  if (
+    !c.get('sessionId') ||
+    c.get('conversationAgent') ||
+    c.get('agentRun') ||
+    c.get('cliToken') ||
+    c.get('reservedObserver') !== undefined
+  )
+    throw new AppError(403, 'sign_in_required', 'Sign in to manage these instructions.')
+  await next()
+}
+
+instructionsRoutes.get('/policy', signedIn, async (c) =>
+  c.json(await contextPolicy(c.get('teamId'), c.get('userId'))),
+)
+instructionsRoutes.put('/policy', signedIn, zv('json', policyChange), async (c) =>
+  c.json(await savePolicy(actorOf(c), c.req.valid('json'))),
+)
+
+instructionsRoutes.get('/context', signedIn, async (c) =>
+  c.json(await listInstructionContext(actorOf(c))),
+)
+instructionsRoutes.put('/context', signedIn, zv('json', contextEdit), async (c) =>
+  c.json(await saveInstructionContext(actorOf(c), c.req.valid('json'))),
+)
 
 instructionsRoutes.post(
   '/',

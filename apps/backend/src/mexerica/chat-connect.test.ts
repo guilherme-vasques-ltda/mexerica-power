@@ -109,6 +109,8 @@ test('what the bot reads says Mexerica Plugins and never the provider name or a 
     expect(text.toLowerCase()).not.toContain('composio')
     expect(text).toContain('Never ask for a key')
   }
+  expect(prompt).toContain('without interrupting their request')
+  expect(prompt).toContain('pending or declined')
   expect(prompt).toContain(`catalog.sh ${team} services`)
   expect(CHAT_CONNECT_INSTRUCTION).toContain('open the Mexerica app')
 })

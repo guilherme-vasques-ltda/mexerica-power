@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import {
@@ -43,7 +44,7 @@ export function vaultTokenRoutes(
   // adds the one that agent signs in with now. A computer that cannot add agents has none on
   // a Vault token, so nothing is shared with them.
   routes.get('/devices/:deviceId/agents/vault-tokens', async (c) => {
-    const agent = z.string().uuid().optional().safeParse(c.req.query('agent'))
+    const agent = z.guid().optional().safeParse(c.req.query('agent'))
     const host = await deps.hostDevice(c, 'manage').catch((error: unknown) => {
       if (error instanceof AppError && error.code === 'agent_instances_unavailable') return null
       throw error

@@ -17,6 +17,8 @@ pub mod prefs_file;
 pub mod private;
 pub mod projects;
 pub mod removed;
+#[cfg(target_os = "linux")]
+pub mod stock_machine;
 pub mod storage;
 pub mod transcription;
 pub mod ui_blocks;

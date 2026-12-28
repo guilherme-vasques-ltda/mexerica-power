@@ -41,14 +41,33 @@ function fixturePath(): string {
 const DESKTOP_DIR = resolve(import.meta.dirname, '../../apps/desktop')
 // Run straight from the app's own packages, which need nothing on PATH but node.
 const BIN = join(DESKTOP_DIR, 'node_modules', '.bin')
+let localRenderer: string | undefined
+
+export async function prepareLocalRenderer(chain: string): Promise<string | undefined> {
+  const mode = process.env.E2E_RENDERER
+
+  if (process.env.CI || mode === 'dev') return
+  if (mode !== 'built' && (chain === '1' || chain === '2b')) return
+
+  const outDir = join(artifacts, 'desktop-renderer')
+  const build = spawn(
+    'desktop-build',
+    [join(BIN, 'vite'), 'build', '--mode', 'e2e', '--outDir', outDir],
+    { cwd: DESKTOP_DIR, env: { NUPHOS_E2E: '1' } },
+  )
+  const [code] = await once(build, 'exit')
+
+  if (code !== 0) throw new Error(`Desktop renderer build failed; see ${logPath('desktop-build')}`)
+  localRenderer = outDir
+
+  return outDir
+}
 
 /** `profile` is the app's own data directory; delete it once the app has exited.
  * `traceNextScenario` traces the next scenario, dropping the last one's trace;
  * `close(true)` keeps the failing one as trace.zip (`npx playwright show-trace`). */
 export type Desktop = {
   page: Page
-  /** The DevTools address, for another process to drive the same window (scripts/shots). */
-  cdp: string
   profile: string
   vitePort: number
   traceNextScenario: () => Promise<void>
@@ -69,14 +88,14 @@ export async function startDesktop(
     env = {},
     suffix,
     vitePort: fixedVitePort,
-    built = false,
+    built = localRenderer ?? false,
   }: {
     name?: string
     env?: Record<string, string>
     suffix?: string
     vitePort?: number
-    /** The app `vite build` left, as people run it, instead of the dev server's. */
-    built?: boolean
+    /** Use the default build or the renderer compiled to this directory. */
+    built?: boolean | string
   } = {},
 ): Promise<Desktop> {
   const [availableVitePort, cdpPort] = await freePorts(2)
@@ -108,7 +127,9 @@ export async function startDesktop(
   const appEnv = { ...profileEnv, ATLAS_DEV_CDP_PORT: String(cdpPort) }
 
   if (built) {
-    spawn(`${name}-files`, [join(BIN, 'vite'), 'preview', ...served], {
+    const preview = typeof built === 'string' ? [...served, '--outDir', built] : served
+
+    spawn(`${name}-files`, [join(BIN, 'vite'), 'preview', ...preview], {
       cwd: DESKTOP_DIR,
       env: profileEnv,
     })
@@ -152,7 +173,6 @@ export async function startDesktop(
 
   return {
     page: page!,
-    cdp,
     profile,
     vitePort,
     traceNextScenario: async () => {

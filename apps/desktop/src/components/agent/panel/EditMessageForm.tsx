@@ -35,7 +35,10 @@ export function EditMessageForm({
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) return
-          if (event.key === 'Escape') onCancel()
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            onCancel()
+          }
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()
             if (trimmed) onSend(trimmed)

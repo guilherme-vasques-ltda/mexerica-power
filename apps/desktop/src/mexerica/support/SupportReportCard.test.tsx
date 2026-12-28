@@ -23,7 +23,7 @@ mock.module('../../components/ui/toast', () => ({
 mock.module('./screenshots', () => ({
   screenshotBudget: () => 300_000,
   prepareScreenshot: async (file: { name: string }) =>
-    file.name.endsWith('.sh') ? null : { base64: `jpeg-${file.name}`, url: 'blob:shot', bytes: 9 },
+    file.name.endsWith('.sh') ? null : { base64: `jpeg-${file.name}`, url: 'blob:shot' },
 }))
 
 const windowApi = {

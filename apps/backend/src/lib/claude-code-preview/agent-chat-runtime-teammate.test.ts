@@ -8,7 +8,6 @@ import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-s
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { runClaudeCodePreviewPrompt } from './agent-chat-runtime'
 
-import type { PromptSessionContext } from './openab-acp-session'
 import type { TeamPreviewClient } from './team-openab-runtime'
 
 const mac = { userId: 'owner', deviceId: 'mac', provider: 'claude-code' } as const
@@ -22,26 +21,12 @@ const endpoint = {
 const calls: string[] = []
 const noop = () => {}
 const client = {
-  loadSession: async (
-    _session: string,
-    _cwd: string,
-    _mcp: unknown,
-    _prompt: string | undefined,
-    runtime: PromptSessionContext['runtime'],
-  ) => {
+  loadSession: async () => {
     calls.push('load')
 
     return { alive: true }
   },
-  prompt: async (
-    _session: string,
-    _text: string,
-    _onText: unknown,
-    _onUpdate: unknown,
-    _onPermission: unknown,
-    _onAccepted: unknown,
-    context?: PromptSessionContext,
-  ) => {
+  prompt: async () => {
     calls.push('prompt')
 
     return { stopReason: 'end_turn' }

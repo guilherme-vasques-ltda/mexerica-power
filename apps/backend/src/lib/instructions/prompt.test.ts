@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -23,12 +24,14 @@ useModels({
 // Team response styles by team id; a style read can fail on its own.
 const styles = new Map<string, string>()
 let failStyleReads = false
+let policy = { instructionsOff: false, members: [{ instructionsOff: false }] }
 
 useDb({
   db: () =>
     ({
-      collection: () => ({
+      collection: (name: string) => ({
         findOne: async ({ _id }: { _id: string }) => {
+          if (name === 'teams') return policy
           if (failStyleReads) throw new Error('mongo down')
           const text = styles.get(_id)
 
@@ -148,6 +151,25 @@ describe('renderInstructionsBlock', () => {
 })
 
 describe('loadInstructionsBlock', () => {
+  test('team policy limits personal instructions without changing saved snippets', async () => {
+    const user = new ObjectId().toHexString()
+
+    seed({ title: 'Shared rule' })
+    seed({ scope: 'personal', userId: user, title: 'Private rule' })
+    const render = () => loadInstructionsBlock(TEAM_ID.toHexString(), user)
+
+    try {
+      policy.instructionsOff = true
+      expect(await render()).not.toContain('Shared rule')
+      expect(await render()).not.toContain('Private rule')
+      policy = { instructionsOff: false, members: [{ instructionsOff: true }] }
+      expect(await render()).toContain('Shared rule')
+      expect(await render()).not.toContain('Private rule')
+    } finally {
+      policy = { instructionsOff: false, members: [{ instructionsOff: false }] }
+    }
+    expect(await render()).toContain('Private rule')
+  })
   test('injects only enabled snippets for this team and member, oldest first', async () => {
     seed({ title: 'First team rule', content: 'A' })
     seed({ title: 'Disabled team rule', enabled: false })
@@ -229,15 +251,6 @@ describe('Bot identity', () => {
     expect(ack).toBeLessThan(bot.indexOf('`create_thread`'))
     expect(bot).toContain('a question as much as a task')
     expect(bot).toContain('turns into digging, stop and hand it off')
-  })
-
-  // #7512: a fuzzy count of tool calls was followed unevenly; the post comes with the hand-off.
-  test("a Bot's prompt has no tool-call threshold and no posting before the work starts", async () => {
-    const block = await loadInstructionsBlock(TEAM_ID.toHexString(), 'user-a', 'bot-session')
-
-    expect(block).toContain('<nuphos_bot_identity>')
-    expect(block).not.toContain('quick tool calls')
-    expect(block).not.toContain('as your first tool call')
   })
 
   test('a Bot without instructions is told to ask for them', () => {
@@ -333,11 +346,6 @@ describe('instructionsUpdate', () => {
     expect(update).toStartWith('<nuphos_instructions_update>')
     expect(update).toContain('<nuphos_response_style>')
     expect(digests.has('edited-bot')).toBe(true)
-    expect(await turn()).toBe('')
-  })
-
-  test('a session opened with the style is not told it again', async () => {
-    expect(await turn(true)).toBe('')
     expect(await turn()).toBe('')
   })
 

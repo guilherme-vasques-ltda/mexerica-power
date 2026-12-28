@@ -170,58 +170,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('archiving cleans Task Triggers i
     expect(row?.archiveEpoch).toBe(1)
   })
 
-  test('archive includes a concurrent creation whose recorded time exceeds the sampled cutoff', async () => {
-    const sessionId = randomUUID()
-    const triggerId = new ObjectId()
-
-    await agentConversations().insertOne({
-      sessionId,
-      userId: owner,
-      teamId: team,
-      title: 'Fictional',
-      firstMessage: '',
-      messageCount: 0,
-      createdAt: now,
-      lastActiveAt: now,
-    })
-    const txn = mongo.startSession()
-
-    txn.startTransaction()
-    try {
-      await agentConversations().updateOne(
-        { sessionId },
-        { $set: { triggerBindingFence: randomUUID() } },
-        { session: txn },
-      )
-      const archive = archiveTask(sessionId)
-
-      await new Promise((resolve) => setTimeout(resolve, 30))
-      const createdAt = new Date(Date.now() + 1000)
-
-      await agentTriggers().insertOne(
-        {
-          _id: triggerId,
-          userId: owner,
-          teamId: team,
-          targetSessionId: sessionId,
-          name: 'Fictional',
-          triggerType: 'webhook',
-          messageTemplate: 'fixture',
-          enabled: false,
-          createdAt,
-          updatedAt: createdAt,
-        },
-        { session: txn },
-      )
-      await txn.commitTransaction()
-      await archive
-      expect(await agentTriggers().findOne({ _id: triggerId })).toBeNull()
-    } finally {
-      if (txn.inTransaction()) await txn.abortTransaction()
-      await txn.endSession()
-    }
-  })
-
   test('archive waits for a concurrent Trigger creation transaction and removes its Trigger', async () => {
     const sessionId = randomUUID()
     const triggerId = new ObjectId()
@@ -258,7 +206,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('archiving cleans Task Triggers i
           triggerType: 'webhook',
           messageTemplate: 'fixture',
           enabled: false,
-          createdAt: now,
+          createdAt: new Date(Date.now() + 1000),
           updatedAt: now,
         },
         { session: txn },

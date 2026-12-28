@@ -1,4 +1,4 @@
-export type { AwsSnsEnvelope, AwsSnsMessageType } from './sns-webhook/envelope'
+export type { AwsSnsEnvelope } from './sns-webhook/envelope'
 export {
   AwsSnsValidationError,
   buildAwsSnsStringToSign,

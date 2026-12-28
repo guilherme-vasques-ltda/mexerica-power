@@ -26,6 +26,7 @@ struct CarPlayCallTests {
             let body = body(target)
             #expect(body["car"] as? Bool == true, "\(target)")
             #expect((body["cards"] as? Bool == true) == readsWaiting, "\(target)")
+            #expect((body["opens"] as? Bool == true) == !readsWaiting, "\(target)")
         }
     }
 
@@ -35,6 +36,7 @@ struct CarPlayCallTests {
             let body = call.callBody(model: nil, voice: nil)
             #expect(body["car"] == nil)
             #expect(body["cards"] == nil)
+            #expect(body["opens"] == nil)
         }
     }
 }

@@ -72,19 +72,18 @@ enum Theme {
     }
 
     private static func adaptive(
-        light: UInt32, dark: UInt32,
-        lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1
+        light: UInt32, dark: UInt32
     ) -> Color {
         #if canImport(UIKit)
         return Color(UIColor { traits in
             traits.userInterfaceStyle == .dark
-                ? UIColor(hex: dark, alpha: darkAlpha)
-                : UIColor(hex: light, alpha: lightAlpha)
+                ? UIColor(hex: dark)
+                : UIColor(hex: light)
         })
         #elseif canImport(AppKit)
         return Color(NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: dark, alpha: darkAlpha) : NSColor(hex: light, alpha: lightAlpha)
+            return isDark ? NSColor(hex: dark) : NSColor(hex: light)
         })
         #else
         return Color(hex: light)
@@ -188,23 +187,23 @@ extension Color {
 
 #if canImport(UIKit)
 private extension UIColor {
-    convenience init(hex: UInt32, alpha: CGFloat) {
+    convenience init(hex: UInt32) {
         self.init(
             red: CGFloat((hex >> 16) & 0xFF) / 255,
             green: CGFloat((hex >> 8) & 0xFF) / 255,
             blue: CGFloat(hex & 0xFF) / 255,
-            alpha: alpha
+            alpha: 1
         )
     }
 }
 #elseif canImport(AppKit)
 private extension NSColor {
-    convenience init(hex: UInt32, alpha: CGFloat) {
+    convenience init(hex: UInt32) {
         self.init(
             srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
             green: CGFloat((hex >> 8) & 0xFF) / 255,
             blue: CGFloat(hex & 0xFF) / 255,
-            alpha: alpha
+            alpha: 1
         )
     }
 }

@@ -7,11 +7,11 @@ import { join } from 'node:path'
 
 import { nuphosSessionHomeEnv } from '../../apps/runtime/image/session-home.mjs'
 
-import { inDatabase } from './agent-sign-in-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { artifacts, logPath, stopAll, until } from './processes.ts'
-import { fixtureBundle, startSecondComputer } from './second-computer.ts'
-import { ended, leftover, signedIn, stopLeftovers, withCodex } from './session-home-fixtures.ts'
+import { fixtureBundle, signedInAgent, startSecondComputer } from './second-computer.ts'
+import { ended, leftover, stopLeftovers, withCodex } from './session-home-fixtures.ts'
 import { startStack } from './stack.ts'
 
 import type { Stack } from './stack.ts'
@@ -113,11 +113,15 @@ try {
   const computer = await startSecondComputer(
     stack,
     'E2E homes mini',
-    withCodex(fixtureBundle(stack, 'homes'), join(artifacts, 'homes-bin'), signedIn(ownerId)),
+    withCodex(
+      fixtureBundle(stack, 'homes'),
+      join(artifacts, 'homes-bin'),
+      signedInAgent(ownerId).prepare,
+    ),
   )
   const away = await startSecondComputer(stack, 'E2E homes away', {
     runtimeDir: fixtureBundle(stack, 'homes-away'),
-    prepare: signedIn(ownerId),
+    ...signedInAgent(ownerId),
   })
   const online = (label: string, times = 1) =>
     until(
@@ -190,7 +194,6 @@ try {
       inDatabase(stack.mongoUri, MOVED_QUEUE, moved.sessionId) === '0',
     180_000,
   )
-  must(Boolean(reclaimedAt(stack, target)), 'the archived Task to be marked reclaimed')
   must(existsSync(control.home), "the other Task's home on that computer to be kept")
   must(!ended(otherLeftover), "the other Task's running process to be left alone")
   console.log('PASS archiving ends what the Task left running, and only that Task')

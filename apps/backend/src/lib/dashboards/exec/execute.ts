@@ -8,10 +8,6 @@ import { queueSnapshot } from './scheduler'
 
 import type { NuphosDashboard, DashboardPanel, DashboardPanelSnapshot } from '@/models'
 
-// ---------------------------------------------------------------------------
-// Single-panel execution
-// ---------------------------------------------------------------------------
-
 export type ExecuteArgs = {
   teamId: ObjectId
   dashboard: NuphosDashboard
@@ -102,10 +98,6 @@ export async function executePanel(args: ExecuteArgs): Promise<DashboardPanelSna
 
   return snapshot
 }
-
-// ---------------------------------------------------------------------------
-// Dashboard-wide refresh
-// ---------------------------------------------------------------------------
 
 /** Start a run for every panel and return their (running) snapshots
  *  immediately. Each panel runs in the background; a failing panel never

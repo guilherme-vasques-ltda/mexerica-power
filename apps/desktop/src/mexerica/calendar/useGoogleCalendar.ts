@@ -68,7 +68,10 @@ export function useGoogleEventChanges(teamId: string) {
           ? window.api.mexericaGoogleCalendarUpdateEvent(teamId, ref, input)
           : window.api.mexericaGoogleCalendarCreateEvent(teamId, ref, input),
       onSuccess: () => toast.success(t('Event saved')),
-      onError: (err) => toast.apiError(t('Could not save the event'), err),
+      onError: (err) =>
+        toast.apiError(t('Could not save the event'), err, {
+          fallback: t('Check your connection and try again.'),
+        }),
       onSettled: () => refresh(teamId),
     },
     queryClient,
@@ -78,7 +81,10 @@ export function useGoogleEventChanges(teamId: string) {
       mutationFn: (event: GoogleCalendarEvent) =>
         window.api.mexericaGoogleCalendarDeleteEvent(teamId, eventRef(event)),
       onSuccess: () => toast.success(t('Event deleted')),
-      onError: (err) => toast.apiError(t('Could not delete the event'), err),
+      onError: (err) =>
+        toast.apiError(t('Could not delete the event'), err, {
+          fallback: t('Check your connection and try again.'),
+        }),
       onSettled: () => refresh(teamId),
     },
     queryClient,

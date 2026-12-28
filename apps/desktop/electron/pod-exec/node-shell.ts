@@ -18,9 +18,6 @@ export const NODE_SHELL_NAMESPACE = 'kube-system'
 // nsenter, not this image.
 const NODE_SHELL_IMAGE =
   'public.ecr.aws/c7s2j3w4/node-shell@sha256:f4367b5083bf13f50010615e44a5dcc39adaf659b3ba08e796cedd0c6056a544'
-// Identifies pods this app created, so orphans (from a crash / forced quit) can
-// be swept on the next terminal open. The node-name label uses key-existence
-// matching since its value varies per node.
 // A stable per-install id, persisted alongside the auth config. Every node-shell
 // pod this install creates is labeled with it, so the orphan sweep only ever
 // deletes pods THIS install left behind — never a node shell another machine
@@ -166,7 +163,6 @@ type NodeShellPodRecord = {
   deleting?: Promise<void>
 }
 const nodeShellPods = new Map<string, NodeShellPodRecord>()
-const pendingNodeShellDeletes = new Set<Promise<void>>()
 
 export function registerNodeShellPod(name: string, record: NodeShellPodRecord): void {
   nodeShellPods.set(name, record)
@@ -219,8 +215,6 @@ export function ensureNodeShellPodDeleted(name: string): Promise<void> {
   })()
 
   rec.deleting = work
-  pendingNodeShellDeletes.add(work)
-  void work.finally(() => pendingNodeShellDeletes.delete(work))
 
   return work
 }

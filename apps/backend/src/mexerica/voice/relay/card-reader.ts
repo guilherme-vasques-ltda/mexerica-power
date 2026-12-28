@@ -1,6 +1,6 @@
 import { onlyByTap } from './car'
 import { SPEECH_GAP_MS } from './turns'
-import { askNote, askParts, screenNote } from './words'
+import { SAID, askNote, askParts, screenNote } from './words'
 
 import type { Ask } from './ask'
 import type { CarCall } from './car'
@@ -50,7 +50,7 @@ type Reads = {
   state?: (id: string, state: CardState) => void
   /** The call is over, or what was just said is being understood: nothing is read over it. */
   busy: () => boolean
-  car?: CarCall
+  car: () => CarCall | undefined
 }
 
 export class CardReader {
@@ -77,6 +77,12 @@ export class CardReader {
     this.round++
     this.waiting = ''
     this.answered()
+  }
+
+  /** What waits is read from another conversation now, or from the call's own again. */
+  turned(open: boolean) {
+    if (!open && this.card) this.reads.say(SAID.left)
+    this.lost()
   }
 
   /** Whether anything that can be answered aloud waits. */
@@ -153,7 +159,7 @@ export class CardReader {
     const id = `${ask.kind === 'open' ? 'question' : 'card'}-${String(++this.count)}`
 
     this.card = { id, ask, parts, at, tries: again ? Math.max(tries, 1) : 0 }
-    this.reads.shown(id, !onlyByTap(ask, this.reads.car))
+    this.reads.shown(id, !onlyByTap(ask, this.reads.car()))
     this.read(this.card)
   }
 
@@ -161,7 +167,7 @@ export class CardReader {
     const { ledger, ask, car } = this.reads
 
     ledger.told()
-    const eventId = ask(askNote(card, card.tries > 0, car))
+    const eventId = ask(askNote(card, card.tries > 0, car()))
 
     card.tries++
     if (eventId) ledger.announce(card.id, eventId, card.parts[card.at]?.judged ?? '')

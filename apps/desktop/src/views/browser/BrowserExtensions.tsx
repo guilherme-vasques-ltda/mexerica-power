@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { ChevronRight, Pin, PinOff, Puzzle, Store, Trash2 } from 'lucide-react'
+import { ChevronRight, Pin, PinOff, Power, Puzzle, RotateCw, Store, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -45,17 +46,31 @@ export function BrowserExtensions({
   buttonClass: string
   viewRef: RefObject<WebviewTag | null>
 }) {
-  const [items, setItems] = useState<BrowserExtensionItem[] | null>(null)
+  const [result, setResult] = useState<{
+    tabId: number
+    items: BrowserExtensionItem[] | null
+    failed?: boolean
+  }>()
+  const request = useRef(0)
+  const items = result && tabId !== null && result.tabId === tabId ? result.items : null
   const [adding, setAdding] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
 
   const refresh = useCallback(() => {
     if (tabId === null) return
+    const read = ++request.current
+
     void api
       .browserExtensions(tabId)
-      .then(setItems)
-      .catch(() => setItems(null))
+      .then((items) => {
+        if (read === request.current) setResult({ tabId, items })
+      })
+      .catch((error: unknown) => {
+        if (read !== request.current) return
+        setResult({ tabId, items: null, failed: true })
+        toast.apiError(t('Something went wrong'), error)
+      })
   }, [tabId])
 
   useEffect(() => {
@@ -69,6 +84,18 @@ export function BrowserExtensions({
     if (active && tabId !== null && items) void api.browserExtensionSelectTab(tabId)
   }, [active, items, tabId])
 
+  if (result?.failed && result.tabId === tabId)
+    return (
+      <button
+        type="button"
+        className={buttonClass}
+        onClick={refresh}
+        aria-label={t('Try again')}
+        title={t('Extensions')}
+      >
+        <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    )
   if (tabId === null || !items) return null
   // The store's own "Add to Chrome" can't work here, so offer ours beside the address.
   const addableId = addableExtensionId(url, items)
@@ -76,15 +103,18 @@ export function BrowserExtensions({
   const add = (id: string) => {
     setAdding(true)
     api
-      .browserExtensionAdd(id)
+      .browserExtensionAdd(id, tabId)
       .catch((error: unknown) => toast.apiError(t('Could not add the extension'), error))
       .finally(() => setAdding(false))
   }
   const run = (item: BrowserExtensionItem, anchor: Element) =>
     runExtension(api.browserExtensionActivate, item, tabId, anchor)
+  const change = (operation: Promise<void>) => {
+    operation.catch((error: unknown) => toast.apiError(t('Could not change this setting'), error))
+  }
   const remove = (id: string) => {
     api
-      .browserExtensionRemove(id)
+      .browserExtensionRemove(id, tabId)
       .catch((error: unknown) => toast.apiError(t('Could not remove the extension'), error))
   }
 
@@ -93,7 +123,7 @@ export function BrowserExtensions({
       {addableId && (
         <Button
           size="sm"
-          className="ml-1 !h-7 shrink-0 gap-1.5 px-2 text-[12.5px]"
+          className="ms-1 !h-7 shrink-0 gap-1.5 px-2 text-[12.5px]"
           disabled={adding}
           onClick={() => add(addableId)}
         >
@@ -102,7 +132,7 @@ export function BrowserExtensions({
         </Button>
       )}
       {items
-        .filter((item) => item.pinned && !item.error)
+        .filter((item) => item.pinned && !item.error && !item.disabled)
         .map((item) => (
           <Tooltip key={item.id} content={item.name} side="bottom">
             <button
@@ -114,7 +144,7 @@ export function BrowserExtensions({
               <ExtensionIcon item={item} className="h-4 w-4" />
               {item.badge && (
                 <span
-                  className="absolute -right-0.5 -top-0.5 min-w-3 rounded-sm px-0.5 text-[8px] font-semibold leading-3 text-white"
+                  className="absolute -end-0.5 -top-0.5 min-w-3 rounded-sm px-0.5 text-[8px] font-semibold leading-3 text-white"
                   style={{ backgroundColor: item.badge.color ?? '#5f6368' }}
                 >
                   {item.badge.text.slice(0, 4)}
@@ -159,10 +189,32 @@ export function BrowserExtensions({
                   setMenuOpen(false)
                 }}
               >
-                {item.error ? t('{name} (turned off)', { name: item.name }) : item.name}
+                {item.disabled || item.error
+                  ? t('{name} (turned off)', { name: item.name })
+                  : item.name}
               </MenuSubmenuTrigger>
-              <MenuContent align="start" className="w-[200px]">
-                {!item.error && (
+              <MenuContent align="start" className="w-[240px]">
+                <div className="space-y-1 px-2.5 py-1.5 text-xs text-secondary">
+                  {item.version && (
+                    <p>
+                      {t('Version')} <bdi>{item.version}</bdi> · Chrome Web Store
+                    </p>
+                  )}
+                  {item.sites && item.sites.length > 0 && (
+                    <p className="max-h-24 overflow-auto break-all">
+                      {t('Access')} · <bdi>{item.sites.join(', ')}</bdi>
+                    </p>
+                  )}
+                </div>
+                <MenuItem
+                  icon={<Power className="h-3.5 w-3.5" />}
+                  onClick={() =>
+                    change(api.browserExtensionEnabled(item.id, !!item.disabled, tabId))
+                  }
+                >
+                  {item.error ? t('Retry') : item.disabled ? t('Turn on') : t('Turn off')}
+                </MenuItem>
+                {!item.error && !item.disabled && (
                   <MenuItem
                     icon={
                       item.pinned ? (
@@ -171,7 +223,7 @@ export function BrowserExtensions({
                         <Pin className="h-3.5 w-3.5" />
                       )
                     }
-                    onClick={() => void api.browserExtensionPin(item.id, !item.pinned)}
+                    onClick={() => change(api.browserExtensionPin(item.id, !item.pinned, tabId))}
                   >
                     {item.pinned ? t('Unpin from toolbar') : t('Pin to toolbar')}
                   </MenuItem>

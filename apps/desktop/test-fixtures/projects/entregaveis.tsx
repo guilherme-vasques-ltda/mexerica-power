@@ -33,7 +33,6 @@ const screen = params.get('screen') ?? 'list'
 const subpage = params.get('page')
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 localStorage.setItem('mexerica.projects.view', params.get('view') ?? 'list')
 document.documentElement.classList.add(theme)
 

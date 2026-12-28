@@ -23,13 +23,14 @@ import {
 import { WORKLOAD_REGISTRY } from './k8s-watch-registry-workloads'
 import { defaultKeyFromObject, scopeKeyFor } from './k8s-watch-shared'
 
+import type { K8sWatchKind } from '../shared/types/watch-types.ts'
 import type { NodeUsage, PodUsage } from './k8s'
-import type { WatchKind, WatchRegistryEntry } from './k8s-watch-shared'
+import type { WatchRegistryEntry } from './k8s-watch-shared'
 import type * as k8s from '@kubernetes/client-node'
 
 // Per-kind config. `listFn` is a factory closed over context + namespace so a
 // single REGISTRY entry serves informers for any (context, namespace) pair.
-export const REGISTRY: Record<WatchKind, WatchRegistryEntry> = {
+export const REGISTRY: Record<K8sWatchKind, WatchRegistryEntry> = {
   ...WORKLOAD_REGISTRY,
   Pod: {
     listPath: (ns) => (ns ? `/api/v1/namespaces/${ns}/pods` : '/api/v1/pods'),

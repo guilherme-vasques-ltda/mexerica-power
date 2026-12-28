@@ -3,27 +3,45 @@ import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 
 import type { OpenAbAcpClientOptions } from '@/lib/claude-code-preview/openab-acp-client'
 
-type Listener = (event: { data?: string; reason?: string }) => void
-
-export class ScriptedSocket {
+export class FakeSocket {
+  static readonly OPEN = 1
   readonly sent: string[] = []
-  readyState = 0
   readonly protocol: string
-  private readonly listeners = new Map<string, Listener[]>()
+  readyState = 0
+  closeCalls = 0
+  readonly listeners = new Map<
+    string,
+    ((event: { code?: number; data?: string; message?: string; reason?: string }) => void)[]
+  >()
 
-  constructor(protocols: string[]) {
+  constructor(
+    readonly url: string,
+    readonly protocols: string[],
+    autoOpen = true,
+  ) {
     this.protocol = protocols.at(-1) ?? ''
-    queueMicrotask(() => {
-      this.readyState = 1
-      this.emit('open', {})
-    })
+    if (autoOpen) {
+      queueMicrotask(() => {
+        this.readyState = FakeSocket.OPEN
+        this.emit('open', {})
+      })
+    }
   }
 
-  addEventListener(type: string, listener: Listener) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener])
+  addEventListener(
+    type: string,
+    listener: (event: { code?: number; data?: string; message?: string; reason?: string }) => void,
+  ) {
+    const current = this.listeners.get(type) ?? []
+
+    current.push(listener)
+    this.listeners.set(type, current)
   }
 
-  removeEventListener(type: string, listener: Listener) {
+  removeEventListener(
+    type: string,
+    listener: (event: { code?: number; data?: string; message?: string; reason?: string }) => void,
+  ) {
     this.listeners.set(
       type,
       (this.listeners.get(type) ?? []).filter((candidate) => candidate !== listener),
@@ -36,6 +54,7 @@ export class ScriptedSocket {
 
   close() {
     this.readyState = 3
+    this.closeCalls++
     this.emit('close', {})
   }
 
@@ -43,7 +62,18 @@ export class ScriptedSocket {
     this.emit('message', { data: JSON.stringify(value) })
   }
 
-  private emit(type: string, event: { data?: string; reason?: string }) {
+  fail() {
+    this.emit('error', {})
+  }
+
+  reject(code: number, reason: string) {
+    this.emit('close', { code, reason })
+  }
+
+  private emit(
+    type: string,
+    event: { code?: number; data?: string; message?: string; reason?: string },
+  ) {
     for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }
@@ -51,12 +81,12 @@ export class ScriptedSocket {
 export async function connect(
   windows: Partial<OpenAbAcpClientOptions> = { promptTimeoutMs: 40, promptProgressTimeoutMs: 60 },
 ) {
-  let socket: ScriptedSocket | undefined
+  let socket: FakeSocket | undefined
   const client = await OpenAbAcpClient.connect({
     url: 'wss://runtime.invalid/acp',
     authKey: 'fixture-key',
-    socketFactory: (_url, protocols) => {
-      socket = new ScriptedSocket(protocols)
+    socketFactory: (url, protocols) => {
+      socket = new FakeSocket(url, protocols)
 
       return socket
     },
@@ -66,7 +96,7 @@ export async function connect(
   return { client, socket: socket! }
 }
 
-export async function promptId(socket: ScriptedSocket): Promise<number> {
+export async function promptId(socket: FakeSocket): Promise<number> {
   for (let i = 0; i < 20 && socket.sent.length === 0; i++) await Bun.sleep(0)
 
   return (JSON.parse(socket.sent[0]!) as { id: number }).id

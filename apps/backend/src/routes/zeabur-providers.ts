@@ -18,7 +18,6 @@ import type { ZeaburProviderBinding } from '@/models'
 import type { Context } from 'hono'
 
 export const zeaburProvidersRoutes = new Hono<{ Variables: TeamAuthVariables }>()
-const ZEABUR_IDENTITY_SYNC_INTERVAL_MS = 5 * 60 * 1000
 
 const bindSchema = z
   .object({
@@ -32,10 +31,7 @@ export function publicView(binding: ZeaburProviderBinding) {
 
 zeaburProvidersRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
-  const bindings = await syncZeaburProviderBindings(teamId, {
-    minIntervalMs: ZEABUR_IDENTITY_SYNC_INTERVAL_MS,
-    fallbackOnError: true,
-  })
+  const bindings = await syncZeaburProviderBindings(teamId)
 
   return c.json({ providers: publicZeaburProviders(bindings) })
 })
@@ -48,8 +44,6 @@ zeaburProvidersRoutes.post(
     const atlasTeamId = parseObjectId(c.get('teamId'), 'teamId')
     const { token } = c.req.valid('json')
 
-    // Refuse before the credential round trips below: a workspace at its
-    // plan's environment limit shouldn't finish a bind it can't keep.
     const identities = await discoverZeaburIdentities(token)
 
     const now = new Date()

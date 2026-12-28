@@ -33,6 +33,24 @@ private func expect(_ step: FreeComputerClaim.Step, _ wanted: String, _ what: St
 /// The cloud tour's claim screen (#4780): one read of the new workspace's computers decides
 /// whether the free computer is ready, still coming, or did not start.
 enum FreeComputerClaimTests {
+    @Test static func stockIsNotAnOnboardingBox() throws {
+        let regular = box("starter", label: "Computer 2", state: "running")
+        let freeRuntime = openCode(on: regular.deviceId, id: "starter-oc")
+        for suspended in [false, true] {
+            let payload = Data("""
+            {"deviceId":"stock","label":"Computer 1","access":"manage","online":true,"box":{"provider":"stock","state":"running","suspended":\(suspended)}}
+            """.utf8)
+            let stock = try JSONDecoder().decode(AgentDevice.self, from: payload)
+            let runtimes = [openCode(on: stock.deviceId), freeRuntime]
+            check(!stock.isOnboardingBox, "A paid Box is not a starter Box, even if it is online")
+            check(regular.isOnboardingBox, "A Box from an older server is still accepted")
+            expect(FreeComputerClaim.step(devices: [stock], runtimes: runtimes, elapsed: 1),
+                   "wait", "The paid Box cannot finish the free claim")
+            expect(FreeComputerClaim.step(devices: [stock, regular], runtimes: runtimes, elapsed: 1),
+                   "ready(starter-oc)", "The ordinary Box still finishes the claim")
+        }
+    }
+
     @Test static func run() {
         let limit = FreeComputerClaim.noComputerLimit
         check(FreeComputerClaim.label == "Computer 1", "The free computer is the Box named \"Computer 1\"")
@@ -92,6 +110,5 @@ enum FreeComputerClaimTests {
         expect(FreeComputerClaim.step(devices: [], runtimes: [], elapsed: limit), "failed", "No Box does not fail at the limit")
         expect(FreeComputerClaim.step(devices: [mac], runtimes: [openCode(on: "d-mac")], elapsed: limit + 30),
                "failed", "No Box does not fail after the limit")
-        print("Free computer claim passed")
     }
 }

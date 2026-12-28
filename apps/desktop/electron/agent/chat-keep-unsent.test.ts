@@ -151,3 +151,13 @@ test('one this device cannot keep, or refused for a full machine, says so as bef
     memory: { percent: 95, limit: 90 },
   })
 })
+
+test('a turn that no window shows is heard by who started it, and by no window', async () => {
+  const heard: string[] = []
+
+  refused()
+  events.length = 0
+  await startChat(args, (event) => void heard.push((event as { type: string }).type))
+  assert.deepEqual(heard, ['runtime-not-ready', 'end'])
+  assert.deepEqual(events, [])
+})

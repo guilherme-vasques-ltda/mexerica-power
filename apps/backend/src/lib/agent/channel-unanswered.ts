@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { logError } from '@/lib/observability'
+import { botContextOnly } from '@/mexerica/channel-mentions'
 import { REMINDER_SENDER_PREFIX, wokenBy } from '@/mexerica/own-request/woken-by'
 import { isPauseNote } from '@/mexerica/turn-pause/actor'
 
@@ -95,6 +96,7 @@ async function remindOne(agent: AgentConversation, channelId: string, start: Sta
 
   // The Bot's own post is newest once it answered.
   if (!newest || metadata?.sender.type !== 'user') return
+  if (botContextOnly(metadata, sessionId)) return
   // A post it has not been shown has its own wake coming. An answer to its card it was given.
   if (!metadata.requestId && (channel.agentReadIndex?.[sessionId] ?? -1) < newest.index) return
   const reminded = `agentReminders.${sessionId}`

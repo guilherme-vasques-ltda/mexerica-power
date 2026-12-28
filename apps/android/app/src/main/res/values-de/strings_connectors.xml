@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">Der Browser konnte nicht geöffnet werden. Aktualisiere die Connectors und versuche es erneut.</string>
-    <string name="connectors_select_team">Wähle ein Team, um Connectors zu sehen.</string>
+    <string name="connectors_browser_failed">Der Browser konnte nicht geöffnet werden. Aktualisiere die Konnektoren und versuche es erneut.</string>
+    <string name="connectors_select_team">Wähle ein Team, um Konnektoren zu sehen.</string>
     <string name="connectors_waiting_authorization">Warte auf Autorisierung von %1$s.</string>
     <string name="connectors_browser_return_note">Die Rückkehr aus dem Browser bestätigt noch keine Verbindung.</string>
     <string name="connectors_cancel_authorization">Autorisierung abbrechen</string>
-    <string name="connectors_load_failed">Connectors konnten nicht geladen werden.</string>
+    <string name="connectors_load_failed">Konnektoren konnten nicht geladen werden.</string>
     <string name="connectors_retry">Versuche es noch einmal</string>
-    <string name="connectors_empty_title">Noch keine Connectors</string>
+    <string name="connectors_empty_title">Noch keine Konnektoren</string>
     <string name="connectors_empty_body_admin">Verbinde ein Cloud-Konto oder eine Integration, damit die KI darin arbeiten kann.</string>
     <string name="connectors_empty_body_member">Ein Team-Admin kann Cloud-Konten und Integrationen verbinden.</string>
-    <string name="connectors_add">Connector hinzufügen</string>
-    <string name="connectors_copy_id">Connector-ID kopieren</string>
+    <string name="connectors_add">Konnektor hinzufügen</string>
+    <string name="connectors_copy_id">Konnektor-ID kopieren</string>
     <string name="connectors_search">Konnektoren suchen</string>
-    <string name="connectors_clear_search">Connector-Suche leeren</string>
-    <string name="connectors_none_found">Keine Connectors gefunden</string>
+    <string name="connectors_clear_search">Konnektor-Suche leeren</string>
+    <string name="connectors_none_found">Keine Konnektoren gefunden</string>
     <string name="connectors_field_optional">%1$s (optional)</string>
     <string name="connectors_connecting">Verbinden…</string>
     <string name="connectors_connect">Verbinden</string>

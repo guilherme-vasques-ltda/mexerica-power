@@ -1,6 +1,5 @@
-// Moved from routes/personal-credential-handouts.ts so the Gmail review (MEP-805)
-// can check a conversation owner's access again, later, from the binding it saved,
-// without a bearer token: the check itself is the one /composio/execute runs.
+// The Gmail review (MEP-805) checks a conversation owner's access again later, from the binding it
+// saved, without a bearer token: the check itself is the one /composio/execute runs.
 import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
@@ -13,7 +12,7 @@ import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 import { legacyGmailAccount } from './gmail-accounts'
 import { genericGmailAccount, gmailGenericEnabled } from './gmail-generic'
 import { gmailAccountId, legacyGmailId, requireGmailAccount } from './gmail-policy'
-import { gmailSuspended, requireGmailAvailable } from './gmail-suspension'
+import { requireGmailAvailable } from './gmail-suspension'
 
 import type { GmailOperation } from './gmail-suspension'
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
@@ -86,7 +85,6 @@ export async function ownerAccess<C extends OwnerAccessClaims>(
           botId: source.sessionId,
           accountId: connectionId,
         },
-        gmailSuspended,
         operations,
       )
 
@@ -113,7 +111,6 @@ export async function ownerAccess<C extends OwnerAccessClaims>(
         botId,
         accountId: requested,
       },
-      gmailSuspended,
       operations,
     )
   }

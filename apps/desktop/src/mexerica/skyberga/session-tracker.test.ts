@@ -17,7 +17,7 @@ const of = (name: string, sessionId: string, more: Partial<SessionSnapshot> = {}
   ({ ...fixtures[name], sessionId, ...more }) as SessionSnapshot
 
 // Regression (B.1 item 2): session B in `acting` was replaced by a late answer of session A.
-test('a first read that arrives after a push never replaces the session main pushed', () => {
+test('a first read, or a start, answered after a push never replaces the session main pushed', () => {
   const tracker = createSessionTracker()
   const read = tracker.ask()
 
@@ -67,14 +67,6 @@ test('the answer to a command of B is not a way in for a snapshot of the session
   // Main answers the command of B with a snapshot of A: it is not this command's to give.
   assert.equal(command.answer(of('acting', A, { revision: 9 }))?.state, 'idle')
   assert.equal(tracker.current()?.revision, 2)
-})
-
-test('a late answer to start never replaces a session main pushed after it was asked', () => {
-  const tracker = createSessionTracker()
-  const start = tracker.ask()
-
-  tracker.push(of('acting', B))
-  assert.equal(start.answer(of('idle', A))?.sessionId, B)
 })
 
 test('answers are weighed by when they were asked, not by when they arrived', () => {

@@ -32,7 +32,7 @@ type Props = {
   namespace: string
   filter: string
   refreshKey: number
-  onSelect: (d: DeploymentItem, initialTab?: string) => void
+  onSelect: (d: DeploymentItem) => void
   onCount: (n: number) => void
   onLoading?: (loading: boolean) => void
 }
@@ -56,7 +56,6 @@ export function DeploymentsView({
     kind: 'Deployment',
     namespace: namespace || null,
     rowKey: (r) => `${r.namespace}/${r.name}`,
-    scopeKey: `deployments:${namespace}`,
     refreshKey,
   })
 
@@ -134,7 +133,7 @@ export function DeploymentsView({
         key: 'env',
         label: t('Edit environment'),
         icon: PencilIcon,
-        onSelect: () => onSelect(deployment, 'Env'),
+        onSelect: () => onSelect(deployment),
       },
       {
         key: 'scale',

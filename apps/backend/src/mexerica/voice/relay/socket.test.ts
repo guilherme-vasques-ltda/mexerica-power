@@ -312,6 +312,97 @@ describe('relay routes', () => {
     expect(await open({ provider: 'google', cards: true })).not.toHaveProperty('cards')
   })
 
+  test('only a call that asks for it opens what waits in another conversation, and only where the person may answer', async () => {
+    const asked: string[] = []
+    const chats: string[] = []
+    const h = harness(on, undefined, undefined, {
+      chat: (call) => {
+        chats.push(call.sessionId)
+
+        return {
+          working: () => Promise.resolve(false),
+          asks: () => {
+            asked.push(call.sessionId)
+
+            return Promise.resolve([])
+          },
+          answer: () => Promise.resolve('changed'),
+          send: () => Promise.resolve(null),
+          reply: () => Promise.resolve(null),
+          news: () => Promise.resolve(null),
+        }
+      },
+      relay: {
+        conversation: (_c, sessionId) =>
+          sessionId === 'conv-3'
+            ? Promise.reject(new AppError(403, 'conversation_read_only', 'Read only'))
+            : Promise.resolve(undefined),
+      },
+    })
+
+    await h.saveKey()
+    const port = h.serve().port ?? 0
+    const run = async (body: object, sessions: string[]) => {
+      const calls = h.logs.length
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
+      })
+      const { call } = (await res.json()) as { call: { id: string; opens?: number } }
+      const { socket, got } = connect(port, call.id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      for (const session of sessions) {
+        socket.send(JSON.stringify({ type: 'waiting', session }))
+        await Bun.sleep(50)
+      }
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === calls + 1)
+
+      return { opens: call.opens, reason: (h.logs[calls] as { reason: string }).reason }
+    }
+
+    expect(await run({ car: true }, ['conv-2'])).toEqual({ opens: undefined, reason: 'protocol' })
+    expect(chats).toEqual(['conv-1'])
+    expect(await run({ car: true, opens: true }, ['conv-2', 'conv-3'])).toEqual({
+      opens: 1,
+      reason: 'hangup',
+    })
+    expect(chats).toEqual(['conv-1', 'conv-1', 'conv-2', 'conv-3'])
+    expect(asked).toContain('conv-2')
+    expect(asked).not.toContain('conv-3')
+  })
+
+  test('automations by place need the switch and an app that asks for them', async () => {
+    const answer = '{"type":"place","id":"place-1","state":"ready"}'
+    const run = async (settings: MexericaVoiceSettings, body: object) => {
+      const h = harness(settings)
+
+      await h.saveKey()
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'openai',
+        ...body,
+      })
+      const { call } = (await res.json()) as { call: { id: string; places?: number } }
+      const { socket, got } = connect(h.serve().port ?? 0, call.id)
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      socket.send(answer)
+      await Bun.sleep(50)
+      socket.send('{"type":"hangup"}')
+      await until(() => h.logs.length === 1)
+
+      return { places: call.places, reason: (h.logs[0] as { reason: string }).reason }
+    }
+    const places = { ...on, places: true }
+
+    expect(await run(places, { places: true })).toEqual({ places: 1, reason: 'hangup' })
+    expect(await run(places, {})).toEqual({ places: undefined, reason: 'protocol' })
+    expect(await run(on, { places: true })).toEqual({ places: undefined, reason: 'protocol' })
+  })
+
   test('a call from the car tells the voice that an approval takes a tap, and any other call does not', async () => {
     const h = harness()
 
@@ -1521,7 +1612,6 @@ describe('a Gemini call and the Bot', () => {
     ['never chose', undefined],
     ['refused', { version: GEMINI_BOT_VERSION, allowed: false }],
     ['allowed an older version', { version: GEMINI_BOT_VERSION - 1, allowed: true }],
-    ["only accepted Google's terms, as an older app does", undefined],
   ] as const)
     test(`a person who ${what} gets the call that only talks: nothing reaches the Bot or Google`, async () => {
       const c = geminiCall(['qual é o código do pedido?'])

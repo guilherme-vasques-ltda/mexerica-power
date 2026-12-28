@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { redactTokenShapesSync } from '@/lib/secrets/scan'
 import { decodedText } from '@/mexerica/secrets/decoded-text'
-import { pendingKeyStart, wordContext } from '@/mexerica/secrets/pending-key'
+import { onlyOpensKey, pendingKeyStart, wordContext } from '@/mexerica/secrets/pending-key'
 
 import { redactSignedTokens } from './mcp-token'
 import { previewTextMetadata } from './preview-text-metadata'
@@ -131,15 +131,19 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
         before = wordContext(words + safe)
       }
     },
-    /** Sends a number held on its own, so it stays before the tool that follows it. */
-    releaseNumber() {
-      if (!/^\d+$/.test(held)) return
-      const number = held
+    /** Sends a word or number held on its own, so it stays before the tool that follows it. */
+    releaseWord() {
+      // The start of a signed token stays: only one character sent is read again for those.
+      if (!held || !onlyOpensKey(held) || TOKEN_STARTS.some((start) => start.startsWith(held)))
+        return
+      // More of a key whose beginning is already out waits for the rest of it.
+      if (pendingKeyStart(before + held) < before.length) return
+      const word = held
 
       held = ''
-      consume(number)
-      sent = number.slice(-1)
-      before = wordContext(before + number)
+      consume(word)
+      sent = word.slice(-1)
+      before = wordContext(before + word)
     },
     flush() {
       const rest = held
@@ -203,8 +207,8 @@ export function redactStreamedUpdates(handler: (update: OpenAbSessionUpdate) => 
         thought.push(update.update.text)
       else {
         if (turnEnds(update)) flush()
-        text.releaseNumber()
-        thought.releaseNumber()
+        text.releaseWord()
+        thought.releaseWord()
         handler(withoutKeyShapes(update))
       }
     },

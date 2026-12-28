@@ -25,21 +25,6 @@ describe('buildEmptyContentFilteredReplyEvent', () => {
     expect(EMPTY_CONTENT_FILTERED_REPLY_EVENT).toBe('agent.chat.empty_content_filtered_reply')
   })
 
-  // F1: after sticky fallback activates, the finish path passes the EFFECTIVE
-  // model id — so a refusal on the fallback model is attributed to it, not the
-  // configured primary.
-  test('attributes the event to the effective model id it is given', () => {
-    const fields = buildEmptyContentFilteredReplyEvent({
-      conversationId: 's1',
-      userId: 'u1',
-      finishReason: 'content-filter',
-      outputEmpty: true,
-      modelId: 'claude-opus-4-8',
-    })
-
-    expect(fields.data.modelId).toBe('claude-opus-4-8')
-  })
-
   test('omits userId when not provided', () => {
     const fields = buildEmptyContentFilteredReplyEvent({
       conversationId: 's1',

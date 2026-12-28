@@ -34,14 +34,14 @@ test('the enabled server advertises version 1 and legacy clients can omit it', (
     expect(engineCapabilities()).toHaveProperty('mexericaVideoAttachments', 1)
     expect(responsesAttachmentIntent(header, true)).toEqual(intent)
     expect(responsesAttachmentIntent(undefined, false)).toBeNull()
+    expect(() => responsesAttachmentIntent(header, false)).toThrow()
+    expect(() => responsesAttachmentIntent('invalid', true)).toThrow()
+    expect(
+      responsesAttachmentIntent(JSON.stringify({ ...intent, file_data: 'ignored' }), true),
+    ).toEqual(intent)
   } finally {
     config.mexericaEngineEnabled = before
   }
-  expect(() => responsesAttachmentIntent(header, false, true)).toThrow()
-  expect(() => responsesAttachmentIntent('invalid', true, true)).toThrow()
-  expect(
-    responsesAttachmentIntent(JSON.stringify({ ...intent, file_data: 'ignored' }), true, true),
-  ).toEqual(intent)
 })
 
 test('legacy file parts cannot share a response attachment turn', () => {

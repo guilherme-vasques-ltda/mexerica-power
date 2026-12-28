@@ -1,0 +1,120 @@
+import {createHash} from 'node:crypto';
+import {readFileSync,writeFileSync,existsSync,renameSync,statSync} from 'node:fs';
+import {dirname,extname,join,basename} from 'node:path';
+import {validarEleven,eleven} from './eleven.mjs';
+import {validarFal,enviarFal,consultarFal,cancelarFal} from './fal.mjs';
+import {lerJSON,local} from './plano.mjs';
+
+const chave = fal=>fal?'FAL_KEY':'ELEVENLABS_API_KEY';
+function conexao(fal,opcoes){
+  const nome=chave(fal),key=opcoes?.key??process.env[nome];
+  if(!key?.trim())throw Error('Configure '+nome+' no ambiente privado do processo. Nenhum pedido enviado.');
+  return {key,fetchImpl:opcoes?.fetchImpl};
+}
+export function catalogo(kind,opcoes){
+  if(!['voices','models'].includes(kind))throw Error('Consulta desconhecida.');
+  return eleven({kind},conexao(false,opcoes));
+}
+const salvar=(arquivo,item,flag='wx')=>writeFileSync(arquivo,JSON.stringify(item,null,2)+'\n',{flag,mode:0o600});
+function recibo(arquivo,r){
+  const temporario=arquivo+'.'+process.pid+'.tmp';
+  salvar(temporario,r);renameSync(temporario,arquivo);
+}
+function imagensDoProjeto(input, dir) {
+  const origens=['imageFile','imageFiles','imageUrl','imageUrls'].filter(k=>input[k]!==undefined);
+  if(!origens.length)return;
+  if(origens.length>1)throw Error('Use uma só origem de imagens por pedido.');
+  const [campo]=origens;
+  const valores=campo.endsWith('s')?input[campo]:[input[campo]];
+  if(!Array.isArray(valores)||!valores.length||valores.length>16||valores.some(v=>typeof v!=='string'||!v.trim()))
+    throw Error('Informe uma lista de até 16 imagens válidas.');
+  delete input[campo];
+  const urls=campo.startsWith('imageUrl')?valores:valores.map(nome=>{
+    const foto=local(dir,nome,['png','jpg','jpeg','webp']);
+    if(statSync(foto).size>5*1024*1024)throw Error('Use uma imagem de até 5 MiB.');
+    const tipo=extname(foto).slice(1).toLowerCase().replace(/^jpg$/,'jpeg');
+    return 'data:image/'+tipo+';base64,'+readFileSync(foto).toString('base64');
+  });
+  // A mesma referência recebe o mesmo ID com imageFile ou uma lista de um item.
+  if(urls.length===1)input.imageUrl=urls[0];else input.imageUrls=urls;
+}
+function prepararPedido(input,dir){
+  const fal=['image','video'].includes(input?.kind);
+  const visual=['model','prompt','aspect','imageUrl','imageFile','imageUrls','imageFiles'];
+  const campos={
+    voice:['text','voiceId','language'],music:['prompt','seconds'],effect:['prompt','seconds'],
+    video:[...visual,'seconds'],image:visual
+  };
+  if(typeof input?.kind!=='string'||!Object.hasOwn(campos,input.kind)||
+    Object.keys(input).some(k=>k!=='kind'&&!campos[input.kind].includes(k)))
+    throw Error('Use um pedido de voz, música, efeito, imagem ou vídeo sem campos adicionais.');
+  if(fal){
+    imagensDoProjeto(input,dir);
+    validarFal(input);
+  }else{
+    validarEleven(input);
+    if(input.seconds>30)throw Error('O estúdio aceita até 30 segundos de áudio por geração.');
+  }
+  const id=createHash('sha256').update(JSON.stringify(input,Object.keys(input).sort())).digest('hex').slice(0,16);
+  const registro=join(dir,'pedido-'+id+'.json');
+  const modelo=fal?input.model:{voice:'eleven_v4',music:'music_v2_5',effect:'eleven_text_to_sound_v3'}[input.kind];
+  const resumo={id,provedor:fal?'fal.ai':'ElevenLabs',modelo,tipo:input.kind,segundos:input.seconds,
+    caracteres:input.text?.length,enviaImagem:Boolean(input.imageUrl||input.imageUrls),registro:basename(registro)};
+  if(fal){
+    resumo.proporcao=input.aspect;
+    resumo.imagens=input.imageUrls?.length??Number(resumo.enviaImagem);
+  }
+  return {input,fal,registro,resumo};
+}
+
+export function simularPedido(input,dir){
+  return prepararPedido(structuredClone(input),dir).resumo;
+}
+
+export async function pedir(arquivo,aprovacao,opcoes){
+  const {input,fal,registro,resumo}=prepararPedido(lerJSON(arquivo),dirname(arquivo));
+  if(existsSync(registro)){
+    const {status,arquivo:saida,ticket}=lerJSON(registro);
+    return {...resumo,status,arquivo:saida,requestId:ticket?.request_id,reutilizado:true};
+  }
+  if(!aprovacao)return {...resumo,status:'previa',aviso:'Nenhuma geração enviada. Para cobrar, confirme este ID e o conteúdo com a pessoa.'};
+  if(aprovacao!==resumo.id)throw Error('A aprovação não corresponde ao pedido atual.');
+  const op=conexao(fal,opcoes);
+  const r={...resumo,status:'sending',criado:new Date().toISOString()};
+  salvar(registro,r);
+  try{
+    if(fal){
+      r.ticket=await enviarFal(input,op);
+      r.status='waiting';recibo(registro,r);
+      return {...resumo,status:r.status,requestId:r.ticket.request_id};
+    }
+    const saida=await eleven(input,op);
+    r.arquivo=input.kind+'-'+r.id+'.mp3';
+    writeFileSync(join(dirname(arquivo),r.arquivo),saida.bytes,{flag:'wx',mode:0o600});
+    if(saida.alignment){
+      r.tempos='tempos-'+r.id+'.json';
+      salvar(join(dirname(arquivo),r.tempos),saida.alignment);
+    }
+    r.status='done';recibo(registro,r);return r;
+  }catch(e){
+    r.status='verificar';recibo(registro,r);
+    throw Error(e.message+' Confira o histórico do provedor antes de qualquer nova tentativa.');
+  }
+}
+export async function acompanhar(arquivo,acao,opcoes){
+  const r=lerJSON(arquivo);
+  if(!['image','video'].includes(r.tipo)||typeof r.modelo!=='string'||!/^([a-f0-9]{16})$/.test(r.id)||basename(arquivo)!=='pedido-'+r.id+'.json'||!r.ticket)
+    throw Error('Selecione um recibo de imagem ou vídeo da fal.ai.');
+  if(['done','failed','cancelled'].includes(r.status))return {status:r.status,arquivo:r.arquivo,erro:r.erro};
+  const op={...conexao(true,opcoes),modelo:r.modelo};
+  const resposta=acao==='cancelar'?await cancelarFal(r.ticket,op):await consultarFal(r.ticket,op);
+  if(acao==='cancelar'&&resposta.status!=='cancelled')
+    return {status:r.status,aviso:resposta.error||'Cancelamento pendente. Consulte o mesmo recibo.'};
+  if(resposta.bytes){
+    if((r.tipo==='image')!==(resposta.extension==='jpg'))throw Error('Mídia incompatível com o recibo.');
+    r.arquivo=r.tipo+'-'+r.id+'.'+resposta.extension;
+    writeFileSync(join(dirname(arquivo),r.arquivo),resposta.bytes,{flag:'wx',mode:0o600});
+  }
+  r.status=resposta.status;r.erro=resposta.error;recibo(arquivo,r);
+  return {status:r.status,arquivo:r.arquivo,erro:r.erro,requestId:r.ticket.request_id};
+}

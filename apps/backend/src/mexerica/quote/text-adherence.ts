@@ -6,7 +6,7 @@ const MAX_PART_SEARCH_CHARS = 50_000
 const CONTROL_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g
 
 /** Normalizes and bounds a quoted excerpt to a safe codepoint length. */
-export function sanitizeQuoteText(raw: string, maxChars = MAX_QUOTE_TEXT_CHARS): string {
+export function sanitizeQuoteText(raw: string): string {
   const cleaned = raw
     .replace(CONTROL_CHARS_RE, '')
     .replace(/\r\n?/g, '\n')
@@ -19,11 +19,10 @@ export function sanitizeQuoteText(raw: string, maxChars = MAX_QUOTE_TEXT_CHARS):
   if (!cleaned) return ''
   const codepoints = Array.from(cleaned)
 
-  if (codepoints.length <= maxChars) return cleaned
-  if (maxChars <= 1) return codepoints.slice(0, maxChars).join('')
+  if (codepoints.length <= MAX_QUOTE_TEXT_CHARS) return cleaned
 
   return `${codepoints
-    .slice(0, maxChars - 1)
+    .slice(0, MAX_QUOTE_TEXT_CHARS - 1)
     .join('')
     .trimEnd()}…`
 }

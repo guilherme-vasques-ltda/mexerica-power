@@ -90,7 +90,10 @@ const sameQueueOrder = (a: readonly PendingUserMessage[], b: readonly PendingUse
       item.receivedAt === b[i]?.receivedAt,
   )
 
-/** Re-reads queue+epochs across the Mongo barrier lookup until they agree or fails closed on active claim. */
+/**
+ * Re-reads queue+epochs across the Mongo barrier lookup until they agree or fails closed on active
+ * claim. `blocked` when the held send keeps some of the queue back.
+ */
 export async function stabilizeBeforeComputerWait(
   ownerUserId: string,
   sessionId: string,
@@ -110,7 +113,7 @@ export async function stabilizeBeforeComputerWait(
       sameQueueOrder(current.raw, after.raw)
     ) {
       const queue = filterBeforeComputerWait(after.raw, barrier, dispatchingWaitId)
-      const blocked = Boolean(barrier && after.raw.length > 0 && queue.length === 0)
+      const blocked = Boolean(barrier && queue.length < after.raw.length)
 
       return { queue, epochs: after.epochs, ...(blocked ? { blocked: true as const } : {}) }
     }

@@ -67,6 +67,8 @@ export type CatalogCapabilities = {
   pages?: true
   /** With `pages`, the first few services of every category in one answer (`per`). */
   preview?: true
+  /** The owner says which Bots use an account before it connects, and changes it for all at once. */
+  botAccess?: true
 }
 
 export const queryCatalogCards = [
@@ -142,6 +144,7 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
       : {}),
     ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
     ...(teamConnections ? { teamConnections: true } : {}),
+    ...(connections && body?.composioBotAccess === 1 ? { botAccess: true } : {}),
     ...(catalog && body?.composioCatalogIndex === 1 ? { index: true } : {}),
     ...(connections && body?.composioCatalogPages === 1 ? { pages: true } : {}),
     ...(connections && body?.composioCatalogPages === 1 && body?.composioCatalogPreview === 1

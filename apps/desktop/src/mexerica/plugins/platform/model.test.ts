@@ -30,6 +30,22 @@ test('delegation and WhatsApp keep their own tile: no second card for them', () 
   assert.equal(cards[0]!.flow, 'connectors')
 })
 
+test('E-mail is its own card, in the app’s words, apart from Gmail', () => {
+  const cards = platformCards([
+    plugin({}),
+    plugin({ id: 'mexerica.mail', name: 'E-mail', description: '', kind: ['page'] }),
+  ])
+
+  assert.deepEqual(
+    cards.map((card) => [card.name, card.flow]),
+    [
+      ['Gmail', 'connectors'],
+      ['Email', 'mail'],
+    ],
+  )
+  assert.match(cards[1]!.description, /Read and answer your email/)
+})
+
 test('one card per identity, even when the server repeats one', () => {
   const cards = platformCards([plugin({}), plugin({ name: 'Gmail again' })])
 
@@ -54,7 +70,7 @@ test('server states become active, turned off and unavailable, each on its own t
   )
   assert.deepEqual(
     cardsOnTab(cards, 'available').map((card) => card.name),
-    ['B', 'C'],
+    ['B', 'C', 'A'],
   )
   assert.deepEqual(cardsOnTab(cards, 'updates'), [])
 })

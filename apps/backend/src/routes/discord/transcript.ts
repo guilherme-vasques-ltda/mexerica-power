@@ -1,10 +1,10 @@
 import { appendConversationMessages, getConversationWithMessages } from '@/lib/agent/db'
 import { addConversationParticipants } from '@/lib/agent/db/participants'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
-import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { discordUserMappings } from '@/lib/discord/store'
 import { getTeamMembership } from '@/lib/identity'
+import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { discordSessionScope, unsyncedDiscordMessages } from './session-context'
 
@@ -13,34 +13,6 @@ import type { DiscordSessionScope } from './session-context'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { UIMessage } from 'ai'
-
-function persistedMessage(message: {
-  messageId: string
-  role: string
-  parts: unknown[]
-  metadata?: unknown
-}): UIMessage | null {
-  if (message.role !== 'user' && message.role !== 'assistant') return null
-  const parts = message.parts.filter((part) => {
-    if (!part || typeof part !== 'object') return false
-    const type = (part as { type?: unknown }).type
-
-    return (
-      typeof type === 'string' &&
-      (type === 'text' || type === 'step-start' || type.startsWith('tool-'))
-    )
-  })
-
-  if (!parts.length) return null
-  const metadata = parseMessageMetadata(message.metadata)
-
-  return {
-    id: message.messageId,
-    role: message.role,
-    parts,
-    ...(metadata ? { metadata } : {}),
-  } as UIMessage
-}
 
 const userMessage = (id: string, text: string, metadata?: MessageMetadata) =>
   ({
@@ -86,7 +58,7 @@ async function threadState(thread: DiscordSessionScope, ownerUserId: string, dep
     scope.teamId,
   )
   const prior = (existing?.messages ?? [])
-    .map(persistedMessage)
+    .map(persistedMessageToUiMessage)
     .filter((message): message is UIMessage => message !== null)
   const entries = await deps.unsyncedDiscordMessages(
     scope,

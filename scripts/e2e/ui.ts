@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a person does in the app that most scenarios repeat.
-import { until } from './processes.ts'
+import { artifacts, until } from './processes.ts'
 
 import type { Desktop } from './desktop.ts'
 import type { Stack } from './stack.ts'
@@ -44,6 +44,8 @@ export async function send(page: Page, text: string) {
   await page.keyboard.type(text)
   await page.keyboard.press('Enter')
 }
+
+export const waitForDecisionClickHold = (page: Page) => page.waitForTimeout(1_000)
 
 /** Moves the open conversation to `label`'s Claude Code runtime. */
 export async function pickAgent(page: Page, label: string, provider = 'Claude Code') {
@@ -129,31 +131,31 @@ export async function openModelChip(page: Page) {
   })
 }
 
-/** The Runtime field of Edit Bot > General, which moves a Bot just as its details' Runtime row
- *  does. Opens the dialog unless it is already open and returns the field. Moving takes effect at
- *  once, without Save, so `closeEditBot` closes it afterwards. */
-export async function botRuntimeField(page: Page, name: RegExp) {
-  const dialog = page.getByRole('dialog')
+export async function openEditBot(page: Page, tab: 'General' | 'Instructions' | 'Automations') {
+  const tabs = page.getByRole('tablist', { name: 'Edit Bot', exact: true })
 
-  if (!(await dialog.isVisible())) {
+  if (!(await tabs.isVisible())) {
     await setBotDetails(page, true)
     await page
       .getByRole('complementary', { name: 'Bot details' })
       .getByRole('button', { name: 'Edit Bot' })
       .click()
-    await dialog.waitFor()
   }
+  await tabs.getByRole('tab', { name: tab, exact: true }).click()
 
-  return dialog.getByRole('button', { name })
+  return page.getByRole('tabpanel', { name: tab, exact: true })
 }
 
-/** Closes Edit Bot without saving, if it is open. */
-export async function closeEditBot(page: Page) {
-  const dialog = page.getByRole('dialog')
+export async function botRuntimeField(page: Page, name: RegExp) {
+  return (await openEditBot(page, 'General')).getByRole('button', { name })
+}
 
-  if (!(await dialog.isVisible())) return
-  await page.keyboard.press('Escape')
-  await dialog.waitFor({ state: 'detached' })
+export async function closeEditBot(page: Page) {
+  const tabs = page.getByRole('tablist', { name: 'Edit Bot', exact: true })
+
+  if (!(await tabs.isVisible())) return
+  await page.getByRole('button', { name: 'Back to app', exact: true }).click()
+  await tabs.waitFor({ state: 'hidden' })
 }
 
 /** The runtime or model control: a Bot chat's is a row of its details, a Task's a composer chip. */
@@ -183,12 +185,30 @@ export async function openBotTask(page: Page) {
   await setBotDetails(page, true)
   await page
     .getByRole('complementary', { name: 'Bot details' })
-    .getByRole('button', { name: 'Task', exact: true })
+    .getByRole('button', { name: 'Job', exact: true })
     .click()
 }
 
+export async function openBots(page: Page) {
+  const tab = page.getByRole('tab', { name: /^Bots(?: · \d+)?$/ })
+
+  if (await tab.isVisible()) await tab.click()
+  else await page.getByRole('button', { name: 'Bots', exact: true }).click()
+  const show = page.getByRole('button', { name: 'Show sidebar', exact: true }).first()
+
+  if (!(await tab.isVisible()) && (await show.isVisible())) await show.click()
+  await tab.waitFor()
+}
+
+export async function openJobs(page: Page) {
+  const jobs = page.getByRole('tab', { name: 'Jobs' })
+
+  if (!(await jobs.isVisible())) await openBots(page)
+  await jobs.click()
+}
+
 export async function newTask(page: Page) {
-  await page.getByRole('tab', { name: 'Jobs' }).click()
+  await openJobs(page)
   await page.getByRole('button', { name: 'New job', exact: true }).click()
   // Until the Bot chat left behind is gone, its details' controls show beside the new Task's.
   await page.getByRole('complementary', { name: 'Bot details' }).waitFor({ state: 'hidden' })
@@ -199,14 +219,67 @@ export async function openRow(page: Page, title: string) {
   await page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
 }
 
-/** The team's Computers page, through ⌘K. */
-export async function openComputers(page: Page) {
+export async function openFromSearch(page: Page, name: string) {
   await page
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
   // fill waits for the field: the dialog opens a frame after the click, and keys typed before
   // that are lost (#4394).
-  await page.getByRole('combobox', { name: 'Search Bots and tasks' }).fill('Computers')
-  await page.getByRole('option', { name: 'Computers' }).first().click()
+  const search = page.getByRole('dialog', { name: 'Search Bots, jobs and people' })
+
+  await search.getByRole('combobox', { name: 'Search Bots and jobs' }).fill(name)
+  await search
+    .getByRole('listbox', { name: 'Pages and actions' })
+    .getByRole('option')
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .click()
+}
+
+export const openComputers = (page: Page) => openFromSearch(page, 'Computers')
+
+export const connectorsPage = (page: Page) => page.locator('main.plugins-page:visible')
+
+export async function openConnectors(page: Page) {
+  await page.getByRole('button', { name: 'Catalog', exact: true }).click()
+  const catalog = connectorsPage(page)
+  const back = catalog.getByRole('button', { name: 'Back to list', exact: true })
+
+  if (await back.isVisible()) await back.click()
+  await catalog.getByRole('heading', { name: 'Connectors', exact: true }).waitFor()
+
+  return catalog
+}
+
+export async function pickCatalogConnector(
+  page: Page,
+  provider: string,
+  kind: 'Team connector' | 'Your personal account',
+) {
+  const catalog = await openConnectors(page)
+
+  await catalog.getByRole('combobox', { name: 'Search connectors' }).fill(provider)
+  await page
+    .getByRole('option')
+    .filter({ has: page.getByText(provider, { exact: true }) })
+    .filter({ has: page.getByText(kind, { exact: true }) })
+    .click()
+}
+
+export async function openStats(page: Page, email: string) {
+  await page.getByRole('button', { name: email, exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Stats', exact: true }).click()
+}
+
+/** For review: the window in light and then dark, back to the system theme after. Animations
+ * off, so a shot does not catch the colors halfway through the theme's transition. */
+export async function shootBothThemes(page: Page, name: string) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.screenshot({
+      path: `${artifacts}/${name}-${colorScheme}.png`,
+      animations: 'disabled',
+    })
+  }
+  await page.emulateMedia({ colorScheme: null })
 }

@@ -1,15 +1,9 @@
 import { startTraceSpan } from './spans'
 
-import type { SpanLike, SpanType } from './shared'
+import type { SpanLike, TraceSpanArgs } from './shared'
 
 export async function traced<T>(
-  args: {
-    name: string
-    type?: SpanType
-    parent?: string
-    metadata?: Record<string, unknown>
-    input?: unknown
-  },
+  args: TraceSpanArgs,
   fn: (span: SpanLike) => Promise<T>,
 ): Promise<T> {
   const span = startTraceSpan(args)

@@ -20,7 +20,7 @@ const bot = (sessionId: string, title: string, extra: object = {}) => ({
   ...extra,
 })
 const rows = [
-  bot('bot-a', 'Example Bot A'),
+  bot('bot-a', 'Example Bot A', { instructions: 'Prepare the weekly update.' }),
   bot('bot-b', 'Example Bot B', { runtimeLabel: undefined, agentRuntime: undefined }),
   bot('teammate', 'Teammate Bot', { isOwner: false }),
   bot('chat', 'A chat', { kind: 'channel' }),
@@ -89,6 +89,7 @@ test('a Bot opens its settings inside Settings, with its face, and comes back to
     [...container.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label'))
 
   assert.deepEqual(rowsShown(), ['Settings of Example Bot A', 'Settings of Example Bot B'])
+  assert.match(container.textContent ?? '', /Prepare the weekly update/)
   assert.match(container.textContent ?? '', /Test computer/)
   assert.match(container.textContent ?? '', /No computer chosen yet/)
   assert.equal(container.querySelectorAll('li img, li svg, li canvas').length >= 2, true)

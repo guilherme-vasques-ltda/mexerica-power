@@ -173,7 +173,6 @@ export const autoStore = {
   outsideInTurn: (teamId: string, turnKey: string) =>
     autoStore.untrustedInTurn({ teamId }, turnKey, OUTSIDE),
 }
-export type AutoStore = typeof autoStore
 
 const dropOne = (botId: string, at: number) => {
   const list = { $ifNull: [`$${sentField(botId)}`, []] }

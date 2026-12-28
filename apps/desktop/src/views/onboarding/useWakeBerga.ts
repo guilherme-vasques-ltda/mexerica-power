@@ -1,12 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
-import { useRuntimeInstances } from '../../hooks/useRuntimeInstances'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
-import { useLegacyAiLinks } from '../../mexerica/connect-ai/state'
-import { computerLink, hasAi } from '../../mexerica/first-use/readiness'
+import { useFirstUse } from '../../mexerica/first-use/useFirstUse'
 
 import { resolveOwnTeam } from './tour/claimComputer'
 
@@ -47,34 +44,7 @@ export function useOnboardingTeam(onCreateWorkspace: (name: string) => Promise<A
 }
 
 export function useWakeReadiness(teamId: string | undefined, connectedHere: boolean) {
-  const state = useLocalRuntimeState()
-  const { instances, loading: instancesLoading } = useRuntimeInstances(teamId)
-  const { data: rawLinks, isLoading: linksLoading } = useLegacyAiLinks()
-  const localInstances = state?.instances
-  const cardRuntimeIds = useMemo(() => {
-    if (!rawLinks?.length || !localInstances?.length) return new Set<string>()
-    const present = new Set(localInstances.map((item) => item.instanceId))
+  const { ai, computer, loading } = useFirstUse(teamId)
 
-    return new Set(
-      rawLinks.filter((link) => present.has(link.instanceId)).map((link) => link.runtimeId),
-    )
-  }, [rawLinks, localInstances])
-
-  const ai = useMemo(
-    () =>
-      connectedHere ||
-      hasAi({
-        state,
-        instances,
-        cardRuntimeIds,
-        mexericaAi: false,
-      }),
-    [connectedHere, state, instances, cardRuntimeIds],
-  )
-
-  return {
-    ai,
-    computer: computerLink(state),
-    loading: !teamId || instancesLoading || linksLoading,
-  }
+  return { ai: connectedHere || ai, computer, loading: !teamId || loading }
 }

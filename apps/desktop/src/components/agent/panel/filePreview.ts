@@ -1,7 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api'
 import { openInApp } from '../../../app/workspace/openInApp'
 import { t } from '../../../i18n'
-import { filePreviewId, putFilePreview, putSpreadsheetPreview } from '../../../lib/filePreviews'
+import {
+  filePreviewId,
+  putFilePreview,
+  putPdfPreview,
+  putSpreadsheetPreview,
+} from '../../../lib/filePreviews'
 import { artifactPagePath } from '../../../lib/sessionArtifacts'
 import { toast } from '../../ui/toast'
 
@@ -85,5 +91,14 @@ export function openSpreadsheetPreview(
   const id = filePreviewId(source.groupId, source.fileId)
 
   putSpreadsheetPreview(id, fileName, source)
+  openInApp(artifactPagePath(source.teamId, id))
+}
+
+/** PDF opens in the existing artifact dock; bytes are read only on demand. */
+export function openPdfPreview(args: PreviewSource & { fileName: string; size: number | null }) {
+  const { fileName, ...source } = args
+  const id = filePreviewId(source.groupId, source.fileId)
+
+  putPdfPreview(id, fileName, source)
   openInApp(artifactPagePath(source.teamId, id))
 }

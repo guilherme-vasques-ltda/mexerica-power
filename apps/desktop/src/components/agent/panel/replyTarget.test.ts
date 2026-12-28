@@ -60,7 +60,7 @@ test("a conversation's one open request is its one question", () => {
         },
       ],
     }),
-    [older],
+    [{ ...older, ordinary: true }],
   )
 })
 
@@ -81,7 +81,7 @@ test('a snoozed request keeps when it comes back, so its card in the chat can sa
         },
       ],
     }),
-    [{ ...older, snoozedUntil }],
+    [{ ...older, snoozedUntil, ordinary: true }],
   )
 })
 
@@ -127,8 +127,8 @@ test('every open request of a conversation is a question, oldest first; settled 
       ],
     }),
     [
-      { id: 'early', question: 'early?' },
-      { id: 'late', question: 'late?' },
+      { id: 'early', question: 'early?', ordinary: true },
+      { id: 'late', question: 'late?', ordinary: true },
     ],
   )
 })

@@ -2,7 +2,7 @@ import { list, num, record, str } from './parse.ts'
 
 export type FinopsSummary = {
   totals: { costUsd: number; totalTokens: number; hasUnpricedModel: boolean }
-  providers: { provider: string; costUsd: number; totalTokens: number; modelIds: string[] }[]
+  providers: { provider: string; costUsd: number; totalTokens: number }[]
   teams: { name: string; costUsd: number; totalTokens: number; userCount: number }[]
 }
 
@@ -23,7 +23,6 @@ export function parseFinops(value: unknown): FinopsSummary {
         provider: str(row.provider),
         costUsd: num(row.costUsd),
         totalTokens: num(row.totalTokens),
-        modelIds: list(row.modelIds).filter((m): m is string => typeof m === 'string'),
       })),
     teams: list(body.teams)
       .map(record)

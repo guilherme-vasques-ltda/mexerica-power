@@ -41,19 +41,25 @@ export const mentionScenarios: Scenario[] = [
       await page.screenshot({ path: `${artifacts}/mention-menu-filtered.png` })
       const typed = await page.evaluate(() => (window as Watched).mentionMenu ?? [])
 
-      writeFileSync(`${artifacts}/mention-menu-frames.json`, JSON.stringify(typed, null, 2))
+      const groups = (text: string) => ({
+        people: text.includes('People'),
+        botsAndJobs: text.includes('Bots and jobs'),
+      })
+
+      writeFileSync(
+        `${artifacts}/mention-menu-frames.json`,
+        JSON.stringify(typed.map(groups), null, 2),
+      )
       if (opened.length !== 1)
-        throw new Error(
-          `The @ menu filled in over ${String(opened.length)} steps: ${JSON.stringify(opened)}`,
-        )
+        throw new Error(`The @ menu filled in over ${String(opened.length)} steps`)
       // By section, not by row: which chats fill the five rows depends on the scenarios before.
-      if (!/People/.test(opened[0]) || !/Bots and tasks/.test(opened[0]))
-        throw new Error(`The @ menu opened without people and Bots: ${opened[0]}`)
+      const first = groups(opened[0])
+
+      if (!first.people || !first.botsAndJobs)
+        throw new Error('The @ menu opened without the People and Bots and jobs sections')
       // One change at most per keystroke, and Bots and tasks still offered.
-      if (typed.length > opened.length + 3 || !/Bots and tasks/.test(typed.at(-1) ?? ''))
-        throw new Error(
-          `Typing changed the menu more than it narrowed it: ${JSON.stringify(typed)}`,
-        )
+      if (typed.length > opened.length + 3 || !groups(typed.at(-1) ?? '').botsAndJobs)
+        throw new Error('Typing did not just narrow the menu while keeping Bots and jobs')
       await page.keyboard.press('Escape')
       await page.keyboard.press('ControlOrMeta+A')
       await page.keyboard.press('Backspace')

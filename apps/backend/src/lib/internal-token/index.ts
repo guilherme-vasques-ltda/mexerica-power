@@ -90,12 +90,6 @@ export async function setInternalTokenSignerForTest(signer: InternalTokenSigner 
   await initialized
 }
 
-export async function internalTokensEnabled(): Promise<boolean> {
-  await initInternalTokens()
-
-  return active !== null
-}
-
 function b64urlJson(value: unknown): string {
   return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url')
 }

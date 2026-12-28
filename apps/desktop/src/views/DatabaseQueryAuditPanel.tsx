@@ -35,8 +35,7 @@ export function DatabaseQueryAuditPanel({
       })
   }, [teamId, connectionId])
 
-  // `load` is kicked from the effect below, so the pre-fetch reset it used to
-  // do lives here instead; the refresh button does it inline.
+  // The error is cleared during render when the connection changes.
   useResetOnKey(`${teamId}|${connectionId}`, () => setError(null))
 
   useEffect(() => {

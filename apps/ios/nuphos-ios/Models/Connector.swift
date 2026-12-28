@@ -285,8 +285,6 @@ struct ConnectorInventory: Equatable, Sendable {
     /// Bindings by connector key, in catalog order.
     let bindings: [String: [ConnectorBinding]]
 
-    var isEmpty: Bool { bindings.values.allSatisfy(\.isEmpty) }
-
     func bindings(for connector: Connector) -> [ConnectorBinding] { bindings[connector.key] ?? [] }
 
     /// Categories that have at least one bound connector, in catalog order.

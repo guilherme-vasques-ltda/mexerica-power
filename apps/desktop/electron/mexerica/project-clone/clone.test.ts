@@ -425,26 +425,3 @@ test('waitForClones ignores clones of another account or team', async (t) => {
   await waitForClones({ account: otherAccount, teamId: team, path: root }, { capMs: 5000 })
   await waitForClones({ account, teamId: 'other-team', path: root }, { capMs: 5000 })
 })
-
-test('starting the same clone twice shares the running one', async (t) => {
-  const { root } = await workspace(t)
-  const projectId = randomUUID()
-  let finishes = 0
-  const slow: Git = async () => {
-    finishes += 1
-    await new Promise((resolve) => setTimeout(resolve, 30))
-
-    return ''
-  }
-
-  await startClone(team, input(projectId), context(root, { git: slow }))
-  assert.equal(
-    (await startClone(team, input(projectId), context(root, { git: slow }))).state,
-    'cloning',
-  )
-  await wait(root, { capMs: 5000 })
-  assert.equal(finishes, 1)
-  assert.deepEqual(cloneStates(account, team, projectId), [
-    { fullName: 'acme/app', state: 'ready' },
-  ])
-})

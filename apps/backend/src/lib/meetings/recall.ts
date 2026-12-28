@@ -25,8 +25,6 @@ export const OUT_OF_CALL_CODES = new Set([
   'media_expired',
 ])
 
-export { verifyRecallSignature } from './webhook-auth'
-
 export function recallConfig(): Recall {
   const recall = config.meetings.recall
 
@@ -155,18 +153,12 @@ export async function createMeetingBot(
     locale?: string
     transcriptProvider?: Record<string, unknown>
     sttLanguage?: string
-    useSeparateStreams?: boolean
-    enableAudioOutput?: boolean
-    waitingRoomTimeoutSeconds?: number
-    nooneJoinedTimeoutSeconds?: number
   },
   creds?: RecallCredentials,
 ): Promise<string> {
   const recall = config.meetings.recall
-  const waitingRoomTimeout =
-    input.waitingRoomTimeoutSeconds ?? recall?.waitingRoomTimeoutSeconds ?? 300
-  const nooneJoinedTimeout =
-    input.nooneJoinedTimeoutSeconds ?? recall?.nooneJoinedTimeoutSeconds ?? 300
+  const waitingRoomTimeout = recall?.waitingRoomTimeoutSeconds ?? 300
+  const nooneJoinedTimeout = recall?.nooneJoinedTimeoutSeconds ?? 300
   const transcriptProvider =
     input.transcriptProvider ??
     buildRecallTranscriptProvider({
@@ -175,9 +167,7 @@ export async function createMeetingBot(
       deepgramModel: recall?.deepgramModel,
       language: input.sttLanguage ?? recall?.sttLanguage,
     })
-  const useSeparateStreams =
-    input.useSeparateStreams ?? recall?.useSeparateStreams ?? DEFAULT_SEPARATE_STREAMS
-  const enableAudioOutput = input.enableAudioOutput ?? true
+  const useSeparateStreams = recall?.useSeparateStreams ?? DEFAULT_SEPARATE_STREAMS
   const image = { kind: 'jpeg', b64_data: input.face }
   const bot = (await recallFetch(
     '/bot/',
@@ -185,15 +175,11 @@ export async function createMeetingBot(
       meeting_url: input.meetingUrl,
       bot_name: input.botName,
       automatic_video_output: { in_call_recording: image, in_call_not_recording: image },
-      ...(enableAudioOutput
-        ? {
-            // Prerequisite for POST /bot/{id}/output_audio/: plays ~104 ms of silence so the bot
-            // stays completely mute until explicitly invoked on demand (MEP-832).
-            automatic_audio_output: {
-              in_call_recording: { data: { kind: 'mp3', b64_data: SILENT_MP3_B64 } },
-            },
-          }
-        : {}),
+      // Prerequisite for POST /bot/{id}/output_audio/: plays ~104 ms of silence so the bot
+      // stays completely mute until explicitly invoked on demand (MEP-832).
+      automatic_audio_output: {
+        in_call_recording: { data: { kind: 'mp3', b64_data: SILENT_MP3_B64 } },
+      },
       // Everyone in the call is told once, pinned for whoever joins later, what the bot is.
       chat: {
         on_bot_join: {

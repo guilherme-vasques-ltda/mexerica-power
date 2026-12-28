@@ -24,8 +24,11 @@ export type SkipReason =
   | 'no_permission'
   | 'secret'
 
-/** One scanned entry, with the copy of its content when there is one. */
-export type IndexEntry = Entry & { hash?: string; skip?: SkipReason }
+/**
+ * One scanned entry, with the copy of its content when there is one. `settled`: its times were
+ * already old when that content was read, so any later write shows in them.
+ */
+export type IndexEntry = Entry & { hash?: string; settled?: true; skip?: SkipReason }
 export type FolderIndex = Record<string, IndexEntry>
 
 export type Scan = { entries: Record<string, Entry>; partial: boolean }

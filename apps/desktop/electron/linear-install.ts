@@ -2,8 +2,9 @@ import { shell } from 'electron'
 
 import type { BindingShare } from '../src/lib/bindingShare'
 
-import * as atlas from './atlas'
-import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback'
+import * as atlas from './atlas.ts'
+import { connectorCallbackError, connectorCallbackParams } from './connector-oauth-callback.ts'
+import { appCallbackUrl } from './mexerica/app-callback.ts'
 
 // Shared scheme with github-install / gitlab-install — linear uses a distinct
 // hostname (nuphos://linear-callback) so the dispatcher in main.ts can route by
@@ -78,26 +79,13 @@ export function cancelPending(teamId: string) {
 }
 
 export function isCallbackUrl(rawUrl: string): boolean {
-  try {
-    const u = new URL(rawUrl)
-
-    return u.hostname === LINEAR_CALLBACK_HOST || u.host === LINEAR_CALLBACK_HOST
-  } catch {
-    return false
-  }
+  return appCallbackUrl(rawUrl, LINEAR_CALLBACK_HOST) !== null
 }
 
 export async function handleCallback(rawUrl: string): Promise<void> {
-  let parsed: URL
+  const parsed = appCallbackUrl(rawUrl, LINEAR_CALLBACK_HOST)
 
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    console.warn('[linear-install] received malformed deep link:', rawUrl)
-
-    return
-  }
-  if (parsed.hostname !== LINEAR_CALLBACK_HOST && parsed.host !== LINEAR_CALLBACK_HOST) return
+  if (!parsed) return
 
   const state = parsed.searchParams.get('state')
 

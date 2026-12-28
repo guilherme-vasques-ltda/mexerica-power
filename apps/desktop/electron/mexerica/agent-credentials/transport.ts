@@ -95,7 +95,6 @@ export type AuditEntry = {
   id: string
   at: string
   agent: string
-  conversation: string | null
   credential: string
   destination: string
   method: string
@@ -114,14 +113,13 @@ export const fileAudit = (file: () => string) => (entry: AuditEntry) => {
 
 /** A new record of a call; the path is only ever the registered prefix that matched. */
 export const entryFor = (
-  grant: { agent: string; conversation?: string },
+  grant: { agent: string },
   at: number,
   [credential, destination, method, path]: [string, string, string, string],
 ): AuditEntry => ({
   id: randomUUID(),
   at: new Date(at).toISOString(),
   agent: grant.agent,
-  conversation: grant.conversation ?? null,
   credential,
   destination,
   method,

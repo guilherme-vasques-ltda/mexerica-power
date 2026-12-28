@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -24,6 +26,8 @@ class LiveCallVoices(
 ) {
     private class ChangedElsewhere : Exception("the live voice changed elsewhere")
 
+    /** One save at a time: a pace and a voice picked in a row would refuse each other over the same version. */
+    private val turn = Mutex()
     private var live by mutableStateOf(live)
     private var usual by mutableStateOf(usual)
     var options by mutableStateOf<LiveCallOptions?>(null)
@@ -75,13 +79,15 @@ class LiveCallVoices(
      */
     private suspend fun change(edit: (LiveVoiceChoice) -> LiveVoiceChoice) = withContext(NonCancellable) {
         val bot = target ?: return@withContext
-        val areas = BotVoiceAreasApi(api)
-        val view = areas.view(BotVoiceAreasApi.LIVE, bot.botId, bot.teamId) ?: throw ChangedElsewhere()
-        val choice = view.value.choice?.takeIf { view.value.enabled && it.provider == provider } ?: throw ChangedElsewhere()
-        val next = edit(choice)
-        val saved = if (next == choice) view
-        else areas.save(BotVoiceAreasApi.LIVE, bot.botId, bot.teamId, view.value.copy(choice = next), view.revision).view
-        live = saved.value
-        onSaved(bot, saved)
+        turn.withLock {
+            val areas = BotVoiceAreasApi(api)
+            val view = areas.view(BotVoiceAreasApi.LIVE, bot.botId, bot.teamId) ?: throw ChangedElsewhere()
+            val choice = view.value.choice?.takeIf { view.value.enabled && it.provider == provider } ?: throw ChangedElsewhere()
+            val next = edit(choice)
+            val saved = if (next == choice) view
+            else areas.save(BotVoiceAreasApi.LIVE, bot.botId, bot.teamId, view.value.copy(choice = next), view.revision).view
+            live = saved.value
+            onSaved(bot, saved)
+        }
     }
 }

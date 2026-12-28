@@ -17,8 +17,6 @@ export const LIVE_VOICE_CONNECTION_EN = {
   'Open Voice settings': 'Open Voice settings',
   'Check the OpenAI connection in Settings › Voice.':
     'Check the OpenAI connection in Settings › Voice.',
-  'The call starts only after you confirm in the Skyberga panel.':
-    'The call starts only after you confirm in the Skyberga panel.',
 } as const
 
 export const LIVE_VOICE_CONNECTION_ACTION_EN = {
@@ -26,8 +24,6 @@ export const LIVE_VOICE_CONNECTION_ACTION_EN = {
     'Voice connection selected. Live permission is still off.',
   'Ready to start with your saved Voice connection.':
     'Ready to start with your saved Voice connection.',
-  'Start OpenAI call?': 'Start OpenAI call?',
-  'Start call': 'Start call',
   'Choose how to connect': 'Choose how to connect',
   'Checking your Voice connection…': 'Checking your Voice connection…',
   'The call confirmation expired. Start again.': 'The call confirmation expired. Start again.',
@@ -43,8 +39,6 @@ export const LIVE_VOICE_CONNECTION_STATE_EN = {
   'I could not check your Voice connection.': 'I could not check your Voice connection.',
   'This model does not share your screen.': 'This model does not share your screen.',
   'I could not use your saved Voice connection.': 'I could not use your saved Voice connection.',
-  'If permission is lost, this Mac ends the call.':
-    'If permission is lost, this Mac ends the call.',
   'Live no longer has permission to use your Voice connection.':
     'Live no longer has permission to use your Voice connection.',
 } as const
@@ -57,18 +51,7 @@ const actionKeys = Object.keys(
   LIVE_VOICE_CONNECTION_ACTION_EN,
 ) as (keyof typeof LIVE_VOICE_CONNECTION_ACTION_EN)[]
 
-type Translation = readonly [
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-]
+type Translation = readonly [string, string, string, string, string, string, string, string, string]
 
 const translations = {
   'pt-BR': [
@@ -81,7 +64,6 @@ const translations = {
     'Só o áudio vai direto entre este Mac e a OpenAI. A tela não é compartilhada.',
     'Abrir ajustes de Voz',
     'Confira a conexão OpenAI em Ajustes › Voz.',
-    'A chamada só começa quando você confirma no painel do Skyberga.',
   ],
   'pt-PT': [
     'Ligação de Voz guardada',
@@ -93,7 +75,6 @@ const translations = {
     'Só o áudio passa diretamente entre este Mac e a OpenAI. O ecrã não é partilhado.',
     'Abrir definições de Voz',
     'Verifique a ligação à OpenAI em Definições › Voz.',
-    'A chamada só começa depois de confirmar no painel do Skyberga.',
   ],
   es: [
     'Conexión de Voz guardada',
@@ -105,7 +86,6 @@ const translations = {
     'Solo el audio va directamente entre este Mac y OpenAI. No se comparte la pantalla.',
     'Abrir ajustes de Voz',
     'Revisa la conexión de OpenAI en Ajustes › Voz.',
-    'La llamada empieza solo cuando confirmas en el panel de Skyberga.',
   ],
   'es-AR': [
     'Conexión de Voz guardada',
@@ -117,7 +97,6 @@ const translations = {
     'Solo el audio va directo entre esta Mac y OpenAI. No se comparte la pantalla.',
     'Abrir ajustes de Voz',
     'Revisá la conexión de OpenAI en Ajustes › Voz.',
-    'La llamada empieza solo cuando confirmás en el panel de Skyberga.',
   ],
   fr: [
     'Connexion Voix enregistrée',
@@ -129,7 +108,6 @@ const translations = {
     'Seul l’audio circule directement entre ce Mac et OpenAI. Votre écran n’est pas partagé.',
     'Ouvrir les réglages Voix',
     'Vérifiez la connexion OpenAI dans Réglages › Voix.',
-    'L’appel ne démarre qu’après votre confirmation dans le panneau Skyberga.',
   ],
   de: [
     'Gespeicherte Sprachverbindung',
@@ -141,7 +119,6 @@ const translations = {
     'Nur Audio wird direkt zwischen diesem Mac und OpenAI übertragen. Dein Bildschirm bleibt privat.',
     'Spracheinstellungen öffnen',
     'Prüfe die OpenAI-Verbindung unter Einstellungen › Sprache.',
-    'Der Anruf beginnt erst, wenn du ihn im Skyberga-Fenster bestätigst.',
   ],
   it: [
     'Connessione Voce salvata',
@@ -153,7 +130,6 @@ const translations = {
     'Solo l’audio passa direttamente tra questo Mac e OpenAI. Lo schermo non viene condiviso.',
     'Apri impostazioni Voce',
     'Controlla la connessione OpenAI in Impostazioni › Voce.',
-    'La chiamata parte solo dopo la tua conferma nel pannello di Skyberga.',
   ],
   id: [
     'Koneksi Suara tersimpan',
@@ -165,7 +141,6 @@ const translations = {
     'Hanya audio yang dikirim langsung antara Mac ini dan OpenAI. Layar tidak dibagikan.',
     'Buka pengaturan Suara',
     'Periksa koneksi OpenAI di Pengaturan › Suara.',
-    'Panggilan baru dimulai setelah Anda mengonfirmasi di panel Skyberga.',
   ],
   ja: [
     '保存済みの音声接続',
@@ -177,7 +152,6 @@ const translations = {
     'この Mac と OpenAI の間で音声だけが直接やり取りされます。画面は共有されません。',
     '音声設定を開く',
     '「設定 › 音声」で OpenAI 接続を確認してください。',
-    'Skyberga パネルで確認するまで通話は始まりません。',
   ],
   ko: [
     '저장된 음성 연결',
@@ -189,7 +163,6 @@ const translations = {
     '이 Mac과 OpenAI 사이에 오디오만 직접 오갑니다. 화면은 공유하지 않습니다.',
     '음성 설정 열기',
     '설정 › 음성에서 OpenAI 연결을 확인하세요.',
-    'Skyberga 패널에서 확인한 후에만 통화가 시작됩니다.',
   ],
   th: [
     'การเชื่อมต่อเสียงที่บันทึกไว้',
@@ -201,7 +174,6 @@ const translations = {
     'ส่งเฉพาะเสียงโดยตรงระหว่าง Mac เครื่องนี้กับ OpenAI โดยไม่แชร์หน้าจอ',
     'เปิดการตั้งค่าเสียง',
     'ตรวจสอบการเชื่อมต่อ OpenAI ในการตั้งค่า › เสียง',
-    'การโทรเริ่มเมื่อคุณยืนยันในแผง Skyberga เท่านั้น',
   ],
   'zh-CN': [
     '已保存的语音连接',
@@ -213,7 +185,6 @@ const translations = {
     '只有音频在这台 Mac 和 OpenAI 之间直接传输，不共享屏幕。',
     '打开语音设置',
     '请在「设置 › 语音」中检查 OpenAI 连接。',
-    '只有在 Skyberga 面板中确认后，通话才会开始。',
   ],
   'zh-TW': [
     '已儲存的語音連線',
@@ -225,7 +196,6 @@ const translations = {
     '只有音訊會在這部 Mac 和 OpenAI 之間直接傳送，不會分享畫面。',
     '開啟語音設定',
     '請在「設定 › 語音」查看 OpenAI 連線。',
-    '只有在 Skyberga 面板上確認後，通話才會開始。',
   ],
   hi: [
     'सहेजा गया वॉइस कनेक्शन',
@@ -237,7 +207,6 @@ const translations = {
     'सिर्फ़ ऑडियो इस Mac और OpenAI के बीच सीधे जाता है। स्क्रीन साझा नहीं होती।',
     'वॉइस सेटिंग खोलें',
     'सेटिंग › वॉइस में OpenAI कनेक्शन देखें।',
-    'कॉल तभी शुरू होती है जब आप Skyberga पैनल में पुष्टि करते हैं।',
   ],
   bn: [
     'সংরক্ষিত ভয়েস সংযোগ',
@@ -249,7 +218,6 @@ const translations = {
     'শুধু অডিও এই Mac ও OpenAI-এর মধ্যে সরাসরি যায়। স্ক্রিন শেয়ার হয় না।',
     'ভয়েস সেটিংস খুলুন',
     'সেটিংস › ভয়েসে OpenAI সংযোগটি দেখুন।',
-    'Skyberga প্যানেলে আপনি নিশ্চিত করলেই কল শুরু হবে।',
   ],
   ru: [
     'Сохранённое голосовое подключение',
@@ -261,7 +229,6 @@ const translations = {
     'Между этим Mac и OpenAI напрямую передаётся только звук. Экран не транслируется.',
     'Открыть настройки голоса',
     'Проверьте подключение OpenAI в меню «Настройки › Голос».',
-    'Звонок начнётся только после вашего подтверждения в панели Skyberga.',
   ],
   ur: [
     'محفوظ صوتی کنکشن',
@@ -273,7 +240,6 @@ const translations = {
     'اس Mac اور OpenAI کے درمیان صرف آڈیو براہِ راست جاتا ہے۔ اسکرین شیئر نہیں ہوتی۔',
     'آواز کی ترتیبات کھولیں',
     'ترتیبات › آواز میں OpenAI کنکشن دیکھیں۔',
-    'کال صرف اس وقت شروع ہوتی ہے جب آپ Skyberga پینل میں تصدیق کریں۔',
   ],
   gn: [
     'Ñe’ẽ joaju oñeñongatúva',
@@ -285,7 +251,6 @@ const translations = {
     'Ñe’ẽ añoite oho directamente ko Mac ha OpenAI apytépe. Ndojehechaukái ne pantalla.',
     'Emboja’o ñe’ẽ ñemboheko',
     'Ehecha OpenAI joaju Ñemboheko › Ñe’ẽme.',
-    'Ñehenói oñepyrũ Skyberga panel-pe emoneĩ rire añoite.',
   ],
   pl: [
     'Zapisane połączenie głosowe',
@@ -297,7 +262,6 @@ const translations = {
     'Tylko dźwięk jest przesyłany bezpośrednio między tym Makiem a OpenAI. Ekran nie jest udostępniany.',
     'Otwórz ustawienia głosu',
     'Sprawdź połączenie OpenAI w menu Ustawienia › Głos.',
-    'Rozmowa zacznie się dopiero po potwierdzeniu w panelu Skyberga.',
   ],
   uk: [
     'Збережене голосове підключення',
@@ -309,7 +273,6 @@ const translations = {
     'Між цим Mac і OpenAI напряму передається тільки звук. Екран не поширюється.',
     'Відкрити налаштування голосу',
     'Перевірте підключення OpenAI в меню «Налаштування › Голос».',
-    'Дзвінок почнеться лише після підтвердження на панелі Skyberga.',
   ],
 } satisfies Record<Exclude<Locale, 'en'>, Translation>
 
@@ -321,7 +284,6 @@ const stateTranslations = {
     'Não consegui conferir a sua conexão de Voz.',
     'Este modelo não compartilha a sua tela.',
     'Não consegui usar a sua conexão de Voz salva.',
-    'Se a permissão for retirada, este Mac encerra a chamada.',
     'O Live não tem mais permissão para usar a sua conexão de Voz.',
   ],
   'pt-PT': [
@@ -331,7 +293,6 @@ const stateTranslations = {
     'Não consegui verificar a sua ligação de Voz.',
     'Este modelo não partilha o seu ecrã.',
     'Não consegui usar a sua ligação de Voz guardada.',
-    'Se a permissão for retirada, este Mac termina a chamada.',
     'O Live deixou de ter permissão para usar a sua ligação de Voz.',
   ],
   es: [
@@ -341,7 +302,6 @@ const stateTranslations = {
     'No he podido comprobar tu conexión de Voz.',
     'Este modelo no comparte tu pantalla.',
     'No he podido usar tu conexión de Voz guardada.',
-    'Si se retira el permiso, este Mac termina la llamada.',
     'Live ya no tiene permiso para usar tu conexión de Voz.',
   ],
   'es-AR': [
@@ -351,7 +311,6 @@ const stateTranslations = {
     'No pude comprobar tu conexión de Voz.',
     'Este modelo no comparte tu pantalla.',
     'No pude usar tu conexión de Voz guardada.',
-    'Si se retira el permiso, esta Mac termina la llamada.',
     'Live ya no tiene permiso para usar tu conexión de Voz.',
   ],
   fr: [
@@ -361,7 +320,6 @@ const stateTranslations = {
     'Je n’ai pas pu vérifier votre connexion Voix.',
     'Ce modèle ne partage pas votre écran.',
     'Je n’ai pas pu utiliser votre connexion Voix enregistrée.',
-    'Si l’autorisation est retirée, ce Mac met fin à l’appel.',
     'Live n’a plus l’autorisation d’utiliser votre connexion Voix.',
   ],
   de: [
@@ -371,7 +329,6 @@ const stateTranslations = {
     'Ich konnte deine Sprachverbindung nicht prüfen.',
     'Dieses Modell teilt deinen Bildschirm nicht.',
     'Ich konnte deine gespeicherte Sprachverbindung nicht verwenden.',
-    'Wird die Berechtigung entzogen, beendet dieser Mac den Anruf.',
     'Live darf deine Sprachverbindung nicht mehr verwenden.',
   ],
   it: [
@@ -381,7 +338,6 @@ const stateTranslations = {
     'Non ho potuto verificare la tua connessione Voce.',
     'Questo modello non condivide lo schermo.',
     'Non ho potuto usare la tua connessione Voce salvata.',
-    'Se il permesso viene revocato, questo Mac chiude la chiamata.',
     'Live non ha più il permesso di usare la tua connessione Voce.',
   ],
   id: [
@@ -391,7 +347,6 @@ const stateTranslations = {
     'Saya tidak dapat memeriksa koneksi Suara Anda.',
     'Model ini tidak membagikan layar Anda.',
     'Saya tidak dapat menggunakan koneksi Suara tersimpan Anda.',
-    'Jika izin dicabut, Mac ini mengakhiri panggilan.',
     'Live tidak lagi diizinkan menggunakan koneksi Suara Anda.',
   ],
   ja: [
@@ -401,7 +356,6 @@ const stateTranslations = {
     '音声接続を確認できませんでした。',
     'このモデルは画面を共有しません。',
     '保存済みの音声接続を使えませんでした。',
-    '許可が取り消されると、この Mac が通話を終了します。',
     'Live で音声接続を使用する許可がなくなりました。',
   ],
   ko: [
@@ -411,7 +365,6 @@ const stateTranslations = {
     '음성 연결을 확인하지 못했습니다.',
     '이 모델은 화면을 공유하지 않습니다.',
     '저장된 음성 연결을 사용하지 못했습니다.',
-    '권한이 취소되면 이 Mac이 통화를 종료합니다.',
     'Live가 더 이상 음성 연결을 사용할 권한이 없습니다.',
   ],
   th: [
@@ -421,7 +374,6 @@ const stateTranslations = {
     'ตรวจสอบการเชื่อมต่อเสียงของคุณไม่ได้',
     'โมเดลนี้ไม่แชร์หน้าจอของคุณ',
     'ใช้การเชื่อมต่อเสียงที่คุณบันทึกไว้ไม่ได้',
-    'หากถูกเพิกถอนสิทธิ์ Mac เครื่องนี้จะวางสาย',
     'Live ไม่มีสิทธิ์ใช้การเชื่อมต่อเสียงของคุณแล้ว',
   ],
   'zh-CN': [
@@ -431,7 +383,6 @@ const stateTranslations = {
     '无法检查你的语音连接。',
     '此模型不会共享你的屏幕。',
     '无法使用你已保存的语音连接。',
-    '如果权限被撤销，这台 Mac 会结束通话。',
     'Live 不再有权使用你的语音连接。',
   ],
   'zh-TW': [
@@ -441,7 +392,6 @@ const stateTranslations = {
     '無法檢查你的語音連線。',
     '這個模型不會分享你的畫面。',
     '無法使用你已儲存的語音連線。',
-    '如果權限遭撤銷，這部 Mac 會結束通話。',
     'Live 不再有權使用你的語音連線。',
   ],
   hi: [
@@ -451,7 +401,6 @@ const stateTranslations = {
     'आपका वॉइस कनेक्शन जाँचा नहीं जा सका।',
     'यह मॉडल आपकी स्क्रीन साझा नहीं करता।',
     'आपके सहेजे गए वॉइस कनेक्शन का इस्तेमाल नहीं हो सका।',
-    'अनुमति वापस लेने पर यह Mac कॉल खत्म कर देता है।',
     'Live को अब आपका वॉइस कनेक्शन इस्तेमाल करने की अनुमति नहीं है।',
   ],
   bn: [
@@ -461,7 +410,6 @@ const stateTranslations = {
     'আপনার ভয়েস সংযোগ পরীক্ষা করা যায়নি।',
     'এই মডেল আপনার স্ক্রিন শেয়ার করে না।',
     'আপনার সংরক্ষিত ভয়েস সংযোগ ব্যবহার করা যায়নি।',
-    'অনুমতি তুলে নিলে এই Mac কল শেষ করে।',
     'Live-এর আর আপনার ভয়েস সংযোগ ব্যবহারের অনুমতি নেই।',
   ],
   ru: [
@@ -471,7 +419,6 @@ const stateTranslations = {
     'Не удалось проверить голосовое подключение.',
     'Эта модель не транслирует ваш экран.',
     'Не удалось использовать сохранённое голосовое подключение.',
-    'Если разрешение отозвано, этот Mac завершает звонок.',
     'У Live больше нет разрешения использовать ваше голосовое подключение.',
   ],
   ur: [
@@ -481,7 +428,6 @@ const stateTranslations = {
     'آپ کا صوتی کنکشن چیک نہیں ہو سکا۔',
     'یہ ماڈل آپ کی اسکرین شیئر نہیں کرتا۔',
     'آپ کا محفوظ صوتی کنکشن استعمال نہیں ہو سکا۔',
-    'اجازت واپس لی جائے تو یہ Mac کال ختم کر دیتا ہے۔',
     'Live کو اب آپ کا صوتی کنکشن استعمال کرنے کی اجازت نہیں ہے۔',
   ],
   gn: [
@@ -491,7 +437,6 @@ const stateTranslations = {
     'Ndaikatúi ahecha mba’éichapa oĩ nde ñe’ẽ joaju.',
     'Ko modelo ndohechaukái ne pantalla.',
     'Ndaikatúi aipuru nde ñe’ẽ joaju oñeñongatúva.',
-    'Ojepe’áramo pe permiso, ko Mac omboty pe ñehenói.',
     'Live ndorekóima permiso oipuru hag̃ua nde ñe’ẽ joaju.',
   ],
   pl: [
@@ -501,7 +446,6 @@ const stateTranslations = {
     'Nie udało się sprawdzić Twojego połączenia głosowego.',
     'Ten model nie udostępnia Twojego ekranu.',
     'Nie udało się użyć zapisanego połączenia głosowego.',
-    'Po cofnięciu zgody ten Mac kończy rozmowę.',
     'Live nie ma już zgody na używanie Twojego połączenia głosowego.',
   ],
   uk: [
@@ -511,20 +455,17 @@ const stateTranslations = {
     'Не вдалося перевірити ваше голосове підключення.',
     'Ця модель не поширює ваш екран.',
     'Не вдалося використати збережене голосове підключення.',
-    'Якщо дозвіл відкликано, цей Mac завершує дзвінок.',
     'Live більше не має дозволу використовувати ваше голосове підключення.',
   ],
 } satisfies Record<
   Exclude<Locale, 'en'>,
-  readonly [string, string, string, string, string, string, string, string]
+  readonly [string, string, string, string, string, string, string]
 >
 
 const actionTranslations = {
   'pt-BR': [
     'Conexão de Voz escolhida. Falta permitir o Modo Live.',
     'Pronto para iniciar com a sua conexão de Voz salva.',
-    'Iniciar chamada com a OpenAI?',
-    'Iniciar chamada',
     'Escolha como conectar',
     'Conferindo a sua conexão de Voz…',
     'A confirmação da chamada expirou. Comece de novo.',
@@ -532,8 +473,6 @@ const actionTranslations = {
   'pt-PT': [
     'Ligação de Voz escolhida. Ainda falta permitir o modo Live.',
     'A sua ligação de Voz guardada está pronta a usar.',
-    'Iniciar chamada com a OpenAI?',
-    'Iniciar chamada',
     'Escolha como ligar',
     'A verificar a sua ligação de Voz…',
     'A confirmação da chamada expirou. Comece de novo.',
@@ -541,8 +480,6 @@ const actionTranslations = {
   es: [
     'Conexión de Voz seleccionada. Aún falta activar el permiso de Live.',
     'Todo listo para empezar con tu conexión de Voz guardada.',
-    '¿Iniciar llamada con OpenAI?',
-    'Iniciar llamada',
     'Elige cómo conectar',
     'Comprobando tu conexión de Voz…',
     'La confirmación de llamada ha caducado. Vuelve a empezar.',
@@ -550,8 +487,6 @@ const actionTranslations = {
   'es-AR': [
     'Conexión de Voz elegida. Todavía falta autorizar el modo Live.',
     'Todo listo para empezar con tu conexión de Voz guardada.',
-    '¿Iniciar llamada con OpenAI?',
-    'Iniciar llamada',
     'Elegí cómo conectar',
     'Comprobando tu conexión de Voz…',
     'La confirmación de llamada venció. Volvé a empezar.',
@@ -559,8 +494,6 @@ const actionTranslations = {
   fr: [
     'Connexion Voix sélectionnée. Il reste à autoriser le mode Live.',
     'Tout est prêt pour utiliser votre connexion Voix enregistrée.',
-    'Démarrer un appel OpenAI ?',
-    'Démarrer l’appel',
     'Choisissez comment connecter',
     'Vérification de votre connexion Voix…',
     'La confirmation d’appel a expiré. Recommencez.',
@@ -568,8 +501,6 @@ const actionTranslations = {
   de: [
     'Sprachverbindung ausgewählt. Die Berechtigung für Live fehlt noch.',
     'Deine gespeicherte Sprachverbindung ist bereit.',
-    'Anruf mit OpenAI starten?',
-    'Anruf starten',
     'Wähle, wie du verbinden möchtest',
     'Deine Sprachverbindung wird geprüft…',
     'Die Anrufbestätigung ist abgelaufen. Starte erneut.',
@@ -577,8 +508,6 @@ const actionTranslations = {
   it: [
     'Connessione Voce selezionata. Manca ancora il permesso per Live.',
     'La tua connessione Voce salvata è pronta.',
-    'Avviare una chiamata con OpenAI?',
-    'Avvia chiamata',
     'Scegli come collegarti',
     'Verifica della connessione Voce…',
     'La conferma della chiamata è scaduta. Ricomincia.',
@@ -586,8 +515,6 @@ const actionTranslations = {
   id: [
     'Koneksi Suara dipilih. Izin Live masih belum aktif.',
     'Koneksi Suara tersimpan Anda siap digunakan.',
-    'Mulai panggilan OpenAI?',
-    'Mulai panggilan',
     'Pilih cara menghubungkan',
     'Memeriksa koneksi Suara Anda…',
     'Konfirmasi panggilan kedaluwarsa. Mulai lagi.',
@@ -595,8 +522,6 @@ const actionTranslations = {
   ja: [
     '音声接続を選択しました。Live はまだ許可されていません。',
     '保存済みの音声接続を使う準備ができました。',
-    'OpenAI との通話を始めますか？',
-    '通話を開始',
     '接続方法を選ぶ',
     '音声接続を確認中…',
     '通話の確認が期限切れです。もう一度始めてください。',
@@ -604,8 +529,6 @@ const actionTranslations = {
   ko: [
     '음성 연결을 선택했습니다. Live 권한은 아직 꺼져 있습니다.',
     '저장된 음성 연결을 사용할 준비가 되었습니다.',
-    'OpenAI 통화를 시작할까요?',
-    '통화 시작',
     '연결 방법 선택',
     '음성 연결 확인 중…',
     '통화 확인이 만료되었습니다. 다시 시작하세요.',
@@ -613,8 +536,6 @@ const actionTranslations = {
   th: [
     'เลือกการเชื่อมต่อเสียงแล้ว แต่ยังไม่ได้อนุญาต Live',
     'การเชื่อมต่อเสียงที่บันทึกไว้พร้อมใช้งานแล้ว',
-    'เริ่มโทรกับ OpenAI ไหม',
-    'เริ่มการโทร',
     'เลือกวิธีเชื่อมต่อ',
     'กำลังตรวจสอบการเชื่อมต่อเสียงของคุณ…',
     'การยืนยันการโทรหมดอายุแล้ว เริ่มใหม่อีกครั้ง',
@@ -622,8 +543,6 @@ const actionTranslations = {
   'zh-CN': [
     '已选择语音连接，尚未允许 Live。',
     '已准备好使用你保存的语音连接。',
-    '开始与 OpenAI 通话？',
-    '开始通话',
     '选择连接方式',
     '正在检查你的语音连接…',
     '通话确认已过期，请重新开始。',
@@ -631,8 +550,6 @@ const actionTranslations = {
   'zh-TW': [
     '已選擇語音連線，尚未允許 Live。',
     '已準備好使用你儲存的語音連線。',
-    '開始與 OpenAI 通話？',
-    '開始通話',
     '選擇連線方式',
     '正在檢查你的語音連線…',
     '通話確認已過期，請重新開始。',
@@ -640,8 +557,6 @@ const actionTranslations = {
   hi: [
     'वॉइस कनेक्शन चुना गया। Live की अनुमति अभी बंद है।',
     'आपका सहेजा गया वॉइस कनेक्शन इस्तेमाल के लिए तैयार है।',
-    'OpenAI कॉल शुरू करें?',
-    'कॉल शुरू करें',
     'कनेक्ट करने का तरीका चुनें',
     'आपका वॉइस कनेक्शन जाँचा जा रहा है…',
     'कॉल की पुष्टि की समय-सीमा खत्म हो गई। फिर से शुरू करें।',
@@ -649,8 +564,6 @@ const actionTranslations = {
   bn: [
     'ভয়েস সংযোগ বেছে নেওয়া হয়েছে। Live-এর অনুমতি এখনও বন্ধ আছে।',
     'আপনার সংরক্ষিত ভয়েস সংযোগ ব্যবহারের জন্য প্রস্তুত।',
-    'OpenAI-এ কল শুরু করবেন?',
-    'কল শুরু করুন',
     'কীভাবে সংযোগ করবেন তা বেছে নিন',
     'আপনার ভয়েস সংযোগ পরীক্ষা করা হচ্ছে…',
     'কল নিশ্চিত করার সময় পেরিয়ে গেছে। আবার শুরু করুন।',
@@ -658,8 +571,6 @@ const actionTranslations = {
   ru: [
     'Голосовое подключение выбрано. Нужно ещё разрешить режим Live.',
     'Ваше сохранённое голосовое подключение готово к работе.',
-    'Начать звонок с OpenAI?',
-    'Начать звонок',
     'Выберите способ подключения',
     'Проверяю голосовое подключение…',
     'Срок подтверждения звонка истёк. Начните заново.',
@@ -667,8 +578,6 @@ const actionTranslations = {
   ur: [
     'صوتی کنکشن منتخب ہو گیا۔ Live کی اجازت ابھی بند ہے۔',
     'آپ کا محفوظ صوتی کنکشن استعمال کے لیے تیار ہے۔',
-    'OpenAI کال شروع کریں؟',
-    'کال شروع کریں',
     'جوڑنے کا طریقہ منتخب کریں',
     'آپ کا صوتی کنکشن چیک ہو رہا ہے…',
     'کال کی تصدیق کی مدت ختم ہو گئی۔ دوبارہ شروع کریں۔',
@@ -676,8 +585,6 @@ const actionTranslations = {
   gn: [
     'Reiporavo ñe’ẽ joaju. Ne’ĩra gueteri remoneĩ Live.',
     'Nde ñe’ẽ joaju oñeñongatúva oĩma reipuru hag̃ua.',
-    'Emoñepyrũ ñehenói OpenAI ndive?',
-    'Emoñepyrũ ñehenói',
     'Eiporavo mba’éichapa rembojoaju',
     'Ahecha hína nde ñe’ẽ joaju…',
     'Opa pe aravo emoneĩ hag̃ua ñehenói. Eñepyrũ jey.',
@@ -685,8 +592,6 @@ const actionTranslations = {
   pl: [
     'Wybrano połączenie głosowe. Tryb Live nadal wymaga zgody.',
     'Zapisane połączenie głosowe jest gotowe do użycia.',
-    'Rozpocząć rozmowę z OpenAI?',
-    'Rozpocznij rozmowę',
     'Wybierz, jak połączyć',
     'Sprawdzam Twoje połączenie głosowe…',
     'Potwierdzenie rozmowy wygasło. Zacznij od nowa.',
@@ -694,16 +599,11 @@ const actionTranslations = {
   uk: [
     'Голосове підключення вибрано. Потрібно ще дозволити режим Live.',
     'Ваше збережене голосове підключення готове до використання.',
-    'Почати дзвінок з OpenAI?',
-    'Почати дзвінок',
     'Виберіть, як підключити',
     'Перевіряю ваше голосове підключення…',
     'Строк підтвердження дзвінка минув. Почніть знову.',
   ],
-} satisfies Record<
-  Exclude<Locale, 'en'>,
-  readonly [string, string, string, string, string, string, string]
->
+} satisfies Record<Exclude<Locale, 'en'>, readonly [string, string, string, string, string]>
 
 export function liveVoiceConnectionText(key: string, language: Locale): string | undefined {
   if (language === 'en') return undefined

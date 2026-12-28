@@ -185,6 +185,8 @@ async function resolveChatRuntime(
   if (instance?.kind === 'local' && localAgentUser) {
     const endpoint = await resolveLocalRuntimeEndpoint(teamId, instance.id, localAgentUser, purpose)
 
+    if (runtime === 'mexerica-engine' && instance.local?.engine?.kind)
+      endpoint.engineKind = instance.local.engine.kind
     if (conversation && !conversation.runtimeId)
       await stampConversationRuntimeInstance(conversation.sessionId, instance.id, instance.label)
 

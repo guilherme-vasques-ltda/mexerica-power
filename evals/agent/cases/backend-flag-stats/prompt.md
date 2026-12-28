@@ -1,0 +1,1 @@
+Quero poder desligar as categorias de projeto no servidor. Cria a chave `MEXERICA_PROJECT_CATEGORIES` (ligada por padrão): quando estiver `false`, o servidor deixa de anunciar `projectCategories` em `/capabilities` dos projetos. Sem commit.

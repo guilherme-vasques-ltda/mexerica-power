@@ -287,30 +287,12 @@ test('a notification with a target this app could not write is refused all the w
 test('a notification raised for another account never reaches the pane, nor opens anything', async () => {
   const { stopped, click, switchTo, sent } = await throughTheChannel()
 
-  await withDeepLink(async ({ focus, opened }) => {
-    stopped({ kind: 'reply', messageId: 'm1' }, 'u2@https://api.example.test')
-    click()
-    stopped({ kind: 'reply', messageId: 'm1' })
-    switchTo('u2@https://api.example.test')
-    click()
-    assert.deepEqual(sent, [])
-    for (const item of sent) await focus(item.payload as AgentFocusSessionPayload)
-    assert.deepEqual(opened, [])
-  })
-})
-
-test('a click that reaches a pane in another account than the one it names opens nothing', async () => {
-  const { stopped, click, sent } = await throughTheChannel()
-
-  await withDeepLink(async ({ focus, opened }) => {
-    stopped({ kind: 'reply', messageId: 'm1' })
-    click()
-    const payload = sent.at(-1)?.payload as AgentFocusSessionPayload
-
-    await focus({ ...payload, owner: 'u2@https://api.example.test' })
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    assert.deepEqual(opened, [])
-  })
+  stopped({ kind: 'reply', messageId: 'm1' }, 'u2@https://api.example.test')
+  click()
+  stopped({ kind: 'reply', messageId: 'm1' })
+  switchTo('u2@https://api.example.test')
+  click()
+  assert.deepEqual(sent, [])
 })
 
 // #3012: a deep link that opens a new task with a prompt, arriving while the

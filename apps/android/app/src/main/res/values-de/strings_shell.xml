@@ -7,7 +7,7 @@
     <string name="shell_profile">Profil</string>
     <string name="shell_page_bots">Bots</string>
     <string name="shell_page_inbox">Posteingang</string>
-    <string name="shell_page_connectors">Anschlüsse</string>
+    <string name="shell_page_connectors">Konnektoren</string>
     <string name="shell_page_unavailable">Seite nicht verfügbar</string>
     <string name="shell_page_gone">Diese Seite ist in der mobilen App nicht mehr verfügbar.</string>
     <string name="shell_back_to_tasks">Zurück zu Aufträgen</string>

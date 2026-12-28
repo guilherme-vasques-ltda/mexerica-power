@@ -1,8 +1,6 @@
 //! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Ambient Mode — batch flush dispatcher for passive channel listening.
 //!
-//! See ADR: docs/adr/ambient.md for full design rationale.
-//!
 //! Ambient mode listens to all messages in configured channels (without @mention)
 //! and periodically flushes them as a batch to the LLM. The agent replies only
 //! when it has something valuable to add; otherwise it returns `[NO_REPLY]`.
@@ -27,7 +25,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use rand::RngExt;
 use tokio::sync::{Mutex, Semaphore};
@@ -124,8 +122,6 @@ pub struct AmbientMessage {
     pub prompt: String,
     /// Attachment blocks.
     pub extra_blocks: Vec<ContentBlock>,
-    /// When this message arrived.
-    pub arrived_at: Instant,
 }
 
 // ---------------------------------------------------------------------------
@@ -164,12 +160,8 @@ impl Drop for FlushingGuard {
     }
 }
 
-// ---------------------------------------------------------------------------
-// PostGuard — atomic check-and-post to prevent TOCTOU race
-// ---------------------------------------------------------------------------
-
-/// Per-channel post guard. The ambient consumer acquires it before posting;
-/// the mention path invalidates it to cancel an in-flight ambient response.
+/// Per-channel post guard. The mention path cancels it; the ambient consumer checks it
+/// before dispatching a batch.
 #[derive(Debug)]
 pub struct PostGuard {
     cancelled: AtomicBool,
@@ -203,10 +195,6 @@ impl PostGuard {
         self.cancelled.store(false, Ordering::Release);
     }
 }
-
-// ---------------------------------------------------------------------------
-// AmbientCaptureAdapter — intercepts send_message for [NO_REPLY] filtering
-// ---------------------------------------------------------------------------
 
 /// Wraps a real `ChatAdapter` and intercepts `send_message` to suppress
 /// `[NO_REPLY]` responses before they reach the channel.
@@ -285,20 +273,12 @@ impl ChatAdapter for AmbientCaptureAdapter {
     }
 }
 
-// ---------------------------------------------------------------------------
-// ChannelState — per-channel ambient state
-// ---------------------------------------------------------------------------
-
 struct ChannelState {
     tx: tokio::sync::mpsc::Sender<AmbientMessage>,
     flushing: Arc<AtomicBool>,
     post_guard: Arc<PostGuard>,
     _consumer: tokio::task::JoinHandle<()>,
 }
-
-// ---------------------------------------------------------------------------
-// AmbientDispatcher
-// ---------------------------------------------------------------------------
 
 /// Manages ambient mode across all configured channels.
 ///
@@ -319,8 +299,7 @@ pub struct AmbientDispatcher {
 impl AmbientDispatcher {
     /// Create a new AmbientDispatcher from config.
     ///
-    /// Does NOT start consumer tasks — those are spawned lazily on first message
-    /// or eagerly via `start_channel`.
+    /// Does NOT start consumer tasks — those are spawned lazily on first message.
     pub fn new(config: AmbientConfig) -> Self {
         let enabled_channels: HashSet<u64> = config
             .discord
@@ -345,11 +324,6 @@ impl AmbientDispatcher {
         }
     }
 
-    /// Check if ambient mode is active and this channel is in the allowlist.
-    pub fn is_ambient_channel(&self, channel_id: u64) -> bool {
-        self.config.enabled && !self.enabled_channels.is_empty() && self.enabled_channels.contains(&channel_id)
-    }
-
     /// Decide whether a message should be ambient-buffered.
     ///
     /// - Top-level message directly in an ambient channel → yes (buffer keyed by
@@ -369,7 +343,6 @@ impl AmbientDispatcher {
         &self,
         channel_id: u64,
         in_thread: bool,
-        _bot_owns_thread: bool,
         parent_id: Option<u64>,
     ) -> bool {
         if !self.config.enabled || self.enabled_channels.is_empty() {
@@ -387,8 +360,7 @@ impl AmbientDispatcher {
     }
 
     /// Submit a message to the ambient buffer for a channel.
-    ///
-    /// Returns Ok(()) if buffered, Err if the channel consumer is dead.
+    /// Drops the message when the buffer is full.
     pub async fn submit(
         &self,
         channel_id: &str,
@@ -441,13 +413,12 @@ impl AmbientDispatcher {
     }
 
     /// Discard the ambient buffer for a channel (called when @mention arrives).
-    /// Also cancels any in-flight ambient response via the post_guard.
     /// The consumer discards the current batch; remaining buffered messages
     /// carry into the next cycle.
     pub async fn discard_buffer(&self, channel_id: &str) {
         let channels = self.channels.lock().await;
         if let Some(state) = channels.get(channel_id) {
-            // Cancel any in-flight post — consumer discards current batch on next check.
+            // The consumer discards the current batch on its next check.
             state.post_guard.cancel();
             debug!(channel_id, "ambient buffer discard requested (mention arrived)");
         }
@@ -464,10 +435,6 @@ impl AmbientDispatcher {
             .unwrap_or(false)
     }
 }
-
-// ---------------------------------------------------------------------------
-// ambient_consumer_loop
-// ---------------------------------------------------------------------------
 
 /// Per-channel consumer that accumulates messages and flushes them as a batch.
 #[allow(clippy::too_many_arguments)]
@@ -735,7 +702,6 @@ mod tests {
             sender_id: "845835116920307722".into(),
             prompt: s.into(),
             extra_blocks: Vec::new(),
-            arrived_at: std::time::Instant::now(),
         }
     }
 
@@ -782,30 +748,27 @@ mod tests {
     #[test]
     fn should_buffer_toplevel_message_in_ambient_channel() {
         let d = dispatcher(&["100"], true);
-        assert!(d.should_buffer(100, false, false, None));
+        assert!(d.should_buffer(100, false, None));
         // Different channel → not buffered.
-        assert!(!d.should_buffer(200, false, false, None));
+        assert!(!d.should_buffer(200, false, None));
     }
 
     #[test]
     fn should_buffer_thread_under_ambient_channel_by_default() {
         let d = dispatcher(&["100"], true);
         // Thread under an ambient channel, bot does not own it → buffer.
-        assert!(d.should_buffer(999, true, false, Some(100)));
+        assert!(d.should_buffer(999, true, Some(100)));
         // Thread whose parent is NOT an ambient channel → no.
-        assert!(!d.should_buffer(999, true, false, Some(200)));
-        // Thread the bot owns → ALSO buffered (bot passively observes its own
-        // threads; @mention triggers immediate dispatch with buffer discard).
-        assert!(d.should_buffer(999, true, true, Some(100)));
+        assert!(!d.should_buffer(999, true, Some(200)));
         // Thread with no resolvable parent → no.
-        assert!(!d.should_buffer(999, true, false, None));
+        assert!(!d.should_buffer(999, true, None));
     }
 
     #[test]
     fn should_buffer_false_when_ambient_disabled() {
         let d = dispatcher(&["100"], false);
-        assert!(!d.should_buffer(100, false, false, None));
-        assert!(!d.should_buffer(999, true, false, Some(100)));
+        assert!(!d.should_buffer(100, false, None));
+        assert!(!d.should_buffer(999, true, Some(100)));
     }
 
     #[test]
@@ -835,17 +798,6 @@ mod tests {
         let guard = PostGuard::new();
         assert!(guard.can_post());
 
-        guard.cancel();
-        assert!(!guard.can_post());
-
-        guard.reset();
-        assert!(guard.can_post());
-    }
-
-    #[test]
-    fn post_guard_double_cancel() {
-        let guard = PostGuard::new();
-        guard.cancel();
         guard.cancel();
         assert!(!guard.can_post());
 

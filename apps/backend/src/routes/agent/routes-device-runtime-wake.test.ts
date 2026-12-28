@@ -1,5 +1,5 @@
 // The wiring the backend really runs: which computers' Bots a tunnel wakes, through the real
-// default holder callbacks and the default 5 s heartbeat and 15 s silence. Slow on purpose.
+// default holder callbacks, with the default 5 s heartbeat and 15 s silence ten times faster.
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { websocket } from 'hono/bun'
@@ -48,9 +48,15 @@ describe('what a reconnecting computer wakes', () => {
       await next()
     })
     // Signed in by the stand-in above, with no credential for the tunnel to check again.
+    const deps = defaultDependencies()
+
     app.route(
       '/agent',
-      createDeviceRuntimeRoutes({ ...defaultDependencies(), signedIn: async () => true }),
+      createDeviceRuntimeRoutes({
+        ...deps,
+        holder: { ...deps.holder, heartbeatMs: 500, idleTimeoutMs: 1_500 },
+        signedIn: async () => true,
+      }),
     )
     const server = Bun.serve({
       port: 0,
@@ -74,14 +80,14 @@ describe('what a reconnecting computer wakes', () => {
     }
 
     try {
-      // Speaks once, then the Mac sleeps again: the backend ends it after 15 s of silence.
+      // Speaks once, then the Mac sleeps again: the backend ends it once silent too long.
       const dozing = await connect('dozing', false)
       const awake = await connect('awake', true)
 
       await new Promise((resolve) => dozing.addEventListener('close', resolve))
       // The one that stays turns steady on a heartbeat of its own, up to one beat after the other
       // is gone; once gone, that one can wake nothing more.
-      while (wakes.length === 0) await Bun.sleep(100)
+      while (wakes.length === 0) await Bun.sleep(20)
       expect(wakes).toEqual([onDevice('owner', 'awake')])
       awake.close()
     } finally {

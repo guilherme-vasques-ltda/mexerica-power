@@ -57,6 +57,11 @@ the only copy of `webhookSecret`, the external `webhookUrl`, and
 `secretHeader`. Never print or persist the secret in a skill, log, or final
 answer.
 
+A `place` trigger starts when its owner arrives at a place or leaves it. Only the
+owner creates one, in Automations in the app on their iPhone: the place is known
+only to that iPhone, so never ask for an address and never try to create one here.
+You can only read it: pausing, changing and deleting one is for its owner, in the app.
+
 `minIntervalSeconds` limits how often a webhook Trigger wakes its Task. A
 delivery inside the window is not rejected: the endpoint answers `202`
 (`{ "ok": true, "held": true, "firesInSeconds": N }`), keeps up to 20 held

@@ -2,7 +2,6 @@ import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
 
-import { TOOL_DEFINITIONS } from '@/lib/mcp/protocol'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
 
@@ -43,11 +42,6 @@ const run = async (args: Record<string, unknown> = { session_id: 'task' }) => {
 beforeEach(() => {
   readable = true
   calls = []
-})
-test('advertises files published through the existing transfer store', () => {
-  expect(TOOL_DEFINITIONS.find((tool) => tool.name === 'nuphos_files')?.description).toContain(
-    'download',
-  )
 })
 test('returns existing transfer download URLs for a readable Task', async () => {
   const result = await run()

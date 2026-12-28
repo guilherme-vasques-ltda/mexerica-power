@@ -1,9 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+
+const ON = /^(1|true|yes|on)$/i
+
 export const skybergaEnabled = (
   platform = process.platform,
   flag = process.env.MEXERICA_SKYBERGA_ENABLED,
-) => desktopFeatures.panel && platform === 'darwin' && (!flag || /^(1|true|yes|on)$/i.test(flag))
+  env: NodeJS.ProcessEnv = process.env,
+) =>
+  desktopFeatures.panel &&
+  (platform === 'darwin' ||
+    (platform === 'win32' && ON.test(flag ?? '')) ||
+    (platform === 'linux' &&
+      env.MEXERICA_SKYBERGA_X11 === '1' &&
+      env.XDG_SESSION_TYPE === 'x11' &&
+      !env.WAYLAND_DISPLAY &&
+      /^(?:unix)?:\d+(?:\.\d+)?$/.test(env.DISPLAY ?? ''))) &&
+  (!flag || ON.test(flag))
 
 type Link = {
   locked: () => boolean

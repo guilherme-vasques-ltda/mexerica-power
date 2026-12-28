@@ -12,6 +12,7 @@ import {
   useGoogleConnectionStatus,
 } from '../../mexerica/use-google-connection-status'
 
+import { CopyableValue } from '../bind-account/shared'
 import { inputClasses } from './styles'
 import { useAdminName } from './useAdminName'
 
@@ -37,7 +38,7 @@ export function GoogleOAuthClientCard({ team }: { team: AtlasTeam }) {
 
 function GoogleOAuthClientForm({ team, status }: { team: AtlasTeam; status: TeamGoogleClient }) {
   const queryClient = useQueryClient()
-  const { clientId: savedClientId, composio } = status
+  const { clientId: savedClientId, composio, redirectUris = [] } = status
   const isAdmin = team.role === 'ADMINISTRATOR'
   const [clientId, setClientId] = useState(savedClientId ?? '')
   const [clientSecret, setClientSecret] = useState('')
@@ -55,7 +56,9 @@ function GoogleOAuthClientForm({ team, status }: { team: AtlasTeam; status: Team
       setClientSecret('')
       toast.success(t('Google OAuth client saved'))
     } catch (err) {
-      toast.apiError(t('Could not save the Google OAuth client'), err)
+      toast.apiError(t('Could not save the Google OAuth client'), err, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSaving(false)
     }
@@ -139,6 +142,14 @@ function GoogleOAuthClientForm({ team, status }: { team: AtlasTeam; status: Team
             autoComplete="off"
             className={inputClasses}
           />
+          {redirectUris.length > 0 && (
+            <div className="space-y-1.5 border-t border-line-control/50 pt-3">
+              <p className="text-xs text-secondary">{t('OAuth redirect URL')}</p>
+              {redirectUris.map((uri) => (
+                <CopyableValue key={uri} value={uri} />
+              ))}
+            </div>
+          )}
           <div className="flex justify-end gap-2">
             {savedClientId && (
               <Button

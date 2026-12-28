@@ -22,14 +22,6 @@ import type { BriefScope, BriefSignal } from './brief-store'
 import type { BergaBrief, BergaBriefItem, BriefDeps, Draft, Listed } from './brief-types'
 import type { SupportedLanguage } from '@/mexerica/error-copy'
 
-export type {
-  BergaBrief,
-  BergaBriefItem,
-  BriefDeps,
-  BriefSourceState,
-  TaskCounts,
-} from './brief-types'
-
 export { briefView } from './brief-copy'
 
 export type BriefOptions = {
@@ -278,9 +270,4 @@ async function dismiss(
   } else {
     throw notFound()
   }
-}
-
-/** Creates the brief's indexes; the boot calls it once. */
-export async function setupBergaBrief(): Promise<void> {
-  await setupBriefIndexes()
 }

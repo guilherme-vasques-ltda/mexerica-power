@@ -81,6 +81,9 @@ toast.apiError = ((title: string) => void toasts.push(`error:${title}`)) as neve
 const { queryClient } = await import('../../lib/query/client')
 const { setConversationLifecycleEnabled } = await import('./preference')
 const { TaskLifecycleButtons } = await import('./TaskLifecycleActions')
+const { useConversationLifecycleActions } = await import('./queries')
+const { useTaskCompletionAction } = await import('./taskCompletion')
+const { queryKeys } = await import('../../lib/query/keys')
 const { lifecycleMenuItems } = await import('./sidebarLifecycleItems')
 const { useSidebarLifecycleListing } = await import('./useSidebarLifecycleListing')
 const { TaskCompletionPreference } = await import('../settings/TaskCompletionPreference')
@@ -196,6 +199,40 @@ test('a failed change is shown and the Task stays as it was', async () => {
     await click(view.container, 'Undo completion')
     assert.deepEqual(toasts, ['error:Could not change the Job'])
     assert.ok(button(view.container, 'Undo completion'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('a cached lifecycle probe, which holds a page, does not break a lifecycle change', async () => {
+  const probeKey = [...queryKeys.agentSessions('team'), 'lifecycle-probe']
+  const page = { conversations: [], nextCursor: null }
+  const actions: {
+    change: ReturnType<typeof useConversationLifecycleActions>['setState']
+    complete: ReturnType<typeof useTaskCompletionAction>['run']
+  }[] = []
+
+  function Actions() {
+    const { setState: change } = useConversationLifecycleActions('team')
+    const { run: complete } = useTaskCompletionAction('team')
+
+    actions.push({ change, complete })
+
+    return null
+  }
+
+  queryClient.setQueryData(probeKey, page)
+  const view = await render(createElement(Actions))
+
+  try {
+    await act(async () => {
+      const { change, complete } = actions.at(-1)!
+
+      assert.deepEqual(await change('s1', { state: 'active' } as never), EMPTY)
+      assert.deepEqual(await complete('s1', { automaticCompletion: 'allow' } as never), EMPTY)
+    })
+    assert.deepEqual(toasts, [])
+    assert.deepEqual(queryClient.getQueryData(probeKey), page)
   } finally {
     await view.close()
   }

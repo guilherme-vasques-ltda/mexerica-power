@@ -7,6 +7,7 @@ import {
   privateTaskForTurn,
   typedTaskText,
 } from '@/lib/claude-code-preview/private-task'
+import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 
 import type { PreviewChatTurnArgs } from './chat-preview-run'
 import type { TurnResolution } from '@/lib/agent/memory-slots/runtime'
@@ -73,6 +74,8 @@ export function personalMemoryForTurn(
       return (
         current?.claudeCodePreview?.openabSessionId === session.openabSessionId &&
         !current.claudeCodePreview?.forceNew &&
+        // Mexerica (MEP-1974): the person's own memories do not reach a project's Bot or its work.
+        !projectBotAbove(current) &&
         (!current.memoryProvider || current.memoryProvider === resolution.providerId)
       )
     }

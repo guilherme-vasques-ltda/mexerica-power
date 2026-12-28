@@ -12,9 +12,11 @@ struct ConversationView: View {
     var sourcePage = HomePage.agent.rawValue
 
     @State private var draft = ""
+    @State private var moderation = ModerationState()
     @State private var reactingTo: ReactionTarget?
     @State private var toolDetail: ChatPart.ToolPart?
     @State private var openCard: ToolCard?
+    @State private var openPage: PageCardModel?
     /// A plan link tapped in the transcript.
     @State private var planLink: PlanLink.Target?
     @Environment(\.openURL) private var openURL
@@ -310,6 +312,7 @@ struct ConversationView: View {
             }
         }
         .fullScreenCover(item: $openCard) { ToolCardPanel(card: $0) }
+        .pageCardSheet($openPage)
         .sheet(isPresented: $showTriggers) { ConversationTriggers(teamId: session.teamId, sessionId: session.sessionId, token: store.token,
                                  onEdit: { draft = $0 }).presentationDetents([.large]) }
         .sheet(isPresented: $showShare) {
@@ -328,6 +331,8 @@ struct ConversationView: View {
         .sheet(item: $planLink) { target in
             PlanLinkSheet(target: target, approve: { plan in try await session.approvePlan(plan.id) }) { planLink = nil }
         }
+        .moderation(moderation, api: ModerationAPI(token: store.token, base: NuphosAPI.baseURL(for: store.token)),
+                    teamId: session.teamId)
         // A computer comes and goes while the conversation stays open: keep its presence current.
         .task(id: conversationRuntime?.local?.deviceId) {
             guard conversationRuntime?.local != nil else { return }
@@ -608,6 +613,20 @@ struct ConversationView: View {
         session.isBot && session.ownsChat ? (session.sessionId, session.teamId) : nil
     }
 
+    private func reportUserMessage(_ messageId: String) -> ModerationActions? {
+        guard let viewer = store.userId else { return nil }
+        let message = session.shownMessages.first { $0.id == messageId }
+        let sender = message?.metadata?["sender"]
+        let senderId = sender?["id"]?.stringValue
+        if let senderId {
+            guard sender?["type"]?.stringValue == "user", senderId != viewer else { return nil }
+        } else if session.isOwner {
+            return nil
+        }
+        return moderation.messages(session.sessionId, messageId,
+                                   member: MexericaRemovedPerson.isRemoved(sender) ? nil : senderId)
+    }
+
     @ViewBuilder
     private func rowView(_ row: ChatRow) -> some View {
         switch row {
@@ -619,6 +638,7 @@ struct ConversationView: View {
                 let reacts = !id.hasPrefix("steering.")
                 UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
                     .environment(\.addReaction, reacts ? addReaction(to: messageId) : nil)
+                    .reportActions(reacts ? reportUserMessage(messageId) : nil)
                 MexericaVoiceMarkLabel(mark: MexericaVoiceMark.of(row: id, in: session.shownMessages))
                 if reacts { reactions(on: messageId, trailing: true) }
             }
@@ -629,9 +649,11 @@ struct ConversationView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if !closing.text.isEmpty {
                     AssistantMarkdown(text: closing.text, streaming: false, onLink: open(link:),
-                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
+                                      resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true,
+                                      onTextAppear: { session.turnLatency?.displayed(messageId: messageId) })
                         .environment(\.visualizePrompt, { draft = $0 })
                         .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
+                        .reportActions(done ? moderation.messages(session.sessionId, messageId) : nil)
                         .rewindable(session.rewinder, messageId: messageId)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -643,9 +665,11 @@ struct ConversationView: View {
             let done = !inProgress(messageId)
             VStack(alignment: .leading, spacing: 6) {
                 AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
-                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true)
+                                  resolveTransfer: { try await session.transferGroup($0) }, drawsBlocks: true,
+                                  onTextAppear: { session.turnLatency?.displayed(messageId: messageId) })
                     .environment(\.visualizePrompt, { draft = $0 })
                     .environment(\.addReaction, done ? addReaction(to: messageId) : nil)
+                    .reportActions(done ? moderation.messages(session.sessionId, messageId) : nil)
                     .rewindable(session.rewinder, messageId: messageId)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if !streaming { ReadAloudButton(id: id, text: text, bot: readAloudBot) }
@@ -668,7 +692,7 @@ struct ConversationView: View {
             } else if let block = UIBlock(tool: part) {
                 UIBlockView(block: block, onLink: open(link:))
             } else if let card = ToolCard(part) {
-                ToolCardView(card: card) { openCard = card }
+                ToolCardView(card: card, page: BotPage(card.id, in: session.shownMessages, teamId: session.teamId), onPage: { openPage = $0 }) { openCard = card }
             } else {
                 ToolCallRow(
                     part: part,
@@ -1367,34 +1391,6 @@ struct ResourceStrip: View {
         case "closed": return .red
         default: return .green
         }
-    }
-}
-
-/// The runtime's guess at the next message. Tapping it fills the composer,
-/// where it can be edited or sent: Desktop's Tab-to-accept, for a phone.
-struct SuggestionChip: View {
-    let text: String
-    var onUse: () -> Void
-
-    var body: some View {
-        HStack {
-            Button(action: onUse) {
-                HStack(spacing: 6) {
-                    LucideIcon("sparkles").font(Theme.Text.micro)
-                    Text(text).lineLimit(1).font(Theme.Text.label)
-                }
-                .foregroundStyle(Theme.body)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Theme.sunken, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Use suggestion: \(text)")
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 6)
-        .transition(.opacity)
     }
 }
 

@@ -105,6 +105,7 @@ data class AgentConversation(
     val workspace: ConversationWorkspace? = null,
     /** The team project a Task opened in, or a Bot was moved into (MEP-500). */
     val mexericaProjectId: String? = null,
+    val reservedFromBots: Boolean = false,
 ) {
     @Transient
     val id: String get() = sessionId

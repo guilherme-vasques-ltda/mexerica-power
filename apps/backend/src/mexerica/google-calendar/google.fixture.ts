@@ -179,10 +179,15 @@ export function fakeGoogle() {
     }
     if (!eventId && method === 'POST') {
       if (!writable) return error(403, 'forbidden')
-      const body = JSON.parse(init.body as string) as GoogleEvent
+      const body = JSON.parse(init.body as string) as Partial<GoogleEvent>
+
+      if (body.id !== undefined && !/^[a-v0-9]{5,1024}$/u.test(body.id))
+        return error(400, 'invalid')
+      // Google keeps a deleted event's id taken too.
+      if (list.some((event) => event.id === body.id)) return error(409, 'duplicate')
       const event: GoogleEvent = {
         ...body,
-        id: `evt${String(++seq)}`,
+        id: body.id ?? `evt${String(++seq)}`,
         etag: `"${String(seq)}"`,
         organizer: { email: row.email, self: true },
         status: 'confirmed',
@@ -214,7 +219,7 @@ export function fakeGoogle() {
       return json(200, next)
     }
     if (method === 'DELETE') {
-      list.splice(index, 1)
+      list[index] = { ...current, status: 'cancelled' }
 
       return json(204, null)
     }

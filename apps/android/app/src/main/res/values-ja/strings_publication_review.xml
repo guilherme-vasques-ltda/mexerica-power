@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">審査中</string>
+    <string name="publication_review_approved">公開が承認されました</string>
+    <string name="publication_review_rejected">公開が拒否されました</string>
+    <string name="publication_review_unsafe">安全にプレビューできません。</string>
+    <string name="publication_review_offensive">不快な内容が含まれています。</string>
+    <string name="publication_review_private">非公開の情報が含まれています。</string>
+    <string name="publication_review_public_changes">公開する変更は、公開前に審査されます。</string>
+    <string name="publication_review_photo">プロフィール写真は、他の人に表示される前に審査されます。</string>
+    <string name="publication_review_name">他の人を侮辱する表現を含まない名前とユーザー名を選んでください。</string>
+    <string name="publication_review_cancel">申請を取り消す</string>
+</resources>

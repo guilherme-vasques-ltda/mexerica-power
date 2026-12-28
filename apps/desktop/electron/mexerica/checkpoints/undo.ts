@@ -29,7 +29,6 @@ export type UndoDeps = {
   base: string
   owner: () => string | null
   pool: Pick<CheckpointPool, 'run' | 'seal' | 'reopen'>
-  enabled: () => boolean
   bots: () => Promise<BotState>
   trash: (file: string) => Promise<void>
   /** The person put files back: the conversation's next prompt tells the Bot. */
@@ -163,7 +162,7 @@ export function checkpointUndo(deps: UndoDeps) {
   }
 
   async function blocked(roots: string[]): Promise<UndoBlock | null> {
-    if (!deps.enabled() || !deps.owner()) return 'off'
+    if (!deps.owner()) return 'off'
     if (roots.some((root) => undoing.has(root))) return 'undoing'
     const bots = await deps.bots().catch((): BotState => 'unknown')
 
@@ -234,7 +233,6 @@ export function checkpointUndo(deps: UndoDeps) {
     abortAll() {
       for (const abort of running) abort.abort()
     },
-    busy: () => undoing.size > 0,
     async usedBytes() {
       let total = 0
 
@@ -259,5 +257,3 @@ export function checkpointUndo(deps: UndoDeps) {
     },
   }
 }
-
-export type CheckpointUndo = ReturnType<typeof checkpointUndo>

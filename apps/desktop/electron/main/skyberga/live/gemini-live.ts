@@ -8,7 +8,8 @@ import {
   pcmRate,
 } from './live-transport.ts'
 import type { Events, SocketFactory } from './live-transport.ts'
-import { liveInstructions, toolCall, toolInstructions, toolSchema } from './live-tools-schema.ts'
+import { liveInstructions, toolInstructions } from './live-instructions.ts'
+import { toolCall, toolSchema } from './live-tools-schema.ts'
 import type { LiveConfig } from '../../../../../../packages/skyberga/src/v1.4.ts'
 import {
   GEMINI_LIVE_SETUP,

@@ -348,5 +348,4 @@ test('set finish and discard remove the set root only when it is empty', async (
   assert.equal(await store.setAction(set.id, 'discard', confirm, guard, maintain), true)
   assert.equal(existsSync(set.root), true)
   assert.equal(existsSync(extra), true)
-  await assert.rejects(rm(set.root, { recursive: false }))
 })

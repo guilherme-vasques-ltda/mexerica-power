@@ -42,3 +42,24 @@ export async function stampSignedInPost(
     if (post.publicSearch && stamp?.modifiedCount !== 1) throw publicSearchUnavailable()
   }
 }
+
+/** Whether the owner typed this post in the chat, signed in to the app. */
+export async function signedInOwnerPost(userId: string, channel: string, messageId: string) {
+  return Boolean(
+    await agentMessages().findOne(
+      {
+        sessionId: channel,
+        userId,
+        messageId,
+        signedInPostId: messageId,
+        role: 'user',
+        'metadata.sender.type': 'user',
+        'metadata.sender.id': userId,
+        'metadata.source': 'nuphos',
+        'metadata.cliTokenId': { $exists: false },
+        'metadata.unattested': { $exists: false },
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
+}

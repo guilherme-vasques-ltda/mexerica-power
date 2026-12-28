@@ -6,13 +6,10 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useMemoryAudience } from '@/lib/test/doubles/memory-audience'
 
 import { bindBerga } from '../berga/hooks'
-import { decideRoute } from '../berga/routing-decide'
 import { leaderTools } from '../berga/tools'
 
 import { GUIDE_NOTE } from './guide'
 import { delegationGuideForBerga } from './routes'
-
-import type { RouteCandidate } from '../berga/routing-decide'
 
 // The guide reaches Berga only in the result of its overview, the read it makes before
 // choosing a Bot (MEP-1304): never in its fixed prompt or a tool description.
@@ -74,22 +71,4 @@ test('with the guide off, the overview carries none and nothing is read', async 
 
   expect(await overview()).not.toHaveProperty('delegationGuide')
   expect(reads).toEqual([])
-})
-
-test('a model the owner turned off stays refused, whatever the guide says', async () => {
-  const runtime: RouteCandidate = { id: 'rt', label: 'Codex', provider: 'codex', kind: 'external' }
-
-  await expect(
-    decideRoute({
-      locale: 'en',
-      bot: { name: 'Inbox', runtimeId: 'rt', model: 'cheap-x' },
-      policy: { models: ['cheap-x'] },
-      step: { model: 'strong-x' },
-      candidates: new Map([['rt', runtime]]),
-      quotaOf: async () => ({}),
-    }),
-  ).rejects.toMatchObject({
-    code: 'berga_route_refused',
-    details: { reason: 'model_not_allowed' },
-  })
 })

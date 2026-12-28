@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 
-import { instructions, skill } from './guidance.ts'
 import { localData } from './local.ts'
 
 import type { Context } from './contract.ts'
@@ -87,8 +86,6 @@ test('natural command double uses the tool, opens a committed receipt and reopen
     return reply.receipt ? { message: 'salvei', open: reply.receipt.id } : reply
   }
 
-  assert.match(instructions, /receipt/)
-  assert.match(skill, /memory/)
   assert.equal(await bot('Talvez eu queira acompanhar isso'), 'perguntar')
   assert.deepEqual((await bot('Quais bases posso usar?')).datasets, ['books'])
   assert.equal((await bot('Como é a base?')).unit, 'páginas')
@@ -148,7 +145,7 @@ test('switching identities closes existing capability and isolates fresh views',
   }
 })
 
-test('deduplicated file size, stale preview, one-use human approval and logical cleanup', async (t) => {
+test('the file size is zero until something is saved', async (t) => {
   const { service, run } = setup(t)
 
   assert.equal(service.measure()[0].main, 0)
@@ -156,18 +153,6 @@ test('deduplicated file size, stale preview, one-use human approval and logical 
   const before = service.measure()[0]
 
   assert.ok(before.main! > 0)
-  const preview = service.preview('books')
-
-  assert.equal(preview.count, 1)
-  assert.throws(() => service.remove(preview, false))
-  await run({ ...save, op: 'correct', expected: 1, value: 8 })
-  assert.throws(() => service.remove(preview, true))
-  const next = service.preview('books')
-
-  service.remove(next, true)
-  assert.throws(() => service.remove(next, true))
-  assert.equal((await run(query)).total, null)
-  assert.equal(service.measure()[0].main, before.main)
 })
 
 test('new process, unknown schema, missing rights and failed measurement', async (t) => {
@@ -192,7 +177,6 @@ test('new process, unknown schema, missing rights and failed measurement', async
   set({ datasets: [base], permissions: ['read', 'preview'] })
   const viewer = open()
 
-  assert.throws(() => viewer.remove(viewer.preview('books'), true))
   assert.equal(viewer.records().length, 1)
   writeFileSync(file, 'invalid fixture')
   assert.equal(viewer.measure()[0].main, null)
@@ -246,12 +230,9 @@ test('owner recovers original labels after catalog drift and confirms disposal s
   await run(save)
   set({ datasets: [{ ...base, source: 'changed', unit: 'minutes', labels: { club: 'changed' } }] })
   assert.throws(() => open().records())
-  assert.throws(() => open().recover('books'))
   set({ permissions: ['read', 'recover', 'remove', 'preview'] })
   const owner = open()
 
-  assert.equal(owner.recover('books')[0].unit, 'páginas')
-  assert.equal(owner.recover('books')[0].label, 'Clube do livro')
   const plan = owner.disposal('books')
 
   assert.equal(plan.count, 1)

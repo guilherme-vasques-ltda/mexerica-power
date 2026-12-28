@@ -120,6 +120,26 @@ test('old events cannot revoke a new generation and gesture frames must match th
   }
 })
 
+test('only a press of this session, seen while a request waits, answers it', async () => {
+  const f = fixture()
+  const waiting = { ...snapshot, approval: { ticketId: 'ticket' } } as unknown as SessionSnapshot
+
+  try {
+    f.send({ kind: 'press', ...scope })
+    f.guard.update(waiting)
+    f.send({ kind: 'press', ...scope, generation: 0 })
+    assert.equal(await f.guard.press.take('ticket'), false)
+    f.send({ kind: 'press', ...scope })
+    assert.equal(await f.guard.press.take('ticket'), true)
+    f.guard.update(snapshot)
+    f.send({ kind: 'press', ...scope })
+    assert.equal(await f.guard.press.take('ticket'), false, 'the request has gone')
+    assert.equal(f.guard.isAvailable(), true)
+  } finally {
+    f.guard.close()
+  }
+})
+
 test('transport drop fails closed and abort before native arm acknowledgement prevents OS dispatch', async () => {
   const f = fixture()
 
@@ -138,6 +158,33 @@ test('transport drop fails closed and abort before native arm acknowledgement pr
   f.pipe.emit('exit', 1)
   assert.equal(await stopped, false)
   assert.equal(f.events.at(-1)?.source, 'watchdog')
+  assert.equal(f.guard.blockingReason(), 'tapLost')
+})
+
+test('a helper still starting is waited for, and once it spoke a late answer is a fault', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+  const f = fixture()
+  const recovered = f.guard.recover()
+
+  t.mock.timers.tick(5_000)
+  assert.equal(f.guard.isAvailable(), true)
+  f.pipe.stdout.emit(
+    'data',
+    JSON.stringify({ kind: 'health', tapActive: true, secureInput: false, human: false }) + '\n',
+  )
+  f.pipe.stdout.emit(
+    'data',
+    JSON.stringify({
+      kind: 'ack',
+      id: f.commands.find(({ op }) => op === 'recover')?.id,
+      ok: true,
+    }) + '\n',
+  )
+  assert.equal(await recovered, true)
+  const late = f.guard.recover()
+
+  t.mock.timers.tick(2_500)
+  assert.equal(await late, false)
   assert.equal(f.guard.blockingReason(), 'tapLost')
 })
 

@@ -61,6 +61,7 @@ export function VaultPasswordForm({
   })
   const makeKey = useMutation({
     mutationFn: () => window.api.vaultPasswordNewKey(),
+    onError: () => toast.error(t('Something went wrong. Try again.')),
     onSuccess: (key) => {
       setGenerated(key)
       setKept(false)

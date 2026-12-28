@@ -2,13 +2,14 @@ import { describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
 
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
+
 import { newBergaCredentials, withoutConnections, ownerBergaCredentials } from './connections'
 import { bergaFullAccess, botLike, coordinatesOnly, coordinationOnlyFor } from './full-access'
 import { withBergaFullAccess } from './full-access-test-support'
 import { opensAsBot, personRefusal } from './guard'
 import { BERGA_SOURCE } from './marker'
 import { refuseExecution } from './permission'
-import { emptyBergaCredentials } from './permissions'
 import { bergaTurnReminder } from './prompt'
 
 const berga = { metadata: { source: BERGA_SOURCE } }
@@ -125,7 +126,7 @@ describe('Berga’s connections', () => {
   })
 
   test('only a selection with nothing in it counts as without connections', () => {
-    const access = emptyBergaCredentials('owner')
+    const access = noConversationCredentials('owner')
 
     expect(withoutConnections(access)).toBe(true)
     expect(withoutConnections({ ...access, updatedAt: new Date('2030-01-01T00:00:00Z') })).toBe(

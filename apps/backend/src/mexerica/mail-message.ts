@@ -161,17 +161,12 @@ export function messageText(budget: MailBudget, omitEmbedded: () => void) {
 export type Message = ReturnType<typeof messageText>
 type Output = Record<string, unknown>
 
-export function nestedBody(
-  value: Output,
-  at: number,
-  context: Message,
-  budget: MailBudget,
-): Output {
+export function nestedBody(value: Output, at: number, context: Message): Output {
   const out: Output = {}
   const content = value.content
 
   if (typeof content !== 'string') return out
-  budget.visit(at + 1)
+  context.budget.visit(at + 1)
   const type = value.contentType ?? value.content_type
   const html =
     (typeof type === 'string' && type.toLowerCase() === 'html') || looksLikeMailHtml(content)
@@ -189,17 +184,12 @@ export function nestedBody(
   return out
 }
 
-export function projectLinks(
-  raw: unknown,
-  context: Message,
-  budget: MailBudget,
-  depth: number,
-): unknown {
+export function projectLinks(raw: unknown, context: Message, depth: number): unknown {
   if (!Array.isArray(raw)) return undefined
   const links: unknown[] = []
 
   for (const item of raw) {
-    budget.visit(depth + 1)
+    context.budget.visit(depth + 1)
     if (typeof item === 'string') {
       const index = links.push('') - 1
 
@@ -244,17 +234,12 @@ export function projectLinks(
   return links
 }
 
-export function attachment(
-  raw: unknown,
-  context: Message,
-  budget: MailBudget,
-  depth: number,
-): unknown {
+export function attachment(raw: unknown, context: Message, depth: number): unknown {
   if (Array.isArray(raw))
     return raw.map((part: unknown) => {
-      budget.visit(depth + 1)
+      context.budget.visit(depth + 1)
 
-      return attachment(part, context, budget, depth + 1)
+      return attachment(part, context, depth + 1)
     })
   if (!mailRecord(raw)) return null
   const out: Output = {}
@@ -263,7 +248,7 @@ export function attachment(
 
   for (const key in raw) {
     if (!Object.hasOwn(raw, key)) continue
-    budget.visit(depth + 1)
+    context.budget.visit(depth + 1)
     const value = raw[key]
 
     if (['name', 'filename', 'fileName', 'file_name'].includes(key) && typeof value === 'string') {
@@ -271,7 +256,7 @@ export function attachment(
         out[key] = clean
       })
     } else {
-      const safe = projectMailMetadata(key, value, '', budget, depth + 1)
+      const safe = projectMailMetadata(key, value, '', context.budget, depth + 1)
 
       context.metadata(out, key, safe)
     }

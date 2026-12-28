@@ -26,6 +26,8 @@ export type XMentionPayload = {
 export type PendingXMention = {
   id: string
   tabId?: number
+  /** The account signed in when it was saved; only that one sends it. */
+  account?: string
   payload: XMentionPayload
 }
 
@@ -47,6 +49,7 @@ export function normalizePendingXMentions(raw: unknown): PendingXMention[] {
     out.push({
       id: rec.id,
       ...(typeof rec.tabId === 'number' ? { tabId: rec.tabId } : {}),
+      ...(typeof rec.account === 'string' ? { account: rec.account } : {}),
       payload: rec.payload,
     })
   }

@@ -23,7 +23,7 @@ export function ChatEngineRow({ engine, onLeave }: { engine: ChatEngine; onLeave
         onLeave()
         engine.onOpen()
       }}
-      className="flex w-full shrink-0 items-center gap-2 border-b border-line-control/60 px-3 py-2 text-left text-[13px] hover:bg-state-hover focus-visible:bg-state-hover focus-visible:outline-none"
+      className="flex w-full shrink-0 items-center gap-2 border-b border-line-control/60 px-3 py-2 text-start text-[13px] hover:bg-state-hover focus-visible:bg-state-hover focus-visible:outline-none"
     >
       <AgentProviderIcon
         provider={control.value?.provider}
@@ -31,8 +31,8 @@ export function ChatEngineRow({ engine, onLeave }: { engine: ChatEngine; onLeave
         className="size-3.5 shrink-0"
       />
       <span className="shrink-0 text-main">{t('Where it runs')}</span>
-      <span className="min-w-0 flex-1 truncate text-right text-secondary">{name}</span>
-      <ChevronRight aria-hidden className="size-3.5 shrink-0 text-tertiary" />
+      <span className="min-w-0 flex-1 truncate text-end text-secondary">{name}</span>
+      <ChevronRight aria-hidden className="size-3.5 shrink-0 text-tertiary rtl:rotate-180" />
     </button>
   )
 }

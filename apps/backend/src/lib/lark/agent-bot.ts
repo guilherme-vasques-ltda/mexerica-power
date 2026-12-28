@@ -4,7 +4,6 @@ import {
   larkAgentThreads,
   larkChatMappings,
   larkProcessedEvents,
-  larkReplyFeedback,
   larkUserMappings,
 } from './agent-bot-store'
 
@@ -18,30 +17,19 @@ import type {
 export {
   larkAgentThreads,
   larkChatMappings,
-  larkPairCodes,
   larkProcessedEvents,
-  larkReplyFeedback,
   larkUserMappings,
   setupLarkAgentIndexes,
 } from './agent-bot-store'
 export type {
   LarkAgentThread,
   LarkChatMapping,
-  LarkPairCode,
   LarkProcessedEvent,
-  LarkReplyFeedback,
   LarkUserMapping,
 } from './agent-bot-store'
 export { consumeLarkPairCode, createLarkPairCode, normalizeLarkPairCode } from './agent-bot-pairing'
 
 // ─── Chat mappings ───────────────────────────────────────────────────────────
-export async function getLarkChatMapping(
-  appId: string,
-  chatId: string,
-): Promise<LarkChatMapping | null> {
-  return await larkChatMappings().findOne({ appId, chatId, enabled: true })
-}
-
 // Any mapping for this chat regardless of enabled state — lets the receive path
 // tell "never linked" (auto-link it) apart from "admin disabled it" (stay quiet).
 export async function getLarkChatMappingAny(
@@ -106,33 +94,19 @@ export async function listLarkUserMappings(teamId: string): Promise<LarkUserMapp
   return await larkUserMappings().find({ teamId }).sort({ updatedAt: -1 }).toArray()
 }
 
-// 1:1 DMs carry no chat mapping (and thus no team), so the sender's own mapping
-// is the only anchor. A user in multiple teams resolves to their most-recently
-// updated mapping.
-export async function getLarkUserMappingByOpenId(
-  appId: string,
-  larkOpenId: string,
-): Promise<LarkUserMapping | null> {
-  return await larkUserMappings().findOne(
-    { appId, larkOpenId, enabled: true },
-    { sort: { updatedAt: -1 } },
-  )
-}
-
 export async function upsertLarkUserMapping(data: {
   appId: string
   larkOpenId: string
   teamId: string
   nuphosUserId: string
   createdBy: string
-  enabled?: boolean
 }): Promise<LarkUserMapping> {
   const now = new Date()
   const mapping = await larkUserMappings().findOneAndUpdate(
     { appId: data.appId, teamId: data.teamId, larkOpenId: data.larkOpenId },
     {
       $setOnInsert: { createdAt: now, createdBy: data.createdBy },
-      $set: { nuphosUserId: data.nuphosUserId, enabled: data.enabled ?? true, updatedAt: now },
+      $set: { nuphosUserId: data.nuphosUserId, enabled: true, updatedAt: now },
     },
     { upsert: true, returnDocument: 'after' },
   )
@@ -243,12 +217,6 @@ export async function getOrCreateLarkAgentThread(data: {
   return { thread, isNew: thread.sessionId === sessionId }
 }
 
-export async function getLarkAgentThreadBySessionId(
-  sessionId: string,
-): Promise<LarkAgentThread | null> {
-  return await larkAgentThreads().findOne({ sessionId })
-}
-
 // Wipes all Lark bridge records for a team on disconnect so a later reinstall
 // (or a different tenant binding) never reuses stale threads/mappings that still
 // carry the old teamId/agentUserId.
@@ -258,33 +226,4 @@ export async function deleteLarkTeamBridgeState(teamId: string): Promise<void> {
     larkUserMappings().deleteMany({ teamId }),
     larkAgentThreads().deleteMany({ teamId }),
   ])
-}
-
-export async function upsertLarkReplyFeedback(data: {
-  appId: string
-  chatId: string
-  messageId: string
-  larkOpenId: string
-  sessionId?: string
-  verdict: 'up' | 'down'
-}): Promise<void> {
-  const now = new Date()
-
-  await larkReplyFeedback().updateOne(
-    {
-      appId: data.appId,
-      chatId: data.chatId,
-      messageId: data.messageId,
-      larkOpenId: data.larkOpenId,
-    },
-    {
-      $setOnInsert: { createdAt: now },
-      $set: {
-        ...(data.sessionId ? { sessionId: data.sessionId } : {}),
-        verdict: data.verdict,
-        updatedAt: now,
-      },
-    },
-    { upsert: true },
-  )
 }

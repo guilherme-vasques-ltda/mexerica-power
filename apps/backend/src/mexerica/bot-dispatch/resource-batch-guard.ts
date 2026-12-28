@@ -146,7 +146,6 @@ export async function enqueueGuardedResourceTurn(
     job.deliveryId,
     conversation.sessionId,
     claim.leaseToken,
-    'dispatched',
   )
 
   if (!admitted) {
@@ -205,7 +204,6 @@ async function admitBatchEventReservation(
     data.deliveryId,
     conversation.sessionId,
     claim.leaseToken,
-    'dispatched',
   )
 
   if (marked) return true

@@ -190,6 +190,7 @@ describe('POST /webhooks/:triggerId', () => {
   test('delivers a bound Trigger through the executor with its payload', async () => {
     stored = webhook()
 
+    // fired()'s turn never finishes, so a response here means it did not wait for the run.
     const res = await post({ status: 'firing' })
 
     expect(res.status).toBe(200)
@@ -261,16 +262,6 @@ describe('POST /webhooks/:triggerId', () => {
       { status: 'firing' },
       { status: 'resolved' },
     ])
-  })
-
-  test('answers only once the conversation has the delivery, and never while running it', async () => {
-    stored = webhook()
-
-    // fired()'s turn never finishes, so a response here means it did not wait for the run.
-    const res = await post()
-
-    expect(res.status).toBe(200)
-    expect(fires).toHaveLength(1)
   })
 
   test('asks the sender to retry when the conversation cannot take the delivery', async () => {

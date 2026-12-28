@@ -47,7 +47,6 @@ export function TeamHomeView({
           key={`${teamId}:${String(refreshKey)}`}
           teamId={teamId}
           isTeamAdmin={isTeamAdmin}
-          revealAt={0}
           onOpenConversation={onOpenConversation}
           onOpenNuphosLink={(href) => {
             onOpenLink(href)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { forgetConversationPreviewSession } from '@/lib/agent/db'
 import { logError } from '@/lib/observability'
 import { REQUIRED_MODEL_REFUSED, topicModelUnavailable } from '@/mexerica/bot-topics/model'
@@ -34,7 +35,13 @@ export async function promptFailure(
   session: Pick<TeamSession, 'conversationId' | 'teamId' | 'openabSessionId'>,
   defaults?: RuntimeDefaults,
 ): Promise<unknown> {
-  if (error instanceof OpenAbRpcError && error.code === -32001) return refusal(error.message)
+  if (error instanceof OpenAbRpcError) {
+    const full = error.kind
+      ? error.kind === 'too_many_prompts'
+      : error.code === -32000 && error.message.startsWith('Too many in-flight prompts')
+
+    if (error.code === -32001 || full) return refusal(error.message)
+  }
   // The agent started for this prompt, or a recreated one, could not be put on the topic's model.
   if (error instanceof OpenAbRpcError && acpErrorCode(error) === REQUIRED_MODEL_REFUSED)
     return topicModelUnavailable()

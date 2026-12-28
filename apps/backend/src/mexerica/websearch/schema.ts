@@ -57,9 +57,9 @@ export const ItemMapSchema = z
 const HttpOverrideSchema = z
   .object({
     url: z.string().min(1).optional(),
-    params: z.record(z.string()).optional(),
-    json: z.record(z.unknown()).optional(),
-    form: z.record(z.string()).optional(),
+    params: z.record(z.string(), z.string()).optional(),
+    json: z.record(z.string(), z.unknown()).optional(),
+    form: z.record(z.string(), z.string()).optional(),
   })
   .strict()
 
@@ -82,10 +82,10 @@ export const HttpRecipeSchema = z
     transport: z.literal('http'),
     method: z.enum(['GET', 'POST']),
     url: z.string().min(1),
-    headers: z.record(z.string()).optional(),
-    params: z.record(z.string()).optional(),
-    json: z.record(z.unknown()).optional(),
-    form: z.record(z.string()).optional(),
+    headers: z.record(z.string(), z.string()).optional(),
+    params: z.record(z.string(), z.string()).optional(),
+    json: z.record(z.string(), z.unknown()).optional(),
+    form: z.record(z.string(), z.string()).optional(),
     recent: HttpOverrideSchema.optional(),
     ranges: z
       .object({
@@ -108,8 +108,8 @@ export const McpHttpRecipeSchema = z
     transport: z.literal('mcp-http'),
     endpoint: z.string().url(),
     toolName: z.string().min(1),
-    args: z.record(z.unknown()),
-    recentArgs: z.record(z.unknown()).optional(),
+    args: z.record(z.string(), z.unknown()),
+    recentArgs: z.record(z.string(), z.unknown()).optional(),
     parser: z.literal('exa-text'),
   })
   .strict()

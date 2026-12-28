@@ -47,7 +47,6 @@ type Acc = Pick<
   PanelCtx,
   | 'activeId'
   | 'credentialAccessRef'
-  | 'credentialOptions'
   | 'defaultPermissionMode'
   | 'kubeContextRef'
   | 'lastCredentialSyncedRef'
@@ -74,7 +73,6 @@ export function useTurnDispatch(acc: Acc) {
   const {
     activeId,
     credentialAccessRef,
-    credentialOptions,
     defaultPermissionMode,
     kubeContextRef,
     lastCredentialSyncedRef,
@@ -222,7 +220,6 @@ export function useTurnDispatch(acc: Acc) {
       newConversationSessionConfig,
       newConversationCredentialAccess,
       credentialAccessRef,
-      credentialOptions,
       lastCredentialSyncedRef,
       setTabs,
       setActiveId,

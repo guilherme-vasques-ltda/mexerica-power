@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -5,9 +6,11 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 let shareable: boolean | undefined
+let readRoster: (team: string) => Promise<{ id: string }[]> = async (_team: string) => []
 
 mock.module('../../api.ts', () => ({
   api: {
+    atlasListTeamMembers: (team: string) => readRoster(team),
     agentGetConversationParticipants: async () => ({
       generalAccess: 'none',
       ...(shareable === undefined ? {} : { shareable }),
@@ -43,7 +46,7 @@ async function render(chat = false) {
   document.body.append(container)
   const root = createRoot(container)
 
-  await act(() =>
+  await act(async () =>
     root.render(
       createElement(SessionParticipants, {
         sessionId: 's',
@@ -72,4 +75,42 @@ test('Share shows only on what may be shared, and on servers that do not say', a
   shareable = false
   assert.equal(await render(), undefined, 'a Bot or what an agent opened offers no Share')
   assert.equal(await render(true), undefined)
+})
+
+test('reopening refreshes the roster and an earlier team cannot replace the current list', async () => {
+  const { useInviteRoster } = await import('../../mexerica/groups/useInviteRoster')
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const delayed = Promise.withResolvers<{ id: string }[]>()
+  let current = 'Ada'
+
+  readRoster = async (team) => (team === 'slow-team' ? delayed.promise : [{ id: current }])
+  function Probe({ team, open }: { team: string; open: boolean }) {
+    const { members } = useInviteRoster(team, open)
+
+    return members?.map((member) => member.id).join(',') ?? ''
+  }
+
+  const renderRoster = async (team: string, open = true) => {
+    await act(async () => root.render(<Probe team={team} open={open} />))
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)))
+  }
+
+  try {
+    await renderRoster('initial')
+    assert.equal(container.textContent, 'Ada')
+    await renderRoster('initial', false)
+    current = 'Eva'
+    await renderRoster('initial')
+    assert.equal(container.textContent, 'Eva')
+    await renderRoster('slow-team')
+    assert.equal(container.textContent, '')
+    current = 'Ben'
+    await renderRoster('next')
+    await act(async () => delayed.resolve([{ id: 'Ada' }]))
+    assert.equal(container.textContent, 'Ben')
+  } finally {
+    await act(() => root.unmount())
+  }
 })

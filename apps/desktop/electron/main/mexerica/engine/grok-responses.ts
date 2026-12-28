@@ -28,7 +28,6 @@ import type { GrokModelCallUsage } from './grok-responses-wire.ts'
 import type { NativeToolAdapter } from './native-tool-turn.ts'
 import type { ToolTurnRef } from './tool-exchange-contract.ts'
 
-export type { GrokModelCallUsage } from './grok-responses-wire.ts'
 export const GROK_RESPONSES_REVISION = '1'
 export const isDirectGrokResponses = (baseUrl: string) => baseUrl === GROK_RESPONSES_BASE
 const MAX_POSTS = 16

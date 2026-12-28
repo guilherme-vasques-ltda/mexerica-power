@@ -31,6 +31,7 @@ struct ChannelView: View {
     @State private var liveCallControl = BotDirectCallControl()
     #endif
     @State private var draft = ""
+    @State private var moderation = ModerationState()
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
     /// Raises the keyboard when a reply is chosen.
@@ -45,6 +46,7 @@ struct ChannelView: View {
     /// The Bot whose agent is being switched, from the offline strip.
     @State private var switchingBot: ChatSession?
     @State private var openCard: ToolCard?
+    @State private var openPage: PageCardModel?
     /// A to-do, Inbox card or Trigger a post named, open over the chat (#6602).
     @State private var shownEntity: ResolvedEntity?
     @State private var switchError: String?
@@ -158,6 +160,7 @@ struct ChannelView: View {
                 MexericaWhatsappCard(bot: bot)
                 PlanStatusCard(bot: bot)
                 BotToolsCard(bot: bot)
+                BotInterviewCard(bot: bot, name: title)
                 BotInitiativeCard(bot: bot)
             }
         }
@@ -168,7 +171,9 @@ struct ChannelView: View {
         .sheet(isPresented: Binding(get: { editingBot != nil }, set: { if !$0 { editingBot = nil } })) {
             let row = store.bots.first { $0.sessionId == bot.sessionId }
             EditBotSheet(title: title, avatar: row?.avatar ?? agent?.avatar ?? "", background: row?.avatarBackground ?? agent?.avatarBackground,
-                         instructions: row?.instructions) { name, face, text in
+                         instructions: row?.instructions,
+                         versions: InstructionVersionsAPI(token: store.token, teamId: bot.teamId, botId: bot.sessionId),
+                         onRestored: { _ in Task { await store.reload(afterChange: true) } }) { name, face, text in
                 try await store.saveBot(bot.sessionId, title: name, face: face, instructions: text)
             }
         }
@@ -239,8 +244,7 @@ struct ChannelView: View {
     /// question or a tool approval shows none: its card answers it.
     private var inTurn: [ChannelAgent] {
         channel.agents.filter { agent in
-            guard let observation = store.observations.value(team: channel.teamId, session: agent.sessionId) else { return false }
-            return observation.typing(in: channel.channelId) && !observation.holdsRequest
+            agent.typing(in: channel.channelId, own: store.observations.value(team: channel.teamId, session: agent.sessionId))
         }
     }
 
@@ -283,6 +287,8 @@ struct ChannelView: View {
                 }
             }
             .navigationTitle(channel.title)
+            .moderation(moderation, api: ModerationAPI(token: store.token, base: NuphosAPI.baseURL(for: store.token)),
+                        teamId: channel.teamId, directId: channel.channelId)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             .keepsNavigationBar()
@@ -293,7 +299,7 @@ struct ChannelView: View {
                 if let row = store.channels.first(where: { $0.sessionId == channel.channelId }) {
                     ToolbarItem(placement: .topBarTrailing) { pinButton(row) }
                 }
-                if (channel.botId != nil && canOpenTask) || desktopBot != nil {
+                if (channel.botId != nil && canOpenTask) || desktopBot != nil || moderation.direct != nil {
                     ToolbarItem(placement: .topBarTrailing) { more }
                 }
             }
@@ -334,6 +340,7 @@ struct ChannelView: View {
                 }
             }
             .fullScreenCover(item: $openCard) { ToolCardPanel(card: $0) }
+            .pageCardSheet($openPage)
             .sheet(isPresented: Binding(get: { shownEntity != nil }, set: { if !$0 { shownEntity = nil } })) {
                 if let entity = shownEntity {
                     if entity.kind == .trigger, let bot = entity.target?.sessionId {
@@ -454,6 +461,15 @@ struct ChannelView: View {
                     desktop = DesktopSession(teamId: channel.teamId, sessionId: bot, token: store.token)
                 } label: { Label("Desktop", image: "lucide-monitor") }
             }
+            if let direct = moderation.direct {
+                if moderation.features.reports {
+                    Button("Report member") { moderation.report(.member(direct.memberId)) }
+                }
+                Button(direct.blocked ? "Unblock member" : "Block member", role: direct.blocked ? nil : .destructive) {
+                    moderation.prompt = .block(!direct.blocked)
+                }
+                .accessibilityIdentifier("moderation.block")
+            }
         } label: {
             Label("More", image: "lucide-ellipsis")
         }
@@ -515,10 +531,15 @@ struct ChannelView: View {
                         onSwitchRuntime: owns(channel.botId) && botSession != nil ? { switchingBot = botSession } : nil)
                     .padding(.horizontal, 16)
             }
-            if let reply = channel.replying { ReplyChip(reply: reply) { channel.replying = nil } }
+            if moderation.direct?.blocked == true {
+                Text("Direct contact is blocked in this team.").foregroundStyle(Theme.muted)
+                    .font(Theme.Text.secondary).padding(.horizontal, 16)
+            } else if let reply = channel.replying {
+                ReplyChip(reply: reply) { channel.replying = nil }
+            }
             ChatComposerBar(
                 text: $draft,
-                canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed,
+                canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true,
                 editRequest: $channel.unsent,
                 replies: replyChat,
                 // `@` offers the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
@@ -639,7 +660,8 @@ struct ChannelView: View {
 
     /// Swiping a post right replies to it, where the viewer can post.
     private func replyAction(_ row: ChatRow) -> (() -> Void)? {
-        guard case .channel(_, .post(let post, _)) = row, !channel.readOnly, !post.sending else { return nil }
+        guard case .channel(_, .post(let post, _)) = row, !channel.readOnly, !post.sending,
+              moderation.direct?.blocked != true else { return nil }
         return { reply(to: post) }
     }
 
@@ -650,6 +672,10 @@ struct ChannelView: View {
             case .time(let date):
                 TimestampLabel(date: date)
             case .post(let post, let first):
+                let mine = post.isMine(viewerId: channel.viewerId)
+                let report = mine || post.isRecord || post.sending ? nil : moderation.messages(
+                    channel.channelId, post.id, member: post.isAgent || post.removed ? nil : post.senderId
+                )
                 VStack(spacing: 6) {
                     if channel.wakingPostId == post.id || (channel.wakeFailed && channel.lastSubmittedRowID == "post.\(post.id)") {
                         HStack(spacing: 8) {
@@ -666,13 +692,13 @@ struct ChannelView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     // A Bot's 1:1 chat names nobody: the header already says who answers.
-                    ChannelPostRow(post: post, first: first && post.senderId != channel.botId, mine: post.isMine(viewerId: channel.viewerId),
+                    ChannelPostRow(post: post, first: first && post.senderId != channel.botId, mine: mine,
                                    upload: channel.sendingUploads[post.id], channel: channel,
                                    onLink: open(link:),
                                    onOpenBot: post.isAgent ? openBot(post.senderId) : nil,
                                    flashed: flashed == post.id,
-                                   onReply: channel.readOnly || post.sending ? nil : { reply(to: post) },
-                                   onQuote: show)
+                                   onReply: channel.readOnly || post.sending || moderation.direct?.blocked == true ? nil : { reply(to: post) },
+                                   onQuote: show, report: report)
                 }
             case .paused(let text):
                 PausedLine(text: text)
@@ -704,7 +730,7 @@ struct ChannelView: View {
             case .typing(let agents, let fallback):
                 TypingRow(agents: agents, teamId: channel.teamId, fallback: fallback)
             case .card(let card):
-                ToolCardView(card: card) { openCard = card }
+                ToolCardView(card: card, page: BotPage(card.id, in: botSession?.messages ?? [], teamId: channel.teamId), onPage: { openPage = $0 }) { openCard = card }
             case .question(let question):
                 BotQuestionCard(
                     question: question,
@@ -849,6 +875,7 @@ private struct ChannelPostRow: View {
     /// The long-press menu and VoiceOver reply with it; nil where the viewer cannot post.
     var onReply: (() -> Void)?
     var onQuote: (ChannelReply) -> Void = { _ in }
+    var report: ModerationActions?
 
     @State private var selectionRequest = 0
     @State private var pickingReaction = false
@@ -858,10 +885,9 @@ private struct ChannelPostRow: View {
     /// Anyone who may post here reacts to any post the chat has stored.
     private var canReact: Bool { channel.reactions.viewer != nil && !post.sending }
 
-    /// The groups' files when the chat has read them all; else the card reads them.
-    private func read(_ groupIds: [String]) -> [TransferDownloadGroup.File]? {
-        let groups = groupIds.compactMap { channel.files[$0] }
-        return groups.count == groupIds.count ? groups.flatMap { $0 } : nil
+    /// Pass along each group the chat has already read.
+    private func read(_ groupIds: [String]) -> [String: [TransferDownloadGroup.File]] {
+        groupIds.reduce(into: [:]) { $0[$1] = channel.files[$1] }
     }
 
     /// The objects the post's text links to, as read so far; nil when it links none.
@@ -884,7 +910,7 @@ private struct ChannelPostRow: View {
                     if first, !mine { header }
                     if !post.uploads.isEmpty {
                         TransferCard(groupIds: post.uploads.map(\.groupId), fromUser: mine,
-                                     names: post.uploads.flatMap { $0.files.map(\.fileName) },
+                                     names: post.uploads.reduce(into: [:]) { $0[$1.groupId] = $1.files.map(\.fileName) },
                                      files: read(post.uploads.map(\.groupId)), resolve: channel.transferGroup)
                     }
                     if let upload { localAttachments(upload.attachments) }
@@ -913,6 +939,10 @@ private struct ChannelPostRow: View {
                     }
                     #endif
                     if post.isAgent { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
+                    if let report {
+                        Button("Report message", action: report.message).accessibilityIdentifier("moderation.reportMessage")
+                        if let member = report.member { Button("Report member", action: member) }
+                    }
                 }
                 MessageReactionsView(reactions: channel.reactions, messageId: post.id, server: post.reactions, trailing: mine,
                                      onAdd: canReact ? { pickingReaction = true } : nil)
@@ -930,6 +960,10 @@ private struct ChannelPostRow: View {
             if canReact { Button("Add reaction") { pickingReaction = true } }
             if !post.text.isEmpty { Button("Select Text") { selectionRequest += 1 } }
             if post.isAgent, !channel.rewinder.busy { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
+            if let report {
+                Button("Report message", action: report.message)
+                if let member = report.member { Button("Report member", action: member) }
+            }
         }
     }
 

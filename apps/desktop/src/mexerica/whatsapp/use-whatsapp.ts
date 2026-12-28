@@ -20,7 +20,7 @@ export const CONVERSATIONS_MS = 15_000
 /** The server keeps a picture for hours; asking again now and then catches a new one. */
 const PICTURE_MS = 30 * 60 * 1000
 
-const whatsappKey = (teamId: string, bot: string) =>
+export const whatsappKey = (teamId: string, bot: string) =>
   [...queryKeys.team(teamId), 'mexerica-whatsapp', bot] as const
 
 /** The server's WhatsApp offer; null (no screen at all) until it announces one. */
@@ -228,4 +228,17 @@ export function usePairingQr(teamId: string, bot: string, open: boolean) {
   }, [teamId, bot, open])
 
   return qr
+}
+
+export function useWhatsappDrafts(teamId: string, bot: string, contactId: string) {
+  return useQuery(
+    {
+      queryKey: [...whatsappKey(teamId, bot), 'drafts', contactId],
+      queryFn: () => window.api.mexericaWhatsapp(teamId, bot, { kind: 'drafts', contactId }),
+      gcTime: 0,
+      refetchInterval: CONVERSATIONS_MS,
+      retry: false,
+    },
+    queryClient,
+  )
 }

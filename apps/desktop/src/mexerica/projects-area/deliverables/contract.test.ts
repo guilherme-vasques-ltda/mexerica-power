@@ -2,12 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import {
-  DELIVERABLE_KINDS,
-  DELIVERABLE_LIMITS,
-  deliverablesRequest,
-  isDeliverablesOperation,
-} from './contract.ts'
+import { DELIVERABLE_LIMITS, deliverablesRequest, isDeliverablesOperation } from './contract.ts'
 import { parseDeliverable, parseDeliverableAnswer, parseDeliverableList } from './parse.ts'
 
 import type { Deliverable, DeliverablesOperation } from './contract.ts'
@@ -182,7 +177,6 @@ test('every deliverable route the app asks for is one the server declares', asyn
 
     assert.ok(route in declared, route)
   }
-  assert.equal(DELIVERABLE_KINDS.length, 6)
 })
 
 test('a deliverable reads back and unknown fields are ignored, never kept', () => {
@@ -227,7 +221,7 @@ test('a list keeps every well-formed deliverable and drops the rest', () => {
 })
 
 test('an older server that does not announce deliverables hides them', async () => {
-  const { deliverablesEnabled } = await import('./client.ts')
+  const { projectCapabilities } = await import('../../projects/client.ts')
   let answer: unknown = { projects: 1 }
   let ok = true
   let status = 200
@@ -245,10 +239,42 @@ test('an older server that does not announce deliverables hides them', async () 
     },
   })
 
-  assert.equal(await deliverablesEnabled(team), false)
+  assert.equal((await projectCapabilities(team)).deliverables, false)
   answer = { projects: 1, deliverables: 1 }
-  assert.equal(await deliverablesEnabled(team), true)
+  assert.equal((await projectCapabilities(team)).deliverables, true)
   ok = false
   status = 404
-  assert.equal(await deliverablesEnabled(team), false)
+  assert.equal((await projectCapabilities(team)).deliverables, false)
+  status = 0
+  await assert.rejects(projectCapabilities(team), 'a check without an answer is not a no')
+})
+
+test('mentions, comments and history need deliverables, and workflows do not', async () => {
+  const { projectCapabilities } = await import('../../projects/client.ts')
+  const extras = { deliverableMentions: 1, deliverableComments: 1, deliverableHistory: 1 }
+  const read = async (value: unknown) => {
+    Object.assign(globalThis, {
+      window: { api: { mexericaProjects: async () => ({ ok: true, value }) } },
+    })
+    const all = await projectCapabilities(team)
+
+    return [
+      all.deliverables,
+      all.deliverableMentions,
+      all.deliverableComments,
+      all.deliverableHistory,
+      all.workflows,
+    ]
+  }
+
+  assert.deepEqual(await read({ ...extras, projectWorkflows: 1 }), [
+    false,
+    false,
+    false,
+    false,
+    true,
+  ])
+  assert.deepEqual(await read({ ...extras, deliverables: 1 }), [true, true, true, true, false])
+  assert.deepEqual(await read({ deliverables: 1 }), [true, false, false, false, false])
+  assert.deepEqual(await read({ ...extras, deliverables: 2 }), [false, false, false, false, false])
 })

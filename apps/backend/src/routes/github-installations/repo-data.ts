@@ -1,9 +1,8 @@
 import { z } from 'zod'
 
-import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
-import { AppError } from '@/lib/errors'
+import { getInstallationToken } from '@/lib/byos/github'
 import { zv } from '@/lib/validate'
-import { handleGithubError } from '@/routes/github-installations/shared'
+import { githubJsonFor, handleGithubRepoError } from '@/routes/github-installations/shared'
 
 import { registerGithubPullDetailRoute } from './pull-detail'
 
@@ -42,38 +41,24 @@ export function registerGithubRepoDataRoutes(
 
       try {
         const { token } = await getInstallationToken(installationId)
-        const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=${state}&per_page=${String(per_page)}&page=${String(page)}`
-        const res = await fetch(url, {
-          headers: {
-            Authorization: `token ${token}`,
-            Accept: 'application/vnd.github+json',
-            'X-GitHub-Api-Version': '2022-11-28',
-            'User-Agent': 'mexerica-backend',
-          },
-          signal: AbortSignal.timeout(30_000),
-        })
-
-        if (!res.ok) {
-          const text = await res.text().catch(() => '')
-
-          throw new GithubApiError(
-            res.status,
-            `GitHub API pulls failed: ${String(res.status)} ${text}`,
-          )
-        }
-        const raw = (await res.json()) as {
-          number: number
-          title: string
-          state: string
-          draft: boolean
-          user: { login: string; avatar_url: string } | null
-          labels: { name: string; color: string }[]
-          created_at: string
-          updated_at: string
-          html_url: string
-          head: { ref: string }
-          base: { ref: string }
-        }[]
+        const raw = await githubJsonFor(
+          token,
+          `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+        )<
+          {
+            number: number
+            title: string
+            state: string
+            draft: boolean
+            user: { login: string; avatar_url: string } | null
+            labels: { name: string; color: string }[]
+            created_at: string
+            updated_at: string
+            html_url: string
+            head: { ref: string }
+            base: { ref: string }
+          }[]
+        >(`/pulls?state=${state}&per_page=${String(per_page)}&page=${String(page)}`, 'pulls')
         const pulls = raw.map((pr) => ({
           number: pr.number,
           title: pr.title,
@@ -91,21 +76,7 @@ export function registerGithubRepoDataRoutes(
 
         return c.json({ pulls })
       } catch (e) {
-        if (e instanceof GithubApiError) {
-          if (e.status === 404)
-            throw new AppError(
-              404,
-              'repo_not_found',
-              'Repository not found or not accessible to this installation',
-            )
-          if (e.status === 403)
-            throw new AppError(
-              403,
-              'repo_forbidden',
-              'Installation does not have pull request access to this repository',
-            )
-        }
-        handleGithubError(e, 'Failed to list pull requests')
+        handleGithubRepoError(e, 'pull request', 'Failed to list pull requests')
       }
     },
   )
@@ -121,26 +92,10 @@ export function registerGithubRepoDataRoutes(
 
       try {
         const { token } = await getInstallationToken(installationId)
-        const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/runs?per_page=${String(per_page)}&page=${String(page)}`
-        const res = await fetch(url, {
-          headers: {
-            Authorization: `token ${token}`,
-            Accept: 'application/vnd.github+json',
-            'X-GitHub-Api-Version': '2022-11-28',
-            'User-Agent': 'mexerica-backend',
-          },
-          signal: AbortSignal.timeout(30_000),
-        })
-
-        if (!res.ok) {
-          const text = await res.text().catch(() => '')
-
-          throw new GithubApiError(
-            res.status,
-            `GitHub API actions/runs failed: ${String(res.status)} ${text}`,
-          )
-        }
-        const raw = (await res.json()) as {
+        const raw = await githubJsonFor(
+          token,
+          `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+        )<{
           total_count: number
           workflow_runs: {
             id: number
@@ -154,7 +109,7 @@ export function registerGithubRepoDataRoutes(
             updated_at: string
             html_url: string
           }[]
-        }
+        }>(`/actions/runs?per_page=${String(per_page)}&page=${String(page)}`, 'actions/runs')
         const runs = raw.workflow_runs.map((r) => ({
           id: r.id,
           name: r.name,
@@ -170,21 +125,7 @@ export function registerGithubRepoDataRoutes(
 
         return c.json({ runs, totalCount: raw.total_count })
       } catch (e) {
-        if (e instanceof GithubApiError) {
-          if (e.status === 404)
-            throw new AppError(
-              404,
-              'repo_not_found',
-              'Repository not found or not accessible to this installation',
-            )
-          if (e.status === 403)
-            throw new AppError(
-              403,
-              'repo_forbidden',
-              'Installation does not have Actions access to this repository',
-            )
-        }
-        handleGithubError(e, 'Failed to list workflow runs')
+        handleGithubRepoError(e, 'Actions', 'Failed to list workflow runs')
       }
     },
   )

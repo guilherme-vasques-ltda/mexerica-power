@@ -4,11 +4,11 @@ import { ipcRenderer } from 'electron'
 export const transcriptionPreloadApi = {
   mexericaTranscriptionCapabilities: () => ipcRenderer.invoke('mexerica:transcriptionCapabilities'),
   mexericaTranscriptionKeys: () => ipcRenderer.invoke('mexerica:transcriptionKeys'),
-  mexericaSaveTranscriptionKey: (key: string, provider?: string) =>
+  mexericaSaveTranscriptionKey: (key: string, provider: string) =>
     ipcRenderer.invoke('mexerica:saveTranscriptionKey', key, provider),
-  mexericaTestTranscriptionKey: (provider?: string) =>
+  mexericaTestTranscriptionKey: (provider: string) =>
     ipcRenderer.invoke('mexerica:testTranscriptionKey', provider),
-  mexericaRemoveTranscriptionKey: (provider?: string) =>
+  mexericaRemoveTranscriptionKey: (provider: string) =>
     ipcRenderer.invoke('mexerica:removeTranscriptionKey', provider),
   mexericaTranscriptionUsage: () => ipcRenderer.invoke('mexerica:transcriptionUsage'),
   mexericaTranscriptionPreference: () => ipcRenderer.invoke('mexerica:transcriptionPreference'),

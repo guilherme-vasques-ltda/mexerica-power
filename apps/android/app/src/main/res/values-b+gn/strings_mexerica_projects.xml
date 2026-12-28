@@ -3,6 +3,7 @@
     <string name="mexerica_projects_title">Proyecto-kuéra rehegua</string>
     <string name="mexerica_projects_leave">Esẽ proyectógui</string>
     <string name="mexerica_projects_failed">Ndaikatúi osalva. Eñeha’ã jey.</string>
+    <string name="mexerica_projects_changed">Ambue tapicha omoambue ko proyecto. Eipe’a jey ehecha hag̃ua ñemoambue eñongatu mboyve.</string>
     <string name="mexerica_projects_empty">Ndaipóri proyectos gueteri. Proyecto ombyaty GitHub repositorios.</string>
     <plurals name="mexerica_projects_repos_count">
         <item quantity="one">%1$d repositorio</item>
@@ -32,7 +33,7 @@
     <string name="mexerica_projects_create">Ojapo proyecto</string>
     <string name="mexerica_projects_save">Oñongatu</string>
     <string name="mexerica_projects_delete_title">¿Ombogue %1$s?</string>
-    <string name="mexerica_projects_delete_body">Hembiapokuéra ha Bots opyta, proyecto ÿre. Umi clon oĩmava komputadórape ndojepeʼái. Umi tembiapo rape ñemboguata ojeipe’áva gueteri oñembogue.</string>
+    <string name="mexerica_projects_delete_body">Proyecto oguerekóramo iBot tee, upe Bot ha umi tembiapo oipe’ava’ekue oñeñongatu archívope, oñemboguatáramo jepe gueteri. Ambue tembiapo ha Bots opyta, proyecto ỹre. Umi clon oĩmava komputadórape ndojepeʼái. Umi tembiapo rape ñemboguata ojeipe’áva gueteri oñembogue.</string>
     <string name="mexerica_projects_bot_menu">Proyecto rehegua</string>
     <string name="mexerica_projects_bot_title">Proyecto %1$s-pe g̃uarã</string>
     <string name="mexerica_projects_none">Ndaipóri proyecto</string>

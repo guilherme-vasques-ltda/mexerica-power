@@ -37,11 +37,8 @@ mock.module('../../../mexerica/connect-ai/state', () => ({
   useConnectAiLinks: () => [],
   useLegacyAiLinks: () => ({ data: [], isLoading: false }),
   useConnectAiCard: () => undefined,
-  setConnectAiLinks: () => {},
 }))
-mock.module('../../../mexerica/connect-ai/mexerica-ai-offer', () => ({
-  useMexericaAiOffered: () => false,
-}))
+mock.module('../../../mexerica/connect-ai/mexerica-ai-offer', () => ({}))
 mock.module('../../../mexerica/connect-ai/ConnectAiSection', () => ({
   ConnectAiSection: () => null,
 }))

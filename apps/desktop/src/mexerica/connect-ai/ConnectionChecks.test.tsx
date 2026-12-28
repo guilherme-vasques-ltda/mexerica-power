@@ -340,14 +340,6 @@ const parityCases = [
   ['maritaca', 'openai-chat', ['fixture-other', 'S5-br-sp', 'S5'], ['S5', 'S5-br-sp']],
   ['fireworks', 'openai-chat', ['fixture-fw-a', 'fixture-fw-b'], ['fixture-fw-a', 'fixture-fw-b']],
   [
-    'kimi',
-    'openai-chat',
-    ['fixture-moon-a', 'fixture-moon-b'],
-    ['fixture-moon-a', 'fixture-moon-b'],
-  ],
-  ['glm', 'openai-chat', ['fixture-glm-a', 'fixture-glm-b'], ['fixture-glm-a', 'fixture-glm-b']],
-  ['openrouter', 'openai-chat', ['fixture-or-a', 'fixture-or-b'], ['fixture-or-a', 'fixture-or-b']],
-  [
     'other',
     'openai-chat',
     ['fixture-chat-a', 'fixture-chat-b'],

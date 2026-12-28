@@ -1,5 +1,7 @@
 import { pinnedFetch } from '@/lib/net/safe-outbound'
 
+import type { OfficialMcpGrant } from './store'
+
 const TIMEOUT_MS = 15_000
 const MAX_BYTES = 64 * 1024
 
@@ -8,17 +10,34 @@ const MAX_BYTES = 64 * 1024
  * the provider no longer knows our client; `limited` is a refusal for too many requests, with
  * nothing spent; `ambiguous` means the
  * request may have reached the provider (a rotating refresh token may be spent), so it is not
- * repeated; `rejected` is a refusal or an answer outside the contract. Never carries the
- * provider's body, codes or tokens.
+ * repeated; `overreach` is a grant refused under `exactGrant`, kept in `refused` only so it can be
+ * revoked; `rejected` is a refusal or an answer outside the contract. The message never
+ * carries the provider's body, codes or tokens.
  */
 export class OfficialMcpOAuthError extends Error {
   constructor(
     readonly kind:
-      'invalid_grant' | 'invalid_client' | 'limited' | 'ambiguous' | 'rejected' | 'metadata',
+      | 'invalid_grant'
+      | 'invalid_client'
+      | 'limited'
+      | 'ambiguous'
+      | 'overreach'
+      | 'rejected'
+      | 'metadata',
     /** For `limited`: how long the provider asked to wait. */
     readonly retryAfterMs?: number,
   ) {
     super(`Official MCP authorization failed (${kind})`)
+  }
+
+  /** For `overreach`. Not enumerable, so a log of the error leaves the tokens out. */
+  declare readonly refused?: OfficialMcpGrant
+
+  static overreach(refused?: OfficialMcpGrant) {
+    return Object.defineProperty(new OfficialMcpOAuthError('overreach'), 'refused', {
+      value: refused,
+      enumerable: false,
+    })
   }
 }
 

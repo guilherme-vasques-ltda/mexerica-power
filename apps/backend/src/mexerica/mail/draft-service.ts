@@ -77,7 +77,7 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
     { signal, guard }: MailRun,
     account: AccountRow,
     row: DraftRow,
-    content: DraftContent,
+    apart: { content: DraftContent; bytes: Buffer[] },
     raw: Buffer,
   ): Promise<SendResult> {
     try {
@@ -86,7 +86,12 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
       await recorded('release', settle(row, 'draft'))
       throw error
     }
-    const outcome = await sender.send(account, raw, recipientsOf(content), signal, content.reply)
+    const { content } = apart
+    const to = recipientsOf(content)
+    const outcome = await sender.send(account, raw, to, signal, content.reply, {
+      ...apart,
+      guard,
+    })
 
     if (outcome.state === 'refused') {
       await recorded('refused', settle(row, 'draft'))
@@ -208,10 +213,10 @@ export function createDraftService(mailbox: Mailbox, sender: Sender<AccountRow>)
           const bytes = await Promise.all(content.files.map((file) => fileBytes(scope, file)))
           const raw = await compose(account, content, bytes)
 
-          await sender.ready(account, run)
+          await sender.ready(account, run, raw)
           const taken = await claimForSending(row)
 
-          delivery = deliver(run, account, taken, content, raw)
+          delivery = deliver(run, account, taken, { content, bytes }, raw)
 
           return delivery
         })

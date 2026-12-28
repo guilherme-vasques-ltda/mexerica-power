@@ -44,15 +44,12 @@ final class SecretFormUITests: XCTestCase {
         capture("sent")
     }
 
-    /// Attached to the test's result; also written to `FORM_SHOTS` when that names a folder.
+    /// Attached to the test's result.
     private func capture(_ name: String) {
         let screenshot = XCUIScreen.main.screenshot()
         let attachment = XCTAttachment(screenshot: screenshot)
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        if let folder = ProcessInfo.processInfo.environment["FORM_SHOTS"] {
-            try? screenshot.pngRepresentation.write(to: URL(filePath: folder).appending(path: "\(name).png"))
-        }
     }
 }

@@ -7,17 +7,14 @@ import * as React from 'react'
 import { inputGroupControlClass } from './input-group'
 
 const Combobox = ComboboxPrimitive.Root
-const ComboboxValue = ComboboxPrimitive.Value
 const ComboboxSeparator = ComboboxPrimitive.Separator
 
-export { Combobox, ComboboxSeparator, ComboboxValue }
+export { Combobox, ComboboxSeparator }
 
 export const ComboboxTrigger = React.forwardRef<
   HTMLButtonElement,
-  React.ComponentPropsWithoutRef<typeof ComboboxPrimitive.Trigger> & {
-    showIcon?: boolean
-  }
->(function ComboboxTrigger({ className, children, showIcon = true, ...props }, ref) {
+  React.ComponentPropsWithoutRef<typeof ComboboxPrimitive.Trigger>
+>(function ComboboxTrigger({ className, children, ...props }, ref) {
   return (
     <ComboboxPrimitive.Trigger
       ref={ref}
@@ -31,9 +28,7 @@ export const ComboboxTrigger = React.forwardRef<
       {...props}
     >
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      {showIcon && (
-        <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-tertiary" strokeWidth={2} />
-      )}
+      <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-tertiary" strokeWidth={2} />
     </ComboboxPrimitive.Trigger>
   )
 })

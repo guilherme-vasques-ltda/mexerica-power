@@ -87,6 +87,15 @@ describe('redactErrorEvent', () => {
     assert.equal(props.$current_url, 'https://app.example.test/teams/team-a/drive/browse%3Afolder')
   })
 
+  test('a pageview strips the full link payload including folder names and account IDs', () => {
+    const path =
+      '/teams/team-a/drive/' +
+      encodeURIComponent('browse:link:["personal","owner","Contas/Projetos",null]')
+    const eventData = redactErrorEvent(event('$pageview', { pathname: path }))
+
+    assert.equal(eventData?.properties.pathname, '/teams/team-a/drive/browse%3Alink')
+  })
+
   test('a pageview address keeps only the listed parameters', () => {
     const cases = [
       ['/teams/a/files?path=Example%2Fplan.pdf', '/teams/a/files'],

@@ -7,7 +7,6 @@ import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { listDirectorLog, readDirector, setupDirector } from './director-store'
 import { directorTools } from './director-tools'
-import { directorLessonsInput } from './director-tools-input'
 
 import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -106,7 +105,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Director tools on MongoDB', () =
     expect(edited.lesson.evidence).toBeUndefined()
     expect(edited.lesson.confidence).toBeUndefined()
     expect(edited.lesson.confounded).toBeUndefined()
-    expect(directorLessonsInput.safeParse({ action: 'remove', id }).success).toBe(false)
     const listed = (await call('berga_director_lessons', { action: 'list' })) as {
       lessons: { id: string }[]
     }

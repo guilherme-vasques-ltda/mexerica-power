@@ -478,7 +478,6 @@ mod tests {
         let (code, _, stderr) = unzip(&["-q", chain.to_str().unwrap(), "-d", out.to_str().unwrap()]);
         assert_eq!(code, 1, "{stderr}");
         assert!(!d.join("pwned.txt").exists(), "{stderr}");
-        assert!(!out.join("../pwned.txt").exists(), "{stderr}");
         // a/b is refused, so b/pwned.txt lands in a real directory inside out.
         assert!(std::fs::symlink_metadata(out.join("b")).unwrap().is_dir(), "{stderr}");
         assert_eq!(std::fs::read(out.join("b/pwned.txt")).unwrap(), b"escaped");

@@ -51,7 +51,6 @@ const boundaries: Record<string, Record<string, unknown>> = {
   '../../shell-env.ts': { resolveShellEnv: noop },
   '../../vault/computer.ts': { sharedWithComputer: noop, sharedItem: noop },
   '../../project-memory/service.ts': { projectPromptMemory: noop },
-  '../app-paths.ts': { leftAloneDir: null },
   // Electron's side of the automatic update switch (Settings > Updates).
   '../auto-update-electron.ts': {
     readAutoInstall: () => ({ enabled: true }),

@@ -81,6 +81,38 @@ test('lists visible Captains using the public cursor and keeps selected ones vis
   })
 })
 
+test('only an emoji face leaves the server, in the list and in the conversation', async () => {
+  const avatar = {
+    kind: 'emoji',
+    value: '🍊',
+    background: '#2255aa',
+    image: 'https://x.test/a.png',
+  }
+  const faces = [
+    [avatar, { emoji: '🍊', background: '#2255aa' }],
+    [{ ...avatar, background: 'url(https://x.test/a.png)' }, { emoji: '🍊' }],
+    [{ kind: 'preset', value: 'preset_fiction', background: '#2255aa' }, undefined],
+    [{ ...avatar, value: 'x'.repeat(17) }, undefined],
+    [{ kind: 'emoji' }, undefined],
+    [null, undefined],
+  ]
+
+  for (const [sent, shown] of faces) {
+    const api = fake({
+      '/captains?limit=100': { items: [{ ...captain, avatar: sent }], cursor: null },
+      '/threads/jam_captain': captain,
+      '/captains/jam_captain': { ...captain, avatar: sent },
+      '/threads/jam_captain/messages?limit=40&before=7ZZZZZZZZZZZZZZZZZZZZZZZZZ': page,
+    })
+    const list = await capyRead({ kind: 'capy-captains', revision }, key, api.get)
+    const read = await capyRead(history, key, api.get)
+
+    expect((list as { items: { face?: unknown }[] }).items[0]!.face).toEqual(shown)
+    expect((read as { captain: { face?: unknown } }).captain.face).toEqual(shown)
+    expect(JSON.stringify([list, read])).not.toContain('x.test')
+  }
+})
+
 test('archived and missing Captains are omitted, and a failed lookup never returns stale pins', async () => {
   const ids = [captain.id, 'jam_archived', 'jam_missing']
   const read = async (path: string) => {

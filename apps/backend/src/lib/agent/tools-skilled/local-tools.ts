@@ -38,14 +38,11 @@ export type LocalExecToolResult =
   { stdout: string; stderr: string; exitCode: number } | { error: string }
 
 /**
- * Client tools that still run in the Electron renderer via the classic
- * client-tool/decision-wait flow: port-forwards and attachment transfer.
- * `local_exec` is no longer one of these — see createLocalExecTool below.
+ * Client tools that run in the Electron renderer via the classic
+ * client-tool/decision-wait flow: the port-forwards.
  */
-export function createLocalTools(localToolsEnabled: boolean): Record<string, unknown> {
+export function createLocalTools(): Record<string, unknown> {
   const localTools: Record<string, unknown> = {}
-
-  if (!localToolsEnabled) return localTools
 
   // Port-forward bridge: routes to the desktop's typed @kubernetes/client-node
   // port-forward implementation (apps/desktop/electron/k8s.ts), so the forward

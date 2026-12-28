@@ -121,20 +121,6 @@ export function clearCitations(draftKey: string | undefined): CitationItem[] {
   return existing
 }
 
-export function restoreCitations(
-  draftKey: string | undefined,
-  items: readonly CitationItem[],
-): void {
-  if (!draftKey || items.length === 0) return
-  const existing = store.get(draftKey) ?? []
-  const seen = new Set(existing.map((entry) => entry.id))
-  const toRestore = items.filter((item) => !seen.has(item.id))
-
-  if (toRestore.length === 0) return
-  store.set(draftKey, [...toRestore, ...existing])
-  emit()
-}
-
 export function useDraftCitations(draftKey: string | undefined): readonly CitationItem[] {
   return useSyncExternalStore(
     subscribeCitations,

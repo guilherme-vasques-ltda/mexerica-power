@@ -19,7 +19,7 @@ export function useHasTopBar(): boolean {
  * its sidebar. Only a caller in the active pane passes `active`: a component
  * every pane renders (the no-team sidebar) would otherwise let an inactive pane
  * overwrite the active pane's bar. Returns whether there is a top bar; outside
- * a workspace there is none, and the caller draws its own header as before.
+ * a workspace there is none, and the caller draws its own header.
  */
 export function useTopBar(node: ReactNode, active = true): boolean {
   const slot = useContext(TopBarSlotContext)
@@ -47,8 +47,7 @@ export function useTopBar(node: ReactNode, active = true): boolean {
 /**
  * The sidebar's header: handed to the window's top bar when there is one, and
  * the list card then starts with its search field; otherwise drawn at the top
- * of the list as before (the old 44px strip, with its search button, and the
- * team switcher under it). BERGA's row, when there is one, comes first in the list card, above
+ * of the list. BERGA's row, when there is one, comes first in the list card, above
  * the search field. Returns what the list should draw.
  */
 export function useSidebarHeader(props: SidebarHeaderProps): ReactNode {

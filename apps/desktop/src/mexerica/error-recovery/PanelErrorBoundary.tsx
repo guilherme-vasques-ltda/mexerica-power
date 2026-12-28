@@ -10,13 +10,6 @@ import type { ErrorInfo, ReactNode } from 'react'
 
 export type PanelErrorVariant = 'panel' | 'compact' | 'modal' | 'silent'
 
-export type PanelErrorFallbackInfo = {
-  error: Error
-  isChunkError: boolean
-  reset: () => void
-  reload: () => void
-}
-
 export type PanelErrorBoundaryProps = {
   panel: string
   children: ReactNode
@@ -25,7 +18,7 @@ export type PanelErrorBoundaryProps = {
   className?: string
   onReset?: () => void
   onClose?: () => void
-  fallback?: ReactNode | ((info: PanelErrorFallbackInfo) => ReactNode)
+  fallback?: ReactNode
 }
 
 type PanelErrorBoundaryState = {
@@ -128,17 +121,7 @@ export class PanelErrorBoundary extends Component<
     const { fallback, variant = 'panel', panel, className, onClose } = this.props
 
     if (fallback !== undefined) {
-      const rendered =
-        typeof fallback === 'function'
-          ? fallback({
-              error,
-              isChunkError,
-              reset: this.handleReset,
-              reload: this.handleReload,
-            })
-          : fallback
-
-      return <>{rendered}</>
+      return <>{fallback}</>
     }
 
     if (variant === 'silent') return <></>

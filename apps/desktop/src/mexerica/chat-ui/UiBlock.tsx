@@ -1,10 +1,12 @@
-import { Loader2 } from 'lucide-react'
-
 import { t } from '../../i18n'
+import { BotMotion } from '../chat/BotMotion'
 
 import { CalloutBlock } from './CalloutBlock'
 import { DataTable } from './DataTable'
 import { InfoCard } from './InfoCard'
+import { LayoutPlan } from './LayoutPlan'
+import { QuantityEstimate } from './QuantityEstimate'
+import { TaskBoard } from './TaskBoard'
 import { LinkPreview } from './LinkPreview'
 import { MapBlock } from './MapBlock'
 import { MessageDraft } from './MessageDraft'
@@ -29,6 +31,13 @@ export function UiBlockView({
   if (block.type === 'link-preview') return <LinkPreview block={block} />
   if (block.type === 'map') return <MapBlock block={block} />
   if (block.type === 'message-draft') return <MessageDraft block={block} />
+  // A streaming replacement should reset the draft only when its initial contents change.
+  if (block.type === 'task-board')
+    return <TaskBoard key={JSON.stringify(block.props)} block={block} />
+  if (block.type === 'layout-plan')
+    return <LayoutPlan key={JSON.stringify(block.props)} block={block} />
+  if (block.type === 'quantity-estimate')
+    return <QuantityEstimate key={JSON.stringify(block.props)} block={block} />
   if (block.type === 'status-list') return <StatusList block={block} />
 
   return null
@@ -36,18 +45,14 @@ export function UiBlockView({
 
 export function UiBlockLoading() {
   return (
-    <div className="flex items-center gap-2 py-1 text-[12.5px] text-tertiary">
-      <Loader2 aria-hidden className="size-3.5 animate-spin" strokeWidth={2} />
-      {t('Preparing the block…')}
+    <div role="status" className="flex items-center gap-2 py-1 text-[12.5px] text-tertiary">
+      <BotMotion state="loading" />
+      {t('Loading…')}
     </div>
   )
 }
 
-/** A fence this app can neither draw nor fall back from: its text, as code. */
-export function UiBlockCode({ code }: { code: string }) {
-  return (
-    <pre className="my-2 overflow-x-auto rounded-lg bg-surface-muted p-3 font-mono text-[12px] text-secondary">
-      {code}
-    </pre>
-  )
+/** The Bot did not supply a usable visual or a text alternative. */
+export function UiBlockUnavailable() {
+  return <p className="my-2 text-[12.5px] text-tertiary">{t('Preview unavailable')}</p>
 }

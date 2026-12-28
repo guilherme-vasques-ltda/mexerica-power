@@ -16,7 +16,6 @@ import { parseSessionConfigOptions } from './session-config-options'
 import type { RuntimeInstance } from './runtime-instances'
 import type { TeamRuntimeEndpoint } from './team-openab-runtime'
 
-export type RuntimeModel = z.infer<typeof runtimeModelsSchema>[number]
 const runtimeModelCatalogSchema = z.object({
   models: runtimeModelsSchema,
   controls: z

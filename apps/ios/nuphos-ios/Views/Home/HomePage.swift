@@ -17,17 +17,6 @@ enum HomePage: String, CaseIterable, Identifiable {
         case .connectors: "Connectors"
         }
     }
-
-    var systemImage: String {
-        switch self {
-        case .chats: "bubble.left.and.bubble.right"
-        case .agent: "sparkles"
-        case .inbox: "tray"
-        case .areas: "square.grid.2x2"
-        case .runtimes: "cpu"
-        case .connectors: "app.connected.to.app.below.fill"
-        }
-    }
 }
 
 extension HomePage {

@@ -22,6 +22,7 @@ mock.module('../../api', () => ({
   },
 }))
 mock.module('../../components/ui/toast', () => ({
+  toastManager: { close: () => {} },
   toast: {
     success: (title: string, description?: string) =>
       shown.push({ kind: 'success', title, description }),

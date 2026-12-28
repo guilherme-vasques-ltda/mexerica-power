@@ -11,6 +11,9 @@
 // a part that can restart at each position of a long run (a key-name suffix,
 // a URL scheme) is bounded, and the values, which only consume, are not.
 
+import { percentAsSpace } from '@/mexerica/secrets/escaped-text'
+import { PROVIDER_SHAPES } from '@/mexerica/secrets/provider-shapes'
+
 import type { SecretLintRuleCreator, SecretLintSourceCode } from '@secretlint/types'
 
 export const NUPHOS_RULE_ID = '@nuphos/secretlint-rule-nuphos'
@@ -73,6 +76,8 @@ const TOKEN_SHAPES: Shape[] = [
   },
   // Nuphos sign-in sessions (nus_) and CLI tokens (nup_).
   { kind: 'nuphos-token', pattern: /\bnu[ps]_[A-Za-z0-9_-]{20,}/dg },
+  // Supabase access tokens, personal and OAuth, and secret API keys (sb_publishable_ is public).
+  { kind: 'supabase-key', pattern: /\b(?:sbp_(?:oauth_)?|sb_secret_)[A-Za-z0-9_-]{20,}/dg },
   { kind: 'github-token', pattern: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/dg },
   { kind: 'slack-token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/dg },
   // InstaBox API keys: `ibk_` and 52 characters (InstaBox's malformed_key docs).
@@ -98,6 +103,7 @@ const TOKEN_SHAPES: Shape[] = [
   { kind: 'openai', pattern: /\bsk-(?:proj|svcacct|admin|None)-[A-Za-z0-9]{32,}/dg },
   { kind: 'anthropic', pattern: /\bsk-ant-[a-z]{2,12}\d{2}-[\w-]{20,}/dg },
   { kind: 'api-key', pattern: /\bsk-or-v\d-[\w-]{20,}/dg },
+  ...PROVIDER_SHAPES,
   // Mexerica: Google API keys and a pasted Bearer value.
   { kind: 'google-api-key', pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/dg },
   {
@@ -223,10 +229,6 @@ function entropyRanges(text: string, found: Range[]): Range[] {
 
 export type NuphosFinding = { kind: string; range: Range }
 
-// In a URL the escape before a token ends in a letter or digit (`%3D`), which hides where the token
-// starts. Read once more with each escape blanked out: the length, and so every range, stays the same.
-const PERCENT_ESCAPE = /%[0-9a-f]{2}/gi
-
 /**
  * Everything the rule reports, in one linear pass. The backend calls this
  * directly on whole inputs: secretlint drops duplicate messages by comparing
@@ -234,7 +236,8 @@ const PERCENT_ESCAPE = /%[0-9a-f]{2}/gi
  */
 export function findNuphosSecrets(text: string, options: NuphosRuleOptions): NuphosFinding[] {
   const findings = scan(text, options)
-  const spaced = text.replaceAll(PERCENT_ESCAPE, '   ')
+  // The length, and so every range, stays the same.
+  const spaced = percentAsSpace(text)
 
   return spaced === text ? findings : [...findings, ...scan(spaced, options)]
 }

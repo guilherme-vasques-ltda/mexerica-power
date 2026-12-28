@@ -6,7 +6,7 @@ import type { ApiOperation } from './registry'
 const configSchema = z
   .object({
     name: z.string().optional(),
-    triggerType: z.string().optional().describe('`cron`, `webhook` or `composio`.'),
+    triggerType: z.string().optional().describe('`cron`, `webhook`, `composio` or `place`.'),
     cronExpression: z.string().optional(),
     timeZone: z.string().optional(),
     precheck: z

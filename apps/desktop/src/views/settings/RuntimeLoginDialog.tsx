@@ -45,7 +45,6 @@ export function RuntimeLoginActions({
 export function RuntimeLoginDialog({
   teamId,
   instance,
-  immediate,
   apiKey,
   signedIn,
   onClose,
@@ -53,8 +52,6 @@ export function RuntimeLoginDialog({
 }: {
   teamId: string
   instance: RuntimeInstance
-  /** Start sign-in right away; the backend waits for an agent that is still starting. */
-  immediate?: boolean
   /** It is signed in with an API key now, which can be removed from here. */
   apiKey?: boolean
   /** It is signed in now, with its account unless `apiKey`. */
@@ -80,7 +77,7 @@ export function RuntimeLoginDialog({
       toast.success(t('{name} is now signed in.', { name: instance.label }))
       onClose(true)
     },
-    immediate,
+    false,
     (restart) => {
       if (switching.current) {
         switching.current = false

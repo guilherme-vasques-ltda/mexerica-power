@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #6026: a tool call a Bot's turn waits on is listed in the Inbox, answered there, and gone once answered.
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 
+import { agentLog } from './agent-log.ts'
+import { askTask } from './approval-feedback-scenarios.ts'
 import { fixtureRuntimeId } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { artifacts, until } from './processes.ts'
@@ -16,12 +18,8 @@ const marker = 'E2E_DELIVERY:approval-inbox'
 const denied = 'E2E_DELIVERY:approval-inbox-deny'
 const inTask = 'E2E_DELIVERY:approval-inbox-task'
 
-const ran = (log: string, mark: string, what: string) =>
-  readFileSync(log, 'utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line))
-    .some((event) => event.marker === mark && event.event === what)
+const ran = (stack: Stack, mark: string, what: string) =>
+  agentLog(stack).some((entry) => entry.marker === mark && entry.event === what)
 
 export const approvalInboxScenario: Scenario = {
   name: "a Bot's tool approval is listed in the Inbox, where Approve once lets the call run and Deny stops it",
@@ -62,10 +60,11 @@ export const approvalInboxScenario: Scenario = {
       document.documentElement.classList.remove('dark')
       document.documentElement.classList.add('light')
     })
-    await page.getByRole('heading', { name: /^Authorization required/ }).waitFor()
+    await page
+      .getByRole('heading', { name: 'Authorization required — Clear build', exact: true })
+      .waitFor()
     const card = await page.locator('article[data-tool-approval]').innerText()
 
-    must(card.includes('mcp__e2e__clear_build'), `the call's title on the card, got ${card}`)
     must(card.includes('Clear the build cache'), `the call's description on the card, got ${card}`)
     must(
       card.includes('/srv/app/build') && card.includes('recursive'),
@@ -73,9 +72,7 @@ export const approvalInboxScenario: Scenario = {
     )
     await page.screenshot({ path: `${artifacts}/approval-inbox-light.png` })
     await page.getByRole('button', { name: 'Approve once', exact: true }).click()
-    await until('the fixture to run the call', async () =>
-      ran(stack.acpLog, marker, 'permission-allow'),
-    )
+    await until('the fixture to run the call', async () => ran(stack, marker, 'permission-allow'))
     await row.waitFor({ state: 'detached' })
     await page.getByRole('tab', { name: /^Bots/ }).click()
     await page.locator('[data-sidebar-row]').filter({ hasText: NAME }).first().click()
@@ -86,7 +83,7 @@ export const approvalInboxScenario: Scenario = {
     await row.click()
     await page.getByRole('button', { name: 'Deny', exact: true }).click()
     await until('the fixture to see the call denied', async () =>
-      ran(stack.acpLog, denied, 'permission-reject'),
+      ran(stack, denied, 'permission-reject'),
     )
     await row.waitFor({ state: 'detached' })
     await askInATask(page, stack)
@@ -95,32 +92,8 @@ export const approvalInboxScenario: Scenario = {
 
 /** The same call as a Task's own panel shows it, to hold the Inbox card against. */
 async function askInATask(page: Page, stack: Stack) {
-  const as = client(stack.apiUrl, stack.token)
-  const listed = await as('GET', `/teams/${stack.teamId}/agent-runtimes`)
-  const runtimeId = (listed.body as { runtimes: { id: string; label: string }[] }).runtimes.find(
-    (runtime) => runtime.label.endsWith(' in E2E fixture agent'),
-  )?.id
-
-  must(typeof runtimeId === 'string', `the fixture agent, got ${listed.status}`)
-  const asked = await as('POST', '/mcp', {
-    jsonrpc: '2.0',
-    id: 1,
-    method: 'tools/call',
-    params: {
-      name: 'nuphos_ask',
-      arguments: {
-        team_id: stack.teamId,
-        session_id: randomUUID(),
-        prompt: `Clear the build. E2E_PERMISSION_TITLED ${inTask}`,
-        full_access: false,
-        runtime_id: runtimeId,
-        wait: false,
-      },
-    },
-  })
-
-  must(asked.status === 200, `the task to start, got ${asked.text}`)
-  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await askTask(stack, randomUUID(), `Clear the build. E2E_PERMISSION_TITLED ${inTask}`)
+  await page.getByRole('tab', { name: 'Jobs' }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: 'Clear the build' }).first().click()
   const approve = page.getByRole('button', { name: 'Approve once', exact: true }).last()
 
@@ -128,6 +101,6 @@ async function askInATask(page: Page, stack: Stack) {
   await page.screenshot({ path: `${artifacts}/approval-task-light.png` })
   await page.getByRole('button', { name: 'Deny', exact: true }).last().click()
   await until('the fixture to see the Task call denied', async () =>
-    ran(stack.acpLog, inTask, 'permission-reject'),
+    ran(stack, inTask, 'permission-reject'),
   )
 }

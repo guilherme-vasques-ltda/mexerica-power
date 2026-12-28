@@ -59,6 +59,7 @@ export const TH: Record<MessageKey, string> = {
   dropFilesHint: 'วางไฟล์ได้สูงสุด {n} ไฟล์ที่นี่',
   dropFilesSub: 'รูปภาพ วิดีโอ PDF หรือเอกสาร — อ้างถึงด้วย @img1, @arq1…',
   maxFilesReached: 'แนบไฟล์ครบขีดจำกัด {n} ไฟล์ต่อข้อความแล้ว',
+  unsentElsewhere: 'ข้อความของคุณยังไม่ถูกส่ง เปิด “{name}” เพื่อนำกลับมา',
   insertTagHint: 'คลิกเพื่อแทรก {tag} ในข้อความ',
   downloadsTitle: 'ไฟล์จากผู้ช่วย',
   downloadFile: 'ดาวน์โหลด',

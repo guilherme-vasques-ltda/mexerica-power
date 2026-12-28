@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
+import { botContextOnly } from '@/mexerica/channel-mentions'
 import { postedCommands } from '@/mexerica/bot-packages/chat-commands'
 
 import { resolveConversationAccessList } from '../devices/conversation-computer'
@@ -166,6 +168,9 @@ export async function readChannelMessages(
 
       return {
         index: doc.index,
+        ...(metadata && botContextOnly(metadata, agentSessionId)
+          ? { contextOnly: true as const }
+          : {}),
         // What message_react names the post by.
         messageId: doc.messageId,
         sender: metadata

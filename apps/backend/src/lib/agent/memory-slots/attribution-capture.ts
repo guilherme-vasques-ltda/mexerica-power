@@ -62,8 +62,7 @@ export async function captureTurnAttribution(input: {
   }
 
   // Written even at zero fetches: this row is the per-turn denominator.
-  // judge defaults to skipped_disabled; 1.3's judge overwrites it afterward
-  // (capture and judge are chained in one fire-and-forget, so no write race).
+  // No judge runs, so judge is always skipped_disabled.
   await attributionTurns().updateOne(
     { conversationId: input.conversationId, turnKey: input.turnKey },
     {

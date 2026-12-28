@@ -46,25 +46,6 @@ type ModelAlias = {
 }
 
 export type Modality = 'text' | 'image' | 'audio' | 'video' | 'document' | 'data' | 'vector'
-type MediaPart = {
-  modality: Modality
-  via: 'native' | 'hosted-tool' | 'local-transform' | 'produced-attachment'
-  required: boolean
-  mimeTypes?: readonly string[]
-  maxBytes?: number
-  maxCount?: number
-  maxDurationMs?: number
-  maxResolution?: Readonly<{ width: number; height: number }>
-  maxPages?: number
-  maxChannels?: number
-  coverage?: 'full' | 'partial'
-}
-
-type OperationIO = {
-  inputs: readonly (readonly Readonly<MediaPart>[])[]
-  outputs: readonly (readonly Readonly<MediaPart>[])[]
-}
-
 export type ExecutionFeature =
   | 'local-functions'
   | 'forced-tool'
@@ -96,44 +77,6 @@ export type ModelExecution = Readonly<{
   prohibitedParameters?: readonly string[]
 }>
 
-type ModelLimits = {
-  context?: Readonly<{
-    window: { kind: 'shared'; tokens: number } | { kind: 'separate' }
-    maxInput?: number
-    maxOutput?: number
-    reserveOutput?: number
-    reserveReasoning?: number
-    reserveTools?: number
-    localCap?: number
-  }>
-  cache?: Readonly<{
-    read?: boolean
-    write?: boolean
-    minimumTokens?: number
-    validityMs?: number
-    retentionMs?: number
-  }>
-  frequency?: readonly Readonly<{ unit: string; count: number; periodMs: number }>[]
-  tariff?: ModelTariffReference
-}
-
-export type ModelTariffReference = Readonly<{
-  reference: string
-  revision: string
-  effectiveAt: string
-  region?: string
-  operation: Operation
-  tier?: string
-  unit: string
-  currency: string
-}>
-
-export type ModelUsage = Readonly<{
-  kind: 'estimated' | 'measured'
-  amount: number
-  unit: string
-}>
-
 export type ModelProfile = Readonly<{
   schemaVersion: typeof MODEL_PROFILE_SCHEMA_VERSION
   identity: ModelIdentity
@@ -145,11 +88,8 @@ export type ModelProfile = Readonly<{
   fieldSources?: Readonly<Partial<Record<string, readonly Evidence[]>>>
   aliases?: readonly Readonly<ModelAlias>[]
   stage?: 'preview' | 'active' | 'deprecated' | 'retired'
-  suggestedReplacement?: ModelIdentity
   withdrawals?: readonly Readonly<{ effectiveAt: string; region?: string }>[]
-  io?: Readonly<OperationIO>
   execution?: ModelExecution
-  limits?: Readonly<ModelLimits>
 }>
 
 export type ObservationScope = Readonly<{

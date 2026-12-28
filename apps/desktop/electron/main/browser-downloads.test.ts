@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
@@ -37,6 +38,30 @@ test("an agent's tab saves its downloads, repeats included, so the guard never d
     assert.equal(event.defaultPrevented, false)
   }
   assert.deepEqual(saved, [FILE, FILE])
+})
+
+test('a managed tab never auto-saves and a blocked tab cannot open a save prompt', () => {
+  for (const choice of ['block', 'prompt'] as const) {
+    const session = new EventEmitter()
+    let blocked = false
+
+    guardBrowserDownloads(
+      session as unknown as Session,
+      () => assert.fail('auto-saved'),
+      () => choice,
+    )
+    session.emit(
+      'will-download',
+      {
+        preventDefault: () => {
+          blocked = true
+        },
+      },
+      item([FILE]),
+      tab(''),
+    )
+    assert.equal(blocked, choice === 'block')
+  }
 })
 
 test('a tab that is a file asks once, then its reloads are dropped', () => {

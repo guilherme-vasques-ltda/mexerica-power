@@ -60,6 +60,7 @@ export function botCallSettings(
         ...choice,
         ...(live ? { botSettingsRevision: live.revision } : {}),
         ...(delivery ? { delivery } : {}),
+        ...(settings.places && request?.places === true ? { places: true as const } : {}),
       }
     },
     confirm: async (c: CallContext, ticket: CallTicket) => {

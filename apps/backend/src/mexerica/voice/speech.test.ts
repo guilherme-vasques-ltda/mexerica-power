@@ -4,8 +4,9 @@ import { ObjectId } from 'mongodb'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { pcmToWav } from './pcm-to-wav'
 import { VOICE_SPEECH_PER_HOUR, createMexericaVoiceRoutes } from './routes'
-import { SPEECH_MAX_AUDIO_BYTES, SPEECH_MAX_CHARS, pcmToWav, synthesize } from './speech'
+import { SPEECH_MAX_AUDIO_BYTES, SPEECH_MAX_CHARS, synthesize } from './speech'
 import { memoryDeps } from './test-doubles'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'

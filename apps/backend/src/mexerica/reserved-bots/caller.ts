@@ -1,6 +1,7 @@
+import { AppError } from '@/lib/errors'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 
-import { observerMayReach, sameBoundary } from './boundary'
+import { observerMayReach, projectBotOfSession, sameBoundary } from './boundary'
 
 type Caller = Parameters<typeof isAgentCaller>[0]
 
@@ -33,4 +34,14 @@ export async function callerMayWrite(c: Caller, sessionId: string): Promise<bool
   const observer = reservedObserver(c)
 
   return observer === null || sameBoundary(observer, sessionId)
+}
+
+/** A project's Bot, and the work it opened, make no Bot or chat: it would be outside the project (MEP-1974). */
+export async function refuseMakingOutsideProject(c: Caller): Promise<void> {
+  if (await projectBotOfSession(reservedObserver(c) ?? ''))
+    throw new AppError(
+      403,
+      'project_bot_stays',
+      'A project’s Bot, and the work it opened, start new work with create_thread, which stays in the project.',
+    )
 }

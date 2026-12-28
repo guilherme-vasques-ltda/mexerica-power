@@ -124,6 +124,7 @@ enum ServerErrorCopy {
         case "otp_cooldown": key = "Too many codes requested — try again later"
         case "unauthorized": key = "Invalid or expired session. Sign in again."
         case "runtime_offline": key = "The computer is offline. Open it and try again."
+        case "direct_contact_blocked": key = "Direct contact is blocked in this team."
         case "validation_error": key = "Invalid input"
         case "internal_error": key = "Internal server error"
         case "sign_in_failed": key = "Sign-in failed. Use your existing sign-in method or try again."
@@ -146,6 +147,7 @@ enum ServerErrorCopy {
         case "vault_proof_limit": key = "Too many attempts; try again in a few minutes"
         case "vault_last_enrolled": key = "This is the last device in your Vault; it stays"
         case "vault_session_required": key = "Sign in on this device to do this"
+        case "vault_password_items_left": key = "Some items in your Vault have not reached this device yet, so the password was not changed. Try again in a few minutes, or change it on a device that opens them."
         // Mexerica: starting the Vault again (MEP-731, MEP-733).
         case "vault_restart_method": key = "This account does not sign in this way."
         case "vault_restart_attempts": key = "Too many attempts. Try again in an hour."

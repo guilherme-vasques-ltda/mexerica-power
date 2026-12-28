@@ -36,7 +36,6 @@ export function buildTemplateVars(input: BuildTemplateVarsInput): TemplateVars {
   const nowMs = input.nowMs ?? Date.now()
   const days = input.days ?? 7
   const sinceDate = new Date(nowMs - days * 86_400_000)
-  const todayDate = new Date(nowMs)
   const rangeKey = selectRangeKey(days)
 
   return {
@@ -46,8 +45,6 @@ export function buildTemplateVars(input: BuildTemplateVarsInput): TemplateVars {
     url: input.url ?? '',
     apiKey: input.apiKey ?? '',
     platformDomain: input.platform ? PLATFORM_DOMAINS[input.platform] : '',
-    today: todayDate.toISOString().slice(0, 10),
-    since: sinceDate.toISOString().slice(0, 10),
     sinceIso: sinceDate.toISOString(),
     sinceEpoch: Math.floor(sinceDate.getTime() / 1000),
     range: input.ranges?.[rangeKey] ?? rangeKey,

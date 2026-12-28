@@ -160,6 +160,7 @@ export type PanelToBgMessage =
   | { type: 'stop-all' }
   | { type: 'approval-reply'; callId: string; approved: boolean }
   | { type: 'handoff-continue'; callId: string }
+  | { type: 'countdown-reply'; callId: string; go: boolean }
   | { type: 'list-session-tabs' }
   | { type: 'close-session-tabs' }
   | { type: 'focus-tab'; tabId: number }
@@ -170,6 +171,8 @@ export type BgToPanelMessage =
   | { type: 'approval-needed'; callId: string; tabId: number; title: string; detail: string }
   | { type: 'handoff-needed'; callId: string; tabId: number; message: string }
   | { type: 'wait-settled'; callId: string }
+  /** Asks the server for the countdown of the call `of`, before it sends something. */
+  | { type: 'countdown-needed'; callId: string; of: string; what: string; to: string }
   | { type: 'session-tabs'; tabs: ManagedTabInfo[] }
   | { type: 'debugger-detached'; tabId: number; reason: string }
   | { type: 'x-mention-ready'; mentionId: string }

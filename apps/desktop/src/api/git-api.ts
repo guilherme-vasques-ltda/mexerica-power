@@ -1,10 +1,10 @@
-import type { BindingShare } from '../lib/bindingShare.ts'
 import type {
   GithubMergeMethod,
   GithubPullRef,
   GithubRefKey,
   GithubReviewEvent,
-} from '../types/github-pr-detail.ts'
+} from '../../shared/types/github-pr-detail.ts'
+import type { BindingShare } from '../lib/bindingShare.ts'
 
 export const gitApi = {
   atlasListGithubInstallations: (teamId: string) => window.api.atlasListGithubInstallations(teamId),

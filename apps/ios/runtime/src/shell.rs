@@ -4,7 +4,7 @@
 //! process; stdin is /dev/null and stdout/stderr go to temp files that a supervisor thread
 //! streams to Codex. The supervisor is also the watchdog:
 //!
-//! - hard time limit (`NUPHOS_SHELL_MAX_SECS`, default 600 s) and Codex interrupt/terminate:
+//! - hard time limit (600 s) and Codex interrupt/terminate:
 //!   cancel the command tree (`ashell_cancel_owned_streams`), wait up to 5 s, report 124/130;
 //! - a tree that ignores the cancel keeps its slot; a health probe (`echo ok`, 2 s) then decides
 //!   whether the shell is still usable. When it is not, the shell is marked unavailable and later
@@ -109,13 +109,9 @@ pub fn install(root: &Path) -> Arc<Shell> {
             let tmp = root.join("tmp").join("shell");
             let _ = std::fs::remove_dir_all(&tmp);
             let _ = std::fs::create_dir_all(&tmp);
-            let max_secs = std::env::var("NUPHOS_SHELL_MAX_SECS")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(600);
             let shell = Arc::new(Shell {
                 tmp,
-                max_run: Duration::from_secs(max_secs),
+                max_run: Duration::from_secs(600),
                 poisoned: AtomicBool::new(false),
                 free_slots: Mutex::new(SLOTS),
                 slot_freed: Condvar::new(),

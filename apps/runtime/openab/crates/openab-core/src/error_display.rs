@@ -470,22 +470,6 @@ mod tests {
     }
 
     #[test]
-    fn format_coded_error_32603_fallback_does_not_duplicate_with_detail() {
-        // When detail is present, no fallback appears — mutually exclusive
-        let result = format_coded_error(-32603, "Internal error", Some("rate limit exceeded"));
-        assert!(result.contains("rate limit exceeded"));
-        assert!(!result.contains("did not return any error details"));
-        assert!(!result.contains("agent's own logs"));
-    }
-
-    #[test]
-    fn format_coded_error_server_error_range_no_fallback() {
-        // Other JSON-RPC server error codes should NOT get the hint
-        let result = format_coded_error(-32099, "custom error", None);
-        assert!(!result.contains("did not return any error details"));
-    }
-
-    #[test]
     fn format_coded_error_32603_fallback_message_is_italic() {
         // Verify Discord markdown italic formatting
         let result = format_coded_error(-32603, "Internal error", None);

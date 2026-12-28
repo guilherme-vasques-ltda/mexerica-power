@@ -31,6 +31,41 @@ export type ActiveStroke = {
   points: Point[]
 }
 
+/** The mark a stroke draws up to `point`; null while an arrow is too short to show. */
+function markFromStroke(
+  active: ActiveStroke,
+  point: Point,
+  id: number,
+  naturalSize: Size,
+): Mark | null {
+  const { color, width, points } = active
+
+  if (active.kind === 'draw')
+    return {
+      id,
+      kind: 'draw',
+      color,
+      width,
+      path: strokePath(points),
+      points: [...points],
+      bounds: strokeBounds(points, width),
+    }
+  const geo = arrowGeometry(points[0], point, width, naturalSize)
+
+  return (
+    geo && {
+      id,
+      kind: 'arrow',
+      color,
+      width,
+      path: geo.path,
+      from: points[0],
+      to: geo.tip,
+      bounds: geo.bounds,
+    }
+  )
+}
+
 export type AnnotationController = ReturnType<typeof useAnnotationController>
 
 function TextMarkSvg({ mark }: { mark: TextMark }) {
@@ -124,36 +159,8 @@ export function AnnotationLayer({
     if (active?.pointerId !== event.pointerId) return
     const { x, y } = pointFromEvent(event)
 
-    if (active.kind === 'arrow') {
-      const geo = arrowGeometry(active.points[0], { x, y }, active.width, naturalSize)
-
-      setLiveMark(
-        geo
-          ? {
-              id: -1,
-              kind: 'arrow',
-              color: active.color,
-              width: active.width,
-              path: geo.path,
-              from: active.points[0],
-              to: geo.tip,
-              bounds: geo.bounds,
-            }
-          : null,
-      )
-
-      return
-    }
-    active.points.push({ x, y })
-    setLiveMark({
-      id: -1,
-      kind: 'draw',
-      color: active.color,
-      width: active.width,
-      path: strokePath(active.points),
-      points: [...active.points],
-      bounds: strokeBounds(active.points, active.width),
-    })
+    if (active.kind === 'draw') active.points.push({ x, y })
+    setLiveMark(markFromStroke(active, { x, y }, -1, naturalSize))
   }
 
   const finishStroke = (event: PointerEvent<SVGSVGElement>) => {
@@ -166,39 +173,10 @@ export function AnnotationLayer({
     const { x, y } = pointFromEvent(event)
     const id = ctrl.allocateId()
 
-    if (active.kind === 'arrow') {
-      const geo = arrowGeometry(active.points[0], { x, y }, active.width, naturalSize)
+    if (active.kind === 'draw' && active.points.length < 2) return
+    const mark = markFromStroke(active, { x, y }, id, naturalSize)
 
-      if (!geo) return
-      ctrl.commitMarks([
-        ...ctrl.history.marks,
-        {
-          id,
-          kind: 'arrow',
-          color: active.color,
-          width: active.width,
-          path: geo.path,
-          from: active.points[0],
-          to: geo.tip,
-          bounds: geo.bounds,
-        },
-      ])
-
-      return
-    }
-    if (active.points.length < 2) return
-    ctrl.commitMarks([
-      ...ctrl.history.marks,
-      {
-        id,
-        kind: 'draw',
-        color: active.color,
-        width: active.width,
-        path: strokePath(active.points),
-        points: [...active.points],
-        bounds: strokeBounds(active.points, active.width),
-      },
-    ])
+    if (mark) ctrl.commitMarks([...ctrl.history.marks, mark])
   }
 
   const renderMark = (mark: Mark) =>

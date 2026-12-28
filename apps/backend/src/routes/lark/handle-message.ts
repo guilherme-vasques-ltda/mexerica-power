@@ -10,13 +10,12 @@ import {
   getOrCreateLarkAgentThread,
   markLarkEvent,
   normalizeLarkPairCode,
-  upsertLarkChatMapping,
   upsertLarkUserMapping,
 } from '@/lib/lark/agent-bot'
-import { getLarkGroup } from '@/lib/lark/destinations'
 import { logError, logEvent } from '@/lib/observability'
 
 import { ingestLarkAttachments, parseLarkAttachments, parseLarkText } from './attachments'
+import { autoLinkLarkChat } from './chat-membership'
 import { buildMessagesForLarkTurn } from './transcript'
 import { executeLarkAgentTurn, replyNotice, resolveLarkUser } from './turn'
 
@@ -81,23 +80,7 @@ export async function handleLarkMessage(
 
         return
       }
-      if (!existing) {
-        const info = await getLarkGroup(ctx, chatId).catch(() => null)
-
-        await upsertLarkChatMapping({
-          appId,
-          chatId,
-          teamId,
-          createdBy: 'auto:lark-mention',
-          ...(info?.name ? { name: info.name } : {}),
-        })
-        logEvent('info', 'lark.agent.chat_mapping.auto_link', {
-          team_id: teamId,
-          lark_app_id: appId,
-          lark_chat_id: chatId,
-          source: 'mention',
-        })
-      }
+      if (!existing) await autoLinkLarkChat(app, chatId, 'mention')
     }
 
     // DM pair-code linking: a member DMs the short code shown in the desktop app

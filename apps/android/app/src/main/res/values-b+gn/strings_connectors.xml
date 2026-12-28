@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">Navegador ndojepe’ái. Embopyahu Connectors eha’ã jey mboyve.</string>
-    <string name="connectors_select_team">Eiporavo peteĩ aty ehecha hag̃ua Connectors.</string>
+    <string name="connectors_browser_failed">Navegador ndojepe’ái. Embopyahu conectores eha’ã jey mboyve.</string>
+    <string name="connectors_select_team">Eiporavo peteĩ aty ehecha hag̃ua conectores.</string>
     <string name="connectors_waiting_authorization">Oñeha’ãrõ %1$s moneĩ.</string>
     <string name="connectors_browser_return_note">Ejevy navegador-gui nomoneĩri joaju.</string>
     <string name="connectors_cancel_authorization">Ejoko moneĩ</string>
-    <string name="connectors_load_failed">Ndaikatúi ojehupi Connectors.</string>
+    <string name="connectors_load_failed">Ndaikatúi ojehupi conectores.</string>
     <string name="connectors_retry">Eñeha’ã jey</string>
-    <string name="connectors_empty_title">Ndaipóri Connectors gueteri</string>
+    <string name="connectors_empty_title">Ndaipóri conectores gueteri</string>
     <string name="connectors_empty_body_admin">Embojoaju cuenta nube térã integración IA omba’apo hag̃ua pype.</string>
     <string name="connectors_empty_body_member">Aty administrador ikatu ombojoaju cuentas nube ha integraciones.</string>
     <string name="connectors_add">Oñemoĩve conector rehegua</string>
-    <string name="connectors_copy_id">Ekopia Connector ID</string>
+    <string name="connectors_copy_id">Ekopia conector ID</string>
     <string name="connectors_search">Ojeporeka umi conector-kuéra rehe</string>
-    <string name="connectors_clear_search">Emopotĩ Connector jeheka</string>
-    <string name="connectors_none_found">Ndojejuhúi Connectors</string>
+    <string name="connectors_clear_search">Emopotĩ conector jeheka</string>
+    <string name="connectors_none_found">Ndojejuhúi conectores</string>
     <string name="connectors_field_optional">%1$s (opcional)</string>
     <string name="connectors_connecting">Ombojoajúvo...</string>
     <string name="connectors_connect">Oñembojoaju</string>

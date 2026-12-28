@@ -143,10 +143,6 @@ const USER_GROUPS: SettingsNavGroup[] = [
   },
 ]
 
-export function settingsScopeOf(section: string): SettingsScope {
-  return section.startsWith('account.') || section.startsWith('device.') ? 'user' : 'team'
-}
-
 export function settingsNavGroups(scope: SettingsScope): SettingsNavGroup[] {
   return scope === 'user' ? USER_GROUPS : TEAM_GROUPS
 }

@@ -4,7 +4,7 @@ import SwiftUI
 /// working mobile destination wired directly to its real screen.
 struct MexericaAccountSheet: View {
     enum Destination: Identifiable, Hashable {
-        case agenda, runtimes, plugins, mcp, mail, notes, people, tower, vault, switchTeam, settings, signOut
+        case automations, agenda, runtimes, plugins, mcp, mail, drive, notes, people, tower, vault, switchTeam, settings, signOut
 
         var id: Self { self }
     }
@@ -46,6 +46,10 @@ struct MexericaAccountSheet: View {
                             row("mail", Text("mail.title"), .mail)
                             divider
                         }
+                        if home.showsDrive {
+                            row("drive", Text("Drive"), .drive)
+                            divider
+                        }
                         row("notes", Text("Notes"), .notes)
                         divider
                         row("people", Text("People"), .people)
@@ -53,7 +57,8 @@ struct MexericaAccountSheet: View {
                         row("tower", Text("Control Tower"), .tower)
                         if home.showsAgenda {
                             divider
-                            row("calendar", Text("Automations agenda"), .agenda)
+                            row("repeat", Text("Automations"), .automations)
+                                .accessibilityIdentifier("areas.automations")
                         }
                     }
                 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 
 import { backgroundWorkPrompt } from './background-work'
@@ -16,7 +17,13 @@ export async function promptLead(
   // alone; what the lead would say stays pending for the next message.
   if (args.compaction || args.publicSearchRevision || args.engineTopicRelay?.scope === 'answer')
     return { lead: '' }
-  const update = await instructionsUpdate(args.teamId, args.userId, args.conversationId, fresh)
+  const update = await instructionsUpdate(
+    args.teamId,
+    args.userId,
+    args.conversationId,
+    fresh,
+    session.endpoint.provider === 'mexerica-engine',
+  )
   // The lead ends with the current message's header, nearest its words.
   const lead = [
     hasAttachments

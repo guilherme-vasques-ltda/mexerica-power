@@ -46,7 +46,7 @@ function row(overrides: Record<string, unknown>): Record<string, unknown> {
 }
 
 test('scopes the aggregation to the trigger, its team and the last seven days', async () => {
-  await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(matchStage).toEqual({
     $match: {
@@ -69,7 +69,7 @@ test('totals usage across fires and splits it by conversation', async () => {
       totalTokens: 550,
     }),
   ]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.since).toBe('2026-11-02T12:00:00.000Z')
   expect(usage.totals).toMatchObject({
@@ -90,14 +90,14 @@ test('totals usage across fires and splits it by conversation', async () => {
 
 test('leaves the cost out when no recorded model has a known price', async () => {
   rows = [row({ sessionId: 'session-1', modelId: 'mystery-model', totalTokens: 10 })]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.totals.totalTokens).toBe(10)
   expect(usage.totals).not.toHaveProperty('costUsd')
 })
 
 test('a trigger that has not fired in the window totals zero, not an estimate', async () => {
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.totals).toEqual({
     inputTokens: 0,
@@ -145,7 +145,7 @@ function fire(fireId: string, day: string, tokens: number): Record<string, unkno
 test('a bound trigger with three fires is one session row and three fire rows', async () => {
   // Out of order on purpose: the runs get more expensive as the conversation grows.
   rows = [fire('fire-2', '4', 2000), fire('fire-3', '6', 3000), fire('fire-1', '3', 1000)]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.sessions).toHaveLength(1)
   expect(usage.sessions[0]).toMatchObject({ sessionId: 'bound', inputTokens: 6000, turns: 3 })
@@ -165,7 +165,7 @@ test('rows of one fire across models add up, and the cost skips unpriced models'
     row({ sessionId: 's', fireId: 'fire-1', inputTokens: 1000, totalTokens: 1000 }),
     row({ sessionId: 's', fireId: 'fire-1', modelId: 'mystery-model', totalTokens: 40 }),
   ]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.fires).toHaveLength(1)
   expect(usage.fires[0]).toMatchObject({ turns: 2, totalTokens: 1040 })
@@ -186,7 +186,7 @@ test('one turn that used two models counts once, in the totals, its conversation
       totalTokens: 300,
     }),
   ]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.totals).toMatchObject({ turns: 1, totalTokens: 1300 })
   expect(usage.sessions[0]?.turns).toBe(1)
@@ -209,7 +209,7 @@ test('a fire starts at the earliest first turn among its model rows', async () =
       lastRecordedAt: new Date('2026-11-05T08:04:00.000Z'),
     }),
   ]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.fires).toHaveLength(1)
   expect(usage.fires[0]).toMatchObject({
@@ -225,7 +225,7 @@ test('fires that start at the same moment are ordered by fire id', async () => {
     row({ sessionId: 's', fireId: 'fire-b', firstRecordedAt: at }),
     row({ sessionId: 's', fireId: 'fire-a', firstRecordedAt: at }),
   ]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.fires.map((f) => f.fireId)).toEqual(['fire-a', 'fire-b'])
 })
@@ -236,7 +236,7 @@ test('turns without a fire id count in totals and sessions but are not a fire', 
     row({ sessionId: 'bound', fireId: null, inputTokens: 400, totalTokens: 400 }),
     row({ sessionId: 'other', inputTokens: 50, totalTokens: 50 }),
   ]
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.totals.totalTokens).toBe(550)
   expect(usage.sessions.map((s) => [s.sessionId, s.totalTokens])).toEqual([
@@ -256,7 +256,7 @@ test('lists at most the 50 most recent fires', async () => {
       totalTokens: 1,
     }),
   )
-  const usage = await getTriggerUsage('trigger-1', 'team-1', 7, NOW)
+  const usage = await getTriggerUsage('trigger-1', 'team-1', NOW)
 
   expect(usage.fires).toHaveLength(50)
   expect(usage.fires[0]?.fireId).toBe('fire-59')

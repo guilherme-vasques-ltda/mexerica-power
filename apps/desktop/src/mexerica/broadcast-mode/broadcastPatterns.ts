@@ -129,6 +129,8 @@ function pushRange(out: BroadcastRange[], start: number, end: number) {
 }
 
 function collectSecretAssignments(text: string, out: BroadcastRange[]) {
+  let unquotedEnd = 0
+
   for (const match of text.matchAll(SECRET_FIELD_PREFIX_RE)) {
     const normalized = match[1].toLowerCase().replaceAll('-', '_')
 
@@ -154,7 +156,10 @@ function collectSecretAssignments(text: string, out: BroadcastRange[]) {
       }
       pushRange(out, innerStart, valueEnd)
     } else {
+      // A name inside an unquoted value ends where that value does.
+      valueEnd = Math.max(valueStart, unquotedEnd)
       while (valueEnd < text.length && !/[\s"',;&}\]]/.test(text[valueEnd])) valueEnd += 1
+      unquotedEnd = valueEnd
       const rawValue = text.slice(valueStart, valueEnd)
 
       // For `:` prose like `Password: keep it safe`, skip short plain-word values
@@ -233,6 +238,44 @@ export function findBroadcastRanges(text: string): BroadcastRange[] {
   }
 
   return mergeRanges(ranges)
+}
+
+const WINDOW_LENGTH = 65_536
+// Longer than every bounded pattern above (a JWT, about 10,000 characters) plus its context.
+const WINDOW_OVERLAP = 16_384
+// What a match needs to see before it: a field name or scheme, and the lookbehinds.
+const WINDOW_CONTEXT = 1024
+
+/**
+ * Finds the sensitive ranges of one window of a long `text`, and where the next window starts.
+ * Each match belongs to the window that sees its context; a value cut by the window's end is
+ * masked to the end of its line. Ranges of neighbouring windows may overlap.
+ */
+export function scanBroadcastWindow(
+  text: string,
+  from: number,
+): { ranges: BroadcastRange[]; next: number } {
+  const to = Math.min(from + WINDOW_LENGTH, text.length)
+  const last = to === text.length
+  const next = last ? to : to - WINDOW_OVERLAP
+  const ownFrom = from === 0 ? 0 : from + WINDOW_CONTEXT
+  const ownTo = last ? to : next + WINDOW_CONTEXT
+  const ranges: BroadcastRange[] = []
+
+  for (const range of findBroadcastRanges(text.slice(from, to))) {
+    const start = Math.max(range.start + from, ownFrom)
+    let end = range.end + from
+
+    if (start >= ownTo) break
+    if (end === to && !last) {
+      const lineEnd = text.indexOf('\n', to)
+
+      end = lineEnd === -1 ? text.length : lineEnd
+    }
+    pushRange(ranges, start, end)
+  }
+
+  return { ranges, next }
 }
 
 /** Returns true if `text` contains at least one sensitive range. */

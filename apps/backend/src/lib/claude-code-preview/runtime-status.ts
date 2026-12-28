@@ -41,8 +41,7 @@ export function sanitizeRuntimeUrl(url: string): string {
 
 // Log-only for now: this is the earliest point Nuphos can see that a session
 // has been silent too long, well before openab's own 600s/1800s watchdogs
-// fire. A stuck 24-minute session ("Continuing after a background task…")
-// would have shown up here within STALL_FLAG_THRESHOLD_MS of going quiet.
+// fire.
 export function flagStalledSession(
   teamId: string,
   runtimeUrl: string,

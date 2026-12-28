@@ -1,17 +1,17 @@
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { accessView, canUseAllowList, canUseBinding } from '@/lib/byos/access'
-import { newBindingAccess } from '@/lib/byos/initial-access'
 import { azureOidcInfo, verifyAzureBinding } from '@/lib/byos/azure'
 import { azureConnectorSchema } from '@/lib/byos/connector-schemas'
 import { appendCheckedBinding } from '@/lib/byos/environment-bindings'
+import { newBindingAccess } from '@/lib/byos/initial-access'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { assertMayBindIdentity, requireTeamRole } from '@/middleware/auth'
 import { teamByosBindings } from '@/models'
 import { azureAccountScoped } from '@/routes/azure-accounts-scoped'
+import { cloudAccountsView } from '@/routes/cloud-accounts-shared'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AzureAccountBinding } from '@/models'
@@ -26,34 +26,19 @@ azureAccountsRoutes.get('/oidc-info', (c) => {
 })
 
 // Shared by the list GET below and the aggregated /connectors endpoint.
-export function azureAccountsView(
+export const azureAccountsView = (
   bindings: AzureAccountBinding[] | undefined,
   userId: string,
   teamRole: string,
-) {
-  const isAdmin = teamRole === 'ADMINISTRATOR'
-  const all = bindings ?? []
-  const visibleBindings = isAdmin
-    ? all
-    : all.filter((b) => canUseAllowList(b.access?.memberAllowList, userId))
-
-  return visibleBindings.map((b) => ({
-    accountId: b.id.toHexString(),
-    label: b.label,
+) =>
+  cloudAccountsView(bindings, userId, teamRole, (b) => ({
     tenantId: b.tenantId,
     clientId: b.clientId,
     subscriptionId: b.subscriptionId,
     // Surfaced so the UI can badge break-glass bindings and never offer them for
     // agent use.
     purpose: b.purpose ?? null,
-    // The ACL is admin-only metadata — /access is admin-gated, so don't leak it
-    // to members in the list.
-    ...(isAdmin ? { access: accessView(b.access) } : {}),
-    // Admins pass the member-access gate regardless of the allow-list.
-    canUse: canUseBinding(b.access, userId, teamRole),
-    createdAt: b.createdAt,
   }))
-}
 
 azureAccountsRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
@@ -92,9 +77,6 @@ azureAccountsRoutes.post(
       )
 
     check(sameApp?.azureAccounts ?? [])
-
-    // Refuse before the credential round trips below: a workspace at its
-    // plan's environment limit shouldn't finish a bind it can't keep.
 
     // Fail fast on a bad federation / missing role assignment before storing a
     // dead binding.

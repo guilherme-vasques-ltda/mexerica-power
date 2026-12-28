@@ -9,7 +9,7 @@ import {
   routeAndSwitch,
   switchThenWait,
 } from './account-for-link-core.ts'
-import { nextReload, reloadWindows } from './account-leave'
+import { mayLeaveAccount, nextReload, reloadWindows } from './account-leave'
 import { accountOf } from './account-leave-core.ts'
 
 import type { AccountSummary } from '../auth/accounts.ts'
@@ -71,6 +71,8 @@ function switching() {
       // From no account in use there is none to leave, so nothing else
       // reloads the windows out of the sign-in screen.
       const signedOut = started && !authSession.context().token
+
+      if (started && !signedOut && !(await mayLeaveAccount())) return null
       const outcome = await switchAccount(key)
 
       if (outcome === 'switched' && signedOut) reloadWindows()

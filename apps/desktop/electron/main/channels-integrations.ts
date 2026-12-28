@@ -1,13 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+
 import * as atlas from '../atlas'
 
 import { bindingAccessChannels } from './channels-binding-access'
+import { canvaChannels } from './channels-canva'
 import { figmaChannels } from './channels-figma'
+import { plaudChannels } from './channels-plaud'
 import { supabaseChannels } from './channels-supabase'
 import { vercelChannels } from './channels-vercel'
-import { canvaChannels } from './channels-canva'
-import { plaudChannels } from './channels-plaud'
 import { vpsChannels } from './channels-vps'
 
 export const integrationsChannels = {
@@ -89,54 +89,6 @@ export const integrationsChannels = {
   ) => atlas.bindUpstashAccount(teamId, label, email, apiKey, share),
   'atlas:unbindUpstashAccount': (_e: unknown, teamId: string, accountId: string) =>
     atlas.unbindUpstashAccount(teamId, accountId),
-  'atlas:getUpstashAccountAccess': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.getUpstashAccountAccess(teamId, accountId),
-  'atlas:updateUpstashAccountAccess': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    access: Pick<atlas.BindingAccess, 'memberAllowList'>,
-  ) => atlas.updateUpstashAccountAccess(teamId, accountId, access),
-  'atlas:getTencentAccountAccess': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.getTencentAccountAccess(teamId, accountId),
-  'atlas:updateTencentAccountAccess': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    access: Pick<atlas.BindingAccess, 'memberAllowList'>,
-  ) => atlas.updateTencentAccountAccess(teamId, accountId, access),
-  'atlas:getAliyunAccountAccess': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.getAliyunAccountAccess(teamId, accountId),
-  'atlas:updateAliyunAccountAccess': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    access: Pick<atlas.BindingAccess, 'memberAllowList'>,
-  ) => atlas.updateAliyunAccountAccess(teamId, accountId, access),
-  'atlas:getVolcengineAccountAccess': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.getVolcengineAccountAccess(teamId, accountId),
-  'atlas:updateVolcengineAccountAccess': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    access: Pick<atlas.BindingAccess, 'memberAllowList'>,
-  ) => atlas.updateVolcengineAccountAccess(teamId, accountId, access),
-  'atlas:getHuaweiAccountAccess': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.getHuaweiAccountAccess(teamId, accountId),
-  'atlas:updateHuaweiAccountAccess': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    access: Parameters<typeof atlas.updateHuaweiAccountAccess>[2],
-  ) => atlas.updateHuaweiAccountAccess(teamId, accountId, access),
-  'atlas:getBetterStackIntegrationAccess': (_e: unknown, teamId: string, integrationId: string) =>
-    atlas.getBetterStackIntegrationAccess(teamId, integrationId),
-  'atlas:updateBetterStackIntegrationAccess': (
-    _e: unknown,
-    teamId: string,
-    integrationId: string,
-    access: Pick<atlas.BindingAccess, 'memberAllowList'>,
-  ) => atlas.updateBetterStackIntegrationAccess(teamId, integrationId, access),
   'atlas:getTrelloAccess': (_e: unknown, teamId: string, id: string) =>
     atlas.getTrelloAccess(teamId, id),
   'atlas:updateTrelloAccess': (
@@ -199,14 +151,6 @@ export const integrationsChannels = {
     atlas.listAzureClusters(teamId, accountId),
   'atlas:listAzureRoleAssignments': (_e: unknown, teamId: string, accountId: string) =>
     atlas.listAzureRoleAssignments(teamId, accountId),
-  'atlas:getAzureAccountAccess': (_e: unknown, teamId: string, accountId: string) =>
-    atlas.getAzureAccountAccess(teamId, accountId),
-  'atlas:updateAzureAccountAccess': (
-    _e: unknown,
-    teamId: string,
-    accountId: string,
-    access: Pick<atlas.BindingAccess, 'memberAllowList'>,
-  ) => atlas.updateAzureAccountAccess(teamId, accountId, access),
   'atlas:listTencentCvmInstances': (_e: unknown, teamId: string, accountId: string) =>
     atlas.listTencentCvmInstances(teamId, accountId),
   'atlas:listAliyunAccounts': (_e: unknown, teamId: string) => atlas.listAliyunAccounts(teamId),

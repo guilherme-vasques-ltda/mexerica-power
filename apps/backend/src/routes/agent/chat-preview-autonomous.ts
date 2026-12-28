@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import * as agentDb from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
+import { runtimeTurnEnded } from '@/lib/agent/session-released'
 import {
   createPreviewAssistantPartAccumulator,
   interruptToolSteps,
@@ -31,10 +32,10 @@ import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'
 import type { RunProofParts } from '@/mexerica/run-proof/autonomous'
-import type { UIMessage } from 'ai'
 
 type AutonomousTurn = {
   messageId: string
+  startedAt: number
   context: ClaudeCodeAutonomousContext
   emit: (frame: Record<string, unknown>) => void
   finish: () => void
@@ -43,8 +44,6 @@ type AutonomousTurn = {
   toolSteps: () => PreviewToolStep[]
   proof?: RunProofParts
   knownTool?: (toolCallId: string) => KnownTool | undefined
-  text: string
-  reasoning: string
   orderedParts: ReturnType<typeof createPreviewAssistantPartAccumulator>
 }
 
@@ -52,7 +51,7 @@ type AutonomousTurnDeps = {
   begin: (
     context: ClaudeCodeAutonomousContext,
     messageId: string,
-  ) => Omit<AutonomousTurn, 'messageId' | 'context' | 'text' | 'reasoning' | 'orderedParts'>
+  ) => Omit<AutonomousTurn, 'messageId' | 'startedAt' | 'context' | 'orderedParts'>
   authorize?: typeof handleOpenAbPermissionRequest
 }
 
@@ -66,6 +65,7 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
   return {
     ...deps.begin(context, messageId),
     messageId,
+    startedAt: Date.now(),
     context: {
       teamId: context.teamId,
       conversationId: context.conversationId,
@@ -75,8 +75,6 @@ function beginTurn(context: ClaudeCodeAutonomousContext, deps: AutonomousTurnDep
       ...(context.handedOffTurnKey ? { handedOffTurnKey: context.handedOffTurnKey } : {}),
       ...(context.handoffAdoptionId ? { handoffAdoptionId: context.handoffAdoptionId } : {}),
     },
-    text: '',
-    reasoning: '',
     orderedParts: createPreviewAssistantPartAccumulator(),
   }
 }
@@ -125,8 +123,10 @@ async function finishTurn(
   }
 
   // Runtime termination ends the stream and its lease immediately. Database
-  // persistence must not keep an idle runtime displayed as Thinking.
+  // persistence must not keep an idle runtime displayed as Thinking. A queued message waits for it.
   turn.finish()
+  const endedAt = Date.now()
+
   try {
     if (parts.length > 0) {
       // Shutdown waits for this write: a closed tunnel ends the turn while storage is still open.
@@ -135,10 +135,7 @@ async function finishTurn(
           sessionId: conversationId,
           userId,
           teamId,
-          message: {
-            id: turn.messageId,
-            parts,
-          },
+          message: { id: turn.messageId, parts },
           locale,
         }),
       )
@@ -149,6 +146,8 @@ async function finishTurn(
       session_id: conversationId,
       team_id: teamId,
     })
+  } finally {
+    void runtimeTurnEnded(userId, conversationId, { startedAt: turn.startedAt, endedAt })
   }
 }
 
@@ -252,7 +251,6 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
       const turn = openTurn(update)
 
       if (update.update.kind === 'text') {
-        turn.text += update.update.text
         if (turn.orderedParts.appendText(update.update.text, update.update)) {
           turn.emit({
             type: 'text-start',
@@ -262,7 +260,6 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         }
         turn.emit({ type: 'text-delta', delta: update.update.text })
       } else if (update.update.update.kind === 'thought') {
-        turn.reasoning += update.update.update.text
         turn.orderedParts.appendReasoning(update.update.update.text)
         turn.emit({ type: 'reasoning-delta', delta: update.update.update.text })
       } else if (update.update.update.kind === 'plan') {

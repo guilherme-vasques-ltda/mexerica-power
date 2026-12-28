@@ -1,9 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Native backing for the /memories* REST routes (c3). Serves flat records
 // (agent_memories) and Playbooks (agent_team_memories) through the EXACT wire
-// contract the desktop already speaks — frontend-zero-change surface #1. Spec:
-// docs/memory-poc-personal-layer-spec.md; contract verified against
-// apps/desktop/src/api.ts:1992-2037 and AgentMemoriesView.tsx.
+// contract the desktop already speaks.
 
 import { ObjectId } from 'mongodb'
 
@@ -32,7 +30,6 @@ import type {
 
 export type {
   MemoryIngestEventItem,
-  MemoryIngestEventPage,
   MemoryListItem,
   MemoryListPage,
   MemoryScope,

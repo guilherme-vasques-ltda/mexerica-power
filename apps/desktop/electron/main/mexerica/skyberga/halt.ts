@@ -1,19 +1,23 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Executors that run outside the session, such as a batch inside Chrome. A pause has to reach them, and
 // it only counts as paused once each one answered that it stopped.
+import type { Halt } from '../../../../../../packages/skyberga/src/bar.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 
 /** Longer than this without an answer, and the stop is not confirmed. */
 export const HALT_MS = 3000
 
-export type Halt = 'running' | 'stopping' | 'stopped' | 'unconfirmed'
 export type HaltHook = {
   /**
    * Called once per pause, and has to settle: until it does, neither `go` nor another `stop` comes.
-   * Rejects when it cannot confirm that the executor stopped.
+   * Rejects when it cannot confirm that the executor stopped. After it settles and until `go` or
+   * `end`, `report` says when that changes; at any other time it does nothing.
    */
-  stop: () => Promise<void>
-  /** The person pressed Continue in this same session, and `stop` is over. Nothing else calls it. */
+  stop: (report: (stopped: boolean) => void) => Promise<void>
+  /**
+   * The person pressed Continue, or a lost connection came back, in this same session, and `stop`
+   * is over. Nothing else calls it.
+   */
   go: () => void
   /**
    * Stop, 30 minutes unused or the app closing, paused or not: end the work of this session and never
@@ -25,8 +29,8 @@ export type HaltHook = {
 type Held = {
   hook: HaltHook
   answer: Halt
-  /** From the moment `stop` is called until `go` or `end`. */
-  held: boolean
+  /** The `stop` in force, from the moment it is called until `go` or `end`. */
+  held: symbol | null
   stopping: symbol | null
 }
 
@@ -38,6 +42,7 @@ export function createHalt(
   const listeners = new Set<() => void>()
   let session: string | null = null
   let paused = false
+  let told: Halt = 'running'
 
   function safely(call: () => void) {
     try {
@@ -47,10 +52,25 @@ export function createHalt(
     }
   }
 
-  function answered(held: Held, answer: Halt) {
-    if (held.answer === answer) return
-    held.answer = answer
+  /** What the person may be told: "paused" only once every executor stopped. */
+  function now(): Halt {
+    if (!paused) return 'running'
+    const answers = [...hooks].map((held) => held.answer)
+
+    if (answers.some((answer) => answer === 'stopping' || answer === 'running')) return 'stopping'
+
+    return answers.includes('unconfirmed') ? 'unconfirmed' : 'stopped'
+  }
+
+  function tell() {
+    if (told === now()) return
+    told = now()
     for (const listener of listeners) safely(listener)
+  }
+
+  function answered(held: Held, answer: Halt) {
+    held.answer = answer
+    tell()
   }
 
   async function stop(held: Held) {
@@ -59,13 +79,16 @@ export function createHalt(
       if (held.stopping === turn) answered(held, answer)
     }
 
-    held.held = true
+    held.held = turn
     held.stopping = turn
     const timer = setTimeout(settled, haltMs, 'unconfirmed')
     let answer: Halt = 'stopped'
 
     try {
-      const asked = held.hook.stop()
+      const asked = held.hook.stop((stopped) => {
+        if (held.held === turn && !held.stopping)
+          answered(held, stopped ? 'stopped' : 'unconfirmed')
+      })
 
       answered(held, 'stopping')
       await asked
@@ -81,13 +104,13 @@ export function createHalt(
 
   /** Brings one executor to where the session is, one call at a time. */
   function follow(held: Held) {
-    if (!hooks.has(held) || held.stopping || paused === held.held) return
+    if (!hooks.has(held) || held.stopping || paused === (held.held !== null)) return
     if (paused) {
       void stop(held)
 
       return
     }
-    held.held = false
+    held.held = null
     safely(held.hook.go)
     answered(held, 'running')
   }
@@ -97,11 +120,12 @@ export function createHalt(
     session = null
     paused = false
     for (const held of hooks) {
-      held.held = false
+      held.held = null
       held.stopping = null
       safely(held.hook.end)
       answered(held, 'running')
     }
+    tell()
   }
 
   const unsubscribe = controller.subscribe((snapshot) => {
@@ -112,28 +136,22 @@ export function createHalt(
     if (snapshot.state === 'paused_human') paused = true
     else if (snapshot.state === 'idle') paused = false
     for (const held of hooks) follow(held)
+    tell()
   })
 
   return {
     onHalt(hook: HaltHook): () => void {
-      const held: Held = { hook, answer: 'running', held: false, stopping: null }
+      const held: Held = { hook, answer: 'running', held: null, stopping: null }
 
       hooks.add(held)
       follow(held)
 
       return () => {
         hooks.delete(held)
+        tell()
       }
     },
-    /** What the person may be told: "paused" only once every executor stopped. */
-    halt(): Halt {
-      if (!paused) return 'running'
-      const answers = [...hooks].map((held) => held.answer)
-
-      if (answers.some((answer) => answer === 'stopping' || answer === 'running')) return 'stopping'
-
-      return answers.includes('unconfirmed') ? 'unconfirmed' : 'stopped'
-    },
+    halt: now,
     onHaltChange(listener: () => void): () => void {
       listeners.add(listener)
 

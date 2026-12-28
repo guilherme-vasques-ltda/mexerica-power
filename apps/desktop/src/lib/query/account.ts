@@ -35,14 +35,6 @@ export async function personalCredentialsChanged(removedId?: string) {
   await queryClient.invalidateQueries({ queryKey })
 }
 
-/** The team's own Google OAuth client, which Gmail and Google Drive connect through. */
-export const useTeamGoogleClientQuery = (teamId: string | undefined) =>
-  useQuery({
-    queryKey: queryKeys.teamGoogleClient(teamId ?? ''),
-    queryFn: () => api.atlasGetTeamGoogleClient(teamId ?? ''),
-    enabled: Boolean(teamId),
-  })
-
 /** Where the member is signed in, read again on focus. */
 export const useSignInSessionsQuery = () =>
   useQuery({

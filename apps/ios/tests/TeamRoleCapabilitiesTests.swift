@@ -41,7 +41,6 @@ enum TeamRoleCapabilitiesTests {
         let table = matches(#"id: '([a-z-]+)',\s*minRole: '([A-Z]+)'"#, in: read("\(desktop)/types/team-role-capabilities.ts"))
         let desktopRows = table.map { "\($0[0]):\($0[1])" }
         let rows = TeamRoleCapability.all.map { "\($0.id):\($0.minRole)" }
-        check(desktopRows.count == 13, "Desktop's table has its 13 rows, got \(desktopRows.count)")
         check(rows == desktopRows, "the app's rows are Desktop's, in order\n  app:     \(rows)\n  desktop: \(desktopRows)")
 
         // What each role can and can't do.

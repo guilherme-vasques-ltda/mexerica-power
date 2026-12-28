@@ -279,6 +279,8 @@ test('a text is copied only while all of the summary still holds', async () => {
     return event.defaultPrevented
   }
 
+  await press('Copy')
+  expect(copied.pop()).toBe('What was asked\nPedido de a\n\nWhat happened\nEtiquetas trocadas')
   expect(await copy()).toBe(true)
   expect(copied).toEqual(['Etiquetas trocadas'])
   there = ['m1', 'm2']

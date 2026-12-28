@@ -14,6 +14,7 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -132,9 +133,20 @@ class VoiceToTextTest {
             val busy = assertThrows(VoiceFailure::class.java) { runBlocking { transport.transcribe(recording(), "token", "team", "") } }
             assertEquals(429, busy.status)
             assertEquals(2, posts.get())
+            // No credit left (402) and a missing key (409) read as "could not transcribe", yet would only be refused again.
+            for ((status, passes) in listOf(402 to false, 409 to false, 413 to false, 415 to false, 502 to true, 504 to true)) {
+                answer = status
+                val said = assertThrows(VoiceFailure::class.java) { runBlocking { transport.transcribe(recording(), "token", "team", "") } }
+                assertEquals("$status", passes, said.canRetry)
+                if (status == 402) assertEquals(503, said.status)
+            }
+            posts.set(2)
+            answer = 429
             limitedCode = true
             val explained = assertThrows(VoiceToTextFailure::class.java) { runBlocking { transport.transcribe(recording(), "token", "team", "") } }
             assertEquals("explained", explained.message)
+            // Busy passes: the same recording may go again. A lost pick below would only be refused again.
+            assertTrue(busy.canRetry); assertTrue(explained.canRetry)
             assertEquals(3, posts.get())
 
             chosen = "google"
@@ -142,6 +154,7 @@ class VoiceToTextTest {
                 runBlocking { ChosenVoiceTransport(fallback, { chosen }, { offer to keys }, { VoiceApi(it, OkHttpClient(), origin) }, explain = { code, _ -> code }).transcribe(recording(), "token", "team", "") }
             }
             assertEquals(VoiceToText.LOST, refused.message)
+            assertFalse(refused.canRetry)
             assertEquals(3, posts.get())
             assertEquals(2, fallback.used)
 
@@ -149,6 +162,7 @@ class VoiceToTextTest {
             val unknown = ChosenVoiceTransport(fallback, { chosen }, { null }, { VoiceApi(it, OkHttpClient(), origin) }, explain = { code, _ -> code })
             val unread = assertThrows(VoiceToTextFailure::class.java) { runBlocking { unknown.transcribe(recording(), "token", "team", "") } }
             assertEquals(VoiceToText.OFFLINE, unread.message)
+            assertTrue(unread.canRetry)
             assertEquals(3, posts.get())
             assertEquals(2, fallback.used)
             chosen = null

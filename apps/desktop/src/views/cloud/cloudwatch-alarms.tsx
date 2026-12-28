@@ -7,7 +7,6 @@ import { ContextMenu } from '../../components/ContextMenu'
 import { Table } from '../../components/Table'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
-import { useRowLinkActions } from '../../lib/workspaceRowLink'
 import { useResourceList } from '../useResourceList'
 
 import { CloudWatchAlarmDetailView } from './cloudwatch-alarm-detail'
@@ -34,23 +33,18 @@ export function CloudWatchAlarmsView({
   refreshKey,
   onCount,
   onLoading,
-  getRowLink,
 }: CommonProps & {
   loader: ResourceListLoader<AwsCloudWatchAlarm>
-  metricDataLoader?: (
+  metricDataLoader: (
     alarm: AwsCloudWatchAlarm,
     rangeMinutes: number,
   ) => Promise<AwsCloudWatchMetricData>
-  historyLoader?: (alarm: AwsCloudWatchAlarm) => Promise<AwsCloudWatchAlarmHistoryItem[]>
+  historyLoader: (alarm: AwsCloudWatchAlarm) => Promise<AwsCloudWatchAlarmHistoryItem[]>
   /** Drill-down selection, lifted to tab state so breadcrumbs/refresh own the chrome. */
-  detail?: { name: string; region: string } | null
-  setDetail?: (d: { name: string; region: string } | null) => void
-  getRowLink?: (alarm: AwsCloudWatchAlarm) => string
+  detail: { name: string; region: string } | null
+  setDetail: (d: { name: string; region: string } | null) => void
 }) {
   const [menu, setMenu] = useState<{ alarm: AwsCloudWatchAlarm; x: number; y: number } | null>(null)
-  const [localDetail, setLocalDetail] = useState<{ name: string; region: string } | null>(null)
-  const detailSel = detail !== undefined ? detail : localDetail
-  const setDetailSel = setDetail ?? setLocalDetail
   const { pollTick } = useWorkspaceTab()
   // Alarms carry too much state (condition, dimensions, threshold…) to
   // reconstruct from a {name, region} ref, so the list stays enabled while a
@@ -61,18 +55,12 @@ export function CloudWatchAlarmsView({
   // A list without a cache key (its role is unresolved) keeps its alarms' reads to itself.
   const scope = loader.cacheKey ?? ownScope
   const { items, loading, error } = useResourceList(loader, refreshKey, onLoading, { pollTick })
-  const resolvedAlarm = detailSel
-    ? (items.find((a) => a.name === detailSel.name && a.region === detailSel.region) ?? null)
+  const resolvedAlarm = detail
+    ? (items.find((a) => a.name === detail.name && a.region === detail.region) ?? null)
     : null
 
-  const linkActions = useRowLinkActions(getRowLink)
-
   function buildAlarmMenu(alarm: AwsCloudWatchAlarm): ContextMenuItem[] {
-    const linkItems = linkActions(alarm)
-
     return [
-      ...linkItems,
-      ...(linkItems.length > 0 ? [{ key: 'sep0', separator: true } as const] : []),
       {
         key: 'copy-name',
         label: t('Copy alarm name'),
@@ -95,10 +83,10 @@ export function CloudWatchAlarmsView({
   )
 
   useEffect(() => {
-    if (!detailSel) onCount(filtered.length)
-  }, [filtered.length, onCount, detailSel])
+    if (!detail) onCount(filtered.length)
+  }, [filtered.length, onCount, detail])
 
-  if (detailSel) {
+  if (detail) {
     if (!resolvedAlarm) {
       if (error) return <ErrorBlock message={error} />
       if (loading) {
@@ -112,8 +100,8 @@ export function CloudWatchAlarmsView({
       return (
         <ErrorBlock
           message={t('Alarm {name} was not found in {region}.', {
-            name: detailSel.name,
-            region: detailSel.region,
+            name: detail.name,
+            region: detail.region,
           })}
         />
       )
@@ -148,7 +136,7 @@ export function CloudWatchAlarmsView({
         loading={loading}
         rows={filtered}
         rowKey={(r) => r.arn}
-        onPrimaryAction={(a) => setDetailSel({ name: a.name, region: a.region })}
+        onPrimaryAction={(a) => setDetail({ name: a.name, region: a.region })}
         onRowContextMenu={(alarm, e) => setMenu({ alarm, x: e.clientX, y: e.clientY })}
         storageKey="aws.cloudwatch-alarms"
         defaultSort={{ key: 'state', dir: 'asc' }}

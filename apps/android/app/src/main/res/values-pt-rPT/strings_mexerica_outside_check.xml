@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">Custo estimado</string>
     <string name="mexerica_outside_check_cost_help">De %1$s a %2$s por mês para cerca de %3$s textos, cobrados pelo Google e pela OpenAI nas suas contas.</string>
     <string name="mexerica_outside_check_found">Quando encontra uma ordem</string>
-    <string name="mexerica_outside_check_found_help">Vê um aviso, e o Bot não age sozinho até ao fim dessa resposta. A mensagem de um link de aviso espera por si.</string>
+    <string name="mexerica_outside_check_found_help">Vê um aviso, e o Bot não age sozinho até lhe escrever de novo. A mensagem de um link de aviso espera por si.</string>
     <string name="mexerica_outside_check_groups">Bots em grupos e links de aviso</string>
     <string name="mexerica_outside_check_groups_help">Contam a escolha e as chaves do dono do Bot, mesmo quando outra pessoa fala com ele.</string>
     <string name="mexerica_outside_check_google_help">Verifica todos os textos. Use uma conta com faturação ativada: no plano gratuito, o Google pode usar o texto para melhorar os seus produtos.</string>

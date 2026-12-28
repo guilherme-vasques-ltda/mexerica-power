@@ -5,19 +5,17 @@ import {
   speechAudioType,
   VOICE_SPEECH_MAX_BYTES,
   VoiceAnswerTooLarge,
-  voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
-import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { AccountChangedError } from '../auth-session.ts'
-import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { accountOf } from '../main/account-leave-core.ts'
 
-import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+import { VOICE_ERRORS } from './voice-errors.ts'
+import { requireSafeVoice, voiceHeaders } from './voice-request.ts'
 
-import type { SpeechChoice } from '../../shared/mexerica/voice/providers.ts'
 import type { VoiceModelProvider } from '../../shared/mexerica/voice/model-catalog.ts'
+import type { SpeechChoice } from '../../shared/mexerica/voice/providers.ts'
 
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
@@ -63,19 +61,15 @@ export async function requestSpeech(
     (typeof expectedAccount !== 'string' || accountOf(account) !== expectedAccount)
   )
     throw new AccountChangedError()
-  if (!voiceOriginIsSafe(account.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  requireSafeVoice(account)
   const timeout = accountSignal(account, 90_000)
 
   stop?.throwIfAborted()
   const res = await fetch(`${account.api}${path}`, {
     method: 'POST',
     headers: {
-      authorization: `Bearer ${account.token}`,
+      ...voiceHeaders(account),
       'content-type': 'application/json',
-      [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-      'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
-      'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
     body: JSON.stringify(body),
     cache: 'no-store',

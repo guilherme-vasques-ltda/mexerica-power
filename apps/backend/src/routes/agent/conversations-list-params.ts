@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
 import type { ConversationsArchivedFilter, ConversationsSort } from '@/lib/agent/db'
@@ -31,4 +32,17 @@ export function parseSortParam(
   }
 
   return sort
+}
+
+export function parseListScope(scopeParam: string | undefined) {
+  if (
+    scopeParam != null &&
+    scopeParam !== 'mine' &&
+    scopeParam !== 'team' &&
+    scopeParam !== 'shared'
+  ) {
+    throw new AppError(400, 'invalid_request', "scope must be 'mine', 'team' or 'shared'")
+  }
+
+  return scopeParam
 }

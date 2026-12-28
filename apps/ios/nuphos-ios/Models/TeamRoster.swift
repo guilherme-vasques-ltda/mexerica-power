@@ -45,6 +45,7 @@ enum TeamRosterError {
         case "cannot_remove_self": return String(localized: "You can't remove yourself. Leave the team instead.")
         case "cannot_leave_as_owner": return String(localized: "The owner can't leave the team. Transfer ownership first.")
         case "cannot_leave_as_last_admin": return String(localized: "You're the only administrator. Make someone else an administrator first.")
+        case "already_member": return String(localized: "Already a member")
         case "invitation_already_exists": return String(localized: "That email already has a pending invitation.")
         case "invitation_not_found": return String(localized: "That invitation was already answered or cancelled.")
         case "member_not_found": return String(localized: "That person is no longer in the team.")

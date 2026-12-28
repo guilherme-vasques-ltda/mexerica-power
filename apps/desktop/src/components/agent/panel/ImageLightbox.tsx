@@ -140,7 +140,6 @@ export function ImageLightbox({
   onCopy,
   onAnnotateImage,
   loadOriginalImage,
-  initialAnnotating = false,
 }: {
   images: readonly LightboxImage[]
   index: number | null
@@ -149,7 +148,6 @@ export function ImageLightbox({
   onCopy?: (index: number) => void
   onAnnotateImage?: (index: number, file: File) => Promise<void>
   loadOriginalImage?: (index: number) => Promise<Blob | null>
-  initialAnnotating?: boolean
 }) {
   const { shown, visit } = useViewerVisit(index)
   const [details, setDetails] = useState(false)
@@ -167,7 +165,6 @@ export function ImageLightbox({
     visitId: visit.id,
     still,
     naturalSize: zoom.size,
-    initialAnnotating,
     onAnnotateImage,
     loadOriginalImage,
     resetZoom: () => zoom.changeZoom(null),

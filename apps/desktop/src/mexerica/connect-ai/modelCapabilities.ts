@@ -33,30 +33,14 @@ export type Level = 'yes' | 'limited' | 'no' | 'unverified' | 'checking'
 export type Fact = { level: Level; reason: string }
 export type CapabilitySummary = { connected: Fact; model: Fact; tools: Fact }
 
-/**
- * A plan or subscription account is not an API key: it is connected by signing in, and no key
- * check here says anything about the models or tools it gets.
- */
-export function capabilitySummary(
-  input:
-    | { via: 'account' }
-    | {
-        via: 'key'
-        key?: CheckStatus
-        listed?: readonly string[]
-        list?: CheckStatus
-        model: string
-        limit?: ModelLimit
-        tools?: CheckStatus
-      },
-): CapabilitySummary {
-  if (input.via === 'account')
-    return {
-      connected: { level: 'yes', reason: 'account' },
-      model: { level: 'unverified', reason: 'account' },
-      tools: { level: 'unverified', reason: 'account' },
-    }
-
+export function capabilitySummary(input: {
+  key?: CheckStatus
+  listed?: readonly string[]
+  list?: CheckStatus
+  model: string
+  limit?: ModelLimit
+  tools?: CheckStatus
+}): CapabilitySummary {
   return {
     connected: connected(input.key),
     model: modelFact(input.model, input.limit, input.listed, input.list),

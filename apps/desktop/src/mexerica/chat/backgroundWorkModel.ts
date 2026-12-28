@@ -30,7 +30,6 @@ export type BackgroundSubTaskItem = {
   agentId: string
   title: string
   state: SubAgentState
-  active: boolean
   elapsedSeconds: number | null
   avatar?: string
   avatarBackground?: string
@@ -42,9 +41,6 @@ export type BackgroundCommandItem = {
   id: string
   kind: 'command' | 'task'
   label: string
-  state: 'running'
-  active: true
-  terminalId: string
   fullOutput: string
   outputPreview: string
   outputTruncated: boolean
@@ -54,11 +50,8 @@ export type BackgroundWorkItem = BackgroundSubTaskItem | BackgroundCommandItem
 
 export type BackgroundWorkModel = {
   items: BackgroundWorkItem[]
-  subTasks: BackgroundSubTaskItem[]
-  commands: BackgroundCommandItem[]
   activeCount: number
   doneCount: number
-  totalCount: number
   hasActive: boolean
   hasItems: boolean
 }
@@ -104,7 +97,6 @@ function computeElapsedSeconds(
 
 function subTaskItemOf(subAgent: SubAgent, now: number): BackgroundSubTaskItem {
   const { conversation, state } = subAgent
-  const active = state === 'running' || state === 'waiting'
   const firstFace = conversation.faces?.[0]
   const rawTitle = conversation.title.trim()
 
@@ -115,7 +107,6 @@ function subTaskItemOf(subAgent: SubAgent, now: number): BackgroundSubTaskItem {
     agentId: firstFace?.id ?? conversation.sessionId,
     title: rawTitle.length > 0 ? rawTitle : t('Untitled task'),
     state,
-    active,
     elapsedSeconds: computeElapsedSeconds(conversation, state, now),
     avatar: firstFace?.agent?.avatar,
     avatarBackground: firstFace?.agent?.avatarBackground,
@@ -159,9 +150,6 @@ export function commandItemsOf(
       id: `${isTask ? 'task' : 'command'}:${shell.id}`,
       kind: isTask ? 'task' : 'command',
       label: trimmedCommand.length > 0 ? trimmedCommand : fallbackLabel,
-      state: 'running',
-      active: true,
-      terminalId: shell.terminalId,
       fullOutput,
       outputPreview,
       outputTruncated,
@@ -177,15 +165,13 @@ export function buildBackgroundWorkModel({
   sessionId,
   conversations,
   runtimeStates,
-  runtimeState,
-  commands: precomputedCommands,
+  commands,
   now,
 }: {
   sessionId: string
   conversations: readonly (readonly AgentConversation[])[]
   runtimeStates: ReadonlyMap<string, RuntimeExecution>
-  runtimeState: RuntimeExecution | undefined
-  commands?: BackgroundCommandItem[]
+  commands: BackgroundCommandItem[]
   now: number
 }): BackgroundWorkModel {
   const threads = subThreadsOf(sessionId, conversations)
@@ -202,19 +188,14 @@ export function buildBackgroundWorkModel({
     }
   }
 
-  const subTasks = [...activeSubTasks, ...recentDoneSubTasks]
-  const commands = precomputedCommands ?? commandItemsOf(runtimeState)
   const activeCount = activeSubTasks.length + commands.length
   const doneCount = recentDoneSubTasks.length
   const items: BackgroundWorkItem[] = [...activeSubTasks, ...commands, ...recentDoneSubTasks]
 
   return {
     items,
-    subTasks,
-    commands,
     activeCount,
     doneCount,
-    totalCount: items.length,
     hasActive: activeCount > 0,
     hasItems: items.length > 0,
   }

@@ -20,11 +20,8 @@ import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { openAgentSetup } from '../../../views/onboarding/setup/agentSetupStore'
 
 import { AgentHomePage } from './AgentHomePage'
-import { ChatColumn } from './ChatColumn'
-import { Composer } from './Composer'
 import { newChatDraftKey } from './composerDrafts'
 import { currentModel } from './creditNotice'
-import { Welcome } from './homeAnimation'
 import { useLocalSessionImport } from './importLocalSession'
 import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { noAgentToRun } from './runtimeControlSignOut'
@@ -51,15 +48,12 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     runtimeQuotas,
     onOpenAgentSettings,
     selectConversationRuntime,
-    isSidebarMode,
     onPromptConsumed,
     pendingPromptReady,
     selectDefaultPermissionMode,
     sendInActive,
-    startChatWith,
     stopActive,
     teamId,
-    variant,
     visibleHomeCredentialSelector,
   } = c
   const draftKey = newChatDraftKey(teamId, c.newChatDraftId)
@@ -81,7 +75,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         folder={project}
         disabled={!local || preparing}
         preparing={preparing}
-        active={variant === 'page' ? c.homeShown : true}
+        active={c.homeShown}
         selection={intent?.workspace}
         onSelect={(selection) => selectNextTaskWorkspace(teamId, selection)}
         onCommands={(projectId) => openCommands?.({ projectId })}
@@ -178,14 +172,12 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     onSelect: selectDefaultPermissionMode,
   }
 
-  return variant === 'page' ? (
+  return (
     <>
       {addAgent.dialog}
       <AgentHomePage
-        onOpenNuphosLink={c.onOpenNuphosLink}
         onImportSession={importSession}
         isTeamAdmin={isTeamAdmin}
-        onOpenConversation={(sessionId, title) => void c.openConversation(sessionId, title)}
         newChatRequest={c.newChatRequest}
         shown={c.homeShown}
         userName={c.userName}
@@ -210,39 +202,6 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         conversationLabel={t('New conversation')}
         voiceVisible={c.visible && c.homeShown}
       />
-    </>
-  ) : (
-    <>
-      {addAgent.dialog}
-      <Welcome
-        onPick={(prompt) => {
-          if (onConnectAgent) onConnectAgent()
-          else Promise.resolve(startChatWith(prompt)).catch(() => {})
-        }}
-      />
-      <ChatColumn sidebar={isSidebarMode}>
-        <Composer
-          newChat
-          workspaceControl={workspaceControl}
-          onSend={homeSend}
-          outbox={homeDelivery}
-          queued={queued}
-          onStop={stopActive}
-          credentialSelector={visibleHomeCredentialSelector}
-          runtimeControl={runtimeControl}
-          newConversationModelControl={newConversationModelControl}
-          bypassControl={bypassControl}
-          pendingSeed={pendingPromptReady}
-          onSeedConsumed={onPromptConsumed}
-          sidebar={isSidebarMode}
-          dropRegisterRef={homeDropRef}
-          draftKey={draftKey}
-          conversationLabel={t('New conversation')}
-          voiceVisible={c.visible}
-          onImportSession={importSession}
-          mentionScope={teamId ? { teamId } : undefined}
-        />
-      </ChatColumn>
     </>
   )
 }

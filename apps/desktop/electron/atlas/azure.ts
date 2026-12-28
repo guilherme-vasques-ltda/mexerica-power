@@ -1,17 +1,11 @@
 import { call } from './client'
 
-import type { BindingAccess } from './teams'
-
-export type AzureAccount = {
-  id: string
-  label: string
-  tenantId: string
-  clientId: string
-  subscriptionId: string
-  createdAt?: string
-  // 'permission-admin' = human-only break-glass RBAC editor, never used by the agent.
-  purpose?: 'permission-admin' | null
-}
+import type {
+  AwsOidcInfo,
+  AzureAccount,
+  AzureOidcInfo,
+  AzureRoleAssignment,
+} from '../../shared/types/provider-accounts.ts'
 
 type AzureAccountResponse = {
   accountId: string
@@ -40,28 +34,8 @@ export async function listAzureAccounts(teamId: string): Promise<AzureAccount[]>
   }))
 }
 
-// OIDC federation details the customer needs to add a federated credential to
-// their Entra ID app registration: issuer URL, this team's subject claim, and
-// the audience. Azure auto-fetches the JWKS from the issuer, so no key to paste.
-export type AzureOidcInfo = {
-  configured: boolean
-  issuer: string
-  subject: string
-  audience: string
-}
-
 export async function getAzureOidcInfo(teamId: string): Promise<AzureOidcInfo> {
   return call<AzureOidcInfo>('GET', `/teams/${teamId}/azure-accounts/oidc-info`)
-}
-
-// Same shared issuer the Azure call above reads, fetched for the AWS wizard
-// (which pinned a hard-coded upstream origin instead). Servers predating this
-// endpoint answer 404; callers keep the values hidden until it loads.
-export type AwsOidcInfo = {
-  configured: boolean
-  issuer: string
-  audience: string
-  subject: string
 }
 
 export async function getAwsOidcInfo(teamId: string): Promise<AwsOidcInfo> {
@@ -101,12 +75,6 @@ export async function unbindAzureAccount(teamId: string, accountId: string): Pro
   })
 }
 
-export type AzureRoleAssignment = {
-  roleName: string
-  roleDefinitionId: string
-  scope: string
-}
-
 export async function listAzureRoleAssignments(
   teamId: string,
   accountId: string,
@@ -117,19 +85,4 @@ export async function listAzureRoleAssignments(
   )
 
   return data.assignments ?? []
-}
-
-export async function getAzureAccountAccess(
-  teamId: string,
-  accountId: string,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('GET', `/teams/${teamId}/azure-accounts/${accountId}/access`)
-}
-
-export async function updateAzureAccountAccess(
-  teamId: string,
-  accountId: string,
-  access: Pick<BindingAccess, 'memberAllowList'>,
-): Promise<BindingAccess> {
-  return call<BindingAccess>('PUT', `/teams/${teamId}/azure-accounts/${accountId}/access`, access)
 }

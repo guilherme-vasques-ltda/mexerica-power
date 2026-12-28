@@ -27,25 +27,17 @@ export {
   serializeSkillMetadata,
   serializeSkillMutationEvent,
   SKILL_EVENTS_COLLECTION,
-  SKILL_RECORDS_COLLECTION,
   skillEvents,
   skillRecords,
   skillTeamIdFromScope,
 } from './metadata-types'
 export type {
-  BeginSkillMutationInput,
-  CompleteSkillMutationInput,
-  FailSkillMutationInput,
   SkillMetadataDTO,
   SkillMutationAction,
   SkillMutationActor,
   SkillMutationEvent,
   SkillMutationEventDTO,
-  SkillMutationPhase,
-  SkillMutationSource,
-  SkillMutationStatus,
   SkillRecord,
-  SkillRecordStatus,
 } from './metadata-types'
 
 type Clock = () => Date

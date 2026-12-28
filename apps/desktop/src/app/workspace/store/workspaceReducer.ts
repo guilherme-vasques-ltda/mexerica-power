@@ -1,4 +1,5 @@
 import { divertConnectorsPage, openConnectorsRequest } from './connectorsDialog.ts'
+import { swapTeamTabs } from './parkedDocks.ts'
 import { finalizeWorkspaceState } from './workspaceNormalize.ts'
 import {
   MAIN_PAGE_BUCKET_KEY,
@@ -180,10 +181,6 @@ function applyTabAction(state: WorkspaceState, action: TabAction): WorkspaceStat
           ? bucket
           : { ...bucket, dockOpen: action.open },
       )
-    case 'setTabs':
-      return writeBucket(state, action.sessionKey, (bucket) =>
-        bucket.tabs === action.tabs ? bucket : { ...bucket, tabs: action.tabs },
-      )
     case 'openTab':
       return writeBucket(state, action.sessionKey, (bucket) =>
         openTabIn(bucket, action.tab, action.options),
@@ -241,16 +238,15 @@ function applyAction(
     case 'openTask':
       return { ...state, taskSessionId: action.sessionId }
     case 'switchTeam': {
-      const tab = deps.createTab(action.teamId)
-      const reset = writeBucket(state, action.sessionKey, (bucket) => ({
-        ...bucket,
-        tabs: [tab],
-        activeTabId: tab.id,
-      }))
+      const parked = swapTeamTabs(state, action.sessionKey, action.teamId)
+      const reset = writeBucket(parked, action.sessionKey, (bucket) => {
+        if (bucket.tabs.length > 0) return bucket
+        const tab = deps.createTab(action.teamId)
+
+        return { ...bucket, tabs: [tab], activeTabId: tab.id }
+      })
       // The main page's dock outlives the switch; a tab left there from the old team would win the scope.
-      const next = writeBucket(reset, MAIN_PAGE_DOCK_KEY, (bucket) =>
-        retainTeamsIn(bucket, (id) => id === action.teamId),
-      )
+      const next = swapTeamTabs(reset, MAIN_PAGE_DOCK_KEY, action.teamId)
 
       return { ...next, teamScope: teamScopeOf(action.teamId) }
     }

@@ -11,7 +11,7 @@ import {
 } from './elicitation-sse'
 import { handleElicitationCreate } from './elicitation-sse-create'
 import { buildElicitationSseStream } from './elicitation-sse-stream'
-import { ELICITATION_TTL_MS, defaultElicitationStore } from './elicitation-store'
+import { defaultElicitationStore } from './elicitation-store'
 import { invalidateMcpPromptsCache } from './prompts-client'
 import { pauseConversationTurnTimeout } from './turn-timeout-pause'
 
@@ -28,7 +28,6 @@ export type ProxyElicitationDeps = {
   pauseTurn?: typeof pauseConversationTurnTimeout
   invalidatePrompts?: typeof invalidateMcpPromptsCache
   keepAliveMs?: number
-  elicitationTtlMs?: number
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -65,13 +64,11 @@ export function extractMcpToolName(body: Uint8Array | undefined): string | undef
 
 export async function negotiateInitializeBody(opts: {
   body: Uint8Array | undefined
-  boundaryKind: 'legacy' | 'query' | 'blocked'
-  ordinaryForward: boolean
   agent: AgentRef
   teamId: string
   isInteractiveHumanTurn?: (agent: AgentRef, teamId: string) => Promise<boolean>
 }): Promise<Uint8Array | undefined> {
-  if (!opts.body || opts.boundaryKind !== 'legacy' || opts.ordinaryForward) return opts.body
+  if (!opts.body) return opts.body
   const parsed = readUniqueMcpMessages(opts.body)
 
   if (!parsed || parsed.batch) return opts.body
@@ -116,7 +113,6 @@ export async function interceptMcpProxyResponse(opts: {
   const pauseTurn = deps.pauseTurn ?? pauseConversationTurnTimeout
   const invalidatePrompts = deps.invalidatePrompts ?? invalidateMcpPromptsCache
   const keepAliveMs = deps.keepAliveMs ?? DEFAULT_KEEP_ALIVE_MS
-  const elicitationTtlMs = deps.elicitationTtlMs ?? ELICITATION_TTL_MS
   const fetchUpstream = opts.fetchUpstream ?? pinnedFetch
 
   if (!upstream.ok) {
@@ -145,7 +141,6 @@ export async function interceptMcpProxyResponse(opts: {
       pauseTurn,
       invalidatePrompts,
       keepAliveMs,
-      elicitationTtlMs,
       onElicitationCreate: handleElicitationCreate,
     })
     const headers = new Headers(upstream.headers)
@@ -175,7 +170,6 @@ export async function interceptMcpProxyResponse(opts: {
               signal: opts.signal,
               store,
               pauseTurn,
-              ttlMs: elicitationTtlMs,
             },
             keepAliveMs,
             upstream.headers,

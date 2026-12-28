@@ -1,13 +1,15 @@
+import { useQueries } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { api } from '../../../api'
+import { queryKeys } from '../../../lib/query/keys'
 
 import { copyTransferImage } from './copyTransferImage'
 import { ImageLightbox } from './ImageLightbox'
 import { VideoThumb } from './MediaPreview'
 import { ImageAttachmentThumb } from './messageInline'
-import { previewKind } from './transferDownloads'
+import { previewKind, transferIsGone } from './transferDownloads'
 
 import type { FileTransferFile } from '../../../types'
 import type { ReactNode } from 'react'
@@ -39,28 +41,38 @@ export function TransferPreviews({
   channelId?: string
   children?: (previewed: ReadonlySet<string> | null) => ReactNode
 }) {
-  const [files, setFiles] = useState<(FileTransferFile & { groupId: string })[] | null>(null)
-  // A stable key for the effect: an array prop is a new value on every render.
-  const groups = typeof groupId === 'string' ? groupId : groupId.join(',')
-  const [preview, setPreview] = useState<number | null>(null)
-  const resolvedAt = useRef(0)
-  const resolve = useCallback(() => {
-    resolvedAt.current = Date.now()
-    void Promise.all(
-      groups.split(',').map((id) =>
+  /** The picture open full size, by id: a group that comes late moves the others along the row. */
+  const [preview, setPreview] = useState<string | null>(null)
+  const reads = useQueries({
+    queries: (typeof groupId === 'string' ? [groupId] : groupId).map((id) => ({
+      queryKey: queryKeys.transferPreviews(teamId, channelId, id),
+      queryFn: () =>
         api
           .fileTransferResolve({ teamId, groupId: id, ...(channelId ? { channelId } : {}) })
           .then((resolved) => resolved.files.map((f) => ({ ...f, groupId: id })))
-          // An expired group has nothing to show; the others still do.
-          .catch(() => []),
-      ),
-    ).then((resolved) => setFiles(resolved.flat().filter((f) => f.downloadUrl && previewKind(f))))
-  }, [teamId, groups, channelId])
+          .catch((error: unknown) => {
+            // An expired group has nothing to show; the others still do.
+            if (transferIsGone(error)) return []
+            throw error
+          }),
+      // Links that came stay until one breaks; a read that failed goes again on focus and reconnect.
+      staleTime: Infinity,
+      // The links last minutes: a message drawn again signs new ones.
+      gcTime: 0,
+      // A server on this computer answers without a network. 'always' alone would skip reconnecting.
+      networkMode: 'always' as const,
+      refetchOnReconnect: true,
+    })),
+  })
+  // Drawn together, once each was answered or failed. A group that comes later never turns what is
+  // drawn back into empty boxes.
+  const [drawn, setDrawn] = useState(false)
+  const settled = reads.every((read) => read.isFetched || read.failureCount > 0)
 
-  useEffect(resolve, [resolve])
+  if (settled && !drawn) setDrawn(true)
   const rowClass = clsx('mb-2 flex flex-wrap gap-2', alignEnd && 'justify-end')
 
-  if (files === null)
+  if (!settled && !drawn)
     return (
       <>
         <div className={rowClass}>
@@ -73,28 +85,32 @@ export function TransferPreviews({
     )
   // A link that fails right after resolving is broken, not expired: don't loop.
   const retry = () => {
-    if (Date.now() - resolvedAt.current > 60_000) resolve()
+    for (const read of reads)
+      if (Date.now() - read.dataUpdatedAt > 60_000) void read.refetch({ cancelRefetch: false })
   }
-  const media = files.flatMap((f) => {
-    const kind = previewKind(f)
+  const media = reads
+    .flatMap((read) => read.data ?? [])
+    .flatMap((f) => {
+      const kind = previewKind(f)
 
-    return f.downloadUrl
-      ? [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
-      : []
-  })
+      return f.downloadUrl && kind
+        ? [{ ...f, url: f.downloadUrl, video: kind === 'video', audio: kind === 'audio' }]
+        : []
+    })
+  const open = media.findIndex((f) => f.id === preview)
 
   return (
     <>
       {media.length > 0 && (
         <div className={rowClass}>
-          {media.map((f, i) =>
+          {media.map((f) =>
             f.video || f.audio ? (
               <VideoThumb
                 key={f.id}
                 url={f.url}
                 name={f.fileName}
                 audio={f.audio}
-                onOpen={() => setPreview(i)}
+                onOpen={() => setPreview(f.id)}
                 onError={retry}
               />
             ) : (
@@ -104,15 +120,15 @@ export function TransferPreviews({
                 url={f.url}
                 fileName={f.fileName}
                 transfer={f}
-                onOpen={() => setPreview(i)}
+                onOpen={() => setPreview(f.id)}
                 onError={retry}
               />
             ),
           )}
           <ImageLightbox
             images={media}
-            index={preview}
-            onIndexChange={setPreview}
+            index={open < 0 ? null : open}
+            onIndexChange={(i) => setPreview(i === null ? null : media[i].id)}
             onDownload={onDownload && ((i) => onDownload(media[i]))}
             onCopy={(i) => {
               const { groupId: transferGroupId, id, fileName, contentType } = media[i]

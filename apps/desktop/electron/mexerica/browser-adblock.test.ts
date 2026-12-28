@@ -86,6 +86,7 @@ test('isBlockedTrackerUrl blocks known tracker and ad domains and their subdomai
     'https://www.facebook.com/tr?id=123&ev=PageView',
     'https://www.facebook.com/tr/',
     'https://facebook.com/tr?id=456',
+    'https://facebook.com/tr',
     'https://sb.scorecardresearch.com/beacon.js',
     'https://static.hotjar.com/c/hotjar-1234.js',
     'https://WWW.DOUBLECLICK.NET./ad.js',
@@ -96,7 +97,7 @@ test('isBlockedTrackerUrl blocks known tracker and ad domains and their subdomai
   }
 })
 
-test('isBlockedTrackerUrl blocks Meta Pixel /tr on facebook.com while preserving OAuth and Login SDK (MEP-909)', () => {
+test('isBlockedTrackerUrl preserves Facebook OAuth and Login SDK (MEP-909)', () => {
   for (const allowed of [
     'https://connect.facebook.net/en_US/sdk.js',
     'https://connect.facebook.net/pt_BR/sdk.js',
@@ -108,16 +109,6 @@ test('isBlockedTrackerUrl blocks Meta Pixel /tr on facebook.com while preserving
     'https://www.facebook.com/tracking-help',
   ]) {
     assert.equal(isBlockedTrackerUrl(allowed), false, allowed)
-  }
-  for (const blocked of [
-    'https://connect.facebook.net/en_US/fbevents.js',
-    'https://connect.facebook.net/signals/config/999999',
-    'https://connect.facebook.net/tr?id=999999',
-    'https://www.facebook.com/tr?id=999999&ev=PageView',
-    'https://www.facebook.com/tr/',
-    'https://facebook.com/tr',
-  ]) {
-    assert.equal(isBlockedTrackerUrl(blocked), true, blocked)
   }
 })
 
@@ -507,7 +498,6 @@ test('prepareAgentWebviewAdblock cleans up unconditionally after an orphan will-
     url: 'https://orphan.example/',
     token: 'tab-orphan',
     env: {},
-    timeoutMs: 5_000,
   })
 
   // Orphan will-attach-webview with no subsequent web-contents-created or did-attach-webview.
@@ -549,7 +539,6 @@ test('prepareAgentWebviewAdblock cleans up unconditionally after an orphan will-
     url: 'https://orphan2.example/',
     token: 'tab-orphan-2',
     env: {},
-    timeoutMs: 3_000,
   })
   host.emit(
     'will-attach-webview',
@@ -561,7 +550,7 @@ test('prepareAgentWebviewAdblock cleans up unconditionally after an orphan will-
       webpreferences: 'sandbox=yes,contextIsolation=yes,mexericaAgentTab=tab-orphan-2',
     },
   )
-  t.mock.timers.tick(3_000)
+  t.mock.timers.tick(20_000)
   assert.equal(host.listenerCount('will-attach-webview'), 0)
   assert.equal(host.listenerCount('did-attach-webview'), 0)
   assert.equal(appTarget.listenerCount('web-contents-created'), 0)

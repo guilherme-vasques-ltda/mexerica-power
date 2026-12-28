@@ -62,15 +62,14 @@ export function RuntimeUsageBar({ quota, chip = false }: { quota?: RuntimeQuota;
 
 function UsageTooltip({
   quota,
-  now = new Date(),
   triggerClassName,
   children,
 }: {
   quota?: RuntimeQuota
-  now?: Date
   triggerClassName?: string
   children: ReactNode
 }) {
+  const now = new Date()
   const windows = quota?.available ? quota.windows : []
   const content = (
     <span className="flex flex-col gap-0.5">

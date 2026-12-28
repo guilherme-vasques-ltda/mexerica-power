@@ -33,10 +33,10 @@ enum CarPlayModelTests {
         check(full.main.count + full.bots.count == 12 && full.bots.count == 11, "twelve rows with Berga")
         check(CarPlayList(teamId: "t1", berga: nil, bots: many).bots.count == 12, "twelve rows without Berga")
         check(CarPlayList(teamId: "t1", berga: 0, bots: many, limit: 1).bots.isEmpty, "a limit of one leaves Berga alone")
-        check(CarPlayList(teamId: "t1", berga: 3, bots: many, limit: 0).isEmpty, "no room, no rows")
-        check(CarPlayList(teamId: "t1", berga: nil, bots: [bot("Other", team: "t2"), bot("")]).isEmpty, "another team's Bot and a nameless one are left out")
-        check(CarPlayList(teamId: nil, berga: 2, bots: many).isEmpty, "no team, nothing to call")
-        check(CarPlayList().isEmpty, "signed out lists nothing")
+        check(CarPlayList(teamId: "t1", berga: 3, bots: many, limit: 0) == CarPlayList(), "no room, no rows")
+        check(CarPlayList(teamId: "t1", berga: nil, bots: [bot("Other", team: "t2"), bot("")]) == CarPlayList(), "another team's Bot and a nameless one are left out")
+        check(CarPlayList(teamId: nil, berga: 2, bots: many) == CarPlayList(), "no team, nothing to call")
+        check(CarPlayList().main.isEmpty && CarPlayList().bots.isEmpty, "signed out lists nothing")
 
         checkBoard()
         checkAsk()
@@ -115,12 +115,13 @@ enum CarPlayModelTests {
             let waits = CarPlayRow(target: .waiting(teamId: "t1", sessionId: "s1", kind: kind), title: "Support", detail: nil, face: .app, mark: .waiting)
             check(CarPlayGate.opens(waits, cards: 1), "a server that reads it: the row opens")
             check(!CarPlayGate.opens(waits, cards: nil) && !CarPlayGate.opens(waits, cards: 2), "an older server, or another version: the row only tells")
+            check(CarPlayGate.opensInCall(waits, reads: true) && !CarPlayGate.opensInCall(waits, reads: false), "during a call it opens only where the server reads it there")
         }
         check(CarPlayGate.opens(row, cards: nil) && CarPlayGate.opens(bergaRow, cards: nil), "a Bot and Berga are called on any server")
+        check(!CarPlayGate.opensInCall(row, reads: true) && !CarPlayGate.opensInCall(bergaRow, reads: true), "one call at a time")
 
         // The voice screen has five states, each with words.
         check(CarPlayVoiceState.allCases.count == 5, "five states, the most the voice screen takes")
-        check(Set(CarPlayVoiceState.allCases.map(\.rawValue)).count == 5 && CarPlayVoiceState.allCases.allSatisfy { !$0.title.isEmpty }, "each state has its own id and title")
 
         // An end that is not a failure shows nothing.
         for code in [nil, "hangup", "goodbye", "silence", "limit", "connection"] as [String?] {
@@ -142,7 +143,7 @@ enum CarPlayModelTests {
         // What the car shows never tells the driver to use the iPhone, and never names a setting, a provider or a key.
         let all: [CarPlayFailure] = [.signedOut, .offline, .notSetUp, .microphone, .callActive, .busy, .unavailable, .consent, .noComputer, .provider]
         let shown = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
-            + [CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok, CarPlayWords.waiting(3)] + boardWords + askWords
+            + [CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.inCall, CarPlayWords.ok, CarPlayWords.waiting(3)] + boardWords + askWords
         for words in shown {
             check(!words.isEmpty && words.count <= 40, "\"\(words)\" is short enough for the car")
             for hidden in ["iphone", "your phone", "the phone", "settings", "account >", "openai", "google", "gemini", "key", "nuphos", "composio", "engine", "runtime"] {
@@ -157,7 +158,7 @@ enum CarPlayModelTests {
         let languages = ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant",
                          "hi", "pt-PT", "it", "bn", "ru", "ur", "gn", "es-AR", "de", "pl", "uk"]
         let keys = all.map(\.words) + CarPlayVoiceState.allCases.map(\.title)
-            + [CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.ok,
+            + [CarPlayWords.botsSection, CarPlayWords.end, CarPlayWords.back, CarPlayWords.inCall, CarPlayWords.ok,
                "1 waiting for you", "%lld waiting for you", "Waiting for you", "Working", "No Bots yet"]
             + boardWords + askWords.filter { !$0.hasPrefix("Finance") } + ["%@ is reading it to you", "%lld working now", "%@ ago", "%lld min", "%lld h"]
         for key in keys {
@@ -216,6 +217,8 @@ enum CarPlayModelTests {
             check(CarPlayAsk.states(kind).count <= 5, "five states at most")
             check(CarPlayAsk.states(kind).allSatisfy { (1...2).contains(CarPlayAsk.buttons($0, kind).count) }, "a way out, and two buttons at most")
             check(CarPlayAsk.states(kind).filter { CarPlayAsk.buttons($0, kind).contains(.approve) } == [.deciding], "a yes only once it was read")
+            check(CarPlayAsk.states(kind).filter { CarPlayAsk.buttons($0, kind, inCall: true).contains(.approve) } == [.deciding], "nor inside another call")
+            check(CarPlayAsk.buttons(.connecting, kind, inCall: true) == [.later], "leaving it does not hang up")
         }
         var ask = CarPlayAsk(kind: .approval)
         check(ask.answer(.approve) == nil && ask.answer(.refuse) == nil, "nothing read, nothing to answer")

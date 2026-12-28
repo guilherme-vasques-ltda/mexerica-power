@@ -31,7 +31,6 @@ const offer = mock(async () => ({ build: 'test', profiles: [] }))
 Object.assign(dom, {
   api: {
     engineEnabled: async () => supported,
-    mexericaAiOffered: async () => true,
     mexericaAiModels: async (userId: string) => {
       assert.equal(userId, 'owner')
 
@@ -56,7 +55,6 @@ mock.module('./state', () => ({
   useConnectAiLinks: () => [],
   useConnectAiCard: () => undefined,
   useLegacyAiLinks: () => ({ data: [] }),
-  setConnectAiLinks: assert.fail,
 }))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
 

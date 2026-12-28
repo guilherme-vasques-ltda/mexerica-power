@@ -12,15 +12,8 @@ export {
   botDispatchDeliveries,
   buildDeliveryKey,
 } from './delivery-store'
-export type {
-  BotDispatchConfirmationState,
-  BotDispatchDeliveryDoc,
-  BotDispatchDeliveryKey,
-  BotDispatchDeliveryStatus,
-  BotDispatchProvider,
-} from './delivery-store'
+export type { BotDispatchDeliveryKey, BotDispatchProvider } from './delivery-store'
 export {
-  buildConfirmationTag,
   claimBotDispatchConfirmation,
   markBotDispatchConfirmed,
   releaseBotDispatchConfirmation,
@@ -30,7 +23,6 @@ export type { ClaimConfirmationOutcome } from './confirmation-state'
 export {
   buildSessionDeliveryKey,
   claimSessionDelivery,
-  defaultInspectQueuedJob,
   findAdmittedDeliveryForBot,
   markSessionDeliveryAdmitted,
   markSessionDeliveryConfirmed,
@@ -46,7 +38,6 @@ export type {
   InspectQueuedJobFn,
   ReconcileProducerConflictFn,
   SessionDeliveryClaimInput,
-  SessionDeliverySource,
 } from './session-delivery'
 export {
   botDispatchSessions,
@@ -54,7 +45,6 @@ export {
   replaceArchivedBotResourceSession,
   reserveBotResourceSession,
 } from './session-reservation'
-export type { BotDispatchSessionDoc } from './session-reservation'
 
 const RETENTION_SECONDS = 30 * 86_400
 const LEASE_MS = 2 * 60_000

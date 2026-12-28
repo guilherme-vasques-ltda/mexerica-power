@@ -8,13 +8,26 @@ import {
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
-
-import type { SignedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import { INSECURE_SERVER, VOICE_ERRORS, voiceErrorCode } from './voice-errors.ts'
+
+import type { SignedIn } from '../account-request.ts'
+
+/** The headers of a voice request that needs the person's AI sharing consent. */
+export const voiceHeaders = (account: Pick<SignedIn, 'token'>) => ({
+  authorization: `Bearer ${account.token}`,
+  [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+  'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
+  'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+})
+
+export function requireSafeVoice(account: Pick<SignedIn, 'api'>) {
+  if (!voiceOriginIsSafe(account.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+}
 
 const speaking = new Map<string, AbortController>()
 
@@ -38,17 +51,14 @@ export async function readOffer(path: string) {
   const account = await signedIn()
   const res = await fetch(`${account.api}${path}`, {
     headers: {
-      authorization: `Bearer ${account.token}`,
-      [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-      'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
-      'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+      ...voiceHeaders(account),
     },
     cache: 'no-store',
     signal: accountSignal(account, 15_000),
   })
 
   if (res.status === 403 || res.status === 404) {
-    await res.body?.cancel().catch(() => undefined)
+    await res.body?.cancel().catch(() => {})
     stillCurrent(account)
 
     return { api: account.api, status: res.status, text: '' }
@@ -90,8 +100,7 @@ export async function voiceRequest(
   const timeout = accountSignal(account, 60_000)
   let res: Response
 
-  if (body !== undefined && !voiceOriginIsSafe(account.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  if (body !== undefined) requireSafeVoice(account)
   try {
     res = await fetch(`${account.api}${path}`, {
       method,

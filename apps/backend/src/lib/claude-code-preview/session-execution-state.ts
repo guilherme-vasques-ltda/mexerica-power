@@ -19,7 +19,7 @@ import { materializeRuntimeAttachments, runtimeAttachments } from './runtime-att
 import { parseSessionExecutionState } from './runtime-execution-snapshot'
 import { rememberRuntimeState } from './runtime-state-store'
 import { withSessionDesktops } from './session-desktops'
-import { steerNotInjected, steerRejected } from './steer-refusal'
+import { steerNotInjected, steerRejected, steerRefusal } from './steer-refusal'
 import { steeringText } from './steering-receipt'
 
 import type { RuntimeAttachment } from './runtime-attachments'
@@ -249,7 +249,7 @@ export async function steerConversationRuntime(
 ): Promise<string> {
   const attachment = liveAttachment(conversation)
 
-  if (!attachment || !conversation.teamId) throw new Error('Conversation has no runtime session')
+  if (!attachment || !conversation.teamId) throw steerRefusal({ reason: 'no_runtime_session' })
   const { endpoint } = await resolveConversationChatRuntime(conversation.teamId, conversation, {
     purpose: 'steer',
     userId: steer.userId,

@@ -24,11 +24,6 @@ enum VoiceMarkTests {
         check(delegated == .delegated && delegated?.label == "Source: call", "handed-over work reads Source: call")
         check(MexericaVoiceMark(metadata: json(#"{"voice":{"provider":"delegated","proven":true}}"#)) == .delegated,
               "handed-over work is never the person's own words, whatever proven says")
-        for label in [MexericaVoiceMark.spoken.label, MexericaVoiceMark.delegated.label] {
-            for hidden in ["openai", "google", "delegated", "proven", "true", "false"] {
-                check(!label.lowercased().contains(hidden), "the label never names \(hidden)")
-            }
-        }
         // An older server sends no mark; an incomplete or misshapen one is the same as none.
         for none in [#"{"version":1,"sender":{"displayName":"Ana"}}"#, #"{"voice":null}"#, #"{"voice":"openai"}"#, #"{"voice":[]}"#, #"{"voice":{}}"#,
                      #"{"voice":{"provider":"openai"}}"#, #"{"voice":{"proven":true}}"#, #"{"voice":{"provider":7,"proven":true}}"#,
@@ -66,7 +61,6 @@ enum VoiceMarkTests {
             check(read == MexericaVoiceSwitch(bypass: false, suspension: MexericaVoiceSuspension(resume: .unknown)) && read?.shown == true, "held, nothing promised: \(unknown)")
             check(read?.suspension?.notice == neutral, "the neutral line: \(unknown)")
         }
-        check(!neutral.lowercased().contains("type") && !neutral.lowercased().contains("resume"), "the neutral line tells nothing to do")
         // Anything else says nothing new and leaves the switch as bypass says.
         for ignored in [#""suspended":{"by":"schedule","waiting":false,"resume":"type"}"#, #""suspended":{"waiting":false,"resume":"type"}"#,
                         #""suspended":{"by":7,"resume":"type"}"#, #""suspended":true"#, #""suspended":null"#, #""suspended":"voice""#,

@@ -122,7 +122,3 @@ export const tokenContext = (connection: Pick<CalendlyConnection, '_id'>) =>
 
 export const signingContext = (connection: Pick<CalendlyConnection, '_id'>) =>
   `calendly-connection:${connection._id.toHexString()}:signing`
-
-/** The key a Bot's permission on this account is checked under in the logs. */
-export const calendlyConnectionKey = (connection: Pick<CalendlyConnection, '_id'>) =>
-  `calendly:${connection._id.toHexString()}`

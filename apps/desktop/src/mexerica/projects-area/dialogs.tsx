@@ -69,7 +69,11 @@ export function NameDialog({
           setBusy(true)
           void onSave(name.trim())
             .then(onClose)
-            .catch((error: unknown) => toast.apiError(t('Could not save the group'), error))
+            .catch((error: unknown) =>
+              toast.apiError(t('Could not save the group'), error, {
+                fallback: t('Check your connection and try again.'),
+              }),
+            )
             .finally(() => setBusy(false))
         }}
       >

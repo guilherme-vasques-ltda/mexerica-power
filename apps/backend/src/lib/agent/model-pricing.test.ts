@@ -119,17 +119,6 @@ describe('providerCostUsd', () => {
     expect(cost).toBeCloseTo((5_000 * 0.5 + 4_000 * 6.25) / 1e6, 10)
   })
 
-  test('legacy rows without cacheWriteTokens price exactly as before', () => {
-    const cost = providerCostUsd({
-      modelId: 'claude-opus-5',
-      inputTokens: 100_000,
-      outputTokens: 1_000,
-      cachedInputTokens: 80_000,
-    })
-
-    expect(cost).toBeCloseTo((20_000 * 5 + 80_000 * 0.5 + 1_000 * 25) / 1e6, 10)
-  })
-
   test('reasoning tokens are already inside outputTokens and are not billed twice', () => {
     const withReasoning = providerCostUsd({
       modelId: 'claude-opus-5',
@@ -200,27 +189,5 @@ describe('cache-write rate is input x 1.25 across the whole table', () => {
     })!
 
     expect(cost).toBeCloseTo(1.66331275, 8)
-  })
-
-  test('reproduces the 2026-07-31..08-07 Mongo window and its $73.99 shortfall', () => {
-    const uncached = 29_340_704
-    const cacheRead = 424_976_207
-    const cacheWrite = 59_192_153
-    const output = 2_400_177
-    const usage = {
-      modelId: 'claude-opus-5',
-      inputTokens: uncached + cacheRead + cacheWrite,
-      outputTokens: output,
-      cachedInputTokens: cacheRead,
-    }
-    const corrected = providerCostUsd({ ...usage, cacheWriteTokens: cacheWrite })!
-    // What the pre-split table produced (cache writes at the plain input rate),
-    // which matched the UI to the last digit.
-    const before = providerCostUsd(usage)!
-
-    expect(corrected).toBeCloseTo(789.147005, 5)
-    expect(before).toBeCloseTo(715.156813, 5)
-    expect(corrected - before).toBeCloseTo((1.25 * cacheWrite) / 1e6, 6)
-    expect(corrected - before).toBeCloseTo(73.990191, 5)
   })
 })

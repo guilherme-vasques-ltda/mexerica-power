@@ -1,7 +1,6 @@
 import {
   buildApiClients,
   clientCache,
-  loadDefaultKubeconfig,
   rebuildApiClients,
   getClients,
   withAuthRetry,
@@ -10,47 +9,6 @@ import { contextRefreshers, parseCredentialExpiry } from './context-refreshers'
 import { k8sLib } from './lib'
 
 import type { RefreshedCredential } from './context-refreshers'
-
-export function listContexts() {
-  // Union of (a) contexts declared in the on-disk kubeconfig and (b) contexts
-  // registered at runtime via loadKubeconfigYaml (Nuphos-fetched ephemeral
-  // clusters). The deduplicated result is what the renderer presents in the
-  // cluster picker.
-  const defaultKc = loadDefaultKubeconfig()
-  const out: {
-    name: string
-    cluster: string
-    user: string
-    namespace: string | null
-    current: boolean
-  }[] = []
-  const seen = new Set<string>()
-
-  for (const c of defaultKc.getContexts()) {
-    seen.add(c.name)
-    out.push({
-      name: c.name,
-      cluster: c.cluster,
-      user: c.user,
-      namespace: c.namespace ?? null,
-      current: false,
-    })
-  }
-  for (const [name, entry] of clientCache) {
-    if (seen.has(name)) continue
-    const ctx = entry.kc.getContextObject(name)
-
-    out.push({
-      name,
-      cluster: ctx?.cluster ?? '',
-      user: ctx?.user ?? '',
-      namespace: ctx?.namespace ?? null,
-      current: false,
-    })
-  }
-
-  return out
-}
 
 /**
  * Register a kubeconfig YAML into the per-context cache and return its context

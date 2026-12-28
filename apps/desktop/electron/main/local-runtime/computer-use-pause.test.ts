@@ -27,7 +27,7 @@ import {
   writeComputerPreferences,
 } from './computer-access.ts'
 import { LocalCuaStream } from './cua-stream.ts'
-import { COMPUTER_USE_PAUSED, LocalExecStream } from './exec-stream.ts'
+import { LocalExecStream } from './exec-stream.ts'
 
 import type { CuaHost, CuaToolResult } from './cua-host.ts'
 
@@ -118,7 +118,6 @@ test('a pause keeps the switches, cuts every mark, and only resuming here lets c
   assert.equal(computerUsePaused(dir), false)
   assert.match(await cua(dir, ran), /"ran"/)
   assert.match(await terminal(dir), /"ok"/)
-  assert.equal(COMPUTER_USE_PAUSED.includes('nothing ran'), true)
 })
 
 test('a pause ends a call in flight at once', async () => {

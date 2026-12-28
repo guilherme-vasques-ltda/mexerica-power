@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">過去 7 日間</string>
     <string name="mexerica_mail_filters">検索フィルター</string>
     <string name="mexerica_mail_folder_archive">アーカイブ</string>
+    <string name="mexerica_mail_folder_collapse">%1$sを折りたたむ</string>
+    <string name="mexerica_mail_folder_expand">%1$sを展開</string>
     <string name="mexerica_mail_folder_sent">送信済み</string>
     <string name="mexerica_mail_folder_trash">ごみ箱</string>
     <string name="mexerica_mail_folders">メールのフォルダ</string>
+    <string name="mexerica_mail_folders_all">すべてのフォルダを表示</string>
+    <string name="mexerica_mail_folders_fewer">表示するフォルダを減らす</string>
     <string name="mexerica_mail_forward">転送</string>
     <string name="mexerica_mail_forwarded">転送されたメッセージ</string>
     <string name="mexerica_mail_from">差出人</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Mexerica内でメールを読んで返信できます。確認するまで何も送信されません。</string>
     <string name="mexerica_mail_invalid_address">正しくないアドレスがあります。</string>
     <string name="mexerica_mail_left_out">次のファイルは上限を超えるため含まれていません: %1$s</string>
+    <string name="mexerica_mail_load_failed">メールを読み込めませんでした。</string>
     <string name="mexerica_mail_load_older">以前のメッセージを読み込む</string>
     <string name="mexerica_mail_loading">読み込み中…</string>
     <string name="mexerica_mail_mark_read">既読にする</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">宛先未入力</string>
     <string name="mexerica_mail_no_sent_copy">「送信済み」フォルダにコピーを保存できませんでした</string>
     <string name="mexerica_mail_no_subject">（件名なし）</string>
+    <string name="mexerica_mail_not_offered">このサーバーにはメール機能がありません。</string>
     <string name="mexerica_mail_older_failed">以前のメールを読み込めませんでした</string>
     <string name="mexerica_mail_open_connectors">コネクターを開く</string>
     <string name="mexerica_mail_open_draft_failed">下書きを開けませんでした</string>

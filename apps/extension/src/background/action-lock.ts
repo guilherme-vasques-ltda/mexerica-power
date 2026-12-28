@@ -1,3 +1,4 @@
+import { careOf } from '../../../desktop/electron/main/mexerica/skyberga/careful-labels'
 import { paysNow } from '../../../desktop/electron/main/mexerica/skyberga/pay-labels'
 import {
   PAYMENT_DOMAINS,
@@ -13,14 +14,18 @@ const PROTECTED_NAMES = String.raw`(pass(word|wd)?|senha|contrase|clave|secret|t
 
 export type ActionLock = 'password' | 'vault' | 'payment' | 'unseen'
 
+export type Sending = { what: 'form' | 'message' | 'other'; to: string }
+
 /** `amounts`: every value of money in sight when a payment asked for the person's yes. */
 export type FoundLock = {
-  kind: ActionLock
+  kind: ActionLock | 'send'
   amounts: string[]
   /** What the button said: a yes to it covers no other. */
   label: string
   /** What a payment will charge. */
   total?: string
+  /** What a send carries, for the countdown that says so. */
+  sends?: Sending
   /** What it would do, or for how much, cannot be told: no yes covers it and the person does it. */
   unverified?: boolean
 }
@@ -45,6 +50,12 @@ export type ActionFacts = {
   pieces?: boolean
   /** The closest text around the button that shows any money: what it charges has to be there. */
   near?: string
+  /** A field, where a click only puts the cursor. */
+  typed?: boolean
+  /** A box of several lines with something written, where Enter may send it. */
+  message?: boolean
+  /** In a form with something to fill in. */
+  form?: boolean
 }
 
 /** Shown next to a passport or a product as well as to a card. */
@@ -164,6 +175,9 @@ export function actionFactsScript(action: BrowserAction): string {
       passwordForm: control?.type === 'password' || (beside && !link && (!typed || submits || (!form && ${action.kind === 'press'}))),
       cardForm: submits && cardBeside,
       cardBeside,
+      typed,
+      message: typed && !submits && !form?.matches('[role=search]') && !control.closest('[role=search],[role=combobox],[role=searchbox]') && control.matches('textarea,[contenteditable="true"]') && Boolean((control.value ?? control.innerText ?? '').trim()),
+      form: has('input:not([type=hidden]):not([type=submit]):not([type=button]),textarea,select'),
     };
   })()`
 }
@@ -541,6 +555,32 @@ export const isPayment = (action: BrowserAction, facts: ActionFacts): boolean =>
 
 const POINTER_KINDS = new Set<BrowserAction['kind']>(['click', 'double_click', 'right_click'])
 const TYPING_KINDS = new Set<BrowserAction['kind']>(['fill', 'type', 'select'])
+
+/** Enter with Ctrl or Command, which sends in mail and chat pages. */
+export const sendsByKeys = ({ kind, key }: BrowserAction): boolean =>
+  kind === 'press' &&
+  /^(?:.*\+)?(?:control|ctrl|meta|cmd|command)\+(?:.*\+)?(?:enter|return)$/i.test(key ?? '')
+
+/** What an unprotected action sends to someone, or null. The words are the ones Skyberga counts for. */
+export function sendingOf(action: BrowserAction, facts: ActionFacts): Sending | null {
+  const says = (text: string) => {
+    const care = careOf(text.normalize('NFKC').toLowerCase())
+
+    return care.sends && !care.denies && !care.undoes
+  }
+  const pressed = action.kind === 'press'
+
+  if (!pressed && action.kind !== 'click' && action.kind !== 'double_click') return null
+  if (facts.link) return null
+  const message = pressed && facts.message === true && ['Enter', undefined].includes(action.key)
+
+  if (!message && !says(facts.typed ? (facts.sentBy ?? '') : facts.label)) return null
+
+  return {
+    what: message ? 'message' : facts.form ? 'form' : 'other',
+    to: new URL(facts.url).hostname,
+  }
+}
 
 export function needsFacts(action: BrowserAction): boolean {
   const activatesByKey =

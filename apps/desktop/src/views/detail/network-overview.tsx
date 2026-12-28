@@ -1,26 +1,14 @@
 import yaml from 'js-yaml'
-import { ArrowUpRight } from 'lucide-react'
 
 import { t } from '../../i18n'
 
 import { ServiceOverview } from './network-service-overview'
+import { record, records, text } from './overview-values'
+import { ResourceButton } from './ResourceButton'
 import { Field, Section } from './shared'
 
+import type { UnknownRecord } from './overview-values'
 import type { DetailTarget } from './target'
-
-type UnknownRecord = Record<string, unknown>
-
-function record(value: unknown): UnknownRecord {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as UnknownRecord) : {}
-}
-
-function records(value: unknown): UnknownRecord[] {
-  return Array.isArray(value) ? value.map(record) : []
-}
-
-function text(value: unknown, fallback = '-'): string {
-  return typeof value === 'string' || typeof value === 'number' ? String(value) : fallback
-}
 
 function compact(value: unknown): string {
   if (!value || typeof value !== 'object') return '-'
@@ -30,30 +18,6 @@ function compact(value: unknown): string {
 
 function arraySummary(value: unknown, empty: string): string {
   return Array.isArray(value) && value.length > 0 ? compact(value) : empty
-}
-
-function ResourceButton({
-  kind,
-  namespace,
-  name,
-  onNavigate,
-}: {
-  kind: DetailTarget['kind']
-  namespace: string | null
-  name: string
-  onNavigate?: (target: DetailTarget) => void
-}) {
-  return (
-    <button
-      type="button"
-      disabled={!onNavigate}
-      onClick={() => onNavigate?.({ kind, namespace, name })}
-      className="inline-flex items-center gap-1 font-mono text-primary disabled:text-secondary"
-    >
-      {kind}/{name}
-      {onNavigate && <ArrowUpRight className="h-3 w-3" />}
-    </button>
-  )
 }
 
 function Rows({ children }: { children: React.ReactNode }) {
@@ -116,9 +80,8 @@ export function NetworkOverview({
                 ? tlsSecrets.map((name) => (
                     <ResourceButton
                       key={name}
-                      kind="Secret"
-                      namespace={namespace}
-                      name={name}
+                      label={`Secret/${name}`}
+                      target={{ kind: 'Secret', namespace, name }}
                       onNavigate={onNavigate}
                     />
                   ))
@@ -142,9 +105,8 @@ export function NetworkOverview({
                   value={
                     serviceName ? (
                       <ResourceButton
-                        kind="Service"
-                        namespace={namespace}
-                        name={serviceName}
+                        label={`Service/${serviceName}`}
+                        target={{ kind: 'Service', namespace, name: serviceName }}
                         onNavigate={onNavigate}
                       />
                     ) : (
@@ -173,9 +135,8 @@ export function NetworkOverview({
             value={
               serviceName ? (
                 <ResourceButton
-                  kind="Service"
-                  namespace={namespace}
-                  name={serviceName}
+                  label={`Service/${serviceName}`}
+                  target={{ kind: 'Service', namespace, name: serviceName }}
                   onNavigate={onNavigate}
                 />
               ) : (
@@ -202,9 +163,8 @@ export function NetworkOverview({
                   value={
                     podName ? (
                       <ResourceButton
-                        kind="Pod"
-                        namespace={namespace}
-                        name={podName}
+                        label={`Pod/${podName}`}
+                        target={{ kind: 'Pod', namespace, name: podName }}
                         onNavigate={onNavigate}
                       />
                     ) : (

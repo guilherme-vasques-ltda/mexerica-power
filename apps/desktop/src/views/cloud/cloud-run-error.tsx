@@ -26,7 +26,6 @@ export function CloudRunErrorBlock({
     activationUrl?: string
     project?: string
     serviceTitle?: string
-    service?: string
     serviceAccountEmail?: string
     permission?: string
     resource?: string

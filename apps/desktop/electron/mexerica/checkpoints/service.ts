@@ -152,7 +152,6 @@ export function checkpointService(deps: ServiceDeps) {
     base,
     owner: current,
     pool: deps.pool,
-    enabled: () => true,
     bots,
     trash: deps.trash ?? (() => Promise.reject(new Error('No Trash'))),
     undone: (sessionId, files) => notices.set(sessionId, (notices.get(sessionId) ?? 0) + files),
@@ -233,9 +232,6 @@ export function checkpointService(deps: ServiceDeps) {
 
   return {
     tracker,
-    base,
-    sweep,
-    undo,
     request,
     /** Follows the rounds of an agent's transport, everywhere but the app's own engine. */
     wrap(connect: Connect): Connect {

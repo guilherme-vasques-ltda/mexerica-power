@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 
-import { OWNER_TOKEN, setup, signedRequest } from './app-test-support'
+import { OWNER_TOKEN, setup as entry, signedRequest } from './app-test-support'
+
+const setup = (options?: Parameters<typeof entry>[0]) => entry({ peopleEnabled: true, ...options })
 
 const TARGET = 'a'.repeat(24)
 const VIEWER_TOKEN = 'v'.repeat(43)
@@ -17,6 +19,63 @@ const page = {
 describe('people at the private entry', () => {
   const post = (path: string, body: unknown, session = OWNER_TOKEN) =>
     signedRequest(path, { method: 'POST', body: JSON.stringify(body), session })
+
+  test('restricted management opens only the People package to its designated owner', async () => {
+    const settings = {
+      moderationOperator: 'u-owner',
+      publicationReview: true,
+      data: { people: { list: () => Promise.resolve(page) } },
+    }
+    const me = async (app: ReturnType<typeof setup>['app']) =>
+      (await app.fetch(signedRequest('/v1/me', { session: OWNER_TOKEN }))).json()
+    const off = setup({ ...settings, peopleEnabled: false }).app
+    const on = setup({ ...settings, peopleEnabled: true }).app
+
+    expect(await me(off)).toMatchObject({
+      capabilities: [
+        'self.read',
+        'moderation.read',
+        'moderation.decide',
+        'publication_review.read',
+        'publication_review.decide',
+      ],
+    })
+    expect((await off.fetch(post('/v1/people/list', {}))).status).toBe(404)
+    expect((await off.fetch(signedRequest('/v1/overview', { session: OWNER_TOKEN }))).status).toBe(
+      404,
+    )
+    expect((await off.fetch(post('/v1/people/actions/confirm', {}))).status).toBe(404)
+    expect(await me(on)).toMatchObject({
+      capabilities: expect.arrayContaining([
+        'moderation.read',
+        'publication_review.read',
+        'overview.read',
+        'accounts.search',
+        'people.read',
+        'people.act',
+      ]),
+    })
+    expect((await on.fetch(post('/v1/people/list', {}))).status).toBe(200)
+    expect((await on.fetch(post('/v1/accounts/read', {}))).status).toBe(404)
+    expect(
+      (
+        await setup({ ...settings, moderationOperator: 'different-owner' }).app.fetch(
+          post('/v1/people/list', {}),
+        )
+      ).status,
+    ).toBe(403)
+  })
+
+  test('People is not served without a shared nonce claim', async () => {
+    const { app, entries } = setup({
+      claimNonce: () => Promise.resolve(false),
+      data: { people: { list: () => Promise.reject(new Error('read without a claim')) } },
+    })
+
+    expect((await app.fetch(post('/v1/people/list', {}))).status).toBe(404)
+    expect((await app.fetch(post('/v1/people/actions/confirm', {}))).status).toBe(404)
+    expect(entries).toEqual([])
+  })
 
   test('a viewer reads nobody in full and changes nothing', async () => {
     const { app, entries } = setup({

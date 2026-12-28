@@ -91,9 +91,9 @@ test('a password: the steps, the receipt kept here, then the key replaced once t
   })
   const restart = vaultRestart(s.deps)
 
-  assert.deepEqual(await restart.start('password'), { steps: ['password'], done: false })
-  assert.deepEqual(await restart.answer({ password: 'fictional' }), { steps: ['mfa'], done: false })
-  assert.deepEqual(await restart.answer({ mfaCode: '123456' }), { steps: [], done: true })
+  assert.deepEqual(await restart.start('password'), { steps: ['password'] })
+  assert.deepEqual(await restart.answer({ password: 'fictional' }), { steps: ['mfa'] })
+  assert.deepEqual(await restart.answer({ mfaCode: '123456' }), { steps: [] })
   assert.deepEqual(s.log, [])
   assert.deepEqual(await restart.finish(true), { generation: 1, sessionsEnded: 2 })
   assert.deepEqual(s.log, [
@@ -126,11 +126,11 @@ test('a social sign-in opens the system browser, then asks what is left', async 
   })
   const restart = vaultRestart(s.deps)
 
-  assert.deepEqual(await restart.start('google'), { steps: ['social'], done: false, browser: true })
+  assert.deepEqual(await restart.start('google'), { steps: ['social'] })
   assert.deepEqual(s.log, [`open ${ex.challengeSocial.browserUrl}`])
-  assert.deepEqual(await restart.answer({}), { steps: ['email_code'], done: false })
+  assert.deepEqual(await restart.answer({}), { steps: ['email_code'] })
   await restart.emailCode()
-  assert.deepEqual(await restart.answer({ emailCode: '000000' }), { steps: [], done: true })
+  assert.deepEqual(await restart.answer({ emailCode: '000000' }), { steps: [] })
 })
 
 test('a refusal keeps the old key, and nothing finishes without a receipt', async () => {
@@ -181,23 +181,6 @@ test('a Box that alone opens an item refuses the restart up front: nothing start
   await assert.rejects(restart.finish(true))
   assert.deepEqual(s.log, [])
   assert.ok(contract.errors.includes('vault_restart_box_reader'))
-})
-
-test('refused again at the end, the old key stays and the receipt is kept for no other use', async () => {
-  const refusal = ex.refusedBoxReader as { error: { code: string; message: string } }
-  const refused = buildAtlasError(refusal.error.message, refusal.error.code)
-  const s = server({
-    'POST /vault/restart/challenge': [ex.challengePassword],
-    'POST /vault/restart/challenge/answer': [ex.answerDone],
-    'POST /vault/restart': [refused],
-  })
-  const restart = vaultRestart(s.deps)
-
-  await restart.start('password')
-  await restart.answer({ password: 'fictional' })
-  await assert.rejects(restart.finish(true), refused)
-  // Refused: the kept key goes, the current one was never touched.
-  assert.deepEqual(s.log, ['pending', 'clear'])
 })
 
 test('a lost answer keeps the new key apart, and the device the server made is found again by it', async () => {

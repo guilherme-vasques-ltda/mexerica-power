@@ -2,7 +2,9 @@
 // can be unit-tested directly (see auth-status.test.ts). auth.ts does the IO
 // (read config, probe /auth/me) and feeds the outcome through here.
 
-export type UserInfo = {
+import type { ProfileReviewFields } from '../shared/mexerica/publication-review'
+
+export type UserInfo = ProfileReviewFields & {
   id: string
   name: string
   email: string

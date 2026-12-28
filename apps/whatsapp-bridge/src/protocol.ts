@@ -61,6 +61,7 @@ export const HOST_FEATURES = [
   'inbox.transcript',
   'message.fileStaged',
   'inbox.forget',
+  'inbox.draft',
 ] as const
 
 export type IncomingMessage = {
@@ -146,11 +147,6 @@ export class FrameReader {
 
     return frames
   }
-}
-
-/** The byte length a frame takes on the wire. */
-export function frameBytes(frame: Frame): number {
-  return Buffer.byteLength(encodeFrame(frame))
 }
 
 function parseFrame(line: string): Frame {

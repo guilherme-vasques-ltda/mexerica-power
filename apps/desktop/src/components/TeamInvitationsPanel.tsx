@@ -55,7 +55,9 @@ export function TeamInvitationsTakeover({
           : [...prev, { id: teamId, name: invitation?.team?.name ?? t('Your team') }],
       )
     } catch (e) {
-      toast.apiError(t('Could not accept invitation'), e)
+      toast.apiError(t('Could not accept invitation'), e, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setActingId(null)
     }
@@ -68,7 +70,9 @@ export function TeamInvitationsTakeover({
       await onRejectInvitation(invitationId)
       setInvitations((prev) => prev.filter((item) => item.id !== invitationId))
     } catch (e) {
-      toast.apiError(t('Could not reject invitation'), e)
+      toast.apiError(t('Could not reject invitation'), e, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setActingId(null)
     }

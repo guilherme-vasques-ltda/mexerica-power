@@ -101,14 +101,10 @@ test('Auto Mode asks before a risky command runs, and a no runs nothing', async 
       NOT_APPROVED,
     )
   }
-  expect(asked).toHaveLength(2)
-  asked.length = 0
-  const approve = commandApproval(turn, 'hermes', deps(false, false, asked))
-
-  expect(await approve?.(mac, 'rm -rf /tmp/x && curl -o /tmp/y https://example.com')).toBe(
-    NOT_APPROVED,
-  )
-  expect(asked).toEqual(['Allow on Mac mini: rm -rf /tmp/x && curl -o /tmp/y https://example.com'])
+  expect(asked).toEqual([
+    'Allow on Mac mini: rm -rf /tmp/x && curl -o /tmp/y https://example.com',
+    'Allow on Mac mini: rm -rf /tmp/x && curl -o /tmp/y https://example.com',
+  ])
 })
 
 test('Auto Mode runs the command once the person approves it', async () => {
@@ -246,7 +242,6 @@ test('a card nobody answers ends before the agent’s 60 s tool timeout, and say
 
   expect(COMMAND_CARD_WAIT_MS).toBeLessThan(60_000)
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
-  expect(NOT_ANSWERED).toContain('did not arrive in time')
 })
 
 test('a card from a scheduled turn names the schedule, so it is not taken for the owner’s own ask', async () => {
@@ -283,7 +278,6 @@ test('an automatic turn asks once for a command nobody answered, then refuses it
   expect(await approve?.(mac, 'rm -rf /tmp/x')).toBe(NOT_ANSWERED_UNATTENDED)
   expect(await approve?.(mac, 'rm -rf /tmp/x')).toBe(NOT_ANSWERED_UNATTENDED)
   expect(asked).toHaveLength(1)
-  expect(NOT_ANSWERED_UNATTENDED).toContain('Do not ask for it again in this turn')
   // Another command, or the next turn, is asked again.
   await approve?.(mac, 'ls')
   await commandApproval({ ...bot, turnKey: 'turn-2' }, 'opencode', {

@@ -1,7 +1,6 @@
 // The Desktop client of typed Vault entries (MEP-561), in the main process where the device key
-// lives. Nothing calls it yet: the Vault screens (fatia 3) do, once the server announces
-// vaultEntries. An entry is checked before it is sealed and again after it is opened, so neither
-// a bad form nor a newer client's entry is ever written back as something else.
+// lives. An entry is checked before it is sealed and again after it is opened, so neither a bad
+// form nor a newer client's entry is ever written back as something else.
 import { signedIn } from '../../account-request.ts'
 import { call } from '../../atlas/client.ts'
 import { devices, enrolledKey, fail } from '../../vault/vault.ts'

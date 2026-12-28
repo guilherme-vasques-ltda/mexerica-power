@@ -14,9 +14,11 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { participantsQuery } from '../../lib/query/team'
+import { LoadFailed } from '../../views/settings/shared'
 import { leaveSettings } from '../settings-link/leaveGuard'
 
 import { BotEditor } from './BotEditor'
+import { BotSkills } from './BotSkills'
 import { BotSettingsSections } from './BotSettingsSections'
 import { SectionFold } from './section-fold'
 
@@ -43,7 +45,8 @@ export function BotSettingsDetail({
   onBack: () => void
   onOpenConversation: ((sessionId: string) => void) | undefined
 }) {
-  const rows = useAgentSessions(teamId).data
+  const sessions = useAgentSessions(teamId)
+  const rows = sessions.data
   const listed = rows?.find((row) => row.sessionId === bot)
   const owned = ownsBot(teamId, bot, user.id, null)
   const refresh = () =>
@@ -98,7 +101,13 @@ export function BotSettingsDetail({
           </div>
         )}
       </div>
-      {rows && !listed ? (
+      {sessions.isError && (
+        <LoadFailed
+          message={t('Could not load conversations')}
+          onRetry={() => void sessions.refetch()}
+        />
+      )}
+      {sessions.isError && !rows ? null : rows && !listed ? (
         <p className="text-[13px] text-secondary">
           {t('This Bot is no longer available in this team.')}
         </p>
@@ -125,10 +134,20 @@ export function BotSettingsDetail({
             bot={bot}
             title={title}
             instructions={listed.instructions ?? ''}
+            rows={sessions.isError ? undefined : rows}
             runtimeId={runtime?.value?.id ?? listed.runtimeId}
             initialTab={tab}
             sections={(place) => (
               <>
+                {place === 'skills' && (
+                  <BotSkills
+                    teamId={teamId}
+                    bot={bot}
+                    builtIn={
+                      (runtime?.value?.provider ?? listed.agentRuntime) === 'mexerica-engine'
+                    }
+                  />
+                )}
                 {place === 'connections' && (
                   <SectionFold value="open">
                     <BotAccessSection

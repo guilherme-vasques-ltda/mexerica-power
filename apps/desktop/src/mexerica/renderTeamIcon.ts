@@ -26,14 +26,6 @@ export async function teamIconSvg(id: TeamIconId): Promise<string> {
   )
 }
 
-/** Whether this runtime can draw onto a canvas and encode it (the app can; Node cannot). */
-export function canRenderTeamIcon(): boolean {
-  if (typeof document === 'undefined' || typeof Image === 'undefined') return false
-  const canvas = document.createElement('canvas')
-
-  return typeof canvas.toBlob === 'function' && canvas.getContext('2d') !== null
-}
-
 /**
  * Draws a team icon into a 128px PNG with a transparent background, the bytes
  * `api.atlasSetTeamAvatar` takes, so the choice is stored as the team's image

@@ -2,15 +2,12 @@
 // deliverables and the projects, so a person's erasure still finds which projects go with them.
 import { db } from '@/lib/db'
 
+import { eraseOwnProjectRows } from './project-deliverables-data'
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
 
 const versions = () => db().collection('mexerica_deliverable_versions')
-const projects = () =>
-  db().collection<{ _id: string; teamId: string; createdBy: string; visibility: string }>(
-    'mexerica_projects',
-  )
 
 export const DELIVERABLE_VERSIONS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_deliverable_versions',
@@ -22,17 +19,7 @@ export const DELIVERABLE_VERSIONS_TEAM_DATA: TeamDataEntry = {
   // The person's own projects go with them, history and all; elsewhere the versions stay without
   // their name on them.
   eraseAccount: async (userId) => {
-    const own = await projects()
-      .find(
-        { createdBy: userId, visibility: { $ne: 'team' } },
-        { projection: { _id: 1, teamId: 1 } },
-      )
-      .toArray()
-
-    if (own.length)
-      await versions().deleteMany({
-        $or: own.map((project) => ({ teamId: project.teamId, projectId: project._id })),
-      })
+    await eraseOwnProjectRows(versions(), userId)
     await versions().updateMany({ 'author.userId': userId }, { $set: { 'author.userId': '' } })
   },
 }

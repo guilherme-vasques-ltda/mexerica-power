@@ -1,68 +1,22 @@
-export function is401(err: unknown): boolean {
+function hasHttpStatus(err: unknown, status: number): boolean {
   if (!err || typeof err !== 'object') return false
   const e = err as Record<string, unknown>
 
-  if (e.statusCode === 401) return true
-  if (
-    typeof e.response === 'object' &&
-    e.response &&
-    (e.response as Record<string, unknown>).statusCode === 401
-  )
-    return true
-  if (
-    typeof e.response === 'object' &&
-    e.response &&
-    (e.response as Record<string, unknown>).status === 401
-  )
-    return true
-  if (typeof e.message === 'string' && /\b401\b/.test(e.message)) return true
+  if (e.statusCode === status) return true
+  if (typeof e.response === 'object' && e.response) {
+    const response = e.response as Record<string, unknown>
 
-  return false
+    if (response.statusCode === status || response.status === status) return true
+  }
+
+  return typeof e.message === 'string' && new RegExp(`\\b${String(status)}\\b`).test(e.message)
 }
 
-export function is404(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false
-  const e = err as Record<string, unknown>
+export const is401 = (err: unknown): boolean => hasHttpStatus(err, 401)
 
-  if (e.statusCode === 404) return true
-  if (
-    typeof e.response === 'object' &&
-    e.response &&
-    (e.response as Record<string, unknown>).statusCode === 404
-  )
-    return true
-  if (
-    typeof e.response === 'object' &&
-    e.response &&
-    (e.response as Record<string, unknown>).status === 404
-  )
-    return true
-  if (typeof e.message === 'string' && /\b404\b/.test(e.message)) return true
+export const is404 = (err: unknown): boolean => hasHttpStatus(err, 404)
 
-  return false
-}
-
-export function is403(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false
-  const e = err as Record<string, unknown>
-
-  if (e.statusCode === 403) return true
-  if (
-    typeof e.response === 'object' &&
-    e.response &&
-    (e.response as Record<string, unknown>).statusCode === 403
-  )
-    return true
-  if (
-    typeof e.response === 'object' &&
-    e.response &&
-    (e.response as Record<string, unknown>).status === 403
-  )
-    return true
-  if (typeof e.message === 'string' && /\b403\b/.test(e.message)) return true
-
-  return false
-}
+export const is403 = (err: unknown): boolean => hasHttpStatus(err, 403)
 
 // A `previous: true` log read on a container that never terminated returns a
 // 400 whose message is "previous terminated container ... not found". That's an

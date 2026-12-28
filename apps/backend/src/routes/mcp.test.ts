@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -9,6 +10,7 @@ import { hashToken, signAccessToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { FakeCoordinationStore } from '@/lib/test/fake-coordination-store'
+import { responseCompression } from '@/middleware/compression'
 
 const REFUSED_ID = '507f1f77bcf86cd799439012'
 const USER = { id: '507f1f77bcf86cd799439011', email: 'ada@example.com', name: 'Ada' }
@@ -17,6 +19,7 @@ const PERSONAL = 'nup_personal-token'
 const BOUND = 'nup_bound-token'
 const store = new FakeCoordinationStore()
 const credentialChecks: { id: string; issuedAt: Date }[] = []
+let teamsGate: Promise<void> | undefined
 
 useDb({ db: () => ({ collection: store.collection }) })
 useIdentity({
@@ -27,14 +30,17 @@ useIdentity({
     return (id === USER.id ? USER : null) as never
   },
   // The real list drops teams outside an agent token's scope the same way.
-  getMyTeams: async () =>
-    [
+  getMyTeams: async () => {
+    await teamsGate
+
+    return [
       { id: 't1', name: 'One' },
       { id: 't2', name: 'Two' },
-    ].filter((team) => inTokenTeamScope(team.id)) as never,
+    ].filter((team) => inTokenTeamScope(team.id)) as never
+  },
 })
 
-const { mcp } = await import('./mcp')
+const { createMcpRoutes, mcp } = await import('./mcp')
 
 const callMcp = (token: string, method: string, params?: Record<string, unknown>) =>
   mcp.request('/', {
@@ -60,6 +66,7 @@ const teamIds = async (response: Response) => {
 }
 
 beforeEach(() => {
+  teamsGate = undefined
   store.rows = {
     cli_tokens: [
       {
@@ -99,6 +106,42 @@ test("a Bot's agent token signs in to /mcp and reaches its own team only", async
 
   expect(response.status).toBe(200)
   expect(await teamIds(response)).toEqual(['t1'])
+})
+
+test('a slow external call sends a space before its scoped JSON result', async () => {
+  const gate = Promise.withResolvers<void>()
+  const app = new Hono().use('*', responseCompression()).route('/mcp', createMcpRoutes(20))
+
+  teamsGate = gate.promise
+  try {
+    const response = await app.request('/mcp', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${BOT}`,
+        'Content-Type': 'application/json',
+        'Accept-Encoding': 'gzip',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: { name: 'nuphos_list_teams', arguments: {} },
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toContain('application/json')
+    expect(response.headers.get('content-encoding')).toBeNull()
+    expect(response.headers.get('x-accel-buffering')).toBe('no')
+    const reader = response.clone().body!.getReader()
+
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe(' ')
+    void reader.cancel()
+    gate.resolve()
+    expect(await teamIds(response)).toEqual(['t1'])
+  } finally {
+    gate.resolve()
+  }
 })
 
 test("a token bound to one Bot cannot use /mcp, only its Bot's channels", async () => {

@@ -114,7 +114,7 @@ export async function callNamed({ log, send, sessionId, text }) {
 }
 
 /** Calls a Nuphos tool and reports the call as a runtime does, so the transcript stores it. */
-async function shownCall(send, sessionId, name, args) {
+export async function shownCall(send, sessionId, name, args) {
   const toolCallId = randomUUID()
   const update = (fields) =>
     send({ method: 'session/update', params: { sessionId, update: { toolCallId, ...fields } } })

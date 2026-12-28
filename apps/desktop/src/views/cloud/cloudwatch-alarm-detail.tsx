@@ -9,6 +9,8 @@ import { queryKeys } from '../../lib/query/keys'
 import { useRefreshKey } from '../../lib/query/tabQuery'
 
 import { alarmConditionLabel, alarmStateClass, cloudWatchAlarmUrl } from './cloudwatch-alarm-format'
+import { datapointFields } from './cloudwatch-explorer-format'
+import { DetailTerm } from './DetailTerm'
 import { formatLogTimestamp } from './metrics-explorer-shared'
 import { RangeButtons } from './metrics-explorer-widgets'
 
@@ -31,17 +33,17 @@ export function CloudWatchAlarmDetailView({
   /** Names the team, account and role the alarm is read through. */
   scope: string
   alarm: AwsCloudWatchAlarm
-  metricDataLoader?: (
+  metricDataLoader: (
     alarm: AwsCloudWatchAlarm,
     rangeMinutes: number,
   ) => Promise<AwsCloudWatchMetricData>
-  historyLoader?: (alarm: AwsCloudWatchAlarm) => Promise<AwsCloudWatchAlarmHistoryItem[]>
+  historyLoader: (alarm: AwsCloudWatchAlarm) => Promise<AwsCloudWatchAlarmHistoryItem[]>
   onCount: (n: number) => void
   onLoading?: (loading: boolean) => void
   refreshKey: number
 }) {
   const [rangeMinutes, setRangeMinutes] = useState(180)
-  const canChart = alarm.kind === 'metric' && !!alarm.metricName && !!metricDataLoader
+  const canChart = alarm.kind === 'metric' && !!alarm.metricName
   // An alarm can be retargeted without changing its ARN. Only range changes
   // may reuse datapoints from the same metric configuration.
   const series = hashKey([
@@ -53,7 +55,7 @@ export function CloudWatchAlarmDetailView({
   ])
   const metric = useQuery({
     queryKey: queryKeys.cloudWatchAlarm(scope, alarm.arn, 'metric', series, rangeMinutes),
-    queryFn: () => metricDataLoader?.(alarm, rangeMinutes) ?? null,
+    queryFn: () => metricDataLoader(alarm, rangeMinutes),
     enabled: canChart,
     placeholderData: (previous, query) => {
       const key = query?.queryKey
@@ -65,8 +67,7 @@ export function CloudWatchAlarmDetailView({
   })
   const historyQuery = useQuery({
     queryKey: queryKeys.cloudWatchAlarm(scope, alarm.arn, 'history'),
-    queryFn: () => historyLoader?.(alarm) ?? [],
-    enabled: Boolean(historyLoader),
+    queryFn: () => historyLoader(alarm),
   })
   const metricData = metric.data ?? null
   const metricLoading = metric.isFetching
@@ -96,18 +97,7 @@ export function CloudWatchAlarmDetailView({
     return {
       refId: 'alarm-metric',
       name: `${String(alarm.metricName)} (${metricData.stat})`,
-      fields: [
-        {
-          name: 'time',
-          type: 'time',
-          values: metricData.datapoints.map((p) => Date.parse(p.timestamp)),
-        },
-        {
-          name: alarm.metricName ?? 'value',
-          type: 'number',
-          values: metricData.datapoints.map((p) => p.value),
-        },
-      ],
+      fields: datapointFields(alarm.metricName ?? 'value', metricData.datapoints),
     }
   }, [metricData, alarm.metricName])
 
@@ -188,23 +178,15 @@ export function CloudWatchAlarmDetailView({
           )}
 
           <dl className="grid grid-cols-[140px,1fr] gap-x-4 gap-y-1.5 text-[12px]">
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('State reason')}
-            </dt>
+            <DetailTerm>{t('State reason')}</DetailTerm>
             <dd className="text-secondary">{alarm.stateReason ?? '—'}</dd>
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('State changed')}
-            </dt>
+            <DetailTerm>{t('State changed')}</DetailTerm>
             <dd className="text-secondary">{alarm.stateUpdatedAt ?? '—'}</dd>
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('Condition')}
-            </dt>
+            <DetailTerm>{t('Condition')}</DetailTerm>
             <dd className="font-mono text-secondary">{alarmConditionLabel(alarm)}</dd>
             {dimensionEntries.length > 0 && (
               <>
-                <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-                  {t('Dimensions')}
-                </dt>
+                <DetailTerm>{t('Dimensions')}</DetailTerm>
                 <dd className="font-mono text-secondary">
                   {dimensionEntries.map(([k, v]) => (
                     <div key={k}>
@@ -214,56 +196,48 @@ export function CloudWatchAlarmDetailView({
                 </dd>
               </>
             )}
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('Actions')}
-            </dt>
+            <DetailTerm>{t('Actions')}</DetailTerm>
             <dd className="text-secondary">
               {alarm.actionsEnabled ? t('Enabled') : t('Disabled')}
             </dd>
             {alarm.description && (
               <>
-                <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-                  {t('Description')}
-                </dt>
+                <DetailTerm>{t('Description')}</DetailTerm>
                 <dd className="text-secondary">{alarm.description}</dd>
               </>
             )}
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              ARN
-            </dt>
+            <DetailTerm>ARN</DetailTerm>
             <dd className="font-mono text-secondary break-all">{alarm.arn}</dd>
           </dl>
 
-          {historyLoader && (
-            <div>
-              <div className="text-[11px] text-tertiary uppercase tracking-wider mb-1.5">
-                {t('History (latest 50)')}
-              </div>
-              {historyError ? (
-                <div className="text-error text-[12px]">{historyError}</div>
-              ) : history === null ? (
-                <div className="text-tertiary text-[12px]">{t('Loading history…')}</div>
-              ) : history.length === 0 ? (
-                <div className="text-tertiary text-[12px] italic">{t('No recorded history.')}</div>
-              ) : (
-                <div className="border border-line-control rounded bg-surface-sheet divide-y divide-line-control">
-                  {history.map((h, i) => (
-                    <div key={i} className="px-2.5 py-1.5 text-[11.5px] flex gap-3">
-                      <span className="text-tertiary shrink-0 tabular-nums">
-                        {formatLogTimestamp(h.timestamp)}
-                      </span>
-                      <span className="text-secondary">
-                        {h.summary}
-                        {h.type && h.type !== 'StateUpdate' ? (
-                          <span className="text-tertiary"> · {h.type}</span>
-                        ) : null}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+          <div>
+            <div className="text-[11px] text-tertiary uppercase tracking-wider mb-1.5">
+              {t('History (latest 50)')}
             </div>
-          )}
+            {historyError ? (
+              <div className="text-error text-[12px]">{historyError}</div>
+            ) : history === null ? (
+              <div className="text-tertiary text-[12px]">{t('Loading history…')}</div>
+            ) : history.length === 0 ? (
+              <div className="text-tertiary text-[12px] italic">{t('No recorded history.')}</div>
+            ) : (
+              <div className="border border-line-control rounded bg-surface-sheet divide-y divide-line-control">
+                {history.map((h, i) => (
+                  <div key={i} className="px-2.5 py-1.5 text-[11.5px] flex gap-3">
+                    <span className="text-tertiary shrink-0 tabular-nums">
+                      {formatLogTimestamp(h.timestamp)}
+                    </span>
+                    <span className="text-secondary">
+                      {h.summary}
+                      {h.type && h.type !== 'StateUpdate' ? (
+                        <span className="text-tertiary"> · {h.type}</span>
+                      ) : null}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

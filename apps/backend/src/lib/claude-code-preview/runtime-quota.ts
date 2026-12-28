@@ -75,8 +75,7 @@ export function fetchRuntimeQuota(
   instance: RuntimeInstance,
   deps: RuntimeQuotaDeps = defaultDeps,
 ): Promise<RuntimeQuota> {
-  // Answered from the instance alone, so there is nothing to ask.
-  // No quota to report: OpenCode has none of its own, and these are read only on a computer.
+  // Providers without a normalizer report no usage.
   if (!(instance.provider in NORMALIZE) || isHostedLocalOnly(instance))
     return Promise.resolve(
       unavailable(

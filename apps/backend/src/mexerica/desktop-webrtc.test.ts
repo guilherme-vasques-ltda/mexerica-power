@@ -17,8 +17,6 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 
-// Run with: cd apps/backend && bun test src/mexerica/desktop-webrtc.test.ts
-
 useAgentDeviceStore({})
 useAgentDb({})
 useRuntimeCatalog({})

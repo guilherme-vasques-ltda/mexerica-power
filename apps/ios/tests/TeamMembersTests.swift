@@ -83,6 +83,11 @@ enum TeamMembersTests {
                 "DELETE /teams/t1/members/m2", "POST /teams/t1/leave"], "Routes: \(requests)")
             check(requests[4].contains(#""role":"ADMINISTRATOR""#), "Role body: \(requests[4])")
 
+            try await NuphosAPI.transferOwnership(token: "token", teamId: "t1", memberId: "m3")
+            check(requests.last?.hasPrefix("POST /teams/t1/transfer-ownership ") == true &&
+                  requests.last?.contains(#""userId":"m3""#) == true, "Missing target member for ownership transfer")
+            let owner = try JSONDecoder().decode(TeamMember.self, from: Data(#"{"id":"m3","isOwner":true}"#.utf8))
+            check(owner.isOwner == true, "The roster must flag its owner")
             do {
                 try await NuphosAPI.removeMember(token: "token", teamId: "t1", memberId: "refused")
                 check(false, "A refused removal went through")

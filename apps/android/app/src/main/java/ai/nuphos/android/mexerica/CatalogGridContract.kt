@@ -89,7 +89,7 @@ object CatalogGridContract {
     fun nativeKeyOf(slug: String): String? = NATIVE[slug]
 
     /** Services reached through Mexerica Plugins that an official connector of the same product replaces. */
-    private val OVER_PLUGINS = setOf("trello", "confluence")
+    private val OVER_PLUGINS = setOf("trello", "confluence", "googlesheets")
 
     /** Those whose official connector the server offers now: only then does the older row or card leave the list. */
     fun replacedByOfficial(official: List<ai.nuphos.android.mexerica.officialmcp.OfficialMcpProvider>): Set<String> =

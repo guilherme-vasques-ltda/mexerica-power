@@ -35,7 +35,7 @@ const diagramViewSchema = z.object({
   id: z.string(),
   name: z.string(),
   edges: z.array(diagramEdgeSchema),
-  nodeStyles: z.record(nodeStyleSchema).nullish(),
+  nodeStyles: z.record(z.string(), nodeStyleSchema).nullish(),
 })
 
 export const createSchema = z.object({

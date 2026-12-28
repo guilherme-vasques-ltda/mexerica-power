@@ -1,4 +1,5 @@
 // Times in an iCalendar file: dates, UTC and wall-clock times in a named zone, durations.
+import { zoneOffsetMs } from '@/lib/agent/reminder-time'
 
 export const DAY = 86_400_000
 
@@ -18,31 +19,11 @@ function validZone(tz: string | undefined): string | null {
   }
 }
 
-/** How far `tz` is ahead of UTC at the instant `utc`, in ms. */
-function zoneOffset(utc: number, tz: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  }).formatToParts(new Date(utc))
-  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0)
-
-  return (
-    Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')) -
-    Math.floor(utc / 1000) * 1000
-  )
-}
-
 /** A wall-clock time in `tz` (held as if it were UTC) as the real instant. */
 export function wallToUtc(wall: number, tz: string | null): number {
   if (!tz) return wall
-  const first = wall - zoneOffset(wall, tz)
-  const second = wall - zoneOffset(first, tz)
+  const first = wall - zoneOffsetMs(wall, tz)
+  const second = wall - zoneOffsetMs(first, tz)
 
   return second
 }

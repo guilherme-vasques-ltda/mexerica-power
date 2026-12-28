@@ -109,3 +109,12 @@ test('the template search finds a complete Bot by its words and connections', ()
   assert.equal(filterBotTemplates([card], 'google reviewer').length, 1)
   assert.equal(filterBotTemplates([card], 'calendar').length, 0)
 })
+
+test('the Bot keeps the skills of its installed package and the connections each needs', () => {
+  const pkg = { packageId: 'review', revision: 1 }
+
+  assert.deepEqual(parseBotPackage(pkg).skills, [])
+  const skill = { key: 'review', description: 'Summarize', needs: ['gmail'] }
+
+  assert.deepEqual(parseBotPackage({ ...pkg, skills: [skill, null] }).skills, [skill])
+})

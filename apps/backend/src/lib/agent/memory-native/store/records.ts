@@ -120,11 +120,8 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
           (prefs && !allows(prefs, target.conversationId ?? '')))
       )
         return changed
-      // ADR-0006 write gate for every writer (the xtrace importer, the one
-      // historical exemption, is gone). Auto-ingest especially needs the
-      // tombstone check: without it, knowledge the user deliberately removed
-      // (possibly with a reason) would be silently re-learned on the next
-      // similar turn.
+      // Every writer passes the tombstone check: without it, content the user
+      // deliberately removed would be silently saved again.
       const match = await agentMemories().findOne(
         { ...pool, $or: [{ textHash }, { retiredHashes: textHash }] },
         {

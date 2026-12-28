@@ -301,11 +301,7 @@ mod tests {
     fn validate_rejects_multiple_sources() {
         let hook = HookConfig {
             script: Some("/bin/true".into()),
-            inline: Some("echo hi".into()),
-            url: None,
-            sha256: None,
-            timeout_seconds: 60,
-            on_failure: OnFailure::Abort,
+            ..hook_with_inline("echo hi")
         };
         assert!(validate_hook("test", &hook).is_err());
     }
@@ -371,12 +367,8 @@ mod tests {
     #[tokio::test]
     async fn run_inline_script_failure_warn() {
         let hook = HookConfig {
-            script: None,
-            inline: Some("#!/bin/sh\nexit 1".into()),
-            url: None,
-            sha256: None,
-            timeout_seconds: 60,
             on_failure: OnFailure::Warn,
+            ..hook_with_inline("#!/bin/sh\nexit 1")
         };
         let result = run_hook("test", &hook).await;
         assert!(result.is_ok()); // warn mode continues
@@ -385,12 +377,8 @@ mod tests {
     #[tokio::test]
     async fn run_inline_script_timeout() {
         let hook = HookConfig {
-            script: None,
-            inline: Some("#!/bin/sh\nsleep 10".into()),
-            url: None,
-            sha256: None,
             timeout_seconds: 1,
-            on_failure: OnFailure::Abort,
+            ..hook_with_inline("#!/bin/sh\nsleep 10")
         };
         let result = run_hook("test", &hook).await;
         let err = result.unwrap_err().to_string();

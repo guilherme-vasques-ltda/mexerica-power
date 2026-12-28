@@ -1,5 +1,4 @@
 import { addConversationParticipants } from '@/lib/agent/db/participants'
-import { pausedTurnKind } from '@/lib/agent/round-continuation'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { resolvePreviewDecisionByRef } from '@/lib/claude-code-preview/decision-waiter'
 import { logError } from '@/lib/observability'
@@ -8,7 +7,6 @@ import { postAgentSlackMessage } from '@/lib/slack/agent-message'
 import { SlackAgentRunSink } from '@/lib/slack/stream-sink'
 import { slackAgentErrorNotice } from '@/routes/slack/agent-error-notice'
 import { postAgentProducedFiles } from '@/routes/slack/attachments'
-import { createSlackReplyToolContext } from '@/routes/slack/reply-tools'
 import { addReactionSafe, RECEIPT_REACTION } from '@/routes/slack/shared'
 import { setAssistantStatusSafe } from '@/routes/slack/status'
 import { postToolApprovalCard } from '@/routes/slack/tool-approval-cards'
@@ -25,22 +23,15 @@ type SlackAgentTurnArgs = {
   agentUserId: string
   // The Nuphos user who sent this turn. Shared channel replies execute with
   // this user's credentials and permissions, never the conversation owner's.
-  actorUserId?: string
+  actorUserId: string
   teamId: string
   channel: string
   threadTs: string
   nuphosToken: string
   messages: UIMessage[]
   firstMessage: string
-  // Who sent the message that started the turn. Rendered transcripts carry
-  // display names only, so this is how the model gets the Slack user id it
-  // needs to @-mention the sender. Absent for synthetic turns.
-  sender?: { slackUserId: string; displayName?: string | null }
-  // The user message that started the turn; enables the 👀 receipt and the
-  // agent's slack_react tool. Absent for synthetic turns.
-  reactionMessageTs?: string
-  contextChannelId?: string
-  actionToken?: string
+  // The user message that started the turn; enables the 👀 receipt.
+  reactionMessageTs: string
   // Runs after the reply is fully delivered but before control returns (e.g.
   // clearing the assistant DM "is thinking…" status).
   afterFinish?: () => Promise<void>
@@ -80,8 +71,7 @@ export async function recordSlackTurnTranscript(
  * participant's turn is theirs while they may use the conversation's computer.
  */
 async function joinBySpeaking({ sessionId, agentUserId, actorUserId }: SlackAgentTurnArgs) {
-  if (actorUserId && actorUserId !== agentUserId)
-    await addConversationParticipants(sessionId, [actorUserId])
+  if (actorUserId !== agentUserId) await addConversationParticipants(sessionId, [actorUserId])
 }
 
 export async function executeSlackAgentTurn(args: SlackAgentTurnArgs): Promise<void> {
@@ -148,32 +138,22 @@ export async function executeSlackAgentTurn(args: SlackAgentTurnArgs): Promise<v
       }
     },
   )
-  const slackReply = createSlackReplyToolContext({
-    token: args.runtime.botToken,
-    channel: args.channel,
-    messageTs: args.reactionMessageTs,
-    contextChannelId: args.contextChannelId,
-    actionToken: args.actionToken,
-    sender: args.sender,
-  })
 
   try {
     // 👀 on the user's own message marks WHICH message was picked up — useful
     // when several arrived at once.
-    if (args.reactionMessageTs) {
-      await addReactionSafe(
-        args.runtime.botToken,
-        args.channel,
-        args.reactionMessageTs,
-        RECEIPT_REACTION,
-      )
-    }
+    await addReactionSafe(
+      args.runtime.botToken,
+      args.channel,
+      args.reactionMessageTs,
+      RECEIPT_REACTION,
+    )
     // The "on it" line the thread sees first is the model's own, written
     // before its first tool call (see the acknowledgement section of the system
     // prompt). Nothing is posted from here: a canned line would be the same
     // sentence every time and could not name what it is about to look at.
-    const outcome = await turnRunner.runAgentForTrigger({
-      userId: args.actorUserId ?? args.agentUserId,
+    await turnRunner.runAgentForTrigger({
+      userId: args.actorUserId,
       conversationOwnerUserId: args.agentUserId,
       nuphosToken: args.nuphosToken,
       teamId: args.teamId,
@@ -181,19 +161,15 @@ export async function executeSlackAgentTurn(args: SlackAgentTurnArgs): Promise<v
       messages: args.messages,
       firstMessage: args.firstMessage,
       source: 'slack.agent',
-      slackReply,
       frameSink: sink,
     })
 
     await sink.settle()
     if (sink.terminal() === 'paused') {
-      // The turn ran out of budget and out of automatic continuations, or the
-      // stall watchdog cut it. Either way it stopped mid-work and only a new
-      // user message resumes it — without this note the thread goes quiet.
+      // The turn stopped mid-work and only a new user message resumes it —
+      // without this note the thread goes quiet.
       await sink.say(
-        pausedTurnKind(outcome.pauseReason) === 'budget-exhausted'
-          ? '_This job was too long to finish in one turn. Mention me in this thread and I will pick up where I left off._'
-          : '_This turn stopped responding before finishing. Mention me in this thread to pick it back up._',
+        '_This turn stopped responding before finishing. Mention me in this thread to pick it back up._',
       )
     } else if (sink.terminal() === 'error') {
       // The run ended on an error frame without runAgentForTrigger throwing
@@ -231,7 +207,7 @@ export async function executeSlackAgentTurn(args: SlackAgentTurnArgs): Promise<v
         await setAssistantStatusSafe(args.runtime.botToken, args.channel, args.threadTs, '')
         await recordSlackTurnTranscript(
           args.transcriptThreadKey,
-          `bot:${String(args.reactionMessageTs ?? Date.now())}`,
+          `bot:${args.reactionMessageTs}`,
           sink,
         )
       }

@@ -180,23 +180,7 @@ function isTransientMongoNode(node: Record<string, unknown>): boolean {
 }
 
 export function isTransientMongoError(error: unknown): boolean {
-  const seen = new Set<unknown>()
-  let current: unknown = error
-
-  for (
-    let depth = 0;
-    depth <= MAX_ERROR_CAUSE_DEPTH && current && typeof current === 'object';
-    depth += 1
-  ) {
-    if (seen.has(current)) break
-    seen.add(current)
-    const node = current as Record<string, unknown>
-
-    if (isTransientMongoNode(node)) return true
-    current = node.cause
-  }
-
-  return false
+  return walkErrorChain(error, (node) => isTransientMongoNode(node) || undefined) ?? false
 }
 
 export function toReconcileDbError(message: string, error: unknown): AppError {

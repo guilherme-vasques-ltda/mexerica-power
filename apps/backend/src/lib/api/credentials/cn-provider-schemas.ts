@@ -146,26 +146,7 @@ export const volcengineEcsResponseSchema = z.object({
   errors: z.array(z.object({ region: z.string().optional(), message: z.string() })),
 })
 
-const aliyunEcsInstanceSchema = z.object({
-  instanceId: z.string(),
-  name: z.string(),
-  instanceType: z.string(),
-  state: z.string(),
-  region: z.string(),
-  zone: z.string(),
-  publicIp: z.string().nullable(),
-  privateIp: z.string().nullable(),
-  cpu: z.number().nullable(),
-  memoryGb: z.number().nullable(),
-  osName: z.string().nullable(),
-  imageId: z.string().nullable(),
-  createdAt: z.string().nullable(),
-})
-
-export const aliyunEcsResponseSchema = z.object({
-  instances: z.array(aliyunEcsInstanceSchema),
-  errors: z.array(z.object({ region: z.string().optional(), message: z.string() })),
-})
+export const aliyunEcsResponseSchema = volcengineEcsResponseSchema
 
 const aliyunSwasInstanceSchema = z.object({
   instanceId: z.string(),

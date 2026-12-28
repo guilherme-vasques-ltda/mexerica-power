@@ -9,8 +9,6 @@ const params = new URLSearchParams(location.search)
 const light = params.get('theme') === 'light'
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', light ? 'light' : 'dark')
-document.documentElement.classList.toggle('dark', !light)
 document.documentElement.classList.toggle('light', light)
 if (params.get('lang') === 'ur') document.documentElement.dir = 'rtl'
 await import('../../src/index.css')

@@ -34,8 +34,8 @@ export function ListTop({
 
   return (
     <>
-      <AreaTitle page={page} />
       {page === 0 && berga}
+      <AreaTitle page={page} />
     </>
   )
 }

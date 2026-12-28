@@ -1,5 +1,3 @@
-import { useEffect, useRef } from 'react'
-
 import { queryClient } from '../lib/query/client.ts'
 import { refreshRuntimeLists, useRuntimeInstancesQuery } from '../lib/query/runtime.ts'
 
@@ -14,15 +12,10 @@ const NO_INSTANCES: RuntimeInstance[] = []
 if (typeof window !== 'undefined')
   window.addEventListener(RUNTIME_INSTANCES_CHANGED, () => void refreshRuntimeLists(queryClient))
 
-export function useRuntimeInstances(teamId?: string, refreshKey = 0) {
+export function useRuntimeInstances(teamId?: string) {
   const query = useRuntimeInstancesQuery(teamId)
 
   const { refetch } = query
-  const firstRefreshKey = useRef(refreshKey)
-
-  useEffect(() => {
-    if (teamId && refreshKey !== firstRefreshKey.current) void refetch()
-  }, [teamId, refreshKey, refetch])
 
   return {
     instances: query.data ?? NO_INSTANCES,

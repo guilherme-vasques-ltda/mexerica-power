@@ -2,7 +2,8 @@
   "about": "Vault password (MEP-1017): what the server answers and every app reads, and how an app seals the Vault key. Fictional values only. The server's tests check its real answers against these shapes; each app parses the examples and checks the vectors.",
   "version": 1,
   "capability": {
-    "vaultPassword": 1
+    "vaultPassword": 1,
+    "vaultPasswordWraps": 1
   },
   "kdf": {
     "default": {
@@ -164,6 +165,7 @@
     "vault_password_proof_failed",
     "vault_password_device_not_yours",
     "vault_password_holder_required",
+    "vault_password_items_left",
     "vault_proof_limit",
     "vault_devices_changed",
     "vault_device_enrolled",
@@ -171,5 +173,6 @@
     "vault_proof_failed",
     "vault_session_required"
   ],
+  "freshKey": "With vaultPasswordWraps: 1, a PUT / that brings a new Vault key also takes wraps (as PUT /wraps: every wrap GET /wraps lists, stale ones too, opened with the old Vault key and wrapped again for the new one, at its listed revision) and unopened ({target, ref, revision} of each one the old key did not open). They replace the old wraps in the same write. A new key that would leave behind a wrap that still opens what the writing device does not read answers vault_password_items_left and changes nothing. An older server refuses both fields: there the app runs a sync pass first and makes no new key while the old one still opens what the device does not read.",
   "holderProof": "Before PUT /, POST /endorsements or PUT /wraps, a device in the Vault ties the sign-in session to itself: POST /holder/challenge {deviceId}, then POST /holder/proof {challengeId, answer} with the device proof answer made with its own key. Writes without a tied session answer vault_password_holder_required."
 }

@@ -23,6 +23,7 @@ export function ThisComputerCard({
   onChoose,
   onDefault,
   clone,
+  onSaved,
   onCloneStarted,
   localRepos,
   onPublish,
@@ -36,6 +37,7 @@ export function ThisComputerCard({
   onChoose: () => void
   onDefault: () => void
   clone?: CloneControl
+  onSaved: (saved: ServerProject) => void
   onCloneStarted: () => void
   localRepos: LocalRepo[]
   onPublish: (name: string) => void
@@ -105,7 +107,7 @@ export function ThisComputerCard({
         </ul>
       )}
       {!moved && cloneEnabled && project.canEdit && (
-        <CloneByLink teamId={teamId} project={project} onCloneStarted={onCloneStarted} />
+        <CloneByLink {...{ teamId, project, onSaved, onCloneStarted }} />
       )}
     </div>
   )

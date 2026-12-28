@@ -5,8 +5,13 @@ import type {
   DatabaseChangeRequestInput,
   DatabaseConnection,
   DatabaseConnectionInput,
-  DatabaseQueryAudit,
-} from './database-types'
+} from '../../shared/types/database.ts'
+import type { DatabaseQueryAudit } from '../../shared/types/mongo-monitoring.ts'
+
+export type {
+  DatabaseChangeRequestInput,
+  DatabaseConnectionInput,
+} from '../../shared/types/database'
 
 export async function listDatabaseConnections(teamId: string): Promise<DatabaseConnection[]> {
   const data = await call<{ connections: DatabaseConnection[] }>(
@@ -43,12 +48,10 @@ export async function listDatabaseQueryAudit(
 export async function listDatabaseChangeRequests(
   teamId: string,
   connectionId: string,
-  limit = 100,
 ): Promise<DatabaseChangeRequest[]> {
-  const query = new URLSearchParams({ limit: String(limit) })
   const data = await call<{ changes: DatabaseChangeRequest[] }>(
     'GET',
-    `/teams/${teamId}/database-connections/${connectionId}/changes?${String(query)}`,
+    `/teams/${teamId}/database-connections/${connectionId}/changes?limit=100`,
   )
 
   return data.changes ?? []
@@ -62,20 +65,6 @@ export async function createDatabaseChangeRequest(
   return call('POST', `/teams/${teamId}/database-connections/${connectionId}/changes`, input, {
     retry: false,
   })
-}
-
-export async function updateDatabaseChangeRequest(
-  teamId: string,
-  connectionId: string,
-  changeId: string,
-  patch: Partial<DatabaseChangeRequestInput>,
-): Promise<DatabaseChangeRequest> {
-  return call(
-    'PATCH',
-    `/teams/${teamId}/database-connections/${connectionId}/changes/${changeId}`,
-    patch,
-    { retry: false },
-  )
 }
 
 export async function decideDatabaseChangeRequest(

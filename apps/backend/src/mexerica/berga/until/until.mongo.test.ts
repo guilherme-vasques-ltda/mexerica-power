@@ -185,7 +185,6 @@ async function pauseTask() {
 
 const pauseNotes: string[] = []
 const pauseDeps: PauseActionDeps = {
-  now: () => new Date(),
   stop: () => Promise.resolve(),
   startTurn: (data) => {
     pauseNotes.push(data.messageId)

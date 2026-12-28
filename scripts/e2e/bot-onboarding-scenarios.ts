@@ -71,8 +71,6 @@ export const botOnboardingScenarios: Scenario[] = [
         1,
       )
       await page.screenshot({ path: `${artifacts}/onboarding-resumed.png` })
-      // #3339 was the pill saying the Bot works outside this chat while it answers this
-      // chat. No line of the bar says that any more, so there is nothing left to watch for.
       await page.getByRole('button', { name: 'E2E_DELIVERY:answered', exact: true }).click()
       await until('the setup answer to reach the Bot', async () =>
         agentEvents(stack).includes('finish E2E_DELIVERY:answered'),

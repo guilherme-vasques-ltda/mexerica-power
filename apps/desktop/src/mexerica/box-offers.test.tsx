@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mock, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, useEffect, useState } from 'react'
+import { act } from 'react'
 
 import { buildAtlasError } from '../../electron/atlas/error'
 
@@ -13,7 +13,6 @@ import type { ReactNode } from 'react'
 
 let devices: AgentDeviceList
 let reads = 0
-let boxWaits = 0
 let deviceReadFails = false
 let deferredRead: Promise<AgentDeviceList> | undefined
 const boxUsage = mock(async () => ({
@@ -35,7 +34,6 @@ Object.defineProperty(dom, 'api', {
   value: {
     boxListDevices: async (options?: { teamId?: string }) => {
       reads += 1
-      if (options?.teamId === 'starter-team') boxWaits += 1
       if (deviceReadFails) throw new Error('Device read failed')
 
       return options?.teamId ? devices : (deferredRead ?? devices)
@@ -58,17 +56,6 @@ Object.defineProperty(dom, 'api', {
 })
 mock.module('posthog-js', () => ({ default: {} }))
 mock.module('../views/settings/BillingFreeCredit', () => ({ FreeCreditCards: () => null }))
-mock.module('../views/onboarding/tour/sequence', () => ({
-  useSequence: (build: () => [number, () => void][]) => {
-    const [steps] = useState(build)
-
-    useEffect(() => {
-      for (const [, step] of steps) step()
-    }, [steps])
-
-    return { revealed: true }
-  },
-}))
 mock.module('../components/Modal', () => ({
   Modal: ({ open, children }: { open: boolean; children: ReactNode }) => (open ? children : null),
 }))
@@ -105,9 +92,6 @@ const { BoxRow } = await import('../views/settings/BoxRow')
 const { RuntimeLoginDialog } = await import('../views/settings/RuntimeLoginDialog')
 const { ConnectorInfoView } = await import('../views/ConnectorInfoView')
 const { LocalAgentSetupCards } = await import('../views/onboarding/setup/LocalAgentsStep')
-const { RuntimesPage } = await import('../views/onboarding/tour/RuntimesPage')
-const { NotificationsPage } = await import('../views/onboarding/tour/NotificationsPage')
-const { FirstBotPage } = await import('../views/onboarding/tour/FirstBotPage')
 const { useBoxAvailable } = await import('../views/settings/useAgentDevices')
 const { boxCapabilityQuery } = await import('./box-capability-query')
 const { boxConnectorCatalog } = await import('./box-connector-catalog')
@@ -182,18 +166,13 @@ for (const [label, boxAvailable] of [
 
     dom.document.body.append(container)
     const root = createRoot(container as unknown as HTMLElement)
-    const advance = mock()
     const queryClient = new QueryClient({
       defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
     })
 
     function Offers() {
-      const available = useBoxAvailable()
-
       return (
         <>
-          <RuntimesPage boxAvailable={available} onNext={advance} />
-          <NotificationsPage boxAvailable={available} onNext={mock()} />
           <div data-testid="dashboard">
             <NoAgentNotice teamId="team" message="No team runtime" />
           </div>
@@ -217,7 +196,6 @@ for (const [label, boxAvailable] of [
       )
       await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
       assert.ok(reads > 0)
-      assert.equal(container.textContent?.includes('OpenCode · InstaBox'), enabled)
       assert.equal(
         container
           .querySelector('[data-testid="dashboard"]')
@@ -239,10 +217,6 @@ for (const [label, boxAvailable] of [
       )
       assert.equal(container.textContent?.includes('No team runtime'), !enabled)
       assert.equal(container.textContent?.includes('billed to your instabox account'), enabled)
-      assert.equal(
-        container.textContent?.includes(t('Keep your Bots and tasks running in the cloud')),
-        enabled,
-      )
       const catalog = boxConnectorCatalog(enabled)
 
       assert.equal(
@@ -257,39 +231,6 @@ for (const [label, boxAvailable] of [
           false,
         )
         assert.deepEqual(connectorSuggestions(provider, new Set(), catalog), [])
-      }
-      const next = [...container.querySelectorAll('button')].find(
-        (button) => button.textContent === 'Next',
-      )
-
-      assert.ok(next)
-
-      await act(() => next.click())
-      assert.equal(advance.mock.calls.length, enabled ? 0 : 1)
-      assert.equal(container.textContent?.includes('Claim computer'), enabled)
-      assert.equal(container.textContent?.includes('Powered by'), enabled)
-
-      if (!enabled) {
-        boxWaits = 0
-        const finish = mock()
-
-        await act(() =>
-          root.render(
-            <FirstBotPage
-              boxAvailable={enabled}
-              picks={[]}
-              onCreateWorkspace={() => Promise.reject(new Error('Expected the existing workspace'))}
-              onStarted={mock()}
-              onFinish={finish}
-            />,
-          ),
-        )
-        const submit = container.querySelector<HTMLButtonElement>('button[type=submit]')
-
-        assert.ok(submit)
-        await act(async () => submit.click())
-        assert.deepEqual(finish.mock.calls, [['starter-team']])
-        assert.equal(boxWaits, 0)
       }
     } finally {
       await act(() => root.unmount())
@@ -566,43 +507,6 @@ for (const closeWindow of [false, true]) {
     }
   })
 }
-
-// Skipped (MEP-574): the tour now treats an unconfirmed capability as no Boxes and goes on to Connect your AI, so there is no Retry.
-test.skip('starter Bot keeps Retry when capability cannot be confirmed', async () => {
-  devices = { devices: [], boxAvailable: false }
-  deviceReadFails = true
-  const container = dom.document.createElement('div')
-  const root = createRoot(container as unknown as HTMLElement)
-  const finish = mock()
-
-  dom.document.body.append(container)
-  try {
-    await act(async () =>
-      root.render(
-        <FirstBotPage
-          boxAvailable={undefined}
-          picks={[]}
-          onCreateWorkspace={() => Promise.reject(new Error('Expected the existing workspace'))}
-          onStarted={mock()}
-          onFinish={finish}
-        />,
-      ),
-    )
-    const submit = container.querySelector<HTMLButtonElement>('button[type=submit]')
-
-    assert.ok(submit)
-    await act(async () => submit.click())
-    assert.equal(submit.textContent, t('Retry'))
-    assert.equal(finish.mock.calls.length, 0)
-    deviceReadFails = false
-    await act(async () => submit.click())
-    assert.deepEqual(finish.mock.calls, [['starter-team']])
-  } finally {
-    deviceReadFails = false
-    await act(() => root.unmount())
-    container.remove()
-  }
-})
 
 test('an open checkout keeps tracking the purchase while new plans and retry are unavailable', async () => {
   devices = { devices: [], boxAvailable: true }

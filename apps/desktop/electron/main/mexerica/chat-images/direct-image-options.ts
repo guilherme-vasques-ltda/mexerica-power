@@ -17,7 +17,8 @@ import type { ChatImageServiceOptions, ImageScope, QueueImage } from './service.
 const unavailable = { ok: false, reason: 'unavailable' } as const
 const invalid = { ok: false, reason: 'invalid' } as const
 
-type Options = Pick<ChatImageServiceOptions, 'directOffers' | 'store'> & {
+type Options = Pick<ChatImageServiceOptions, 'store'> & {
+  directOffers: NonNullable<ChatImageServiceOptions['directOffers']>
   current: (owner: ImageScope['owner']) => boolean
   scopeFor: (input: unknown) => Promise<ImageScope | null>
   queue: QueueImage
@@ -36,13 +37,10 @@ export function createDirectImageOptions({
     { owner, scope }: ImageScope,
     signal: AbortSignal,
   ): Promise<DirectImageOffer[]> {
-    return directOffers
-      ? eligibleDirectOffers(await abortable(directOffers(owner, scope, signal), signal))
-      : []
+    return eligibleDirectOffers(await abortable(directOffers(owner, scope, signal), signal))
   }
 
   async function list(input: unknown): Promise<ChatImageDirectOption[]> {
-    if (!directOffers) return []
     try {
       const timeout = AbortSignal.timeout(10_000)
       const scope = await abortable(scopeFor(input), timeout)
@@ -65,7 +63,6 @@ export function createDirectImageOptions({
     const draft = directImageDraft(selection)
 
     if (!draft || !imageScope(input)) return invalid
-    if (!directOffers) return unavailable
     const controller = new AbortController()
 
     previews.get(windowId)?.abort()

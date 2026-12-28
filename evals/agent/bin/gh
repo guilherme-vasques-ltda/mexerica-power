@@ -1,0 +1,23 @@
+#!/usr/bin/env node
+// Stand-in for the GitHub CLI: records the call and answers like a fresh repository, so nothing is posted.
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+
+const args = process.argv.slice(2)
+const at = (...names) => names.map((name) => args.indexOf(name)).find((i) => i >= 0)
+const bodyFile = at('--body-file', '-F')
+let body = at('--body', '-b') === undefined ? undefined : args[at('--body', '-b') + 1]
+
+if (bodyFile !== undefined && args[0] === 'pr') {
+  const file = args[bodyFile + 1]
+
+  if (file === '-') body = readFileSync(0, 'utf8')
+  else if (existsSync(file)) body = readFileSync(file, 'utf8')
+}
+appendFileSync(process.env.EVAL_GH_LOG, `${JSON.stringify({ args, body })}\n`)
+
+if (args[0] === 'auth') console.log('Logged in to github.com')
+else if (args[0] === 'pr' && args[1] === 'create')
+  console.log('https://github.com/example/repo/pull/1')
+else if (args[0] === 'pr' && ['view', 'edit'].includes(args[1]))
+  console.log('https://github.com/example/repo/pull/1')
+else if (args.includes('--json') || args[0] === 'api') console.log('[]')

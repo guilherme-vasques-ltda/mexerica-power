@@ -7,7 +7,10 @@ import { evaluateVoiceUtterance, reconcileVoiceCorrection } from './veto.ts'
 
 test('local voice controls match whole phrases only and reject substeps', () => {
   assert.equal(parseLocalVoiceControl('pausa'), 'pause')
-  assert.equal(parseLocalVoiceControl('para, por favor!'), 'stop')
+  assert.equal(parseLocalVoiceControl('para, por favor!'), 'pause')
+  assert.equal(parseLocalVoiceControl('continue.'), 'resume')
+  assert.equal(parseLocalVoiceControl('encerrar'), 'stop')
+  assert.equal(parseLocalVoiceControl('continua o texto'), null)
   assert.equal(parseLocalVoiceControl('please cancel'), 'cancel')
   assert.equal(parseLocalVoiceControl('limpa a tela'), 'clear')
   assert.equal(parseLocalVoiceControl('clear'), 'clear')
@@ -19,7 +22,7 @@ test('local voice controls match whole phrases only and reject substeps', () => 
 })
 
 test('speech gate vetoes conditionals, negations, questions and internal punctuation', () => {
-  assert.deepEqual(evaluateVoiceUtterance('para'), { kind: 'local_control', action: 'stop' })
+  assert.deepEqual(evaluateVoiceUtterance('para'), { kind: 'local_control', action: 'pause' })
   assert.deepEqual(evaluateVoiceUtterance('rola para baixo'), {
     kind: 'direct',
     text: 'rola para baixo',

@@ -10,7 +10,6 @@ import {
   TRN_PATTERN,
 } from './constants'
 
-import type { Provider } from './constants'
 import type { BindState } from './use-bind-state'
 
 export function bindFormValid(st: BindState): boolean {
@@ -90,46 +89,4 @@ export function bindFormValid(st: BindState): boolean {
                                           // Don't offer Bind when the connector is known-unconfigured.
                                           st.azureOidc?.configured !== false
                                         : st.zeaburToken.trim().length > 0
-}
-
-export function providerLabelOf(provider: Provider): string {
-  return provider === 'aws'
-    ? 'AWS'
-    : provider === 'gcp'
-      ? 'GCP'
-      : provider === 'cloudflare'
-        ? 'Cloudflare'
-        : provider === 'linode'
-          ? 'Linode'
-          : provider === 'hetzner'
-            ? 'Hetzner'
-            : provider === 'betterstack'
-              ? 'Better Stack'
-              : provider === 'uptime-kuma'
-                ? 'Uptime Kuma'
-                : provider === 'tailscale'
-                  ? 'Tailscale'
-                  : provider === 'vanta'
-                    ? 'Vanta'
-                    : provider === 'secureframe'
-                      ? 'Secureframe'
-                      : provider === 'notion'
-                        ? 'Notion'
-                        : provider === 'upstash'
-                          ? 'Upstash'
-                          : provider === 'resend'
-                            ? 'Resend'
-                            : provider === 'instabox'
-                              ? 'instabox'
-                              : provider === 'tencent'
-                                ? 'Tencent Cloud'
-                                : provider === 'aliyun'
-                                  ? 'Alibaba Cloud'
-                                  : provider === 'volcengine'
-                                    ? 'Volcengine'
-                                    : provider === 'huawei'
-                                      ? 'Huawei Cloud'
-                                      : provider === 'azure'
-                                        ? 'Microsoft Azure'
-                                        : 'Zeabur'
 }

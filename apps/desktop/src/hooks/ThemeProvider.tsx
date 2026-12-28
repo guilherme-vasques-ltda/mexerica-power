@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../api'
@@ -40,8 +41,7 @@ function applyToDocument(resolved: 'light' | 'dark') {
  * Owns the single source of truth for the app theme and keeps the `html.light`
  * class in sync. Mounted once at the root so the `prefers-color-scheme`
  * listener stays alive for the whole session — that's what makes a "System"
- * preference follow live macOS appearance changes (previously the listener
- * only existed while Settings or a terminal view happened to be mounted).
+ * preference follow live macOS appearance changes.
  */
 export function ThemeProvider({
   children,
@@ -52,6 +52,16 @@ export function ThemeProvider({
 }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(readStored)
   const [systemIsLight, setSystemIsLight] = useState<boolean>(systemPrefersLight)
+
+  useEffect(() => {
+    if (isolated) return
+    const syncFirstTheme = () => setPreferenceState(readStored())
+
+    window.addEventListener('mexerica:first-theme', syncFirstTheme)
+    syncFirstTheme()
+
+    return () => window.removeEventListener('mexerica:first-theme', syncFirstTheme)
+  }, [isolated])
 
   const resolved: 'light' | 'dark' =
     preference === 'system' ? (systemIsLight ? 'light' : 'dark') : preference

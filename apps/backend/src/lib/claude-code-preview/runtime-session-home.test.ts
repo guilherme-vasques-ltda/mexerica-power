@@ -113,6 +113,17 @@ describe.skipIf(!existsSync('/proc/self'))('RECLAIM_SESSION_HOME_PROGRAM', () =>
     return (JSON.parse(run.stdout.toString()) as { result: string }).result
   }
 
+  // Runs a process whose HOME is `dir`. Its environ reads as empty until the exec
+  // has finished, so the program must not scan before the HOME shows there.
+  const holding = (dir: string) => {
+    const shell = Bun.spawn(['sleep', '30'], { env: { HOME: dir, PATH: '/bin:/usr/bin' } })
+    const shown = () => readFileSync(`/proc/${shell.pid}/environ`, 'utf8').includes(`HOME=${dir}\0`)
+
+    while (!shown()) Bun.sleepSync(5)
+
+    return shell
+  }
+
   // Only the gateway that launched the job is the runtime's tree: an unreadable
   // process elsewhere in the person's login session keeps nothing.
   test("as a computer's own job, takes the session id on stdin", () => {
@@ -196,9 +207,7 @@ describe.skipIf(!existsSync('/proc/self'))('RECLAIM_SESSION_HOME_PROGRAM', () =>
   })
 
   test("as a computer's own job, keeps a home a process under the gateway uses", () => {
-    const shell = Bun.spawn(['sleep', '30'], {
-      env: { HOME: home('archived'), PATH: '/bin:/usr/bin' },
-    })
+    const shell = holding(home('archived'))
 
     try {
       expect(reclaimAsJob('archived')).toBe('in_use')
@@ -231,9 +240,7 @@ describe.skipIf(!existsSync('/proc/self'))('RECLAIM_SESSION_HOME_PROGRAM', () =>
   })
 
   test('keeps a home that a running process uses as HOME', () => {
-    const shell = Bun.spawn(['sleep', '30'], {
-      env: { HOME: home('archived'), PATH: '/bin:/usr/bin' },
-    })
+    const shell = holding(home('archived'))
 
     try {
       expect(reclaim('archived')).toBe('in_use')
@@ -332,9 +339,7 @@ describe.skipIf(!existsSync('/proc/self'))('RECLAIM_SESSION_HOME_PROGRAM', () =>
   })
 
   test('ignores an exited process that is not yet reaped', () => {
-    const shell = Bun.spawn(['sleep', '30'], {
-      env: { HOME: home('archived'), PATH: '/bin:/usr/bin' },
-    })
+    const shell = holding(home('archived'))
 
     shell.kill()
     // A zombie's environ is unreadable; it must not count as a user.
@@ -385,9 +390,7 @@ describe.skipIf(!existsSync('/proc/self'))('RECLAIM_SESSION_HOME_PROGRAM', () =>
 
   test("keeps a teammate's home that a running process uses, and reports it", () => {
     mkdirSync(guestHome('archived', 'guest'), { recursive: true })
-    const shell = Bun.spawn(['sleep', '30'], {
-      env: { HOME: guestHome('archived', 'guest'), PATH: '/bin:/usr/bin' },
-    })
+    const shell = holding(guestHome('archived', 'guest'))
 
     try {
       expect(reclaim('archived')).toBe('in_use')
@@ -438,9 +441,7 @@ describe.skipIf(!existsSync('/proc/self'))('RECLAIM_SESSION_HOME_PROGRAM', () =>
 
   test('keeps a set-aside home still used by its original HOME path', () => {
     const left = leftover('archived')
-    const shell = Bun.spawn(['sleep', '30'], {
-      env: { HOME: home('archived'), PATH: '/bin:/usr/bin' },
-    })
+    const shell = holding(home('archived'))
 
     rmSync(home('archived'), { recursive: true })
 

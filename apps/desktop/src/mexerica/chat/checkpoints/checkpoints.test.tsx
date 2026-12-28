@@ -272,27 +272,6 @@ test('the stored reply the server sends keeps its key, and its card undoes that 
   assert.deepEqual(asked.find((r) => r.kind === 'preview')?.checkpointIds, ['c9'])
 })
 
-test('a key copied onto another reply leaves both without a card', async () => {
-  turns = [turn()]
-  const copied = [
-    messages[0]!,
-    messages[1]!,
-    messages[2]!,
-    { ...messages[3]!, parts: [keyOf('k1')] },
-  ]
-  const tab = makeTab(copied as Message[])
-  const el = await render(
-    <>
-      <ChangesCard tab={tab} message={tab.messages[1]!} />
-      <ChangesCard tab={tab} message={tab.messages[3]!} />
-      <UndoGate tab={tab} list={<p>transcript</p>} />
-    </>,
-  )
-
-  assert.equal(el.querySelectorAll('section').length, 0)
-  assert.match(el.textContent ?? '', /Changes in this conversation/)
-})
-
 test('a read-only tab gives no card', async () => {
   turns = [turn()]
   const tab = { ...makeTab(), readOnly: true } as Tab

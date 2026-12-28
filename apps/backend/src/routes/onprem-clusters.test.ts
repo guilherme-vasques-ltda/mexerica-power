@@ -59,11 +59,6 @@ useModels({
   }),
 })
 
-// The bind route asks the entitlement layer for headroom first, and the final
-// append re-checks it under the write lock. These suites are about the write,
-// not billing, so hand them a grandfathered workspace — the one population
-// that resolves to "no limit" regardless of whether Stripe is configured, so
-
 // The route's own authorisation is not what these tests are about; team scoping
 // is exercised where the middleware lives.
 useAuthMiddleware({
@@ -281,7 +276,7 @@ describe('POST /onprem-clusters', () => {
 
     expect(ensureCall!.options).toMatchObject({ upsert: true })
     // The first write creates a complete empty binding document. The second
-    // atomically pushes the environment under the entitlement predicate.
+    // atomically pushes the environment under the duplicate-label filter.
     const insertDefaults = (ensureCall!.update as { $setOnInsert: Record<string, unknown> })
       .$setOnInsert
 

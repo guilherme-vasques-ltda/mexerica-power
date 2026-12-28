@@ -2,23 +2,14 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { api } from '../../api'
 
-import type { WorkspaceActiveTabResult } from './useWorkspaceActiveTab'
-import type { WorkspaceInvitationsResult } from './useWorkspaceInvitations'
-import type { WorkspaceShellStateResult } from './useWorkspaceShellState'
-import type { WorkspaceTabSyncResult } from './useWorkspaceTabSync'
-import type { WorkspaceTeamResourcesResult } from './useWorkspaceTeamResources'
-import type { WorkspaceTeamsResult } from './useWorkspaceTeams'
-import type { WorkspaceProps } from './workspaceProps'
+import type {
+  WorkspaceTeamResourcesArgs,
+  WorkspaceTeamResourcesResult,
+} from './useWorkspaceTeamResources'
 
-type Args = WorkspaceProps &
-  WorkspaceShellStateResult &
-  WorkspaceActiveTabResult &
-  WorkspaceTabSyncResult &
-  WorkspaceTeamsResult &
-  WorkspaceInvitationsResult &
-  WorkspaceTeamResourcesResult
+export type WorkspaceNamespacesArgs = WorkspaceTeamResourcesArgs & WorkspaceTeamResourcesResult
 
-export function useWorkspaceNamespaces(a: Args) {
+export function useWorkspaceNamespaces(a: WorkspaceNamespacesArgs) {
   const { activeTabId, activeTab, updateTab } = a
 
   // K8s namespaces (only when in cluster scope). Deliberately NOT fetched here:

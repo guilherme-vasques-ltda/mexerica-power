@@ -6,11 +6,8 @@ import { readHostMemoryPercent } from '../device-metrics.ts'
 
 import {
   advanceBackoff,
-  askReclaimIdle,
   collectRunningRuntimes,
   createMemoryBackoff,
-  INITIAL_BACKOFF_MS,
-  MAX_BACKOFF_MS,
   MIN_IDLE_RECLAIM_SECS,
   reclaimIdleRuntime,
   resetBackoff,
@@ -31,16 +28,6 @@ import type {
 } from './memory-protection-host.ts'
 import type { MemoryProtectionPreferences } from './memory-protection-prefs.ts'
 import type { LocalAgentProvider } from './providers.ts'
-
-export {
-  askReclaimIdle,
-  collectRunningRuntimes,
-  createMemoryBackoff,
-  INITIAL_BACKOFF_MS,
-  MAX_BACKOFF_MS,
-  MIN_IDLE_RECLAIM_SECS,
-}
-export type { MemoryProtectionBackoff }
 
 export const IDLE_RECLAIM_PERCENT = 80
 export const EMERGENCY_RECLAIM_PERCENT = 90
@@ -227,16 +214,13 @@ export async function enforceMemoryProtection(
 }
 
 export function startMemoryProtection(
-  deps: Omit<MemoryProtectionDeps, 'readMemoryPercent'> & {
-    readMemoryPercent?: () => Promise<number | null>
-  },
-  intervalMs = MEMORY_CHECK_INTERVAL_MS,
+  deps: Omit<MemoryProtectionDeps, 'readMemoryPercent' | 'backoff'>,
 ): () => void {
   let busy = false
   const fullDeps = {
     ...deps,
-    backoff: deps.backoff ?? createMemoryBackoff(),
-    readMemoryPercent: deps.readMemoryPercent ?? readHostMemoryPercent,
+    backoff: createMemoryBackoff(),
+    readMemoryPercent: readHostMemoryPercent,
   }
   const timer = setInterval(() => {
     if (busy) return
@@ -246,7 +230,7 @@ export function startMemoryProtection(
       .finally(() => {
         busy = false
       })
-  }, intervalMs)
+  }, MEMORY_CHECK_INTERVAL_MS)
 
   timer.unref()
 

@@ -16,6 +16,7 @@ const toastInfoCalls: {
 }[] = []
 
 mock.module('../../components/ui/toast', () => ({
+  toastManager: { close: () => {} },
   toast: {
     info: (
       title: unknown,

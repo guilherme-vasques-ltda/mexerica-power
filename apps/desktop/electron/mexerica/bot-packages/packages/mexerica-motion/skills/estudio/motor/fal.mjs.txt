@@ -1,0 +1,182 @@
+// O chamador autoriza a geração e guarda o ticket antes de consultar.
+// https://fal.ai/docs/documentation/model-apis/inference/queue
+// https://fal.ai/models/minimax/h3-max-turbo/image-to-video/api
+// https://fal.ai/models/fal-ai/ltx-2.3/image-to-video/fast/api
+import {Buffer} from 'node:buffer';
+import {isIP} from 'node:net';
+import {montarFal, raizesFal} from './fal-modelos.mjs';
+
+const fila = 'https://queue.fal.run';
+const MiB = 1024 * 1024;
+const limiteImagem = 5 * MiB;
+const limiteVideo = 128 * MiB;
+const falhou = error => ({status: 'failed', error});
+
+function urlHttps(valor) {
+  if (typeof valor !== 'string' || valor.length > 8192 || !URL.canParse(valor)) return;
+  const url = new URL(valor);
+  if (url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash)
+    return url;
+}
+
+function validarImagem(valor) {
+  const url = urlHttps(valor);
+  if (url && url.hostname.includes('.') && !isIP(url.hostname) &&
+      !/\.(localhost|local|internal|lan|home|invalid|test)\.?$/.test(url.hostname)) return;
+  const formato = typeof valor === 'string' && /^data:image\/(png|jpeg|webp);base64,/.exec(valor);
+  if (!formato) throw new Error('Use uma URL HTTPS pública ou uma imagem PNG, JPEG ou WebP em base64.');
+  const base64 = valor.slice(formato[0].length);
+  if (base64.length > Math.ceil(limiteImagem / 3) * 4)
+    throw new Error('A imagem local excede 5 MiB.');
+  const bytes = Buffer.from(base64, 'base64');
+  const assinatura = {
+    png: bytes.toString('hex', 0, 8) === '89504e470d0a1a0a',
+    jpeg: bytes.toString('hex', 0, 3) === 'ffd8ff',
+    webp: bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP',
+  };
+  if (bytes.length > limiteImagem || bytes.toString('base64') !== base64 || !assinatura[formato[1]])
+    throw new Error('A imagem local é inválida ou excede 5 MiB.');
+}
+
+export function validarFal(input) {
+  montarFal(input, validarImagem);
+  return true;
+}
+
+// Os links de acompanhamento costumam omitir o sufixo de modalidade do POST.
+// Nunca reenviar a chave para uma URL arbitrária de um ticket salvo em disco.
+function validarTicket(ticket, modelo) {
+  const id = ticket?.request_id;
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(id))
+    throw new Error('Identificador de pedido da fal.ai inválido.');
+  for (const [raiz, imagem] of raizesFal(modelo)) {
+    const base = `${fila}/${raiz}/requests/${id}`;
+    if (ticket.response_url === base && ticket.status_url === base + '/status' &&
+        ticket.cancel_url === base + '/cancel')
+      return {imagem, ticket: {request_id: id, response_url: base, status_url: base + '/status', cancel_url: base + '/cancel'}};
+  }
+  throw new Error('Links da fila da fal.ai inválidos.');
+}
+
+async function ler(resposta, limite) {
+  if (!resposta.body) throw new Error('Resposta vazia da fal.ai.');
+  if (Number(resposta.headers.get('content-length')) > limite) {
+    await resposta.body.cancel().catch(() => {});
+    throw new Error('A resposta da fal.ai excede o limite de tamanho.');
+  }
+  let tamanho = 0;
+  const partes = [];
+  try {
+    for await (const parte of resposta.body) {
+      tamanho += parte.length;
+      if (tamanho > limite) break;
+      partes.push(parte);
+    }
+  } catch {
+    throw new Error('A leitura da resposta da fal.ai foi interrompida.');
+  }
+  if (tamanho > limite) throw new Error('A resposta da fal.ai excede o limite de tamanho.');
+  return Buffer.concat(partes, tamanho);
+}
+
+async function json(resposta) {
+  const bytes = await ler(resposta, MiB);
+  try {
+    return JSON.parse(bytes.toString('utf8'));
+  } catch {
+    throw new Error('A fal.ai retornou uma resposta JSON inválida.');
+  }
+}
+
+async function requisitar(url, opcoes, fetchImpl, tempo = 30000) {
+  try {
+    return await fetchImpl(url, {...opcoes, redirect: 'error', signal: AbortSignal.timeout(tempo)});
+  } catch {
+    // O erro original pode conter uma URL assinada, um cabeçalho ou um trecho do pedido.
+    throw new Error('Falha de conexão com a fal.ai. Confira o histórico antes de repetir uma geração.');
+  }
+}
+
+async function operacao(url, method, {key, fetchImpl = fetch} = {}, payload) {
+  if (typeof key !== 'string' || !key.trim() || /\s/.test(key.trim()))
+    throw new Error('Configure a chave da fal.ai no servidor.');
+  const headers = {Authorization: 'Key ' + key.trim()};
+  if (payload) {
+    headers['Content-Type'] = 'application/json';
+    headers['X-Fal-No-Retry'] = '1';
+    headers['X-Fal-Request-Start-Timeout'] = '600';
+  }
+  const resposta = await requisitar(url, {method, headers, body: JSON.stringify(payload)}, fetchImpl);
+  if (resposta.ok) return resposta;
+  await resposta.body?.cancel().catch(() => {});
+  if (method === 'PUT' && [400, 404].includes(resposta.status)) return resposta;
+  if (method === 'GET' && [422, 499].includes(resposta.status)) return resposta;
+  throw new Error(`A fal.ai recusou o pedido (HTTP ${resposta.status}).`);
+}
+
+export async function enviarFal(input, opcoes) {
+  const {endpoint, payload} = montarFal(input, validarImagem);
+  const resposta = await operacao(fila + '/' + endpoint, 'POST', opcoes, payload);
+  return validarTicket(await json(resposta), input.model).ticket;
+}
+
+async function baixar(link, imagem, {fetchImpl = fetch} = {}) {
+  const url = urlHttps(link);
+  if (!url || !(url.hostname === 'fal.media' || url.hostname.endsWith('.fal.media')))
+    throw new Error('A fal.ai retornou um link de mídia não autorizado.');
+  // Nenhum cabeçalho de autenticação acompanha o download na CDN.
+  const resposta = await requisitar(url.href, {method: 'GET'}, fetchImpl, 120000);
+  if (!resposta.ok) {
+    await resposta.body?.cancel().catch(() => {});
+    throw new Error(`Não foi possível baixar o arquivo da fal.ai (HTTP ${resposta.status}).`);
+  }
+  const bytes = await ler(resposta, imagem ? 30 * MiB : limiteVideo);
+  if (imagem) {
+    if (bytes.toString('hex', 0, 3) !== 'ffd8ff' || bytes.subarray(-2).toString('hex') !== 'ffd9')
+      throw Error('O arquivo da fal.ai não tem assinatura de imagem JPEG.');
+    return {status:'done', bytes, extension:'jpg'};
+  }
+  if (bytes.length < 12 || bytes.toString('latin1', 4, 8) !== 'ftyp')
+    throw new Error('O arquivo da fal.ai não tem assinatura de vídeo MP4.');
+  return {status: 'done', bytes, extension: 'mp4'};
+}
+
+async function estado(url, opcoes) {
+  const resposta = await operacao(url, 'GET', opcoes);
+  if (resposta.status === 499) return {status: 'cancelled'};
+  if (resposta.status === 422) return falhou('A fal.ai rejeitou os parâmetros ou o conteúdo.');
+  const dados = await json(resposta);
+  if (dados?.error_type === 'client_cancelled') return {status: 'cancelled'};
+  if (dados?.error || dados?.error_type) return falhou('A fal.ai não concluiu a geração.');
+  return {dados};
+}
+
+export async function consultarFal(ticket, opcoes) {
+  const {imagem, ticket:{status_url, response_url}} = validarTicket(ticket, opcoes?.modelo);
+  const consulta = await estado(status_url, opcoes);
+  if (consulta.status) return consulta;
+  switch (consulta.dados?.status) {
+    case 'IN_QUEUE': return {status: 'waiting'};
+    case 'IN_PROGRESS': return {status: 'running'};
+    case 'COMPLETED': {
+      const resultado = await estado(response_url, opcoes);
+      if (resultado.status) return resultado;
+      const arquivo = imagem ? resultado.dados?.images?.[0] : resultado.dados?.video;
+      return baixar(arquivo?.url, imagem, opcoes);
+    }
+    default: throw new Error('A fal.ai retornou um estado de fila desconhecido.');
+  }
+}
+
+export async function cancelarFal(ticket, opcoes) {
+  const {cancel_url} = validarTicket(ticket, opcoes?.modelo).ticket;
+  const resposta = await operacao(cancel_url, 'PUT', opcoes);
+  if (resposta.ok) await resposta.body?.cancel().catch(() => {});
+  switch (resposta.status) {
+    case 200: return {status: 'cancelled'};
+    case 202: return {status: 'running'};
+    case 400: return falhou('O pedido já terminou. Consulte o resultado.');
+    case 404: return falhou('Pedido da fal.ai não encontrado.');
+    default: throw new Error('A fal.ai não confirmou o cancelamento.');
+  }
+}

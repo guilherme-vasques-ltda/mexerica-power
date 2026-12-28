@@ -1,42 +1,38 @@
 /** A private server, so the owner's own OpenCode background service is neither used nor started. */
 export const OPENCODE_AUTH_LIST = ['auth', 'list', '--standalone', '--format', 'json']
 
+type Integration = { id?: unknown; name?: unknown; connections?: unknown[] }
+
+/** What `read` finds in the `auth list` output; undefined for a 1.x CLI, which prints its help. */
+function fromAuthList<T>(output: string, read: (list: Integration[]) => T): T | undefined {
+  try {
+    const integrations: unknown = JSON.parse(output)
+
+    return Array.isArray(integrations) ? read(integrations as Integration[]) : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * OpenCode answers on OpenCode Zen's free models with no provider connected, so it is always
  * signed in. OpenCode 2.x's `auth list` names the first connected integration as the account;
  * 1.x rejects the flags and names none.
  */
 export function parseOpenCodeAuthList(output: string): { loggedIn: true; account?: string } {
-  try {
-    const integrations: unknown = JSON.parse(output)
-    const connected = Array.isArray(integrations)
-      ? (integrations as { name?: unknown; connections?: unknown[] }[]).find(
-          (integration) => integration.connections?.length,
-        )
-      : undefined
+  const account = fromAuthList(
+    output,
+    (list) => list.find((integration) => integration.connections?.length)?.name,
+  )
 
-    if (typeof connected?.name === 'string') return { loggedIn: true, account: connected.name }
-  } catch {
-    // A 1.x CLI, which prints its help instead.
-  }
-
-  return { loggedIn: true }
+  return typeof account === 'string' ? { loggedIn: true, account } : { loggedIn: true }
 }
 
 /** Whether `auth list` names a connected provider; undefined when it cannot be read, as from 1.x. */
 export function openCodeConnected(output: string): boolean | undefined {
-  try {
-    const integrations: unknown = JSON.parse(output)
-
-    if (Array.isArray(integrations))
-      return (integrations as { connections?: unknown[] }[]).some((integration) =>
-        Boolean(integration.connections?.length),
-      )
-  } catch {
-    // A 1.x CLI, which prints its help instead.
-  }
-
-  return undefined
+  return fromAuthList(output, (list) =>
+    list.some((integration) => Boolean(integration.connections?.length)),
+  )
 }
 
 /**
@@ -44,13 +40,9 @@ export function openCodeConnected(output: string): boolean | undefined {
  * integration's connections of the credential kind. Anything it cannot read names none.
  */
 export function openCodeCredentials(output: string): { integration: string; credential: string }[] {
-  try {
-    const integrations: unknown = JSON.parse(output)
-
-    if (!Array.isArray(integrations)) return []
-
-    return (integrations as { id?: unknown; connections?: unknown }[]).flatMap(
-      ({ id, connections }) =>
+  return (
+    fromAuthList(output, (list) =>
+      list.flatMap(({ id, connections }) =>
         typeof id === 'string' && Array.isArray(connections)
           ? (connections as { type?: unknown; id?: unknown }[]).flatMap((connection) =>
               connection.type === 'credential' && typeof connection.id === 'string'
@@ -58,10 +50,9 @@ export function openCodeCredentials(output: string): { integration: string; cred
                 : [],
             )
           : [],
-    )
-  } catch {
-    return []
-  }
+      ),
+    ) ?? []
+  )
 }
 
 /** Removes one credential through a private server; off a terminal it must be named. */

@@ -1,37 +1,11 @@
 import { call, withAwsRole, withGcpServiceAccount } from './client'
 
-import type { BindingPurpose } from './clusters'
-import type { BindingAccess } from './teams'
-
-export type AwsAccount = {
-  roleId: string
-  accountId: string
-  roleArn: string
-  alias?: string
-  canUse?: boolean
-  createdAt?: string
-  purpose?: BindingPurpose
-}
-
-export type GcpProject = {
-  serviceAccountId: string
-  projectId: string
-  serviceAccountEmail: string
-  alias?: string
-  canUse?: boolean
-  createdAt?: string
-  purpose?: BindingPurpose
-  /** Bind-time findings that don't invalidate the binding. */
-  warnings?: string[]
-}
-
-export type CloudflareAccount = {
-  id: string
-  accountId: string
-  accountName: string | null
-  authType: 'oauth' | 'api_token'
-  createdAt?: string
-}
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type {
+  AwsAccount,
+  CloudflareAccount,
+  GcpProject,
+} from '../../shared/types/provider-accounts.ts'
 
 export async function bindAwsAccount(teamId: string, roleArn: string): Promise<AwsAccount> {
   return call<AwsAccount>('POST', `/teams/${teamId}/aws-accounts`, {
@@ -114,22 +88,6 @@ export async function updateGcpProjectAccess(
     'PUT',
     withGcpServiceAccount(`/teams/${teamId}/gcp-projects/${projectId}/access`, serviceAccountId),
     access,
-  )
-}
-
-export async function bindCloudflareAccount(
-  teamId: string,
-  accountId: string,
-  apiKey: string,
-): Promise<CloudflareAccount> {
-  return call<CloudflareAccount>(
-    'POST',
-    `/teams/${teamId}/cloudflare-accounts`,
-    {
-      accountId,
-      apiKey,
-    },
-    { retry: false },
   )
 }
 

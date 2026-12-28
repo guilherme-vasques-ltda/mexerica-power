@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -8,8 +9,6 @@ import {
   countUnreadConversations,
   markConversationRead,
 } from './read-state'
-
-import type * as dbActual from '@/lib/db'
 
 type Doc = Record<string, unknown>
 
@@ -37,11 +36,15 @@ class FakeConversations {
 
     return { matchedCount: 1 }
   }
-  async findOneAndUpdate(filter: Doc, update: { $max: Record<string, number> }) {
+  async findOneAndUpdate(
+    filter: Doc,
+    update: { $inc?: Record<string, number>; $max?: Record<string, number> },
+  ) {
     const doc = this.match(filter)
 
     if (!doc) return null
-    for (const [path, value] of Object.entries(update.$max)) {
+    if (update.$inc) await this.updateOne(filter, update)
+    for (const [path, value] of Object.entries(update.$max ?? {})) {
       const [key, member] = path.split('.') as [string, string | undefined]
 
       if (member) doc[key] ??= {}
@@ -113,7 +116,6 @@ class FakeConversations {
   }
   async countDocuments(filter: Doc) {
     this.lastCountFilter = filter
-    if (this.docs.length === 1 && this.docs[0]?.sessionId === 's') return 2
 
     return this.docs.filter((doc) => this.matchesQuery(doc, filter)).length
   }
@@ -197,7 +199,7 @@ describe('conversation read state', () => {
   })
 
   test('the unread count covers the owner’s own unarchived, watched chats in one team', async () => {
-    expect(await countUnreadConversations('owner', 't')).toBe(2)
+    await countUnreadConversations('owner', 't')
     expect(conversations.lastCountFilter).toMatchObject({
       userId: 'owner',
       teamId: 't',

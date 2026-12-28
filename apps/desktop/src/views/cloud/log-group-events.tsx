@@ -13,7 +13,8 @@ import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
 
 import { ErrorBlock } from './ErrorBlock'
-import { LOG_RANGE_OPTIONS, cloudWatchLogGroupUrl, formatLogTimestamp } from './log-helpers'
+import { cloudWatchLogGroupUrl, formatLogTimestamp } from './log-helpers'
+import { RangeButtons } from './metrics-explorer-widgets'
 import { useLogGroupEvents } from './use-log-group-events'
 
 import type {
@@ -164,27 +165,7 @@ export function LogGroupEventsView({
             >
               {t('Tail')}
             </button>
-            {LOG_RANGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.minutes}
-                type="button"
-                onPointerDown={(event) => {
-                  if (event.button !== 0) return
-                  setRangeMinutes(opt.minutes)
-                }}
-                onClick={(event) => {
-                  if (event.detail !== 0) return
-                  setRangeMinutes(opt.minutes)
-                }}
-                className={`h-6 px-2 rounded text-[11.5px] font-medium ${
-                  rangeMinutes === opt.minutes
-                    ? 'bg-state-selected text-primary'
-                    : 'text-tertiary hover:text-main hover:bg-state-hover'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+            <RangeButtons rangeMinutes={rangeMinutes} setRangeMinutes={setRangeMinutes} />
           </div>
           <form onSubmit={applyPattern} className="flex-1 min-w-0">
             <input

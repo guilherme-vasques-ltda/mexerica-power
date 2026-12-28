@@ -10,7 +10,13 @@ import { OfficialMcpLogo } from '../official-mcp/logos/OfficialMcpLogo'
 
 import { networkName, networkStatus, ottoDescription, ottoFootnote } from './copy'
 import { ConnectForm } from './OttoConnectForm'
-import { useDisconnectOtto, useOttoBot, useRefreshOtto, useRenameOtto } from './use-otto'
+import {
+  useDisconnectOtto,
+  useOttoBot,
+  useOttoNewBots,
+  useRefreshOtto,
+  useRenameOtto,
+} from './use-otto'
 
 import type { OttoAccount, OttoState } from '../../../shared/mexerica/otto'
 import type { AccountView } from '../connector-accounts/types'
@@ -65,6 +71,8 @@ export function OttoPage({ teamId, state }: { teamId: string; state: OttoState }
   const rename = useRenameOtto(teamId)
   const update = useRefreshOtto(teamId)
   const toggle = useOttoBot(teamId)
+  const newBots = useOttoNewBots(teamId)
+  const footnote = ottoFootnote(state.botAccess)
   const disconnect = useDisconnectOtto(teamId)
   const [leaving, setLeaving] = useState<OttoAccount | null>(null)
   const canAdd = state.available && state.accounts.length < state.maxAccounts
@@ -103,6 +111,14 @@ export function OttoPage({ teamId, state }: { teamId: string; state: OttoState }
         onToggle: (on) => toggle.mutate({ id: account.id, botId: bot.sessionId, allowed: on }),
       }
     },
+    ...(account.newBots !== undefined && {
+      newBots: {
+        on: account.newBots,
+        disabled: account.status !== 'active' && !account.newBots,
+        saving: newBots.isPending,
+        onChange: (allowed) => newBots.mutate({ id: account.id, allowed }),
+      },
+    }),
     extra: <Networks account={account} />,
   }))
 
@@ -124,10 +140,16 @@ export function OttoPage({ teamId, state }: { teamId: string; state: OttoState }
       accounts={accounts}
       bots={bots}
       empty={t('No account connected yet.')}
-      footnote={ottoFootnote()}
+      footnote={footnote}
     >
-      {canAdd && <ConnectForm teamId={teamId} first={accounts.length === 0} />}
-      {accounts.length === 0 && <p className="text-[12px] text-tertiary">{ottoFootnote()}</p>}
+      {canAdd && (
+        <ConnectForm
+          teamId={teamId}
+          first={accounts.length === 0}
+          {...(state.botAccess && { bots })}
+        />
+      )}
+      {accounts.length === 0 && <p className="text-[12px] text-tertiary">{footnote}</p>}
       <ConfirmDialog
         open={leaving !== null}
         title={t('Disconnect {name}?', { name: leaving?.name ?? 'Otto' })}

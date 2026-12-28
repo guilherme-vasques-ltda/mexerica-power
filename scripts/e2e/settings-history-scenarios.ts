@@ -87,7 +87,7 @@ export const settingsHistoryScenarios: Scenario[] = [
         await page.getByTitle('Open “E2E retune”').first().click()
         await page.getByRole('button', { name: /^Model settings: fixture-small/ }).waitFor()
         // A Task's change names the Task, not the tool it used.
-        await line(page, /\(a Task\)\s*changed the model .*to\s*fixture-small/).waitFor()
+        await line(page, /\(a Job\)\s*changed the model .*to\s*fixture-small/).waitFor()
 
         // The person picks a model only this agent offers and the highest effort, in one go.
         // The chip opens on the model list, with effort pinned below it.
@@ -128,7 +128,7 @@ export const settingsHistoryScenarios: Scenario[] = [
         await pickAgent(page, 'E2E second agent')
         await page
           .getByText(
-            'moved this task from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
+            'moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
           )
           .filter({ visible: true })
           .waitFor()
@@ -136,7 +136,7 @@ export const settingsHistoryScenarios: Scenario[] = [
         await page.getByText('ACK E2E_DELIVERY:retune-moved', { exact: true }).waitFor()
         await line(
           page,
-          /moved this task from Claude Code in E2E fixture agent to Claude Code in E2E second agent\s*·\s*fixture/,
+          /moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent\s*·\s*fixture/,
         ).waitFor()
 
         const response = await fetch(

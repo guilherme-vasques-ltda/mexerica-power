@@ -31,6 +31,7 @@ const messages: string[] = []
 const ops: DeliverablesOperation[] = []
 const at = '2026-12-19T18:00:00.000Z'
 const started: {
+  streamId: string
   sessionId: string
   teamId?: string
   messages: { parts?: { text?: string }[] }[]
@@ -157,11 +158,19 @@ const filterItems = (op: Extract<DeliverablesOperation, { kind: 'deliverables' }
       (!op.filter?.folder || entry.folder === op.filter.folder),
   )
 
+let tell: (event: unknown) => void = () => {}
+
 Object.assign(dom, {
   api: {
     agentListConversations: async () => ({ conversations, nextCursor: null }),
+    onAgentEvent: (listener: (event: unknown) => void) => {
+      tell = listener
+
+      return () => {}
+    },
     agentStart: async (args: (typeof started)[number]) => {
       started.push(args)
+      tell({ streamId: args.streamId, event: { type: 'queued' } })
     },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities') return { ok: true, value: capabilities }

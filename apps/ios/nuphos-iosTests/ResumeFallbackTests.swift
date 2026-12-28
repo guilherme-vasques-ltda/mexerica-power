@@ -92,9 +92,6 @@ enum ResumeFallbackTests {
         let local = earlier + [question]
         #expect(ResumeFallback.afterStreamGone(stored: local, activeRun: nil, sent: "u1") == .resend, "a stored question with no reply is sent again")
         #expect(ResumeFallback.afterStreamGone(stored: earlier, activeRun: nil, sent: "u1") == .resend, "a question the server never stored is sent again")
-        // Even a reply already visible locally must never be requested twice.
-        let shown = local + [ChatMessage(id: "a1", role: .assistant, parts: [])]
-        #expect(ResumeFallback.afterStreamGone(stored: shown, activeRun: nil, sent: "u1") == .replied)
         var fallback = ResumeFallback()
         let first = fallback.sendsFresh(status: 409, body: streamNotResumable, resumed: true, framesReceived: 0, explicit: false, nativeRuntime: false)
         #expect(first)

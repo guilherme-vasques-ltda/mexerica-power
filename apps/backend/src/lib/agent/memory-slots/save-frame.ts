@@ -1,8 +1,5 @@
 // Runtime-owned memory-ingest wire frame (frontend-zero-change surface #2),
-// rendered from a semantic MemorySavedEvent instead of a provider-built frame.
-// Compatible with memory-native's retired buildMemorySavedFrame plus additive
-// optional fields, locked by the RECORDED golden in save-frame.test.ts (the old
-// builder was deleted in the PR 3 call-site swap). Desktop contract: the chip
+// rendered from a semantic MemorySavedEvent. Desktop contract: the chip
 // renders only when status==='ok' && jobStatus==='succeeded' &&
 // memoriesCreated+memoriesUpdated > 0, and each memories[] entry must satisfy
 // isAgentMemoryIngestEventItem.

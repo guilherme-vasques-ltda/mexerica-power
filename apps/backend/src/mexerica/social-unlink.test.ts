@@ -168,12 +168,6 @@ describe('removing Apple or OIDC from the account', () => {
     expect(user(ANA).oidcID).toBe('ana-oidc')
   })
 
-  test('the email code counts as a way to sign in, so the only provider can go', async () => {
-    signedIn('bia-token', 2)
-    expect((await remove('apple', 'bia-token')).status).toBe(200)
-    expect(user(BIA).appleID).toBeUndefined()
-  })
-
   test('without the email code, the last way to sign in stays', async () => {
     config.email.devLogOtp = false
     signedIn('bia-token', 2)

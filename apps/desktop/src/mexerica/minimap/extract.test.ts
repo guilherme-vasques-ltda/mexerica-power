@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { activeIndexAt, extractDocumentHeadings, MIN_MINIMAP_ITEMS } from './extract.ts'
+import { activeIndexAt, extractDocumentHeadings } from './extract.ts'
 
 test('document headings keep h1 to h3 in order and drop code blocks and deeper levels', () => {
   const markdown = [
@@ -66,8 +66,4 @@ test('the active index follows the heading at the top of what is visible', () =>
   assert.equal(activeIndexAt([], 16, 400), 0)
   assert.equal(activeIndexAt([null, { top: 80, bottom: 180 }], 16, 400), 1)
   assert.equal(activeIndexAt([{ top: 500, bottom: 600 }], 16, 400), 0)
-})
-
-test('the document map needs at least three headings', () => {
-  assert.equal(MIN_MINIMAP_ITEMS, 3)
 })

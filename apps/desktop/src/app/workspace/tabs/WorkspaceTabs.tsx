@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Plus as PlusIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -8,6 +9,8 @@ import { Tooltip } from '../../../components/ui/tooltip'
 import { UiIcon } from '../../../components/ui/ui-icon'
 import { t } from '../../../i18n'
 import { logNewTabRequested, logTabActivated } from '../../../lib/tabSwitchLog'
+import { useTabFavoriteHref } from '../../../mexerica/favorite-panel/useTabFavoriteHref'
+import { tabKeyDown } from '../../../mexerica/workspace/tabKeys'
 import { isPermanentSidebarPage } from '../../navItems'
 
 import { useClosingTab } from './useClosingTab'
@@ -35,6 +38,7 @@ export function WorkspaceTabs({
   onReorder,
   onCopyPageUrl,
   pageWindowUrl,
+  conversationId,
   sidebarCollapsed,
   onToggleSidebarCollapse,
   leading,
@@ -58,26 +62,14 @@ export function WorkspaceTabs({
     .sort((a, b) => a.localeCompare(b))
     .join('\0')
   const { isFavorited, toggleFavorite } = useTabStripFavorites(userId, favoriteTeamKey)
+  const favoriteHrefForTab = useTabFavoriteHref(tabs, conversationId, isFavorited)
 
-  // Tabs share the available strip width before the strip scrolls. Reveal the
-  // active tab whenever it changes; if the active tab is the last tab, keep the
-  // new-tab button visible beside it too.
   const tabRefs = useRef<Map<string, HTMLDivElement>>(new Map())
-  const newTabButtonRef = useRef<HTMLButtonElement | null>(null)
-
-  const lastTabId = tabs.at(-1)?.id
 
   useEffect(() => {
-    if (!activeTabId) return
-    const activeTabEl = tabRefs.current.get(activeTabId)
-    const targetEl = activeTabId === lastTabId ? newTabButtonRef.current : activeTabEl
-
-    targetEl?.scrollIntoView({
-      behavior: 'auto',
-      inline: 'nearest',
-      block: 'nearest',
-    })
-  }, [activeTabId, lastTabId, tabs.length])
+    if (activeTabId)
+      tabRefs.current.get(activeTabId)?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }, [activeTabId, tabs.length])
   useEffect(() => {
     if (activeTabId) logTabActivated(activeTabId)
   }, [activeTabId])
@@ -142,6 +134,7 @@ export function WorkspaceTabs({
       dragging={!ghost && draggingTabId === tab.id}
       dragOffsetX={dragOffsetX}
       previewOffset={ghost ? undefined : tabPreviewOffsets.get(tab.id)}
+      favoriteHref={favoriteHrefForTab(tab)}
       isFavorited={isFavorited}
       toggleFavorite={toggleFavorite}
       handleClose={onClose}
@@ -175,12 +168,14 @@ export function WorkspaceTabs({
     )
   }
 
-  const contextMenuCanFavorite = tabContextMenu
-    ? !isPermanentSidebarPage(tabContextMenu.appHref)
-    : false
+  // The menu stars the same address as the tab's own star.
+  const contextMenuTab = tabs.find((tab) => tab.id === tabContextMenu?.tabId)
+  const contextMenuFavoriteHref = contextMenuTab ? favoriteHrefForTab(contextMenuTab) : null
+  const contextMenuCanFavorite =
+    contextMenuFavoriteHref !== null && !isPermanentSidebarPage(contextMenuFavoriteHref)
   const contextMenuFavorited =
     contextMenuCanFavorite && tabContextMenu
-      ? isFavorited(tabContextMenu.teamId, tabContextMenu.appHref)
+      ? isFavorited(tabContextMenu.teamId, contextMenuFavoriteHref)
       : false
 
   return (
@@ -203,41 +198,46 @@ export function WorkspaceTabs({
       )}
       {leading}
       <div
-        className="t-tab-strip flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overflow-y-hidden pl-2 scrollbar-none"
+        onKeyDown={(event) =>
+          tabKeyDown(event, { tabs, onSelect, onClose, onReorder }, tabRefs.current)
+        }
+        className="@container/strip t-tab-strip flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overflow-y-hidden ps-2 scrollbar-none"
         data-drop-settling={tabDropSettling ? 'true' : undefined}
       >
         {tabItems}
-        <Tooltip
-          content={
-            <span className="inline-flex items-center gap-1.5">
-              {t('New tab')} <Kbd combo="mod+t" />
-            </span>
-          }
-        >
-          <button
-            ref={newTabButtonRef}
-            onPointerDown={(event) => {
-              if (event.button !== 0) return
-              logNewTabRequested('plus-button')
-              onNew()
-            }}
-            onClick={(event) => {
-              // Keyboard only — pointer presses already fired at pointerdown.
-              if (event.detail !== 0) return
-              logNewTabRequested('plus-button')
-              onNew()
-            }}
-            className="titlebar-no-drag ml-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-tertiary outline-none ring-0 transition-colors hover:bg-state-hover hover:text-main focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
-            aria-label={t('New tab')}
-          >
-            <UiIcon size={16} icon={PlusIcon} className="w-4 h-4" />
-          </button>
-        </Tooltip>
       </div>
+      <Tooltip
+        content={
+          <span className="inline-flex items-center gap-1.5">
+            {t('New tab')} <Kbd combo="mod+t" />
+          </span>
+        }
+      >
+        <button
+          onPointerDown={(event) => {
+            if (event.button !== 0) return
+            logNewTabRequested('plus-button')
+            onNew()
+          }}
+          onClick={(event) => {
+            // Keyboard only — pointer presses already fired at pointerdown.
+            if (event.detail !== 0) return
+            logNewTabRequested('plus-button')
+            onNew()
+          }}
+          className="titlebar-no-drag ms-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-tertiary outline-none ring-0 transition-colors hover:bg-state-hover hover:text-main focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
+          aria-label={t('New tab')}
+        >
+          <UiIcon size={16} icon={PlusIcon} className="w-4 h-4" />
+        </button>
+      </Tooltip>
       {trailing}
       {tabContextMenu && (
         <WorkspaceTabsContextMenu
-          menu={tabContextMenu}
+          menu={{
+            ...tabContextMenu,
+            appHref: contextMenuFavoriteHref ?? tabContextMenu.appHref,
+          }}
           tabCount={tabs.length}
           canFavorite={contextMenuCanFavorite}
           favorited={contextMenuFavorited}

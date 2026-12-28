@@ -32,7 +32,6 @@ test('historical Slack buttons explain retirement and never execute permission c
       slackWorkspaceId: 'workspace',
       slackUserId: 'user',
       decision,
-      value: JSON.stringify({ proposalId: 'old-proposal', sessionId: 'session' }),
       responseUrl: 'https://hooks.slack.com/actions/test',
     })
   }

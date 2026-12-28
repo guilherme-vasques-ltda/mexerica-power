@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_voice_model">Modelka</string>
+    <string name="mexerica_voice_model">Model</string>
     <string name="mexerica_voice_voice">Głos</string>
     <string name="mexerica_voice_preview">Posłuchaj podglądu</string>
     <string name="mexerica_voice_preview_stop">Zatrzymaj podgląd</string>

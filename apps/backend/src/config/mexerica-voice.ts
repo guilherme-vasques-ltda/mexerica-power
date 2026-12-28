@@ -1,4 +1,5 @@
 import { bool, boundedInt, optional } from './env'
+import { mexericaPlaceAutomationsEnabled } from './mexerica-place-automations'
 
 export const DEFAULT_REALTIME_PROVIDERS = ['openai'] as const
 
@@ -113,6 +114,8 @@ export type MexericaVoiceSettings = {
    * it and no cap is applied, as with a server that predates it.
    */
   cost?: boolean
+  /** Automations by place asked for in a call from an iPhone, by their own switch (MEP-1912). */
+  places?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -160,5 +163,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     }),
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
     cost: enabled && bool('MEXERICA_VOICE_COST', true),
+    places: enabled && mexericaPlaceAutomationsEnabled(),
   }
 }

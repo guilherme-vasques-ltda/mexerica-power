@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; saying why an answer was not sent adds its lines */
 import { Check, Copy, ExternalLink, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -188,7 +189,9 @@ function Answer({ step, onSubmit }: { step: Step; onSubmit: (answer: string) => 
     try {
       await onSubmit(answer.trim())
     } catch (cause) {
-      toast.apiError(t('Could not continue sign-in'), cause)
+      toast.apiError(t('Could not continue sign-in'), cause, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       setSending(false)
     }

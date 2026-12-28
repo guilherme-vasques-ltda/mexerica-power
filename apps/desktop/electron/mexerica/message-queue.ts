@@ -11,24 +11,25 @@ import type { QueueCapabilities } from '../../src/mexerica/queue/contract.ts'
 const path = (sessionId: string, rest: string, teamId?: string) =>
   `/agent/conversations/${encodeURIComponent(sessionId)}/mexerica-queue/${rest}${teamQuery(teamId)}`
 
-let known: QueueCapabilities = NO_QUEUE_CAPABILITIES
-
 /** What the server announces; an old server, or any failure, turns everything off. */
 export async function readQueueCapabilities(): Promise<QueueCapabilities> {
   const account = authSession.context()
 
   try {
-    known = parseQueueCapabilities(await callJson('GET', '/agent/mexerica-queue/capabilities'))
+    const known = parseQueueCapabilities(
+      await callJson('GET', '/agent/mexerica-queue/capabilities'),
+    )
+
     rememberOfflineSend(account, known.offlineSend === true)
+
+    return known
   } catch {
     // With no connection, what this server last said about messages kept here still holds.
-    known = {
+    return {
       ...NO_QUEUE_CAPABILITIES,
       ...(offlineSendAnnounced(account) ? { offlineSend: true as const } : {}),
     }
   }
-
-  return known
 }
 
 /** Puts this person's waiting messages in the order of `ids`; the server answers their new order. */

@@ -156,7 +156,6 @@ const waitingRun = (doc: WorkflowDefinition, extra: Partial<WorkflowRun> = {}): 
   completedEffects: [],
   tokens: 0,
   startedBy: owner,
-  trigger: { kind: 'manual' },
   history: [],
   version: 1,
   queuedAt: minutesAgo(10),

@@ -5,7 +5,14 @@ import { useEffect } from 'react'
 import { Button } from '../../components/ui/button'
 
 import { sky } from './copy.ts'
-import { LiveError, LivePaused, LiveQuestion, LiveSetupNotice, LiveUnknown } from './LiveNotices'
+import {
+  LiveCapQuestion,
+  LiveError,
+  LivePaused,
+  LivePreparing,
+  LiveSetupNotice,
+  LiveUnknown,
+} from './LiveNotices'
 import { captionTail } from './useLiveCaptions.ts'
 
 import type { SkyKey } from './copy.ts'
@@ -247,8 +254,9 @@ export function LiveStrip({ live }: { live: HudLive }) {
       {phase === 'connecting' && <Connecting live={live} />}
       {(phase === 'listening' || phase === 'speaking') && <OnAir live={live} />}
       {phase === 'paused' && <LivePaused live={live} />}
+      <LiveCapQuestion live={live} />
       <LiveSetupNotice live={live} />
-      <LiveQuestion live={live} />
+      <LivePreparing live={live} />
     </>
   )
 }

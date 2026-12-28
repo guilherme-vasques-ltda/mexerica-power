@@ -1,23 +1,13 @@
-import type { NamedDate, PersonFields } from './people.ts'
+import type { PersonFields } from './people.ts'
 
 export type PersonEnrichCandidate = {
-  relation?: string
   contact?: string
-  notes?: string
-  dates?: readonly NamedDate[]
 }
 
 export type PersonEnrichResult = {
   fields: PersonFields
-  filledKeys: ('relation' | 'contact' | 'notes' | 'dates')[]
+  filledKeys: 'contact'[]
 }
-
-const MAX_DATES = 20
-
-const sameDate = (a: NamedDate, b: NamedDate) =>
-  a.label.trim().toLowerCase() === b.label.trim().toLowerCase() &&
-  a.month === b.month &&
-  a.day === b.day
 
 const fold = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
@@ -27,52 +17,20 @@ const wordsOf = (value: string) =>
     .filter(Boolean)
 
 /**
- * Merges candidate contact details into a person record by filling ONLY empty fields.
+ * Fills a person's contact ONLY when it is empty.
  * Never overwrites a value the user already typed.
  */
 export function mergeEmptyPersonFields(
   existing: PersonFields,
   candidate: PersonEnrichCandidate,
 ): PersonEnrichResult {
-  const filledKeys: PersonEnrichResult['filledKeys'] = []
-  let relation = existing.relation
-  let contact = existing.contact
-  let notes = existing.notes
-  const dates = [...existing.dates]
-
-  if (!relation.trim() && candidate.relation?.trim()) {
-    relation = candidate.relation.trim().slice(0, 60)
-    filledKeys.push('relation')
-  }
-  if (!(contact ?? '').trim() && candidate.contact?.trim()) {
-    contact = candidate.contact.trim().slice(0, 200)
-    filledKeys.push('contact')
-  }
-  if (!notes.trim() && candidate.notes?.trim()) {
-    notes = candidate.notes.trim().slice(0, 4_000)
-    filledKeys.push('notes')
-  }
-  if (candidate.dates && candidate.dates.length > 0) {
-    let addedDate = false
-
-    for (const incoming of candidate.dates) {
-      if (dates.length >= MAX_DATES) break
-      if (dates.some((current) => sameDate(current, incoming))) continue
-      dates.push(incoming)
-      addedDate = true
-    }
-    if (addedDate) filledKeys.push('dates')
+  if ((existing.contact ?? '').trim() || !candidate.contact?.trim()) {
+    return { fields: existing, filledKeys: [] }
   }
 
   return {
-    fields: {
-      ...existing,
-      relation,
-      ...(contact !== undefined ? { contact } : {}),
-      notes,
-      dates,
-    },
-    filledKeys,
+    fields: { ...existing, contact: candidate.contact.trim().slice(0, 200) },
+    filledKeys: ['contact'],
   }
 }
 

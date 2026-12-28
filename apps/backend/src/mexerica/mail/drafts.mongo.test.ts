@@ -1,5 +1,5 @@
 // Writing and sending: one exact version, once, and an honest answer when nobody knows. Needs TEST_MONGODB_URI.
-import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -139,6 +139,41 @@ test('sends the confirmed reply once, keeps a copy and leaves nothing behind', a
   expect(await service.drafts(scope)).toEqual([])
   expect(await mailDraftFiles().countDocuments({ draftId: draft.id })).toBe(0)
   expect(await codeOf(service.send(scope, draft.id, yes(draft)))).toBe('mail_not_found')
+})
+
+test('an IMAP account reads, marks and sends through its own servers and nothing else', async () => {
+  const asked: string[] = []
+  const elsewhere = (name: string) => async () => {
+    asked.push(name)
+    throw new Error(`${name} must not be called`)
+  }
+  const web = spyOn(globalThis, 'fetch').mockImplementation(elsewhere('web') as never)
+  const own = createMailService(
+    servers.dial,
+    elsewhere('Mexerica Plugins'),
+    undefined,
+    { fetch: elsewhere('provider') },
+    elsewhere('upload'),
+  )
+
+  try {
+    mailbox.folders.INBOX!.messages.push(fakeMessage(5, 'Plan'))
+    expect((await own.folders(scope, accountId)).map(({ role }) => role)).toEqual(['inbox', 'sent'])
+    const { messages } = await own.messages(scope, accountId, { folder: 'INBOX' })
+
+    expect(messages).toHaveLength(1)
+    await own.act(scope, accountId, { messageIds: [messages[0]!.id], action: 'read' })
+    const { draft } = await own.createDraft(
+      scope,
+      createDraftBody.parse({ accountId, to: [bia], subject: 'Plan', text: 'Hello' }),
+    )
+
+    expect(await own.send(scope, draft.id, yes(draft))).toMatchObject({ state: 'sent' })
+    await own.remove(scope, accountId)
+    expect([servers.received.length, asked]).toEqual([1, []])
+  } finally {
+    web.mockRestore()
+  }
 })
 
 test('a yes covers one exact version: any later change needs another', async () => {

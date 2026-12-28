@@ -148,6 +148,40 @@ class NotesApi(
         )
     }
 
+    /** What was sent and got no answer, by the note and the version it was written from. It may have landed. */
+    private val unanswered = mutableMapOf<String, MutableSet<JsonValue>>()
+
+    /**
+     * Saves over [current], or creates [draftId], each time as a new request: the server takes one for 24 hours. Null once
+     * the note holds this text, or the note as it changed elsewhere. A text this phone sent from the same version, whose
+     * answer was lost, is not a change made elsewhere: the save goes on over it.
+     */
+    suspend fun save(current: PersonalNote?, draftId: String, title: String, body: String, category: String, pinned: Boolean, extras: Boolean): PersonalNote? {
+        val id = current?.id ?: draftId
+        val start = "$id ${current?.rev ?: 0}"
+        val fields = fieldsJson(title, body, category, current?.color.orEmpty(), pinned, current?.archived == true, extras)
+        var base = current
+        while (true) {
+            try {
+                base?.let { edit(it, newOpId(), title, body, category, pinned, extras) }
+                    ?: create(draftId, newOpId(), title, body, category, pinned, extras)
+            } catch (_: NotesError.Conflict) {
+                val latest = read(id)
+                val held = fieldsJson(latest.title, latest.body, latest.category, latest.color, latest.pinned, latest.archived, extras)
+                if (held != fields) {
+                    if (held !in unanswered[start].orEmpty() || latest.rev == base?.rev) return latest
+                    base = latest
+                    continue
+                }
+            } catch (e: NotesError.Failed) {
+                unanswered.getOrPut(start, ::mutableSetOf) += fields
+                throw e
+            }
+            unanswered -= start
+            return null
+        }
+    }
+
     suspend fun delete(existing: PersonalNote, opId: String) {
         call(
             "POST",

@@ -26,7 +26,7 @@ import { connectionPolicyStoreIn, ensureConnectionPolicyIndexes } from './connec
 
 import type { ComposioConnection } from './composio-connections'
 import type { MovedBinding, TeamMembersDoc } from './composio-figma-live'
-import type { CatalogMigrationFlags, TeamCatalogKind } from './composio-google-toolkits'
+import type { TeamCatalogKind } from './composio-google-toolkits'
 import type { BindingAccess } from '@/models/common'
 import type { ClientSession } from 'mongodb'
 
@@ -198,12 +198,11 @@ export async function migrateBindingTeam(
   kind: TeamCatalogKind,
   teamId: string,
   options: {
-    flags?: CatalogMigrationFlags
     authConfigId?: typeof composioAuthConfigId
     afterMove?: () => Promise<void>
   } = {},
 ) {
-  if (!teamCatalogOn(kind, options.flags)) return
+  if (!teamCatalogOn(kind)) return
   const team = normalizeId(teamId)
   const bindings = [...(await teamBindings(kind, team)).values()].filter((binding) =>
     validComposioAccountId(binding.composioAccountId),
@@ -264,11 +263,6 @@ export async function migrateBindingTeam(
     if (!isDuplicateKey(error)) throw error
   }
 }
-
-export const migrateFigmaTeam = (
-  teamId: string,
-  options: Parameters<typeof migrateBindingTeam>[2] = {},
-) => migrateBindingTeam('figma', teamId, options)
 
 /** The lazy move, on the screens that list team connections: a failure leaves the older path as it was. */
 export async function migrateTeamBindingsQuietly(teamId: string) {

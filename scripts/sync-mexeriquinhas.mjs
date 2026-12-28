@@ -68,9 +68,6 @@ export function swiftCatalog(catalog) {
     '    static let defaults: [String] = [',
     ...catalog.defaults.map((id) => `        ${swiftString(id)},`),
     '    ]',
-    '',
-    '    /// Every art set, `base` included.',
-    `    static let arts: [String] = [${catalog.arts.map(swiftString).join(', ')}]`,
     '}',
     '',
   ].join('\n')

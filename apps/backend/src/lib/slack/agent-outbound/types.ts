@@ -104,7 +104,6 @@ export type SlackOutboundDependencies = {
     token: string
     channel: string
     text: string
-    threadTs?: string
     from: { sessionId: string; slackWorkspaceId: string }
   }) => Promise<{ channel?: string | { id?: string }; ts?: string }>
   /** Whether this conversation may post in the channel: a Bot's chat takes only its own Bots. */

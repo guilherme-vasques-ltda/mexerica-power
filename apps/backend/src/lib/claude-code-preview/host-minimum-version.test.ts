@@ -5,7 +5,6 @@ import { describe, expect, test } from 'bun:test'
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 
 import {
-  MINIMUM_HOST_VERSION,
   hostOutdated,
   DESKTOP_UPDATE_READY_HINT,
   hostUpdateHint,
@@ -14,8 +13,6 @@ import {
 import { ownComputer } from './session-desktops'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
-
-// Run with: cd apps/backend && bun test src/lib/claude-code-preview/host-minimum-version.test.ts
 
 const agents = {}
 
@@ -29,11 +26,9 @@ describe('the oldest Nuphos a computer may run', () => {
     expect(hostOutdated({ client: 'nuphos-desktop/0.133.1' })).toBe('desktop')
     expect(hostOutdated({ client: 'nuphos-desktop/0.133.2' })).toBeUndefined()
     expect(hostOutdated({ client: 'nuphos-desktop/0.137.0' })).toBeUndefined()
-    expect(MINIMUM_HOST_VERSION.desktop).toBe('0.133.2')
   })
 
   test('a CLI host is held to the CLI’s own floor', () => {
-    expect(MINIMUM_HOST_VERSION.cli).toBe('0.20.0')
     expect(hostOutdated({ client: 'nuphos-cli/0.19.4' })).toBe('cli')
     expect(hostOutdated({ client: 'nuphos-cli/0.20.0' })).toBeUndefined()
     // A Box's host names its CLI in its status; an older one sends no client header.

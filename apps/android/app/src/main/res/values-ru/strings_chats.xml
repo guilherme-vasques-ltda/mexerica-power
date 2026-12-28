@@ -127,7 +127,7 @@
     <string name="chats_wake_failed">Не удалось разбудить компьютер.</string>
     <string name="chat_integration_pick_hint">Выберите подключённый аккаунт, чтобы работа могла его использовать.</string>
     <string name="chat_integration_owner_hint">Владелец работы может выбрать учётные данные для этой работы.</string>
-    <string name="chat_integration_connect_hint_admin">Аккаунт ещё не подключён? Добавьте его в Connectors, затем вернитесь сюда и выберите.</string>
-    <string name="chat_integration_connect_hint_member">Аккаунт ещё не подключён? Попросите администратора команды добавить его в Connectors, затем вернитесь сюда и выберите.</string>
+    <string name="chat_integration_connect_hint_admin">Аккаунт ещё не подключён? Добавьте его в Коннекторах, затем вернитесь сюда и выберите.</string>
+    <string name="chat_integration_connect_hint_member">Аккаунт ещё не подключён? Попросите администратора команды добавить его в Коннекторах, затем вернитесь сюда и выберите.</string>
     <string name="chats_working_open">Открыть работу</string>
 </resources>

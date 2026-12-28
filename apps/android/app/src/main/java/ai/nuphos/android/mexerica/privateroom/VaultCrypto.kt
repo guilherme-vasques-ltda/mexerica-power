@@ -34,8 +34,6 @@ import javax.crypto.spec.SecretKeySpec
  * (encapsulated key || ciphertext || tag, base64).
  * Packets keep the vault seal: nonce(12) prefix + AES-256-GCM with
  * AAD = "nuphos-vault/v1 item:" + roomId, raw UTF-8 plaintext.
- * The old vault format (name as AAD) stays on Desktop/CLI/iOS; this
- * Android room code speaks v3 only.
  */
 object VaultCrypto {
     private const val WRAP_INFO_PREFIX = "nuphos-vault/v1 item-key:"

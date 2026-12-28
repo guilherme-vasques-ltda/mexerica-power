@@ -9,6 +9,7 @@ import {
 } from '@/lib/agent/db'
 import { linkedConversations } from '@/lib/agent/session-resource-lookup'
 import { logEvent } from '@/lib/observability'
+import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
 
 import {
   botDispatchSessions,
@@ -30,6 +31,8 @@ export async function listTeamBots(teamId: string): Promise<AgentConversation[]>
       kind: { $ne: 'channel' },
       avatar: { $type: 'string' },
       archivedAt: { $exists: false },
+      // Only the person who made the project gives work to its own Bot (MEP-1974).
+      ...NOT_PROJECT_BOT,
     })
     .toArray()
 }

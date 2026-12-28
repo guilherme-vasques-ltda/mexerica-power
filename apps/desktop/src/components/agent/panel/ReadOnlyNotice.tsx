@@ -35,15 +35,11 @@ import type { AgentConversation, AgentSlackThread } from '../../../api'
 export function ReadOnlyConversationNotice({
   activitySource,
   slackThread,
-  label,
   action,
   secondary,
 }: {
   activitySource?: AgentConversation['activitySource']
   slackThread?: AgentSlackThread | null
-  // Overrides the default read-only copy — e.g. the gated "connect an
-  // integration" guidance, which would otherwise be hidden behind this notice.
-  label?: string
   /** What the viewer can do instead, beside the reason. */
   action?: ViewOnlyNotice['action']
   secondary?: ViewOnlyNotice['secondary']
@@ -58,7 +54,7 @@ export function ReadOnlyConversationNotice({
           action ? 'leading-snug' : 'truncate',
         )}
       >
-        {label ?? conversationReadOnlyLabel(activitySource, Boolean(slackThread))}
+        {conversationReadOnlyLabel(activitySource, Boolean(slackThread))}
       </span>
       {secondary && (
         <Button type="button" variant="ghost" size="sm" onClick={secondary.onSelect}>

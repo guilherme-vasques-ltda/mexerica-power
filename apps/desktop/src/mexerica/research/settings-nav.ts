@@ -1,6 +1,7 @@
 import { Globe } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import { addAccountSetting } from '../settings/account-setting.ts'
 
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
 
@@ -13,20 +14,10 @@ export function withResearchSettings(
 ): SettingsNavGroup[] {
   if (!offered) return groups
 
-  return groups.map((group) =>
-    group.items.some((item) => item.key === 'account.profile')
-      ? {
-          ...group,
-          items: [
-            ...group.items,
-            {
-              key: RESEARCH_SETTINGS_SECTION,
-              label: t('Web research'),
-              icon: Globe,
-              keywords: ['Exa', 'Firecrawl', 'web search', 'research'],
-            },
-          ],
-        }
-      : group,
-  )
+  return addAccountSetting(groups, {
+    key: RESEARCH_SETTINGS_SECTION,
+    label: t('Web research'),
+    icon: Globe,
+    keywords: ['Exa', 'Firecrawl', 'web search', 'research'],
+  })
 }

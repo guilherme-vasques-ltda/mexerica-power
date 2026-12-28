@@ -17,16 +17,36 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
   const sent: string[] = []
   const ran: string[] = []
   const controls: string[] = []
+  const hurried: string[] = []
+  const heard: boolean[] = []
+  const quiet: boolean[] = []
+  const activity = new Set<() => void>()
+  const step = (next: string | null) => {
+    state.step = next
+    for (const listener of activity) listener()
+  }
   const state = {
     session: { id: 's1', pointing: false } as { id: string; pointing: boolean } | null,
     live: false,
+    step: null as string | null,
+    goesOn: false,
+    paused: false,
+    locale: 'pt-BR',
     listen: true,
-    quick: { enabled: true, voiceLocal: true, voiceContinuous: false, wakeWord: 'skyberga' },
+    quick: {
+      enabled: true,
+      voiceLocal: true,
+      voiceContinuous: false,
+      quietMusic: true,
+      wakeWord: 'skyberga',
+      words: [] as string[],
+    },
     granted: over.granted ?? true,
     open: false,
     asked: 0,
     /** What the recognizer finishes with when the microphone closes. */
     last: '',
+    obeys: true,
     fail: null as Extract<AsrEvent, { type: 'error' }>['code'] | null,
     result: { handled: false } as QuickRunResult,
   }
@@ -52,6 +72,7 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
 
       return true
     },
+    hurry: (text) => void hurried.push(text),
     async stop() {
       if (state.last) say({ type: 'final', text: state.last })
       state.open = false
@@ -77,7 +98,11 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
         return over.allow ?? true
       },
     },
-    control: (action) => void controls.push(action),
+    control: (action) => {
+      controls.push(action)
+
+      return state.obeys
+    },
     instant: (text) => {
       ran.push(text)
 
@@ -86,12 +111,83 @@ function rig(over: { granted?: boolean; allow?: boolean; signedOut?: boolean } =
     send: (text) => void sent.push(text),
     show: (update) => void shown.push(update),
     used: () => {},
-    locale: () => 'pt-BR',
+    quiet: (on) => {
+      if (on !== (quiet.at(-1) ?? false)) quiet.push(on)
+    },
+    work: {
+      activity: () => ({
+        step: state.step,
+        needs: null,
+        hold: state.goesOn,
+        missed: false,
+        job: null,
+      }),
+      paused: () => state.paused,
+      onActivity(listener) {
+        activity.add(listener)
+
+        return () => void activity.delete(listener)
+      },
+    },
+    onHearsStop: () => void heard.push(voice.hearsStop()),
+    locale: () => state.locale,
     wakeRetryMs: 10,
   })
 
-  return { voice, state, say, starts, shown, sent, ran, controls }
+  return {
+    voice,
+    state,
+    say,
+    starts,
+    shown,
+    sent,
+    ran,
+    controls,
+    hurried,
+    heard,
+    quiet,
+    step,
+    activity,
+  }
 }
+
+test('the sound goes down only while a request is being said', async () => {
+  const f = rig()
+
+  f.voice.request('startVoice')
+  await settle()
+  assert.deepEqual(f.quiet, [true])
+  f.voice.request('stopVoice')
+  await settle()
+  assert.deepEqual(f.quiet, [true, false])
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'partial', text: 'a letra de uma música' })
+  f.say({ type: 'final', text: 'a letra de uma música' })
+  await settle()
+  assert.equal(f.quiet.length, 2)
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  assert.deepEqual(f.quiet.slice(2), [true])
+  f.say({ type: 'final', text: 'Skyberga rola para baixo' })
+  await settle()
+  assert.deepEqual(f.quiet.slice(2), [true, false])
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  f.state.session = null
+  f.voice.refresh()
+  assert.equal(f.quiet.at(-1), false)
+
+  f.state.session = { id: 's2', pointing: false }
+  f.state.quick.quietMusic = false
+  f.voice.refresh()
+  await settle()
+  const before = f.quiet.length
+
+  f.say({ type: 'partial', text: 'Skyberga rola' })
+  assert.equal(f.quiet.length, before)
+  f.voice.dispose()
+})
 
 test('the app starts, and the screen locks, with nobody signed in', () => {
   const f = rig({ signedOut: true })
@@ -177,7 +273,80 @@ test('a short command happens instead of being written, and a refusal is said', 
   await settle()
   f.voice.request('stopVoice')
   await settle()
-  assert.deepEqual(f.controls, ['stop'])
+  assert.deepEqual(f.controls, ['pause'])
+  f.voice.dispose()
+})
+
+test('"continue" goes on with what is paused, and is sent when nothing is', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga, continua' })
+  await settle()
+  assert.deepEqual([f.controls, f.sent], [['resume'], []])
+  f.state.obeys = false
+  f.say({ type: 'final', text: 'Skyberga, continua' })
+  await settle()
+  assert.deepEqual(f.sent, ['continua'])
+  f.voice.dispose()
+})
+
+test('only a whole command said to Skyberga closes sooner', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  for (const text of [
+    'rola para baixo',
+    'Skyberga',
+    'Skyberga rola',
+    'Skyberga abre o Google',
+    'Skyberga rola para baixo e clica em salvar',
+  ])
+    f.say({ type: 'partial', text })
+  assert.deepEqual(f.hurried, [])
+  f.say({ type: 'partial', text: 'Skyberga rola para baixo' })
+  // After the name alone, the command comes on its own.
+  f.say({ type: 'final', text: 'Skyberga' })
+  f.say({ type: 'partial', text: 'próxima aba' })
+  assert.deepEqual(f.hurried, ['Skyberga rola para baixo', 'próxima aba'])
+  // Nothing happens before the request is over.
+  assert.deepEqual([f.ran, f.sent], [[], []])
+  f.voice.dispose()
+})
+
+test('a command said after "é..." happens, and any other sentence stays as it was said', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga é hum rola para baixo' })
+  f.say({ type: 'final', text: 'Skyberga é, para' })
+  f.say({ type: 'final', text: 'Skyberga é possível abrir isto' })
+  f.say({ type: 'final', text: 'Skyberga um texto sobre gatos' })
+  await settle()
+  assert.equal(f.ran[0], 'rola para baixo')
+  assert.deepEqual(f.controls, ['pause'])
+  assert.deepEqual(f.sent.slice(1), ['é possível abrir isto', 'um texto sobre gatos'])
+  f.voice.dispose()
+})
+
+test('"onde está…" is tried on this Mac first, and other questions go straight to the conversation', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga onde está Salvar' })
+  await settle()
+  f.say({ type: 'final', text: 'Skyberga como eu salvo isto' })
+  await settle()
+  assert.deepEqual(f.ran, ['onde está Salvar'])
+  assert.deepEqual(f.sent, ['onde está Salvar', 'como eu salvo isto'])
   f.voice.dispose()
 })
 
@@ -273,6 +442,114 @@ test('the wake word sends what comes after it, and the rest is thrown away', asy
   assert.deepEqual(f.sent, ['resume esta página', 'explica esta tela'])
   assert.equal(f.starts.at(-1)?.continuous, true)
   f.voice.dispose()
+})
+
+test('while Skyberga works, "pare" alone pauses it, and nothing else said without the name counts', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.say({ type: 'partial', text: 'pare' })
+  f.say({ type: 'final', text: 'pare' })
+  await settle()
+  assert.deepEqual([f.controls, f.hurried, f.heard], [[], [], []])
+
+  f.step('Rolando')
+  assert.deepEqual(f.heard, [true])
+  f.say({ type: 'partial', text: 'pare' })
+  assert.deepEqual(f.hurried, ['pare'])
+  for (const text of [
+    'pare de rolar a página',
+    'para onde vamos',
+    'continua',
+    'encerrar',
+    'cancela',
+    'limpa a tela',
+    'rola para baixo',
+  ])
+    f.say({ type: 'final', text })
+  await settle()
+  assert.deepEqual([f.controls, f.ran, f.sent], [[], [], []])
+  f.say({ type: 'final', text: 'É... pare.' })
+  await settle()
+  f.say({ type: 'final', text: 'stop' })
+  await settle()
+  assert.deepEqual([f.controls, f.sent], [['pause', 'pause'], []])
+  f.voice.dispose()
+})
+
+test('"mais rápido" alone counts only while the page goes on scrolling', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.step('Digitando')
+  f.say({ type: 'final', text: 'mais rápido' })
+  await settle()
+  assert.deepEqual([f.ran, f.sent], [[], []])
+  f.state.goesOn = true
+  f.step('Rolando')
+  f.say({ type: 'final', text: 'mais rápido' })
+  await settle()
+  assert.deepEqual(f.ran, ['mais rápido'])
+  f.voice.dispose()
+})
+
+test('"pare" alone is only promised with the microphone open for the name, in Portuguese or English', async () => {
+  const f = rig()
+
+  f.step('Rolando')
+  await settle()
+  assert.equal(f.voice.hearsStop(), false)
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  assert.equal(f.voice.hearsStop(), true)
+  for (const locale of ['es', 'fr', 'pl']) {
+    f.state.locale = locale
+    assert.equal(f.voice.hearsStop(), false, locale)
+  }
+  f.state.locale = 'en'
+  assert.equal(f.voice.hearsStop(), true)
+
+  // The person holds the button: the words are a request again.
+  f.voice.request('startVoice')
+  await settle()
+  assert.equal(f.voice.hearsStop(), false)
+  f.voice.request('cancelVoice')
+  await settle()
+  assert.equal(f.voice.hearsStop(), true)
+
+  // macOS closes the microphone for a password, and it opens again a moment later.
+  f.say({ type: 'error', code: 'voice_unavailable' })
+  assert.equal(f.voice.hearsStop(), false)
+  const tries = f.starts.length
+
+  f.step('Clicando')
+  f.step('Rolando')
+  assert.equal(f.starts.length, tries)
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  assert.equal(f.starts.length, tries + 1)
+  assert.equal(f.voice.hearsStop(), true)
+
+  f.state.live = true
+  assert.equal(f.voice.hearsStop(), false)
+  f.voice.refresh()
+  f.state.live = false
+  f.voice.refresh()
+  await settle()
+  f.state.paused = true
+  f.voice.refresh()
+  assert.equal(f.voice.hearsStop(), false)
+  f.state.paused = false
+  f.voice.refresh()
+  f.step(null)
+  assert.deepEqual(f.heard, [true, false, true, false, true, false, true, false, true, false])
+  f.voice.dispose()
+  assert.equal(f.activity.size, 0)
 })
 
 test('half of a long request is never acted on: it fills the box, and the panel says so', async () => {
@@ -429,5 +706,25 @@ test('a password field closes the wake word for a moment; a refusal closes it un
   f.voice.changed()
   await settle()
   assert.equal(f.starts.length, tried + 1)
+  f.voice.dispose()
+})
+
+test('the words the person chose go after the name, and a change reaches the open microphone', async () => {
+  const f = rig()
+
+  f.state.quick.voiceContinuous = true
+  f.voice.refresh()
+  await settle()
+  f.state.quick.words = ['Mexerica', 'Zé do Pão']
+  f.voice.changed()
+  await settle()
+  assert.deepEqual(
+    f.starts.map(({ hints }) => hints),
+    [['Skyberga'], ['Skyberga', 'Mexerica', 'Zé do Pão']],
+  )
+  assert.equal(f.state.open, true)
+  f.voice.changed()
+  await settle()
+  assert.equal(f.starts.length, 2)
   f.voice.dispose()
 })

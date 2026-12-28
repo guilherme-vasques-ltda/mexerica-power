@@ -1,5 +1,4 @@
-// OpenCode's own entry for a custom provider in its opencode.json, kept in step with the saved
-// one. The key stays out of the file: OpenCode reads it from the variable the launch sets.
+// OpenCode's own entry for a keyless local gateway in its opencode.json, kept in step with the saved one.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -21,8 +20,8 @@ const ours = (config: Config, id: string) =>
     API_KEY
 
 /**
- * The config with the given provider in place of the one Nuphos wrote before, if any. Saving
- * Azure here takes OpenCode's one `azure` entry, the user's own included: it is what they chose.
+ * The config with the given provider in place of the one Nuphos wrote before, if any. An `azure`
+ * entry Nuphos wrote is removed; the user's own stays.
  */
 export function opencodeProviderConfig(config: Config, provider: CustomProvider | undefined) {
   const { [OPENCODE_PROVIDER_ID]: _custom, ...providers } = config.provider ?? {}

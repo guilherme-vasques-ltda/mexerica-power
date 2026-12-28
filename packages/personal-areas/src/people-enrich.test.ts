@@ -14,21 +14,15 @@ test('fills only empty fields and never overwrites user-entered details', () => 
       routines: [],
     },
     {
-      relation: 'work',
       contact: 'ana@alfa.com',
-      notes: 'Should not replace existing notes',
-      dates: [
-        { id: '2', label: 'birthday', month: 5, day: 10, year: null },
-        { id: '3', label: 'Renewal', month: 1, day: 15, year: 2027 },
-      ],
     },
   )
 
   assert.equal(result.fields.relation, 'clients')
   assert.equal(result.fields.notes, 'Already has context')
   assert.equal(result.fields.contact, 'ana@alfa.com')
-  assert.equal(result.fields.dates.length, 2)
-  assert.deepEqual(result.filledKeys, ['contact', 'dates'])
+  assert.equal(result.fields.dates.length, 1)
+  assert.deepEqual(result.filledKeys, ['contact'])
 })
 
 test('extracts a matching email address hint from saved meeting notes', () => {

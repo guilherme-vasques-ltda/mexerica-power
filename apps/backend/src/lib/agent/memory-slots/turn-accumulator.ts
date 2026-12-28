@@ -1,19 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Per-turn memory accumulator (Phase 2 runtime machinery): one object owns
-// what agent.ts today spreads across three ad-hoc Maps (fetchedMemoryIds,
-// fetchedMemoryLabels, supersededMemoryIds), the inline memory.searched sink,
-// and the lastMemoryRollup provenance fields. The observer half feeds the
-// provider's tool activity in; noteRecall feeds the recall result in; view()
-// hands the four onFinish consumers (provenance frame, memory.turn event,
-// attribution capture, attribution judge) plus the ingest dispatcher ONE
-// consistent snapshot. Runtime-OWNED — providers only ever see the observer.
+// Per-turn memory accumulator: the observer half collects the provider's tool
+// activity, and view() hands the turn's finish code one consistent snapshot.
+// Runtime-OWNED — providers only ever see the observer.
 
 import { createMemoryObserver } from './runtime'
 import { renderMemorySavedFrame } from './save-frame'
 
 import type { MemoryMatch, MemoryObserver, MemorySavedEvent, MemoryScope } from './types'
 
-// Exact port of agent.ts's zh-share indicator regex (ADR-0008 GAP 3): a CJK
+// zh-share indicator regex (ADR-0008 GAP 3): a CJK
 // query that matches nothing is silence, never a fetch-then-reject — this
 // flag is the only signal that can see it.
 const CJK_RE = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\uFAFF]/

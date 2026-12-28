@@ -20,9 +20,9 @@ export const newTaskGreetingScenario: Scenario = {
     try {
       await newTask(page)
       await checkDropFrame(page, 'a new Task')
-      await page.getByRole('button', { name: /^Runtime:/ }).click()
+      await page.getByRole('button', { name: /^AI:/ }).click()
       await pickInRow(page, LAPTOP, /Claude Code/)
-      await page.getByRole('button', { name: /^Runtime:.*E2E laptop/ }).waitFor()
+      await page.getByRole('button', { name: /^AI:.*E2E laptop/ }).waitFor()
       const banner = page.getByRole('status').filter({ hasText: `${LAPTOP}’s disk is almost full` })
 
       await banner.waitFor().catch(async (error: unknown) => {
@@ -40,7 +40,7 @@ export const newTaskGreetingScenario: Scenario = {
         })
         await page.screenshot({ path: join(artifacts, `new-task-notice-${String(width)}.png`) })
       }
-      await page.getByRole('button', { name: /^Runtime:/ }).click()
+      await page.getByRole('button', { name: /^AI:/ }).click()
       await page.getByRole('menu').getByText('E2E fixture agent').click()
       await pickInSubmenu(page, page.getByRole('menuitem', { name: /^Claude Code/ }))
     } finally {

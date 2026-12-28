@@ -6,6 +6,8 @@ import { t } from '../i18n'
 import { useGrafanaAlertRules } from '../lib/query/grafana'
 import { useLinkOnlyRowMenu, useWorkspaceRowLink } from '../lib/workspaceRowLink'
 
+import { CenteredError, CenteredLoading } from './CenteredPanels'
+
 import type { Column } from '../components/Table'
 import type { AlertRuleSummary, AlertState, GrafanaTarget } from '../grafana/client'
 import type { Bell } from 'lucide-react'
@@ -130,21 +132,11 @@ export function GrafanaAlertListView({ target, filter, onCount }: Props) {
   ]
 
   if (!items && error) {
-    return (
-      <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-error text-[12.5px] max-w-lg text-center whitespace-pre-wrap">
-          {error.message}
-        </div>
-      </div>
-    )
+    return <CenteredError message={error.message} surface="grafana_alert_list_error" />
   }
 
   if (!items) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-tertiary text-[12.5px]">
-        {t('Loading alerts…')}
-      </div>
-    )
+    return <CenteredLoading label={t('Loading alerts…')} />
   }
 
   // The unfiltered total already lives in the toolbar's "N items" count, so the

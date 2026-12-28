@@ -17,3 +17,10 @@ test('an unknown tab lands on General; a key without a Bot is not an editor', ()
   for (const key of ['bots.list', 'bots.list#general', 'bots.list#general/', 'bots.list#general/%'])
     assert.equal(resolveBotEditor(key), undefined, key)
 })
+
+test('a link can open the Skills tab of a specific Bot', () => {
+  assert.deepEqual(resolveBotEditor(botEditorTarget('my-bot', 'skills')), {
+    bot: 'my-bot',
+    tab: 'skills',
+  })
+})

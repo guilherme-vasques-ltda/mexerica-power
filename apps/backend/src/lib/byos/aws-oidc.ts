@@ -141,11 +141,7 @@ export function awsOidcInfo(teamId: string): {
  * `aud` — the client id the customer registers on their OIDC provider —
  * differs. Exported so non-AWS consumers (e.g. Volcengine STS) can reuse it.
  */
-export function mintNuphosOidcToken(
-  teamId: string,
-  audience: string,
-  ttlSec: number = config.byos.aws.oidc.tokenTtlSec,
-): string {
+export function mintNuphosOidcToken(teamId: string, audience: string): string {
   const { privateKeyPem, kid } = getKeyMaterial()
   const nowSec = Math.floor(Date.now() / 1000)
   const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid })).toString(
@@ -157,7 +153,7 @@ export function mintNuphosOidcToken(
       sub: awsOidcSubjectForTeam(teamId),
       aud: audience,
       iat: nowSec,
-      exp: nowSec + ttlSec,
+      exp: nowSec + config.byos.aws.oidc.tokenTtlSec,
       jti: randomUUID(),
     }),
   ).toString('base64url')

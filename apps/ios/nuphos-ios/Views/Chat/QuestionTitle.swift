@@ -4,15 +4,12 @@ import SwiftUI
 /// in full, so a long question asked before the one-line limit loses nothing.
 struct QuestionTitle: View {
     let text: String
-    let size: CGFloat
-    var tracking: CGFloat = 0
     let identifier: String
     @State private var open = false
 
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .semibold))
-            .tracking(tracking)
+            .font(.system(size: 17, weight: .semibold))
             .lineSpacing(open ? 3 : 0)
             .foregroundStyle(Theme.heading)
             .lineLimit(open ? nil : 1)

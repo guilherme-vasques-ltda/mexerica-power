@@ -4,7 +4,6 @@ import type {
   AgentTrigger,
   AgentTriggerItems,
   CreateAgentTriggerInput as NewTrigger,
-  DeleteAgentTriggerResult,
   RunAgentTriggerResult,
   UpdateAgentTriggerInput as TriggerPatch,
 } from '../../src/api/agent-trigger-types'
@@ -82,15 +81,5 @@ export async function agentTriggerItemAgain(
     'PATCH',
     `/agent/triggers/${encodeURIComponent(triggerId)}/items/${encodeURIComponent(itemId)}${teamQuery(teamId)}`,
     { again },
-  )
-}
-
-export async function deleteAgentTrigger(
-  triggerId: string,
-  teamId?: string,
-): Promise<DeleteAgentTriggerResult> {
-  return callJson<DeleteAgentTriggerResult>(
-    'DELETE',
-    `/agent/triggers/${encodeURIComponent(triggerId)}${teamQuery(teamId)}`,
   )
 }

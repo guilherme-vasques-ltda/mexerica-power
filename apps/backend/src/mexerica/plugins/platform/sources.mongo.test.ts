@@ -6,6 +6,9 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { personalCredentials } from '@/models'
 
+import { MAIL_ID } from '../../mail/manifest'
+import { activateMail, deactivateMail } from '../../mail/plugin'
+
 import { projectPlugins } from './projection'
 import { GMAIL_ID, officialRegistry } from './registry'
 import { currentSources } from './sources'
@@ -28,8 +31,20 @@ afterAll(closeDb)
 
 describe('currentSources', () => {
   test('projects the live configuration without throwing or writing', async () => {
-    expect(await list()).toHaveLength(8)
+    expect(await list()).toHaveLength(9)
     expect((await list()).some((item) => item.state === 'error')).toBe(false)
+  })
+
+  test('E-mail follows whether this person turned it on in this team', async () => {
+    const mail = async (scope = { teamId, userId }) =>
+      (await list(scope)).find(({ id }) => id === MAIL_ID)?.state
+
+    expect(await mail()).toBe('unavailable')
+    await activateMail({ teamId, userId })
+    expect(await mail()).toBe('available')
+    expect(await mail({ teamId, userId: new ObjectId().toHexString() })).toBe('unavailable')
+    await deactivateMail({ teamId, userId })
+    expect(await mail()).toBe('unavailable')
   })
 
   test("Gmail follows the person's own account in the team, not a server setting", async () => {

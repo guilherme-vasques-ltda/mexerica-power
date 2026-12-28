@@ -20,12 +20,12 @@ export const calendlyKey = (teamId: string) => [...queryKeys.team(teamId), 'cale
 const refresh = (teamId: string) => queryClient.invalidateQueries({ queryKey: calendlyKey(teamId) })
 
 /** The person's Calendly accounts; null on a server from before Calendly, which hides it. */
-export function useCalendly(teamId: string, enabled = true) {
+export function useCalendly(teamId: string) {
   return useQuery(
     {
       queryKey: calendlyKey(teamId),
       queryFn: () => window.api.mexericaCalendlyList(teamId),
-      enabled: enabled && teamId !== '',
+      enabled: teamId !== '',
       staleTime: 60 * 1000,
     },
     queryClient,

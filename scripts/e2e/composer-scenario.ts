@@ -12,7 +12,7 @@ export const composerScenario: Scenario = {
   name: 'send a trailing image and move Up within a recalled paragraph',
   run: async (page) => {
     await newTask(page)
-    const editor = page.getByRole('textbox', { name: 'Message', exact: true })
+    const editor = page.getByRole('textbox', { name: 'Message' })
     const text =
       'A sentence long enough to wrap across the composer. '.repeat(5) + 'E2E_DELIVERY:wrap'
 

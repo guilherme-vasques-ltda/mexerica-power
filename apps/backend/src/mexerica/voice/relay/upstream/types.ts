@@ -1,4 +1,5 @@
 import type { Redacted } from '../redact'
+import type { HandOver } from '../router'
 import type { AppError } from '@/lib/errors'
 
 /** Why a provider session ended, as the relay reports it; never the provider's own text. */
@@ -23,9 +24,10 @@ export type UpstreamEvent =
     }
   /**
    * The voice model hands a request to the server: GPT-Live's client delegation, or a function
-   * Gemini called, which names the action. No text in it.
+   * Gemini called, which names the action. No text in it,
+   * but for an automation by place.
    */
-  | { type: 'delegation'; id: string; client: boolean; action?: 'send' | 'status' }
+  | { type: 'delegation'; id: string; client: boolean; action?: HandOver }
   /** The provider took a note the server sent, by the id the server gave it. */
   | { type: 'appended'; clientEventId: string }
   /** The provider took, or refused, an instruction given with `adjust`; the call goes on. */

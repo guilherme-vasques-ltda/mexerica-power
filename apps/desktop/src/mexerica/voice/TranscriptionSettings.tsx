@@ -1,10 +1,8 @@
-import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 
-import { voiceKeyStatusText } from './providers'
+import { KeysUnreadable, RemovableKeys } from './SavedKeyParts'
 import { SettingsCard } from './SettingsCard'
-import { TranscriptionChoice } from './TranscriptionChoice'
 import { retentionText, TRANSCRIPTION_NAMES } from './transcription-names'
 import {
   quotaExceededText,
@@ -12,12 +10,12 @@ import {
   translationUsageText,
   usageText,
 } from './transcription-text'
+import { TranscriptionChoice } from './TranscriptionChoice'
 import {
   TRANSCRIPTION_KEY_VAULT,
   useTranscriptionCapabilities,
   useTranscriptionKeysQuery,
   useTranscriptionUsage,
-  useVoiceKeyChange,
 } from './use-voice'
 import { VoiceKeyRow } from './VoiceKeys'
 
@@ -124,14 +122,7 @@ export function TranscriptionSettings({
       {offer.personalKey && (
         <div className="space-y-2">
           <p className="text-[12px] text-tertiary">{retentionText('mamute')}</p>
-          {keys.isError && (
-            <div className="flex items-center gap-3">
-              <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
-              <Button size="xs" variant="secondary" onClick={() => void keys.refetch()}>
-                {t('Try again')}
-              </Button>
-            </div>
-          )}
+          {keys.isError && <KeysUnreadable onRetry={() => void keys.refetch()} />}
           {keys.data === undefined && !keys.isError && (
             <p className="text-[12px] text-tertiary">{t('Loading your saved keys…')}</p>
           )}
@@ -184,39 +175,19 @@ export function SavedTranscriptionKeys({
   saved: SavedKey<TranscriptionProvider>[]
   hideKeySuffix?: boolean
 }) {
-  const change = useVoiceKeyChange(userId, TRANSCRIPTION_KEY_VAULT)
-
   return (
     <div className="mt-8 space-y-2">
       <SubHeader title={t('Audio and video transcription')} />
       <p className="text-[12px] text-tertiary">
         {t('Your own transcription key is off right now. You can still remove the key you saved.')}
       </p>
-      {saved.map((key) => (
-        <div
-          key={key.provider}
-          className="flex items-center justify-between gap-3 rounded-lg border border-main p-3"
-        >
-          <div>
-            <div className="text-[13px] font-medium text-main">
-              {TRANSCRIPTION_NAMES[key.provider]}
-            </div>
-            <div className="text-[12px] text-tertiary">
-              {voiceKeyStatusText(key.status, key.last4, hideKeySuffix)}
-            </div>
-          </div>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={Boolean(change.pending)}
-            onClick={() => {
-              if (!change.isBusy()) change.mutate({ kind: 'remove', provider: key.provider })
-            }}
-          >
-            {t('Remove')}
-          </Button>
-        </div>
-      ))}
+      <RemovableKeys
+        userId={userId}
+        vault={TRANSCRIPTION_KEY_VAULT}
+        keys={saved}
+        nameOf={(provider) => TRANSCRIPTION_NAMES[provider]}
+        hideKeySuffix={hideKeySuffix}
+      />
     </div>
   )
 }

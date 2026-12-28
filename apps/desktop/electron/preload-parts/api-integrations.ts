@@ -1,7 +1,7 @@
-import type { BindingShare } from '../../src/lib/bindingShare'
 import { ipcRenderer } from 'electron'
 
-import type { BindingAccess } from '../../src/types/k8s-core.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
+import type { BindingShare } from '../../src/lib/bindingShare'
 
 let appShortcutsSuspended = false
 
@@ -117,34 +117,6 @@ export const integrationsApi = {
   ) => ipcRenderer.invoke('atlas:bindUpstashAccount', teamId, label, email, apiKey, share),
   atlasUnbindUpstashAccount: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('atlas:unbindUpstashAccount', teamId, accountId),
-  atlasGetUpstashAccountAccess: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:getUpstashAccountAccess', teamId, accountId),
-  atlasUpdateUpstashAccountAccess: (teamId: string, accountId: string, access: unknown) =>
-    ipcRenderer.invoke('atlas:updateUpstashAccountAccess', teamId, accountId, access),
-  atlasGetTencentAccountAccess: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:getTencentAccountAccess', teamId, accountId),
-  atlasUpdateTencentAccountAccess: (teamId: string, accountId: string, access: unknown) =>
-    ipcRenderer.invoke('atlas:updateTencentAccountAccess', teamId, accountId, access),
-  atlasGetAliyunAccountAccess: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:getAliyunAccountAccess', teamId, accountId),
-  atlasUpdateAliyunAccountAccess: (teamId: string, accountId: string, access: unknown) =>
-    ipcRenderer.invoke('atlas:updateAliyunAccountAccess', teamId, accountId, access),
-  atlasGetVolcengineAccountAccess: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:getVolcengineAccountAccess', teamId, accountId),
-  atlasUpdateVolcengineAccountAccess: (teamId: string, accountId: string, access: unknown) =>
-    ipcRenderer.invoke('atlas:updateVolcengineAccountAccess', teamId, accountId, access),
-  atlasGetHuaweiAccountAccess: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:getHuaweiAccountAccess', teamId, accountId),
-  atlasUpdateHuaweiAccountAccess: (teamId: string, accountId: string, access: unknown) =>
-    ipcRenderer.invoke('atlas:updateHuaweiAccountAccess', teamId, accountId, access),
-  atlasGetBetterStackIntegrationAccess: (teamId: string, integrationId: string) =>
-    ipcRenderer.invoke('atlas:getBetterStackIntegrationAccess', teamId, integrationId),
-  atlasUpdateBetterStackIntegrationAccess: (
-    teamId: string,
-    integrationId: string,
-    access: unknown,
-  ) =>
-    ipcRenderer.invoke('atlas:updateBetterStackIntegrationAccess', teamId, integrationId, access),
   atlasGetTrelloAccess: (teamId: string, id: string) =>
     ipcRenderer.invoke('atlas:getTrelloAccess', teamId, id),
   atlasUpdateTrelloAccess: (
@@ -206,13 +178,6 @@ export const integrationsApi = {
     ipcRenderer.invoke('atlas:listAzureClusters', teamId, accountId),
   atlasListAzureRoleAssignments: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('atlas:listAzureRoleAssignments', teamId, accountId),
-  atlasGetAzureAccountAccess: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:getAzureAccountAccess', teamId, accountId),
-  atlasUpdateAzureAccountAccess: (
-    teamId: string,
-    accountId: string,
-    access: { memberAllowList?: string[] },
-  ) => ipcRenderer.invoke('atlas:updateAzureAccountAccess', teamId, accountId, access),
   atlasUseAzureCluster: (
     teamId: string,
     accountId: string,

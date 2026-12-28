@@ -51,7 +51,6 @@ function chainFor(
 function sealedSegment(events: AuditEvent[], prev = GENESIS_SEGMENT_HASH) {
   const { body, ordered, coverage } = buildSegmentBody(events)
   const signed = buildSegmentManifest({
-    kind: 'events',
     segmentId: segmentIdForCounter(1),
     prevSegmentHash: prev,
     sealedAt: '2026-07-02T10:00:00.000Z',

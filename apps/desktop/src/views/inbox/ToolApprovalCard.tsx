@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
 
-import { QuestionSource } from './QuestionRail'
+import { InboxAuthor } from './InboxAuthor'
 
 import type { InboxQuestion } from './inboxItems'
 import type { AgentConversation } from '../../api/agent-types'
@@ -43,14 +43,14 @@ export function ToolApprovalCard({
         data-tool-approval={request.toolCallId}
         data-inbox-card={request.id}
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-[640px] flex-col px-6 pb-10 pt-12 outline-none"
+        className="mx-auto flex w-full max-w-[790px] flex-col px-4 pb-10 pt-5 @lg:px-7 @lg:pt-9 outline-none"
       >
-        <QuestionSource
+        <InboxAuthor
           conversation={source}
           askedAt={request.askedAt}
           onOpen={() => onOpenSource(source)}
         />
-        <h1 className="mt-3 flex items-start gap-2 text-[20px] font-semibold leading-7 text-main">
+        <h1 className="mt-3 flex items-start gap-2 text-[18px] font-semibold leading-7 text-main">
           <ShieldCheck aria-hidden className="mt-1.5 size-5 shrink-0 text-warning" />
           <span className="min-w-0 break-words">{request.question}</span>
         </h1>

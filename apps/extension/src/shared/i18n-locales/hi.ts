@@ -59,6 +59,7 @@ export const HI: Record<MessageKey, string> = {
   dropFilesHint: 'यहाँ अधिकतम {n} फ़ाइलें छोड़ें',
   dropFilesSub: 'फ़ोटो, वीडियो, PDF या दस्तावेज़ — @img1, @arq1… से लिखें',
   maxFilesReached: 'हर संदेश में अधिकतम {n} फ़ाइलों की सीमा पूरी हो गई।',
+  unsentElsewhere: 'आपका संदेश नहीं भेजा गया। उसे वापस पाने के लिए “{name}” खोलें।',
   insertTagHint: 'संदेश में {tag} जोड़ने के लिए क्लिक करें',
   downloadsTitle: 'सहायक की फ़ाइलें',
   downloadFile: 'डाउनलोड करें',

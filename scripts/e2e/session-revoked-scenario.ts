@@ -32,8 +32,6 @@ export const sessionRevokedScenario: Scenario = {
     await page.getByRole('button', { name: 'Continue with email' }).waitFor()
     // It says why, after the reload that signing out takes.
     await page.getByRole('heading', { name: 'Sign in again' }).waitFor()
-    await page
-      .getByText('Your session expired or was signed out. Sign in again to continue.')
-      .waitFor()
+    await page.getByText('You were signed out. Sign in again to continue.').waitFor()
   },
 }

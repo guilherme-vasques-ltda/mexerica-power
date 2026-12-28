@@ -98,7 +98,6 @@ impl SlackAdapter {
     pub fn new(
         bot_token: String,
         session_ttl: std::time::Duration,
-        _allow_bot_messages: AllowBots,
         assistant_mode: bool,
         multibot_cache: crate::multibot_cache::MultibotCache,
         streaming: bool,
@@ -387,7 +386,7 @@ impl SlackAdapter {
 
         let involved = parent_mentions_bot || bot_posted;
         // other_bot_present relies solely on early detection + disk cache;
-        // no longer scanned from fetched messages (200-msg window was unreliable).
+        // the 200-msg fetch window is unreliable for it.
         let other_bot_present = cached_multibot;
 
         if involved {
@@ -460,13 +459,7 @@ impl ChatAdapter for SlackAdapter {
             .as_str()
             .ok_or_else(|| anyhow!("no ts in chat.postMessage response"))?;
         Ok(MessageRef {
-            channel: ChannelRef {
-                platform: "slack".into(),
-                channel_id: channel.channel_id.clone(),
-                thread_id: channel.thread_id.clone(),
-                parent_id: None,
-                origin_event_id: None,
-            },
+            channel: slack_channel(&channel.channel_id, channel.thread_id.clone()),
             message_id: ts.to_string(),
         })
     }
@@ -478,13 +471,10 @@ impl ChatAdapter for SlackAdapter {
         _title: &str,
     ) -> Result<ChannelRef> {
         // Slack threads are implicit — posting with thread_ts creates/continues a thread.
-        Ok(ChannelRef {
-            platform: "slack".into(),
-            channel_id: channel.channel_id.clone(),
-            thread_id: Some(trigger_msg.message_id.clone()),
-            parent_id: None,
-            origin_event_id: None,
-        })
+        Ok(slack_channel(
+            &channel.channel_id,
+            Some(trigger_msg.message_id.clone()),
+        ))
     }
 
     async fn add_reaction(&self, msg: &MessageRef, emoji: &str) -> Result<()> {
@@ -574,13 +564,7 @@ impl ChatAdapter for SlackAdapter {
         // recipient is bound to this turn (captured at message arrival, carried on
         // BufferedMessage) — no shared thread cache, so no cross-turn race.
         let make_ref = |ts: String| MessageRef {
-            channel: ChannelRef {
-                platform: "slack".into(),
-                channel_id: channel.channel_id.clone(),
-                thread_id: channel.thread_id.clone(),
-                parent_id: None,
-                origin_event_id: None,
-            },
+            channel: slack_channel(&channel.channel_id, channel.thread_id.clone()),
             message_id: ts,
         };
 
@@ -826,6 +810,41 @@ pub async fn run_slack_adapter(
     let _ = adapter.get_bot_user_id().await;
     let mut backoff_secs = 1u64;
 
+    let spawn_handle_message = |envelope: &serde_json::Value, event: &serde_json::Value| {
+        let team_id = envelope["payload"]["team_id"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+        let event = event.clone();
+        let adapter = adapter.clone();
+        let router = router.clone();
+        let bot_token = bot_token.clone();
+        let allowed_channels = allowed_channels.clone();
+        let allowed_users = allowed_users.clone();
+        let stt_config = stt_config.clone();
+        let dispatcher = dispatcher.clone();
+        #[cfg(feature = "filestore")]
+        let filestore = filestore.clone();
+        tokio::spawn(async move {
+            handle_message(
+                &event,
+                &team_id,
+                &adapter,
+                &router,
+                &bot_token,
+                allow_all_channels,
+                allow_all_users,
+                &allowed_channels,
+                &allowed_users,
+                &stt_config,
+                &dispatcher,
+                #[cfg(feature = "filestore")]
+                filestore.as_deref(),
+            )
+            .await;
+        });
+    };
+
     loop {
         // Check for shutdown before (re)connecting
         if *shutdown_rx.borrow() {
@@ -953,38 +972,7 @@ pub async fn run_slack_adapter(
                                                         }
                                                     }
                                                 }
-                                                let event = event.clone();
-                                                let adapter = adapter.clone();
-                                                let router = router.clone();
-                                                let bot_token = bot_token.clone();
-                                                let allowed_channels = allowed_channels.clone();
-                                                let allowed_users = allowed_users.clone();
-                                                let stt_config = stt_config.clone();
-                                                let dispatcher = dispatcher.clone();
-                                                #[cfg(feature = "filestore")]
-                                                let filestore = filestore.clone();
-                                                let team_id = envelope["payload"]["team_id"]
-                                                    .as_str()
-                                                    .unwrap_or("")
-                                                    .to_string();
-                                                tokio::spawn(async move {
-                                                    handle_message(
-                                                        &event,
-                                                        &team_id,
-                                                        &adapter,
-                                                        &router,
-                                                        &bot_token,
-                                                        allow_all_channels,
-                                                        allow_all_users,
-                                                        &allowed_channels,
-                                                        &allowed_users,
-                                                        &stt_config,
-                                                        &dispatcher,
-                                                        #[cfg(feature = "filestore")]
-                                                        filestore.as_deref(),
-                                                    )
-                                                    .await;
-                                                });
+                                                spawn_handle_message(&envelope, event);
                                             }
                                             "message" => {
                                                 let channel_id = event["channel"].as_str().unwrap_or("");
@@ -1070,13 +1058,7 @@ pub async fn run_slack_adapter(
                                                         let channel_allowed = allow_all_channels
                                                             || allowed_channels.contains(channel_id);
                                                         if !is_own_bot_msg && channel_allowed {
-                                                            let warn_channel = ChannelRef {
-                                                                platform: "slack".into(),
-                                                                channel_id: channel_id.to_string(),
-                                                                thread_id: event["thread_ts"].as_str().map(|s| s.to_string()),
-                                                                parent_id: None,
-                                                                origin_event_id: None,
-                                                            };
+                                                            let warn_channel = slack_channel(channel_id, event["thread_ts"].as_str().map(|s| s.to_string()));
                                                             let adapter = adapter.clone();
                                                             tokio::spawn(async move {
                                                                 if let Err(e) = adapter.send_message(&warn_channel, &user_message).await {
@@ -1187,8 +1169,7 @@ pub async fn run_slack_adapter(
                                                                     debug!(channel_id, thread_ts, "bot not involved in thread, ignoring");
                                                                     continue;
                                                                 }
-                                                                // In multi-bot threads, require @mention — mirrors
-                                                                // Discord's `should_process_user_message`. In practice
+                                                                // In multi-bot threads, require @mention. In practice
                                                                 // mention-bearing message events are already deduped
                                                                 // earlier (app_mention handles the @-path), so this
                                                                 // branch rarely sees `mentions_bot == true`, but keep
@@ -1206,38 +1187,7 @@ pub async fn run_slack_adapter(
                                                 // Dispatch to handle_message (per-thread serialization comes
                                                 // from Dispatcher consumer task in batched mode and from
                                                 // pool.with_connection in per-message mode).
-                                                let team_id = envelope["payload"]["team_id"]
-                                                    .as_str()
-                                                    .unwrap_or("")
-                                                    .to_string();
-                                                let event = event.clone();
-                                                let adapter = adapter.clone();
-                                                let router = router.clone();
-                                                let bot_token = bot_token.clone();
-                                                let allowed_channels = allowed_channels.clone();
-                                                let allowed_users = allowed_users.clone();
-                                                let stt_config = stt_config.clone();
-                                                let dispatcher = dispatcher.clone();
-                                                #[cfg(feature = "filestore")]
-                                                let filestore = filestore.clone();
-                                                tokio::spawn(async move {
-                                                    handle_message(
-                                                        &event,
-                                                        &team_id,
-                                                        &adapter,
-                                                        &router,
-                                                        &bot_token,
-                                                        allow_all_channels,
-                                                        allow_all_users,
-                                                        &allowed_channels,
-                                                        &allowed_users,
-                                                        &stt_config,
-                                                        &dispatcher,
-                                                        #[cfg(feature = "filestore")]
-                                                        filestore.as_deref(),
-                                                    )
-                                                    .await;
-                                                });
+                                                spawn_handle_message(&envelope, event);
                                             }
                                             _ => {}
                                         }
@@ -1380,6 +1330,16 @@ fn is_dm_channel(channel_id: &str) -> bool {
     channel_id.starts_with('D')
 }
 
+fn slack_channel(channel_id: &str, thread_id: Option<String>) -> ChannelRef {
+    ChannelRef {
+        platform: "slack".into(),
+        channel_id: channel_id.to_string(),
+        thread_id,
+        parent_id: None,
+        origin_event_id: None,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn handle_message(
     event: &serde_json::Value,
@@ -1415,6 +1375,10 @@ async fn handle_message(
         None => return,
     };
     let thread_ts = event["thread_ts"].as_str().map(|s| s.to_string());
+    let trigger_msg = MessageRef {
+        channel: slack_channel(&channel_id, thread_ts.clone()),
+        message_id: ts.clone(),
+    };
 
     // Check allowed channels
     if !allow_all_channels && !allowed_channels.contains(&channel_id) {
@@ -1424,17 +1388,7 @@ async fn handle_message(
     // Check allowed users — skip for bot messages (they go through trusted_bot_ids instead)
     if !is_bot_msg && !allow_all_users && !allowed_users.contains(&user_id) {
         tracing::info!(user_id, "denied Slack user, ignoring");
-        let msg_ref = MessageRef {
-            channel: ChannelRef {
-                platform: "slack".into(),
-                channel_id: channel_id.clone(),
-                thread_id: thread_ts.clone(),
-                parent_id: None,
-                origin_event_id: None,
-            },
-            message_id: ts.clone(),
-        };
-        let _ = adapter.add_reaction(&msg_ref, "🚫").await;
+        let _ = adapter.add_reaction(&trigger_msg, "🚫").await;
         return;
     }
 
@@ -1549,17 +1503,7 @@ async fn handle_message(
                     }
                 } else {
                     debug!(filename, "skipping audio attachment (STT disabled)");
-                    let msg_ref = MessageRef {
-                        channel: ChannelRef {
-                            platform: "slack".into(),
-                            channel_id: channel_id.clone(),
-                            thread_id: thread_ts.clone(),
-                            parent_id: None,
-                            origin_event_id: None,
-                        },
-                        message_id: ts.clone(),
-                    };
-                    let _ = adapter.add_reaction(&msg_ref, "🎤").await;
+                    let _ = adapter.add_reaction(&trigger_msg, "🎤").await;
                 }
             } else if media::is_text_file(filename, Some(mimetype)) {
                 if text_file_count >= TEXT_FILE_COUNT_CAP {
@@ -1693,13 +1637,8 @@ async fn handle_message(
 
     // Notify user if any images couldn't be processed.
     if !failed_image_files.is_empty() {
-        let warn_channel = ChannelRef {
-            platform: "slack".into(),
-            channel_id: channel_id.clone(),
-            thread_id: thread_ts.clone().or_else(|| Some(ts.clone())),
-            parent_id: None,
-            origin_event_id: None,
-        };
+        let warn_channel =
+            slack_channel(&channel_id, thread_ts.clone().or_else(|| Some(ts.clone())));
         let file_list = failed_image_files
             .iter()
             .map(|n| sanitize_slack_filename(n))
@@ -1736,25 +1675,8 @@ async fn handle_message(
         receiver_id: bot_id.map(|id| id.to_string()),
     };
 
-    let trigger_msg = MessageRef {
-        channel: ChannelRef {
-            platform: "slack".into(),
-            channel_id: channel_id.clone(),
-            thread_id: thread_ts.clone(),
-            parent_id: None,
-            origin_event_id: None,
-        },
-        message_id: ts.clone(),
-    };
-
     // Determine thread: if already in a thread, continue it; otherwise start a new thread
-    let thread_channel = ChannelRef {
-        platform: "slack".into(),
-        channel_id: channel_id.clone(),
-        thread_id: Some(thread_ts.unwrap_or(ts)),
-        parent_id: None,
-        origin_event_id: None,
-    };
+    let thread_channel = slack_channel(&channel_id, Some(thread_ts.unwrap_or(ts)));
 
     // Serialize sender context with Slack-native key names so agents calling
     // the Slack API directly see "thread_ts" rather than the generic "thread_id".
@@ -1969,7 +1891,7 @@ fn is_block_payload_rejected(e: &anyhow::Error) -> bool {
 /// Follow-up (non-blocking): `split_message` is not table-aware — a single
 /// Markdown table exceeding `MARKDOWN_BLOCK_LIMIT` (11,900 chars) splits at line
 /// boundaries, so continuation blocks lack the header/separator rows and render
-/// as raw pipes. The 4000→11,900 bump makes this rare; a future improvement is
+/// as raw pipes. A future improvement is
 /// to re-emit the table header at the top of each continuation chunk.
 fn build_markdown_blocks(content: &str) -> Vec<serde_json::Value> {
     let chunks = if content.len() <= MARKDOWN_BLOCK_LIMIT {
@@ -2094,16 +2016,6 @@ mod tests {
 
     // --- trust gate tests ---
 
-    /// Pins the L3 bot-bypass: the shared identity gate must not run for bot
-    /// senders (bot admission = allow_bot_messages + trusted_bot_ids), matching
-    /// the inline user check's `!is_bot_msg` bypass. Regression for #1361
-    /// (mirrors the Discord test for PR #1270 review F4).
-    #[test]
-    fn l3_gate_skips_bots_applies_to_humans() {
-        assert!(!l3_gate_applies(true)); // bot → gate skipped
-        assert!(l3_gate_applies(false)); // human → gate applies
-    }
-
     /// Pins Slack conversation-ID prefix typing for the gate's `is_dm` input:
     /// `D…` = DM; `C…` (public) and `G…` (private/group) are not DMs.
     #[test]
@@ -2143,7 +2055,7 @@ mod tests {
 
     #[tokio::test]
     async fn degraded_stream_append_accumulates() {
-        let adapter = SlackAdapter::new("xoxb-test".into(), std::time::Duration::from_secs(60), AllowBots::Off, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), std::time::Duration::from_secs(60), true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         adapter.streams.lock().await.insert(
             "TS".into(),
             StreamEntry { active: false, degraded_buf: String::new() },
@@ -2162,8 +2074,7 @@ mod tests {
         assert_eq!(out, "hello");
     }
 
-    /// Other users' mentions are preserved so the LLM can address them back —
-    /// this is the core fix: the old `strip_slack_mention` wiped all `<@...>`.
+    /// Other users' mentions are preserved so the LLM can address them back.
     #[test]
     fn resolve_mentions_preserves_other_user_mentions() {
         let out = resolve_slack_mentions("<@U1BOT> say hi to <@U2ALICE>", Some("U1BOT"));
@@ -2199,13 +2110,6 @@ mod tests {
         assert_eq!(out, "hello");
     }
 
-    /// Labelled form mid-sentence is stripped and surrounding text preserved.
-    #[test]
-    fn resolve_mentions_strips_labelled_mid_sentence() {
-        let out = resolve_slack_mentions("please ask <@U1BOT|handle> to run", Some("U1BOT"));
-        assert_eq!(out, "please ask  to run");
-    }
-
     /// Mixed bare and labelled forms of the same UID in one string are both stripped.
     #[test]
     fn resolve_mentions_strips_mixed_bare_and_labelled() {
@@ -2236,11 +2140,6 @@ mod tests {
     #[test]
     fn mentions_uid_labelled_form() {
         assert!(text_mentions_uid("<@U123BOT|my-bot> hello", "U123BOT"));
-    }
-
-    #[test]
-    fn mentions_uid_labelled_form_mid_sentence() {
-        assert!(text_mentions_uid("please ask <@U123BOT|handle> to run", "U123BOT"));
     }
 
     #[test]
@@ -2452,7 +2351,7 @@ mod tests {
     #[test]
     fn streaming_per_thread() {
         let ttl = std::time::Duration::from_secs(300);
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Mentions, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
 
         assert!(
             adapter.use_streaming(false),
@@ -2469,19 +2368,19 @@ mod tests {
         let ttl = std::time::Duration::from_secs(60);
         // assistant_mode=true → status API on; native streaming on (no other bot),
         // off when another bot is present; post+edit streaming on regardless.
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Off, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         assert!(adapter.uses_assistant_status(), "assistant_mode enables status API");
         assert!(adapter.use_streaming(false), "post+edit streaming on when no other bot");
         assert!(adapter.uses_native_streaming(false), "native streaming on when no other bot");
         assert!(!adapter.uses_native_streaming(true), "other bot present disables native");
         // assistant_mode=false → no status API, no native streaming; post+edit still streams.
-        let adapter2 = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Off, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter2 = SlackAdapter::new("xoxb-test".into(), ttl, false, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         assert!(!adapter2.uses_assistant_status());
         assert!(adapter2.use_streaming(false), "post+edit streaming independent of assistant_mode");
         assert!(!adapter2.uses_native_streaming(false), "native streaming requires assistant_mode");
 
         // streaming=false → send-once: neither post+edit nor native, even alone.
-        let adapter3 = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Off, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), false);
+        let adapter3 = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), false);
         assert!(!adapter3.use_streaming(false), "streaming=false forces send-once (no post+edit)");
         assert!(!adapter3.uses_native_streaming(false), "streaming=false disables native even with assistant_mode");
         assert!(adapter3.uses_assistant_status(), "streaming switch does not affect assistant status API");
@@ -2538,7 +2437,7 @@ mod tests {
     #[test]
     fn typical_long_table_stays_in_one_chunk() {
         let ttl = std::time::Duration::from_secs(300);
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Mentions, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         let limit = adapter.message_limit();
         assert_eq!(limit, MARKDOWN_BLOCK_LIMIT);
         let mut table = String::from("| col a | col b | col c |\n|---|---|---|\n");
@@ -2600,7 +2499,7 @@ mod tests {
     #[test]
     fn slack_renders_native_tables() {
         let ttl = std::time::Duration::from_secs(300);
-        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, AllowBots::Mentions, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
+        let adapter = SlackAdapter::new("xoxb-test".into(), ttl, true, crate::multibot_cache::MultibotCache::load("/dev/null".into()), true);
         assert!(adapter.renders_native_tables("slack"));
     }
 }

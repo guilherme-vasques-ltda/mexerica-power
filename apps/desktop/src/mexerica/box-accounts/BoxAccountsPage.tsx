@@ -31,18 +31,9 @@ const logo = (size: number) => (
  * Computer accounts in Integrations: the team's accounts with each provider, the limits the Bot
  * works within on each, and, for an administrator, connecting, changing and removing them.
  */
-export function BoxAccountsPage({
-  teamId,
-  state,
-  admin: adminOverride,
-}: {
-  teamId: string
-  state: BoxAccountsState
-  /** For previews and tests; the page reads the person's role otherwise. */
-  admin?: boolean
-}) {
+export function BoxAccountsPage({ teamId, state }: { teamId: string; state: BoxAccountsState }) {
   const role = useTeamRole(teamId)
-  const admin = adminOverride ?? role === 'ADMINISTRATOR'
+  const admin = role === 'ADMINISTRATOR'
   const bind = useBindBoxAccount(teamId)
   const change = useChangeBoxAccount(teamId)
   const remove = useRemoveBoxAccount(teamId)

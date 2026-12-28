@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-export const LEGAL_TERMS_VERSION = '2026-12-19'
-export const LEGAL_PRIVACY_VERSION = '2026-12-19'
 export const LEGAL_CONSENT_SUPPORT = { 'x-mexerica-legal-consent': '1' }
 
 /** Sent to every window when requests stop for the missing acceptance, and when they resume. */

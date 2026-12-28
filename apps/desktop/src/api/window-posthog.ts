@@ -1,4 +1,4 @@
-import type { BindingAccess } from '../types/k8s-core.ts'
+import type { BindingAccess } from '../../shared/types/k8s-core.ts'
 import type {
   PosthogIntegration,
   PosthogOAuthInput,

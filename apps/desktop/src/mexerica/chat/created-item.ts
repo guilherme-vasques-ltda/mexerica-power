@@ -109,7 +109,8 @@ export function readCreatedItem(toolName: string, output: unknown): CreatedItem 
   if (!TOOL.test(toolName)) return null
   const payload = payloadOf(output)
   const updated = toolName.endsWith('_update')
-  const created = objectOf(updated ? payload?.updated : payload?.created)
+  // A task's edit arrives as `edited`: an app from before it read `updated` as a task just created.
+  const created = objectOf(updated ? (payload?.updated ?? payload?.edited) : payload?.created)
   const saved = headOf(created)
   const suggested = objectOf(payload?.proposed)
   const asked = headOf(suggested)

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 365] -- The Live wiring stays in one place. */
+/* eslint max-lines: ["error", 367] -- The Live wiring stays in one place. */
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import * as electron from 'electron'
@@ -15,6 +15,7 @@ import { authSession } from '../../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../../client-version.ts'
 import { activeLocaleCode } from '../../i18n.ts'
 import { windowSelector } from '../../mexerica/skyberga/driver-window.ts'
+import { downloadOpener } from '../../mexerica/skyberga/open-download.ts'
 import { desktopRequest } from '../../mexerica/skyberga/session-link.ts'
 import type { createDesktopSession } from '../../mexerica/skyberga/desktop-session.ts'
 import type { TrustedFrame } from '../../mexerica/skyberga/ipc.ts'
@@ -25,6 +26,7 @@ import { desktopVoiceVault } from './desktop-voice-vault.ts'
 import { installLiveIndicator } from './live-indicator-tray.ts'
 import { registerLiveIpc } from './live-ipc.ts'
 import { createLiveHandoff } from './live-handoff.ts'
+import { createLiveMacSettings } from './live-mac-settings.ts'
 import { createLivePoint } from './live-point.ts'
 import { followSession } from './live-session.ts'
 import { createLiveProvider, sameLiveAccount } from './live-provider.ts'
@@ -36,11 +38,14 @@ import { liveDirectFor } from '../../mexerica/skyberga/live-actions.ts'
 import { createStepHands } from '../../mexerica/skyberga/step-hands.ts'
 import { createStepWork } from '../../mexerica/skyberga/step-work.ts'
 import { permitsLive } from './live-preferences.ts'
-import { sightPause } from './live-surface.ts'
+import { besideOwnApp, linkLost, sightPause } from './live-surface.ts'
 import { createScreenPermission } from './live-screen-permission.ts'
 import { screenHost } from '../../local-runtime/mac-screen.ts'
 import { screenPermission } from '../../local-runtime/screen-permission-probe.ts'
 import type { OpenCredentialDialog } from '../../mexerica/skyberga/credential-window.ts'
+
+/** The session is paused, over or with the person pointing. */
+const HOLDS_LIVE = ['paused_human', 'stopped', 'pointing', 'confirming_crop']
 
 export function registerDesktopLive(
   core: NonNullable<ReturnType<typeof createDesktopSession>>,
@@ -58,6 +63,8 @@ export function registerDesktopLive(
     binding: core.active,
     current: core.current,
     ink: core.ink,
+    hold: core.hold,
+    openDownload: downloadOpener(electron),
     prepareBrowser: driver.prepareBrowser,
     browserAllowed: driver.refreshBrowser,
   }
@@ -124,6 +131,7 @@ export function registerDesktopLive(
       appsAllowed,
       checkCapture: runtime.checkCapture,
       checkDraft: driver.checkDraft,
+      written: driver.written,
       knownWindow: driver.surface,
       metadata: driver.metadata,
       snapshot: driver.snapshot,
@@ -133,6 +141,8 @@ export function registerDesktopLive(
       signalFor: controller.signalFor.bind(controller),
     }),
   })
+
+  steps.subscribe(() => core.work.job(steps.onBar(controller.grant()?.sessionId)))
   const handoff = createLiveHandoff({
     send: sendRequest,
     steps,
@@ -179,22 +189,16 @@ export function registerDesktopLive(
     blocked(grant, config) {
       const session = controller.snapshot(grant)
 
-      if (
-        !session ||
-        session.state === 'paused_human' ||
-        session.state === 'stopped' ||
-        session.state === 'pointing' ||
-        session.state === 'confirming_crop'
-      )
-        return 'user_interrupted'
+      if (!session || HOLDS_LIVE.includes(session.state)) return 'user_interrupted'
       if (!screenAllowed() || !consent(config)) return 'consent_revoked'
+      if (linkLost(core)) return 'provider_disconnected'
       const health = runtime.guard?.health()
 
       if (health?.secureInput) return 'secure_input'
       if (!health?.tapActive) return 'window_lost'
 
       return sightPause({
-        access: runtime.checkSight(grant, core.visible(driver.glance())),
+        access: runtime.checkSight(grant, besideOwnApp(core.visible(driver.glance()))),
         focused: () => !!driver.glance()?.focused,
         blocked: runtime.sightBlocked(grant),
         screenMissing: config.videoEnabled && screen.missing(),
@@ -267,7 +271,7 @@ export function registerDesktopLive(
     screen.wait(snapshot.broadcast.pausedReason === 'screen_permission')
     if (snapshot.broadcast.active) handoff.flush()
   })
-  const offSession = controller.subscribe(followSession(live))
+  const offSession = controller.subscribe(followSession(live, core.work))
 
   liveInput.event = (event, reason) => {
     if (!isGuardEvent(event) || !sameScope(event, live.snapshot())) return
@@ -305,13 +309,7 @@ export function registerDesktopLive(
       )
     },
     (sender) => (core.values().enabled ? settingsFrame(sender) : undefined),
-    // Loaded on use: it brings the macOS permission prompts this file does not need otherwise.
-    async () => {
-      if (live.snapshot()?.broadcast.pausedReason !== 'screen_permission') return
-      const { askMacPermission } = await import('../../mac-permissions.ts')
-
-      await askMacPermission('screen', hostBinary)
-    },
+    createLiveMacSettings(() => live.snapshot()?.broadcast.pausedReason ?? null, hostBinary),
     voice.prepare,
   )
 
@@ -330,7 +328,9 @@ export function registerDesktopLive(
     request: desktopRequest({
       ...device,
       steps,
+      pointer: process.platform !== 'linux',
       showResult,
+      returned: (ms) => core.work.returned(ms),
       cloudConsent: () =>
         core.sessionDecision().source === 'cloud' && core.sessionDecision().consent,
       voiceVault: voice.authorize,

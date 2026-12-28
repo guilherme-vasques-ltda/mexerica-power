@@ -57,13 +57,10 @@ test('every session uses the one desktop, listed once per session', () => {
 // may leave the card unwatched for a while: the desktop stays listed, so the card opens.
 test('a session stays listed after its run ended and with nobody watching', () => {
   const pool = mkdtempSync(path.join(os.tmpdir(), 'desktops-'))
-  const ended = 2 ** 22 - 1
   const hourAgo = (Date.now() - 60 * 60_000) / 1000
 
-  // The pid and manual flag are ignored here; they only let this test fail on the parent,
-  // where join(pool, sessionId, pid, manual) recorded them for the reaper.
-  join(pool, 'chat', ended)
-  join(pool, 'card', ended, true)
+  join(pool, 'chat')
+  join(pool, 'card')
   utimesSync(sessionFile(pool, 'card'), hourAgo, hourAgo)
   assert.deepEqual(
     listDesktops(pool)
@@ -171,7 +168,6 @@ test('the desktop waits for the first tool call; listing tools needs none', asyn
 
   for (const message of handshake) await relay.receive(message)
   assert.equal(claims, 0)
-  assert.equal(relay.display, null)
   assert.deepEqual(
     sent[1].result.tools.map((tool) => tool.name),
     ['click'],
@@ -180,7 +176,6 @@ test('the desktop waits for the first tool call; listing tools needs none', asyn
   await relay.receive({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'click' } })
   await relay.receive({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'click' } })
   assert.equal(claims, 1)
-  assert.equal(relay.display, 3)
   // The display-less server is replaced by one on the desktop, told the handshake again.
   assert.equal(started.length, 2)
   assert.equal(started[0].killed, true)

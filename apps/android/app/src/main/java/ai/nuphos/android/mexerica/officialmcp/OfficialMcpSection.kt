@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.officialmcp
 
 import ai.nuphos.android.R
+import ai.nuphos.android.ui.theme.LocalDarkTheme
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -112,8 +113,11 @@ fun rememberOfficialMcp(teamId: String, token: String, account: String, loader: 
         AlertDialog(onDismissRequest = { disconnecting = null },
             title = { Text(stringResource(R.string.mexerica_official_mcp_disconnect_title, name)) },
             text = {
-                Text(if (provider.id == "dinzo") stringResource(R.string.mexerica_official_mcp_disconnect_dinzo)
-                    else stringResource(R.string.mexerica_official_mcp_disconnect_body, name))
+                Text(when (provider.id) {
+                    "dinzo" -> stringResource(R.string.mexerica_official_mcp_disconnect_dinzo)
+                    "tally", "beehiiv" -> stringResource(R.string.mexerica_official_mcp_disconnect_local, name)
+                    else -> stringResource(R.string.mexerica_official_mcp_disconnect_body, name)
+                })
             },
             confirmButton = {
                 TextButton({
@@ -148,7 +152,8 @@ private fun OfficialMcpNoticeLine(notice: OfficialMcpNotice?, waiting: Boolean) 
 /** The provider's own logo, bundled with the app (see ORIGEM.md next to the files). */
 @Composable
 fun OfficialMcpLogo(provider: OfficialMcpProvider, loader: ImageLoader?, size: Dp = 20.dp) {
-    AsyncImage(model = "file:///android_asset/official-mcp-logos/${provider.known.logo}", imageLoader = loader ?: return,
+    val logo = if (LocalDarkTheme.current) provider.known.logoDark else provider.known.logo
+    AsyncImage(model = "file:///android_asset/official-mcp-logos/$logo", imageLoader = loader ?: return,
         contentDescription = null, modifier = Modifier.size(size))
 }
 
@@ -248,6 +253,10 @@ private fun OfficialMcpSheet(provider: OfficialMcpProvider, loader: ImageLoader?
                     modifier = Modifier.testTag("mexerica-official-mcp-status"))
             }
             val signIn = action == OfficialMcpAction.Connect || action == OfficialMcpAction.Reconnect
+            val step = provider.known.step
+            if (signIn && step != null) item {
+                Text(stringResource(step), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("mexerica-official-mcp-step"))
+            }
             if (signIn && provider.broadOnly) item {
                 Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().testTag("mexerica-official-mcp-broad")) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

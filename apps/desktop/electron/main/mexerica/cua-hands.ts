@@ -3,15 +3,16 @@
 // on through the same driver, because an element is known only to the one that read it. A new app
 // restarts the driver with the longer list, and the elements read before are forgotten with it.
 import { grantedAppOfPid, listedApp } from '../../mexerica/cua-app-identity.ts'
-import { actionRefusal, appRefusal, inFront } from '../../mexerica/cua-destination.ts'
+import { deliver } from '../../mexerica/cua-delivery.ts'
+import { appRefusal, inFront } from '../../mexerica/cua-destination.ts'
 import { localFile, planInput, UNVERIFIED } from '../../mexerica/cua-lock.ts'
-import { needsWholeWindow, seenWindow, wholeWindow } from '../../mexerica/cua-seen.ts'
+import { seenWindow } from '../../mexerica/cua-seen.ts'
 import { CuaHost, failed } from '../local-runtime/cua-host.ts'
 
 import { lockFiles } from './cua-lock-files.ts'
+import { CuaPlaces, rows, windowKey } from './cua-place.ts'
 
 import type { GrantedApp, ListedApp } from '../../mexerica/cua-app-identity.ts'
-import type { Place } from '../../mexerica/cua-destination.ts'
 import type { Action, AppGrant, InputPlan } from '../../mexerica/cua-lock.ts'
 import type { SeenWindow } from '../../mexerica/cua-seen.ts'
 import type {
@@ -40,23 +41,18 @@ export type HandsDeps = {
   ) => Pick<CuaHost, 'run' | 'close'>
   appOf: (pid: number, window: number) => Promise<GrantedApp | null>
   platform: NodeJS.Platform
+  wait: (ms: number) => Promise<void>
 }
 
 const NOT_FOUND =
   'No installed app has this name, so nothing ran. Call list_apps and use the name or bundle_id it shows.'
-const GONE =
-  'Computer input is blocked because the destination cannot be verified. This window is no longer there; call list_windows and use a current one.'
+const DOUBT =
+  'The last typing in this app stopped midway, so nothing ran: a key or a click now could send half a text. Read its window with get_window_state, correct the field with set_value, then go on.'
 const NOT_ALLOWED = 'The person did not allow this app in this conversation, so nothing ran.'
 const NO_FILES_HERE =
   'On Windows launch_app only opens the app, so nothing ran. Open it without urls, then use its own Open command.'
 
 const structured = (result: CuaToolResult): Args => (result as Structured).structuredContent ?? {}
-const rows = <T>(result: CuaToolResult, field: string): T[] => {
-  const value = structured(result)[field]
-
-  return Array.isArray(value) ? (value as T[]) : []
-}
-const windowKey = (pid: unknown, window: unknown) => `${String(pid)}:${String(window)}`
 const grantKey = (grant: AppGrant) => JSON.stringify(grant)
 
 export class CuaHands {
@@ -66,6 +62,8 @@ export class CuaHands {
   private readonly agreedApps = new Set<string>()
   private readonly files = new Set<string>()
   private readonly seen = new Map<string, SeenWindow>()
+  /** Apps where typing stopped midway; a read of the window shows what is there. */
+  private readonly doubts = new Set<number>()
   private readonly session: string
   private readonly deps: HandsDeps
 
@@ -75,6 +73,7 @@ export class CuaHands {
       host: (name, config, onExit) => new CuaHost(name, config, onExit),
       appOf: (pid, window) => grantedAppOfPid(pid, process.platform, undefined, window),
       platform: process.platform,
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       ...deps,
     }
   }
@@ -118,6 +117,7 @@ export class CuaHands {
     const result = await this.send(turn, 'get_window_state', { ...rest, tree_format: 'both' })
 
     if (result.isError || args.include_accessibility_tree === false) return result
+    this.doubts.delete(Number(args.pid))
     this.seen.set(
       windowKey(args.pid, args.window_id),
       seenWindow(
@@ -162,44 +162,34 @@ export class CuaHands {
     turn: HandsTurn,
     plan: Extract<InputPlan, { kind: 'act' }>,
   ): Promise<CuaToolResult> {
-    const open = rows<{ pid: number; window_id: number; title?: string }>(
-      await turn.look('list_windows', {}),
-      'windows',
-    )
-    const grants: AppGrant[] = []
-    const owners = new Map<string, Promise<GrantedApp | null>>()
-    const wholes = new Map<string, SeenWindow>()
-
-    for (const action of plan.actions) {
-      const shown = open.find(
-        ({ pid, window_id }) => pid === action.pid && window_id === action.window_id,
-      )
-      const key = windowKey(action.pid, action.window_id)
-      const owner = owners.get(key) ?? this.deps.appOf(action.pid, action.window_id)
-
-      owners.set(key, owner)
-      const known = shown && (await owner)
-
-      if (!known) return failed(GONE)
-      const place: Place = { ...known.app, pid: action.pid, title: shown.title ?? '' }
-      let seen = wholes.get(key) ?? this.seen.get(key)
-
-      if (seen && !wholes.has(key) && needsWholeWindow(action, seen)) {
-        seen = await wholeWindow(turn.look, action, seen, this.deps.platform)
-        wholes.set(key, seen)
-      }
-      const refused = actionRefusal(action, place, seen, {
-        front: inFront(action, plan.args),
-        platform: this.deps.platform,
-      })
-
-      if (refused) return failed(refused)
-      if (!(await this.agreed(turn, known))) return failed(NOT_ALLOWED)
-      grants.push(known.grant)
-    }
-    await this.reach(grants)
+    if (plan.actions.some(({ tool, pid }) => tool !== 'set_value' && this.doubts.has(pid)))
+      return failed(DOUBT)
+    const { appOf, platform } = this.deps
     const { observe, ...args } = plan.args
-    const done = await this.send(turn, plan.tool, args)
+    const places = new CuaPlaces({ look: turn.look, appOf, platform, seen: this.seen, batch: args })
+    const judged = await places.judge(plan.actions)
+
+    if ('refusal' in judged) return failed(judged.refusal)
+    for (const app of judged.apps) if (!(await this.agreed(turn, app))) return failed(NOT_ALLOWED)
+    await this.reach(judged.apps.map(({ grant }) => grant))
+    const { result: done, doubt } = await deliver<CuaToolResult>(
+      { tool: plan.tool, args, actions: plan.actions },
+      {
+        platform,
+        front: (action) => inFront(action, args),
+        send: (tool, sent) => this.send(turn, tool, sent),
+        refusal: async (actions) => {
+          const again = await places.judge(actions)
+
+          return 'refusal' in again ? again.refusal : undefined
+        },
+        still: (action) => places.still(action),
+        field: (action) => places.field(action),
+        wait: this.deps.wait,
+      },
+    )
+
+    if (doubt) this.doubts.add(doubt.pid)
 
     return observe && typeof observe === 'object'
       ? await this.after(turn, plan.actions, observe as Args, done)

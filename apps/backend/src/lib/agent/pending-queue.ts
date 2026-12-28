@@ -13,6 +13,7 @@ import { takeStored } from '@/mexerica/queue-delivery/take'
 import { isTeammateNotice, requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
 import {
   localQueues,
+  parsePending,
   pendingKey,
   QUEUED_SESSIONS_KEY,
   queuedSession,
@@ -21,17 +22,6 @@ import {
 import { reorderEpochKey, REQUEUE_HEAD_LUA, requeueHeadArgs } from './pending-replace'
 
 import type { PendingUserMessage } from './pending-message-types'
-
-function parse(raw: unknown): PendingUserMessage | null {
-  if (typeof raw !== 'string') return null
-  try {
-    const parsed = JSON.parse(raw) as PendingUserMessage
-
-    return typeof parsed?.renderedText === 'string' ? parsed : null
-  } catch {
-    return null
-  }
-}
 
 /** Everything queued for a session, oldest first, or null when Redis cannot be read. */
 export async function readPendingUserMessages(
@@ -42,7 +32,7 @@ export async function readPendingUserMessages(
   const raw = await tryRedis((c) => c.lrange(key, 0, -1))
 
   if (config.redis.enabled && !Array.isArray(raw)) return null
-  const stored = (Array.isArray(raw) ? raw : []).map(parse).filter((m) => m !== null)
+  const stored = (Array.isArray(raw) ? raw : []).map(parsePending).filter((m) => m !== null)
 
   return [...(localQueues.get(key) ?? []), ...stored]
 }
@@ -110,7 +100,7 @@ export async function runnableQueueWithEpochs(
   return stabilizeBeforeComputerWait(
     userId,
     sessionId,
-    () => readQueueAndEpochs(userId, sessionId, parse),
+    () => readQueueAndEpochs(userId, sessionId, parsePending),
     dispatchingWaitId,
   )
 }
@@ -165,7 +155,7 @@ export async function takePendingUserMessages(
 
   if (stored === null && use === 'delivered') return [...messages]
   for (const value of stored ?? []) {
-    const message = parse(value)
+    const message = parsePending(value)
 
     if (message) taken.add(message.id)
   }
@@ -315,7 +305,7 @@ export async function scanQueuedSessions(
     }
     const queue = [
       ...(localQueues.get(key) ?? []),
-      ...(read ? raw : []).map(parse).filter((m) => m !== null),
+      ...(read ? raw : []).map(parsePending).filter((m) => m !== null),
     ]
 
     // A queue that could not be read is tried; start() reads it again.

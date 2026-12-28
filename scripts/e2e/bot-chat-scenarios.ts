@@ -1,5 +1,6 @@
 // The E2E Bot and the chain of scenarios in its chat, which CI runs as a part of its own.
 import { agentEvents } from './agent-log.ts'
+import { completeFixtureBotSetup } from './bot-setup.ts'
 import { botUnreadScenarios } from './bot-unread-scenarios.ts'
 import { botWorkingDotsScenarios } from './bot-working-dots-scenarios.ts'
 import { channelAwayScenarios } from './channel-away-scenarios.ts'
@@ -9,7 +10,7 @@ import { checkDecisionOutline, checkOutgoingChip } from './chat-presentation.ts'
 import { checkDropFrame } from './drop-overlay-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { replyDiskScenario } from './reply-disk-scenario.ts'
-import { newTask, pickAgent, send, transcriptPost } from './ui.ts'
+import { newTask, openBots, openRow, pickAgent, send, transcriptPost } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -18,19 +19,24 @@ import type { Scenario } from './ui.ts'
 export const createBotScenario: Scenario = {
   name: 'create a Bot, talk to it in its chat, and answer its question there',
   run: async (page, stack) => {
+    const before = agentEvents(stack).length
+
     // A new Bot starts on the agent a new Task is set to: the fixture agent, as the second
     // one stays unused until the runtime scenarios.
     await newTask(page)
     await pickAgent(page, 'E2E fixture agent')
-    await page.getByRole('tab', { name: 'Bots' }).click()
+    await openBots(page)
     await page.getByRole('button', { name: 'New Bot', exact: true }).click()
-    await page.getByRole('textbox', { name: 'Bot name' }).fill('E2E Bot')
-    await page.getByRole('button', { name: 'Create', exact: true }).click()
+    await page.getByRole('button', { name: /^Create from scratch/ }).click()
+    const form = page.getByRole('dialog', { name: 'New Bot' })
+
+    await form.getByRole('textbox', { name: 'Bot name' }).fill('E2E Bot')
+    await form.getByRole('button', { name: 'Create', exact: true }).click()
     // No user prompt precedes this reply: creating/opening the Bot starts its introduction.
     // The fixture's missing marker proves the turn did not originate from a delivery prompt.
     await transcriptPost(page, 'POSTED E2E_DELIVERY:missing').waitFor()
     await until('the unprompted Bot introduction to finish', async () =>
-      agentEvents(stack).includes('finish E2E_DELIVERY:missing'),
+      agentEvents(stack).slice(before).includes('finish E2E_DELIVERY:missing'),
     )
     await page.screenshot({ path: `${artifacts}/bot-first-reply.png` })
     await checkDropFrame(page, 'the Bot chat')
@@ -54,10 +60,9 @@ export const createBotScenario: Scenario = {
 export const finishBotSetupScenario: Scenario = {
   name: "finish the Bot's setup in its chat",
   run: async (page, stack) => {
-    await send(page, 'Confirmed: review releases. E2E_ONBOARDING_COMPLETE E2E_DELIVERY:bot-setup')
-    await until('the Bot setup turn to finish', async () =>
-      agentEvents(stack).includes('finish E2E_DELIVERY:bot-setup'),
-    )
+    await openBots(page)
+    await openRow(page, 'E2E Bot')
+    await completeFixtureBotSetup(page, stack, 'bot-setup')
     await page
       .locator('[data-sidebar-row]')
       .filter({ hasText: 'E2E Bot' })

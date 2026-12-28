@@ -130,8 +130,8 @@ export function useChatImageRequest(scope: ChatImageScope) {
     setPhase('idle')
   }
 
-  async function prepare(request: ChatImageRequest): Promise<boolean> {
-    if (phase !== 'idle' || live.current.busy) return false
+  async function prepare(request: ChatImageRequest): Promise<void> {
+    if (phase !== 'idle' || live.current.busy) return
     const round = ++live.current.round
 
     live.current.busy = true
@@ -144,7 +144,7 @@ export function useChatImageRequest(scope: ChatImageScope) {
       if (round !== live.current.round) {
         if ('approvalId' in prepared) forget(prepared.approvalId)
 
-        return false
+        return
       }
       live.current.busy = false
       if (!('approvalId' in prepared)) {
@@ -153,23 +153,19 @@ export function useChatImageRequest(scope: ChatImageScope) {
         if (text) toast.error(text)
         setPhase('idle')
 
-        return false
+        return
       }
       live.current.approvalId = prepared.approvalId
       setQuote(prepared.quote)
       setAdvancedQuote(prepared.advancedQuote)
       setProgressId(prepared.approvalId)
       setPhase('ready')
-
-      return true
     } catch (error) {
       if (round === live.current.round) {
         live.current.busy = false
         toast.apiError(t('Could not create the image.'), error)
         setPhase('idle')
       }
-
-      return false
     }
   }
 

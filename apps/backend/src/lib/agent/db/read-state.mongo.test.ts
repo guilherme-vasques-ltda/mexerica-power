@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 
+import { pushSignals } from '@/mexerica/push-read/signals'
 import { closeDb, connectDb } from '@/lib/db'
 
 import {
   bumpConversationActivity,
+  markConversationRead,
   conversationReadState,
   countUnreadConversations,
 } from './read-state'
@@ -86,8 +89,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task under a Bot has no unread
   })
 
   test("its turns are activity, read as they happen; everyone else's stay unread", async () => {
-    for (const name of ['bot', 'kid', 'grandkid', 'nested-bot', 'lead-kid'])
-      await bumpConversationActivity(id(name), userId)
+    for (const name of ['bot', 'kid', 'grandkid', 'nested-bot', 'lead-kid']) {
+      const reply = await bumpConversationActivity(id(name), userId)
+
+      if (name === 'kid' || name === 'grandkid') expect(reply).toBeUndefined()
+      else expect(reply).toEqual({ userId, teamId, sessionId: id(name), seq: 1 })
+    }
 
     expect(await state('kid')).toEqual({ activitySeq: 3, readSeq: 3, unread: false })
     expect(await state('grandkid')).toEqual({ activitySeq: 1, readSeq: 1, unread: false })
@@ -97,5 +104,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task under a Bot has no unread
     // Bots that only appear in non-1:1 channels — not the Bot whose 1:1 chat shows its turns.
     expect((await state('chatted-bot')).unread).toBe(true)
     expect(await countUnreadConversations(userId, teamId)).toBe(8)
+  })
+
+  test('concurrent turns keep distinct receipts and a read only covers its own sequence', async () => {
+    await seed('direct')
+    const sessionId = id('direct')
+    const replies = await Promise.all([
+      bumpConversationActivity(sessionId, userId),
+      bumpConversationActivity(sessionId, userId),
+    ])
+
+    expect(new Set(replies.map((r) => r?.seq))).toEqual(new Set([1, 2]))
+    await markConversationRead(sessionId, userId, teamId, 1)
+    const reply = { userId, teamId, sessionId, seq: 1 }
+
+    expect(await pushSignals.readAt(reply)).toBeNumber()
+    expect(await pushSignals.readAt({ ...reply, seq: 2 })).toBeUndefined()
+    expect(await state('direct')).toEqual({ activitySeq: 2, readSeq: 1, unread: true })
   })
 })

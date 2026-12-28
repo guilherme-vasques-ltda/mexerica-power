@@ -7,12 +7,13 @@ import { authenticateSession, authenticateToken } from '@/lib/identity/auth'
 import { redisEnabled } from '@/lib/redis'
 
 import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
-import { setBell, switchBell, testBell } from './bell'
+import { BellSetupError, setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
 import { operation } from './operations'
 import { personalCapy, supportsPersonalCapy } from './personal-capy'
+import { capyLinks } from './personal-capy-links'
 import { withoutBridgeTelemetry } from './privacy'
 import { bridgeCapabilities, offeredProviders } from './providers'
 import { takeMcpSlot } from './rate-limit'
@@ -22,6 +23,7 @@ import { ask } from './turns'
 import type { ExternalBotProvider } from './providers'
 import type { Scope } from './store'
 import type { Context } from 'hono'
+import type { ClientSession } from 'mongodb'
 
 type BridgeVariables = {
   userId: string
@@ -70,13 +72,12 @@ export function createBotBridge({
 
   app.onError((error, c) => {
     c.header('Cache-Control', 'no-store')
-    if (error instanceof AppError && error.status < 500)
-      return c.json(
-        { error: { code: error.code, message: 'Operação indisponível.' } },
-        error.status,
-      )
+    const message = error instanceof BellSetupError ? error.message : 'Operação indisponível.'
 
-    return c.json({ error: { code: 'bridge_temporary', message: 'Operação indisponível.' } }, 503)
+    if (error instanceof BellSetupError || (error instanceof AppError && error.status < 500))
+      return c.json({ error: { code: error.code, message } }, error.status)
+
+    return c.json({ error: { code: 'bridge_temporary', message } }, 503)
   })
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
@@ -208,7 +209,10 @@ export function createBotBridge({
         op.kind === 'capy-history' ||
         op.kind === 'capy-send' ||
         op.kind === 'capy-crew' ||
-        op.kind === 'capy-subagents'
+        op.kind === 'capy-subagents' ||
+        op.kind === 'capy-tree' ||
+        op.kind === 'capy-sources' ||
+        op.kind === 'capy-link'
 
       if (
         (capyOff && personal) ||
@@ -227,7 +231,7 @@ export function createBotBridge({
           ...(!capyOff &&
           (takeSlot !== takeMcpSlot || redisEnabled()) &&
           (await supportsPersonalCapy())
-            ? { personalCapy: 3 }
+            ? { personalCapy: 3, capyProjects: 1 }
             : {}),
         })
       if (personal) {
@@ -242,17 +246,17 @@ export function createBotBridge({
           throw new AppError(503, 'bridge_temporary', 'Operação indisponível.')
         const token = /^Bearer (\S+)$/u.exec(c.req.header('Authorization') ?? '')?.[1]
 
-        return c.json(
-          await personalCapy(scope, op, async (session) => {
-            const live = token && (await authenticateToken(token, false, session))
+        const checkSession = async (session: ClientSession) => {
+          const live = token && (await authenticateToken(token, false, session))
 
-            if (!live || live.sessionId !== c.var.sessionId || live.user.id !== scope.userId)
-              throw new AppError(
-                403,
-                'bridge_session_required',
-                'Use a sessão humana do aplicativo.',
-              )
-          }),
+          if (!live || live.sessionId !== c.var.sessionId || live.user.id !== scope.userId)
+            throw new AppError(403, 'bridge_session_required', 'Use a sessão humana do aplicativo.')
+        }
+
+        return c.json(
+          op.kind === 'capy-tree' || op.kind === 'capy-sources' || op.kind === 'capy-link'
+            ? await capyLinks(scope, op, checkSession)
+            : await personalCapy(scope, op, checkSession),
         )
       }
       if (op.kind === 'invite') {

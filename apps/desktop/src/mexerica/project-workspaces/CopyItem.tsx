@@ -5,12 +5,10 @@ import { size } from '../files/labels.ts'
 
 import { statusSummary } from './plain-status.ts'
 
-import type { WorktreeStatus } from './contract.ts'
 import type { CopyRow, CopyStatus } from './isolated-copies.ts'
 
 export type RowState = {
   status?: CopyStatus
-  raw?: WorktreeStatus[]
   bytes?: number | null
   busy?: boolean
 }

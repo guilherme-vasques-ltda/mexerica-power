@@ -243,7 +243,8 @@ export function createCatalogActions(
   const reachable = async (bot: CatalogBot, id: string) =>
     (await reachableWithPolicy(bot, id)).connection
 
-  async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
+  /** The connections this member's bots could use, each with whether this one was given it. */
+  async function offered(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
     const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
     const rows = await composioConnections()
       .find({ teamId, userId, ...PERSONAL_ROWS, ...(toolkit ? { toolkit } : {}) })
@@ -252,20 +253,21 @@ export function createCatalogActions(
     const leaving = (await leavingAmong([userId])).size
     const usable = (row: ComposioConnection) => !leaving && owns(row) && reachableToolkit(row)
     const team = (await listedTeamConnections(teamId, userId, toolkit)).filter(reachableToolkit)
-    const open = await Promise.all(
-      [...(await liveCatalogRows(rows.filter(usable))), ...team].map(async (row) => {
-        const policy = await store.read({
-          teamId: bot.teamId,
-          botId: bot.botId,
-          connection: catalogConnectionKey(row._id),
-        })
 
-        return policy && policy.mode !== 'none' ? row : null
+    return await Promise.all(
+      [...(await liveCatalogRows(rows.filter(usable))), ...team].map(async (row) => {
+        const connection = catalogConnectionKey(row._id)
+        const policy = await store.read({ teamId: bot.teamId, botId: bot.botId, connection })
+
+        return { row, given: Boolean(policy && policy.mode !== 'none') }
       }),
     )
+  }
 
+  async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
+    const open = await offered(bot, toolkit)
+    const enabled = open.flatMap(({ row, given }) => (given ? [row] : []))
     const allowed = await bot.packGate?.()
-    const enabled = open.filter((row) => row !== null)
 
     return allowed ? enabled.filter((row) => allowed(row._id.toHexString())) : enabled
   }
@@ -291,7 +293,7 @@ export function createCatalogActions(
     )
   }
 
-  return { rateLimit, reachableWithPolicy, reachable, granted, tool, execute }
+  return { rateLimit, reachableWithPolicy, reachable, offered, granted, tool, execute }
 }
 
 /** The result as the bot gets it, cut to a size its context can hold. */

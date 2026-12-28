@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { liveInstructions } from './live-tools-schema.ts'
+import { liveInstructions } from './live-instructions.ts'
 import {
   asObject,
   captionLines,

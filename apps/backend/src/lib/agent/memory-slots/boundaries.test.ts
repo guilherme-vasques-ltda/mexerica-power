@@ -25,14 +25,13 @@ const SRC_DIR = join(import.meta.dir, '..', '..', '..')
 
 // ── Rule (a) allowlists ─────────────────────────────────────────────────────
 
-// Phase 2 PR 3 emptied the call-site allowlist: the chat path (tools,
-// finalizer, save frames) now resolves everything through the memory-slots
-// runtime. What remains is the single grandfathered import below.
+// The chat path (tools, finalizer, save frames) resolves everything through the
+// memory-slots runtime. What remains is exempted below, pair by pair.
 
 // REMOVAL TRIGGER — delete after one release cycle (once every live desktop
 // has re-fetched its historical chips at least once, ~one release after the
-// PR 3 deploy): routes/agent/routes-memories.ts keeps ONE memory-native import,
-// listAutoLearnedIngestItems, as the GET /memories/ingest/:sessionId fallback
+// PR 3 deploy): routes/agent/routes-memories.ts keeps one memory-native import
+// specifier, as the GET /memories/ingest/:sessionId fallback
 // for conversations that predate memory_runtime_ingest_events snapshots (the
 // desktop's MemoryIngestPartView fetches by eventId when a persisted chip has
 // no inline memories — that can target pre-deploy turns). Exact (file,
@@ -241,9 +240,9 @@ describe('memory SPI dependency rules (grep guards)', () => {
   })
 
   test('(e-fixture) the grandfathered ingest-fallback import still exists exactly as encoded', () => {
-    // Same forcing function as (d-fixture): when the fallback import is
-    // removed (its REMOVAL TRIGGER above), this test forces deleting the
-    // grandfather too instead of leaving a silent no-op allowlist entry.
+    // When the fallback import is removed (its REMOVAL TRIGGER above), this
+    // test forces deleting the grandfather too instead of leaving a silent
+    // no-op allowlist entry.
     const text = readFileSync(join(SRC_DIR, INGEST_FALLBACK_GRANDFATHER.file), 'utf8')
     const specifiers = importSpecifiers(text)
 

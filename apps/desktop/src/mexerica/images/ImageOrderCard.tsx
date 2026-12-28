@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
+import { BotMotion, ImagePlaceholder } from '../chat/BotMotion'
 import { useMediaUrl } from '../whatsapp/use-media'
 
 import { imageOrderId } from './contract'
@@ -88,6 +89,21 @@ function outcome(order: ImageOrder): string | null {
   }
 }
 
+function ImageArea({ order, url }: { order: ImageOrder; url?: string }) {
+  return (
+    <div
+      className="w-full max-w-md overflow-hidden rounded-lg border border-main bg-surface-sunken"
+      style={{ aspectRatio: `${order.width} / ${order.height}`, maxHeight: '24rem' }}
+    >
+      {url ? (
+        <img src={url} alt={order.prompt} className="h-full w-full object-contain" />
+      ) : (
+        <ImagePlaceholder />
+      )}
+    </div>
+  )
+}
+
 /** The finished image, read from the Bot's private files, never from fal.ai. */
 function ReadyImage({ order, file }: { order: ImageOrder; file: NonNullable<ImageOrder['file']> }) {
   const { shown, retry } = useMediaUrl(order.teamId, order.botId, file.id, file.type, true)
@@ -114,14 +130,7 @@ function ReadyImage({ order, file }: { order: ImageOrder; file: NonNullable<Imag
 
   return (
     <>
-      <div
-        className="w-full max-w-md overflow-hidden rounded-lg border border-main bg-surface-sunken"
-        style={{ aspectRatio: `${order.width} / ${order.height}` }}
-      >
-        {shown.state === 'ready' && (
-          <img src={shown.url} alt={order.prompt} className="h-full w-full object-contain" />
-        )}
-      </div>
+      <ImageArea order={order} url={shown.state === 'ready' ? shown.url : undefined} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[12px] text-tertiary">{t('Kept in the Bot’s files.')}</p>
         <Button size="sm" variant="secondary" onClick={() => void download()}>
@@ -145,6 +154,28 @@ export function ImageOrderCard({
   const decision = useImageDecision(userId, order)
   const said = outcome(order)
   const working = order.state === 'sending' || order.state === 'running'
+  const terms = (
+    <div className="rounded-lg border border-main px-3 py-2.5">
+      <p
+        dir="auto"
+        className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-main"
+      >
+        {order.prompt}
+      </p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
+        <dt className="text-tertiary">{t('Size')}</dt>
+        <dd className="text-main">
+          {SIZE[order.size]()} · {order.width} × {order.height}
+        </dd>
+        <dt className="text-tertiary">{t('Model')}</dt>
+        <dd className="text-main">{model}</dd>
+        <dt className="text-tertiary">{t('Maximum cost')}</dt>
+        <dd className="text-main">
+          {t('{cost}, on your fal.ai account', { cost: cost(order.maxCostUsd) })}
+        </dd>
+      </dl>
+    </div>
+  )
 
   return (
     <section
@@ -152,30 +183,25 @@ export function ImageOrderCard({
       className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
     >
       <div role="status" className="flex items-center gap-2 text-[14px] font-medium text-main">
-        <ImageIcon aria-hidden className="h-4 w-4 flex-shrink-0 text-tertiary" strokeWidth={2} />
+        {working ? (
+          <BotMotion state="generating" />
+        ) : order.state === 'waiting' || order.state === 'ready' ? (
+          <BotMotion state={order.state === 'waiting' ? 'asking' : 'ready'} />
+        ) : (
+          <ImageIcon aria-hidden className="h-4 w-4 flex-shrink-0 text-tertiary" strokeWidth={2} />
+        )}
         {title(order)}
       </div>
+      {working && <ImageArea order={order} />}
       {order.state === 'ready' && order.file && <ReadyImage order={order} file={order.file} />}
-      <div className="rounded-lg border border-main px-3 py-2.5">
-        <p
-          dir="auto"
-          className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-main"
-        >
-          {order.prompt}
-        </p>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
-          <dt className="text-tertiary">{t('Size')}</dt>
-          <dd className="text-main">
-            {SIZE[order.size]()} · {order.width} × {order.height}
-          </dd>
-          <dt className="text-tertiary">{t('Model')}</dt>
-          <dd className="text-main">{model}</dd>
-          <dt className="text-tertiary">{t('Maximum cost')}</dt>
-          <dd className="text-main">
-            {t('{cost}, on your fal.ai account', { cost: cost(order.maxCostUsd) })}
-          </dd>
-        </dl>
-      </div>
+      {order.state === 'ready' || working ? (
+        <details className="text-[12.5px] text-secondary">
+          <summary className="cursor-pointer">{t('Details')}</summary>
+          {terms}
+        </details>
+      ) : (
+        terms
+      )}
       {order.state === 'waiting' && (
         <p className="text-[12.5px] text-secondary">
           {t(

@@ -149,7 +149,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
       index: true,
       pages: true,
       ...(params.has('mintlify') ? { mcpQueryProfiles: ['mintlify_search'] } : {}),
-      ...(params.get('server') === 'old' ? {} : { preview: true }),
+      ...(params.get('server') === 'old' ? {} : { preview: true, botAccess: true }),
     }),
   atlasCatalogPage: (query: Query) => sent(page(query)),
   atlasCatalogCounts: (query: Query) => sent(counts(query)),
@@ -174,6 +174,7 @@ const known: Record<string, (...args: never[]) => unknown> = {
   ...calendlyMocks(params),
   ...linearMocks(params),
   ...githubAccountRuleMocks(params),
+  mexericaBoxAccountsList: () => Promise.resolve(null),
   ...boxAccountsMocks(params),
   mexericaMcpSiteIcon: (address: string) =>
     Promise.resolve(address.includes('exemplo') ? SITE_ICON : null),

@@ -7,8 +7,58 @@ import { includes, persistentVolumeClaimDeleteTarget, persistentVolumeDeleteTarg
 import { ClusterTable, NamespacedTable } from './tables'
 import { ChipList } from './ui'
 
-import type { BaseProps, NamespacedProps } from './shared'
+import type { Column } from '../../components/Table'
 import type { PersistentVolumeClaimItem, PersistentVolumeItem } from '../../types'
+import type { BaseProps, NamespacedProps } from './shared'
+
+const volumeColumns: Column<{
+  status: string
+  capacity: string | null
+  access_modes: string[]
+}>[] = [
+  {
+    key: 'status',
+    header: t('Status'),
+    width: 120,
+    sortAccessor: (r) => r.status,
+    render: (r) => <StatusBadge status={r.status} />,
+  },
+  {
+    key: 'capacity',
+    header: t('Capacity'),
+    width: 110,
+    sortAccessor: (r) => r.capacity ?? '',
+    render: (r) => (
+      <span className="font-mono text-[12px] text-secondary">{r.capacity || '-'}</span>
+    ),
+  },
+  {
+    key: 'access_modes',
+    header: t('Access|mode'),
+    width: 140,
+    sortAccessor: (r) => r.access_modes.join(','),
+    render: (r) => <ChipList values={r.access_modes} />,
+  },
+]
+
+function storageClassColumn(
+  onSelectStorageClass?: (name: string) => void,
+): Column<{ storage_class: string | null }> {
+  return {
+    key: 'storage_class',
+    header: t('Storage Class'),
+    width: 180,
+    sortAccessor: (r) => r.storage_class ?? '',
+    render: (r) => <span className="text-secondary">{r.storage_class || '-'}</span>,
+    onActivate: onSelectStorageClass
+      ? (r) => {
+          if (r.storage_class) onSelectStorageClass(r.storage_class)
+        }
+      : undefined,
+    canActivate: (r) => Boolean(r.storage_class),
+    activationLabel: (r) => t('Open storage class {name}', { name: r.storage_class ?? '' }),
+  }
+}
 
 export function PersistentVolumesView({
   onSelectClaim,
@@ -32,29 +82,7 @@ export function PersistentVolumesView({
         },
       })}
       columns={[
-        {
-          key: 'status',
-          header: t('Status'),
-          width: 120,
-          sortAccessor: (r) => r.status,
-          render: (r) => <StatusBadge status={r.status} />,
-        },
-        {
-          key: 'capacity',
-          header: t('Capacity'),
-          width: 110,
-          sortAccessor: (r) => r.capacity ?? '',
-          render: (r) => (
-            <span className="font-mono text-[12px] text-secondary">{r.capacity || '-'}</span>
-          ),
-        },
-        {
-          key: 'access_modes',
-          header: t('Access|mode'),
-          width: 140,
-          sortAccessor: (r) => r.access_modes.join(','),
-          render: (r) => <ChipList values={r.access_modes} />,
-        },
+        ...volumeColumns,
         {
           key: 'reclaim_policy',
           header: t('Reclaim'),
@@ -80,20 +108,7 @@ export function PersistentVolumesView({
           canActivate: (r) => r.claim?.split('/').length === 2,
           activationLabel: (r) => t('Open claim {name}', { name: r.claim ?? '' }),
         },
-        {
-          key: 'storage_class',
-          header: t('Storage Class'),
-          width: 180,
-          sortAccessor: (r) => r.storage_class ?? '',
-          render: (r) => <span className="text-secondary">{r.storage_class || '-'}</span>,
-          onActivate: onSelectStorageClass
-            ? (r) => {
-                if (r.storage_class) onSelectStorageClass(r.storage_class)
-              }
-            : undefined,
-          canActivate: (r) => Boolean(r.storage_class),
-          activationLabel: (r) => t('Open storage class {name}', { name: r.storage_class ?? '' }),
-        },
+        storageClassColumn(onSelectStorageClass),
       ]}
     />
   )
@@ -121,29 +136,7 @@ export function PersistentVolumeClaimsView({
         includes(r.storage_class, f)
       }
       columns={[
-        {
-          key: 'status',
-          header: t('Status'),
-          width: 120,
-          sortAccessor: (r) => r.status,
-          render: (r) => <StatusBadge status={r.status} />,
-        },
-        {
-          key: 'capacity',
-          header: t('Capacity'),
-          width: 110,
-          sortAccessor: (r) => r.capacity ?? '',
-          render: (r) => (
-            <span className="font-mono text-[12px] text-secondary">{r.capacity || '-'}</span>
-          ),
-        },
-        {
-          key: 'access_modes',
-          header: t('Access|mode'),
-          width: 140,
-          sortAccessor: (r) => r.access_modes.join(','),
-          render: (r) => <ChipList values={r.access_modes} />,
-        },
+        ...volumeColumns,
         {
           key: 'volume',
           header: t('Volume'),
@@ -160,20 +153,7 @@ export function PersistentVolumeClaimsView({
           canActivate: (r) => Boolean(r.volume),
           activationLabel: (r) => t('Open volume {name}', { name: r.volume ?? '' }),
         },
-        {
-          key: 'storage_class',
-          header: t('Storage Class'),
-          width: 180,
-          sortAccessor: (r) => r.storage_class ?? '',
-          render: (r) => <span className="text-secondary">{r.storage_class || '-'}</span>,
-          onActivate: onSelectStorageClass
-            ? (r) => {
-                if (r.storage_class) onSelectStorageClass(r.storage_class)
-              }
-            : undefined,
-          canActivate: (r) => Boolean(r.storage_class),
-          activationLabel: (r) => t('Open storage class {name}', { name: r.storage_class ?? '' }),
-        },
+        storageClassColumn(onSelectStorageClass),
       ]}
     />
   )

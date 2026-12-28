@@ -4,7 +4,6 @@ export type SlackEventEnvelope = {
   challenge?: string
   team_id?: string
   event_id?: string
-  event_time?: number
   event?: SlackMessageEvent
 }
 
@@ -12,7 +11,6 @@ export type SlackEventEnvelope = {
 // which assistant thread the event is about, and what the user was viewing in
 // Slack at the time (the assistant panel opens in a split view next to it).
 export type SlackAssistantThreadInfo = {
-  user_id?: string
   channel_id?: string
   thread_ts?: string
   context?: { channel_id?: string; team_id?: string; enterprise_id?: string }
@@ -38,7 +36,7 @@ export type SlackMessageEvent = {
   bot_id?: string
   // Per-turn token Slack attaches to message.*/app_mention payloads. Required
   // to call assistant.search.context with a bot token (the slack_search tool);
-  // plumbed through to createSlackReplyToolContext.
+  // see createSlackReplyToolContext.
   action_token?: string
   assistant_thread?: SlackAssistantThreadInfo
   // Present on app_home_opened: which App Home tab was opened ('home',
@@ -67,10 +65,6 @@ export type SlackRuntime = {
   slackWorkspaceId: string
 }
 
-export type SlackAppMentionEvent = SlackMessageEvent & {
-  type: 'app_mention'
-}
-
 // Identifies a thread's rolling transcript (slack_agent_threads).
 export type SlackThreadKey = {
   slackWorkspaceId: string
@@ -95,9 +89,5 @@ export type SlackInteractionPayload = {
   // block_actions; absent for view (Home tab) actions, where Slack ignores the
   // interaction response body and updates must go through views.publish / a DM.
   response_url?: string
-  // Present when the action originated from a published view (Home tab). Such
-  // actions carry no response_url — Slack ignores the interaction response
-  // body, so feedback must go through views.publish (or a DM) instead.
-  view?: { type?: string }
   actions?: { action_id?: string; selected_conversation?: string; value?: string }[]
 }

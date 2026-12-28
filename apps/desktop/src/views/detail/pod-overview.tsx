@@ -313,9 +313,8 @@ export function PodOverview({
               </div>
               <PodEnvSection
                 namespace={data.namespace || namespace}
-                containers={[selectedContainer]}
+                container={selectedContainer}
                 onNavigate={onNavigate}
-                embedded
               />
             </div>
             <div>

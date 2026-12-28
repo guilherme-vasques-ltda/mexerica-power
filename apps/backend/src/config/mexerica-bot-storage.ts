@@ -53,6 +53,9 @@ export type MexericaBotStorageSettings = {
   driveServerDisk?: boolean
   /** A person may delete one of their own archived Bots for good, with its files (MEP-1606). On unless turned off. */
   botDeletion?: boolean
+  pageComments?: boolean
+  /** A person may make a public link of a Drive file, document or folder (MEP-2214). On unless turned off. */
+  publicLinks?: boolean
 }
 
 export type ManagedBucket = {
@@ -66,8 +69,8 @@ export type ManagedBucket = {
 const MiB = 1024 * 1024
 const GiB = 1024 * MiB
 
-function managedBucket(enabled: boolean): ManagedBucket | null {
-  if (!enabled || !bool('MEXERICA_BOT_STORAGE_MANAGED', false)) return null
+function managedBucket(): ManagedBucket | null {
+  if (!bool('MEXERICA_BOT_STORAGE_MANAGED', false)) return null
   const endpoint = optional('MEXERICA_BOT_STORAGE_MANAGED_ENDPOINT')
   const bucket = optional('MEXERICA_BOT_STORAGE_MANAGED_BUCKET')
   const accessKeyId = optional('MEXERICA_BOT_STORAGE_MANAGED_ACCESS_KEY_ID')
@@ -102,7 +105,9 @@ const OFF: MexericaBotStorageSettings = {
   device: false,
   driveManaged: false,
   driveServerDisk: false,
+  pageComments: false,
   botDeletion: false,
+  publicLinks: false,
 }
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
@@ -124,7 +129,7 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
       Boolean(optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY')),
     s3Endpoints: optionalList('MEXERICA_BOT_STORAGE_S3_ENDPOINTS'),
     encryptionKeyId: optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID') ?? 'v1',
-    managed: managedBucket(true),
+    managed: managedBucket(),
     freeBytes: optional('MEXERICA_BOT_STORAGE_FREE_MB')
       ? boundedInt('MEXERICA_BOT_STORAGE_FREE_MB', 1024, { min: 0, max: 1_048_576 }) * MiB
       : bool('MEXERICA_BOT_STORAGE_MANAGED', false)
@@ -136,6 +141,8 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
     device: bool('MEXERICA_BOT_STORAGE_DEVICE', false),
     driveManaged: bool('MEXERICA_DRIVE_MANAGED', false),
     driveServerDisk: bool('MEXERICA_DRIVE_SERVER_DISK', false),
+    pageComments: bool('MEXERICA_PAGE_COMMENTS', true),
     botDeletion: bool('MEXERICA_BOT_DELETION', true),
+    publicLinks: bool('MEXERICA_DRIVE_PUBLIC_LINKS', true),
   }
 }

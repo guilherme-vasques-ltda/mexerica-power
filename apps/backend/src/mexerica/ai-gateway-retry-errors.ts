@@ -204,8 +204,3 @@ export function classifyTransientNetworkError(error: unknown): TransientErrorCla
 
   return null
 }
-
-/** True only for transient pre-stream connection, socket, or TLS handshake drops. */
-export function isTransientNetworkError(error: unknown): boolean {
-  return classifyTransientNetworkError(error) !== null
-}

@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto'
 
 import { BSON } from 'mongodb'
 
+import { SENSITIVE_FIELD, looksSensitiveValue } from '@/lib/database-query/audit'
+import { REDACTED_VALUE } from '@/lib/database-query/sanitize'
+
 import type { DatabaseChangeKind, MongoDatabaseChangeOperation } from '@/models'
 
 export const DATABASE_CHANGE_TIMEOUT_MS = 15_000
@@ -9,7 +12,6 @@ export const DATABASE_CHANGE_MAX_AFFECTED_DOCUMENTS = 10_000
 export const DATABASE_CHANGE_MAX_INSERT_DOCUMENTS = 1_000
 
 const PREVIEW_MAX_BYTES = 64_000
-const REDACTED_VALUE = '[REDACTED]'
 const SYSTEM_DATABASES = new Set(['admin', 'config', 'local'])
 const FORBIDDEN_OPERATORS = new Set(['$where', '$function', '$accumulator'])
 const ALLOWED_UPDATE_OPERATORS = new Set([
@@ -27,17 +29,6 @@ const ALLOWED_UPDATE_OPERATORS = new Set([
   '$set',
   '$unset',
 ])
-const SENSITIVE_FIELD =
-  /(password|passwd|pwd|secret|token|apikey|authorization|cookie|privatekey|connectionuri|connectionstring|credential|email|phone|mobile|address|ssn|socialsecurity|idcard|creditcard)/i
-// Two patterns rather than one alternation: the first is anchored, the second
-// is not, and spelling that out keeps either half readable on its own.
-const SENSITIVE_VALUE_PREFIX =
-  /^(?:bearer\s+\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+|-----BEGIN [^-]*PRIVATE KEY-----)/i
-const SENSITIVE_VALUE_URI = /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql):\/\/[^\s/:@]+:[^\s@]+@/i
-
-function looksSensitiveValue(value: string): boolean {
-  return SENSITIVE_VALUE_PREFIX.test(value) || SENSITIVE_VALUE_URI.test(value)
-}
 
 export type MongoDatabaseChangeStatement = {
   operation: MongoDatabaseChangeOperation

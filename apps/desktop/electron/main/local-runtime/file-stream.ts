@@ -5,18 +5,16 @@ import {
   RUNTIME_FILE_OUTPUT_MAX,
   RUNTIME_FILE_PROGRAM,
 } from '../../../../backend/src/lib/claude-code-preview/runtime-file-program.ts'
-
 import { moveFolderReply } from '../mexerica/conversation-move/folder.ts'
 
+import { LocalStream } from './local-stream.ts'
+
 import type { LocalRuntimeState } from './controller-types.ts'
-import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { ChildProcess } from 'node:child_process'
 
 /** A bounded, read-only operation on the existing authenticated device tunnel. */
-export class LocalFileStream implements SocketLike {
-  readyState = 0
+export class LocalFileStream extends LocalStream {
   private child?: ChildProcess
-  private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
 
   private readonly workspace: string
   private readonly sessionHomesRoot: string
@@ -36,20 +34,9 @@ export class LocalFileStream implements SocketLike {
   }
 
   constructor(workspace: string, sessionHomesRoot = '') {
+    super()
     this.workspace = workspace
     this.sessionHomesRoot = sessionHomesRoot
-    queueMicrotask(() => {
-      if (this.readyState !== 0) return
-      this.readyState = 1
-      this.emit('open', {})
-    })
-  }
-
-  addEventListener(type: string, listener: (event: SocketEvent) => void): void {
-    const set = this.listeners.get(type) ?? new Set()
-
-    set.add(listener)
-    this.listeners.set(type, set)
   }
 
   send(input: string): void {
@@ -128,15 +115,7 @@ export class LocalFileStream implements SocketLike {
     )
   }
 
-  close(): void {
-    if (this.readyState === 3) return
-    this.readyState = 3
+  protected override release(): void {
     this.child?.kill()
-    this.emit('close', { code: 1000 })
-    this.listeners.clear()
-  }
-
-  private emit(type: string, event: SocketEvent): void {
-    for (const listener of this.listeners.get(type) ?? []) listener(event)
   }
 }

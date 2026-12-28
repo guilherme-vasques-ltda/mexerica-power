@@ -32,7 +32,9 @@ export function ReplaceInstaboxKeyDialog({
       onSaved()
       onClose()
     } catch (cause) {
-      toast.apiError(t('Could not replace the API key'), cause)
+      toast.apiError(t('Could not replace the API key'), cause, {
+        fallback: t('Check your connection and try again.'),
+      })
       setBusy(false)
     }
   }

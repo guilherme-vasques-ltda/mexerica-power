@@ -232,6 +232,4 @@ export function usePanelSessionBridge(acc: Acc) {
     setTabAuditReadOnly,
     pendingImport,
   ])
-
-  return {}
 }

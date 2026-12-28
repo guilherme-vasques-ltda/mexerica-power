@@ -1,3 +1,4 @@
+import { providerFetch } from '@/lib/byos/provider-fetch'
 import { decryptResendSecret } from '@/lib/byos/secrets'
 
 import type { ResendIntegrationBinding } from '@/models'
@@ -6,7 +7,6 @@ import type { ResendIntegrationBinding } from '@/models'
 // by the user — no OAuth, no token exchange, no expiry. Confirmed against
 // resend.com/docs.
 export const RESEND_API_BASE_URL = 'https://api.resend.com'
-const FETCH_TIMEOUT_MS = 30_000
 
 export class ResendApiError extends Error {
   constructor(
@@ -21,31 +21,20 @@ export class ResendApiError extends Error {
   }
 }
 
+const resendFetch = providerFetch('Resend', ResendApiError)
+
 export function apiKeyFromBinding(binding: ResendIntegrationBinding): string {
   return decryptResendSecret(binding.encryptedApiKey)
 }
 
 async function resendGet(apiKey: string, path: string): Promise<unknown> {
-  let res: Response
+  const res = await resendFetch(`${RESEND_API_BASE_URL}${path}`, {
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    },
+  })
 
-  try {
-    res = await fetch(`${RESEND_API_BASE_URL}${path}`, {
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    })
-  } catch (e) {
-    const name = (e as { name?: string }).name
-
-    if (name === 'TimeoutError' || name === 'AbortError') {
-      throw new ResendApiError(504, `Resend request timed out after ${String(FETCH_TIMEOUT_MS)}ms`)
-    }
-    const message = e instanceof Error ? e.message : 'unknown transport error'
-
-    throw new ResendApiError(502, `Resend request failed: ${message}`)
-  }
   if (!res.ok) {
     let detail = `HTTP ${String(res.status)}`
     let code: string | null = null

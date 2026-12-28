@@ -10,6 +10,5 @@ export function vaultPasswordChannels(password = vaultPassword()) {
     'vaultPassword:create': (_e: unknown, kind: SecretKind, secret: string, fresh?: boolean) =>
       password.create(kind, secret, fresh === true),
     'vaultPassword:unlock': (_e: unknown, secret: string) => password.unlock(secret),
-    'vaultPassword:sync': () => password.sync(),
   }
 }

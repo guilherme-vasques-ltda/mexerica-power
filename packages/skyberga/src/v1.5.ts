@@ -5,19 +5,6 @@ import { canCapture, hasExecutionGrant, isSkybergaGrant, type ExecutionMode } fr
 import { isLiveProvider, isLiveSnapshot } from './live.ts'
 import { LIVE_TOOLS, type LiveTool } from './live-tools.ts'
 import { bool, id, literal, record, scope, type Infer } from './schema.ts'
-import { INK_ERRORS, isInkErrorCode, type InkErrorCode } from './ink.ts'
-import {
-  QUICK_ERRORS,
-  VERIFY_ERRORS,
-  VOICE_ERRORS,
-  isQuickErrorCode,
-  isVerifyErrorCode,
-  isVoiceErrorCode,
-  type QuickErrorCode,
-  type VerifyErrorCode,
-  type VoiceErrorCode,
-} from './quick.ts'
-import { isErrorCode, type SkybergaErrorCode } from './v1.4.ts'
 
 export * from './v1.4.ts'
 export { consistentEvidence } from './evidence.ts'
@@ -57,19 +44,6 @@ export type LiveToolRouteV15 = { via: 'session-controller' } & (
   | { policy: 'approval_required'; request: LiveToolRequestV15 & { tool: ExecutionMode } }
 )
 
-export type SkybergaErrorCodeV15 =
-  SkybergaErrorCode | InkErrorCode | QuickErrorCode | VoiceErrorCode | VerifyErrorCode
-export const isErrorCodeV15 = (value: unknown): value is SkybergaErrorCodeV15 =>
-  isErrorCode(value) ||
-  isInkErrorCode(value) ||
-  isQuickErrorCode(value) ||
-  isVoiceErrorCode(value) ||
-  isVerifyErrorCode(value)
-export const SKYBERGA_INK_ERRORS = INK_ERRORS
-export const SKYBERGA_QUICK_ERRORS = QUICK_ERRORS
-export const SKYBERGA_VOICE_ERRORS = VOICE_ERRORS
-export const SKYBERGA_VERIFY_ERRORS = VERIFY_ERRORS
-
 /** Compares major.minor contract versions; returns true only when advertised >= required. */
 export function supportsContractVersion(advertised: unknown, required = '1.5'): boolean {
   if (typeof advertised !== 'string') return false
@@ -91,7 +65,6 @@ export function routeLiveToolV15(
   snapshot: unknown,
   request: unknown,
   facts: unknown,
-  negotiatedVersion: string = SKYBERGA_CONTRACT_VERSION,
 ): LiveToolRouteV15 | null {
   if (
     !isLiveSnapshot(snapshot) ||
@@ -120,11 +93,7 @@ export function routeLiveToolV15(
 
   const { tool } = request
 
-  if (tool === 'draw') {
-    if (!supportsContractVersion(negotiatedVersion, '1.5')) return null
-    return { via: 'session-controller', policy: 'read_only', request: { ...request, tool } }
-  }
-  if (tool === 'show' || tool === 'find' || tool === 'check') {
+  if (tool === 'draw' || tool === 'show' || tool === 'find' || tool === 'check') {
     return { via: 'session-controller', policy: 'read_only', request: { ...request, tool } }
   }
   const execTool: Exclude<LiveTool, 'show' | 'find' | 'check'> = tool

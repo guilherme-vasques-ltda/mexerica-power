@@ -1,0 +1,50 @@
+{
+  "baseCommit": "96a0231b0",
+  "model": "opus",
+  "judgeModel": "sonnet",
+  "timeoutMinutes": 40,
+  "maxTurns": 150,
+  "install": [
+    { "cwd": ".", "command": "bun install --frozen-lockfile" },
+    { "cwd": "apps/backend", "command": "bun install --frozen-lockfile" },
+    {
+      "cwd": "apps/desktop",
+      "command": "ELECTRON_SKIP_BINARY_DOWNLOAD=1 pnpm install --frozen-lockfile"
+    }
+  ],
+  "warm": [
+    { "cwd": "apps/desktop", "command": "npx tsc -b --noEmit" },
+    {
+      "cwd": "apps/backend",
+      "command": "NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit --incremental --tsBuildInfoFile node_modules/.tmp/eval.tsbuildinfo"
+    }
+  ],
+  "agentFiles": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "CONTRIBUTING.md",
+    ".claude",
+    "apps/desktop/CLAUDE.md",
+    "apps/backend/CLAUDE.md",
+    "package.json",
+    "scripts/check-changed.mjs",
+    "scripts/check-changed",
+    "scripts/on-main.mjs",
+    "scripts/check-layer-imports.mjs",
+    "scripts/agent-hooks"
+  ],
+  "dropEnv": "^(GH_|GITHUB_|AWS_|CLOUDSDK_|GOOGLE_|GIT_|LINEAR_|SLACK_|CLAUDECODE$|CLAUDE_EFFORT|CLAUDE_PID|CLAUDE_ADDITIONAL|CLAUDE_SESSION_INGRESS|CLAUDE_CODE_(BASE_REF|MESSAGING|SESSION|CHILD|REMOTE|USER_EMAIL|ADDITIONAL|TEE|SYNC|WORKER|CONTAINER))",
+  "allowedTools": [
+    "Bash",
+    "Read",
+    "Edit",
+    "Write",
+    "MultiEdit",
+    "Grep",
+    "Glob",
+    "Skill",
+    "Agent",
+    "TodoWrite"
+  ]
+}

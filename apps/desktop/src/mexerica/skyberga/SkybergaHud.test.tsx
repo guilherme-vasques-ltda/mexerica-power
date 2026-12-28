@@ -56,9 +56,16 @@ async function render(node: ReturnType<typeof createElement>) {
     await settle()
   })
   const all = (selector: string) => [...container.querySelectorAll(selector)]
+  // A key cap that waits for the focus holds its place, and nobody reads it.
+  const words = (b: ReturnType<typeof all>[number]) =>
+    [...b.childNodes]
+      .filter((node) => !(node as unknown as Element).classList?.contains('invisible'))
+      .map((node) => node.textContent)
+      .join('')
+      .trim()
   const button = (name: string) =>
     all('button').find(
-      (b) => b.textContent.trim() === name || b.getAttribute('aria-label') === name,
+      (b) => words(b) === name || b.getAttribute('aria-label') === name,
     ) as unknown as HTMLButtonElement | undefined
   const radio = (name: string) =>
     all('[role="radio"]').find((r) => r.textContent === name) as unknown as HTMLElement
@@ -102,7 +109,6 @@ async function mount(snapshot: Props['snapshot'], extra: Partial<Props> = {}) {
     onApproval: log('approval'),
     onSend: log('send'),
     onAction: log('action'),
-    onAcknowledged: log('acknowledged'),
     ...extra,
   }
   const view = await render(createElement(SkybergaHudView, props))
@@ -128,10 +134,6 @@ const key = (on: Element, name: string, init: Record<string, unknown> = {}) =>
       }) as unknown as Event,
     )
   })
-
-test('there are 26 canonical fixtures', () => {
-  assert.equal(names.length, 26)
-})
 
 for (const name of names) {
   test(`${name}: renders with its roles, names and controls`, async () => {
@@ -283,24 +285,6 @@ test('the approval card answers with its own ticket, from the panel', async () =
   assert.deepEqual(calls, [['approval', 'deny', 'ticket-demo']])
 })
 
-test('every session shows Show me first; Act asks once before it turns on', async () => {
-  const { container, radio, button, click, calls } = await mount(fixtures.idle)
-
-  assert.equal(radio('Show me').getAttribute('aria-checked'), 'true')
-  assert.match(radio('Show me').className, /bg-state-selected/)
-  await click(radio('Act'))
-  assert.deepEqual(calls, [], 'no mode change before the person accepts')
-  assert.match(container.textContent, /moves the mouse and types for you/)
-  await click(button('Not now'))
-  assert.deepEqual(calls, [])
-  await click(radio('Act'))
-  await click(button('Turn Act on'))
-  assert.deepEqual(calls, [
-    ['acknowledged', 'act'],
-    ['mode', 'act'],
-  ])
-})
-
 test('Act is filled when on, and going back to Show me is immediate', async () => {
   const { radio, click, calls } = await mount(fixtures.acting)
 
@@ -310,74 +294,8 @@ test('Act is filled when on, and going back to Show me is immediate', async () =
   assert.deepEqual(calls, [['mode', 'show']])
 })
 
-test('Act is off, with the reason, when Settings does not allow it', async () => {
-  const { radio, click, calls } = await mount(fixtures.idle, {
-    actAllowed: false,
-    acknowledged: ['background', 'act'],
-  })
-
-  assert.equal(radio('Act').getAttribute('aria-disabled'), 'true')
-  assert.equal(radio('Act').getAttribute('title'), 'Turn it on in Settings › Skyberga')
-  await click(radio('Act'))
-  assert.deepEqual(calls, [])
-})
-
-// Regression (B.1 item 3): the open Act question survived Settings taking Act away.
-test('the Act question is cancelled when Settings takes Act away, and does not come back', async () => {
-  const { container, radio, button, click, calls, update } = await mount(fixtures.idle)
-  const asking = () => Boolean(container.querySelector('[role="group"][aria-label="Turn Act on"]'))
-
-  await click(radio('Act'))
-  assert.equal(asking(), true)
-  const accept = button('Turn Act on')
-
-  await update({ actAllowed: false })
-  assert.equal(asking(), false, 'the question closed with the permission')
-  assert.equal(button('Turn Act on'), undefined)
-  // The button the person was about to press is gone; pressing what is left of it does nothing.
-  await click(accept)
-  assert.deepEqual(calls, [])
-  // Allowing Act again does not answer for the person: the question was cancelled, not hidden.
-  await update({ actAllowed: true })
-  assert.equal(asking(), false)
-  assert.deepEqual(calls, [])
-  await click(radio('Act'))
-  await click(button('Turn Act on'))
-  assert.deepEqual(calls, [
-    ['acknowledged', 'act'],
-    ['mode', 'act'],
-  ])
-})
-
-test('the Act question does not outlive its session or its generation', async () => {
-  const changes = [
-    { ...fixtures.idle, generation: fixtures.idle.generation + 1 },
-    { ...fixtures.idle, sessionId: 'session-other' },
-    fixtures.pointing,
-  ]
-
-  for (const next of changes) {
-    const { container, radio, click, calls, update } = await mount(fixtures.idle)
-    const asking = () =>
-      Boolean(container.querySelector('[role="group"][aria-label="Turn Act on"]'))
-
-    await click(radio('Act'))
-    assert.equal(asking(), true)
-    // A later revision of the same generation is the same question.
-    await update({ snapshot: { ...fixtures.idle, revision: fixtures.idle.revision + 1 } })
-    assert.equal(asking(), true)
-    await update({ snapshot: next })
-    assert.equal(asking(), false)
-    await update({ snapshot: fixtures.idle })
-    assert.equal(asking(), false, 'going back does not reopen it')
-    assert.deepEqual(calls, [])
-  }
-})
-
 test('the mode can be changed after an error: the session goes on', async () => {
-  const { container, radio, click, calls } = await mount(fixtures.error_409, {
-    acknowledged: ['background', 'act'],
-  })
+  const { container, radio, click, calls } = await mount(fixtures.error_409, {})
   const next = radio('Show me').getAttribute('aria-checked') === 'true' ? 'Act' : 'Show me'
 
   assert.notEqual(
@@ -390,9 +308,7 @@ test('the mode can be changed after an error: the session goes on', async () => 
 
 test('the mode cannot be changed while pointing or after the end', async () => {
   for (const name of ['pointing', 'confirming_crop', 'stopped'] as const) {
-    const { container, radio, click, calls } = await mount(fixtures[name], {
-      acknowledged: ['background', 'act'],
-    })
+    const { container, radio, click, calls } = await mount(fixtures[name], {})
 
     assert.equal(
       container.querySelector('[role="radiogroup"]')?.getAttribute('aria-disabled'),
@@ -575,6 +491,63 @@ test('the microphone is push to talk: a hold records, a tap does not', async () 
   await pointer('pointerup')
   assert.deepEqual(voice.slice(2), ['start', ['stop', false]])
   assert.equal(container.querySelector('span > [role="status"]')?.textContent, 'Hold to talk')
+})
+
+test('the hold outlives the button moving away, and sliding off it throws the recording away', async () => {
+  const clock = { now: FIXTURE_NOW }
+  const voice: unknown[] = []
+  const { button } = await mount(fixtures.idle, {
+    now: () => clock.now,
+    voice: {
+      available: true,
+      recording: false,
+      onStart: () => voice.push('start'),
+      onStop: (keep) => voice.push(['stop', keep]),
+    },
+  })
+  const mic = button('Hold to talk') as unknown as HTMLElement
+  let top = 200
+  let captured = 0
+  const pointer = (name: string, screenX: number, screenY: number) =>
+    act(() => {
+      const at = { bubbles: true, pointerId: 1, screenX, screenY, clientX: screenX - 1000 }
+
+      mic.dispatchEvent(
+        new dom.PointerEvent(name, { ...at, clientY: screenY - 500 }) as unknown as Event,
+      )
+    })
+
+  mic.getBoundingClientRect = () => new dom.DOMRect(100, top, 28, 28) as unknown as DOMRect
+  mic.setPointerCapture = () => {
+    captured++
+  }
+
+  // The notice above goes away: the button moves up and the pointer stays where it was.
+  await pointer('pointerdown', 1110, 710)
+  top = 150
+  await pointer('pointerout', 1110, 710)
+  await pointer('pointerleave', 1110, 710)
+  clock.now += 900
+  assert.deepEqual(voice, ['start'], 'still listening')
+  await pointer('pointerup', 1112, 712)
+  assert.deepEqual(voice.splice(0), ['start', ['stop', true]])
+
+  // The hand slides off and lets go there.
+  top = 200
+  await pointer('pointerdown', 1110, 710)
+  clock.now += 900
+  await pointer('pointerout', 1140, 710)
+  assert.deepEqual(voice, ['start'], 'nothing is sent while the button is down')
+  await pointer('pointerup', 1140, 710)
+  assert.deepEqual(voice.splice(0), ['start', ['stop', false]])
+
+  // Off and back on again is still the same hold.
+  await pointer('pointerdown', 1110, 710)
+  clock.now += 900
+  await pointer('pointerout', 1140, 710)
+  await pointer('pointerup', 1110, 710)
+  assert.deepEqual(voice, ['start', ['stop', true]])
+  assert.equal(captured, 3)
 })
 
 test('with no voice set up the microphone is off and says where to turn it on', async () => {
@@ -907,6 +880,33 @@ test('on a bridge, a 409 on start shows as a 409, and Try again asks main again'
   assert.ok(button('Stop'))
 })
 
+test('on a bridge, a refused approval is not blamed on the app, and Decline still answers', async () => {
+  const slow = slowBridge()
+  const waiting = skybergaFixtures.awaiting_approval
+  const { container, button, click } = await render(
+    createElement(SkybergaHud, {
+      bridge: slow.bridge,
+      conversationId: 'conversation-demo',
+      now: () => waiting.approval.issuedAt + 1000,
+      onClose: noop,
+      onSend: noop,
+    }),
+  )
+
+  await slow.read(waiting)
+  await click(button('Decline'))
+  await slow.reply({ ok: false, error: 'policy_denied' })
+  assert.match(container.textContent, /Your answer did not go through/)
+  assert.doesNotMatch(container.textContent, /This app is protected/)
+  await click(button('Decline'))
+  assert.equal(slow.commands.length, 2)
+  await slow.reply({ ok: false, error: 'comm_error' })
+  assert.match(container.textContent, /I lost the connection to the Mac/)
+  assert.doesNotMatch(container.textContent, /Your answer did not go through/)
+  await click(button('Decline'))
+  assert.equal(slow.commands.length, 3)
+})
+
 test('on a bridge, the panel does not start a session unless asked to', async () => {
   const bridge = createMemoryBridge(null)
   const { container, button } = await render(
@@ -952,13 +952,6 @@ test('only the latest pause revision enables Resume, and only a click sends it',
 
 // ---- Contract 1.2: three modes, and the evidence of an action.
 const v12 = v12Fixtures.snapshots as Record<keyof typeof v12Fixtures.snapshots, Snapshot>
-const QUESTIONS = {
-  background: {
-    accept: 'Turn Background on',
-    says: /without moving your mouse or taking your keyboard/,
-  },
-  act: { accept: 'Turn Act on', says: /moves the mouse and types for you/ },
-} as const
 const LABEL = { background: 'Background', act: 'Act' } as const
 
 test('the three modes are one radio group, in order, each saying what it does', async () => {
@@ -1038,81 +1031,24 @@ test('Background lit is filled like Act, and says where the mouse stays', async 
   assert.doesNotMatch(container.textContent, /Move the mouse or type to take over/)
 })
 
-test('each mode that acts asks its own question before it first turns on', async () => {
-  for (const mode of ['background', 'act'] as const) {
-    const other = mode === 'act' ? 'background' : 'act'
-    const { container, radio, button, click, calls } = await mount(fixtures.idle)
-    const question = () => container.querySelector('[data-mode-question]')
+test('a mode that acts turns on at the click, with nothing to accept first', async () => {
+  for (const [from, mode] of [
+    [fixtures.idle, 'background'],
+    [fixtures.idle, 'act'],
+    [fixtures.acting, 'background'],
+    [v12.background, 'act'],
+  ] as const) {
+    const { radio, click, calls } = await mount(from)
 
     await click(radio(LABEL[mode]))
-    assert.deepEqual(calls, [], 'no mode change before the person accepts')
-    assert.equal(question()?.getAttribute('data-mode-question'), mode)
-    assert.equal(question()?.getAttribute('aria-label'), QUESTIONS[mode].accept)
-    assert.match(question()?.textContent ?? '', QUESTIONS[mode].says)
-    assert.doesNotMatch(question()?.textContent ?? '', QUESTIONS[other].says)
-    assert.equal(button(QUESTIONS[other].accept), undefined, 'only this mode is on offer')
-    await click(button('Not now'))
-    assert.equal(question(), null)
-    assert.deepEqual(calls, [])
-    await click(radio(LABEL[mode]))
-    await click(button(QUESTIONS[mode].accept))
-    assert.deepEqual(calls, [
-      ['acknowledged', mode],
-      ['mode', mode],
-    ])
-    assert.equal(question(), null)
+    assert.deepEqual(calls, [['mode', mode]])
   }
-})
-
-test('a yes to one mode is never a yes to the other', async () => {
-  for (const mode of ['background', 'act'] as const) {
-    const other = mode === 'act' ? 'background' : 'act'
-    const { container, radio, button, click, calls } = await mount(fixtures.idle, {
-      acknowledged: [other],
-    })
-
-    // The other one was accepted before: it turns on at the click. This one still asks.
-    await click(radio(LABEL[mode]))
-    assert.deepEqual(calls, [], `${mode} still asks`)
-    assert.equal(
-      container.querySelector('[data-mode-question]')?.getAttribute('data-mode-question'),
-      mode,
-    )
-    // Choosing the other while this question is open drops the question and asks nothing new.
-    await click(radio(LABEL[other]))
-    assert.deepEqual(calls, [['mode', other]])
-    assert.equal(container.querySelector('[data-mode-question]'), null)
-    assert.equal(button(QUESTIONS[mode].accept), undefined)
-  }
-})
-
-test('going from one mode that acts to the other asks too, and back to Show me never does', async () => {
-  const { container, radio, button, click, calls } = await mount(fixtures.acting)
-
-  assert.equal(radio('Act').getAttribute('aria-checked'), 'true')
-  await click(radio('Background'))
-  assert.deepEqual(calls, [], 'Act being on is not a yes to Background')
-  assert.ok(container.querySelector('[data-mode-question="background"]'))
-  await click(radio('Show me'))
-  assert.deepEqual(calls, [['mode', 'show']])
-  assert.equal(container.querySelector('[data-mode-question]'), null, 'and the question is gone')
-  assert.equal(button('Turn Background on'), undefined)
-  const back = await mount(v12.background, { acknowledged: ['background'] })
-
-  await back.click(back.radio('Act'))
-  assert.deepEqual(back.calls, [])
-  await back.click(back.button('Turn Act on'))
-  assert.deepEqual(back.calls, [
-    ['acknowledged', 'act'],
-    ['mode', 'act'],
-  ])
 })
 
 test('with Settings not allowing it, neither mode that acts can be chosen, and both say why', async () => {
   for (const snapshot of [fixtures.idle, v12.background, fixtures.acting]) {
     const { radio, click, calls, container } = await mount(snapshot, {
       actAllowed: false,
-      acknowledged: ['background', 'act'],
     })
 
     for (const label of ['Background', 'Act']) {
@@ -1125,7 +1061,6 @@ test('with Settings not allowing it, neither mode that acts can be chosen, and b
       await click(radio(label))
     }
     assert.deepEqual(calls, [], 'nothing was asked of main')
-    assert.equal(container.querySelector('[data-mode-question]'), null)
     // Show me is never taken away, and the session's own mode is still what is shown.
     assert.notEqual(radio('Show me').getAttribute('aria-disabled'), 'true')
     assert.equal(
@@ -1133,42 +1068,6 @@ test('with Settings not allowing it, neither mode that acts can be chosen, and b
       snapshot.mode,
     )
   }
-})
-
-test('the question of either mode is cancelled when its place changes, and never comes back', async () => {
-  const moves: [string, Partial<Props>][] = [
-    ['Settings took acting away', { actAllowed: false }],
-    [
-      'another generation',
-      { snapshot: { ...fixtures.idle, generation: fixtures.idle.generation + 1 } },
-    ],
-    ['another session', { snapshot: { ...fixtures.idle, sessionId: 'session-other' } }],
-    ['the mode locked', { snapshot: fixtures.pointing }],
-    [
-      'main changed the mode',
-      { snapshot: { ...fixtures.idle, revision: 5, mode: 'act' } as Snapshot },
-    ],
-  ]
-
-  for (const mode of ['background', 'act'] as const)
-    for (const [why, change] of moves) {
-      if (mode === 'act' && why === 'main changed the mode') continue
-      const { container, radio, button, click, calls, update } = await mount(fixtures.idle)
-      const asking = () => container.querySelector('[data-mode-question]') !== null
-
-      await click(radio(LABEL[mode]))
-      assert.equal(asking(), true)
-      const accept = button(QUESTIONS[mode].accept)
-
-      await update(change)
-      assert.equal(asking(), false, `${mode}: ${why}`)
-      // The button the person was about to press is gone; what is left of it does nothing.
-      await click(accept)
-      assert.deepEqual(calls, [], `${mode}: ${why}`)
-      await update({ actAllowed: true, snapshot: fixtures.idle })
-      assert.equal(asking(), false, 'going back does not reopen it')
-      assert.deepEqual(calls, [])
-    }
 })
 
 test('what main checked is said after an action; in Show me nothing is reported', async () => {

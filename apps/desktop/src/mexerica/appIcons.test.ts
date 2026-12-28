@@ -23,7 +23,6 @@ test('the picker offers exactly the icons in brand/, each 256 px', () => {
   const files = fs.readdirSync(options).filter((f) => f.endsWith('.png'))
 
   assert.deepEqual([...APP_ICONS].sort(), files.map((f) => f.slice(0, -4)).sort())
-  assert.equal(APP_ICONS.length, 20)
   for (const id of APP_ICONS) assert.deepEqual(pngSize(path.join(options, `${id}.png`)), [256, 256])
 })
 

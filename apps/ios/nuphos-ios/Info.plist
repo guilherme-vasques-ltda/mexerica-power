@@ -61,8 +61,10 @@
 	<string>Mexerica lets the bots you allow read your reminders and add or change them, while the app is open.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Mexerica lets the bots you allow look up a contact you ask about. Your contacts are never changed.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Mexerica starts the automations you made when you arrive at a saved place or leave it, even with the app closed. Saved places are not sent to Mexerica. Address searches go to Apple.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>When you approve a bot’s request, Mexerica reads your approximate location once. It never tracks you.</string>
+	<string>When you approve a bot’s request, Mexerica reads your approximate location once. It also reads where you are when you ask for it to save a place.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Mexerica saves the images and videos you choose to share from an agent to your photo library.</string>
 	<key>UILaunchScreen</key>

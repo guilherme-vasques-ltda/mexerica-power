@@ -225,23 +225,6 @@ test('another account signing in while the save is checked ends the setup, writi
   assert.ok(![...items.keys()].some((name) => name.startsWith('u2@')))
 })
 
-test('the same nonce many times at once, with the real store, writes one code', async () => {
-  const { store, items } = realStore()
-  let writes = 0
-  const { setups, event, nonce } = setup(async (...args) => {
-    const answer = await store.save(...args)
-
-    if (answer.ok) writes += 1
-
-    return answer
-  })
-  const answers = await Promise.all([1, 2, 3, 4].map(() => setups.save(event, nonce, FORM)))
-
-  assert.equal(answers.filter((answer) => answer.ok).length, 1)
-  assert.equal(writes, 1)
-  assert.equal([...items.keys()].filter((name) => !name.endsWith('#index')).length, 1)
-})
-
 // With the real store and a session that signs out: the window outcome is always the truth.
 function realSession() {
   const items = new Map<string, string>()

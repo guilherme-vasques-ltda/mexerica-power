@@ -50,10 +50,8 @@ export function renderSlackUserMessage(
   return `${user} wrote in ${channel}:\n\n${text}`
 }
 
-// Rewrites <@U…> to the person's display name. The addressing judge's single
-// strongest signal is "this message is asking someone else", which raw Slack
-// mention syntax hides; the same rendering is what the agent sees if the turn
-// does run.
+// Rewrites <@U…> to the person's display name, so the transcript and the agent
+// read names instead of raw ids.
 export async function resolveSlackMentionNames(
   token: string,
   slackWorkspaceId: string,

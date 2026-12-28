@@ -136,7 +136,8 @@ export function useConversationOpen(acc: Acc) {
   )
 
   const loadEarlierMessages = useCallback(
-    (tabId: string) => runLoadEarlierMessages({ setTabs, tabsRef, teamId }, tabId),
+    (tabId: string, limit?: number) =>
+      runLoadEarlierMessages({ setTabs, tabsRef, teamId }, tabId, limit),
     [teamId],
   )
 

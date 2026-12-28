@@ -226,7 +226,11 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 const noArgs: (v: unknown) => v is Record<string, never> = record({})
 const actions = {
   show: noArgs,
-  click: record({ button: literal('left', 'right') }),
+  // With `to`, the press ends over that other control of the same window: a drag.
+  click: record(
+    { button: literal('left', 'right', 'double') },
+    { to: record({ role: id, redactedLabel: displayText }) },
+  ),
   type_text: record({ text }),
   scroll: record({
     direction: literal('up', 'down'),

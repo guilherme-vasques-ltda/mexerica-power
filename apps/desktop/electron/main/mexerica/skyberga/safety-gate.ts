@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint max-lines: ["error", 390] -- The own-app page check sits with the other browser checks. */
+import { isProbed } from './surface-probe.ts'
 import {
   canCapture,
   isActionIntent,
-  isCuaGateResult,
   isSkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
 import type {
@@ -24,12 +24,7 @@ import {
   safeExec,
   systemApps,
 } from './surface-policy.ts'
-import {
-  isBrowserApp,
-  isOwnApp,
-  isOwnSurface,
-  isOwnWebPage,
-} from '../../../mexerica/own-desktop.ts'
+import { isBrowserApp, isOwnSurface, isOwnWebPage } from '../../../mexerica/own-desktop.ts'
 import { isQuickShortcut } from './quick-input.ts'
 import { keyEffect } from './typed-guard-keys.ts'
 import type { LivePointPaste } from './point-reply.ts'
@@ -63,7 +58,6 @@ export type Surface = SurfaceIdentity & {
   focused: boolean
 }
 export type GuardHealth = { tapActive: boolean; secureInput: boolean; human: boolean }
-export type CuaGate = (grant: SkybergaGrant) => CuaGateResult
 export type CaptureSurface = SurfaceIdentity & Partial<Pick<Surface, 'bundleId' | 'appName'>>
 export type CaptureAdmission =
   { kind: 'allowed'; surface: CaptureSurface } | Exclude<CuaGateResult, { kind: 'allowed' }>
@@ -125,7 +119,7 @@ export type SafetyDependencies = {
   currentGrant: () => SkybergaGrant | null
   health: () => GuardHealth
   surface: (target?: WindowAddress) => Surface | null
-  probe?: (signal: AbortSignal) => Promise<Surface | null>
+  probe?: (signal: AbortSignal, target?: WindowAddress) => Promise<Surface | null>
   mandatoryApps?: () => readonly string[]
   userForbiddenApps?: () => readonly string[]
   browserAllowed: (binding: BrowserBinding, grant: SkybergaGrant, windowId: number) => boolean
@@ -206,23 +200,14 @@ export class SafetyGate {
   }
 
   /**
-   * Opening an app or a site reads and drives no window, so none has to be in front, and
-   * Mexerica itself may be. Another protected window in front still refuses it.
+   * Opening an app or a site reads and drives no window, so whatever is in front stays as it is:
+   * none, Mexerica itself or a protected one.
    */
   open(grant: SkybergaGrant): CuaGateResult {
-    const admitted = this.inspect(grant)
-
-    if (admitted.kind === 'allowed') return ALLOWED
     try {
-      if (!this.idle(grant)) return admitted
-      const surface = this.deps.surface()
-
-      return !surface ||
-        isOwnApp({ pid: surface.appPid, bundleId: surface.bundleId, name: surface.appName })
-        ? ALLOWED
-        : admitted
+      return this.idle(grant) ? ALLOWED : this.inspect(grant)
     } catch {
-      return admitted
+      return OFFLINE
     }
   }
 
@@ -274,9 +259,10 @@ export class SafetyGate {
 
   async review(value: unknown, signal: AbortSignal): Promise<CuaGateResult> {
     if (signal.aborted || !isActionIntent(value)) return DENIED
-    if (!this.deps.probe || value.grant.mode !== 'act') return this.action(value)
+    if (!this.deps.probe || !isProbed(value.grant.mode)) return this.action(value)
     try {
-      const seen = this.idle(value.grant) ? await this.deps.probe(signal) : null
+      const target = value.grant.mode === 'background' ? value.target : undefined
+      const seen = this.idle(value.grant) ? await this.deps.probe(signal, target) : null
 
       return signal.aborted ? DENIED : this.checkAction(value, seen)
     } catch {
@@ -351,10 +337,12 @@ export class SafetyGate {
 
   /** After a key left for the window; `certain` is false when it may not have arrived. */
   recordKey(keys: string, target: WindowAddress, certain: boolean): void {
-    const surface = this.deps.surface()
-    const same = surface?.appPid === target.appPid && surface.windowId === target.windowId
+    this.typedLine.recordKey(target, keys, certain, () => {
+      const surface = this.deps.surface()
+      const same = surface?.appPid === target.appPid && surface.windowId === target.windowId
 
-    this.typedLine.recordKey(target, keys, certain, !same || isShellSurface(surface))
+      return !same || isShellSurface(surface)
+    })
   }
 
   /** Use before a legacy route can dispatch, even if its own Full Access check passed. */
@@ -376,15 +364,5 @@ export class SafetyGate {
     } catch {
       return OFFLINE
     }
-  }
-}
-
-export function checkCuaGate(gate: CuaGate, grant: SkybergaGrant): CuaGateResult {
-  try {
-    const result = gate(grant)
-
-    return isCuaGateResult(result) ? result : OFFLINE
-  } catch {
-    return OFFLINE
   }
 }

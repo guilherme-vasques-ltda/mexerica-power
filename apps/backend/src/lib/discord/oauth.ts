@@ -44,7 +44,6 @@ export function buildDiscordAuthorizeUrl(args: {
 }
 
 export type DiscordOAuthResult = {
-  accessToken: string
   user: { id: string; username: string; global_name?: string | null }
   guild?: { id: string; name: string }
 }
@@ -79,7 +78,6 @@ export async function exchangeDiscordCode(code: string): Promise<DiscordOAuthRes
   if (!userResponse.ok) throw new Error(`Discord user lookup failed (${userResponse.status})`)
 
   return {
-    accessToken: token.access_token,
     user: (await userResponse.json()) as DiscordOAuthResult['user'],
     guild: token.guild,
   }

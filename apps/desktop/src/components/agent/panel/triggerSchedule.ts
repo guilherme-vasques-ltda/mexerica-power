@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { clockLabel } from '../../../mexerica/clock-format/preference.ts'
 import { parseCron, pad2, scheduleSummary, WEEKDAYS } from '../../../views/triggers/cron.ts'
@@ -112,6 +113,7 @@ export function triggerSchedule(
     cronExpression?: string
     timeZone?: string
     composio?: AgentTriggerComposio
+    place?: { event: string }
   },
   viewerZone: string,
   now: Date = new Date(),

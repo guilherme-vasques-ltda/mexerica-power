@@ -33,14 +33,12 @@ export async function uploadEntriesIndividually(
   sessionId: string | undefined,
   entries: LocalEntry[],
   post: PostTransfer,
-  label?: string,
   signal?: AbortSignal,
   onProgress?: (progress: number) => void,
 ): Promise<TransferGroup> {
   signal?.throwIfAborted()
   const created = await post<CreatedTransfer>(teamId, sessionId, '', {
     direction: 'upload',
-    ...(label ? { label } : {}),
     files: entries.map((e) => ({
       fileName: e.fileName,
       relPath: e.relPath,

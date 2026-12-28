@@ -28,7 +28,7 @@ export const BROWSER_PAGE_STYLE = `
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--ink);font:400 16px/1.55 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 24px;box-shadow:0 24px 64px rgba(42,28,20,.14)}
 .symbol{display:block;width:52px;height:52px;margin:0 auto 16px}
-h1{margin:0 0 8px;font:800 22px/1.2 Nunito,ui-rounded,system-ui,sans-serif;text-align:center}
+h1{margin:0 0 8px;font:800 22px/1.2 Nunito,ui-rounded,system-ui,sans-serif;text-align:center;overflow-wrap:anywhere}
 p{margin:0 0 14px;color:var(--muted)}
 p strong,p b{color:var(--ink)}
 a{color:var(--ink)}
@@ -62,6 +62,9 @@ legend{padding:0;margin-bottom:8px;font-weight:600;color:var(--ink)}
 .provider-apple:hover{background:#1d1d1f}
 .provider-oidc{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:600}
 .provider svg{flex:none}
+.items{list-style:none;margin:12px 0 0;padding:0}
+.items li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.items small{flex:none;color:var(--muted)}
 .switch{display:block;margin-top:12px;font-size:13px;color:var(--muted);text-align:center}
 .error{color:#B45309;font-weight:600}
 @media (prefers-color-scheme:dark){.error{color:#F0B429}}

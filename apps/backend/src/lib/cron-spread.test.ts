@@ -12,7 +12,6 @@ test('a Trigger keeps the same second on every schedule, and Triggers spread ove
   expect(spread.every((second) => Number.isInteger(second) && second >= 0 && second <= 50)).toBe(
     true,
   )
-  // Hourly Triggers no longer share one instant.
   expect(new Set(spread).size).toBeGreaterThan(30)
 })
 

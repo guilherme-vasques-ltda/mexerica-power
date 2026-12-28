@@ -54,6 +54,7 @@ export function LegalDocumentDialog({
 
   const current = outcome?.key === requestKey ? outcome : null
   const loading = doc !== null && current === null
+  const failed = current?.kind === 'error'
   const payload = current?.kind === 'ready' ? current.payload : null
   const defaultTitle = doc === 'privacy' ? t('Privacy Policy') : t('Terms of Service')
   const title = payload ? `${payload.title} · v${payload.version}` : defaultTitle
@@ -95,23 +96,14 @@ export function LegalDocumentDialog({
           <Loader2 className="size-5 animate-spin text-tertiary" />
         </div>
       )}
-      {current?.kind === 'error' && (
+      {(failed || payload?.unavailable) && (
         <div className="space-y-3 px-6 py-6 text-sm text-secondary">
-          <p className="text-status-attention">{t('Could not load document')}</p>
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={() => setAttempt((n) => n + 1)}
-          >
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
-      {payload?.unavailable && (
-        <div className="space-y-3 px-6 py-6 text-sm text-secondary">
-          <p>
-            {t('Could not load the official document right now. You can open it in your browser.')}
+          <p className={failed ? 'text-status-attention' : undefined}>
+            {failed
+              ? t('Could not load document')
+              : t(
+                  'Could not load the official document right now. You can open it in your browser.',
+                )}
           </p>
           <Button
             type="button"

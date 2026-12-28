@@ -148,14 +148,18 @@ export async function eraseAccountStorage(userId: string) {
 }
 
 /** A space nothing is kept in goes; one that changed since it was read stays for the next pass. */
-async function dropEmptySpaces(filter: Record<string, unknown>) {
+export async function dropEmptySpaces(filter: Record<string, unknown>) {
   const spaces = await storage('spaces')
     .find(filter, { projection: { _id: 1, revision: 1 } })
     .toArray()
 
   for (const space of spaces) {
     if (await storage('files').findOne({ spaceId: space._id }, { projection: { _id: 1 } })) continue
-    await storage('spaces').deleteOne({ _id: space._id, revision: space.revision ?? null })
+    await storage('spaces').deleteOne({
+      ...filter,
+      _id: space._id,
+      revision: space.revision ?? null,
+    })
   }
 }
 

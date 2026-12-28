@@ -14,7 +14,7 @@ export type ActedLineItem = Acted & {
 }
 
 const TOOL = /(?:^|__|: )(?:rename_conversation|mexerica_settings_propose)$/u
-const SAVED = /(?:^|__|: )personal_(?:person|note)_(?:create|update)$/u
+const SAVED = /(?:^|__|: )personal_(?:(?:person|note)_(?:create|update)|task_update)$/u
 const short = (value: unknown) => (typeof value === 'string' ? value.slice(0, 200) : null)
 
 export function changesOf(value: unknown): Change[] | undefined {
@@ -57,5 +57,7 @@ export function isActedPart(part: Part): boolean {
   if (!SAVED.test(part.toolName)) return readActed(part.toolName, part.output) !== null
   const payload = payloadOf(part.output)
 
-  return actedOf(objectOf(payload?.created ?? payload?.updated)?.acted) !== undefined
+  return (
+    actedOf(objectOf(payload?.created ?? payload?.updated ?? payload?.edited)?.acted) !== undefined
+  )
 }

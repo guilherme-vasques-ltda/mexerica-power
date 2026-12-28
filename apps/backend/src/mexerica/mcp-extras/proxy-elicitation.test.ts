@@ -31,11 +31,9 @@ describe('negotiateInitializeBody', () => {
     }),
   )
 
-  test('injects elicitation capability and 2025-11-25 only for interactive human turns on legacy servers', async () => {
+  test('injects elicitation capability and 2025-11-25 only for interactive human turns', async () => {
     const humanOut = await negotiateInitializeBody({
       body: initRaw,
-      boundaryKind: 'legacy',
-      ordinaryForward: false,
       agent: AGENT,
       teamId: 'team-1',
       isInteractiveHumanTurn: async () => true,
@@ -47,8 +45,6 @@ describe('negotiateInitializeBody', () => {
 
     const headlessOut = await negotiateInitializeBody({
       body: initRaw,
-      boundaryKind: 'legacy',
-      ordinaryForward: false,
       agent: AGENT,
       teamId: 'team-1',
       isInteractiveHumanTurn: async () => false,
@@ -57,17 +53,6 @@ describe('negotiateInitializeBody', () => {
     expect(
       JSON.parse(new TextDecoder().decode(headlessOut)).params.capabilities.elicitation,
     ).toBeUndefined()
-
-    const queryOut = await negotiateInitializeBody({
-      body: initRaw,
-      boundaryKind: 'query',
-      ordinaryForward: false,
-      agent: AGENT,
-      teamId: 'team-1',
-      isInteractiveHumanTurn: async () => true,
-    })
-
-    expect(queryOut).toBe(initRaw)
   })
 })
 

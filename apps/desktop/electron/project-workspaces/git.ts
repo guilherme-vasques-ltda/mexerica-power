@@ -150,28 +150,36 @@ export async function verifyGitConfig(root: string) {
   return entries
 }
 
+/** One value from the user's own Git configuration, or undefined when unset or unsafe. */
+export async function globalGitConfig(key: string) {
+  const env = sanitizedGitEnv() as NodeJS.ProcessEnv
+
+  delete env.GIT_CONFIG_GLOBAL
+  const result = await execute('git', ['config', '--global', '--no-includes', '--get', key], {
+    env,
+    shell: false,
+    windowsHide: true,
+    timeout: 3000,
+    maxBuffer: 4096,
+  }).catch(() => null)
+  const value = result?.stdout.trim()
+
+  return value && !/[\r\n\0]/.test(value) ? value : undefined
+}
+
 // Read only identity data from the user's Git configuration. Checkout and
 // rebase still run with isolated config, no executable filters or hooks.
 async function committerIdentity(local: Map<string, string>) {
   const identity: NodeJS.ProcessEnv = {}
-  const env = sanitizedGitEnv() as NodeJS.ProcessEnv
 
-  delete env.GIT_CONFIG_GLOBAL
   for (const [key, variable] of [
     ['user.name', 'GIT_COMMITTER_NAME'],
     ['user.email', 'GIT_COMMITTER_EMAIL'],
   ]) {
     if (local.has(key)) continue
-    const result = await execute('git', ['config', '--global', '--no-includes', '--get', key], {
-      env,
-      shell: false,
-      windowsHide: true,
-      timeout: 3000,
-      maxBuffer: 4096,
-    }).catch(() => null)
-    const value = result?.stdout.trim()
+    const value = await globalGitConfig(key)
 
-    if (value && !/[\r\n\0]/.test(value)) identity[variable] = value
+    if (value) identity[variable] = value
   }
 
   return identity

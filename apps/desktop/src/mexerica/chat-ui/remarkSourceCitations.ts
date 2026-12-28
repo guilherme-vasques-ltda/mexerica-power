@@ -113,13 +113,10 @@ function replaceCitationsInNode(node: MdastNode, validIds: ReadonlySet<number>):
  * Remark plugin (MEP-1095): turns `[n]` prose markers into clickable citation anchors when a
  * matching `sources` block exists in the same message. Without a matching source ID, `[n]` stays text.
  */
-export function remarkSourceCitations(extraIds?: ReadonlySet<number>) {
+export function remarkSourceCitations() {
   return (tree: MdastNode): void => {
     const validIds = collectSourcesIdsFromTree(tree)
 
-    if (extraIds) {
-      for (const id of extraIds) validIds.add(id)
-    }
     if (validIds.size === 0) return
     replaceCitationsInNode(tree, validIds)
   }

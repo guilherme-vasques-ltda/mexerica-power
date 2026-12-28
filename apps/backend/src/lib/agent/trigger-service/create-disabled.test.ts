@@ -54,7 +54,7 @@ test('an imported disabled Trigger is stored without registering any cron job', 
       timeZone: 'Europe/Warsaw',
       enabled: false,
     },
-    { userId, teamId, source: 'user', credentialMode: 'all' },
+    { userId, teamId, source: 'user' },
   )
 
   expect(created.enabled).toBe(false)
@@ -84,7 +84,7 @@ test('invalid imported time zones fail before writing a Trigger', async () => {
         timeZone: 'Invalid/Zone',
         enabled: false,
       },
-      { userId, teamId, source: 'user', credentialMode: 'all' },
+      { userId, teamId, source: 'user' },
     ),
   ).rejects.toThrow()
   expect(documents).toEqual([])

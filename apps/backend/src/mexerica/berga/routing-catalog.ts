@@ -7,6 +7,7 @@ import { currentPick } from '@/lib/agent/thread-runtime'
 import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { meetingJoinAvailability } from '@/lib/meetings/join-availability'
 
+import { NOT_PROJECT_BOT } from '../projects/bot-marker'
 import { isPublicBot, publicBotsEnabled } from '../public-bots'
 
 import { NOT_BERGA, isBerga } from './marker'
@@ -49,6 +50,7 @@ const LIVE_BOT = {
   archivedAt: { $exists: false },
   external: { $exists: false },
   ...NOT_BERGA,
+  ...NOT_PROJECT_BOT,
 }
 
 const FIELDS = {

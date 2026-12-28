@@ -2,20 +2,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import {
-  CLIENT_TOOL_DEFAULT_DEADLINE_MS,
-  clientToolDeadlineMs,
-  withClientToolDeadline,
-} from './clientToolDeadline.ts'
+import { withClientToolDeadline } from './clientToolDeadline.ts'
 
 const never = () => new Promise<never>(() => {})
-
-// local_exec no longer executes through this client-tool path (the backend
-// dispatches it to a device directly), so it gets the default deadline like
-// any other unlisted tool name.
-test('an unlisted tool name gets the default deadline', () => {
-  assert.equal(clientToolDeadlineMs('local_exec'), CLIENT_TOOL_DEFAULT_DEADLINE_MS)
-})
 
 test('an invoke that never settles rejects instead of parking the turn forever', async () => {
   const seen: { toolName: string; deadlineMs: number }[] = []

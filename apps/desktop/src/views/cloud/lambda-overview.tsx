@@ -1,5 +1,6 @@
 import { t } from '../../i18n'
 
+import { DetailTerm } from './DetailTerm'
 import { lambdaStateClass } from './lambda-helpers'
 import { formatBytes } from './shared'
 
@@ -11,33 +12,23 @@ export function LambdaOverviewPanel({ detail }: { detail: AwsLambdaFunctionDetai
   return (
     <div className="flex-1 min-h-0 overflow-auto scrollbar-thin px-4 py-3">
       <dl className="grid grid-cols-[140px,1fr] gap-x-4 gap-y-1.5 text-[12px] max-w-3xl">
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('State')}
-        </dt>
+        <DetailTerm>{t('State')}</DetailTerm>
         <dd className={lambdaStateClass(detail.state)}>
           {detail.state ?? '—'}
           {detail.stateReason ? (
             <span className="text-tertiary"> — {detail.stateReason}</span>
           ) : null}
         </dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Last update')}
-        </dt>
+        <DetailTerm>{t('Last update')}</DetailTerm>
         <dd className="text-secondary">{detail.lastUpdateStatus ?? '—'}</dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Runtime|cloud')}
-        </dt>
+        <DetailTerm>{t('Runtime|cloud')}</DetailTerm>
         <dd className="font-mono text-secondary">
           {detail.runtime ?? (detail.packageType === 'Image' ? t('container image') : '—')}
           {detail.architectures.length > 0 ? ` · ${detail.architectures.join(', ')}` : ''}
         </dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Handler')}
-        </dt>
+        <DetailTerm>{t('Handler')}</DetailTerm>
         <dd className="font-mono text-secondary">{detail.handler ?? '—'}</dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Resources')}
-        </dt>
+        <DetailTerm>{t('Resources')}</DetailTerm>
         <dd className="text-secondary">
           {detail.memoryMb != null ? t('{n} MB memory', { n: detail.memoryMb }) : '—'}
           {detail.timeoutSec != null ? ` · ${t('{n}s timeout', { n: detail.timeoutSec })}` : ''}
@@ -45,17 +36,13 @@ export function LambdaOverviewPanel({ detail }: { detail: AwsLambdaFunctionDetai
             ? ` · ${t('{n} MB ephemeral', { n: detail.ephemeralStorageMb })}`
             : ''}
         </dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Concurrency')}
-        </dt>
+        <DetailTerm>{t('Concurrency')}</DetailTerm>
         <dd className="text-secondary">
           {detail.reservedConcurrency != null
             ? t('{n} reserved', { n: detail.reservedConcurrency })
             : t('Unreserved (account pool)')}
         </dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Code')}
-        </dt>
+        <DetailTerm>{t('Code')}</DetailTerm>
         <dd className="text-secondary">
           {formatBytes(detail.codeSizeBytes)}
           {detail.version ? ` · v${detail.version}` : ''}
@@ -66,21 +53,15 @@ export function LambdaOverviewPanel({ detail }: { detail: AwsLambdaFunctionDetai
             </span>
           ) : null}
         </dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">ARN</dt>
+        <DetailTerm>ARN</DetailTerm>
         <dd className="font-mono text-secondary break-all">{detail.arn}</dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Execution role')}
-        </dt>
+        <DetailTerm>{t('Execution role')}</DetailTerm>
         <dd className="font-mono text-secondary break-all">{detail.roleArn ?? '—'}</dd>
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Log group')}
-        </dt>
+        <DetailTerm>{t('Log group')}</DetailTerm>
         <dd className="font-mono text-secondary break-all">{detail.logGroup}</dd>
         {detail.vpcSubnetIds.length > 0 && (
           <>
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              VPC
-            </dt>
+            <DetailTerm>VPC</DetailTerm>
             <dd className="font-mono text-secondary break-all">
               {detail.vpcSubnetIds.join(', ')}
               {detail.vpcSecurityGroupIds.length > 0
@@ -91,9 +72,7 @@ export function LambdaOverviewPanel({ detail }: { detail: AwsLambdaFunctionDetai
         )}
         {detail.layers.length > 0 && (
           <>
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('Layers')}
-            </dt>
+            <DetailTerm>{t('Layers')}</DetailTerm>
             <dd className="font-mono text-secondary break-all">
               {detail.layers.map((l) => (
                 <div key={l}>{l}</div>
@@ -103,15 +82,11 @@ export function LambdaOverviewPanel({ detail }: { detail: AwsLambdaFunctionDetai
         )}
         {detail.description && (
           <>
-            <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-              {t('Description')}
-            </dt>
+            <DetailTerm>{t('Description')}</DetailTerm>
             <dd className="text-secondary">{detail.description}</dd>
           </>
         )}
-        <dt className="text-tertiary uppercase tracking-wider self-baseline text-[11px]">
-          {t('Modified')}
-        </dt>
+        <DetailTerm>{t('Modified')}</DetailTerm>
         <dd className="text-secondary">{detail.lastModified ?? '—'}</dd>
       </dl>
 

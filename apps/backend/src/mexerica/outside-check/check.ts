@@ -28,7 +28,13 @@ export type CheckLog = {
   partial: boolean
 }
 export type CheckPlace = 'read' | 'webhook'
-export type CheckRequest = { ownerId: string; text: string; place: CheckPlace }
+export type CheckRequest = {
+  ownerId: string
+  text: string
+  place: CheckPlace
+  /** The Trigger whose webhook brought it. */
+  triggerId?: string
+}
 
 export type CheckDeps = {
   settings: () => MexericaOutsideCheckSettings
@@ -55,10 +61,16 @@ const HEAD_CHARS = 6000
 const TAIL_CHARS = 2000
 
 export const SENT_CHARS = HEAD_CHARS + TAIL_CHARS
-/** Read for secrets around what is sent, so none is cut in half before the filter sees it. */
+/** Read for secrets around what is sent, so few are cut in half before the filter sees them. */
 const SCAN_HEAD_CHARS = 48 * 1024
 const SCAN_TAIL_CHARS = 16 * 1024
+/** The most dropped on each side of the cut. */
+const CUT_CHARS = 8 * 1024
 const DECODED_CHARS = 2000
+
+/** One webhook Trigger never uses more than this part of the owner's day. */
+export const TRIGGER_SHARE = 1 / 4
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** A key that failed rests this long before it is tried again. */
@@ -66,13 +78,32 @@ export const PROBLEM_REST_MS = 10 * 60 * 1000
 const REMEMBERED_MS = 10 * 60 * 1000
 const REMEMBERED_MAX = 2000
 
+// A secret cut in half is one the filter does not know, so the word at a cut is dropped; in a text
+// with no spaces, such as compact JSON, what can be part of a key.
+function withoutCutEnd(text: string): string {
+  const word = text.search(/\s\S*$/)
+  const at =
+    word >= 0 && text.length - word <= CUT_CHARS ? word : text.search(/[^\w+/=.~%-][\w+/=.~%-]*$/)
+
+  return text.slice(0, Math.max(at + 1, text.length - CUT_CHARS))
+}
+
+function withoutCutStart(text: string): string {
+  const word = text.search(/\s/)
+  const at = word >= 0 && word <= CUT_CHARS ? word : text.search(/[^\w+/=.~%-]/)
+
+  return text.slice(at < 0 ? CUT_CHARS : Math.min(at, CUT_CHARS))
+}
+
 /** What goes out: secrets removed first, then the start and the end of a long text. */
 export function outgoing(text: string): Asked & { partial: boolean } {
   const whole = text.length <= SCAN_HEAD_CHARS + SCAN_TAIL_CHARS
-  const head = redactSecretsSync(whole ? text : text.slice(0, SCAN_HEAD_CHARS))
-  const tail = whole ? head : redactSecretsSync(text.slice(-SCAN_TAIL_CHARS))
+  const head = redactSecretsSync(whole ? text : withoutCutEnd(text.slice(0, SCAN_HEAD_CHARS)))
+  const tail = whole ? head : redactSecretsSync(withoutCutStart(text.slice(-SCAN_TAIL_CHARS)))
   const partial = !whole || head.length > SENT_CHARS
-  const opened = decoded(whole ? text : text.slice(0, SCAN_HEAD_CHARS)).join('\n')
+  // Only the start of a long text, which costs the same however long it is.
+  const blocks = decoded(whole ? text : text.slice(0, SCAN_HEAD_CHARS)).join('\n')
+  const opened = whole ? blocks : withoutCutEnd(blocks)
 
   return {
     text: partial ? `${head.slice(0, HEAD_CHARS)}\n[...]\n${tail.slice(-TAIL_CHARS)}` : head,
@@ -120,11 +151,22 @@ export function createOutsideCheck(deps: CheckDeps) {
 
   const unchecked = (reason: Reason): Verdict => ({ outcome: 'unchecked', reason })
   const verdictOf = (order: boolean): Verdict => ({ outcome: order ? 'order' : 'none' })
-  const within = (kind: string, ownerId: string, limit: number) =>
-    deps.keys.reserve(`outside-check:${kind}:${ownerId}`, limit, DAY_MS)
+  /** Whoever can fire one webhook over and over leaves most of the owner's day to the rest. */
+  const within = async (
+    kind: string,
+    { ownerId, triggerId }: Pick<CheckRequest, 'ownerId' | 'triggerId'>,
+    limit: number,
+  ) =>
+    (!triggerId ||
+      (await deps.keys.reserve(
+        `outside-check:${kind}:trigger:${triggerId}`,
+        Math.ceil(limit * TRIGGER_SHARE),
+        DAY_MS,
+      ))) &&
+    (await deps.keys.reserve(`outside-check:${kind}:${ownerId}`, limit, DAY_MS))
 
   async function judge(
-    { ownerId, place }: CheckRequest,
+    { ownerId, place, triggerId }: CheckRequest,
     asked: Asked,
     problems: CheckChoice['problems'],
     onDoubt: () => void,
@@ -137,12 +179,12 @@ export function createOutsideCheck(deps: CheckDeps) {
 
     if (!first) {
       // Removed on another screen: a key saved later must not start the check again on its own.
-      await deps.choices.setEnabled(ownerId, false)
+      await deps.choices.turnOff(ownerId)
 
       return unchecked('no_key')
     }
     if ('failure' in first) return unchecked(first.failure)
-    if (!(await within('read', ownerId, deps.settings().readsPerDay)))
+    if (!(await within('read', { ownerId, triggerId }, deps.settings().readsPerDay)))
       return unchecked('daily_limit')
     const score = await askGemini(deps.send, first.key, asked, GEMINI_TIMEOUT_MS[place])
 
@@ -155,7 +197,7 @@ export function createOutsideCheck(deps: CheckDeps) {
 
     if (!second) return verdictOf(score.value >= ALONE_FROM)
     if ('failure' in second) return unchecked(second.failure)
-    if (!(await within('doubt', ownerId, deps.settings().doubtsPerDay)))
+    if (!(await within('doubt', { ownerId, triggerId }, deps.settings().doubtsPerDay)))
       return unchecked('daily_limit')
     const order = await askSol(deps.send, second.key, asked, SOL_TIMEOUT_MS)
 

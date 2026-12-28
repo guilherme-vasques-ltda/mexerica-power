@@ -14,7 +14,6 @@ type SttModel = { model: string; audioFormats?: readonly string[]; languages?: r
 type TtsModel = {
   model: string
   voices: readonly string[]
-  accountVoices?: true
   languages?: readonly string[]
   voiceLanguages?: Readonly<Record<string, readonly string[]>>
   maxChars?: number

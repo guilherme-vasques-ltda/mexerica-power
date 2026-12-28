@@ -11,7 +11,7 @@ import { t } from '../i18n'
 import { reportFrontendError } from '../lib/frontendErrorReporter'
 import { withResourceListCache, resourceListCacheKey } from '../lib/resourceListCache'
 
-import { applyFilter } from './linode/filter'
+import { applyFilter } from './cloud/shared'
 import { ErrorBlock } from './linode/shared'
 import { useResourceList } from './useResourceList'
 

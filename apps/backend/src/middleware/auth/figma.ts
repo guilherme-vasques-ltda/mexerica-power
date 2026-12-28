@@ -11,7 +11,6 @@ import type { MiddlewareHandler } from 'hono'
 
 export type FigmaIntegrationVariables = TeamAuthVariables & {
   figmaIntegrationId: string
-  figmaIntegrationLabel: string
   figmaAccess?: BindingAccess
   /** The binding used for server-side requests through Composio. */
   figmaBinding: FigmaIntegrationBinding
@@ -41,7 +40,6 @@ export function requireFigmaIntegration(): MiddlewareHandler<{
       )
     }
     c.set('figmaIntegrationId', param)
-    c.set('figmaIntegrationLabel', binding.label)
     c.set('figmaAccess', binding.access)
     c.set('figmaBinding', binding)
     await next()

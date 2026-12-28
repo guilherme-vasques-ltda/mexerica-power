@@ -2,7 +2,7 @@ import type { NoteFields } from './contract'
 
 export type SaveStatus = 'saved' | 'dirty' | 'saving' | 'failed' | 'conflict'
 export type SaveResult =
-  { kind: 'saved'; rev: number } | { kind: 'conflict' | 'failed' | 'gone' | 'refused' }
+  { kind: 'saved'; rev: number } | { kind: 'conflict' | 'failed' | 'blocked' | 'gone' | 'refused' }
 
 export const sameFields = (a: NoteFields, b: NoteFields) =>
   a.title === b.title &&
@@ -12,14 +12,19 @@ export const sameFields = (a: NoteFields, b: NoteFields) =>
   a.pinned === b.pinned &&
   a.archived === b.archived
 
+/** Starts with the time, which the server checks: it accepts a request for 24 hours. */
+export const newOpId = () => `${String(Date.now())}-${crypto.randomUUID()}`
+
 /**
  * Saves one note's draft, one request at a time. A reply only moves the saved base forward; it
  * never replaces what the person typed after the request left, and a newer draft is sent next
- * against the revision that reply returned.
+ * against the revision that reply returned. A save whose answer was lost may have landed, so the
+ * same request goes first again: the server answers it once, and only a real change elsewhere is
+ * a conflict.
  */
 export function createSaver(
   initial: { rev: number; fields: NoteFields },
-  send: (fields: NoteFields, baseRev: number) => Promise<SaveResult>,
+  send: (fields: NoteFields, baseRev: number, opId: string) => Promise<SaveResult>,
   onChange: () => void,
   initialDraft?: NoteFields,
 ) {
@@ -27,6 +32,10 @@ export function createSaver(
   let draft = initialDraft ?? initial.fields
   let status: SaveStatus = sameFields(draft, base.fields) ? 'saved' : 'dirty'
   let inFlight: Promise<SaveStatus> | null = null
+  /** The request sent with no answer. A save `blocked` here never left, so it is not one. */
+  let unanswered: { fields: NoteFields; opId: string } | null = null
+  /** The server may hold a text other than `base`, even once the request is too old to repeat. */
+  let unsure = false
   let closed = false
   let detached = false
   let notify = onChange
@@ -35,23 +44,30 @@ export function createSaver(
     if (!closed && !detached) notify()
   }
 
+  const clean = () => !unsure && sameFields(draft, base.fields)
+
   async function run(): Promise<SaveStatus> {
-    while (!sameFields(draft, base.fields)) {
+    while (!clean()) {
       if (closed) return status
-      const sent = draft
+      const sent = unanswered ?? { fields: draft, opId: newOpId() }
 
       set('saving')
-      const result = await send(sent, base.rev)
+      const result = await send(sent.fields, base.rev, sent.opId)
 
       if (closed) return status
+      if (result.kind === 'failed') {
+        unanswered = sent
+        unsure = true
+      } else if (result.kind !== 'blocked') unanswered = null
       if (result.kind !== 'saved') {
         set(result.kind === 'conflict' ? 'conflict' : 'failed')
 
         return status
       }
-      base = { rev: result.rev, fields: sent }
+      base = { rev: result.rev, fields: sent.fields }
+      unsure = false
     }
-    set(sameFields(draft, base.fields) ? 'saved' : 'dirty')
+    set('saved')
 
     return status
   }
@@ -68,8 +84,7 @@ export function createSaver(
     },
     edit(next: NoteFields) {
       draft = next
-      if (status !== 'saving' && status !== 'conflict')
-        set(sameFields(draft, base.fields) ? 'saved' : 'dirty')
+      if (status !== 'saving' && status !== 'conflict') set(clean() ? 'saved' : 'dirty')
     },
     flush(): Promise<SaveStatus> {
       if (status === 'conflict') return Promise.resolve(status)
@@ -82,8 +97,10 @@ export function createSaver(
     /** After a conflict: build on the saved version, keeping or replacing the draft. */
     rebase(server: { rev: number; fields: NoteFields }, keepDraft: boolean) {
       base = server
+      unanswered = null
+      unsure = false
       if (!keepDraft) draft = server.fields
-      set(sameFields(draft, base.fields) ? 'saved' : 'dirty')
+      set(clean() ? 'saved' : 'dirty')
     },
     /** An editor shows this saver: it hears every change from now on. */
     attach(next: () => void) {

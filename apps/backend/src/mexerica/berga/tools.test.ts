@@ -89,15 +89,17 @@ test('the coordinator’s decision card is loaded up front only while MEXERICA_B
   expect(handled(off.tools)).toEqual(handled(on.tools))
 })
 
-test('no active private turn, no disclosure or write. Specialist can only suggest a handoff', async () => {
+test('no active private turn, no disclosure or write. Specialist can read the manual and suggest a handoff', async () => {
   const leader = mergeToolHandlers(leaderTools(), ctx)
   const bot = mergeToolHandlers(specialistTools(), ctx)
 
   expect(Object.keys(bot).sort((a, b) => a.localeCompare(b))).toEqual([
     'berga_consult',
     'berga_directory',
+    'mexerica_docs',
   ])
   expect((await leader.berga_overview!({})).isError).toBe(true)
+  expect((await bot.mexerica_docs!({ gmailSetup: true })).isError).toBe(true)
   expect((await bot.berga_directory!({})).isError).toBe(true)
   const result = await leader.berga_propose_bot!({
     name: 'Inbox',
@@ -165,10 +167,6 @@ test('the decision card’s own id never reaches the coordinator, and an error p
   const failed = toolError('A private owner turn is required.')
 
   expect(withoutRequestId(failed)).toBe(failed)
-})
-
-test('the coordinator is told to name things, never to show an id', () => {
-  for (const full of [true, false]) expect(bergaInstructions(full)).toContain('Names, never ids.')
 })
 
 test('the notice that a question was answered reaches BERGA without the question’s internal id', async () => {

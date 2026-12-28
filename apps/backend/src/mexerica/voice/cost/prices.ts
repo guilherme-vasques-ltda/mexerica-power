@@ -217,10 +217,9 @@ export function priceFor(
   block: CostBlock,
   provider: string,
   model: string | null,
-  prices: readonly VoicePrice[] = VOICE_PRICES,
 ): VoicePrice | null {
   return (
-    prices.find(
+    VOICE_PRICES.find(
       (row) =>
         row.block === block &&
         row.provider === provider &&

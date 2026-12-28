@@ -44,7 +44,6 @@ export async function statusTurn(ctx: PreviewToolContext) {
 }
 
 export const planStatus = pluginPlanStatusApproval<StatusCall>({
-  enabled: true,
   manages,
   async current({ ctx, call, planId }) {
     const turn = await statusTurn(ctx)

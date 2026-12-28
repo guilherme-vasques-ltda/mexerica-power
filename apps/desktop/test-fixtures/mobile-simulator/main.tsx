@@ -9,8 +9,6 @@ const state = params.get('state') ?? 'ready'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('atlas.theme', theme)
-localStorage.setItem('nuphos.theme', theme)
-localStorage.removeItem('mexerica.style')
 document.documentElement.classList.toggle('light', theme === 'light')
 
 const devices =
@@ -175,7 +173,6 @@ Object.assign(window, {
 })
 
 await import('../../src/index.css')
-await import('../../src/mexerica/theme/classic.css')
 const { createRoot } = await import('react-dom/client')
 const { ThemeProvider } = await import('../../src/hooks/ThemeProvider')
 const { SimulatorErrorBoundary } =

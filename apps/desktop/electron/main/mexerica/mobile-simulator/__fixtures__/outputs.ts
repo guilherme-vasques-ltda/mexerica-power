@@ -52,8 +52,3 @@ export const avdListText = `INFO    | Storing crashdata in: /tmp/android-unknown
 Pixel_8_API_35
 WARNING | unexpected feature flag: some_flag
 Tablet_API_34`
-
-export const wmSizeText = `Physical size: 1080x2400
-Override size: 720x1600`
-
-export const wmSizePhysicalText = `Physical size: 1080x2400`

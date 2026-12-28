@@ -61,11 +61,6 @@ export async function getAdminOverview(now = new Date()): Promise<AdminOverview>
   }
 }
 
-export function resetAdminOverviewCacheForTest(): void {
-  cached = null
-  inFlight = null
-}
-
 async function loadAdminOverview(now: Date): Promise<AdminOverview> {
   const today = startOfUtcDay(now)
   const last7d = addUtcDays(today, -6)

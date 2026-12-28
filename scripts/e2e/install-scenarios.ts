@@ -19,7 +19,6 @@ async function claudeHere(page: Page) {
 
     if (!agent.cli?.installed) return null
 
-    // What the removed card read as "Ready for your Bots and tasks".
     return {
       version: agent.cli.version,
       ready: agent.available && agent.cli.loggedIn === true && agent.online,
@@ -53,7 +52,7 @@ async function pasteCode(page: Page, name: string) {
 
 export const installScenarios: Scenario[] = [
   {
-    // Yuanlin's case: from one computer, adding an agent to another that lacks its CLI.
+    // From one computer, adding an agent to another that lacks its CLI.
     name: 'adding Claude Code to a just-connected computer without it installs it there, signs it in, and runs a turn',
     run: async (page, stack) => {
       const label = 'E2E Mac mini'
@@ -64,7 +63,7 @@ export const installScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${label}` }).click()
+        await page.getByRole('button', { name: `New AI on ${label}` }).click()
         await page.getByRole('menuitem', { name: 'Claude Code', exact: true }).click()
         await shot(page, 'remote-1-settings')
         await page.getByRole('button', { name: 'Continue' }).click()
@@ -78,7 +77,7 @@ export const installScenarios: Scenario[] = [
 
         // The agent it just installed runs a turn there.
         await newTask(page)
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, label, /^Claude Code/)
         await send(page, 'On the computer it was added to E2E_DELIVERY:installed-turn')
         await page.getByText('ACK E2E_DELIVERY:installed-turn').waitFor({ timeout: 60_000 })
@@ -129,7 +128,7 @@ export const installScenarios: Scenario[] = [
     run: async (page) => {
       await page.setViewportSize({ width: 1280, height: 880 })
       await openComputers(page)
-      await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+      await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
       await page.getByRole('menuitem', { name: 'Claude Code', exact: true }).click()
       await shot(page, 'local-1-new-runtime')
       await page.getByRole('button', { name: 'Continue' }).click()
@@ -199,7 +198,7 @@ export const installScenarios: Scenario[] = [
       rmSync(join(app, '2.1.0'), { recursive: true })
       await newTask(page)
       // This computer's own row lists its agents by name alone.
-      await page.getByRole('button', { name: /^Runtime:/ }).click()
+      await page.getByRole('button', { name: /^AI:/ }).click()
       await pickInRow(page, hostname(), /^Claude Code/)
       await send(page, 'Which Claude Code runs this?')
       await until(
@@ -224,7 +223,7 @@ export const installScenarios: Scenario[] = [
       writeFileSync(cli, '#!/nonexistent/interpreter\n', { mode: 0o755 })
       try {
         await newTask(page)
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, hostname(), /^Claude Code/)
         await send(page, 'Start Claude Code')
         await page
@@ -260,7 +259,7 @@ export const installScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${label}` }).click()
+        await page.getByRole('button', { name: `New AI on ${label}` }).click()
         // Antigravity asks for its name like any runtime: Continue adds it, which starts its install.
         await page.getByRole('menuitem', { name: 'Antigravity', exact: true }).click()
         await page.getByRole('button', { name: 'Continue' }).click()

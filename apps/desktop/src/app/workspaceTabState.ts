@@ -144,6 +144,8 @@ export type WorkspaceTabState = {
   turnChanges?: { worktreeId: string }
   filter: string
   browserUrl?: string
+  browserProfile?: import('../../shared/mexerica/browser-profiles').ProfileKey
+  browserZoom?: number
   refreshKey: number
   /**
    * Background poll signal: bumped every 5 s for the active tab while the

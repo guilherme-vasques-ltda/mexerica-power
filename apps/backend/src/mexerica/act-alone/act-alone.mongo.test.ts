@@ -116,6 +116,41 @@ async function newNote(title = 'Reunião') {
 
   return id
 }
+const taskFields = {
+  title: 'Pagar o aluguel',
+  notes: 'Conferir o recibo. '.repeat(90).trim(),
+  listId: 'inbox',
+  priority: 'high',
+  due: { date: '2027-01-31', time: '09:00', zone: 'America/Sao_Paulo' },
+  repeat: { every: 'month', interval: 1 },
+}
+const readTask = async (id: string) =>
+  (await services().tasks.snapshot(asOwner)).items.find((item) => item.id === id)
+
+/** A monthly task on the 31st whose February date is the 28th: the undo must not lose the 31. */
+async function newTask() {
+  const id = randomUUID()
+  const command = { id, opId: opId() }
+
+  await services().tasks.apply(asOwner, {
+    ...command,
+    kind: 'item.create',
+    fields: taskFields,
+  } as never)
+  const { rev } = (await readTask(id))!
+
+  await services().tasks.apply(asOwner, {
+    ...command,
+    opId: opId(),
+    baseRev: rev,
+    kind: 'item.complete',
+  } as never)
+  const task = (await readTask(id))!
+
+  expect(task).toMatchObject({ due: { date: '2027-02-28' }, repeat: { day: 31 } })
+
+  return task
+}
 const readNote = (id: string) => services().notes.read(asOwner, id)
 const conversation = (sessionId: string) => agentConversations().findOne({ sessionId })
 
@@ -246,6 +281,66 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect(answer.status).toBe(409)
     expect(await answer.json()).toMatchObject({ error: { code: 'berga_action_changed' } })
     expect(await readNote(id)).toMatchObject({ title: 'Trocado', body: 'Escrito depois' })
+  })
+
+  test('an edited task comes back whole, its repeat and hour included', async () => {
+    const before = await newTask()
+    const { edited } = await call(turn(BOT), 'personal_task_update', {
+      id: before.id,
+      title: 'Outro',
+      notes: 'Curto',
+      priority: 'low',
+      date: '2027-03-05',
+      time: null,
+    })
+    const { id: action } = edited!.acted as { id: string }
+    const [entry] = (await history()).entries
+
+    expect(entry).toMatchObject({ kind: 'change', subject: 'task', botId: BOT, undoId: action })
+    expect(await readTask(before.id)).toMatchObject({ title: 'Outro', repeat: { day: 5 } })
+    expect((await undo(action)).status).toBe(200)
+    expect({ ...(await readTask(before.id)), rev: before.rev }).toEqual(before)
+    expect((await undo(action)).status).toBe(200)
+  })
+
+  test('a task the person changed, finished or removed after the Bot is left as they left it', async () => {
+    const after = {
+      edit: { kind: 'item.edit', fields: { ...taskFields, title: 'Meu', repeat: null } },
+      complete: { kind: 'item.complete' },
+      remove: { kind: 'item.delete' },
+    }
+
+    for (const change of Object.values(after)) {
+      const { id } = await newTask()
+      const { edited } = await call(turn(BOT), 'personal_task_update', { id, notes: 'Do Bot' })
+      const { rev } = (await readTask(id))!
+
+      await services().tasks.apply(asOwner, { ...change, id, baseRev: rev, opId: opId() } as never)
+      const theirs = await readTask(id)
+      const { id: action } = edited!.acted as { id: string }
+
+      expect((await undo(action)).status).toBe(409)
+      expect(await readTask(id)).toEqual(theirs)
+    }
+  })
+
+  test('My tasks: an edit is a rule’s only while the person lets it, and Full Access keeps the card', async () => {
+    const { id } = await newTask()
+    const asks = (tool: string) => renameAsks(BOT, scope.userId, tool, { id })
+    const last = async () => (await history()).entries[0]?.approval
+
+    await call(turn(BOT), 'personal_task_update', { id, title: 'Um' })
+    expect(await last()).toBe('rule')
+    expect(await asks('personal_task_update')).toBe(false)
+    await http('/alone', 'PUT', { kind: 'task', ask: true })
+    for (const name of ['personal_task_create', 'personal_task_update'])
+      expect(await asks(name)).toBe(true)
+    expect(await asks('personal_tasks_list')).toBe(false)
+    await call(turn(BOT), 'personal_task_update', { id, title: 'Dois' })
+    expect(await last()).toBe('person')
+    await http('/alone', 'PUT', { kind: 'task', ask: false })
+    await http('/alone', 'PUT', { off: true })
+    expect(await asks('personal_task_update')).toBe(true)
   })
 
   test('a contact is replaced and restored, and a new one is taken back', async () => {
@@ -425,6 +520,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect(await (await http('/alone', 'PUT', { kind: 'note', ask: true })).json()).toEqual({
       off: false,
       ask: ['note'],
+      kinds: [...ALONE_KINDS],
     })
     const { proposed } = await call(turn(BOT), 'personal_note_update', { id, title: 'Trocado' })
 
@@ -437,6 +533,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what can be undone needs no card
     expect(await (await http('/alone', 'PUT', { off: true })).json()).toEqual({
       off: true,
       ask: ['note'],
+      kinds: [...ALONE_KINDS],
     })
     for (const kind of ALONE_KINDS) expect(await may(turn(BOT), kind)).toBe(false)
     expect(await renameAsks(TASK, scope.userId, 'rename_conversation', {})).toBe(true)

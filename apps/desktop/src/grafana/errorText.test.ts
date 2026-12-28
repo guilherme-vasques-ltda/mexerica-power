@@ -3,8 +3,6 @@ import { test } from 'node:test'
 
 import { queryErrorText } from './errorText.ts'
 
-// Run with: pnpm test  (node --experimental-strip-types --test; Node >= 22.6)
-
 const MAX_SUMMARY = 180
 
 function dsQueryBody(): string {

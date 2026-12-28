@@ -11,7 +11,7 @@ import { getReadableConversation } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { isAgentCaller } from '@/mexerica/berga/guard'
+import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { newBotWithTeamDefault } from '@/mexerica/default-model/apply'
 import { clearReservedMarks } from '@/mexerica/reserved-bots/groups'
 import {
@@ -61,6 +61,7 @@ export const defaultReservedRouteDeps: ReservedRouteDeps = {
         false,
         {
           source: { via: 'new_bot' },
+          madeByOwner: fromSignedInApp(c),
           title: plan.name,
           instructions: plan.instructions,
           reserved: true,

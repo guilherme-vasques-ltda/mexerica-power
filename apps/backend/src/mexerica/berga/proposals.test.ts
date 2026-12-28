@@ -111,7 +111,7 @@ useDb({
   }),
 })
 
-const { emptyBergaCredentials } = await import('./permissions')
+const { noConversationCredentials } = await import('@/lib/agent/db/credential-access')
 const { answerBergaProposal, MAX_BOT_PROPOSALS_PER_TURN, proposeBerga } =
   await import('./proposals')
 
@@ -234,7 +234,7 @@ test('approving a bot proposal creates it with bypass=false, chosen avatar and e
   expect(input.avatar).toBe('gentileza')
   expect(input.source).toEqual({ via: 'new_bot' })
   expect(input.credentialAccess).toEqual({
-    ...emptyBergaCredentials(actor.userId),
+    ...noConversationCredentials(actor.userId),
     updatedAt: expect.any(Date) as unknown as Date,
   })
 })

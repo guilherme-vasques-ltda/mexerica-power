@@ -35,6 +35,7 @@ const external: string[] = []
 const copied: string[] = []
 const at = '2026-12-19T18:00:00.000Z'
 const started: {
+  streamId: string
   sessionId: string
   teamId?: string
   messages: { parts?: { text?: string }[] }[]
@@ -96,14 +97,22 @@ const errorResponse = (status: number, code: string, message: string): ProjectRe
   message: `__ATLAS_API_ERROR__${JSON.stringify({ message, code })}`,
 })
 
+let tell: (event: unknown) => void = () => {}
+
 Object.assign(dom, {
   api: {
     appOpenExternal: async (url: string) => {
       external.push(url)
     },
     agentListConversations: async () => ({ conversations: sessionRows, nextCursor: null }),
+    onAgentEvent: (listener: (event: unknown) => void) => {
+      tell = listener
+
+      return () => {}
+    },
     agentStart: async (args: (typeof started)[number]) => {
       started.push(args)
+      tell({ streamId: args.streamId, event: { type: 'queued' } })
     },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities')

@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="storetext_connectors_load_failed">Impossibile caricare i Connectors.</string>
+    <string name="storetext_connectors_load_failed">Impossibile caricare i connettori.</string>
     <string name="storetext_connectors_check_fields">Controlla i campi evidenziati.</string>
-    <string name="storetext_connectors_saved">Connector salvato e verificato.</string>
-    <string name="storetext_connectors_save_unverified">Risposta non verificata. Aggiorna i Connectors.</string>
-    <string name="storetext_connectors_save_interrupted">Salvataggio interrotto. Aggiorna i Connectors.</string>
+    <string name="storetext_connectors_saved">Connettore salvato e verificato.</string>
+    <string name="storetext_connectors_save_unverified">Risposta non verificata. Aggiorna i connettori.</string>
+    <string name="storetext_connectors_save_interrupted">Salvataggio interrotto. Aggiorna i connettori.</string>
     <string name="storetext_connectors_save_unconfirmed">Salvataggio non confermato. Modulo conservato per verifica.</string>
     <string name="storetext_connectors_save_rejected">Il server ha rifiutato le impostazioni (%1$d). Controlla i campi.</string>
     <string name="storetext_connectors_start_failed">Impossibile avviare l’autorizzazione.</string>
-    <string name="storetext_connectors_auth_canceled">Autorizzazione annullata. I Connectors aggiornati mostrano lo stato.</string>
+    <string name="storetext_connectors_auth_canceled">Autorizzazione annullata. I connettori aggiornati mostrano lo stato.</string>
     <string name="storetext_connectors_auth_expired">Autorizzazione scaduta. Aggiorna e riprova.</string>
     <string name="storetext_connectors_no_pending">Nessuna autorizzazione in sospeso corrispondente.</string>
     <string name="storetext_connectors_auth_other_team">L’autorizzazione appartiene a un altro team.</string>
-    <string name="storetext_connectors_auth_missing">Connector previsto mancante. Aggiorna l’elenco.</string>
-    <string name="storetext_connectors_auth_unconfirmed">Impossibile confermare l’autorizzazione. Controlla i Connectors.</string>
+    <string name="storetext_connectors_auth_missing">Connettore previsto mancante. Aggiorna l’elenco.</string>
+    <string name="storetext_connectors_auth_unconfirmed">Impossibile confermare l’autorizzazione. Controlla i connettori.</string>
     <string name="storetext_personal_credential_no_code">Il fornitore non ha inviato un codice di conferma.</string>
     <string name="storetext_connectors_linked_slack">Canali Slack collegati</string>
     <plurals name="storetext_connectors_linked_channels">

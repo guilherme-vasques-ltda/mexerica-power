@@ -118,6 +118,10 @@ struct MexericaOfficialMcpSheet: View {
                             .font(Theme.Text.caption)
                             .foregroundStyle(Theme.muted)
                             .accessibilityIdentifier("mexericaOfficialMcp.status")
+                        if signIn, let step = MexericaOfficialMcp.step(provider.id) {
+                            Text(verbatim: step)
+                                .accessibilityIdentifier("mexericaOfficialMcp.step")
+                        }
                         MexericaOfficialMcpNoticeRow(model: model)
                     }
                     .listRowBackground(Theme.surface)
@@ -200,6 +204,8 @@ extension View {
         } message: {
             if model.disconnecting == "dinzo" {
                 Text(verbatim: String(localized: "Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings."))
+            } else if model.disconnecting == "tally" || model.disconnecting == "beehiiv" {
+                Text(verbatim: String(localized: "Bots lose access here. Revoke access in \(name) too."))
             } else {
                 Text(verbatim: String(localized: "Mexerica stops using your \(name) account right away and asks the service to revoke the access."))
             }

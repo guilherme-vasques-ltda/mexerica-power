@@ -72,9 +72,6 @@ export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-o
  * to an app, reaches a bot's number; a CLI token, a bot or a task's run token cannot, so a bot
  * never links or configures itself. With the area off, every route answers as an older server.
  */
-export { stillAllowedOf }
-export type { StreamAccess }
-
 export function createMexericaWhatsappRoutes(
   settings: MexericaWhatsappSettings,
   deps: WhatsappRouteDeps,
@@ -286,5 +283,3 @@ export function createMexericaWhatsappRoutes(
 
 export const ownBotOf: WhatsappRouteDeps['ownBot'] = async (userId, teamId, botId) =>
   isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId)
-
-export const defaultWhatsappSettings = () => config.mexericaWhatsapp

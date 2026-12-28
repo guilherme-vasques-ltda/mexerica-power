@@ -129,6 +129,9 @@ function setup(t: { after: (done: () => void) => void }) {
     consumeExecApproval: () => false,
   })
   const look = async () => ({ ...desk.found })
+  const input: { event?: (event: object, reason?: string) => void } = {}
+  const person = { started: true }
+  const link = { up: true, told: 0 }
   const core = {
     runtime: {
       checkSight: gate.capture.bind(gate),
@@ -141,7 +144,10 @@ function setup(t: { after: (done: () => void) => void }) {
       snapshot: () => ({ state: 'idle' }),
       subscribe: () => () => {},
       signalFor: () => null,
+      personStarted: () => person.started,
+      revokeOnDisconnect: () => link.told++,
     },
+    connected: () => link.up,
     liveCapture: createLiveCapture({
       executable: '/helper',
       excludedWindows: () => [],
@@ -171,7 +177,7 @@ function setup(t: { after: (done: () => void) => void }) {
     appsAllowed: () => true,
     keychain: { get: () => null },
     values: () => ({ enabled: true, liveConsent: true, liveConfig: config, liveCapCents: 1000 }),
-    liveInput: {},
+    liveInput: input,
     root: '/helper',
   }
 
@@ -188,6 +194,9 @@ function setup(t: { after: (done: () => void) => void }) {
 
   return {
     desk,
+    input,
+    link,
+    person,
     start: () => live.command({ ...scope, type: 'startLive', config }),
     paused: () => {
       microphone.audio(new Uint8Array(320))
@@ -208,6 +217,15 @@ test('Live sends the picture of an ordinary window and pauses at once for a prot
   assert.ok(sent.every((name) => name === 'Editor'))
   desk.glanced = vault
   assert.equal(paused(), 'protected_app')
+})
+
+test('Live that sees the lost connection first has the session pause for it', async (t) => {
+  const { link, start, paused } = setup(t)
+
+  assert.equal((await start()).ok, true)
+  link.up = false
+  assert.equal(paused(), 'provider_disconnected')
+  assert.equal(link.told, 1)
 })
 
 test('Live does not start in front of a protected app', async (t) => {
@@ -235,4 +253,36 @@ test('a window of Mexerica in front is never pictured, and Live goes on', async 
   await pictures()
   assert.equal(paused(), null)
   assert.deepEqual(sent, [])
+})
+
+test('the main window of Mexerica in front neither stops Live from starting nor pauses it', async (t) => {
+  const { desk, start, paused } = setup(t)
+  const main = front('Mexerica', 3, { bundleId: 'computer.mexerica.desktop' })
+
+  desk.glanced = main
+  desk.found = main
+  assert.equal((await start()).ok, true)
+  await pictures()
+  assert.equal(paused(), null)
+  assert.deepEqual(sent, [])
+  desk.glanced = vault
+  assert.equal(paused(), 'protected_app')
+})
+
+test('a key or a click of the person cuts the step alone and never interrupts Live', async (t) => {
+  const { input, person, start } = setup(t)
+  const takeover = { ...scope, timestamp: 1, type: 'takeover', source: 'eventTap' }
+
+  assert.equal((await start()).ok, true)
+  const interrupt = t.mock.method(live, 'interrupt', async () => {})
+
+  for (const reason of ['keyboard', 'mouse']) input.event!(takeover, reason)
+  assert.equal(interrupt.mock.callCount(), 0)
+  input.event!(takeover, 'pointing')
+  assert.equal(interrupt.mock.callCount(), 1)
+  input.event!({ ...takeover, type: 'escape' })
+  assert.equal(interrupt.mock.callCount(), 2)
+  person.started = false
+  input.event!(takeover, 'keyboard')
+  assert.equal(interrupt.mock.callCount(), 3)
 })

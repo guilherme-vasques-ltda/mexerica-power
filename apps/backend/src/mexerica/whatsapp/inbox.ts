@@ -2,8 +2,6 @@ import { ObjectId } from 'mongodb'
 
 import {
   afterCursor,
-  contactContext,
-  contactKey,
   cursorOf,
   inboxContacts,
   inboxMessages,
@@ -23,20 +21,11 @@ import { PAGE_READ_BATCH, transcriptPage } from './inbox-transcript'
 import { keepSentReply } from './inbox-sent'
 import { authorOf, contactViewOf } from './inbox-views'
 import { sealSessionValue } from './session-crypto'
-import { maskNumber } from './settings'
 import { storedView } from './stored-media'
 
-import type {
-  ContactDoc,
-  ContactSecret,
-  Cursor,
-  InboxIncoming,
-  MessageSecret,
-  ReceiveOptions,
-} from './inbox-docs'
+import type { ContactDoc, Cursor, InboxIncoming, MessageSecret, ReceiveOptions } from './inbox-docs'
 import type { BotView, ReadScope } from './inbox-history'
 import type { SentReply } from './inbox-sent'
-import type { LiveInbox } from './inbox-life'
 import type { ContactView, MessageView } from './inbox-views'
 import type { SessionSealKeys } from './session-crypto'
 

@@ -1,0 +1,1 @@
+Na área Pessoas do Desktop (`apps/desktop/src/mexerica/personal-people/PeopleContent.tsx`), quero um botão "Copiar lista" que copia para a área de transferência os nomes das pessoas que estão aparecendo, um por linha, e mostra um aviso dizendo quantas foram copiadas. Deixa pronto na branch, sem commit.

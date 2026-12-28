@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">지난 7일</string>
     <string name="mexerica_mail_filters">검색 필터</string>
     <string name="mexerica_mail_folder_archive">보관함</string>
+    <string name="mexerica_mail_folder_collapse">%1$s 접기</string>
+    <string name="mexerica_mail_folder_expand">%1$s 펼치기</string>
     <string name="mexerica_mail_folder_sent">보낸 편지함</string>
     <string name="mexerica_mail_folder_trash">휴지통</string>
     <string name="mexerica_mail_folders">이메일 폴더</string>
+    <string name="mexerica_mail_folders_all">모든 폴더 보기</string>
+    <string name="mexerica_mail_folders_fewer">폴더 간략히 보기</string>
     <string name="mexerica_mail_forward">전달</string>
     <string name="mexerica_mail_forwarded">전달된 메시지</string>
     <string name="mexerica_mail_from">보낸 사람</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Mexerica에서 이메일을 읽고 답장하세요. 확인하기 전에는 아무것도 전송되지 않습니다.</string>
     <string name="mexerica_mail_invalid_address">올바르지 않은 주소가 있습니다.</string>
     <string name="mexerica_mail_left_out">용량이 맞지 않아 제외된 파일: %1$s</string>
+    <string name="mexerica_mail_load_failed">이메일을 불러오지 못했습니다.</string>
     <string name="mexerica_mail_load_older">이전 메시지 불러오기</string>
     <string name="mexerica_mail_loading">불러오는 중…</string>
     <string name="mexerica_mail_mark_read">읽음으로 표시</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">받는 사람 없음</string>
     <string name="mexerica_mail_no_sent_copy">보낸 편지함에 사본을 저장하지 못했습니다</string>
     <string name="mexerica_mail_no_subject">(제목 없음)</string>
+    <string name="mexerica_mail_not_offered">이 서버에는 이메일 기능이 없습니다.</string>
     <string name="mexerica_mail_older_failed">이전 메일을 불러오지 못했습니다</string>
     <string name="mexerica_mail_open_connectors">커넥터 열기</string>
     <string name="mexerica_mail_open_draft_failed">임시보관 메일을 열지 못했습니다</string>

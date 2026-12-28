@@ -6,7 +6,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
 
-import { inDatabase } from './personal-credential-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { artifacts, freePorts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
 
@@ -68,7 +68,7 @@ const json = (value: unknown) => JSON.stringify(value)
 const stage = (state: string) => {
   const code = randomBytes(24).toString('base64url')
   const staged = inDatabase(
-    stack,
+    stack.mongoUri,
     `const pending = db.collection('personal_credential_oauth_pending')
     const started = await pending.findOneAndDelete({
       _id: process.argv[2], provider: 'gmail', staged: { $exists: false }, expiresAt: { $gt: new Date() },
@@ -91,7 +91,7 @@ const stage = (state: string) => {
 const saved = () =>
   JSON.parse(
     inDatabase(
-      stack,
+      stack.mongoUri,
       `const conversation = await db.collection('agent_conversations').findOne({ sessionId: process.argv[2] })
       const grants = await db.collection('personal_credentials')
         .find({ userId: process.argv[3] }, { projection: { _id: 0, provider: 1, login: 1, teamId: 1 } }).toArray()
@@ -105,7 +105,7 @@ const saved = () =>
 // Each test starts with Gmail not connected and the Bot's selection as the stack made it.
 const reset = () =>
   inDatabase(
-    stack,
+    stack.mongoUri,
     `await db.collection('personal_credentials').deleteMany({ userId: process.argv[2] })
     await db.collection('personal_credential_oauth_pending').deleteMany({ userId: process.argv[2] })
     const ids = JSON.parse(process.argv[4])

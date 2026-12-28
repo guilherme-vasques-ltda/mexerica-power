@@ -290,5 +290,3 @@ export function confirmedPage(acceptLanguage: string | null | undefined) {
 
   return { language, title: copy.confirmedTitle, line: copy.confirmed }
 }
-
-export const RESTART_COPY_LANGUAGES = Object.keys(COPY)

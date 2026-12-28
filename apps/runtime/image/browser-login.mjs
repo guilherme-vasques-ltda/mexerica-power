@@ -54,3 +54,18 @@ export async function runBrowserLogin({
   if (code !== 0 || !(await finished())) throw new Error(failure)
   emit({ type: 'authenticated' })
 }
+
+/** A wrapper's command line: runs `login` until it ends or this process is told to stop. */
+export async function runLoginCli(login) {
+  const controller = new AbortController()
+
+  for (const event of ['SIGTERM', 'SIGINT']) process.once(event, () => controller.abort())
+  process.stdout.on('error', () => controller.abort())
+  try {
+    await login({ signal: controller.signal })
+  } catch {
+    // Provider output can contain sensitive values; report only a fixed reason.
+    process.stdout.write(`${JSON.stringify({ type: 'error', reason: 'failed' })}\n`)
+    process.exitCode = 1
+  }
+}

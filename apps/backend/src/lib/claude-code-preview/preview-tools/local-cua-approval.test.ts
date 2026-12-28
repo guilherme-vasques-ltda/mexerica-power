@@ -73,7 +73,7 @@ describe('approveAppForComputerUse', () => {
       'tool-output-available',
     ])
 
-    if (skybergaEnabled()) expect(frames[0]?.input).toEqual({ title: 'Screen control' })
+    if (skybergaEnabled()) expect(frames[0]?.input).toEqual({ title: 'Control the screen' })
     else expect(frames[0]).toMatchObject({ input: { title: request.message } })
     expect(frames[1]).toMatchObject({ toolCallId: card, approvalId: card })
   })
@@ -164,7 +164,7 @@ describe('approvedFirst', () => {
     ])
     expect(frames[0]?.toolName).toBe('local_exec')
     expect(frames[0]?.input).toEqual(
-      skybergaEnabled() ? { title: 'This action' } : { command: 'ls' },
+      skybergaEnabled() ? { title: 'Run this action' } : { command: 'ls' },
     )
   })
 
@@ -266,16 +266,6 @@ describe('approvedFirst', () => {
       expect([frames, waits]).toEqual([[], []])
     })
 
-    test('refuses an automatic turn, which nobody is there to approve', async () => {
-      const { deps, frames, waits } = harness({})
-      const result = await call(deps, { ...codex, turnOrigin: 'trigger' })
-
-      expect(result.isError).toBe(true)
-      expect(text(result)).toStartWith('Not run: This action needs approval')
-      expect(ran).toEqual([])
-      expect([frames, waits]).toEqual([[], []])
-    })
-
     test('still asks for meeting_join with Full Access', async () => {
       const joined: string[] = []
       const meetings: PreviewToolModule = {
@@ -300,6 +290,14 @@ describe('approvedFirst', () => {
       expect(result.isError).toBeUndefined()
       expect(joined).toEqual(['meeting_join'])
       expect(waits).toHaveLength(1)
+
+      const rejected = harness({ await: decided('rejected') })
+      const refused = await approvedFirst(meetings, ['meeting_join'], rejected.deps).handlers({
+        ...ctx,
+        ...codex,
+      }).meeting_join!({ url: 'https://meet.example/abc' })
+
+      expect(text(refused)).toBe('Not run: Joining a meeting was not approved.')
     })
   })
 })

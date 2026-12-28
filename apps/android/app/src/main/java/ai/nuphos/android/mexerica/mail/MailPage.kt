@@ -43,11 +43,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -97,11 +95,16 @@ private sealed interface MailScreen {
 fun MexericaMailPage(store: MailStore, openConnectors: () -> Unit, onBack: () -> Unit) {
     val state = store.state
     val box = remember(store) { MailboxState(store.api) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(store) { store.refresh() }
     if (state?.active == true) Mailbox(store, box, openConnectors, onBack)
     else PushedPage(stringResource(R.string.mexerica_mail_title), onBack, titleTag = "mail-title") {
-        // A server without E-mail shows nothing here, and no button leads here.
-        if (state != null) TurnOn(store)
+        when {
+            state != null -> TurnOn(store)
+            store.answered -> MailEmpty(stringResource(R.string.mexerica_mail_not_offered))
+            store.failed -> MailRetry(stringResource(R.string.mexerica_mail_load_failed), store.checking) { scope.launch { store.refresh() } }
+            else -> MailLoading()
+        }
     }
 }
 
@@ -451,51 +454,3 @@ private fun DraftRows(box: MailboxState, onOpen: (String) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlaceSheet(box: MailboxState, onDismiss: () -> Unit, onAccounts: () -> Unit) {
-    val accounts = box.accounts.orEmpty()
-    val at = box.place
-    var open by remember { mutableStateOf((at as? MailPlace.Folder)?.accountId ?: accounts.singleOrNull()?.id) }
-    LaunchedEffect(open) {
-        open?.takeIf { it !in box.folders }?.let { try { box.loadFolders(it) } catch (_: MailFailure) { } }
-    }
-    fun go(place: MailPlace) { box.show(place); onDismiss() }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().testTag("mail-places")) {
-            if (accounts.size > 1) PlaceRow(stringResource(R.string.mexerica_mail_all_accounts), at == MailPlace.All) { go(MailPlace.All) }
-            PlaceRow(stringResource(R.string.mexerica_mail_drafts), at == MailPlace.Drafts) { go(MailPlace.Drafts) }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-            accounts.forEach { account ->
-                PlaceRow(account.address, false, dot = account.color) { open = account.id }
-                if (account.needsReconnect) TextButton(onClick = onAccounts, Modifier.padding(start = 36.dp).heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.mexerica_mail_reconnect))
-                }
-                if (open == account.id) {
-                    val folders = box.folders[account.id]
-                    if (folders == null) PlaceRow(stringResource(R.string.mexerica_mail_inbox), false, indent = true) { go(MailPlace.Folder(account.id, null)) }
-                    folders?.let(MailRules::ordered)?.forEach { folder ->
-                        PlaceRow(folderName(folder), at is MailPlace.Folder && at.accountId == account.id && box.folder?.path == folder.path,
-                            count = folder.unread, indent = true) { go(MailPlace.Folder(account.id, folder.path)) }
-                    }
-                }
-            }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-            PlaceRow(stringResource(R.string.mexerica_mail_accounts), false, onClick = onAccounts)
-        }
-    }
-}
-
-@Composable
-private fun PlaceRow(label: String, current: Boolean, dot: String? = null, count: Int = 0, indent: Boolean = false, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).semantics { selected = current }
-        .padding(start = if (indent) 48.dp else 24.dp, end = 24.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(12.dp),
-) {
-    if (dot != null) AccountDot(dot)
-    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal)
-    if (count > 0) Text(count.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}

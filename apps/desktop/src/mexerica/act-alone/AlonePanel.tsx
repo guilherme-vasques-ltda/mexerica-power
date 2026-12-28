@@ -8,12 +8,11 @@ import { queryClient } from '../../lib/query/client'
 
 import { kindName } from './labels'
 import { aloneQuery, useActAlone, useSaveAlone } from './queries'
-import { ALONE_KINDS } from './types'
 
 import type { AloneChange, AloneSettings } from './types'
 
 function Choices({
-  settings: { off, ask },
+  settings: { off, ask, kinds },
   busy,
   onSave,
 }: {
@@ -43,7 +42,7 @@ function Choices({
           <legend className="pb-1 text-[12px] font-medium text-secondary">
             {t('Always ask first')}
           </legend>
-          {ALONE_KINDS.map((kind) => (
+          {kinds.map((kind) => (
             <div key={kind} className="flex items-center justify-between gap-3 py-1.5">
               <span className="min-w-0 text-[13px] text-primary">{kindName(kind)}</span>
               <Switch

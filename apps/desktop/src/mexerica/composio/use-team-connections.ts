@@ -50,12 +50,11 @@ export function useTeamConnections(teamId: string, enabled: boolean) {
   ).data
 }
 
-export function useShareRequests(teamId: string, enabled: boolean) {
+export function useShareRequests(teamId: string) {
   return useQuery(
     {
       queryKey: [...catalogKey(teamId), 'share-requests'],
       queryFn: () => api.atlasShareRequests(teamId),
-      enabled,
       refetchInterval: 60 * 1000,
     },
     queryClient,

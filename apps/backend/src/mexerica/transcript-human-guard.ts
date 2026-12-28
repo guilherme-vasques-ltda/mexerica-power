@@ -26,19 +26,13 @@ export function normalizeTranscriptText(text: string): string {
 }
 
 /** True when a transcript speaker matches the meeting bot itself (so its own ideas never become commitments). */
-export function isBotTranscriptSpeaker(
-  speaker: string,
-  botName: string,
-  aliases: readonly string[] = [],
-): boolean {
+export function isBotTranscriptSpeaker(speaker: string, botName: string): boolean {
   const normSpeaker = normalizeTranscriptText(speaker)
 
   if (!normSpeaker) return false
-  const candidates = [botName, ...aliases]
-    .map(normalizeTranscriptText)
-    .filter((name) => name.length >= 2)
+  const name = normalizeTranscriptText(botName)
 
-  return candidates.some((name) => normSpeaker === name || normSpeaker.startsWith(`${name} (`))
+  return name.length >= 2 && (normSpeaker === name || normSpeaker.startsWith(`${name} (`))
 }
 
 // PT-BR and EN commitment / action-item cues (normalized without accents).
@@ -60,11 +54,9 @@ export function looksLikeCommitment(text: string): boolean {
 export function filterHumanSegments<T extends TranscriptSegmentLike>(
   segments: readonly T[],
   botName: string,
-  aliases: readonly string[] = [],
 ): T[] {
   return segments.filter(
-    (segment) =>
-      !segment.isBotSpeaker && !isBotTranscriptSpeaker(segment.speaker, botName, aliases),
+    (segment) => !segment.isBotSpeaker && !isBotTranscriptSpeaker(segment.speaker, botName),
   )
 }
 
@@ -75,9 +67,8 @@ export function filterHumanSegments<T extends TranscriptSegmentLike>(
 export function extractUnconfirmedCommitments(
   segments: readonly TranscriptSegmentLike[],
   botName: string,
-  aliases: readonly string[] = [],
 ): UnconfirmedCommitment[] {
-  const human = filterHumanSegments(segments, botName, aliases)
+  const human = filterHumanSegments(segments, botName)
   const items: UnconfirmedCommitment[] = []
 
   for (const segment of human) {

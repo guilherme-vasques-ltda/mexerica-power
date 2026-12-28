@@ -141,10 +141,7 @@ export type AutopilotSettings = {
   quietNow: boolean
   focusNow: boolean
   nextScanAt?: string
-  lastScanAt?: string
-  lastAutoSendAt?: string
   lastSkipReason?: AutopilotSkipReason
-  lastSkipAt?: string
   /** The unread limits; a server that cannot pause on unread notices sends none. */
   unreadPauseLimit?: AutopilotUnreadLimit
   unreadPauseDays?: AutopilotUnreadDays

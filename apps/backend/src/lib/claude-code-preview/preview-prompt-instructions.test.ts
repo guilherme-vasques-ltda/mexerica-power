@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { expect, spyOn, test } from 'bun:test'
@@ -5,6 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { fallbackTitle } from '@/lib/agent/title-fallback'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useDb as useDatabase } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { createFakeInstructionsCollection } from '@/lib/test/fake-instructions-collection'
 import * as botTopics from '@/mexerica/bot-topics/store'
@@ -14,6 +16,14 @@ import type { AgentConversation } from '@/lib/agent/db'
 const TEAM_ID = new ObjectId()
 const collection = createFakeInstructionsCollection()
 
+useDatabase({
+  db: () =>
+    ({
+      collection: (name: string) => ({
+        findOne: async () => (name === 'teams' ? { instructionsOff: false } : null),
+      }),
+    }) as never,
+})
 useModels({ agentInstructions: () => collection })
 
 // A new Task's record, once its first turn has stored it; absent before that.

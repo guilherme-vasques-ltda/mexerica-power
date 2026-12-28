@@ -1,9 +1,7 @@
 import type {
-  WebhookDeliverySummary,
   WebhookInput,
   WebhookListing,
   WebhookMutationResult,
-  WebhookRotateSecretOptions,
   WebhookTestResult,
 } from '../types/webhooks'
 
@@ -15,21 +13,7 @@ export type WindowWebhooksApi = {
     webhookId: string,
     input: Partial<WebhookInput>,
   ): Promise<WebhookMutationResult>
-  atlasRotateWebhookSecret(
-    teamId: string,
-    webhookId: string,
-    options?: WebhookRotateSecretOptions,
-  ): Promise<WebhookMutationResult>
-  atlasListWebhookDeliveries(
-    teamId: string,
-    webhookId: string,
-    limit?: number,
-  ): Promise<WebhookDeliverySummary[]>
-  atlasRetryWebhookDelivery(
-    teamId: string,
-    webhookId: string,
-    deliveryId: string,
-  ): Promise<WebhookDeliverySummary>
+  atlasRotateWebhookSecret(teamId: string, webhookId: string): Promise<WebhookMutationResult>
   atlasDeleteWebhook(teamId: string, webhookId: string): Promise<void>
   atlasTestWebhook(teamId: string, webhookId: string): Promise<WebhookTestResult>
 }

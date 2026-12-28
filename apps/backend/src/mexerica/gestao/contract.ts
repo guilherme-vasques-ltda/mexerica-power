@@ -3,7 +3,7 @@
 
 export const GESTAO_CONTRACT_VERSION = 'v1'
 
-/** Every capability v1 knows. All of them only read, except `people.act`, which changes accounts. */
+/** The ordinary management capabilities v1 knows. */
 export const GESTAO_CAPABILITIES = [
   'self.read',
   'overview.read',
@@ -16,9 +16,34 @@ export const GESTAO_CAPABILITIES = [
   'people.read',
   'people.act',
   'connectors.read',
+  'stock.read',
+  'stock.write',
 ] as const
 
-export type GestaoCapability = (typeof GESTAO_CAPABILITIES)[number]
+const MODERATION_CAPABILITIES = ['moderation.read', 'moderation.decide'] as const
+const PUBLICATION_CAPABILITIES = ['publication_review.read', 'publication_review.decide'] as const
+
+export type GestaoCapability =
+  | (typeof GESTAO_CAPABILITIES)[number]
+  | (typeof MODERATION_CAPABILITIES)[number]
+  | (typeof PUBLICATION_CAPABILITIES)[number]
+
+export const restrictedCapabilities = (review: boolean, people = false): GestaoCapability[] => [
+  'self.read',
+  ...MODERATION_CAPABILITIES,
+  ...(review ? PUBLICATION_CAPABILITIES : []),
+  ...(people ? PEOPLE_PACKAGE_CAPABILITIES : []),
+]
+
+export const PEOPLE_PACKAGE_CAPABILITIES = [
+  'overview.read',
+  'accounts.search',
+  'people.read',
+  'people.act',
+] as const
+
+export const isPeopleCapability = (capability: GestaoCapability) =>
+  capability === 'people.read' || capability === 'people.act'
 
 export const GESTAO_ROLES = ['owner', 'viewer'] as const
 
@@ -26,8 +51,7 @@ export type GestaoRole = (typeof GESTAO_ROLES)[number]
 
 const ROLE_CAPABILITIES: Record<GestaoRole, readonly GestaoCapability[]> = {
   owner: GESTAO_CAPABILITIES,
-  // Masked lookups only: no access record of other operators, no connector report, and nobody's name
-  // or address in full.
+  // Masked lookups only: no access record of other operators, no connector report, no stock.
   viewer: [
     'self.read',
     'overview.read',
@@ -71,7 +95,13 @@ export function readGestaoMe(body: unknown): { capabilities: GestaoCapability[] 
 
   return {
     capabilities: raw.filter((item): item is GestaoCapability =>
-      (GESTAO_CAPABILITIES as readonly unknown[]).includes(item),
+      (
+        [
+          ...GESTAO_CAPABILITIES,
+          ...MODERATION_CAPABILITIES,
+          ...PUBLICATION_CAPABILITIES,
+        ] as readonly unknown[]
+      ).includes(item),
     ),
   }
 }

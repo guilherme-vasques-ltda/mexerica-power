@@ -2,6 +2,7 @@
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
 import { keepChatPrivate } from '@/mexerica/plugins/private-history'
+import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import {
   guardReservedJoin,
   reservedGroup,
@@ -43,6 +44,9 @@ export async function addChannelAgent(
   addedBy?: string,
 ): Promise<AgentConversation | null> {
   const ownerId = await assertBot(agentSessionId)
+
+  // Mexerica (MEP-1974): what is said with a project's Bot stays in its project.
+  await refuseProjectBot('share', agentSessionId)
   const guest = addedBy !== undefined && addedBy !== ownerId
 
   // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
@@ -117,6 +121,7 @@ export async function setBotPublic(
   value: boolean,
 ) {
   assertPublicBotsAllowed(value)
+  if (value) await refuseProjectBot('share', sessionId)
   const result = await agentConversations().updateOne(
     { sessionId, userId, teamId, kind: { $ne: 'channel' }, avatar: { $exists: true } },
     value ? { $set: { public: true } } : { $unset: { public: '' } },

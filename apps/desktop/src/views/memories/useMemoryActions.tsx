@@ -103,7 +103,9 @@ export function useMemoryActions(args: ActionsArgs) {
         }
       } catch (err) {
         console.warn('[memory] failed to delete memory', err)
-        toast.apiError(t('Could not remove memory'), err)
+        toast.apiError(t('Could not remove memory'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
         void reload()
       }
     },
@@ -121,7 +123,9 @@ export function useMemoryActions(args: ActionsArgs) {
         }
       } catch (err) {
         console.warn('[memory] failed to restore memory', err)
-        toast.apiError(t('Could not restore memory'), err)
+        toast.apiError(t('Could not restore memory'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
         void reload()
       }
     },

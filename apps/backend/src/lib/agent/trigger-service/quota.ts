@@ -25,10 +25,6 @@ import type { TriggerCallerContext } from './shared'
 export async function resolveTriggerCredentialSelection(
   context: TriggerCallerContext | TriggerActorContext,
 ): Promise<TriggerCredentialSelection> {
-  if (context.credentialMode === 'all') return { credentialMode: 'all' }
-  if (context.credentialAccess) {
-    return { credentialMode: 'selected', executionCredentialAccess: context.credentialAccess }
-  }
   const sessionId =
     context.sessionId ?? ('sourceContext' in context ? context.sourceContext?.sessionId : undefined)
 

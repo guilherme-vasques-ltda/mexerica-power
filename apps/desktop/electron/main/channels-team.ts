@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as atlas from '../atlas'
 import * as discordInstall from '../discord-install'
 import * as slackInstall from '../slack-install'
@@ -11,11 +12,7 @@ import type {
   SaveTeamRecallAccountInput,
   TestTeamRecallAccountInput,
 } from '../../src/mexerica/meetings/recall-byok-types'
-import type {
-  AgentProvider,
-  RuntimeQuotaHistoryRange,
-  UpdateRuntimeInput,
-} from '../../src/types/runtime'
+import type { RuntimeQuotaHistoryRange, UpdateRuntimeInput } from '../../src/types/runtime'
 
 export const teamChannels = {
   ...migrationChannels,
@@ -105,7 +102,7 @@ export const teamChannels = {
   'atlas:putSidebarFavorites': (
     _e: unknown,
     teamId: string,
-    entries: atlas.SidebarFavoriteEntry[],
+    entries: atlas.SidebarFavoriteCloudEntry[],
     expectedRevision: number,
   ) => atlas.putSidebarFavorites(teamId, entries, expectedRevision),
   'atlas:getHomeLayout': (_e: unknown, teamId: string) => atlas.getHomeLayout(teamId),
@@ -154,8 +151,6 @@ export const teamChannels = {
     atlas.setTeamAvatar(teamId, image),
   'atlas:setTeamEmailDomainDiscovery': (_e: unknown, teamId: string, enabled: boolean) =>
     atlas.setTeamEmailDomainDiscovery(teamId, enabled),
-  'atlas:setTeamAgentRuntime': (_e: unknown, teamId: string, runtime: AgentProvider) =>
-    atlas.setTeamAgentRuntime(teamId, runtime),
   'atlas:listDiscoverableTeams': () => atlas.listDiscoverableTeams(),
   'atlas:joinDiscoverableTeam': (_e: unknown, teamId: string) => atlas.joinDiscoverableTeam(teamId),
   'atlas:listTeamMembers': (_e: unknown, teamId: string, includeRemoved?: boolean) =>
@@ -167,6 +162,8 @@ export const teamChannels = {
     atlas.removeTeamMember(teamId, memberId),
   'atlas:deleteTeam': (_e: unknown, teamId: string) => atlas.deleteTeam(teamId),
   'atlas:leaveTeam': (_e: unknown, teamId: string) => atlas.leaveTeam(teamId),
+  'atlas:transferTeamOwnership': (_e: unknown, teamId: string, userId: string) =>
+    atlas.transferTeamOwnership(teamId, userId),
   'atlas:updateTeamMemberRole': (
     _e: unknown,
     teamId: string,
@@ -195,11 +192,6 @@ export const teamChannels = {
   'atlas:listSlackChannels': (_e: unknown, teamId: string) => atlas.listSlackChannels(teamId),
   'atlas:getMySlackUserMapping': (_e: unknown, teamId: string) =>
     atlas.getMySlackUserMapping(teamId),
-  'atlas:linkMySlackUser': (
-    _e: unknown,
-    teamId: string,
-    input: { slackWorkspaceId: string; slackUserId: string },
-  ) => atlas.linkMySlackUser(teamId, input),
   'atlas:setSlackChannelBot': (
     _e: unknown,
     teamId: string,
@@ -218,22 +210,6 @@ export const teamChannels = {
     slackWorkspaceId: string,
     slackChannelId: string,
   ) => atlas.deleteSlackChannelMapping(teamId, slackWorkspaceId, slackChannelId),
-  'atlas:upsertSlackUserMapping': (
-    _e: unknown,
-    teamId: string,
-    input: {
-      slackWorkspaceId: string
-      slackUserId: string
-      nuphosUserId: string
-      enabled?: boolean
-    },
-  ) => atlas.upsertSlackUserMapping(teamId, input),
-  'atlas:deleteSlackUserMapping': (
-    _e: unknown,
-    teamId: string,
-    slackWorkspaceId: string,
-    slackUserId: string,
-  ) => atlas.deleteSlackUserMapping(teamId, slackWorkspaceId, slackUserId),
   'atlas:getLarkInstallation': (_e: unknown, teamId: string) => atlas.getLarkInstallation(teamId),
   'atlas:getLarkConnectionStatus': (_e: unknown, teamId: string) =>
     atlas.getLarkConnectionStatus(teamId),
@@ -248,8 +224,6 @@ export const teamChannels = {
     teamId: string,
     input: { chatId: string; enabled?: boolean; name?: string },
   ) => atlas.upsertLarkChatMapping(teamId, input),
-  'atlas:deleteLarkChatMapping': (_e: unknown, teamId: string, chatId: string) =>
-    atlas.deleteLarkChatMapping(teamId, chatId),
   'atlas:listLarkUserMappings': (_e: unknown, teamId: string) => atlas.listLarkUserMappings(teamId),
   'atlas:deleteLarkUserMapping': (_e: unknown, teamId: string, openId: string) =>
     atlas.deleteLarkUserMapping(teamId, openId),

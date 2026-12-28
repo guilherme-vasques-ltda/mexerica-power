@@ -1,3 +1,5 @@
+import { fakeSealer } from '../images/test-doubles'
+
 import { AUDIO_CHOICE_OFF } from './audio-tools/choice'
 import { VOICE_IMPLEMENTED, VOICE_PROVIDERS } from './capabilities'
 
@@ -106,17 +108,7 @@ export function memoryDeps(
         return Promise.resolve(count <= limit)
       },
     },
-    sealer: {
-      seal: (plaintext) => ({
-        v: 1,
-        alg: 'A256GCM',
-        keyId: 'test',
-        iv: '',
-        authTag: '',
-        ciphertext: Buffer.from(plaintext).toString('base64'),
-      }),
-      open: (envelope) => Buffer.from(envelope.ciphertext, 'base64').toString(),
-    },
+    sealer: fakeSealer,
     upstream: () => Promise.resolve(new Response('{}', { status: 200 })),
     openProviderSocket: () => {
       throw new Error('no socket in tests')

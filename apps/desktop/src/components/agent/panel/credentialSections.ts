@@ -67,194 +67,114 @@ export function serviceAccountName(serviceAccountEmail: string): string {
   return serviceAccountEmail.split('@')[0] || serviceAccountEmail
 }
 
+// No rows, no section.
+export function credentialSection<Row>(
+  provider: CredentialSection['provider'],
+  title: string,
+  rows: readonly Row[],
+  toItem: (row: Row) => CredentialSection['items'][number],
+): CredentialSection[] {
+  return rows.length === 0 ? [] : [{ id: provider, provider, title, items: rows.map(toItem) }]
+}
+
 export function buildAwsCredentialSections(
   roles: AgentCredentialOptions['awsRoles'],
 ): CredentialSection[] {
-  if (roles.length === 0) return []
-
-  return [
-    {
-      id: 'aws',
-      provider: 'aws',
-      title: 'AWS',
-      items: roles.map((role) => ({
-        id: role.roleId,
-        label: `${role.accountAlias || role.accountId} · ${awsRoleName(role.roleArn)}`,
-        sublabel: role.roleArn,
-      })),
-    },
-  ]
+  return credentialSection('aws', 'AWS', roles, (role) => ({
+    id: role.roleId,
+    label: `${role.accountAlias || role.accountId} · ${awsRoleName(role.roleArn)}`,
+    sublabel: role.roleArn,
+  }))
 }
 
 export function buildGcpCredentialSections(
   serviceAccounts: AgentCredentialOptions['gcpServiceAccounts'],
 ): CredentialSection[] {
-  if (serviceAccounts.length === 0) return []
-
-  return [
-    {
-      id: 'gcp',
-      provider: 'gcp',
-      title: 'Google Cloud / Firebase',
-      items: serviceAccounts.map((account) => ({
-        id: account.serviceAccountId,
-        label: `${account.projectId} · ${serviceAccountName(account.serviceAccountEmail)}`,
-        sublabel: account.serviceAccountEmail,
-      })),
-    },
-  ]
+  return credentialSection('gcp', 'Google Cloud / Firebase', serviceAccounts, (account) => ({
+    id: account.serviceAccountId,
+    label: `${account.projectId} · ${serviceAccountName(account.serviceAccountEmail)}`,
+    sublabel: account.serviceAccountEmail,
+  }))
 }
 
 export function buildOnpremCredentialSections(
   clusters: AgentCredentialOptions['onpremClusters'],
 ): CredentialSection[] {
-  if (clusters.length === 0) return []
-
-  return [
-    {
-      id: 'onprem-k8s',
-      provider: 'onprem-k8s' as const,
-      title: 'Kubernetes',
-      items: clusters.map((cluster) => ({
-        id: cluster.clusterId,
-        label: cluster.label,
-        sublabel: cluster.contextName,
-      })),
-    },
-  ]
+  return credentialSection('onprem-k8s', 'Kubernetes', clusters, (cluster) => ({
+    id: cluster.clusterId,
+    label: cluster.label,
+    sublabel: cluster.contextName,
+  }))
 }
 
 export function buildZeaburCredentialSections(
   providers: AgentCredentialOptions['zeaburProviders'],
 ): CredentialSection[] {
-  if (providers.length === 0) return []
-
-  return [
-    {
-      id: 'zeabur',
-      provider: 'zeabur' as const,
-      title: 'Zeabur',
-      items: providers.map((provider) => ({
-        id: provider.zeaburId,
-        label: provider.name,
-        sublabel: `${provider.kind} · ${provider.zeaburId}`,
-      })),
-    },
-  ]
+  return credentialSection('zeabur', 'Zeabur', providers, (provider) => ({
+    id: provider.zeaburId,
+    label: provider.name,
+    sublabel: `${provider.kind} · ${provider.zeaburId}`,
+  }))
 }
 
 export function buildLinodeCredentialSections(
   accounts: AgentCredentialOptions['linodeAccounts'],
 ): CredentialSection[] {
-  if (accounts.length === 0) return []
-
-  return [
-    {
-      id: 'linode',
-      provider: 'linode' as const,
-      title: 'Linode',
-      items: accounts.map((account) => ({
-        id: account.accountId,
-        label: account.label,
-        sublabel: account.accountId,
-      })),
-    },
-  ]
+  return credentialSection('linode', 'Linode', accounts, (account) => ({
+    id: account.accountId,
+    label: account.label,
+    sublabel: account.accountId,
+  }))
 }
 
 export function buildHetznerCredentialSections(
   accounts: AgentCredentialOptions['hetznerAccounts'],
 ): CredentialSection[] {
-  if (accounts.length === 0) return []
-
-  return [
-    {
-      id: 'hetzner',
-      provider: 'hetzner' as const,
-      title: 'Hetzner',
-      items: accounts.map((account) => ({
-        id: account.accountId,
-        label: account.label,
-        sublabel: account.accountId,
-      })),
-    },
-  ]
+  return credentialSection('hetzner', 'Hetzner', accounts, (account) => ({
+    id: account.accountId,
+    label: account.label,
+    sublabel: account.accountId,
+  }))
 }
 
 export function buildTencentCredentialSections(
   accounts: AgentCredentialOptions['tencentAccounts'],
 ): CredentialSection[] {
-  if (accounts.length === 0) return []
-
-  return [
-    {
-      id: 'tencent',
-      provider: 'tencent' as const,
-      title: 'Tencent Cloud',
-      items: accounts.map((account) => ({
-        id: account.accountId,
-        label: account.label,
-        sublabel: account.roleArn,
-      })),
-    },
-  ]
+  return credentialSection('tencent', 'Tencent Cloud', accounts, (account) => ({
+    id: account.accountId,
+    label: account.label,
+    sublabel: account.roleArn,
+  }))
 }
 
 export function buildAliyunCredentialSections(
   accounts: AgentCredentialOptions['aliyunAccounts'],
 ): CredentialSection[] {
-  if (accounts.length === 0) return []
-
-  return [
-    {
-      id: 'aliyun',
-      provider: 'aliyun' as const,
-      title: 'Alibaba Cloud',
-      items: accounts.map((account) => ({
-        id: account.accountId,
-        label: account.label,
-        sublabel: account.roleArn,
-      })),
-    },
-  ]
+  return credentialSection('aliyun', 'Alibaba Cloud', accounts, (account) => ({
+    id: account.accountId,
+    label: account.label,
+    sublabel: account.roleArn,
+  }))
 }
 
 export function buildHuaweiCredentialSections(
   accounts: AgentCredentialOptions['huaweiAccounts'],
 ): CredentialSection[] {
-  if (accounts.length === 0) return []
-
-  return [
-    {
-      id: 'huawei',
-      provider: 'huawei' as const,
-      title: 'Huawei Cloud',
-      items: accounts.map((account) => ({
-        id: account.accountId,
-        label: account.label,
-        sublabel: account.domainId,
-      })),
-    },
-  ]
+  return credentialSection('huawei', 'Huawei Cloud', accounts, (account) => ({
+    id: account.accountId,
+    label: account.label,
+    sublabel: account.domainId,
+  }))
 }
 
 export function buildVolcengineCredentialSections(
   accounts: AgentCredentialOptions['volcengineAccounts'],
 ): CredentialSection[] {
-  if (accounts.length === 0) return []
-
-  return [
-    {
-      id: 'volcengine',
-      provider: 'volcengine' as const,
-      title: 'Volcengine',
-      items: accounts.map((account) => ({
-        id: account.accountId,
-        label: account.label,
-        sublabel: account.roleTrn,
-      })),
-    },
-  ]
+  return credentialSection('volcengine', 'Volcengine', accounts, (account) => ({
+    id: account.accountId,
+    label: account.label,
+    sublabel: account.roleTrn,
+  }))
 }
 
 // Show usable devices, plus a selected one that is away so it can still be unticked.

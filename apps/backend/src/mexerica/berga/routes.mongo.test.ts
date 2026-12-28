@@ -493,6 +493,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
         true,
       )
       expect(await refuseExecution(randomUUID(), call)).toBe(false)
+      const lookup = { toolCallId: 'tool', title: 'select:mcp__nuphos-tools__berga_overview' }
+
+      expect(await refuseExecution(one.sessionId, lookup)).toBe(true)
+      expect(await refuseExecution(one.sessionId, { ...lookup, name: 'ToolSearch' })).toBe(false)
     })
     // With full access its calls ask like a Bot's instead of being refused.
     await withBergaFullAccess(true, async () => {

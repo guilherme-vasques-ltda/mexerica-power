@@ -29,7 +29,6 @@ import type {
 import type { ModelKinds } from './model-visibility.ts'
 import type { ModelDiscovery, ProviderCheckStatus } from './provider-discovery.ts'
 
-export type { ModelCatalogDetail } from '../../local-runtime/compatible-model-list.ts'
 export type { ModelDiscovery } from './provider-discovery.ts'
 
 type Result = {

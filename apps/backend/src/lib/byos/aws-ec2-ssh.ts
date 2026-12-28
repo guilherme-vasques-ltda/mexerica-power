@@ -7,7 +7,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { describeUnknown } from '@/lib/observability'
 
-import { setupForRole, tagsToRecord } from './aws-ec2-shared'
+import { mapEc2Instance, setupForRole } from './aws-ec2-shared'
 import { generateEphemeralSshKey } from './ssh-keys'
 
 import type { TempCredentials } from './aws'
@@ -42,24 +42,9 @@ async function findEc2Instance(
       for (const reservation of out.Reservations ?? []) {
         for (const inst of reservation.Instances ?? []) {
           if (inst.InstanceId !== instanceId) continue
-          const az = inst.Placement?.AvailabilityZone ?? ''
+          const instance = mapEc2Instance(inst, region)
 
-          return {
-            temp,
-            instance: {
-              instanceId: inst.InstanceId,
-              instanceType: inst.InstanceType ?? '',
-              state: inst.State?.Name ?? 'unknown',
-              region: az ? az.slice(0, az.length - 1) : region,
-              availabilityZone: az,
-              publicIp: inst.PublicIpAddress ?? null,
-              privateIp: inst.PrivateIpAddress ?? null,
-              launchTime: inst.LaunchTime ? inst.LaunchTime.toISOString() : null,
-              platform: inst.Platform ?? null,
-              imageId: inst.ImageId ?? null,
-              tags: tagsToRecord(inst.Tags),
-            },
-          }
+          if (instance) return { temp, instance }
         }
       }
     } catch (e) {

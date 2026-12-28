@@ -56,7 +56,6 @@ struct MexericaProject: Identifiable, Equatable, Hashable, Sendable {
     var instructions: String
     var visibility: Visibility
     var memberIds: [String]
-    var createdBy: String
     var canEdit: Bool
     var revision: Int
 
@@ -67,7 +66,7 @@ struct MexericaProject: Identifiable, Equatable, Hashable, Sendable {
 
 extension MexericaProject: Decodable {
     private enum CodingKeys: String, CodingKey {
-        case id, name, folder, repos, instructions, visibility, memberIds, createdBy, canEdit, revision
+        case id, name, folder, repos, instructions, visibility, memberIds, canEdit, revision
     }
 
     /// Lenient past the fields a row needs, as the desktop's `parseProject`: an odd value is a default.
@@ -81,7 +80,6 @@ extension MexericaProject: Decodable {
         instructions = (try? c.decodeIfPresent(String.self, forKey: .instructions)) ?? ""
         visibility = (try? c.decodeIfPresent(Visibility.self, forKey: .visibility)) ?? .team
         memberIds = (try? c.decodeIfPresent([String].self, forKey: .memberIds)) ?? []
-        createdBy = (try? c.decodeIfPresent(String.self, forKey: .createdBy)) ?? ""
         canEdit = (try? c.decodeIfPresent(Bool.self, forKey: .canEdit)) ?? false
         revision = try c.decode(Int.self, forKey: .revision)
     }
@@ -118,6 +116,32 @@ struct MexericaProjectDraft: Encodable, Equatable, Sendable {
         copy.repos = repos.map { .init(fullName: $0.fullName, branch: $0.branch.trimmingCharacters(in: .whitespaces)) }
         copy.memberIds = visibility == .members ? memberIds : []
         return copy
+    }
+
+    /// Whether saving this instead of `other` would change the project. The order of the people says nothing.
+    func differs(from other: MexericaProjectDraft) -> Bool {
+        var (mine, theirs) = (cleaned, other.cleaned)
+        mine.memberIds.sort()
+        theirs.memberIds.sort()
+        return mine != theirs
+    }
+
+    /// This draft, typed over `start`, on top of `latest`, the project as another change left it: what the person did not
+    /// change is `latest`'s. Nil when both changed the same thing, unless `mine` says whose stays.
+    func over(_ latest: MexericaProjectDraft, from start: MexericaProjectDraft, mine: Bool = false) -> MexericaProjectDraft? {
+        let (start, latest) = (start.cleaned, latest.cleaned)
+        var result = cleaned
+        var clash = false
+        func settle(_ same: (MexericaProjectDraft, MexericaProjectDraft) -> Bool, _ takeLatest: (inout MexericaProjectDraft) -> Void) {
+            if same(result, start) { takeLatest(&result) } else if !same(latest, start), !same(latest, result) { clash = true }
+        }
+        settle({ $0.name == $1.name }) { $0.name = latest.name }
+        settle({ $0.repos == $1.repos }) { $0.repos = latest.repos }
+        settle({ $0.instructions == $1.instructions }) { $0.instructions = latest.instructions }
+        settle({ $0.visibility == $1.visibility && Set($0.memberIds) == Set($1.memberIds) }) {
+            ($0.visibility, $0.memberIds) = (latest.visibility, latest.memberIds)
+        }
+        return clash && !mine ? nil : result
     }
 
     /// The first thing the server would refuse, or nil.

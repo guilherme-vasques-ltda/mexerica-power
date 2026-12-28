@@ -4,13 +4,15 @@ import { MongoServerError } from 'mongodb'
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { encryptLinearSecret } from '@/lib/byos/secrets'
+import { encryptGoogleOAuthClientSecret } from '@/lib/byos/secrets'
+import { callbackUrl } from '@/lib/personal-credentials/exchange'
+import { GOOGLE_PROVIDERS } from '@/lib/personal-credentials/google'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
-import { endTeamGoogleGrants } from '@/mexerica/google-direct-revocations'
+import { endTeamGoogleGrants } from '@/mexerica/google-team-grants'
 import { teamByosBindings } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -64,6 +66,7 @@ googleOAuthClientRoutes.get('/', async (c) => {
     clientId: doc?.googleOAuthClient?.clientId ?? null,
     composio,
     directOAuth,
+    redirectUris: GOOGLE_PROVIDERS.map(callbackUrl).filter((uri) => uri !== null),
   })
 })
 
@@ -97,7 +100,7 @@ googleOAuthClientRoutes.put(
         $set: {
           googleOAuthClient: {
             clientId,
-            encryptedClientSecret: encryptLinearSecret(clientSecret),
+            encryptedClientSecret: encryptGoogleOAuthClientSecret(clientSecret),
             updatedAt: now,
             updatedBy: c.get('userId'),
           },

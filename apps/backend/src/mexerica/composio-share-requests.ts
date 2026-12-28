@@ -1,9 +1,8 @@
 import { ObjectId } from 'mongodb'
 
-import { getConversation } from '@/lib/agent/db'
-import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 
+import { ownAccountBot } from './account-bot'
 import { pluginsBrandText } from './brand'
 import { memberAtLimit, teamAtLimit, withOwnerAndTeam } from './composio-connection-slots'
 import {
@@ -16,15 +15,15 @@ import { inMembership, normalizeId, pairMembership } from './composio-departure-
 import { composioTeamNameSource, leavingAmong } from './composio-team-connections'
 import { connectionNames } from './connection-names'
 import { catalogConnectionKey } from './connection-policy'
-import { closeConnectionPoliciesExcept } from './connection-policy-store'
+import { allBotsOf, closeConnectionPoliciesExcept } from './connection-policy-store'
 
 import type { ComposioConnection } from './composio-connections'
+import type { ConnectionPair } from './connection-policy-store'
 import type { ShareAdapter, Shareable } from './connection-share-adapter'
 
 type OwnBot = (userId: string, teamId: string, botId: string) => Promise<boolean>
 
-const liveBotOf: OwnBot = async (userId, teamId, botId) =>
-  isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId)
+const liveBotOf: OwnBot = (userId, teamId, botId) => ownAccountBot({ userId, teamId }, botId)
 
 const shareableOf = (row: ComposioConnection, ownerId: string): Shareable => {
   const service = `${COMPOSIO_NAME_PREFIX}${row.toolkit}`
@@ -47,6 +46,9 @@ const rowOf = (teamId: string, id: string) =>
 
 /** Mexerica Plugins connections in the share requests (MEP-96). `ownBot` is replaceable in tests. */
 export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
+  const keptFor = (owner: string) => async (pair: ConnectionPair) =>
+    pair.botId === allBotsOf(owner) || ownBot(owner, pair.teamId, pair.botId)
+
   return {
     kind: 'composio',
     async privateOne(teamId, id, session) {
@@ -99,7 +101,7 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
       // closed the others', goes now: only what its owner's bots were given comes along.
       await closeConnectionPoliciesExcept(
         catalogConnectionKey(shareable.id),
-        (pair) => ownBot(owner, pair.teamId, pair.botId),
+        keptFor(owner),
         actor,
         session,
       )
@@ -138,7 +140,7 @@ export function composioShareAdapter(ownBot: OwnBot = liveBotOf): ShareAdapter {
       // Only its owner's bots keep what they were given; every other bot's choice is closed.
       await closeConnectionPoliciesExcept(
         catalogConnectionKey(shareable.id),
-        (pair) => ownBot(shareable.ownerId, pair.teamId, pair.botId),
+        keptFor(shareable.ownerId),
         actor,
         session,
       )

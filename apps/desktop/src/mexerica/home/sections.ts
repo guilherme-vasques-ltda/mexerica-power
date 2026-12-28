@@ -29,23 +29,21 @@ export type BotSectionsEdit =
   | { kind: 'rename'; id: string; name: string }
   | { kind: 'delete'; id: string }
   | { kind: 'setCollapsed'; id: string; collapsed: boolean }
+  /** The Sessions in the order given; one it does not name keeps its place after them. */
+  | { kind: 'order'; ids: string[] }
   /** Into a Session (at `index`, or at the end), or out of every Session when `sectionId` is null. */
   | { kind: 'move'; sessionId: string; sectionId: string | null; index?: number }
 
 const validSessionId = (id: string) => id.length > 0 && id.length <= MAX_SESSION_ID
 
 function remove(sections: BotSection[], sessionId: string) {
-  let position = -1
-  const without = sections.map((section) => {
+  return sections.map((section) => {
     const at = section.sessionIds.indexOf(sessionId)
 
     if (at < 0) return section
-    position = at
 
     return { ...section, sessionIds: section.sessionIds.filter((id) => id !== sessionId) }
   })
-
-  return { without, position }
 }
 
 function applyCreate(sections: BotSection[], edit: Extract<BotSectionsEdit, { kind: 'create' }>) {
@@ -62,13 +60,19 @@ function applyCreate(sections: BotSection[], edit: Extract<BotSectionsEdit, { ki
   ]
 }
 
+function applyOrder(sections: BotSection[], ids: string[]) {
+  const at = (section: BotSection) => (ids.indexOf(section.id) + 1 || ids.length + 1) - 1
+
+  return [...sections].sort((a, b) => at(a) - at(b))
+}
+
 function applyMove(sections: BotSection[], edit: Extract<BotSectionsEdit, { kind: 'move' }>) {
   const { sessionId, sectionId } = edit
 
   if (!validSessionId(sessionId)) return sections
   if (sectionId !== null && !sections.some((section) => section.id === sectionId)) return sections
   const from = sections.find((section) => section.sessionIds.includes(sessionId))
-  const { without } = remove(sections, sessionId)
+  const without = remove(sections, sessionId)
 
   if (sectionId === null) return without
 
@@ -106,6 +110,8 @@ export function applyEdit(sections: BotSection[], edit: BotSectionsEdit): BotSec
       return sections.map((section) =>
         section.id === edit.id ? { ...section, collapsed: edit.collapsed } : section,
       )
+    case 'order':
+      return applyOrder(sections, edit.ids)
     case 'move':
       return applyMove(sections, edit)
   }

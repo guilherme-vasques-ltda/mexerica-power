@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type SessionViewSelection = {
   teamId: string | undefined
   sessionId: string | null
   channel: boolean | undefined
+  companionId?: string
   readOnly: boolean
 }
 export type RetainedSessionViews = {
@@ -15,7 +17,13 @@ export function retainSessionViews(
   previous: RetainedSessionViews,
   selection: SessionViewSelection,
 ): RetainedSessionViews {
-  const base = previous.teamId === selection.teamId ? previous : { teamId: selection.teamId }
+  let base = previous.teamId === selection.teamId ? previous : { teamId: selection.teamId }
+
+  // Hand the session off before its other composer mounts. Its cleanup flushes even
+  // the last un-debounced edit, and expanding mounts a fresh editor for that draft.
+  if (selection.companionId && base.agent?.sessionId === selection.companionId)
+    base = { teamId: base.teamId, channelId: base.channelId }
+  if (selection.companionId && selection.companionId === selection.sessionId) return base
 
   if (!selection.teamId || selection.channel === undefined) return base
   if (selection.channel) {

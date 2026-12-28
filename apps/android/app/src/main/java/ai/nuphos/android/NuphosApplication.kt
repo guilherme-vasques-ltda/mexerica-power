@@ -16,6 +16,7 @@ class NuphosApplication : Application() {
     val incomingShareScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
 
     val conversationLinks = ai.nuphos.android.session.PendingConversationLink()
+    val driveLinks = ai.nuphos.android.mexerica.files.PendingDriveLink()
     lateinit var localNotifications: ai.nuphos.android.notifications.LocalNotifications
         private set
     lateinit var tokenStore: TokenStore
@@ -55,6 +56,7 @@ class NuphosApplication : Application() {
         botAvatarsEnabled = appearancePreferences.getBoolean("botAvatars", true)
         ai.nuphos.android.mexerica.clock.ClockPreference.install(this, appearancePreferences)
         ai.nuphos.android.model.Words.context = this
+        ai.nuphos.android.voice.MicrophoneTake.deleteLeftovers(cacheDir)
         getSharedPreferences("nuphos.backend", MODE_PRIVATE).getString("origin", null)?.let {
             runCatching { ai.nuphos.android.data.BackendOrigin.select(it) }
         }
@@ -82,6 +84,7 @@ class NuphosApplication : Application() {
             ai.nuphos.android.widget.BotWidgets.clear(this)
             // Downloaded attachments must not outlive the account that could read them.
             cacheDir.listFiles { file -> file.name.startsWith("transfer-") }?.forEach { it.deleteRecursively() }
+            ai.nuphos.android.voice.MicrophoneTake.deleteLeftovers(cacheDir)
         }
         authSession.awaitIdentityCleanup = { incomingShares.awaitIdle() }
         authSession.beforeSessionEnd = { pushNotifications.awaitUnregistered() }

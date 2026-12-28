@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 
 export type BindingShareDefault = 'private' | 'team'
@@ -41,6 +42,7 @@ export type TeamMembership = {
 }
 
 export type NuphosTeamMember = NuphosUser & {
+  isOwner?: boolean
   role: NuphosTeamRole
   joinedAt: string
   // Set only for members surfaced via `includeRemoved` — the ISO time the

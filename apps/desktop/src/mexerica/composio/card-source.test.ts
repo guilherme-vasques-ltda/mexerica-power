@@ -11,7 +11,9 @@ test('every connector the server signs in through Mexerica Plugins is listed', (
     .filter((file) => file.endsWith('.ts'))
     .flatMap((file) =>
       [
-        ...readFileSync(new URL(file, folder), 'utf8').matchAll(/function (\w+)ConnectLink\(/gu),
+        ...readFileSync(new URL(file, folder), 'utf8').matchAll(
+          /(?:function |connectLink: )(\w+)ConnectLink\b/gu,
+        ),
       ].map(([, name]) => name),
     )
 

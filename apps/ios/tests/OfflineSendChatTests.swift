@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 
@@ -121,6 +122,8 @@ enum OfflineSendChatTests {
         await until("the message on this device") { !offline.sender.shown(team: "team", session: "chat").isEmpty || !Backend.stored.isEmpty }
         check(chat.failedSubmission == nil && chat.error == nil, "a dropped send reads as failed: \(chat.error ?? "")")
         await until("the kept message to go") { !Backend.stored.isEmpty }
+        let original = chat.turnLatency
+        check(original?.action == .send && original?.end == .offline, "offline handover left the timer open")
         let ids = posts.compactMap { $0["messages"]?.arrayValue?.last?["id"]?.stringValue }
         check(posts.count == 2 && Set(ids).count == 1, "sent again as \(ids)")
         check(posts[0]["sendOnce"] == nil && posts[0]["streamId"]?.stringValue == ids[0], "the chat's own send starts its turn")
@@ -145,6 +148,8 @@ enum OfflineSendChatTests {
         chat.send("Refused")
         await until("the refusal") { chat.failedSubmission != nil }
         check(posts.count == 1 && offline.sender.outbox.items.isEmpty, "a refused send stayed on the device")
+        check(chat.turnLatency !== original && chat.turnLatency?.end == .failed, "refusal reused the previous turn")
+        check(chat.turnLatency?.first[.visible] == nil, "refusal was counted as displayed text")
         chat.failedSubmission = nil
 
         // Closed in the middle of a send: the copy goes on the next launch.

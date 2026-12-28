@@ -30,7 +30,6 @@ type Props = {
   width?: number
   /** Lightweight single-field dialogs, without section dividers. */
   appearance?: 'default' | 'prompt'
-  surface?: 'dark' | 'light'
   /**
    * Hold the panel at its maximum height instead of sizing it to the content.
    * For a body whose content changes as the user works in it — a filterable

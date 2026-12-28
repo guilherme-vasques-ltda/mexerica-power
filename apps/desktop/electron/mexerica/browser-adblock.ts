@@ -1,15 +1,10 @@
 import { createPreAttachRegistration } from './browser-adblock-preattach.ts'
-import {
-  BLOCKED_TRACKER_DOMAINS,
-  isBlockedTrackerUrl,
-  parseAgentTabToken,
-} from './browser-adblock-rules.ts'
+import { isBlockedTrackerUrl, parseAgentTabToken } from './browser-adblock-rules.ts'
 
 import type { AdblockAppTarget, AdblockHostWebContents } from './browser-adblock-preattach.ts'
 import type { AdblockSession, AdblockWebContents } from './browser-adblock-session.ts'
-import type { App, Session, WebContents } from 'electron'
 
-export { BLOCKED_TRACKER_DOMAINS, isBlockedTrackerUrl, parseAgentTabToken }
+export { isBlockedTrackerUrl, parseAgentTabToken }
 export type { AdblockAppTarget, AdblockHostWebContents, AdblockSession, AdblockWebContents }
 
 const DISABLED_VALUES = new Set(['0', 'false', 'off', 'no', 'disabled'])
@@ -117,12 +112,6 @@ export function prepareAgentWebviewAdblock(options: {
   url?: string
   token: string
   env?: NodeJS.ProcessEnv
-  timeoutMs?: number
 }): () => void {
   return createPreAttachRegistration(options, provisionalTracker)
 }
-
-/** Ensures Electron's `Session`, `WebContents`, and `App` stay assignable to our narrow contracts. */
-export type ElectronSessionCheck = Session extends AdblockSession ? true : never
-export type ElectronHostCheck = WebContents extends AdblockHostWebContents ? true : never
-export type ElectronAppCheck = App extends AdblockAppTarget ? true : never

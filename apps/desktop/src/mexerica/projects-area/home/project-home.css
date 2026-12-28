@@ -1,0 +1,309 @@
+/* A project's Bot, its Trabalhos and its context (MEP-1974). */
+.project-home {
+  --project-bar-end: 12px;
+
+  container-type: inline-size;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+.project-home-chat,
+.project-home-side {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.project-home-chat {
+  flex: 1;
+}
+.project-home-side {
+  /* Never too narrow for its two tabs beside the room kept at the end of its header. */
+  flex: 0 0 max(clamp(300px, 32cqi, 400px), calc(212px + var(--project-bar-end)));
+  border-inline-start: 1px solid rgb(var(--color-border));
+}
+.project-home-bar {
+  display: flex;
+  min-height: 52px;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgb(var(--color-border));
+  padding: 6px 12px;
+}
+/* The button that opens the workspace panel sits over the top right corner while that panel is
+   closed (see `.workspace-dock-toggle`): the header under it, whichever it is, stops short. */
+[data-workspace-focus-surface='session']
+  .workspace-content-surface:not(.workspace-content-surface--leading)
+  .project-home {
+  --project-bar-end: var(--dock-toggle-pad);
+}
+.project-home-side > .project-home-bar,
+[dir='rtl'] .project-home-chat > .project-home-bar {
+  padding-right: var(--project-bar-end);
+}
+[dir='rtl'] .project-home-side > .project-home-bar {
+  padding-right: 12px;
+}
+.project-home-title {
+  min-width: 0;
+  flex: 1;
+}
+.project-home-title h1,
+.project-home-title p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-home-title h1 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.project-home-title p {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-appBg));
+  padding: 6px 12px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-chats {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+.project-home-one {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.project-home-one > * {
+  min-height: 0;
+  flex: 1;
+}
+/* Hidden, never unmounted: the chat keeps its place and what was being written. */
+.project-home-one[data-covered='true'] {
+  visibility: hidden;
+}
+.project-home-one > .project-home-empty {
+  flex: none;
+}
+/* Two classes, to win over the button's own display. */
+.project-home .project-home-narrow {
+  display: none;
+}
+.project-home-panel {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.project-home-panel[hidden] {
+  display: none;
+}
+.project-home-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  font-size: 13px;
+}
+/* Beside the list the header does not name the project; the chat's does. */
+.project-home-name {
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px 0;
+  font-size: 12px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-home-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 16px;
+  font-size: 13px;
+}
+.project-home-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid rgb(var(--color-border));
+  padding: 8px 12px;
+}
+.project-home-empty {
+  display: grid;
+  gap: 12px;
+  margin: 0 auto;
+  max-width: 380px;
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-stack {
+  display: grid;
+  gap: 16px;
+}
+.project-home-stack > nav {
+  margin-bottom: 0;
+}
+.project-home-stack section {
+  display: grid;
+  gap: 6px;
+}
+.project-home-stack h3,
+.project-work-group h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-note {
+  color: rgb(var(--color-text-secondary));
+}
+.project-home-text,
+.project-rule-sent {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.project-rule-sent {
+  border-radius: 10px;
+  background: rgb(var(--color-appBg));
+  padding: 8px 12px;
+}
+.project-home-link {
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.project-home-repos,
+.project-home-notes {
+  display: grid;
+  gap: 8px;
+}
+.project-home-repos strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.project-home-repos span,
+.project-home-notes span {
+  display: block;
+  font-size: 12px;
+  color: rgb(var(--color-text-tertiary));
+}
+.project-work-group + .project-work-group {
+  margin-top: 16px;
+}
+.project-work-group h3 {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  color: var(--state);
+}
+.project-work-group h3 button {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 4px;
+}
+.project-work-group h3 [data-open='true'] {
+  transform: rotate(90deg);
+}
+.project-work-group li {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.project-work-group li:hover {
+  background: var(--color-state-hover);
+}
+.project-work-group li[data-open='true'] {
+  background: var(--color-state-selected);
+}
+.project-work-group li > button:first-child {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+  padding: 8px;
+  text-align: start;
+}
+.project-work-group li strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+/* As wide as a target must be, its dots under the group's number. */
+.project-work-group li > .projects-act {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin-inline-end: 4px;
+}
+.project-work-group li > button > span {
+  font-size: 12px;
+  color: rgb(var(--color-text-secondary));
+}
+/* A row's text lines up with the title over it; its own shape reaches past both. */
+.project-rules {
+  display: grid;
+  gap: 2px;
+  margin-inline: -8px;
+}
+.project-rules button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 10px;
+  padding: 8px;
+  text-align: start;
+}
+.project-rules button:hover {
+  background: var(--color-state-hover);
+}
+
+/* One screen at a time. */
+@container (max-width: 759px) {
+  .project-home .project-home-narrow {
+    display: inline-flex;
+  }
+  .project-home-chat > .project-home-bar,
+  [dir='rtl'] .project-home-side > .project-home-bar {
+    padding-right: var(--project-bar-end);
+  }
+  .project-home-side {
+    flex: 1;
+    border-inline-start: 0;
+  }
+  .project-home[data-front='chat'] > .project-home-side,
+  .project-home[data-front='side'] > .project-home-chat {
+    display: none;
+  }
+}

@@ -1,6 +1,7 @@
 // Clones a repository of a project from its server record (MEP-1383): the renderer only names
 // the project and repository; the repositories and default folder come from the server.
 import { FOLDER_MOVED } from '../../../shared/mexerica/project-folders.ts'
+import { accountGone } from '../../account-request.ts'
 
 import { repoFullName } from './clone.ts'
 
@@ -69,7 +70,9 @@ export async function runRepoClone(
     )
 
     return { ok: true, value }
-  } catch {
+  } catch (error) {
+    if (accountGone(error)) throw error
+
     return { ok: false, status: 400, message: CLONE_GENERIC_ERROR }
   }
 }

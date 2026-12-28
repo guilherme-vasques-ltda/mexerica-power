@@ -18,12 +18,17 @@ const PASSWORD_SITES = [
   'pass.proton.me',
 ]
 
-/** A page of the open web or an empty tab; payments, passwords, settings and files are not. */
+/** What a browser opens by itself on its first run or after an update. Nothing of the person is there. */
+const GREETING_PAGES = new Set(['whats-new', 'welcome', 'intro'])
+const BROWSER_SCHEMES = new Set(['chrome:', 'edge:', 'brave:'])
+
+/** A page of the open web, an empty tab or a browser's greeting; payments, passwords, settings and files are not. */
 function isOrdinary(value: string): boolean {
   if (!URL.canParse(value)) return false
   const { protocol, hostname, href } = new URL(value)
 
   if (href === 'about:blank' || hostname === 'newtab' || hostname === 'new-tab-page') return true
+  if (BROWSER_SCHEMES.has(protocol) && GREETING_PAGES.has(hostname)) return true
 
   // A final dot names the same host and would slip past every list of hosts.
   if (hostname.endsWith('.')) return false

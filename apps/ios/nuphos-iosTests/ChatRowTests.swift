@@ -23,7 +23,6 @@ enum ChatRowTests {
         keepsSecretRequestsOutOfTheFold()
         drawsNoToolRowForAQuestion()
         rendersReasoningMarkdown()
-        keepsNarrationBetweenToolCalls()
         followsTheNewestRun()
         closesOutToolsThatNeverReportedBack()
         foldsTurnsThatWereCutShort()
@@ -516,20 +515,6 @@ enum ChatRowTests {
         #expect(shape(rows) == ["run:tool.a,thinking,tool.b,thinking,tool.c"], "\(shape(rows))")
         guard case .toolRun(_, _, _, let live) = rows[0] else { Issue.record(); return }
         #expect(live)
-    }
-
-    /// Narration between two tool calls is its own row, not swallowed into
-    /// the run around it — what the transcript looked like it was doing when
-    /// the answers between tool rows came out blank.
-    private static func keepsNarrationBetweenToolCalls() {
-        let message = ChatMessage(id: "m", role: .assistant, parts: [
-            tool("a"), text("Checking the signatures."), tool("b"), text("Renaming the helper."),
-        ])
-        let rows = ChatRow.assistantRows(message, live: true, lastApprovalCallId: nil)
-        #expect(
-            shape(rows) == ["run:tool.a", "text:Checking the signatures.", "run:tool.b", "text:Renaming the helper."],
-            "narration between tool calls must stay at top level, got \(shape(rows))"
-        )
     }
 
     private static func foldsFinishedWorkUnderOneHeader() {

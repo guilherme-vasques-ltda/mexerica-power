@@ -24,11 +24,10 @@ import {
   requeuePendingAtHead,
   takePendingUserMessages,
 } from './pending-queue'
+import { lastTurnTooLong } from './reply-failed'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
-
-export { remindUnanswered } from './channel-unanswered'
 
 /** Who a channel's wake notice is from: the channel, never a person. */
 export const channelNoticeSender = (
@@ -81,7 +80,7 @@ export async function steerRunningTurn(
   const current = await activeRunForSession(agent.userId, agent.sessionId).catch(() => null)
 
   if (current?.streamId !== active.streamId || current.actorUserId !== agent.userId) return false
-  await ownerTyped.insertedUnsigned(agent.sessionId)
+  await ownerTyped.insertedUnsigned(agent.sessionId, channel.sessionId)
   try {
     const steer = {
       text: messages[0].renderedText,
@@ -192,6 +191,7 @@ export async function withChannelPosts<
       kept.push(message)
       continue
     }
+    if (lastTurnTooLong(channel, agentSessionId)) continue
     // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
     if (guestChat(channel, agentSessionId, ownerId)) continue
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)

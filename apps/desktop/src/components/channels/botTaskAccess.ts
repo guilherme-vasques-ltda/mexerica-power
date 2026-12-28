@@ -1,9 +1,5 @@
 /** Existing session read permission, never channel membership, grants Task access. */
-export async function readBotTaskAccess(
-  owned: boolean,
-  read: () => Promise<unknown>,
-): Promise<boolean> {
-  if (owned) return true
+export async function readBotTaskAccess(read: () => Promise<unknown>): Promise<boolean> {
   try {
     await read()
 

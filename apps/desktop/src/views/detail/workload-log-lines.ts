@@ -1,9 +1,5 @@
 import type { WorkloadLogLine } from '../../types'
 
-// Aggregated log viewer — fans out per (pod, container), merges by
-// timestamp, prefixes each line with `[pod/container]` so the source is
-// obvious in a scrollback. One-shot fetch with a tail; users can hit
-// Refresh to re-pull.
 const POD_LOG_COLORS = [
   'text-primary',
   'text-success',
@@ -27,8 +23,7 @@ export type LogRow = WorkloadLogLine & { id: number }
 // Rolling-window cap + timestamp-stable merge. Each (pod, container) stream is
 // delivered in arrival order, but a slower source can deliver older lines after
 // newer ones — so we merge by RFC3339 timestamp to keep the combined log
-// monotonic. Lines without a parsed timestamp (multi-line continuations)
-// inherit their predecessor's order via the id tie-break.
+// monotonic.
 export function mergeLogRows(prev: LogRow[], ingested: LogRow[]): LogRow[] {
   const merged = prev.concat(ingested)
 

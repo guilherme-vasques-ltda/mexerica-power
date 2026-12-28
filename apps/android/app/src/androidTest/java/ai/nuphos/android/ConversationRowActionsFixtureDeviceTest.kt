@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import androidx.compose.foundation.layout.*
@@ -62,7 +63,7 @@ class ConversationRowActionsFixtureDeviceTest {
                                             watching = true, isOwner = true, parentSessionId = if (id == "child") "parent" else null),
                                             ConversationNesting.Section.Mine, if (id == "child") 1 else 0,
                                             if (id == "parent") 1 else 0, false),
-                                        status = "Synthetic data only", selected = id == "child",
+                                        status = null, selected = id == "child",
                                         onToggle = { expands++ }, onClick = { opens++ },
                                         onWatch = { writes++ }, onUnlink = { writes++ }, onArchive = { writes++ },
                                         watchBusy = busy.value, unlinking = busy.value, actionBusy = busy.value,

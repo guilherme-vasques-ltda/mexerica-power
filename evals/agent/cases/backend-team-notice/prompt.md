@@ -1,0 +1,1 @@
+Quero um recado fixo da equipe. No backend, em uma pasta nova `apps/backend/src/mexerica/team-notice/`: `GET /teams/:teamId/mexerica-notice` devolve `{ "notice": { "text", "updatedAt" } | null }` para qualquer membro, e `PUT` no mesmo endereço (texto de 1 a 500 caracteres) só para administrador. Guarda no Mongo, um por equipe. Só backend, sem commit.

@@ -1,0 +1,41 @@
+// The machine stock, its orders and their sale, for the registry. None travels in a team ZIP. A
+// deleted team's order and checkout go; the machine it held stays held, so it is never offered again unchecked.
+import { CLOUD_CHECKOUTS, CLOUD_SALE_EVENTS, cloudCheckouts } from '../cloud-checkout/store'
+import { STOCK_MACHINES, STOCK_ORDERS, stockOrders } from '../cloud-stock/store'
+
+import { sameTeam } from './sign-in-erasure'
+
+import type { TeamDataEntry } from './types'
+
+export const CLOUD_STOCK_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: STOCK_MACHINES,
+    holds: 'The operator’s prepared machines, their size and last report',
+    exported: false,
+    why: 'Belongs to the server’s operator, not to a team',
+    keptBecause: 'A machine names no person and no team',
+  },
+  {
+    collection: STOCK_ORDERS,
+    holds: 'Which team ordered a computer, and who placed the order',
+    exported: false,
+    why: 'An order of this server',
+    eraseTeam: (teamId) => stockOrders().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) =>
+      stockOrders().updateMany({ userId: sameTeam(userId) }, { $set: { userId: '' } }),
+  },
+  {
+    collection: CLOUD_CHECKOUTS,
+    holds: 'The checkout of a team’s computer order: quote, provider references and state',
+    exported: false,
+    why: 'An order of this server',
+    eraseTeam: (teamId) => cloudCheckouts().deleteMany({ teamId: sameTeam(teamId) }),
+  },
+  {
+    collection: CLOUD_SALE_EVENTS,
+    holds: 'Identifiers of payment and plan events already received, and their orders',
+    exported: false,
+    why: 'Belongs to the server’s operator, not to a team',
+    keptBecause: 'An event record names no person and no team',
+  },
+]

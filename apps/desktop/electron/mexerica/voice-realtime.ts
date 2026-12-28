@@ -4,7 +4,6 @@ import {
   readUpTo,
   speechAudioType,
   VOICE_PROVIDERS,
-  voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import {
   LIVE_CALL_PROVIDERS,
@@ -12,11 +11,9 @@ import {
 } from '../../src/mexerica/voice/realtime-contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
-import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
-import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
-import { INSECURE_SERVER } from './voice-errors.ts'
 import { relayChannels } from './voice-relay.ts'
+import { requireSafeVoice, voiceHeaders } from './voice-request.ts'
 import { voiceChannels as keyAndSpeechChannels, voiceErrorFor, voiceRequest } from './voice.ts'
 
 import type { VoiceProvider } from '../../shared/mexerica/voice/providers.ts'
@@ -58,8 +55,7 @@ export async function previewLiveVoice(
   const provider = providerOf(providerName)
   const account = await signedIn()
 
-  if (!voiceOriginIsSafe(account.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  requireSafeVoice(account)
   let res: Response
   const { tone, pace } = areaObject(direction)
 
@@ -67,11 +63,8 @@ export async function previewLiveVoice(
     res = await fetch(`${account.api}${realtimePath(provider, 'preview')}`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${account.token}`,
+        ...voiceHeaders(account),
         'content-type': 'application/json',
-        [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-        'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
-        'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
       },
       body: JSON.stringify({
         model: choiceText(model),

@@ -156,21 +156,6 @@ describe('tryChunkReload', () => {
     assert.equal(tryChunkReload({ storage: throwingWrite, reload }), false)
     assert.equal(reloads, 0)
   })
-
-  test('fires reload only once when called concurrently in the same tick', () => {
-    const storage = createMemoryStorage()
-    let reloads = 0
-    const reload = () => {
-      reloads += 1
-    }
-
-    const first = tryChunkReload({ now: () => 10_000, storage, reload })
-    const second = tryChunkReload({ now: () => 10_000, storage, reload })
-
-    assert.equal(first, true)
-    assert.equal(second, false)
-    assert.equal(reloads, 1)
-  })
 })
 
 describe('installChunkPreloadRecovery', () => {

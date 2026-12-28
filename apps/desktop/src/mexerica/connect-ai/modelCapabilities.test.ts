@@ -67,17 +67,8 @@ test('the models that call tools only through Responses are text only on Chat Co
   assert.equal(toolTestAllowed(undefined), true)
 })
 
-test('an account is connected, but no key check confirms its models or tools', () => {
-  const summary = capabilitySummary({ via: 'account' })
-
-  assert.equal(summary.connected.level, 'yes')
-  assert.equal(summary.model.level, 'unverified')
-  assert.equal(summary.tools.level, 'unverified')
-})
-
 test('a restricted key is connected with limits, never refused', () => {
   const summary = capabilitySummary({
-    via: 'key',
     key: 'restricted',
     list: 'restricted',
     listed: [],
@@ -91,7 +82,6 @@ test('a restricted key is connected with limits, never refused', () => {
 
 test('text alone never claims tools; only a passed tool test does', () => {
   const text = capabilitySummary({
-    via: 'key',
     key: 'ok',
     list: 'ok',
     listed: ['vendor/a'],
@@ -101,12 +91,11 @@ test('text alone never claims tools; only a passed tool test does', () => {
   assert.equal(text.connected.level, 'yes')
   assert.equal(text.model.level, 'yes')
   assert.deepEqual(text.tools, { level: 'unverified', reason: 'not-tested' })
-  const proven = capabilitySummary({ via: 'key', key: 'ok', model: 'vendor/a', tools: 'ok' })
+  const proven = capabilitySummary({ key: 'ok', model: 'vendor/a', tools: 'ok' })
 
   assert.deepEqual(proven.tools, { level: 'yes', reason: 'proven' })
   assert.deepEqual(proven.model, { level: 'unverified', reason: 'not-checked' })
   const missed = capabilitySummary({
-    via: 'key',
     key: 'ok',
     model: 'vendor/a',
     tools: 'unsupported',
@@ -117,7 +106,6 @@ test('text alone never claims tools; only a passed tool test does', () => {
 
 test('tools on a Responses-only model and a retired model are said to be unavailable', () => {
   const route = capabilitySummary({
-    via: 'key',
     key: 'ok',
     listed: ['gpt-6.2-sol'],
     model: 'gpt-6.2-sol',
@@ -127,7 +115,6 @@ test('tools on a Responses-only model and a retired model are said to be unavail
   assert.equal(route.model.level, 'yes')
   assert.deepEqual(route.tools, { level: 'no', reason: 'route' })
   const retired = capabilitySummary({
-    via: 'key',
     key: 'ok',
     model: 'gpt-5-mini',
     limit: 'retired',
@@ -136,7 +123,6 @@ test('tools on a Responses-only model and a retired model are said to be unavail
   assert.deepEqual(retired.model, { level: 'no', reason: 'retired' })
   assert.deepEqual(retired.tools, { level: 'no', reason: 'retired' })
   const luna = capabilitySummary({
-    via: 'key',
     key: 'ok',
     model: 'gpt-6-luna',
     limit: 'no-reasoning',
@@ -145,7 +131,6 @@ test('tools on a Responses-only model and a retired model are said to be unavail
   assert.equal(luna.tools.level, 'limited')
   assert.deepEqual(
     capabilitySummary({
-      via: 'key',
       key: 'ok',
       model: 'gpt-6-luna',
       limit: 'no-reasoning',
@@ -156,22 +141,15 @@ test('tools on a Responses-only model and a retired model are said to be unavail
 })
 
 test('a refused or unchecked key is never shown as connected', () => {
-  assert.equal(capabilitySummary({ via: 'key', key: 'key', model: 'a' }).connected.level, 'no')
-  assert.equal(capabilitySummary({ via: 'key', key: 'key', model: 'a' }).tools.level, 'no')
-  assert.equal(capabilitySummary({ via: 'key', model: '' }).connected.level, 'unverified')
-  assert.equal(
-    capabilitySummary({ via: 'key', key: 'unverified', model: '' }).connected.level,
-    'unverified',
-  )
-  assert.equal(
-    capabilitySummary({ via: 'key', key: 'checking', model: '' }).connected.level,
-    'checking',
-  )
+  assert.equal(capabilitySummary({ key: 'key', model: 'a' }).connected.level, 'no')
+  assert.equal(capabilitySummary({ key: 'key', model: 'a' }).tools.level, 'no')
+  assert.equal(capabilitySummary({ model: '' }).connected.level, 'unverified')
+  assert.equal(capabilitySummary({ key: 'unverified', model: '' }).connected.level, 'unverified')
+  assert.equal(capabilitySummary({ key: 'checking', model: '' }).connected.level, 'checking')
 })
 
 test('tools blocked by the key permissions keep the key and never claim tools', () => {
   const summary = capabilitySummary({
-    via: 'key',
     key: 'ok',
     model: 'gpt-6-nova',
     tools: 'restricted',

@@ -9,6 +9,7 @@ import {
   startNextTaskIn,
   useAddedProjects,
 } from '../../lib/taskProjects'
+import { useCapyProjectRows } from '../../mexerica/bot-bridge/useCapyProjectRows'
 import { ProjectEditor } from '../../mexerica/project-memory/ProjectEditor'
 import { useMemoryProjects } from '../../mexerica/project-memory/projects'
 import { WorkingFolder } from '../../mexerica/project-memory/WorkingFolder'
@@ -166,7 +167,11 @@ export function useProjectRows(
     [added, teamId, onSelect, toggleGroup, projects, start, worktrees, launch, openCommands],
   )
   const { wrap } = server
-  const rows = useCallback((tasks: Item[]) => wrap(folderRows(tasks)), [wrap, folderRows])
+  const capy = useCapyProjectRows(teamId, toggleGroup)
+  const rows = useCallback(
+    (tasks: Item[]) => capy(wrap(folderRows(tasks))),
+    [capy, wrap, folderRows],
+  )
   const select = useCallback(
     (key: string) => {
       if (key === 'team.agent') startNextTaskIn(teamId, null)

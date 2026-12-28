@@ -1,3 +1,4 @@
+import { CopyableValue } from '../../views/bind-account/shared'
 import { useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -6,12 +7,13 @@ import { t } from '../../i18n'
 import { ConnectorAccountsPage } from '../connector-accounts/ConnectorAccountsPage'
 import { LogoFrame } from '../connector-accounts/LogoFrame'
 import { useOwnBots } from '../connector-accounts/use-own-bots'
+import { NewAccountBots } from '../composio/NewAccountBots'
 
-import { officialMcpDescription } from './copy'
+import { officialMcpDescription, officialMcpStep } from './copy'
 import { OfficialMcpLogo } from './logos/OfficialMcpLogo'
 import { TitanosMedia } from './TitanosMedia'
 import { TurnOnRequest } from './TurnOnRequest'
-import { useOfficialMcpBot, useRenameOfficialMcp } from './use-official-mcp'
+import { useOfficialMcpBot, useOfficialMcpNewBots, useRenameOfficialMcp } from './use-official-mcp'
 
 import type {
   OfficialMcpConnection,
@@ -31,6 +33,7 @@ function useAccountViews(
 ): AccountView[] {
   const rename = useRenameOfficialMcp(state.teamId)
   const toggle = useOfficialMcpBot(state.teamId)
+  const newBots = useOfficialMcpNewBots(state.teamId)
 
   return accounts.map((account) => {
     const reconnect = account.status === 'reconnect'
@@ -108,6 +111,14 @@ function useAccountViews(
                   }),
               }
             },
+            ...(account.newBots !== undefined && {
+              newBots: {
+                on: account.newBots,
+                disabled: !usable && !account.newBots,
+                saving: newBots.isPending,
+                onChange: (allowed) => newBots.mutate({ id: provider.id, connection: id, allowed }),
+              },
+            }),
           }
         : { note: t('It works in your own conversations. Bots cannot use it yet.') }),
     } satisfies AccountView
@@ -128,12 +139,32 @@ export function OfficialMcpDetail({
 }) {
   const bots = useOwnBots(state.teamId)
   const [leaving, setLeaving] = useState<OfficialMcpConnection | null>(null)
+  const [asking, setAsking] = useState(false)
   const several = provider.connections !== undefined
   const accounts = provider.connections ?? (provider.connection ? [provider.connection] : [])
   const connecting =
     provider.id === 'keepa' && state.connecting?.id === provider.id ? state.connecting : undefined
   const views = useAccountViews(state, provider, accounts, connecting?.target, setLeaving, bots)
+  const asks = several && provider.botAccess === true
   const shown = provider.available || accounts.length > 0
+  const writes =
+    provider.privateMedia ||
+    [
+      'confluence',
+      'neon',
+      'trello',
+      'basecamp',
+      'bitbucket',
+      'mailchimp',
+      'monday',
+      'granola',
+      'cal',
+      'tally',
+      'beehiiv',
+      'googlesheets',
+    ].includes(provider.id)
+  const step = officialMcpStep(provider.id)
+  const withStep = (text: string) => (step ? `${text} ${step}` : text)
 
   return (
     <ConnectorAccountsPage
@@ -153,7 +184,18 @@ export function OfficialMcpDetail({
           ? `${t('Your Bots')}: ${t('Read only')} · ${t('Private upload')}: ${t('Only you')}`
           : officialMcpDescription(provider.id)
       }
-      notice={!provider.available && <TurnOnRequest name={provider.name} />}
+      notice={
+        !provider.available ? (
+          <TurnOnRequest name={provider.name} />
+        ) : (
+          provider.redirectUri && (
+            <div className="min-w-0 text-xs text-secondary">
+              {t('OAuth redirect URL')}
+              <CopyableValue value={provider.redirectUri} />
+            </div>
+          )
+        )
+      }
       accounts={shown ? views : null}
       bots={bots}
       {...(provider.available &&
@@ -162,18 +204,47 @@ export function OfficialMcpDetail({
             ...(connecting &&
               (!connecting.target || 'add' in connecting.target) && { label: t('Connecting…') }),
             disabled: state.busy,
-            onClick: () => state.signIn(provider, several ? { add: true } : undefined),
+            onClick: asks
+              ? () => setAsking(true)
+              : () => state.signIn(provider, several ? { add: true } : undefined),
           },
         })}
-      empty={t('No account connected yet. Sign in with your own {name} account.', {
-        name: provider.name,
-      })}
+      adding={
+        asking && (
+          <NewAccountBots
+            teamId={state.teamId}
+            name={provider.name}
+            bots={bots}
+            busy={state.busy}
+            onConfirm={(choice) => {
+              state.signIn(provider, { add: true, bots: choice }, () => setAsking(false))
+            }}
+            onCancel={() => setAsking(false)}
+          />
+        )
+      }
+      empty={withStep(
+        t('No account connected yet. Sign in with your own {name} account.', {
+          name: provider.name,
+        }),
+      )}
       {...(several && {
-        footnote: provider.privateMedia
-          ? t('Each account starts with no Bot allowed.')
-          : t(
-              'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
-            ),
+        footnote:
+          provider.id === 'treg'
+            ? `${asks ? t('You choose which Bots use each account.') : t('Each account starts with no Bot allowed.')} ${t('A Bot uses a paid tool only after you approve it in the conversation.')}`
+            : writes
+              ? withStep(
+                  asks
+                    ? t('You choose which Bots use each account.')
+                    : t('Each account starts with no Bot allowed.'),
+                )
+              : asks
+                ? t(
+                    'You choose which Bots use each account. Bots only read: nothing is changed in your account.',
+                  )
+                : t(
+                    'Each account starts with no Bot allowed. Bots only read: nothing is changed in your account.',
+                  ),
       })}
     >
       <ConfirmDialog
@@ -184,10 +255,14 @@ export function OfficialMcpDetail({
             ? t(
                 'Bots lose access right away. To remove access there too, disconnect Mexerica in Dinzo settings.',
               )
-            : t(
-                'Bots lose access to this account right away. Your other {service} accounts stay connected.',
-                { service: provider.name },
-              )
+            : provider.id === 'tally' || provider.id === 'beehiiv'
+              ? t('Bots lose access here. Revoke access in {service} too.', {
+                  service: provider.name,
+                })
+              : t(
+                  'Bots lose access to this account right away. Your other {service} accounts stay connected.',
+                  { service: provider.name },
+                )
         }
         confirmLabel={t('Disconnect')}
         destructive

@@ -6,7 +6,6 @@ import Foundation
 struct SSEEvent: Sendable, Equatable {
     var event: String?
     var data: String
-    var id: String?
 }
 
 /// Minimal SSE reader over a URLSession data task. Yields events as they arrive
@@ -98,7 +97,6 @@ enum SSEClient {
                             pending.data += (hasData ? "\n" : "") + value
                             hasData = true
                         case "event": pending.event = value
-                        case "id": pending.id = value
                         default: break
                         }
                     }

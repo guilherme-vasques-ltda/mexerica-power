@@ -19,6 +19,18 @@ export const JOURNAL_COLLECTION = 'agent_journal'
  */
 export type JournalDoc = AuditEvent & { sessionId: string; contentHot?: JsonValue }
 
+/** The audit event a row stores, without its storage-side extras. */
+export function eventFromDoc(doc: JournalDoc): AuditEvent {
+  const {
+    sessionId: _sessionId,
+    _id,
+    contentHot: _contentHot,
+    ...event
+  } = doc as JournalDoc & { _id?: unknown }
+
+  return event as AuditEvent
+}
+
 export async function ensureJournalIndexes(collection: Collection<JournalDoc>): Promise<void> {
   // Chain position: at most one event per (conversation, seq). A losing
   // concurrent appender hits this and retries against the new tail.
@@ -149,11 +161,8 @@ export class JournalWriter {
                   'refusing to dedupe a non-identical event (id derivation bug?)',
               )
             }
-            const { sessionId: _sessionId, contentHot: _contentHot, ...rest } = existing
 
-            delete (rest as { _id?: unknown })._id
-
-            return { event: rest as AuditEvent, deduped: true }
+            return { event: eventFromDoc(existing), deduped: true }
           }
           // Existing row vanished between conflict and read — fall through to retry.
         }

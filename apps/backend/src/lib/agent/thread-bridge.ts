@@ -11,7 +11,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
-import { reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
+import { insideProjectWall, reservedRootOf, sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { nestInProject } from '@/mexerica/projects/nesting'
 
 import { getConversationBySessionId, recordAgentEvent, setConversationArchived } from './db'
@@ -78,6 +78,9 @@ export async function authorizeThreadDelivery(
   ])
 
   if (from !== to && (to || !data.shareApproved))
+    throw new Error('Target must be another conversation you own in this team.')
+  // Mexerica (MEP-1974): a project's own Bot and what it opened keep to their project.
+  if (!(await insideProjectWall(source.sessionId, target.sessionId)))
     throw new Error('Target must be another conversation you own in this team.')
 
   return { source, target }

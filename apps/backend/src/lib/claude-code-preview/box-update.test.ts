@@ -130,7 +130,6 @@ describe('Box update', () => {
       version: '0.5.0',
     })
     expect(update.calls.updated).toBe(1)
-    // A request without a target updates everything, as before.
     expect(update.calls.targets).toEqual(['all'])
     // Every viewer of the Box sees it updating rather than offline.
     expect(update.calls.marked).toBe(1)

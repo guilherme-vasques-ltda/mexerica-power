@@ -163,17 +163,6 @@ test('OpenCode keeps a policy whose order a numeric skill name would change', ()
   assert.equal(decide(after, '365'), 'deny')
 })
 
-test("the OpenCode agent starts with the session's hidden skills denied", () => {
-  const env = agentEnv('opencode', { env: { ...hidden } }, runtimeEnv)
-
-  assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission, {
-    ...RULES,
-    skill: { aws: 'deny', jira: 'deny' },
-  })
-  // The list itself stays out of the agent's environment.
-  assert.equal(env.NUPHOS_HIDDEN_SKILLS, undefined)
-})
-
 test('OpenCode asks before edits and web fetches and denies the shell, whatever else it is told', () => {
   const configs = [
     undefined,

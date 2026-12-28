@@ -15,20 +15,6 @@ import type { Document } from 'mongodb'
 
 const CONNECT_TIMEOUT_MS = 5_000
 
-function clientFor(uri: string, network: MongoNetworkOptions) {
-  return databaseMongoClient(
-    uri,
-    {
-      serverSelectionTimeoutMS: CONNECT_TIMEOUT_MS,
-      connectTimeoutMS: CONNECT_TIMEOUT_MS,
-      socketTimeoutMS: DATABASE_QUERY_TIMEOUT_MS,
-      maxPoolSize: 4,
-      minPoolSize: 0,
-    },
-    network,
-  )
-}
-
 function deserializeDocument(value: Record<string, unknown> | undefined): Document {
   return value ? (BSON.EJSON.deserialize(value) as Document) : {}
 }
@@ -42,7 +28,15 @@ export async function runMongoReadQuery(
   const startedAt = Date.now()
   const limit = Math.min(query.limit ?? DATABASE_QUERY_DEFAULT_LIMIT, DATABASE_QUERY_MAX_LIMIT)
   const skip = query.skip ?? 0
-  const client = clientFor(uri, network)
+  const client = databaseMongoClient(
+    uri,
+    {
+      connectTimeoutMS: CONNECT_TIMEOUT_MS,
+      socketTimeoutMS: DATABASE_QUERY_TIMEOUT_MS,
+      maxPoolSize: 4,
+    },
+    network,
+  )
 
   try {
     await client.connect()

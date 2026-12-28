@@ -26,7 +26,7 @@ async function startFixtureSonarqube(): Promise<{ url: string; close: () => void
 }
 
 // The share choice made when connecting a token connector decides who can use the new binding.
-export async function connectShareFlow(stack: Flow, log: (line: string) => void = () => {}) {
+export async function connectShareFlow(stack: Flow) {
   const owner = client(stack.apiUrl, stack.token)
   const sonarqube = await startFixtureSonarqube()
 
@@ -63,9 +63,6 @@ export async function connectShareFlow(stack: Flow, log: (line: string) => void 
       const usable = offered && opened.status === 200
 
       must(usable || (!offered && opened.status === 403), `${label}: offered and access to agree`)
-      log(
-        `${label}: ${JSON.stringify(access.memberAllowList)}, other admin can use it: ${String(usable)}`,
-      )
 
       return { list: [...access.memberAllowList].sort(), usable }
     }

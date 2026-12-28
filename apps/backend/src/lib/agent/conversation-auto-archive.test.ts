@@ -60,6 +60,8 @@ describe('idleConversationFilter', () => {
           $or: [{ archiveRestoredAt: { $exists: false } }, { archiveRestoredAt: { $lt: cutoff } }],
         },
         { 'metadata.source': { $ne: 'agent.berga' } },
+        { projectBotOf: { $exists: false } },
+        { skybergaChat: { $exists: false } },
       ],
     })
   })

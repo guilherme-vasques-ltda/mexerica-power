@@ -1,7 +1,5 @@
 // What the app and the Bots read from a person's calendars (Google and by link), through one
 // service.
-import { enforceConfiguredConnectionPolicy } from '../connection-policy-store'
-
 import { agentAccessTokenFor, agentCalendarEnabled } from './agent-auth'
 import * as agentMcp from './agent-mcp'
 import { googleCalendarAvailable } from './availability'
@@ -9,6 +7,7 @@ import {
   account,
   accountsOf,
   allowBot,
+  allowSource,
   calendarsOfAccount,
   checkWindow,
   eventView,
@@ -269,12 +268,7 @@ export async function sourcesFor(owner: Owner, actor: CalendarActor, deps: Calen
 
 /** A linked calendar a Bot may read under its saved permissions; the person always may. */
 async function feedReadable(owner: Owner, actor: CalendarActor, id: string): Promise<boolean> {
-  if (actor.kind !== 'bot') return true
-
-  return enforceConfiguredConnectionPolicy(
-    { teamId: owner.teamId, botId: actor.botId, connection: `calendar-feed:${id}` },
-    { effects: ['read'], verified: true },
-  ).then(
+  return allowSource(owner, actor, `calendar-feed:${id}`, ['read']).then(
     () => true,
     () => false,
   )

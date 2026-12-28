@@ -47,20 +47,16 @@ import type {
 } from '@/models/bindings-integrations'
 import type { Collection, ObjectId } from 'mongodb'
 
+// Optional arrays: existing team docs predate the field and aren't backfilled, so
+// every reader uses `doc.<field> ?? []`.
 export type TeamByosBindings = {
   _id: ObjectId
   awsRoles: AwsRoleBinding[]
   gcpServiceAccounts: GcpServiceAccountBinding[]
-  // Optional: existing team docs predate this field and aren't backfilled, so
-  // every reader uses `doc.tencentAccounts ?? []`.
   tencentAccounts?: TencentAccountBinding[]
-  // Optional for the same reason; readers use `doc.aliyunAccounts ?? []`.
   aliyunAccounts?: AliyunAccountBinding[]
-  // Optional for the same reason; readers use `doc.volcengineAccounts ?? []`.
   volcengineAccounts?: VolcengineAccountBinding[]
-  // Optional for the same reason; readers use `doc.azureAccounts ?? []`.
   azureAccounts?: AzureAccountBinding[]
-  // Optional for the same reason; readers use `doc.huaweiAccounts ?? []`.
   huaweiAccounts?: HuaweiAccountBinding[]
   grafanaInstances: GrafanaInstanceBinding[]
   // Optional: team docs first created by an older bind route, whose hand-written
@@ -70,11 +66,7 @@ export type TeamByosBindings = {
   gitlabAccounts: GitlabBinding[]
   cloudflareAccounts: CloudflareAccountBinding[]
   linodeAccounts: LinodeAccountBinding[]
-  // Optional: existing team docs predate this field, so every reader uses
-  // `doc.hetznerAccounts ?? []`.
   hetznerAccounts?: HetznerAccountBinding[]
-  // Optional: existing team docs predate this field, so every reader uses
-  // `doc.onpremClusters ?? []`.
   onpremClusters?: OnpremClusterBinding[]
   betterStackIntegrations: BetterStackIntegrationBinding[]
   uptimeKumaInstances?: UptimeKumaInstanceBinding[]
@@ -82,15 +74,9 @@ export type TeamByosBindings = {
   zeaburProviders: ZeaburProviderBinding[]
   linearWorkspaces: LinearWorkspaceBinding[]
   jiraSites: JiraSiteBinding[]
-  // Optional: existing team docs predate this field, so every reader uses
-  // `doc.asanaAccounts ?? []`.
   asanaAccounts?: AsanaAccountBinding[]
-  // Optional: existing team docs predate this field, so every reader uses
-  // `doc.sentryAccounts ?? []`.
   sentryAccounts?: SentryAccountBinding[]
   slackWorkspaces: SlackWorkspaceBinding[]
-  // Optional: existing team docs predate this field, so every reader uses
-  // `doc.larkApps ?? []`.
   larkApps?: LarkAppBinding[]
   /**
    * The team's own Google OAuth client (Web application) for its members'
@@ -104,14 +90,9 @@ export type TeamByosBindings = {
   }
   vantaIntegrations: VantaIntegrationBinding[]
   secureframeIntegrations: SecureframeIntegrationBinding[]
-  // Optional because bindings created before the SonarQube connector are not
-  // backfilled; readers always normalize missing to an empty list.
   sonarqubeIntegrations?: SonarqubeIntegrationBinding[]
-  // Optional: existing team docs predate this field; readers use `doc.notionIntegrations ?? []`.
   notionIntegrations?: NotionIntegrationBinding[]
-  // Optional: existing team docs predate this field; readers use `doc.upstashAccounts ?? []`.
   upstashAccounts?: UpstashAccountBinding[]
-  // Optional for the same reason; readers use `doc.resendIntegrations ?? []`.
   resendIntegrations?: ResendIntegrationBinding[]
   trelloIntegrations?: TrelloIntegrationBinding[]
   figmaIntegrations?: FigmaIntegrationBinding[]
@@ -125,11 +106,10 @@ export type TeamByosBindings = {
 }
 
 /**
- * Complete defaults for a newly created team BYOS document — every array on
- * TeamByosBindings, empty. Bind routes upsert with
+ * Defaults for a newly created team BYOS document. Some optional arrays are left
+ * out, so readers still use `?? []` for them. Bind routes upsert with
  * `$setOnInsert: emptyTeamByosBindings()` so a team whose *first* connector is
- * this one still gets a document matching the type; the hand-written field lists
- * that used to be dotted around the bind routes each omitted a different subset.
+ * this one still gets a document matching the type.
  */
 export function emptyTeamByosBindings(): Omit<TeamByosBindings, '_id' | 'updatedAt'> {
   return {

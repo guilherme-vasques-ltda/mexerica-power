@@ -14,10 +14,6 @@ export const AZURE_ENTRA_OVERVIEW_URL =
 export const AZURE_SUBSCRIPTIONS_URL =
   'https://portal.azure.com/#view/Microsoft_Azure_Billing/SubscriptionsBlade'
 
-export function azureAppName(_purpose: 'operational'): string {
-  return 'Nuphos'
-}
+export const AZURE_APP_NAME = 'Nuphos'
 
-export function azureCredentialName(_purpose: 'operational'): string {
-  return 'nuphos'
-}
+export const AZURE_CREDENTIAL_NAME = 'nuphos'

@@ -61,6 +61,42 @@ struct VaultPasswordSync {
         return added
     }
 
+    /// What a new Vault key takes over from the old one: each wrap the old key opens, wrapped again for
+    /// the new one at the revision it had, so a stale one stays stale; and the ones it does not open,
+    /// which reach nothing under any key.
+    static func rewrap(
+        _ known: [VaultPasswordWrap], userId: String, oldKey: Curve25519.KeyAgreement.PrivateKey, to publicKey: Data
+    ) throws -> VaultPasswordOldWraps {
+        var out = VaultPasswordOldWraps()
+        for one in known {
+            let bound = EntrySeal.Bound(userId: userId, id: one.ref)
+            let item = one.target == "item"
+            guard let key = try? item
+                ? VaultFormat.unwrap(one.wrapped, name: one.ref, with: oldKey)
+                : EntrySeal.unwrapKey(one.wrapped, bound: bound, with: oldKey) else {
+                out.unopened.append(.init(target: one.target, ref: one.ref, revision: one.revision))
+                continue
+            }
+            out.wraps.append(.init(
+                target: one.target, ref: one.ref, revision: one.revision,
+                wrapped: item
+                    ? try VaultFormat.wrap(key, name: one.ref, to: publicKey)
+                    : try EntrySeal.wrapKey(key, bound: bound, to: publicKey)
+            ))
+        }
+        return out
+    }
+
+    /// Whether this iPhone does not read some item or entry of `wraps`, or cannot tell.
+    func someUnread(ownId: String, wraps: [VaultPasswordWrap]) async throws -> Bool {
+        var read: Set<String> = []
+        for one in try await routes.items() where one.deviceIds.contains(ownId) { read.insert("item:\(one.name)") }
+        for one in (try? await routes.entries()) ?? [] where one.keys.contains(where: { $0.deviceId == ownId }) {
+            read.insert("entry:\(one.id)")
+        }
+        return wraps.contains { !read.contains("\($0.target):\($0.ref)") }
+    }
+
     /// Whether a pass would take in or wrap anything, judged from the lists alone: no key is read.
     func pending(ownId: String, known: [VaultPasswordWrap]) async throws -> Bool {
         var index: [String: VaultPasswordWrap] = [:]

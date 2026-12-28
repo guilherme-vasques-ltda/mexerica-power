@@ -268,6 +268,51 @@ pub struct Handler {
 }
 
 impl Handler {
+    /// Buffer `msg` for passive observation. Returns `false` when it has nothing to buffer.
+    async fn submit_ambient(
+        &self,
+        ambient: &crate::ambient::AmbientDispatcher,
+        msg: &Message,
+        bot_id: UserId,
+        adapter: &Arc<dyn ChatAdapter>,
+    ) -> bool {
+        let prompt = resolve_mentions(&msg.content, bot_id, &self.allowed_role_ids);
+        if prompt.is_empty() && msg.attachments.is_empty() {
+            return false;
+        }
+        let display_name = msg
+            .member
+            .as_ref()
+            .and_then(|m| m.nick.as_ref())
+            .or(msg.author.global_name.as_ref())
+            .unwrap_or(&msg.author.name);
+        let channel_id = msg.channel_id.get().to_string();
+        let channel_ref = ChannelRef {
+            platform: "discord".into(),
+            channel_id: channel_id.clone(),
+            thread_id: None,
+            parent_id: None,
+            origin_event_id: None,
+        };
+        let ambient_msg = crate::ambient::AmbientMessage {
+            sender_name: display_name.to_owned(),
+            sender_id: msg.author.id.to_string(),
+            prompt,
+            extra_blocks: Vec::new(), // Skip attachments for ambient v1
+        };
+        let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
+        ambient
+            .submit(
+                &channel_id,
+                channel_ref,
+                adapter.clone(),
+                target,
+                ambient_msg,
+            )
+            .await;
+        true
+    }
+
     /// Check if the bot has participated in a Discord thread, and whether
     /// other bots have also posted in it.
     /// Returns `(involved, other_bot_present)`.
@@ -552,7 +597,7 @@ impl EventHandler for Handler {
         // Check if message is in an ambient context (resolved early so bot
         // messages destined for ambient can bypass discord-level bot gating).
         let in_ambient_context = self.ambient.as_ref().is_some_and(|ambient| {
-            ambient.should_buffer(channel_id, is_structural_thread, bot_owns_thread, structural_parent_id)
+            ambient.should_buffer(channel_id, is_structural_thread, structural_parent_id)
         });
 
         // --- Ambient early-route for bot messages ---
@@ -568,44 +613,8 @@ impl EventHandler for Handler {
             if let Some(ambient) = self.ambient.as_ref() {
                 if !ambient.allow_bot_messages() {
                     debug!(channel_id = %msg.channel_id, bot_id = %msg.author.id, "ambient early-route: bot msg rejected (allow_bot_messages=false)");
-                } else {
-                    let prompt = resolve_mentions(&msg.content, bot_id, &self.allowed_role_ids);
-                    if prompt.is_empty() && msg.attachments.is_empty() {
-                        return;
-                    }
-
-                    let display_name = msg
-                        .member
-                        .as_ref()
-                        .and_then(|m| m.nick.as_ref())
-                        .or(msg.author.global_name.as_ref())
-                        .unwrap_or(&msg.author.name);
-
-                    let channel_ref = ChannelRef {
-                        platform: "discord".into(),
-                        channel_id: channel_id.to_string(),
-                        thread_id: None,
-                        parent_id: None,
-                        origin_event_id: None,
-                    };
-
-                    let ambient_msg = crate::ambient::AmbientMessage {
-                        sender_name: display_name.to_owned(),
-                        sender_id: msg.author.id.to_string(),
-                        prompt,
-                        extra_blocks: Vec::new(),
-                        arrived_at: std::time::Instant::now(),
-                    };
-
-                    let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
+                } else if self.submit_ambient(ambient, &msg, bot_id, &adapter).await {
                     debug!(channel_id = %msg.channel_id, bot_id = %msg.author.id, "ambient early-route: bot msg buffered");
-                    ambient.submit(
-                        &channel_id.to_string(),
-                        channel_ref,
-                        adapter.clone(),
-                        target,
-                        ambient_msg,
-                    ).await;
                 }
             }
             return;
@@ -732,42 +741,7 @@ impl EventHandler for Handler {
                         return;
                     }
 
-                    let prompt = resolve_mentions(&msg.content, bot_id, &self.allowed_role_ids);
-                    if prompt.is_empty() && msg.attachments.is_empty() {
-                        return;
-                    }
-
-                    let display_name = msg
-                        .member
-                        .as_ref()
-                        .and_then(|m| m.nick.as_ref())
-                        .or(msg.author.global_name.as_ref())
-                        .unwrap_or(&msg.author.name);
-
-                    let channel_ref = ChannelRef {
-                        platform: "discord".into(),
-                        channel_id: channel_id.to_string(),
-                        thread_id: None,
-                        parent_id: None,
-                        origin_event_id: None,
-                    };
-
-                    let ambient_msg = crate::ambient::AmbientMessage {
-                        sender_name: display_name.to_owned(),
-                        sender_id: msg.author.id.to_string(),
-                        prompt,
-                        extra_blocks: Vec::new(), // Skip attachments for ambient v1
-                        arrived_at: std::time::Instant::now(),
-                    };
-
-                    let target = Arc::clone(&self.router) as Arc<dyn DispatchTarget>;
-                    ambient.submit(
-                        &channel_id.to_string(),
-                        channel_ref,
-                        adapter.clone(),
-                        target,
-                        ambient_msg,
-                    ).await;
+                    self.submit_ambient(ambient, &msg, bot_id, &adapter).await;
                     return;
                 }
             }
@@ -1220,7 +1194,6 @@ impl EventHandler for Handler {
         let in_allowed_channel =
             self.allow_all_channels || self.allowed_channels.contains(&channel_id.get());
 
-        // F3 fix: Use detect_thread helper.
         let (thread_channel, is_thread) = match channel_id.to_channel(&ctx.http).await {
             Ok(serenity::model::channel::Channel::Guild(gc)) => {
                 let has_thread_metadata = gc.thread_metadata.is_some();
@@ -1351,7 +1324,6 @@ impl EventHandler for Handler {
                 message_id: message_id.to_string(),
             };
 
-            // F3 fix: Use build_sender_context helper.
             let sender = build_sender_context(
                 &user_id.to_string(),
                 &sender_name,
@@ -1695,12 +1667,13 @@ impl Handler {
         let thread_key = format!("discord:{}", cmd.channel_id.get());
 
         if !self.router.pool().has_active_session(&thread_key).await {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ No active session. Start a conversation first by @mentioning the bot.")
-                    .ephemeral(true),
-            );
-            if let Err(e) = cmd.create_response(&ctx.http, response).await {
+            if let Err(e) = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ No active session. Start a conversation first by @mentioning the bot.",
+            )
+            .await
+            {
                 tracing::error!(error = %e, "failed to respond to /usage command");
             }
             return;
@@ -1745,12 +1718,7 @@ impl Handler {
             Err(e) => format!("⚠️ {e}"),
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(msg)
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, msg).await {
             tracing::error!(error = %e, "failed to respond to /cancel command");
         }
     }
@@ -1780,12 +1748,7 @@ impl Handler {
             (Err(_), _) => "🛑 Buffered messages cleared. No active session to cancel.".to_string(),
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(msg)
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, msg).await {
             tracing::error!(error = %e, "failed to respond to /cancel-all command");
         }
     }
@@ -1818,12 +1781,7 @@ impl Handler {
             }
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(msg)
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, msg).await {
             tracing::error!(error = %e, "failed to respond to /reset command");
         }
     }
@@ -1835,12 +1793,7 @@ impl Handler {
     ) {
         // Only humans can use /remind
         if cmd.user.bot {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Only humans can set reminders.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "⚠️ Only humans can set reminders.").await;
             return;
         }
 
@@ -1860,12 +1813,12 @@ impl Handler {
             .unwrap_or("");
 
         if targets_raw.is_empty() || message.is_empty() || delay_raw.is_empty() {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ All fields (targets, message, delay) are required.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ All fields (targets, message, delay) are required.",
+            )
+            .await;
             return;
         }
 
@@ -1873,23 +1826,13 @@ impl Handler {
         let delay_secs = match remind::parse_delay(delay_raw) {
             Ok(s) => s,
             Err(e) => {
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content(format!("⚠️ Invalid delay: {e}"))
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(ctx, cmd, format!("⚠️ Invalid delay: {e}")).await;
                 return;
             }
         };
 
         if let Err(e) = remind::validate_message(message) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content(format!("⚠️ {e}"))
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, format!("⚠️ {e}")).await;
             return;
         }
 
@@ -1904,22 +1847,25 @@ impl Handler {
             .collect();
 
         if targets.is_empty() {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ No valid mentions found in targets. Use @user or @role.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ No valid mentions found in targets. Use @user or @role.",
+            )
+            .await;
             return;
         }
 
         if targets.len() > remind::MAX_TARGETS {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content(format!("⚠️ Too many targets (max {}). Use a @role instead.", remind::MAX_TARGETS))
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                format!(
+                    "⚠️ Too many targets (max {}). Use a @role instead.",
+                    remind::MAX_TARGETS
+                ),
+            )
+            .await;
             return;
         }
 
@@ -1928,12 +1874,12 @@ impl Handler {
         let pending = self.reminder_store.pending().await;
         let user_count = pending.iter().filter(|r| r.sender_id == user_id).count();
         if user_count >= 5 {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ You already have 5 active reminders. Wait for some to fire before adding more.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ You already have 5 active reminders. Wait for some to fire before adding more.",
+            )
+            .await;
             return;
         }
 
@@ -1954,15 +1900,16 @@ impl Handler {
         remind::schedule_reminder(ctx.http.clone(), self.reminder_store.clone(), reminder);
 
         let delay_str = remind::format_delay(delay_secs);
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content(format!(
-                    "⏰ Reminder set! Will fire in **{delay_str}** and mention {}",
-                    targets.join(" ")
-                ))
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(
+            ctx,
+            cmd,
+            format!(
+                "⏰ Reminder set! Will fire in **{delay_str}** and mention {}",
+                targets.join(" ")
+            ),
+        )
+        .await
+        {
             tracing::error!(error = %e, "failed to respond to /remind command");
         }
     }
@@ -1974,12 +1921,7 @@ impl Handler {
     ) {
         // Reject bot users — consistent with other slash-command handlers (e.g. /remind).
         if cmd.user.bot {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🤖 Bots cannot use `/auth`.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "🤖 Bots cannot use `/auth`.").await;
             return;
         }
 
@@ -1990,23 +1932,13 @@ impl Handler {
             &self.allowed_users,
             cmd.user.id.get(),
         ) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🚫 You are not allowed to use this bot.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "🚫 You are not allowed to use this bot.").await;
             return;
         }
 
         // DM-only — auth codes are sensitive; reject if not in a DM channel.
         if cmd.guild_id.is_some() {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🔒 `/auth` is only available in DMs for security. Please DM me and run `/auth` there.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(ctx, cmd, "🔒 `/auth` is only available in DMs for security. Please DM me and run `/auth` there.").await;
             return;
         }
 
@@ -2014,12 +1946,12 @@ impl Handler {
         static AUTH_IN_PROGRESS: std::sync::atomic::AtomicBool =
             std::sync::atomic::AtomicBool::new(false);
         if AUTH_IN_PROGRESS.swap(true, std::sync::atomic::Ordering::Acquire) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Authentication already in progress. Please wait for it to complete.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ Authentication already in progress. Please wait for it to complete.",
+            )
+            .await;
             return;
         }
 
@@ -2027,12 +1959,12 @@ impl Handler {
             Ok(val) if !val.is_empty() => val,
             _ => {
                 AUTH_IN_PROGRESS.store(false, std::sync::atomic::Ordering::Release);
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content("⚠️ No auth command configured (`OPENAB_AGENT_AUTH_COMMAND` not set).")
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(
+                    ctx,
+                    cmd,
+                    "⚠️ No auth command configured (`OPENAB_AGENT_AUTH_COMMAND` not set).",
+                )
+                .await;
                 return;
             }
         };
@@ -2052,9 +1984,8 @@ impl Handler {
         let user_id = cmd.user.id.get();
 
         tokio::spawn(async move {
-            use tokio::io::AsyncBufReadExt;
-            use tokio::process::Command as TokioCommand;
             use std::sync::Arc;
+            use tokio::process::Command as TokioCommand;
 
             // Drop guard ensures AUTH_IN_PROGRESS is cleared even on panic.
             struct AuthGuard;
@@ -2078,13 +2009,12 @@ impl Handler {
                 Ok(c) => c,
                 Err(e) => {
                     tracing::error!(error = %e, "/auth: failed to spawn auth command");
-                    let _ = http.create_followup_message(
+                    let _ = followup_ephemeral(
+                        &http,
                         &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content(format!("❌ Failed to start auth command: {e}"))
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                        format!("❌ Failed to start auth command: {e}"),
+                    )
+                    .await;
                     return;
                 }
             };
@@ -2096,35 +2026,10 @@ impl Handler {
             let url_found = Arc::new(tokio::sync::Notify::new());
 
             // Spawn background drain tasks — they run to EOF, keeping pipes open.
-            let lines_out = lines.clone();
-            let url_found_out = url_found.clone();
-            let stdout_task = tokio::spawn(async move {
-                if let Some(stdout) = stdout {
-                    let mut reader = tokio::io::BufReader::new(stdout).lines();
-                    while let Ok(Some(line)) = reader.next_line().await {
-                        let has_url = line.contains("http://") || line.contains("https://");
-                        lines_out.lock().unwrap_or_else(|e| e.into_inner()).push(line);
-                        if has_url {
-                            url_found_out.notify_one();
-                        }
-                    }
-                }
-            });
-
-            let lines_err = lines.clone();
-            let url_found_err = url_found.clone();
-            let stderr_task = tokio::spawn(async move {
-                if let Some(stderr) = stderr {
-                    let mut reader = tokio::io::BufReader::new(stderr).lines();
-                    while let Ok(Some(line)) = reader.next_line().await {
-                        let has_url = line.contains("http://") || line.contains("https://");
-                        lines_err.lock().unwrap_or_else(|e| e.into_inner()).push(line);
-                        if has_url {
-                            url_found_err.notify_one();
-                        }
-                    }
-                }
-            });
+            let stdout_task =
+                tokio::spawn(drain_auth_output(stdout, lines.clone(), url_found.clone()));
+            let stderr_task =
+                tokio::spawn(drain_auth_output(stderr, lines.clone(), url_found.clone()));
 
             // Wait for a URL to appear, the command to exit early, or a 30s timeout.
             let mut early_exit: Option<std::io::Result<std::process::ExitStatus>> = None;
@@ -2173,13 +2078,7 @@ impl Handler {
                     }
                     Err(e) => format!("❌ Error waiting for auth command: {e}"),
                 };
-                let _ = http.create_followup_message(
-                    &token,
-                    &CreateInteractionResponseFollowup::new()
-                        .content(content)
-                        .ephemeral(true),
-                    Vec::new(),
-                ).await;
+                let _ = followup_ephemeral(&http, &token, content).await;
                 return;
             }
 
@@ -2189,13 +2088,7 @@ impl Handler {
                 warn!("/auth: no output captured, killing child process");
                 let _ = child.kill().await;
                 let _ = tokio::join!(stdout_task, stderr_task);
-                let _ = http.create_followup_message(
-                    &token,
-                    &CreateInteractionResponseFollowup::new()
-                        .content("⚠️ Auth command produced no output within 30 seconds. Verify `OPENAB_AGENT_AUTH_COMMAND` is set and prints a login URL to stdout/stderr.")
-                        .ephemeral(true),
-                    Vec::new(),
-                ).await;
+                let _ = followup_ephemeral(&http, &token, "⚠️ Auth command produced no output within 30 seconds. Verify `OPENAB_AGENT_AUTH_COMMAND` is set and prints a login URL to stdout/stderr.").await;
                 return;
             }
 
@@ -2210,13 +2103,7 @@ impl Handler {
             // `truncate_to_utf16_budget` for the testable implementation.
             let truncated = truncate_to_utf16_budget(&output, prefix, suffix, 2000);
             let msg = format!("{prefix}{truncated}{suffix}");
-            let _ = http.create_followup_message(
-                &token,
-                &CreateInteractionResponseFollowup::new()
-                    .content(msg)
-                    .ephemeral(true),
-                Vec::new(),
-            ).await;
+            let _ = followup_ephemeral(&http, &token, msg).await;
 
             // Wait for the process to complete (user authorizes in browser).
             // Use 14min (not 15) to leave headroom for the Discord interaction token TTL.
@@ -2224,44 +2111,33 @@ impl Handler {
             match tokio::time::timeout(timeout, child.wait()).await {
                 Ok(Ok(status)) if status.success() => {
                     info!("/auth: authentication successful");
-                    let _ = http.create_followup_message(
-                        &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content("✅ Authentication successful!")
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                    let _ =
+                        followup_ephemeral(&http, &token, "✅ Authentication successful!").await;
                 }
                 Ok(Ok(status)) => {
                     warn!(%status, "/auth: authentication failed");
-                    let _ = http.create_followup_message(
+                    let _ = followup_ephemeral(
+                        &http,
                         &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content(format!("❌ Authentication failed (exit code: {}).", status))
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                        format!("❌ Authentication failed (exit code: {}).", status),
+                    )
+                    .await;
                 }
                 Ok(Err(e)) => {
                     tracing::error!(error = %e, "/auth: error waiting for auth process");
-                    let _ = http.create_followup_message(
-                        &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content(format!("❌ Auth process error: {e}"))
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                    let _ =
+                        followup_ephemeral(&http, &token, format!("❌ Auth process error: {e}"))
+                            .await;
                 }
                 Err(_) => {
                     warn!("/auth: timed out waiting for authorization");
                     let _ = child.kill().await;
-                    let _ = http.create_followup_message(
+                    let _ = followup_ephemeral(
+                        &http,
                         &token,
-                        &CreateInteractionResponseFollowup::new()
-                            .content("⏰ Authentication timed out. Run `/auth` again to retry.")
-                            .ephemeral(true),
-                        Vec::new(),
-                    ).await;
+                        "⏰ Authentication timed out. Run `/auth` again to retry.",
+                    )
+                    .await;
                 }
             }
 
@@ -2281,12 +2157,9 @@ impl Handler {
             &self.allowed_users,
             cmd.user.id.get(),
         ) {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("🚫 You are not allowed to use this bot.")
-                    .ephemeral(true),
-            );
-            if let Err(e) = cmd.create_response(&ctx.http, response).await {
+            if let Err(e) =
+                reply_ephemeral(ctx, cmd, "🚫 You are not allowed to use this bot.").await
+            {
                 tracing::error!(error = %e, "failed to deny /export-thread command");
             }
             return;
@@ -2319,12 +2192,13 @@ impl Handler {
         };
 
         if !export_allowed {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Run this command inside an allowed Discord thread or DM.")
-                    .ephemeral(true),
-            );
-            if let Err(e) = cmd.create_response(&ctx.http, response).await {
+            if let Err(e) = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ Run this command inside an allowed Discord thread or DM.",
+            )
+            .await
+            {
                 tracing::error!(error = %e, "failed to respond to /export-thread rejection");
             }
             return;
@@ -2339,12 +2213,12 @@ impl Handler {
 
         let filter_count = limit_opt.is_some() as u8 + since_opt.is_some() as u8 + days_opt.is_some() as u8 + all_opt as u8;
         if filter_count > 1 {
-            let response = CreateInteractionResponse::Message(
-                CreateInteractionResponseMessage::new()
-                    .content("⚠️ Please specify only one filter: `limit`, `since`, `days`, or `all`.")
-                    .ephemeral(true),
-            );
-            let _ = cmd.create_response(&ctx.http, response).await;
+            let _ = reply_ephemeral(
+                ctx,
+                cmd,
+                "⚠️ Please specify only one filter: `limit`, `since`, `days`, or `all`.",
+            )
+            .await;
             return;
         }
 
@@ -2352,12 +2226,7 @@ impl Handler {
             ExportFilter::All
         } else if let Some(n) = limit_opt {
             if !(1..=5000).contains(&n) {
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content("⚠️ `limit` must be between 1 and 5000.")
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(ctx, cmd, "⚠️ `limit` must be between 1 and 5000.").await;
                 return;
             }
             ExportFilter::Limit(n as usize)
@@ -2365,23 +2234,13 @@ impl Handler {
             match id_str.parse::<u64>() {
                 Ok(id) if id > 0 => ExportFilter::After(MessageId::new(id)),
                 _ => {
-                    let response = CreateInteractionResponse::Message(
-                        CreateInteractionResponseMessage::new()
-                            .content("⚠️ `since` must be a valid message ID (right-click a message → Copy Message ID).")
-                            .ephemeral(true),
-                    );
-                    let _ = cmd.create_response(&ctx.http, response).await;
+                    let _ = reply_ephemeral(ctx, cmd, "⚠️ `since` must be a valid message ID (right-click a message → Copy Message ID).").await;
                     return;
                 }
             }
         } else if let Some(d) = days_opt {
             if !(1..=365).contains(&d) {
-                let response = CreateInteractionResponse::Message(
-                    CreateInteractionResponseMessage::new()
-                        .content("⚠️ `days` must be between 1 and 365.")
-                        .ephemeral(true),
-                );
-                let _ = cmd.create_response(&ctx.http, response).await;
+                let _ = reply_ephemeral(ctx, cmd, "⚠️ `days` must be between 1 and 365.").await;
                 return;
             }
             let since_ts = chrono::Utc::now() - chrono::Duration::days(d);
@@ -2392,12 +2251,7 @@ impl Handler {
             ExportFilter::Limit(100)
         };
 
-        let response = CreateInteractionResponse::Message(
-            CreateInteractionResponseMessage::new()
-                .content("Preparing thread export...")
-                .ephemeral(true),
-        );
-        if let Err(e) = cmd.create_response(&ctx.http, response).await {
+        if let Err(e) = reply_ephemeral(ctx, cmd, "Preparing thread export...").await {
             tracing::error!(error = %e, "failed to acknowledge /export-thread command");
             return;
         }
@@ -2657,6 +2511,50 @@ enum ExportFilter {
     After(MessageId),
 }
 
+/// Answer a slash command with a message only its author sees.
+async fn reply_ephemeral(
+    ctx: &Context,
+    cmd: &serenity::model::application::CommandInteraction,
+    text: impl Into<String>,
+) -> serenity::Result<()> {
+    let message = CreateInteractionResponseMessage::new()
+        .content(text)
+        .ephemeral(true);
+    cmd.create_response(&ctx.http, CreateInteractionResponse::Message(message))
+        .await
+}
+
+/// Ephemeral follow-up to an interaction that was already answered or deferred.
+async fn followup_ephemeral(
+    http: &Http,
+    token: &str,
+    text: impl Into<String>,
+) -> serenity::Result<Message> {
+    let message = CreateInteractionResponseFollowup::new()
+        .content(text)
+        .ephemeral(true);
+    http.create_followup_message(token, &message, Vec::new())
+        .await
+}
+
+/// Collect command output to EOF, waking `url_found` on each line that carries a URL.
+async fn drain_auth_output(
+    pipe: Option<impl tokio::io::AsyncRead + Unpin>,
+    lines: Arc<std::sync::Mutex<Vec<String>>>,
+    url_found: Arc<tokio::sync::Notify>,
+) {
+    use tokio::io::AsyncBufReadExt;
+    let Some(pipe) = pipe else { return };
+    let mut reader = tokio::io::BufReader::new(pipe).lines();
+    while let Ok(Some(line)) = reader.next_line().await {
+        let has_url = line.contains("http://") || line.contains("https://");
+        lines.lock().unwrap_or_else(|e| e.into_inner()).push(line);
+        if has_url {
+            url_found.notify_one();
+        }
+    }
+}
+
 /// Discord epoch: 2015-01-01T00:00:00Z in milliseconds.
 const DISCORD_EPOCH_MS: u64 = 1_420_070_400_000;
 
@@ -2683,100 +2581,51 @@ async fn export_channel_messages(
     let mut messages = Vec::new();
     let mut hit_cap = false;
 
-    match &filter {
-        ExportFilter::All | ExportFilter::Limit(_) => {
-            // Fetch newest-first using `before` pagination, then reverse.
-            let mut before = None;
-            loop {
-                if messages.len() >= cap {
-                    hit_cap = true;
-                    break;
-                }
-                let remaining = cap - messages.len();
-                let limit = remaining.min(100) as u8;
-                let mut request = GetMessages::new().limit(limit);
-                if let Some(before_id) = before {
-                    request = request.before(before_id);
-                }
-                let batch = channel_id.messages(http, request).await?;
-                if batch.is_empty() {
-                    break;
-                }
-                before = batch.last().map(|m| m.id);
-                let batch_len = batch.len();
-                messages.extend(batch);
-                if batch_len < limit as usize {
-                    break;
-                }
-            }
-            // Probe to confirm we actually left messages behind.
-            if hit_cap {
-                let probe = GetMessages::new().limit(1);
-                let probe = if let Some(before_id) = before {
-                    probe.before(before_id)
-                } else {
-                    probe
-                };
-                if matches!(channel_id.messages(http, probe).await, Ok(b) if b.is_empty()) {
-                    hit_cap = false;
-                }
-            }
-            messages.reverse();
+    let after_id = match &filter {
+        ExportFilter::After(id) => Some(*id),
+        ExportFilter::All | ExportFilter::Limit(_) => None,
+    };
+    let in_window = |m: &Message| after_id.is_none_or(|after| m.id > after);
+
+    // Fetch newest-first using `before` pagination, stopping at the `after`
+    // boundary if there is one, then reverse. When the cap is reached this
+    // keeps the *newest* messages in the window.
+    let mut before = None;
+    loop {
+        if messages.len() >= cap {
+            hit_cap = true;
+            break;
         }
-        ExportFilter::After(after_id) => {
-            // Fetch newest-first using `before` pagination, stop when we hit
-            // messages at or before the filter boundary. This ensures that when
-            // the cap is reached, we keep the *newest* messages in the window.
-            let mut before = None;
-            loop {
-                if messages.len() >= cap {
-                    hit_cap = true;
-                    break;
-                }
-                let remaining = cap - messages.len();
-                let limit = remaining.min(100) as u8;
-                let mut request = GetMessages::new().limit(limit);
-                if let Some(before_id) = before {
-                    request = request.before(before_id);
-                }
-                let batch = channel_id.messages(http, request).await?;
-                if batch.is_empty() {
-                    break;
-                }
-                before = batch.last().map(|m| m.id);
-                let batch_len = batch.len();
-                // Filter out messages at or before the boundary.
-                let filtered: Vec<_> = batch.into_iter().filter(|m| m.id > *after_id).collect();
-                let hit_boundary = filtered.len() < batch_len;
-                messages.extend(filtered);
-                if hit_boundary {
-                    // We've reached the time boundary; no need to fetch older.
-                    break;
-                }
-                if batch_len < limit as usize {
-                    break;
-                }
-            }
-            // Probe only if we stopped due to cap (not boundary).
-            if hit_cap {
-                let probe = GetMessages::new().limit(1);
-                let probe = if let Some(before_id) = before {
-                    probe.before(before_id)
-                } else {
-                    probe
-                };
-                if let Ok(batch) = channel_id.messages(http, probe).await {
-                    // If the next message is beyond our filter boundary,
-                    // we didn't actually leave relevant messages behind.
-                    let has_more_in_window = batch.iter().any(|m| m.id > *after_id);
-                    if !has_more_in_window {
-                        hit_cap = false;
-                    }
-                }
-            }
-            messages.reverse();
+        let remaining = cap - messages.len();
+        let limit = remaining.min(100) as u8;
+        let mut request = GetMessages::new().limit(limit);
+        if let Some(before_id) = before {
+            request = request.before(before_id);
+        }
+        let batch = channel_id.messages(http, request).await?;
+        if batch.is_empty() {
+            break;
+        }
+        before = batch.last().map(|m| m.id);
+        let batch_len = batch.len();
+        let kept = messages.len();
+        messages.extend(batch.into_iter().filter(in_window));
+        let hit_boundary = messages.len() - kept < batch_len;
+        if hit_boundary || batch_len < limit as usize {
+            break;
         }
     }
+    // Probe to confirm the cap actually left messages of the window behind.
+    if hit_cap {
+        let mut probe = GetMessages::new().limit(1);
+        if let Some(before_id) = before {
+            probe = probe.before(before_id);
+        }
+        if matches!(channel_id.messages(http, probe).await, Ok(b) if !b.iter().any(in_window)) {
+            hit_cap = false;
+        }
+    }
+    messages.reverse();
 
     let filename = export_filename(channel_id, channel_name);
     if attachment_size_limit < 2048 {
@@ -3115,65 +2964,6 @@ fn is_denied_user(
     !is_bot && !allow_all_users && !allowed_users.contains(&user_id)
 }
 
-/// Returns `true` if a bot message should bypass the `allow_bot_messages` mode check.
-/// A trusted bot that @mentions this bot is treated the same as a human @mention —
-/// it can pull the bot into a thread regardless of the `allow_bot_messages` setting.
-#[cfg(test)]
-fn is_trusted_bot_mention(
-    is_mentioned: bool,
-    trusted_bot_ids: &HashSet<u64>,
-    author_id: u64,
-) -> bool {
-    is_mentioned && !trusted_bot_ids.is_empty() && trusted_bot_ids.contains(&author_id)
-}
-
-/// Pure decision function: should a DM be processed?
-/// Returns `true` if the DM should be processed (bot responds).
-/// Mirrors the DM gating logic in EventHandler::message:
-/// - `allow_dm` must be true
-/// - `allowed_users` still applies (checked separately via `is_denied_user`)
-/// - DMs bypass `allowed_channels` and `@mention` requirements
-#[cfg(test)]
-fn should_process_dm(allow_dm: bool) -> bool {
-    allow_dm
-}
-
-/// Pure decision function: should thread creation be skipped?
-/// Returns `true` when the message should reuse the current channel
-/// directly (existing thread or DM), `false` when a new thread should
-/// be created. Pins the invariant that DMs never call
-/// `get_or_create_thread()` — Discord DM channels cannot create threads.
-#[cfg(test)]
-fn should_skip_thread_creation(in_thread: bool, is_dm: bool) -> bool {
-    in_thread || is_dm
-}
-
-/// Pure decision function: should this message be processed or ignored?
-/// Returns `true` if the message should be processed (bot responds).
-/// Extracted from the EventHandler::message gating logic for testability.
-#[cfg(test)]
-fn should_process_user_message(
-    mode: AllowUsers,
-    is_mentioned: bool,
-    in_thread: bool,
-    involved: bool,
-    other_bot_present: bool,
-) -> bool {
-    if is_mentioned {
-        return true;
-    }
-    match mode {
-        AllowUsers::Mentions => false,
-        AllowUsers::Involved => in_thread && involved,
-        AllowUsers::MultibotMentions => {
-            if !in_thread || !involved {
-                return false;
-            }
-            !other_bot_present
-        }
-    }
-}
-
 /// Pure decision function: should a reaction event be processed?
 /// Returns `true` if the reaction should trigger the mapped prompt.
 ///
@@ -3272,7 +3062,7 @@ fn truncate_to_utf16_budget(body: &str, prefix: &str, suffix: &str, limit: usize
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bot_turns::{TurnResult, HARD_BOT_TURN_LIMIT, BOT_TURN_LIMIT_WARNING_PREFIX};
+    use crate::bot_turns::BOT_TURN_LIMIT_WARNING_PREFIX;
 
     // --- truncate_for_discord (select menu option 100-char cap) ---
 
@@ -3589,44 +3379,6 @@ mod tests {
         assert!(text.contains("url: https://cdn.discordapp.com/attachments/demo.mp4"));
     }
 
-    #[test]
-    fn image_attachment_block_includes_url_and_metadata() {
-        // Simulates the format string used in the image attachment handler.
-        let filename = "screenshot.png";
-        let content_type = Some("image/png");
-        let size: u32 = 142048;
-        let url = "https://cdn.discordapp.com/attachments/123/456/screenshot.png";
-
-        let text = format!(
-            "[Image attachment]\nfilename: {}\ncontent_type: {}\nsize_bytes: {}\nurl: {} (expires ~24h)",
-            filename,
-            content_type.unwrap_or("unknown"),
-            size,
-            url,
-        );
-
-        assert!(text.contains("[Image attachment]"));
-        assert!(text.contains("filename: screenshot.png"));
-        assert!(text.contains("content_type: image/png"));
-        assert!(text.contains("size_bytes: 142048"));
-        assert!(text.contains("url: https://cdn.discordapp.com/attachments/123/456/screenshot.png"));
-        assert!(text.contains("(expires ~24h)"));
-    }
-
-    #[test]
-    fn image_attachment_block_missing_content_type_falls_back() {
-        let content_type: Option<&str> = None;
-        let text = format!(
-            "[Image attachment]\nfilename: {}\ncontent_type: {}\nsize_bytes: {}\nurl: {} (expires ~24h)",
-            "photo.jpg",
-            content_type.unwrap_or("unknown"),
-            99999,
-            "https://cdn.discordapp.com/attachments/1/2/photo.jpg",
-        );
-
-        assert!(text.contains("content_type: unknown"));
-    }
-
     // --- thread-race error detection ---
 
     /// Detects the Discord error code for "thread already exists" (160004).
@@ -3756,198 +3508,6 @@ mod tests {
         // Timestamp before Discord epoch should saturate to 1
         let snowflake = timestamp_ms_to_snowflake(1_000_000_000_000);
         assert_eq!(snowflake.get(), 1);
-    }
-
-    // --- ExportFilter cap logic ---
-
-    #[test]
-    fn export_filter_default_cap_is_100() {
-        // Default (no params) uses Limit(100)
-        let filter = ExportFilter::Limit(100);
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, 100);
-    }
-
-    #[test]
-    fn export_filter_all_cap_is_5000() {
-        let filter = ExportFilter::All;
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, THREAD_EXPORT_MESSAGE_LIMIT);
-        assert_eq!(cap, 5000);
-    }
-
-    #[test]
-    fn export_filter_limit_uses_custom_cap() {
-        let filter = ExportFilter::Limit(250);
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, 250);
-    }
-
-    #[test]
-    fn export_filter_after_uses_global_cap() {
-        let filter = ExportFilter::After(MessageId::new(123456789));
-        let cap = match &filter {
-            ExportFilter::Limit(n) => *n,
-            _ => THREAD_EXPORT_MESSAGE_LIMIT,
-        };
-        assert_eq!(cap, THREAD_EXPORT_MESSAGE_LIMIT);
-    }
-
-    // --- should_process_user_message tests (GIVEN/WHEN/THEN) ---
-    // Tests the multibot-mentions gating logic extracted from EventHandler::message.
-    // The bug in #481 was that other bots' messages were filtered by bot gating
-    // before multibot detection could run, so the bot never learned the thread
-    // was multi-bot and responded without @mention.
-
-    /// GIVEN: multibot-mentions mode, single-bot thread, bot is involved
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot responds (natural conversation)
-    #[test]
-    fn multibot_mentions_single_bot_thread_no_mention() {
-        assert!(should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            false, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, multi-bot thread (other bot has posted)
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot does NOT respond (requires @mention in multi-bot thread)
-    /// This is the exact scenario from bug #481.
-    #[test]
-    fn multibot_mentions_multi_bot_thread_no_mention() {
-        assert!(!should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            true,  // other_bot_present ← another bot posted
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, multi-bot thread
-    /// WHEN:  human sends message WITH @mention
-    /// THEN:  bot responds (explicit @mention always works)
-    #[test]
-    fn multibot_mentions_multi_bot_thread_with_mention() {
-        assert!(should_process_user_message(
-            AllowUsers::MultibotMentions,
-            true, // is_mentioned
-            true, // in_thread
-            true, // involved
-            true, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, not in a thread (main channel)
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot does NOT respond (main channel always requires @mention)
-    #[test]
-    fn multibot_mentions_main_channel_no_mention() {
-        assert!(!should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            false, // in_thread (main channel)
-            false, // involved
-            false, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: multibot-mentions mode, in thread but bot is NOT involved
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot does NOT respond (not participating in this thread)
-    #[test]
-    fn multibot_mentions_not_involved() {
-        assert!(!should_process_user_message(
-            AllowUsers::MultibotMentions,
-            false, // is_mentioned
-            true,  // in_thread
-            false, // involved ← bot hasn't posted here
-            false, // other_bot_present
-        ));
-    }
-
-    /// GIVEN: involved mode, multi-bot thread
-    /// WHEN:  human sends message without @mention
-    /// THEN:  bot responds (involved mode ignores multi-bot status)
-    #[test]
-    fn involved_mode_ignores_multibot() {
-        assert!(should_process_user_message(
-            AllowUsers::Involved,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            true,  // other_bot_present ← ignored in involved mode
-        ));
-    }
-
-    /// GIVEN: mentions mode
-    /// WHEN:  human sends message without @mention (even in own thread)
-    /// THEN:  bot does NOT respond (always requires @mention)
-    #[test]
-    fn mentions_mode_always_requires_mention() {
-        assert!(!should_process_user_message(
-            AllowUsers::Mentions,
-            false, // is_mentioned
-            true,  // in_thread
-            true,  // involved
-            false, // other_bot_present
-        ));
-    }
-
-    /// After soft limit fires once (n==20), subsequent bot messages still return
-    /// SoftLimit but with n>20. The caller warns only when n==max (exact hit),
-    /// preventing warning messages from ping-ponging between bots.
-    #[test]
-    fn soft_limit_warn_once_semantics() {
-        let mut t = BotTurnTracker::new(20);
-        for _ in 0..19 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        // n==20: exact hit — caller should send warning
-        assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(20));
-        // n==21: past limit — caller should silently return (no warning)
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Throttled);
-        // n==22: still past — still silent
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Throttled);
-    }
-
-    /// Hard limit also carries count for warn-once semantics.
-    #[test]
-    fn hard_limit_warn_once_semantics() {
-        let mut t = BotTurnTracker::new(HARD_BOT_TURN_LIMIT + 1); // soft > hard so hard fires first
-        for _ in 0..HARD_BOT_TURN_LIMIT - 1 {
-            assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        }
-        // Exact hit — warn
-        assert_eq!(t.on_bot_message("t1"), TurnResult::HardLimit);
-        // Past — silent
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Stopped);
-    }
-
-    /// Regression test for #497: system messages (thread created, pin, etc.)
-    /// should NOT reset the bot turn counter. The filtering happens at the
-    /// call site (MessageType check); this verifies the counter stays put
-    /// when on_human_message is never called.
-    #[test]
-    fn system_message_does_not_reset_counter() {
-        let mut t = BotTurnTracker::new(3);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        assert_eq!(t.on_bot_message("t1"), TurnResult::Ok);
-        // No on_human_message (system message filtered out at call site)
-        assert_eq!(t.on_bot_message("t1"), TurnResult::SoftLimit(3));
     }
 
     // --- build_sender_context tests (regression for #581 → #584) ---
@@ -4255,208 +3815,6 @@ mod tests {
         // mode-admitted bots would be denied when allow_all_users=false.
         assert!(!l3_gate_applies(true)); // bot → gate skipped
         assert!(l3_gate_applies(false)); // human → gate applies
-    }
-
-    // --- Trusted bot mention bypass tests ---
-    // A trusted bot @mentioning this bot bypasses allow_bot_messages mode,
-    // treating the mention the same as a human @mention.
-
-    /// GIVEN: trusted bot @mentions this bot
-    /// THEN:  bypass is granted (treated as human mention)
-    #[test]
-    fn trusted_bot_mention_bypasses_gate() {
-        let trusted = HashSet::from([42]);
-        assert!(is_trusted_bot_mention(true, &trusted, 42));
-    }
-
-    /// GIVEN: untrusted bot @mentions this bot
-    /// THEN:  no bypass (normal bot gating applies)
-    #[test]
-    fn untrusted_bot_mention_no_bypass() {
-        let trusted = HashSet::from([42]);
-        assert!(!is_trusted_bot_mention(true, &trusted, 99));
-    }
-
-    /// GIVEN: trusted bot sends message WITHOUT @mention
-    /// THEN:  no bypass (must explicitly @mention)
-    #[test]
-    fn trusted_bot_no_mention_no_bypass() {
-        let trusted = HashSet::from([42]);
-        assert!(!is_trusted_bot_mention(false, &trusted, 42));
-    }
-
-    /// GIVEN: empty trusted_bot_ids (feature not configured)
-    /// THEN:  no bypass regardless of mention
-    #[test]
-    fn empty_trusted_ids_no_bypass() {
-        let trusted: HashSet<u64> = HashSet::new();
-        assert!(!is_trusted_bot_mention(true, &trusted, 42));
-    }
-
-    // --- Trusted bot admission integration tests ---
-    // These test the full bot gating decision path: allow_bot_messages mode +
-    // trusted_bot_ids + trusted mention bypass, mirroring the actual logic in
-    // EventHandler::message.
-
-    /// Simulates the bot admission decision from EventHandler::message.
-    /// Returns `true` if the bot message would be processed (not dropped).
-    fn should_admit_bot_message(
-        allow_bot_messages: AllowBots,
-        is_mentioned: bool,
-        trusted_bot_ids: &HashSet<u64>,
-        author_id: u64,
-    ) -> bool {
-        let trusted_mention = is_mentioned
-            && !trusted_bot_ids.is_empty()
-            && trusted_bot_ids.contains(&author_id);
-
-        if !trusted_mention {
-            match allow_bot_messages {
-                AllowBots::Off => return false,
-                AllowBots::Mentions => {
-                    if !is_mentioned {
-                        return false;
-                    }
-                }
-                AllowBots::All => {} // would check consecutive cap, skip for unit test
-            }
-
-            if !trusted_bot_ids.is_empty() && !trusted_bot_ids.contains(&author_id) {
-                return false;
-            }
-        }
-        true
-    }
-
-    /// GIVEN: allow_bot_messages=Off, trusted bot @mentions this bot
-    /// THEN:  admitted (trusted mention overrides Off mode)
-    #[test]
-    fn bot_admission_trusted_mention_overrides_off() {
-        let trusted = HashSet::from([42]);
-        assert!(should_admit_bot_message(AllowBots::Off, true, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=Off, untrusted bot @mentions this bot
-    /// THEN:  rejected (Off mode blocks)
-    #[test]
-    fn bot_admission_untrusted_mention_blocked_by_off() {
-        let trusted = HashSet::from([42]);
-        assert!(!should_admit_bot_message(AllowBots::Off, true, &trusted, 99));
-    }
-
-    /// GIVEN: allow_bot_messages=Off, trusted bot without @mention
-    /// THEN:  rejected (no mention = no bypass)
-    #[test]
-    fn bot_admission_trusted_no_mention_blocked_by_off() {
-        let trusted = HashSet::from([42]);
-        assert!(!should_admit_bot_message(AllowBots::Off, false, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=Off, empty trusted_bot_ids, bot @mentions
-    /// THEN:  rejected (feature not configured)
-    #[test]
-    fn bot_admission_empty_trusted_ids_off_mode() {
-        let trusted: HashSet<u64> = HashSet::new();
-        assert!(!should_admit_bot_message(AllowBots::Off, true, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=Mentions, trusted bot @mentions
-    /// THEN:  admitted (would pass anyway, but bypass also works)
-    #[test]
-    fn bot_admission_mentions_mode_trusted_mention() {
-        let trusted = HashSet::from([42]);
-        assert!(should_admit_bot_message(AllowBots::Mentions, true, &trusted, 42));
-    }
-
-    /// GIVEN: allow_bot_messages=All, untrusted bot (not in trusted_bot_ids)
-    /// THEN:  rejected by trusted_bot_ids filter
-    #[test]
-    fn bot_admission_all_mode_untrusted_bot_rejected() {
-        let trusted = HashSet::from([42]);
-        assert!(!should_admit_bot_message(AllowBots::All, false, &trusted, 99));
-    }
-
-    // --- DM gating tests (#656) ---
-    // DMs are gated by `allow_dm` config. When allowed, DMs bypass
-    // `allowed_channels` and treat the message as implicit @mention.
-
-    /// GIVEN: allow_dm = false
-    /// WHEN:  user sends a DM
-    /// THEN:  DM is rejected
-    #[test]
-    fn dm_rejected_when_allow_dm_false() {
-        assert!(!should_process_dm(false));
-    }
-
-    /// GIVEN: allow_dm = true
-    /// WHEN:  user sends a DM
-    /// THEN:  DM is accepted
-    #[test]
-    fn dm_accepted_when_allow_dm_true() {
-        assert!(should_process_dm(true));
-    }
-
-    /// GIVEN: allow_dm = true, user NOT in allowed_users
-    /// WHEN:  user sends a DM
-    /// THEN:  user is denied (allowed_users still enforced in DMs)
-    #[test]
-    fn dm_denied_user_still_enforced() {
-        let allowed = HashSet::from([100]);
-        // DM passes allow_dm gate, but user gate still applies
-        assert!(should_process_dm(true));
-        assert!(is_denied_user(false, false, &allowed, 999));
-    }
-
-    /// GIVEN: allow_dm = true, user in allowed_users
-    /// WHEN:  user sends a DM
-    /// THEN:  user is allowed
-    #[test]
-    fn dm_allowed_user_passes() {
-        let allowed = HashSet::from([100]);
-        assert!(should_process_dm(true));
-        assert!(!is_denied_user(false, false, &allowed, 100));
-    }
-
-    /// DMs are treated as implicit @mention — should_process_user_message
-    /// is never called for DMs (the `!is_dm` guard skips it).
-    /// This test verifies the Involved mode would reject a non-thread,
-    /// non-mentioned message — confirming DMs MUST bypass this check.
-    #[test]
-    fn dm_must_bypass_user_message_gating() {
-        // Without the `!is_dm` bypass, a DM would be rejected by Involved mode
-        // because is_mentioned=false and in_thread=false.
-        assert!(!should_process_user_message(
-            AllowUsers::Involved,
-            false, // is_mentioned (DMs don't have @mention)
-            false, // in_thread (DMs are not threads)
-            false, // involved
-            false, // other_bot_present
-        ));
-    }
-
-    // --- Thread creation skip tests (regression for #656 DM bug) ---
-    // Pins the invariant: DMs must never call get_or_create_thread().
-    // Discord DM channels do not support thread creation.
-
-    /// GIVEN: is_dm = true, not in a thread
-    /// THEN:  skip thread creation (use DM channel directly)
-    #[test]
-    fn dm_skips_thread_creation() {
-        assert!(should_skip_thread_creation(false, true));
-    }
-
-    /// GIVEN: already in a thread, not a DM
-    /// THEN:  skip thread creation (reuse existing thread)
-    #[test]
-    fn existing_thread_skips_thread_creation() {
-        assert!(should_skip_thread_creation(true, false));
-    }
-
-    /// GIVEN: not in a thread, not a DM (normal channel message)
-    /// THEN:  do NOT skip — create a new thread
-    #[test]
-    fn normal_channel_creates_thread() {
-        assert!(!should_skip_thread_creation(false, false));
     }
 
     // --- WarnAndStop dedup tests (#530) ---

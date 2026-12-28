@@ -13,13 +13,10 @@ export function DeliverablesEntry({
   teamId,
   projectId,
   group,
-  inline = false,
 }: {
   teamId: string
   projectId: string
   group?: { name: string; tasks: { sessionId?: string }[] }
-  /** Inline among other project page buttons instead of its own row. */
-  inline?: boolean
 }) {
   const enabled = useDeliverablesEnabled(teamId)
 
@@ -33,12 +30,11 @@ export function DeliverablesEntry({
           group.name,
         )
       : openDeliverablesPage(teamId, projectId)
-  const button = (
+
+  return (
     <Button size="sm" variant="secondary" onClick={open}>
       <FileText aria-hidden className="size-3.5" />
       {t('Deliverables')}
     </Button>
   )
-
-  return group || inline ? button : <div className="mb-4">{button}</div>
 }

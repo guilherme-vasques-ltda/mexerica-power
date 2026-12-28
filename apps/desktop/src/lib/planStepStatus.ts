@@ -20,11 +20,6 @@ export function rollupPlanStatus(
   return 'pending'
 }
 
-/** Only a literal `running` command means work is in flight right now. */
-export function isPlanStatusActive(status: PlanStepStatus | null): boolean {
-  return status === 'running'
-}
-
 /**
  * Nothing server-side stops a step from being marked `running` while an earlier
  * one still is, so the stored plan can claim several are executing at once.

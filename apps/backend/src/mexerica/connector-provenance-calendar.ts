@@ -205,7 +205,7 @@ export function stampCalendarArgs(
   return null
 }
 
-function firstStampedText(
+export function firstStampedText(
   args: Record<string, unknown>,
   keys: readonly string[],
   provenance: ResolvedProvenance,

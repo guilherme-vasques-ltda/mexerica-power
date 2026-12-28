@@ -4,8 +4,6 @@ import { useDb } from '@/lib/test/doubles/db'
 
 import { renameConversation, updateConversationTitle } from './db'
 
-import type * as dbActual from '@/lib/db'
-
 const matches = (doc: Record<string, unknown>, query: Record<string, unknown>): boolean =>
   Object.entries(query).every(([key, value]) => {
     if (key === '$or')

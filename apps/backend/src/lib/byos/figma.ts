@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
-import { config } from '@/config'
-import { composioAuthConfigId, composioRequest } from '@/lib/composio'
+import { composioConnector, composioTokenRevoked } from '@/lib/byos/composio-connector'
+import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 import { teamByosBindings } from '@/models'
 
@@ -126,88 +126,8 @@ export function figmaToolArguments(tool: string, args: Record<string, unknown>) 
   return parsed.data
 }
 
-function figmaAuthConfig(): Promise<string> {
-  if (!config.byos.composio.apiKey) {
-    throw new AppError(
-      503,
-      'figma_not_configured',
-      'Figma connection is not configured on this server',
-    )
-  }
-
-  return composioAuthConfigId('figma')
-}
-
-export async function figmaConnectLink(userId: string, callbackUrl: string) {
-  const link = await composioRequest<{ redirect_url: string; connected_account_id: string }>(
-    'POST',
-    '/connected_accounts/link',
-    { auth_config_id: await figmaAuthConfig(), user_id: userId, callback_url: callbackUrl },
-  )
-
-  if (
-    typeof link.connected_account_id !== 'string' ||
-    !/^ca_[A-Za-z0-9_-]+$/u.test(link.connected_account_id)
-  )
-    throw new AppError(502, 'figma_invalid_account', 'Invalid Figma connected account')
-  let redirect: URL
-
-  try {
-    redirect = new URL(link.redirect_url)
-  } catch {
-    throw new AppError(502, 'figma_invalid_link', 'Invalid Figma connection link')
-  }
-
-  if (
-    redirect.protocol !== 'https:' ||
-    redirect.hostname !== 'connect.composio.dev' ||
-    redirect.port ||
-    redirect.username ||
-    redirect.password
-  ) {
-    throw new AppError(502, 'figma_invalid_link', 'Invalid Figma connection link')
-  }
-
-  return { authorizeUrl: redirect.href, accountId: link.connected_account_id }
-}
-
-export async function verifyFigmaConnection(accountId: string, userId: string) {
-  const account = await composioRequest<{
-    user_id?: string
-    status?: string
-    toolkit?: { slug?: string }
-    auth_config?: { id?: string }
-  }>('GET', `/connected_accounts/${encodeURIComponent(accountId)}`)
-
-  if (
-    account.status !== 'ACTIVE' ||
-    account.user_id !== userId ||
-    account.toolkit?.slug !== 'figma' ||
-    account.auth_config?.id !== (await figmaAuthConfig())
-  ) {
-    throw new AppError(
-      403,
-      'figma_reconnect_required',
-      'Figma connection is inactive or does not match this authorization',
-    )
-  }
-}
-
-/** Composio's tool error for a revoked or expired token: `{"status":401,"err":"Invalid token"}`. */
-export function figmaTokenRevoked(error: unknown): boolean {
-  if (typeof error !== 'string') return false
-  try {
-    const parsed: unknown = JSON.parse(error)
-
-    return (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      (parsed as { status?: unknown }).status === 401
-    )
-  } catch {
-    return false
-  }
-}
+export const { connectLink: figmaConnectLink, verifyConnection: verifyFigmaConnection } =
+  composioConnector('figma', 'Figma')
 
 export async function executeFigmaTool(
   accountId: string,
@@ -235,7 +155,7 @@ export async function executeFigmaTool(
   // Figma keeps one token per app and user: approving the app again, even in an
   // attempt that was then cancelled, revokes the earlier token while Composio
   // still reports the account ACTIVE. Only reconnecting recovers from that.
-  if (!result.successful && figmaTokenRevoked(result.error))
+  if (!result.successful && composioTokenRevoked(result.error))
     throw new AppError(
       403,
       'figma_reconnect_required',

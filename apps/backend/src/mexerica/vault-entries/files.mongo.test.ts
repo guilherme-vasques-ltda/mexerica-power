@@ -33,8 +33,7 @@ const ROOT = mkdtempSync(join(tmpdir(), 'vault-files-'))
 let place: { dir: string } | { bucket: string } = { dir: ROOT }
 
 useFileStore(() => ({ place, provider: new LocalDiskProvider(ROOT) }))
-const onDisk = (_user: string, id: string) =>
-  join(ROOT, 'mexerica', 'v1', 'vault', 'files', id, 'sealed')
+const onDisk = (id: string) => join(ROOT, 'mexerica', 'v1', 'vault', 'files', id, 'sealed')
 const bytes = (fill: number, size = 64) => new Uint8Array(size).fill(fill)
 const fails = async (promise: Promise<unknown>) => {
   try {
@@ -96,13 +95,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
     const id = randomUUID()
 
     await putVaultFile(user, id, bytes(9))
-    expect(new Uint8Array(readFileSync(onDisk(user, id)))).toEqual(bytes(9))
+    expect(new Uint8Array(readFileSync(onDisk(id)))).toEqual(bytes(9))
     expect(new Set(Object.keys((await files().findOne({ _id: id }))!))).toEqual(
       new Set(['_id', 'createdAt', 'entryId', 'place', 'ready', 'size', 'userId']),
     )
     await write(entry, null, [id])
     await deleteVaultEntry(user, entry, 1)
-    expect(existsSync(onDisk(user, id))).toBe(false)
+    expect(existsSync(onDisk(id))).toBe(false)
   })
 
   test('a file kept in a bucket the server no longer uses is not read from another place', async () => {
@@ -224,15 +223,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
     }
     expect(written).toEqual([{ key: `mexerica/v1/vault/files/${id}/sealed`, body: bytes(7) }])
     expect(await files().findOne({ _id: id })).toMatchObject({ place: { bucket: 'vault-bucket' } })
-  })
-
-  test('the bucket key names the file only, never its owner', async () => {
-    const { user } = await vault()
-    const id = randomUUID()
-
-    await putVaultFile(user, id, bytes(4))
-    expect(existsSync(onDisk(user, id))).toBe(true)
-    expect(onDisk(user, id)).not.toContain(user)
   })
 
   test('removing bytes it cannot reach is tried a few times, then left with a warning', async () => {

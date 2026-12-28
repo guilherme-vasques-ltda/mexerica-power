@@ -519,17 +519,6 @@ describe('waking a channel’s agents', () => {
     expect(wokenSessions()).toEqual(['agent-b'])
   })
 
-  test('agents keep waking each other past ten turns, and the channel never says they paused', async () => {
-    for (let turn = 0; turn < 13; turn++) {
-      await say('again', agentSpeaker('agent-a'), 'agent-a')
-      await catchUp()
-    }
-    expect(wokenSessions()).toHaveLength(13)
-    const paused = (await channel()).timelineEvents?.filter((e) => e.kind === 'agents_paused')
-
-    expect(paused ?? []).toEqual([])
-  })
-
   test('each agent post wakes every other agent, however long agents talk', async () => {
     await seed('agent-c')
     await agentConversations().updateOne(
@@ -956,12 +945,6 @@ describe('a person posting while an agent’s turn runs', () => {
     expect(runChannels).toEqual(['agent-a-owner s channel'])
   })
 
-  test('with no running turn, a post wakes the agents', async () => {
-    await say('hello')
-    expect(steers).toEqual([])
-    expect(wokenSessions()).toEqual(['agent-a', 'agent-b'])
-  })
-
   test('an agent’s post never steers: it wakes the others once, at its turn’s end', async () => {
     running.set('agent-b', 'agent-b-owner')
     await say('done', agentSpeaker('agent-a'), 'agent-a')
@@ -1210,6 +1193,31 @@ describe('reading a channel', () => {
     const [message] = (await withChannelPosts('agent-b', 'agent-b-owner', [notice])).messages
 
     expect(message!.renderedText).toContain('"fromOwner": true')
+  })
+
+  test.each([
+    {
+      kind: 'context limit',
+      error: new OpenAbRpcError('Internal error: The total text input size exceeds 8 MB', -32603),
+      deliver: false,
+    },
+    {
+      kind: 'offline computer',
+      error: new AppError(409, 'runtime_offline', 'The computer was offline.'),
+      deliver: true,
+    },
+  ])('a queued wake respects the latest reply failure: $kind', async ({ error, deliver }) => {
+    await say('post that still needs an answer')
+    const notice = wakes.find((wake) => wake.sessionId === 'agent-b')!.message
+
+    await noteReplyFailed('channel', 'agent-b', error)
+    const { messages, markRead } = await withChannelPosts('agent-b', 'agent-b-owner', [notice])
+
+    expect(messages.map(({ id }) => id)).toEqual(deliver ? [notice.id] : [])
+    await markRead()
+    const unread = await readChannelMessages(await channel(), 'agent-b', 'agent-b-owner', true)
+
+    expect(unread.messages).toHaveLength(deliver ? 0 : 1)
   })
 
   test('the wake notice shows people its newest post, and keeps it out of the trusted metadata', async () => {
@@ -1634,6 +1642,28 @@ describe('an agent whose computer is offline', () => {
     expect(await failures()).toEqual([])
   })
 
+  test('mention only stays silent even after reconnect, and remains readable as context', async () => {
+    await say('@agent-a title', { ...person, botMentions: [{ id: 'agent-a', mode: 'reference' }] })
+    expect(wokenSessions()).toEqual([])
+    const read = await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner', true)
+
+    expect(read.messages[0]?.contextOnly).toBe(true)
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wokenSessions()).toEqual([])
+  })
+
+  test('replying to a person does not turn a reference into a wake on reconnect', async () => {
+    await say('hello', { ...person, botMentions: [{ id: 'agent-a', mode: 'reference' }] })
+    await say('@agent-a title', {
+      ...person,
+      replyTo: { id: 'm1', authorName: 'Owner', text: 'hello' },
+      botMentions: [{ id: 'agent-a', mode: 'reference' }],
+    })
+    expect(wokenSessions()).toEqual([])
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wokenSessions()).toEqual([])
+  })
+
   test('is woken for the posts it missed when its computer is back, and only for those', async () => {
     await say('anyone there?')
     // Its notice was lost while it was away.
@@ -1938,20 +1968,6 @@ describe('a channel wake cut off by a runtime restart', () => {
       (await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner', true)).upTo,
     ).toBe(1)
     await cutOff(pending, 'answer to the text, not the file', 0)
-
-    expect(pending).toHaveLength(1)
-    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
-      pending.map((m) => m.id),
-    )
-    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
-  })
-
-  test('retries the original text wake after restart when the answer lookup fails', async () => {
-    await say('needs a reply')
-    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
-
-    replyLookupFails = true
-    await cutOff(pending)
 
     expect(pending).toHaveLength(1)
     expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(

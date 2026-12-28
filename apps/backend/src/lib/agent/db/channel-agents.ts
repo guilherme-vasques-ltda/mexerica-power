@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isPublicBot } from '@/mexerica/public-bots'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 
 import { derivedAvatar } from '../bot-avatars'
+import { fetchDirectoryUsers } from '../directory'
 
 import { agentConversations } from './shared'
 
@@ -17,7 +20,7 @@ export async function listChannelAgents(channel: ChannelFields & { teamId?: stri
     .project<
       Pick<
         AgentConversation,
-        'sessionId' | 'userId' | 'title' | 'avatar' | 'avatarBackground' | 'agentRuntime'
+        'sessionId' | 'userId' | 'title' | 'avatar' | 'avatarBackground' | 'agentRuntime' | 'public'
       >
     >({
       _id: 0,
@@ -27,12 +30,19 @@ export async function listChannelAgents(channel: ChannelFields & { teamId?: stri
       avatar: 1,
       avatarBackground: 1,
       agentRuntime: 1,
+      public: 1,
     })
     .toArray()
   const byId = new Map(sessions.map((session) => [session.sessionId, session]))
 
+  const owners = await fetchDirectoryUsers(
+    channel.group ? sessions.map((session) => session.userId) : [],
+  )
+
   return ids.flatMap((id) => {
     const session = byId.get(id)
+    const owner = session && owners[session.userId]
+    const ownerName = owner?.name || owner?.username
 
     return session
       ? [
@@ -40,6 +50,11 @@ export async function listChannelAgents(channel: ChannelFields & { teamId?: stri
             sessionId: id,
             title: session.title,
             ownerId: session.userId,
+            ...(ownerName ? { ownerName } : {}),
+            mentionModes: true as const,
+            ...(channel.guestAgentIds?.includes(id) && !isPublicBot(session)
+              ? { inactiveGuest: true as const }
+              : {}),
             // A Task has no stored face; in a channel it wears the one its id derives.
             avatar: session.avatar ?? derivedAvatar(id),
             ...(session.avatarBackground ? { avatarBackground: session.avatarBackground } : {}),

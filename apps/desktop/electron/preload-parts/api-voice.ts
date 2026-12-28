@@ -11,6 +11,7 @@ export const voiceApi = {
     ipcRenderer.invoke('global-dictation:configure', patch),
   globalDictationMic: (action: 'claim' | 'release', kind: 'chat' | 'global' | 'meeting') =>
     ipcRenderer.invoke('global-dictation:mic', action, kind),
+  meetingUnsaved: (unsaved: boolean) => ipcRenderer.invoke('meeting:unsaved', unsaved),
   globalDictationCopy: (text: string) => ipcRenderer.invoke('global-dictation:copy', text),
   onGlobalDictationTriggered: (
     listener: (payload: { pausedForMeeting: boolean }) => void,

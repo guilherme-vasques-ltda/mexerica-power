@@ -1,5 +1,3 @@
-// Run with: cd apps/backend && bun test src/lib/agent/devices/store.test.ts
-
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'

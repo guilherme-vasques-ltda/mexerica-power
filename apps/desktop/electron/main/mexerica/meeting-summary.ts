@@ -17,19 +17,14 @@ type Options = {
   session: () => VisionSession | null
   cards: (session: VisionSession) => Pick<VisionCard, 'provider' | 'type' | 'baseUrl' | 'readKey'>[]
   send?: typeof fetch
-  timeoutMs?: number
 }
 
 /** Room for a model that thinks before it answers. */
 const MAX_TOKENS = 8_000
+const TIMEOUT_MS = 85_000
 
 /** The checked summary, `none` when no key is connected, or null when the model gave no usable one. */
-export function createMeetingSummary({
-  session,
-  cards,
-  send = fetch,
-  timeoutMs = 85_000,
-}: Options) {
+export function createMeetingSummary({ session, cards, send = fetch }: Options) {
   return async (
     userId: string,
     transcript: string,
@@ -38,7 +33,7 @@ export function createMeetingSummary({
     const owner = session()
 
     if (!owner || owner.userId !== userId) return 'none'
-    const signal = AbortSignal.any([owner.signal, AbortSignal.timeout(timeoutMs)])
+    const signal = AbortSignal.any([owner.signal, AbortSignal.timeout(TIMEOUT_MS)])
     const words = redactText(transcript)
 
     for (const card of cards(owner)) {

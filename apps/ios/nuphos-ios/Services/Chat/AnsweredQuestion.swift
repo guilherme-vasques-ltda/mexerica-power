@@ -47,10 +47,10 @@ struct AnsweredQuestion: Equatable, Sendable {
     }
 
     static func all(_ message: ChatMessage, in messages: [ChatMessage]) -> [AnsweredQuestion]? {
-        all(message, in: messages, cards: cardIndex(in: messages))
+        all(message, cards: cardIndex(in: messages))
     }
 
-    static func all(_ message: ChatMessage, in messages: [ChatMessage],
+    static func all(_ message: ChatMessage,
                     cards: [String: (card: ChatPart.ToolPart, asked: Date?)]) -> [AnsweredQuestion]? {
         guard message.metadata?["sender"]?["id"]?.stringValue == sender, message.event != nil,
               let notice = Notice(message.text.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }

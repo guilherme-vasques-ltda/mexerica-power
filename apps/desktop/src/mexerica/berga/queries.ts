@@ -24,6 +24,8 @@ import {
 import { readBrief } from './client-brief'
 import { mergePages, pendingDecisions } from './tower-model'
 
+import type { BergaCapabilities } from './client'
+
 /** Every BERGA read is the viewer's own: under the team and the person, never shared between them. */
 export const bergaKeys = {
   all: (teamId: string, userId: string) => [...queryKeys.team(teamId), 'berga', userId] as const,
@@ -144,31 +146,28 @@ export function useBergaPending(teamId: string, userId: string, enabled: boolean
   return enabled && !tower.isError ? (tower.data ?? 0) : 0
 }
 
+function useBergaCapability(teamId: string | undefined, key: keyof BergaCapabilities): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.[key] === true
+}
+
 /**
  * Whether this team's server offers BERGA to the signed-in person. Old servers, signed-out
  * windows and failed checks all say no, so nothing of BERGA shows.
  */
 export function useBergaEnabled(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.berga === true
+  return useBergaCapability(teamId, 'berga')
 }
 
 /** The server lets BERGA use a Bot's Files, Bot tools and Private conversation. */
 export function useBergaBotSections(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.botSections === true
+  return useBergaCapability(teamId, 'botSections')
 }
 
 /**
@@ -194,79 +193,30 @@ export function useBergaChatId(teamId: string | undefined): string | undefined {
 
 /** The server has the Director mode window (`director: 1`); an older one hides it. */
 export function useBergaDirector(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.director === true
+  return useBergaCapability(teamId, 'director')
 }
 
 /** The Director's lessons can be listed and edited (`directorLessons: 1`). */
 export function useBergaDirectorLessons(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.directorLessons === true
+  return useBergaCapability(teamId, 'directorLessons')
 }
 
 export function useBergaAutopilotEnabled(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.autopilot === true
+  return useBergaCapability(teamId, 'autopilot')
 }
 
 export function useBergaAutopilotAssistedEnabled(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.autopilotAssisted === true
+  return useBergaCapability(teamId, 'autopilotAssisted')
 }
 
 export function useBergaAutopilotScheduleEnabled(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.autopilotSchedule === true
+  return useBergaCapability(teamId, 'autopilotSchedule')
 }
 
 export function useBergaAutopilotAutoEnabled(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.autopilotAuto === true
+  return useBergaCapability(teamId, 'autopilotAuto')
 }
 
 export function useBergaAutopilotRulesEnabled(teamId: string | undefined): boolean {
-  const user = useCurrentUser()
-  const userId = user?.id ?? ''
-  const check = useQuery(
-    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
-    queryClient,
-  )
-
-  return Boolean(teamId && userId) && !check.isError && check.data?.autopilotRules === true
+  return useBergaCapability(teamId, 'autopilotRules')
 }

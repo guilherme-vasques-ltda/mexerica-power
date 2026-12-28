@@ -12,6 +12,7 @@ import { mapUser, users } from '@/lib/identity/shared'
 import { safeEqualStr } from '@/lib/oauth/tokens'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertGoogleMaySignUp } from '@/mexerica/google-signup'
+import { importedProfileName, publicationReviewEnabled } from '@/mexerica/publication-review/names'
 
 import type { Endpoints } from '@/lib/identity/oidc'
 import type { webcrypto } from 'node:crypto'
@@ -245,12 +246,13 @@ export async function signInSocial(provider: SocialProvider, claims: SocialClaim
       )
     assertGoogleMaySignUp(provider, email)
     const now = new Date()
+    const username = await uniqueUsername(email)
     const candidate = {
       _id: new ObjectId(),
       email,
-      name: claims.name || email,
-      username: await uniqueUsername(email),
-      avatarURL: claims.picture || '',
+      name: importedProfileName(claims.name || email, username),
+      username,
+      avatarURL: publicationReviewEnabled() ? '' : claims.picture || '',
       language: 'en-US',
       [field]: claims.sub,
       createdAt: now,

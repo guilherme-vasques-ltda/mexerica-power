@@ -10,13 +10,7 @@ import { toolResults } from './tool-results'
 const params = new URLSearchParams(location.search)
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-if (params.get('theme') === 'light') {
-  localStorage.setItem('nuphos.theme', 'light')
-  document.documentElement.classList.add('light')
-} else {
-  localStorage.setItem('nuphos.theme', 'dark')
-  document.documentElement.classList.add('dark')
-}
+if (params.get('theme') === 'light') document.documentElement.classList.add('light')
 const ok = (value: unknown) => Promise.resolve({ ok: true as const, value })
 const hidden = new Set<string>()
 const store = { revision: 2, people: params.get('page') === 'people' ? people : [] }

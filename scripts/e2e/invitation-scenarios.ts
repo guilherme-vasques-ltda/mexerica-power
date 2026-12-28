@@ -75,7 +75,7 @@ async function accept(stack: Flow, owner: Client, invitee: Client, invitationId:
 
 // The owner invites one person as each role, and one without saying: each joins as invited,
 // and the one without a role as an Editor, as every invitation did before roles.
-export async function invitationRolesFlow(stack: Flow, log: (line: string) => void = () => {}) {
+export async function invitationRolesFlow(stack: Flow) {
   const owner = client(stack.apiUrl, stack.token)
 
   for (const role of ['EDITOR', 'VIEWER', 'ADMINISTRATOR', undefined] as const) {
@@ -86,9 +86,6 @@ export async function invitationRolesFlow(stack: Flow, log: (line: string) => vo
     must(invitation.role === expected, `the invitation to carry ${expected}`)
     const joined = await accept(stack, owner, person.as, invitation.id)
 
-    log(
-      `invited as ${role ?? '(none)'}: accept says ${String(joined.answered)}, team lists ${String(joined.listed)}`,
-    )
     must(joined.answered === expected, `accepting to answer ${expected}`)
     must(joined.listed === expected, `the team to list them as ${expected}`)
   }
@@ -96,7 +93,7 @@ export async function invitationRolesFlow(stack: Flow, log: (line: string) => vo
 
 // An admin invites someone as Admin and is then demoted: the invitation still stands, but the
 // person joins as an Editor, since an Admin invitation gives Admin only while its inviter is one.
-export async function demotedInviterFlow(stack: Flow, log: (line: string) => void = () => {}) {
+export async function demotedInviterFlow(stack: Flow) {
   const owner = client(stack.apiUrl, stack.token)
   const { member: inviter, memberId: inviterId } = await joinAsAdmin(stack, owner)
   const person = await signIn(stack, 'late-admin')
@@ -110,16 +107,13 @@ export async function demotedInviterFlow(stack: Flow, log: (line: string) => voi
   must(demoted.status === 200, `the inviter to be demoted, got ${String(demoted.status)}`)
   const joined = await accept(stack, owner, person.as, invitation.id)
 
-  log(
-    `inviter demoted to Editor: accept says ${String(joined.answered)}, team lists ${String(joined.listed)}`,
-  )
   must(joined.answered === 'EDITOR', 'accepting to answer EDITOR')
   must(joined.listed === 'EDITOR', 'the team to list them as EDITOR')
 }
 
 // Admins resend a pending invitation's email and copy its link; other members do neither. A
 // resend waits 5 minutes after an email that went out, and not at all after one that did not.
-export async function invitationResendFlow(stack: Stack, log: (line: string) => void = () => {}) {
+export async function invitationResendFlow(stack: Stack) {
   const owner = client(stack.apiUrl, stack.token)
   const editor = await signIn(stack, 'editor')
   const asEditor = await invite(stack, owner, editor.email)
@@ -134,9 +128,6 @@ export async function invitationResendFlow(stack: Stack, log: (line: string) => 
     ).invitations.find((invitation) => invitation.id === id)
 
   try {
-    log(
-      `created: emailSent ${String(created.emailSent)}, inviteUrl ${String(created.invitation.inviteUrl)}`,
-    )
     must(!created.emailSent, 'no email to go out, since the stack sets up none')
     must(Boolean(created.invitation.inviteUrl), 'the admin to get the invite link')
     must(Boolean((await listed(owner))?.inviteUrl), 'the admin to see the link in the list')
@@ -146,23 +137,16 @@ export async function invitationResendFlow(stack: Stack, log: (line: string) => 
 
     const byEditor = await resend(editor.as)
 
-    log(`Editor resends: ${String(byEditor.status)}`)
     must(byEditor.status === 403, 'an Editor to be refused a resend')
 
     // Nothing went out, so nothing was "just sent": the admin may try again at once.
     const unsent = await resend(owner)
 
-    log(
-      `admin resends after no email went out: ${String(unsent.status)} ${unsent.text.slice(0, 160)}`,
-    )
     must(unsent.status === 200, 'the resend not to be held back')
 
     markSent(stack.mongoUri, id, 1)
     const tooSoon = await resend(owner)
 
-    log(
-      `admin resends a minute after an email: ${String(tooSoon.status)} ${tooSoon.text.slice(0, 160)}`,
-    )
     must(
       tooSoon.status === 429 && tooSoon.text.includes('resend_too_soon'),
       'a resend within 5 minutes of an email to be refused',
@@ -171,7 +155,6 @@ export async function invitationResendFlow(stack: Stack, log: (line: string) => 
     markSent(stack.mongoUri, id, 6)
     const later = await resend(owner)
 
-    log(`admin resends 6 minutes after an email: ${String(later.status)}`)
     must(later.status === 200, 'a resend after 5 minutes to go ahead')
   } finally {
     await owner('DELETE', `/teams/${stack.teamId}/invitations/${id}`)

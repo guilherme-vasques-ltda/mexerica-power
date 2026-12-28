@@ -98,6 +98,30 @@ describe('T3 native adapter', () => {
     expect(result.summary).toBe('Done [redacted] [redacted]')
     expect((await adapter.status(t3Target, token, remote, false)).summary).toBeUndefined()
   })
+  test('keeps the receipt when the run id carries the encoded thread id', async () => {
+    const threadId = 'mcp:launch:9f3d4e61'
+    const runId = 'run:thread:mcp%3Alaunch%3A9f3d4e61:ordinal:1'
+    const h = harness((call) =>
+      call.name === 't3_thread_read'
+        ? {
+            thread: {
+              threadId,
+              projectId: t3Target.project,
+              status: 'running',
+              latestRunId: runId,
+            },
+            items: [],
+          }
+        : { threadId, runId, status: 'preparing' },
+    )
+    const adapter = createT3Adapter(h.transport)
+    const sent = await adapter.launch(t3Target, token, 'Fix', 'request-1')
+
+    expect(sent).toEqual({ id: threadId, runId, status: 'running' })
+    expect((await adapter.status(t3Target, token, sent, false)).runId).toBe(runId)
+    await adapter.stop!(t3Target, token, sent)
+    expect(h.calls.at(-1)?.arguments).toEqual({ threadId, runId })
+  })
   test('follow-up and stop use explicit message/interrupt tools', async () => {
     const h = harness(() => ({
       threadId: remote.id,
@@ -285,6 +309,42 @@ describe('Paradev native adapter', () => {
       ).toEqual({ id: workspaceId, runId: 'chat:s1', status })
     },
   )
+  test('a host agent that has not settled is asked whether it is working', async () => {
+    const h = harness((call) => {
+      if (call.name === 'workspaces_get') return { id: workspaceId, projectId: hostTarget.project }
+      if (call.arguments.until === 'working') return { state: 'working' }
+      throw new Error('timed out')
+    })
+
+    expect(
+      (
+        await createParadevAdapter(h.transport).status(
+          hostTarget,
+          apiKey,
+          { id: workspaceId, runId: 'terminal:session-1', status: 'running' },
+          false,
+        )
+      ).status,
+    ).toBe('running')
+  })
+  test.each([
+    ['review', 'completed'],
+    ['permission', 'waiting'],
+    ['failed', 'failed'],
+  ] as const)('a cloud agent reported as %s reads as %s', async (agentStatus, status) => {
+    const h = harness(() => ({ id: workspaceId, status: 'ready', agentStatus }))
+
+    expect(
+      (
+        await createParadevAdapter(h.transport).status(
+          { ...hostTarget, host: 'cloud' },
+          apiKey,
+          { id: workspaceId, status: 'running' },
+          false,
+        )
+      ).status,
+    ).toBe(status)
+  })
   test('cloud machine awake is not evidence that an agent finished', async () => {
     const h = harness(() => ({ id: workspaceId, status: 'awake', agentStatus: null }))
 

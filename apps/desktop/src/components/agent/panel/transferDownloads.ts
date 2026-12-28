@@ -1,8 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { parseAtlasError } from '../../../api/errors.ts'
+
 import { firstMessageNewerThan } from './messagePlacement.ts'
 
 import type { Message, Tab } from './model'
 import type { FileTransferGroup } from '../../../types'
+
+/** The backend's own no: expired, deleted, or not for this reader. Asking again changes nothing. */
+const GONE = new Set(['transfer_expired', 'transfer_not_found', 'not_found', 'forbidden'])
+
+export const transferIsGone = (error: unknown) => GONE.has(parseAtlasError(error).code ?? '')
 
 // It is read whatever the runtime is doing: a conversation opened mid-turn
 // still shows the files its earlier turns sent.

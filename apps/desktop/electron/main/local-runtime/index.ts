@@ -13,6 +13,7 @@ import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
+import { backendProxyEnv, keepBackendProxyIn } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
@@ -52,6 +53,7 @@ import { returnPoints } from '../mexerica/engine/return-point.ts'
 import { scopeOf } from '../mexerica/engine/profile.ts'
 import { nativeObservations } from '../mexerica/engine/native-observations.ts'
 import { providerChecks } from '../mexerica/engine/provider-checks.ts'
+import { createQuickDecision } from '../mexerica/engine/quick-decision.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { loadLocatedClis, locateCliByHand } from './agent-cli-located.ts'
@@ -79,7 +81,11 @@ import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
 import { resetNativeControl, watchChromeBridge } from '../mexerica/chrome-agent/controller.ts'
-import { skybergaConnectionChanged, skybergaTransport } from '../mexerica/skyberga/entry.ts'
+import {
+  skybergaConnectionChanged,
+  skybergaEnabled,
+  skybergaTransport,
+} from '../mexerica/skyberga/entry.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { hostMemoryProtection } from './memory-protection.ts'
@@ -201,7 +207,7 @@ imageConnections.changed = () => {
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
-  return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
+  return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}), ...backendProxyEnv() }
 }
 function broadcastState(): void {
   skybergaConnectionChanged()
@@ -359,6 +365,13 @@ function engineIdentity() {
     ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
     : null
 }
+const quickDecision = createQuickDecision({
+  root: app.getPath('userData'),
+  keys: providerKeys,
+  identity: engineIdentity,
+  enabled: () =>
+    secureStorageEnabled() && skybergaEnabled() && controller.state().connection !== 'revoked',
+})
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
 const modelList = () => modelListEnabled(authSession.context().signal)
@@ -391,6 +404,7 @@ export const embeddedEngine: EngineHost | undefined =
         cards: legacyCards,
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        quickDecision,
         monitorAccount: () => authSession.context().signal,
         modelList,
         nativeProviders: {
@@ -417,6 +431,7 @@ export const engineCatalog: ReturnType<typeof selectionCatalog> | undefined =
         root: dataDir(),
         keys: engineKeys,
         identity: engineIdentity,
+        quickDecision,
         legacy: legacyCards,
         modelList,
         cardOff: (card) => engineCardsOff(authSession.context().signal).has(card),
@@ -492,18 +507,12 @@ watchUpdater(() => {
   tunnel?.sendStatus()
 })
 
-export const commitLocalAgent = (instanceId: string) =>
-  controller.instanceRequest({ method: 'commit', instanceId })
-
-export const discardLocalAgent = (instanceId: string) =>
-  controller.instanceRequest({ method: 'remove', instanceId })
-
 export const adoptLocalAgent = (provider: unknown) =>
   controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
 
 const logins = localLogins({
   changed: broadcastState,
-  refresh: (provider) => controller.refresh(true, [provider]),
+  refresh: (provider, restart) => controller.refresh(restart, [provider]),
   adopt: adoptLocalAgent,
   userId: () => controller.state().userId,
   userEnv,
@@ -526,6 +535,7 @@ export const locateAgent = (provider: LocalAgentProvider, file: string) =>
 
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
+  keepBackendProxyIn(path.join(dataDir(), 'backend-proxy'))
   loadLocatedClis(dataDir())
   ;(browserStreams as { start?: () => void }).start?.()
   watchChromeBridge(() => tunnel?.sendStatus())
@@ -544,7 +554,6 @@ export function initLocalRuntime(): void {
         ),
       ]
     },
-    leftAlone: null,
     log: logLocalTool,
   })
   // A new backend always comes with a new session, so this one subscription

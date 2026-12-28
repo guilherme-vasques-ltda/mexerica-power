@@ -57,10 +57,8 @@ class FakeSocket implements SocketLike {
 
 function memoryRpc() {
   const store = new Map<string, string>()
-  const calls: string[] = []
   const state = { fail: false }
   const rpc = async (method: string, params: any) => {
-    calls.push(method)
     if (state.fail) throw new Error('vault down')
     if (method === 'auth.read') {
       return {
@@ -82,7 +80,6 @@ function memoryRpc() {
 
   return {
     store,
-    calls,
     rpc,
     get fail() {
       return state.fail
@@ -734,14 +731,12 @@ describe('accounts', () => {
 
   test('a start whose session read fails leaves nothing behind', async () => {
     const { accounts, memory } = harness()
-    const read = memory.rpc
 
     memory.fail = true
     await expect(accounts.start('bot_1')).rejects.toThrow('vault down')
     expect(accounts.list()).toEqual([])
     memory.fail = false
     expect(await accounts.start('bot_1')).toEqual({ state: 'connecting' })
-    expect(read).toBe(memory.rpc)
   })
 
   test('a reopen that fails is retried, not abandoned', async () => {

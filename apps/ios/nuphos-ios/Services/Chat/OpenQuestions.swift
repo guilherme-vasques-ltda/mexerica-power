@@ -15,6 +15,9 @@ final class OpenQuestions {
     private var answered: Set<String> = []
     /// Why the last answer to a question failed, by `BotQuestion.id`, until it is answered again.
     private(set) var failures: [String: String] = [:]
+    /// The answers that could not be sent, by `BotQuestion.id`, for the question to come back as it was
+    /// answered. In memory alone, and gone with the team or account. Only for those `keepsAnswer` allows.
+    @ObservationIgnored private var unsent: [String: (revision: Int?, answer: DecisionAnswer)] = [:]
     private let token: String
 
     init(token: String, teamId: String) {
@@ -40,6 +43,12 @@ final class OpenQuestions {
     var selected: String?
     /// The Inbox's list by the conversation that asked.
     var groups: [[BotQuestion]] { BotQuestions.grouped(waiting) }
+
+    /// The answer to a question that could not be sent, while the question is still as it was answered.
+    func unsentAnswer(to question: BotQuestion) -> DecisionAnswer? {
+        guard let kept = unsent[question.id], kept.revision == question.request.revision else { return nil }
+        return kept.answer
+    }
 
     /// The question to open after `id`.
     func next(after id: String) -> String? { BotQuestions.next(after: id, in: groups) }
@@ -136,7 +145,7 @@ final class OpenQuestions {
             if let revision = question.request.revision { fields["revision"] = .number(Double(revision)) }
             body = .object(fields)
         }
-        await close(question) {
+        await close(question, answer) {
             _ = try await AgentChatAPI.send(
                 "POST", "agent/conversations/\(question.sessionId)/decisions/\(question.request.id)/answer",
                 query: [URLQueryItem(name: "teamId", value: self.teamId)], token: self.token, body: body)
@@ -193,14 +202,21 @@ final class OpenQuestions {
         }
     }
 
-    /// Hides the question and, in the Inbox, opens the next one, then sends the reply.
-    private func close(_ question: BotQuestion, _ request: () async throws -> Void) async {
+    /// Hides the question and, in the Inbox, opens the next one, then sends the reply, whose `answer`
+    /// is kept if it fails, unless the Bot changed the question.
+    private func close(_ question: BotQuestion, _ answer: DecisionAnswer? = nil, _ request: () async throws -> Void) async {
         if selected == question.id { selected = next(after: question.id) }
         answered.insert(question.id)
         failures[question.id] = nil
         do {
             try await request()
+            unsent[question.id] = nil
         } catch {
+            if case AgentChatAPI.Conflict.other(code: "decision_changed", _, _) = error {
+                unsent[question.id] = nil
+            } else if let answer, question.keepsAnswer {
+                unsent[question.id] = (question.request.revision, answer)
+            }
             answered.remove(question.id)
             failures[question.id] = error.localizedDescription
             // Back to it, with why, unless another question is open by now.

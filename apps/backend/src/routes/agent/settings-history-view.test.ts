@@ -1,6 +1,9 @@
-import { expect, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { describe, expect, mock, test } from 'bun:test'
 
-import { serializeSettingsHistory } from './settings-history-view'
+import { useDb } from '@/lib/test/doubles/db'
+
+import { conversationSettingsLines, serializeSettingsHistory } from './settings-history-view'
 import { settingsTimelineLines } from './settings-lines'
 
 import type { SettingsChange } from '@/lib/agent/db/settings-history'
@@ -327,4 +330,56 @@ test('a new Task’s first picks show nothing, and a later change from them does
       pick(3, { model: { from: sol, to: astra } }),
     ]),
   ).toEqual(['Yuanlin changed the model from GPT-6.2-Sol to GPT-6.2-Astra'])
+})
+
+describe('message reads to group settings on an open chat', () => {
+  const scope = { sessionId: 'chat', userId: 'owner' }
+  const firstPick = pick(1, { via: 'new_chat', model: { to: sol } })
+  const edit = pick(3, { model: { from: sol, to: astra } })
+  const effort = pick(5, { effort: { from: low, to: high } })
+  const find = mock(
+    ({ createdAt }: { createdAt: { $gt: Date; $lte: Date } }, { limit }: { limit: number }) => ({
+      toArray: async () =>
+        [at(3), at(5), at(7)]
+          .filter((time) => time > createdAt.$gt && time <= createdAt.$lte)
+          .slice(0, limit || Number.MAX_SAFE_INTEGER)
+          .map((time) => ({ createdAt: time })),
+    }),
+  )
+  const read = (...settingsHistory: SettingsChange[]) =>
+    conversationSettingsLines({ ...scope, settingsHistory }, lookup.owners)
+
+  useDb({ db: () => ({ collection: () => ({ find }) }) })
+
+  test('no message read for initial settings or a single edit', async () => {
+    find.mockClear()
+    expect(await read(placed, firstPick)).toEqual([])
+    expect(await read(placed, firstPick, edit)).toHaveLength(1)
+    expect(find).not.toHaveBeenCalled()
+  })
+
+  test('changes at the same time merge without looking for a message', async () => {
+    find.mockClear()
+    expect(await read(edit, { ...effort, at: edit.at })).toHaveLength(1)
+    expect(find).not.toHaveBeenCalled()
+  })
+
+  test('a message at the first edit is excluded and one at the second separates them', async () => {
+    expect(await read(edit, { ...effort, at: at(4) })).toHaveLength(1)
+    expect(await read(placed, firstPick, edit, effort)).toHaveLength(2)
+    expect(find).toHaveBeenLastCalledWith(
+      { ...scope, createdAt: { $gt: at(3), $lte: at(5) } },
+      expect.objectContaining({ limit: 1 }),
+    )
+  })
+
+  test('several gaps keep all separators, including one at the final edit', async () => {
+    const fast = pick(7, { fast: { from: off, to: on } })
+
+    expect(await read(firstPick, edit, effort, fast)).toHaveLength(3)
+    expect(find).toHaveBeenLastCalledWith(
+      { ...scope, createdAt: { $gt: at(3), $lte: at(7) } },
+      expect.not.objectContaining({ limit: 1 }),
+    )
+  })
 })

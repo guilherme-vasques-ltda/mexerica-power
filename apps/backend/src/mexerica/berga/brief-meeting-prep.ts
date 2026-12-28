@@ -13,83 +13,8 @@ export type PastMeetingNote = {
   updatedAt: string
 }
 
-export type UpcomingMeetingRef = {
-  title: string
-  participants?: readonly string[]
-}
-
 export type PreMeetingPrep = {
   bullets: string[]
-  sourceNoteIds: string[]
-  truncated: boolean
-}
-
-const STOPWORDS = new Set([
-  'a',
-  'as',
-  'o',
-  'os',
-  'de',
-  'do',
-  'da',
-  'dos',
-  'das',
-  'e',
-  'em',
-  'para',
-  'com',
-  'por',
-  'the',
-  'and',
-  'for',
-  'with',
-  'call',
-  'sync',
-  'meeting',
-  'reuniao',
-  'alinhamento',
-])
-
-const fold = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-
-const wordTokens = (value: string) =>
-  fold(value)
-    .split(/[^a-z0-9@._-]+/u)
-    .filter(Boolean)
-
-const wordSet = (value: string) => new Set(wordTokens(value))
-
-const titleTokens = (value: string) =>
-  wordTokens(value).filter((token) => token.length >= 3 && !STOPWORDS.has(token))
-
-function hasWholePhrase(haystackWords: string[], phrase: string): boolean {
-  const target = wordTokens(phrase)
-
-  if (target.length === 0 || target.join('').length < 2) return false
-  if (target.length === 1) return haystackWords.includes(target[0]!)
-  for (let i = 0; i <= haystackWords.length - target.length; i += 1) {
-    if (target.every((word, offset) => haystackWords[i + offset] === word)) return true
-  }
-
-  return false
-}
-
-function scoreNote(note: PastMeetingNote, meeting: UpcomingMeetingRef): number {
-  const haystackText = `${note.title}\n${note.body.slice(0, 2_000)}`
-  const haystackWords = wordTokens(haystackText)
-  const haystackSet = new Set(haystackWords)
-  const noteTitleSet = wordSet(note.title)
-  let score = 0
-
-  for (const participant of meeting.participants ?? []) {
-    if (hasWholePhrase(haystackWords, participant)) score += 3
-  }
-  for (const token of titleTokens(meeting.title)) {
-    if (noteTitleSet.has(token)) score += 2
-    else if (haystackSet.has(token)) score += 1
-  }
-
-  return score
 }
 
 /**
@@ -135,56 +60,25 @@ function extractSummaryBullet(note: PastMeetingNote): string | null {
   return null
 }
 
-function collectBoundedBullets(
-  notes: readonly PastMeetingNote[],
-  initialTruncated: boolean,
-): PreMeetingPrep {
+function collectBoundedBullets(notes: readonly PastMeetingNote[]): PreMeetingPrep {
   let usedChars = 0
-  let truncated = initialTruncated
   const bullets: string[] = []
-  const sourceNoteIds: string[] = []
 
   for (const note of notes) {
-    if (bullets.length >= MAX_BRIEF_BULLETS) {
-      truncated = true
-      break
-    }
+    if (bullets.length >= MAX_BRIEF_BULLETS) break
     const remainingChars = MAX_SOURCE_LENGTH - usedChars
 
-    if (remainingChars <= 0) {
-      truncated = true
-      break
-    }
+    if (remainingChars <= 0) break
     const slice = note.body.slice(0, remainingChars)
 
-    if (slice.length < note.body.length) truncated = true
     usedChars += slice.length
     const bullet = extractSummaryBullet({ ...note, body: slice })
 
     if (!bullet) continue
     bullets.push(bullet)
-    sourceNoteIds.push(note.id)
   }
 
-  return { bullets, sourceNoteIds, truncated }
-}
-
-/**
- * Selects the most relevant recent meeting notes for an upcoming meeting and produces
- * up to `MAX_BRIEF_BULLETS` concise bullets within strict note and character budgets.
- * Matches participants and title tokens by whole words so "Ana" never matches "analysis".
- */
-export function buildPreMeetingPrep(
-  meeting: UpcomingMeetingRef,
-  pastNotes: readonly PastMeetingNote[],
-): PreMeetingPrep {
-  const matched = pastNotes
-    .map((note) => ({ note, score: scoreNote(note, meeting) }))
-    .filter((entry) => entry.score > 0)
-    .sort((a, b) => b.score - a.score || b.note.updatedAt.localeCompare(a.note.updatedAt))
-  const capped = matched.slice(0, MAX_PAST_NOTES).map((entry) => entry.note)
-
-  return collectBoundedBullets(capped, matched.length > MAX_PAST_NOTES)
+  return { bullets }
 }
 
 /**
@@ -197,5 +91,5 @@ export function buildRecentMeetingNotesRecap(
   const sorted = [...pastNotes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const capped = sorted.slice(0, MAX_PAST_NOTES)
 
-  return collectBoundedBullets(capped, sorted.length > MAX_PAST_NOTES)
+  return collectBoundedBullets(capped)
 }

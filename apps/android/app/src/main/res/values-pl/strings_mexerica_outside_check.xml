@@ -9,7 +9,7 @@
     <string name="mexerica_outside_check_cost">Szacowany koszt</string>
     <string name="mexerica_outside_check_cost_help">Od %1$s do %2$s miesięcznie za około %3$s tekstów; Google i OpenAI obciążają Twoje konta.</string>
     <string name="mexerica_outside_check_found">Gdy znajdzie polecenie</string>
-    <string name="mexerica_outside_check_found_help">Widzisz ostrzeżenie, a Bot nie działa samodzielnie do końca tej odpowiedzi. Wiadomość z webhooka czeka na Ciebie.</string>
+    <string name="mexerica_outside_check_found_help">Widzisz ostrzeżenie, a Bot nie działa samodzielnie, dopóki znowu do niego nie napiszesz. Wiadomość z webhooka czeka na Ciebie.</string>
     <string name="mexerica_outside_check_groups">Boty w grupach i webhooki</string>
     <string name="mexerica_outside_check_groups_help">Liczą się wybór i klucze właściciela Bota, nawet gdy rozmawia z nim ktoś inny.</string>
     <string name="mexerica_outside_check_google_help">Sprawdza każdy tekst. Użyj konta z włączonymi płatnościami: w planie bezpłatnym Google może używać tekstu do ulepszania swoich produktów.</string>

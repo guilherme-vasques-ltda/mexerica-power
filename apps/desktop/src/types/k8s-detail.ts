@@ -1,4 +1,9 @@
-import type { DeploymentEnvEntry, DeploymentEnvFromEntry, PodItem, PodPort } from './k8s-core.ts'
+import type {
+  DeploymentEnvEntry,
+  DeploymentEnvFromEntry,
+  PodItem,
+  PodPort,
+} from '../../shared/types/k8s-core.ts'
 
 export type ContainerDetail = {
   name: string
@@ -61,7 +66,6 @@ export type PodDetail = {
 }
 
 // Rich Node detail for the NodeOverview page (more than the NodeItem list row).
-// Utilization aggregates and scheduled pods are added by later sub-issues.
 export type NodeTaint = { key: string; value: string | null; effect: string }
 export type NodeCondition = { type: string; status: string }
 
@@ -115,5 +119,3 @@ export type EventItem = {
   timestamp: string | null
   type_: string
 }
-
-export type ResourceKind = 'Pod' | 'Deployment' | 'Node' | 'Service'

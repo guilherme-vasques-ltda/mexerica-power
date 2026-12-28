@@ -4,7 +4,7 @@ import { mock, test } from 'node:test'
 import { setImmediate as next } from 'node:timers/promises'
 
 import { createHold } from './hold.ts'
-import { HOST_IPC } from './host-wire.ts'
+import { BAR_IPC, HOST_IPC } from './host-wire.ts'
 import type { Hold } from './hold.ts'
 import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
@@ -31,8 +31,23 @@ function rig() {
     35,
     250,
   )
-  const frame = { url: 'app://./local-runtime/skyberga-hud.html' }
-  const chat = { url: 'app://./index.html', send: () => assert.fail('not a chat request') }
+  const sent: unknown[][] = []
+  const frame = {
+    url: 'app://./local-runtime/skyberga-hud.html',
+    send: (...args: unknown[]) => sent.push(args),
+  }
+  const outside = { halt: 'running', changed: () => {} }
+  const icon: unknown[] = []
+  const chat = {
+    url: 'app://./index.html',
+    send(...[channel, value]: unknown[]) {
+      assert.equal(channel, BAR_IPC, 'not a chat request')
+
+      return icon.push(value)
+    },
+  }
+  const shows: string[] = []
+  const mic = { hearsStop: false }
   const hud = { mainFrame: frame, isDestroyed: () => false }
   const source = { mainFrame: chat, isDestroyed: () => false }
   const condition = { visible: true, top: true, away: false, clickThrough: false, moved: 0 }
@@ -60,8 +75,16 @@ function rig() {
     controller: { grant: () => ({ ...current }), snapshot: () => ({ state: 'idle' }) },
     active: () => owner,
     work: {
-      activity: () => ({ step: null, needs: null, hold: false }),
+      activity: () => ({ step: null, needs: null, hold: false, missed: false, job: null }),
       onActivity: () => () => {},
+      halt: () => outside.halt,
+      onHaltChange(listener: () => void) {
+        outside.changed = listener
+
+        return () => {
+          outside.changed = () => {}
+        }
+      },
     },
     ink: { subscribe: () => () => {} },
     hold,
@@ -73,6 +96,8 @@ function rig() {
   })
   const dispose = registerPanelHost(state as never, core as never, trusted as never, {
     away: () => condition.away,
+    onShow: () => shows.push('show'),
+    hearsStop: () => mic.hearsStop,
   })
   const handler = handlers.get(HOST_IPC)!
   const request = (value: unknown, sender = hud, senderFrame = sender.mainFrame) =>
@@ -97,9 +122,73 @@ function rig() {
     condition,
     request,
     paint,
+    sent,
+    icon,
+    shows,
+    mic,
+    outside,
     dispose,
   }
 }
+
+test('the bar hears of each change in whether the work outside stopped', async () => {
+  const r = rig()
+
+  for (const halt of ['stopping', 'unconfirmed', 'stopped']) {
+    r.outside.halt = halt
+    r.outside.changed()
+    const [channel, value] = r.sent.at(-1)!
+
+    assert.equal(channel, BAR_IPC)
+    assert.equal((value as { halt: string }).halt, halt)
+    assert.equal(((await r.request({ type: 'barState' })) as { halt: string }).halt, halt)
+  }
+  r.dispose()
+  r.outside.changed()
+  assert.equal(r.sent.length, 3, 'a closed panel hears no more')
+})
+
+test('the bar hears when "stop" said alone starts and ends being a way to pause', () => {
+  const r = rig()
+  const told = () => (r.sent.at(-1)![1] as { hearsStop: boolean }).hearsStop
+
+  for (const hears of [false, true, false]) {
+    r.mic.hearsStop = hears
+    ;(r.state as { barMoved?: () => void }).barMoved!()
+    assert.equal(told(), hears)
+  }
+  r.dispose()
+})
+
+test('the icon in the app hears how it goes, with no countdown, and only the app can ask to show the bar', async () => {
+  const r = rig()
+  const seen: Hold[] = []
+
+  r.hold.subscribe((notice) => {
+    if (notice) seen.push(notice)
+  })
+  try {
+    const started = r.begin()
+
+    await next()
+    r.outside.changed()
+    assert.equal((r.sent.at(-1)![1] as { ending: Hold }).ending.id, seen[0]!.id)
+    assert.equal((r.icon.at(-1) as { ending: unknown }).ending, null)
+    const asked = (await r.request({ type: 'barState' }, r.source)) as { ending: unknown }
+
+    assert.equal(asked.ending, null)
+    await r.request({ type: 'show' })
+    await r.request({ type: 'show' }, r.source, { ...r.source.mainFrame })
+    assert.deepEqual(r.shows, [], 'neither the bar itself nor a subframe')
+    await r.request({ type: 'show' }, r.source)
+    assert.deepEqual(r.shows, ['show'])
+    assert.ok(r.hold.current(), 'showing the bar does not answer the countdown')
+    await r.request({ type: 'holdCancel', id: seen[0]!.id })
+    assert.equal(await started, 'cancelled')
+  } finally {
+    r.dispose()
+  }
+})
 
 test('the bound HUD alone can report the button or cancel, not a subframe or the conversation', async () => {
   const r = rig()

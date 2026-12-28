@@ -43,12 +43,10 @@ function channelLabel(
 export function SlackSettingsView({
   teamId,
   currentUserId,
-  embedded = false,
   onChanged,
 }: {
   teamId: string
   currentUserId: string
-  embedded?: boolean
   /** Invoked after a reinstall/disconnect so the parent's connector list re-syncs. */
   onChanged?: () => void
 }) {
@@ -119,18 +117,8 @@ export function SlackSettingsView({
         onConfirm={disconnect}
         onClose={() => setConfirmDisconnectOpen(false)}
       />
-      <div className={clsx('flex items-start justify-between gap-3', embedded ? 'mb-3' : 'mb-6')}>
-        {!embedded && (
-          <div>
-            <h1 className="text-[20px] font-semibold text-main">Slack</h1>
-            <p className="mt-1 text-[13px] text-tertiary">
-              {t(
-                'Install Nuphos in Slack, connect channels here, and choose the Bot that answers in each one.',
-              )}
-            </p>
-          </div>
-        )}
-        <div className={clsx('flex flex-shrink-0 items-center gap-2', embedded && 'ml-auto')}>
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
           {canManage && installed && (
             <ConnectionActions
               className="mt-0.5"

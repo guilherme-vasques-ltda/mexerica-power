@@ -1,7 +1,6 @@
 // Pure verdicts behind the mongo / rustfs rows while the launcher waits for them.
 
 export type ContainerState = {
-  service: string
   name: string
   status: string
   health: string | null
@@ -21,7 +20,6 @@ export type FailedVerdict = Exclude<StoreVerdict, { kind: 'ready' }>
 
 type InspectEntry = {
   Name?: string
-  RestartCount?: number
   Config?: { Labels?: Record<string, string> }
   State?: {
     Status?: string
@@ -43,7 +41,6 @@ export function parseInspect(json: string): Map<string, ContainerState> {
     const state = entry.State ?? {}
 
     out.set(service, {
-      service,
       name: (entry.Name ?? service).replace(/^\//, ''),
       status: state.Status ?? 'unknown',
       health: state.Health?.Status ?? null,

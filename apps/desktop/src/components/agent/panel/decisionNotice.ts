@@ -51,6 +51,10 @@ function answersOf(lines: string[], question: string) {
   return answers
 }
 
+/** An answer that came after the card's deadline: told to the agent, and already on the card. */
+export const isLateAnswerNotice = (text: string) =>
+  text.startsWith('The person answered approval card "')
+
 export function parseDecisionNotice(text: string): DecisionNotice | null {
   const lines = text.split('\n')
   const requestId = /\(requestId ([^)\s]+)\)/.exec(lines[0])?.[1]

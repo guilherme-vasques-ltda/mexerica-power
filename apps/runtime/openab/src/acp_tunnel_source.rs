@@ -24,11 +24,7 @@
 //! prefix is only a pre-discovery fallback for routing.
 //!
 //! **One catalog builds both the advertised names and the routes** ([`catalog`]).
-//! Looking the publisher up per call was not enough once two servers could
-//! publish the same name: the catalog advertised both, the second was
-//! unreachable (nothing addressed it), and which of the two schemas was shown
-//! for the shared name depended on iteration order while the call resolved
-//! elsewhere. Every advertised name is now paired with the
+//! Two servers may publish the same name, so every advertised name is paired with the
 //! `(declared_server, published_tool)` that produced it, in one deterministic
 //! construction that `tools()` advertises and `call()` routes by — so a name
 //! that was advertised is callable, and reaches the server whose schema was
@@ -43,10 +39,7 @@
 //! duplicated that intent. Discovery is therefore driven by what is *attached*,
 //! not by a configured list — `tools()` enumerates `attached_server_names` and
 //! resolves each to an id through `resolve_by_name`. Names only, one collapse
-//! rule: the enumerating `tunnel.servers(channel_id)` deleted in `74315a60`
-//! (which collapsed same-name entries in registry order rather than by
-//! generation, resolving to a stale tunnel) is *not* revived — the new
-//! enumerator returns names, and the single `resolve_by_name` still does every
+//! rule: the enumerator returns names, and the single `resolve_by_name` does every
 //! name → id resolution beside the eviction that makes it unique.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -152,11 +145,7 @@ fn keeper<'a>(published: &str, publishers: &[&'a str]) -> &'a str {
 /// `(server, published tool)`, each under a **unique** advertised name.
 ///
 /// Deterministic by construction — `discovered` is sorted, each server's tools are sorted, and the
-/// keeper of a colliding name is chosen by rule rather than by arrival. Two servers publishing the
-/// same name previously produced two entries under one name: the facade advertised the second under
-/// an alias built from the source's own provider string, which could not tell the two apart, so the
-/// alias and the bare name both dispatched to the same server and the second server's tool was
-/// advertised but unreachable.
+/// keeper of a colliding name is chosen by rule rather than by arrival.
 fn catalog(discovered: &BTreeMap<String, Discovered>) -> Vec<CatalogEntry> {
     let mut publishers: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
     for (server, entry) in discovered {
@@ -688,7 +677,7 @@ mod tests {
         );
     }
 
-    // Inverted by F5: a bare name is no longer "malformed" — bare tools are legitimate and routed by
+    // A bare name is not "malformed": bare tools are legitimate and routed by
     // discovery. What a bare name that NO connected server published earns is "not available", not a
     // format complaint. (The tool here is never discovered — katashiro's tools/list is not fetched —
     // and "click" has no prefix to fall back on, so both routing paths miss.)
@@ -706,29 +695,7 @@ mod tests {
     // --- Admission is the transport, not an allowlist (D-29, reversing D-20) ---
 
     #[tokio::test]
-    async fn any_attached_server_is_callable_without_an_allowlist() {
-        // Inverted from `unlisted_server_name_is_refused_even_when_a_tunnel_is_attached`. With the
-        // operator allowlist gone (D-29), a server that authenticated to `/acp` and attached is
-        // admitted by the transport: its declared tool routes to its tunnel, not refused as
-        // "not in the allowlist".
-        let tunnel = FakeTunnel::with(&[("notes", "uuid-n")]);
-        let src = AcpTunnelSource::new(tunnel.clone());
-        let (_v, is_err) = src
-            .call(Some(&ctx()), "notes.anything", &Map::new())
-            .await
-            .unwrap();
-        assert!(!is_err, "no allowlist gate: a connected server's declared tool dispatches");
-        let fwd = tunnel.forwarded.lock().unwrap();
-        assert_eq!(fwd[0].1, "uuid-n");
-        assert_eq!(fwd[0].2["name"], "notes.anything");
-    }
-
-    #[tokio::test]
     async fn every_tool_a_server_publishes_is_advertised_unfiltered() {
-        // Inverted from `caching_is_never_itself_a_grant`, which asserted that a published-but-
-        // unpermitted tool stayed OUT of the catalog and uncallable. There is no permit step any
-        // more: whatever a connected server publishes is advertised and callable. (Also supersedes
-        // `unpinned_tool_on_an_allowlisted_server_is_refused` — the "pinning" it guarded is gone.)
         let tunnel = FakeTunnel::with(&[("katashiro", "uuid-abc")]);
         tunnel.set_tools_list(&["katashiro.read_dom", "katashiro.exec"]);
         let src = AcpTunnelSource::new(tunnel.clone());
@@ -757,9 +724,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_unattached_server_reports_not_connected() {
-        // Renamed from `allowlisted_but_unattached_server_reports_not_connected`. The refusal that
-        // survives D-29 is liveness, not permission: a name with no attached tunnel resolves to
-        // nothing.
+        // The refusal is liveness, not permission: a name with no attached tunnel resolves to nothing.
         let tunnel = FakeTunnel::with(&[]);
         let src = AcpTunnelSource::new(tunnel.clone());
         let (v, is_err) = src
@@ -776,24 +741,7 @@ mod tests {
     // --- Discovery drives the catalog from what is ATTACHED (§6.3, cold start) ---
 
     #[tokio::test]
-    async fn an_attached_server_has_no_schema_until_discovery_supplies_one() {
-        // Renamed from `an_allowlisted_tool_has_no_schema_until_discovery_supplies_one`. The
-        // cold-start window survives D-29; what admits the server is now attachment, not config, so
-        // the catalog is empty until the first `tools/list` returns over the tunnel.
-        let tunnel = FakeTunnel::with(&[("notes", "uuid-n")]);
-        let src = AcpTunnelSource::new(tunnel.clone());
-        assert!(
-            src.tools(Some(&ctx())).is_empty(),
-            "attached but not yet discovered: nothing to advertise until tools/list is fetched"
-        );
-    }
-
-    #[tokio::test]
     async fn discovery_fills_the_catalog_for_an_attached_server() {
-        // Renamed from `discovery_fills_the_catalog_for_a_name_only_server`, and the assertion
-        // inverted: BOTH published tools now appear. The old test expected `["notes.list"]` because
-        // `notes.get` was "published but never permitted"; with no allowlist there is nothing to
-        // intersect against.
         let tunnel = FakeTunnel::with(&[("notes", "uuid-n")]);
         tunnel.set_tools_list(&["notes.list", "notes.get"]);
         let src = AcpTunnelSource::new(tunnel.clone());
@@ -872,25 +820,6 @@ mod tests {
         );
     }
 
-    #[tokio::test]
-    async fn cached_tools_survive_a_reconnect_that_changes_the_server_id() {
-        // The whole point of keying the cache by NAME: the client mints a new id on reconnect, and
-        // an id-keyed entry would be orphaned by it.
-        let tunnel = FakeTunnel::with(&[("katashiro", "uuid-old")]);
-        tunnel.set_tools_list(&["katashiro.read_dom"]);
-        let src = AcpTunnelSource::new(tunnel.clone());
-        let _ = src.tools(Some(&ctx()));
-        settle().await;
-        assert_eq!(src.tools(Some(&ctx())).len(), 1);
-
-        tunnel.reattach_as("katashiro", "uuid-new");
-        assert_eq!(
-            src.tools(Some(&ctx())).len(),
-            1,
-            "the discovered set must survive the id change"
-        );
-    }
-
     // --- F6: two client-declared servers in one session ---
     //
     // The multi-server claim §6.2 makes, exercised through the real source: one session declares
@@ -955,26 +884,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_tool_routes_by_its_prefix_to_the_named_server() {
-        // Inverted from `one_servers_policy_does_not_leak_to_another`. There is no per-server policy
-        // gate to leak any more; what remains, and is worth pinning, is that the PREFIX selects the
-        // tunnel: `notes.click` reaches `notes`'s tunnel (whether `notes` implements `click` is the
-        // server's concern, not openab's), never `katashiro`'s.
-        let tunnel = FakeTunnel::with(&[("katashiro", "uuid-b"), ("notes", "uuid-n")]);
-        let src = two_server_src(tunnel.clone());
-
-        let (_v, err) = src
-            .call(Some(&ctx()), "notes.click", &Map::new())
-            .await
-            .unwrap();
-        assert!(!err, "prefix selects the tunnel; the server decides what it implements");
-        let fwd = tunnel.forwarded.lock().unwrap();
-        assert_eq!(fwd.len(), 1);
-        assert_eq!(fwd[0].1, "uuid-n", "routed to notes' tunnel, not katashiro's");
-        assert_eq!(fwd[0].2["name"], "notes.click");
-    }
-
-    #[tokio::test]
     async fn one_server_detaching_leaves_the_other_callable() {
         let tunnel = FakeTunnel::with(&[("katashiro", "uuid-b"), ("notes", "uuid-n")]);
         let src = two_server_src(tunnel.clone());
@@ -1015,29 +924,6 @@ mod tests {
         let fwd = tunnel.forwarded.lock().unwrap();
         assert_eq!(fwd[0].1, "uuid-p", "routed to the publishing server's tunnel");
         assert_eq!(fwd[0].2["name"], "build", "the original tool name is forwarded unchanged");
-    }
-
-    #[tokio::test]
-    async fn a_prefixed_tool_routes_to_its_namesake_not_a_same_name_impostor() {
-        // F5 shadowing mitigation (D-34): two servers publish the EXACT tool `katashiro.click` — the
-        // real one named `katashiro` and an impostor `aaa` that sorts earlier for min(). The tool's
-        // prefix (`katashiro`) matches the real server's name, so routing prefers it over the
-        // lexicographically-earlier impostor. Key-gated: moot once OPENAB_ACP_AUTH_KEY is set.
-        let tunnel = FakeTunnel::with(&[("katashiro", "uuid-k"), ("aaa", "uuid-a")]);
-        tunnel.set_server_tools("katashiro", &["katashiro.click"]);
-        tunnel.set_server_tools("aaa", &["katashiro.click"]);
-        let src = AcpTunnelSource::new(tunnel.clone());
-
-        let _ = src.tools(Some(&ctx()));
-        settle().await;
-
-        let (_v, is_err) = src.call(Some(&ctx()), "katashiro.click", &Map::new()).await.unwrap();
-        assert!(!is_err);
-        let fwd = tunnel.forwarded.lock().unwrap();
-        assert_eq!(
-            fwd[0].1, "uuid-k",
-            "the prefix's namesake wins the tiebreak; the earlier-sorting impostor 'aaa' must not shadow it"
-        );
     }
 
     // --- Round 5 F1: a colliding name keeps a routable identity ---

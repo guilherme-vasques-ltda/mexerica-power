@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { memo, useMemo } from 'react'
 
+import { setBotDetailsOpen } from '../../lib/botDetailsPanel'
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { favoriteSessionId } from '../../lib/sidebarPinnedChats'
@@ -102,6 +103,11 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
     // everywhere else; a plain click still navigates in place.
     const newTab = event.metaKey || event.ctrlKey
 
+    if (!newTab && item.active && item.botChannelOf && !item.onActivate) {
+      setBotDetailsOpen(item.botChannelOf, true)
+
+      return
+    }
     if (item.onActivate) item.onActivate(newTab)
     else if (newTab && onOpenKey) onOpenKey(item.key, null, true)
     else onSelect(item.key)
@@ -237,9 +243,18 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
   ) : (
     <div
       data-task-reflow-key={item.project ? item.key : undefined}
-      className={item.taskDivider ? 'mt-2 border-t border-line-control/60 pt-2' : undefined}
+      className={clsx(
+        item.indented && 't-stagger is-shown relative',
+        item.taskDivider && 'mt-2 border-t border-line-control/60 pt-2',
+      )}
     >
-      {row}
+      {item.indented ? (
+        <NestedRowBody trail={trail} expanded={hasChildren && !folded}>
+          {row}
+        </NestedRowBody>
+      ) : (
+        row
+      )}
     </div>
   )
 })

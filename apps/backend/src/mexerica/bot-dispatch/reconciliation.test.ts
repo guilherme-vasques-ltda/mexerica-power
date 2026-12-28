@@ -46,14 +46,6 @@ function makeLinearBinding(): LinearWorkspaceBinding {
     accountId: 'linear-app-viewer',
     accountName: 'Mexerica Bot',
     scope: 'read write',
-    encryptedAccessToken: {
-      v: 1,
-      alg: 'A256GCM',
-      keyId: 'k1',
-      iv: '',
-      authTag: '',
-      ciphertext: '',
-    },
     createdAt: new Date(),
   } as unknown as LinearWorkspaceBinding
 }

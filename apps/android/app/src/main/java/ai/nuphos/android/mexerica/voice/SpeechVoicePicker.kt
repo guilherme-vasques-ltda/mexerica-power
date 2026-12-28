@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -107,7 +106,7 @@ internal fun SpeechVoicePicker(api: VoiceApi, provider: String) {
 
 @Composable
 internal fun Choice(
-    title: Int?,
+    title: Int,
     value: String,
     options: List<String>,
     label: (String) -> String,
@@ -116,15 +115,11 @@ internal fun Choice(
     onPick: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    // With no title before it, a short name starts at the button's edge instead of centered in its minimum width.
-    val width = if (title == null) Modifier.defaultMinSize(minWidth = 1.dp) else Modifier
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (title != null) {
-            Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.width(8.dp))
-        }
+        Text(stringResource(title), style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.width(8.dp))
         Box {
-            TextButton(onClick = { open = true }, enabled = enabled, modifier = width.testTag(tag)) { Text(label(value)) }
+            TextButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.testTag(tag)) { Text(label(value)) }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 options.forEach { option ->
                     DropdownMenuItem(text = { Text(label(option)) }, onClick = { open = false; if (option != value) onPick(option) })

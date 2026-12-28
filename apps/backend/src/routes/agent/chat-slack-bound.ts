@@ -205,10 +205,7 @@ export async function buildSlackBoundTurnPlan(args: {
 
 // Lossless round-trip of a stored message back into UIMessage form: compact
 // 'tool' parts re-expand (the model needs `tool-<name>`), everything else —
-// file, image, reasoning, data-* — passes through verbatim. Dropping unknown
-// parts here would be a one-way door: the turn's accepted persist rewrites
-// the store with this list, so a filtered copy permanently strips attachments
-// from the transcript.
+// file, image, reasoning, data-* — passes through verbatim.
 function persistedMessageToLosslessUiMessage(message: {
   messageId: string
   role: string

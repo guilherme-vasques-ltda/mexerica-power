@@ -47,6 +47,25 @@ function replyMessageId(run: AgentRun): string {
   return run.streamId
 }
 
+type StoredTurn = Record<
+  'sessionId' | 'teamId' | 'userId' | 'firstMessage' | 'locale' | 'provider',
+  string
+>
+
+function storeTurn(turn: StoredTurn, messages: ReturnType<typeof uiMessagesToTranscript>) {
+  return appendTranscriptMessages({
+    sessionId: turn.sessionId,
+    userId: turn.userId,
+    teamId: turn.teamId,
+    title: '',
+    firstMessage: getFirstTranscriptMessage(messages, turn.firstMessage || 'New chat'),
+    messages,
+    locale: turn.locale,
+    provider: turn.provider,
+    preserveTitle: true,
+  })
+}
+
 export async function finishPreviewTurn(args: {
   run: AgentRun
   sessionId: string
@@ -97,17 +116,7 @@ export async function finishPreviewTurn(args: {
   const transcriptMessages = await withRunTurnKey(run, { sessionId, userId }, transcript)
 
   try {
-    const stored = await appendTranscriptMessages({
-      sessionId,
-      userId,
-      teamId,
-      title: '',
-      firstMessage: getFirstTranscriptMessage(transcriptMessages, args.firstMessage || 'New chat'),
-      messages: transcriptMessages,
-      locale: args.locale,
-      provider: args.provider,
-      preserveTitle: true,
-    })
+    const stored = await storeTurn(args, transcriptMessages)
 
     args.emit(await storedTranscriptTail(sessionId, userId, teamId, stored, tail.length))
     if (run.idleReplay) run.idleReplay.persisted = true
@@ -210,17 +219,7 @@ export async function persistInterruptedPreviewTurn(args: {
   ])
 
   try {
-    const stored = await appendTranscriptMessages({
-      sessionId,
-      userId,
-      teamId,
-      title: '',
-      firstMessage: getFirstTranscriptMessage(transcriptMessages, args.firstMessage || 'New chat'),
-      messages: transcriptMessages,
-      locale: args.locale,
-      provider: args.provider,
-      preserveTitle: true,
-    })
+    const stored = await storeTurn(args, transcriptMessages)
 
     args.emit(
       await storedTranscriptTail(sessionId, userId, teamId, stored, args.steered.length + 1),
@@ -262,17 +261,7 @@ export async function persistHandedOffPreviewTurn(args: {
   ])
 
   try {
-    const stored = await appendTranscriptMessages({
-      sessionId: args.sessionId,
-      userId: args.userId,
-      teamId: args.teamId,
-      title: '',
-      firstMessage: getFirstTranscriptMessage(transcriptMessages, args.firstMessage || 'New chat'),
-      messages: transcriptMessages,
-      locale: args.locale,
-      provider: args.provider,
-      preserveTitle: true,
-    })
+    const stored = await storeTurn(args, transcriptMessages)
 
     if (args.onLocalDisconnect) {
       args.onLocalDisconnect(

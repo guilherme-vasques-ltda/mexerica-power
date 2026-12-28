@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { urlForReader } from '@/lib/byos/redact-url'
+import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { probeRemoteMcpServer } from '@/lib/mcp/probe'
@@ -14,7 +15,6 @@ import { chatConnectAvailable } from '@/mexerica/chat-connect'
 import { retestChatMcp } from '@/mexerica/chat-mcp-status'
 import { ensureConnectionPolicyIndexes } from '@/mexerica/connection-policy-store'
 import { resolveLanguage } from '@/mexerica/error-copy'
-import { forgetDeviceGrant } from '@/mexerica/mcp-assist/grants'
 import { invalidateMcpPromptsCache } from '@/mexerica/mcp-extras/prompts-client'
 import {
   leavesMintlify,
@@ -23,12 +23,12 @@ import {
 } from '@/mexerica/mcp-query-profile'
 import { closeAfterMintlify } from '@/mexerica/mintlify-registration'
 import { requireTeamRole } from '@/middleware/auth'
+import { sealHeaders } from '@/routes/stored-headers'
 
 import {
   createSchema,
   probeSchema,
   resolveProbeHeaders,
-  sealHeaders,
   updateSchema,
   view,
 } from './team-mcp-servers-schema'
@@ -81,10 +81,10 @@ function resolveUpdatedHeaders(
   urlChanged: boolean,
 ): { name: string; value: EncryptedSecret }[] | undefined {
   if (urlChanged) {
-    return headers ? sealHeaders([], headers) : []
+    return headers ? sealHeaders([], headers, encryptCustomMcpSecret) : []
   }
 
-  return headers ? sealHeaders(server.headers, headers) : undefined
+  return headers ? sealHeaders(server.headers, headers, encryptCustomMcpSecret) : undefined
 }
 
 export type TeamMcpServersRouteDeps = {
@@ -175,7 +175,7 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
       teamId,
       name: input.name,
       url: input.url,
-      headers: sealHeaders([], input.headers),
+      headers: sealHeaders([], input.headers, encryptCustomMcpSecret),
       createdBy: c.get('userId'),
       createdAt: now,
       updatedAt: now,
@@ -262,7 +262,6 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
     if (!updated)
       throw new AppError(409, 'mcp_server_changed', 'MCP server changed; reload and retry.')
 
-    await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
     invalidateMcpPromptsCache(server.teamId, server._id.toHexString())
 
     return c.json({ mcpServer: view(updated) })
@@ -272,7 +271,6 @@ export function createTeamMcpServersRoutes(deps: TeamMcpServersRouteDeps = {}) {
     const server = await findServer(c.get('teamId'), c.req.param('id'))
 
     await teamMcpServers().deleteOne({ _id: server._id, teamId: server.teamId })
-    await forgetDeviceGrant({ teamId: server.teamId, serverId: server._id.toHexString() })
     invalidateMcpPromptsCache(server.teamId, server._id.toHexString())
 
     return c.json({ ok: true })

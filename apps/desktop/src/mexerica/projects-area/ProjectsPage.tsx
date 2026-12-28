@@ -1,12 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
+import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { usePlugins } from '../plugins/queries'
 import { placeTask } from '../projects/client'
 import { openProjectList } from '../projects/project-page'
 import {
+  useProjectBotEnabled,
   useProjectManagementEnabled,
   useProjectsAreaEnabled,
   useServerProjects,
@@ -16,6 +19,8 @@ import { CaptainChat } from './CaptainChat'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
+import { projectGroupsFilter, projectPlaceOf } from './home/address'
+import { ProjectHome } from './home/ProjectHome'
 import { groupTasks, sinceLabel } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
 import { ProjectListView } from './ProjectListView'
@@ -24,6 +29,7 @@ import { useAreaView } from './view-state'
 import '../plugins/plugins.css'
 import './projects-area.css'
 
+import type { ProjectChatHost } from './home/Chat'
 import type { AreaTask } from './model'
 
 /** A task's title as a short, editable quote in the draft. */
@@ -31,11 +37,14 @@ const quoted = (title: string) => (title.length > 120 ? `${title.slice(0, 119)}â
 
 type Props = {
   teamId: string
-  /** `projectId`, or `projectId/groupId` (`loose` for tasks in no group). */
+  /** `projectId`, a place inside it (see home/address.ts), or `projectId/groupId` (`loose` for
+   *  tasks in no group). */
   filter: string | undefined
   onFilterChange: (filter: string) => void
   onOpenConversation: (sessionId: string) => void
   onOpenAgentChat: (prompt: string, options?: { send?: boolean }) => void
+  /** What the chats of a project need from the workspace. */
+  chatHost?: ProjectChatHost
 }
 
 /** The Projects area, only where the server offers it; an older one keeps Tasks as it was. */
@@ -59,7 +68,10 @@ function ProjectsArea({
   onFilterChange,
   onOpenConversation,
   onOpenAgentChat,
+  chatHost = {},
 }: Props) {
+  const userId = useCurrentUser()?.id
+  const hasBot = useProjectBotEnabled(teamId)
   const projects = useServerProjects(teamId)
   const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
@@ -161,6 +173,43 @@ function ProjectsArea({
       .catch((error: unknown) => toast.apiError(t('Could not move the task'), error))
   const group = groupKey ? views.find((view) => (view.id ?? 'loose') === groupKey) : undefined
 
+  // Only a private project opens on its Bot, for who made it; every other one keeps the groups page.
+  const ownsBot =
+    hasBot && Boolean(userId) && project.visibility === 'private' && project.createdBy === userId
+  const place = ownsBot && !group ? projectPlaceOf(filter) : undefined
+  const captain = talkTo && (
+    <button type="button" className="plugin-button" onClick={() => setChat({ draft: '' })}>
+      {t('Talk to the captain')}
+    </button>
+  )
+
+  if (place)
+    return (
+      <>
+        <ProjectHome
+          key={project.id}
+          teamId={teamId}
+          project={project}
+          place={place}
+          tasks={tasksOf(project.id)}
+          now={now}
+          host={chatHost}
+          onNavigate={onFilterChange}
+          onOpenConversation={onOpenConversation}
+          onOpenExternal={act}
+          actions={
+            talkTo && (
+              <Button size="sm" variant="ghost" onClick={() => setChat({ draft: '' })}>
+                {t('Talk to the captain')}
+              </Button>
+            )
+          }
+        />
+        {detail}
+        {sideChat}
+      </>
+    )
+
   if (!group)
     return (
       <>
@@ -175,17 +224,7 @@ function ProjectsArea({
           onMove={move}
           onChanged={refetch}
           onNavigate={onFilterChange}
-          actions={
-            talkTo && (
-              <button
-                type="button"
-                className="plugin-button"
-                onClick={() => setChat({ draft: '' })}
-              >
-                {t('Talk to the captain')}
-              </button>
-            )
-          }
+          actions={captain}
         />
         {detail}
         {sideChat}
@@ -205,7 +244,10 @@ function ProjectsArea({
         now={now}
         onAct={act}
         onChanged={refetch}
-        onNavigate={onFilterChange}
+        // From a group, the project's name leads to its groups, one step up.
+        onNavigate={(next) =>
+          onFilterChange(ownsBot && next === project.id ? projectGroupsFilter(next) : next)
+        }
         onMove={move}
         onOpenAgentChat={onOpenAgentChat}
       />

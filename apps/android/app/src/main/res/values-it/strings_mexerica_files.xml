@@ -6,7 +6,7 @@
     <string name="mexerica_files_usage">%1$d%% usato · %2$s di %3$s · %4$s liberi</string>
     <string name="mexerica_files_usage_near">Quasi senza spazio. Elimina file o svuota il cestino per liberarne alcuni.</string>
     <string name="mexerica_files_usage_full">Nessuno spazio rimasto. Bot non può conservare nuovi file finché non ne liberi alcuni.</string>
-    <string name="mexerica_files_usage_zero">Spazio insufficiente per i file su questo account. L\'Bot non può conservare nuovi file.</string>
+    <string name="mexerica_files_usage_zero">Spazio insufficiente per i file su questo account. Il Bot non può conservare nuovi file.</string>
     <string name="mexerica_files_biggest">Occupa più spazio</string>
     <string name="mexerica_files_folder_received">Ricevuto</string>
     <string name="mexerica_files_folder_generated">Generato</string>

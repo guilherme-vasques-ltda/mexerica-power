@@ -59,18 +59,6 @@ async function follow() {
   return { ctrl, text, ended }
 }
 
-test('the test dispatcher does end a silent body, as client-node 2 would', async () => {
-  reply = (res) => {
-    res.writeHead(200)
-    res.write('2026-01-01T00:00:01Z first\n')
-  }
-  const response = await undici.fetch(serverUrl, {
-    dispatcher: new undici.Agent({ bodyTimeout: BODY_TIMEOUT_MS }),
-  })
-
-  await assert.rejects(response.text())
-})
-
 test('a followed container can stay silent past the body timeout', async () => {
   let res: http.ServerResponse | undefined
 

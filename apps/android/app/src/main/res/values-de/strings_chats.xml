@@ -123,7 +123,7 @@
     <string name="chats_wake_failed">Computer konnte nicht geweckt werden.</string>
     <string name="chat_integration_pick_hint">Wähle ein verbundenes Konto, damit dieser Auftrag es nutzen kann.</string>
     <string name="chat_integration_owner_hint">Der Eigentümer des Auftrags kann Zugangsdaten für diesen Auftrag wählen.</string>
-    <string name="chat_integration_connect_hint_admin">Konto noch nicht verbunden? Füge es in Connectors hinzu, komm hierher zurück und wähle es aus.</string>
-    <string name="chat_integration_connect_hint_member">Konto noch nicht verbunden? Bitte einen Team-Admin, es in Connectors hinzuzufügen, komm hierher zurück und wähle es aus.</string>
+    <string name="chat_integration_connect_hint_admin">Konto noch nicht verbunden? Füge es in Konnektoren hinzu, komm hierher zurück und wähle es aus.</string>
+    <string name="chat_integration_connect_hint_member">Konto noch nicht verbunden? Bitte einen Team-Admin, es in Konnektoren hinzuzufügen, komm hierher zurück und wähle es aus.</string>
     <string name="chats_working_open">Auftrag öffnen</string>
 </resources>

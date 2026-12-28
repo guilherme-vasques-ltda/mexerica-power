@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">Ojehechahína</string>
+    <string name="publication_review_approved">Ojeporavo oñemoherakuã hag̃ua</string>
+    <string name="publication_review_rejected">Noñemoneĩri oñemoherakuã hag̃ua</string>
+    <string name="publication_review_unsafe">Ndaikatúi ojehecha kyhyje’ỹre.</string>
+    <string name="publication_review_offensive">Mba’e oporombohory vaíva.</string>
+    <string name="publication_review_private">Ohechauka marandu ñemigua.</string>
+    <string name="publication_review_public_changes">Umi ñemoambue opavavépe g̃uarã ojehecha oñemoherakuã mboyve.</string>
+    <string name="publication_review_photo">Ta’anga perfil rehegua ojehecha ambue tapicha ohecha mboyve.</string>
+    <string name="publication_review_name">Eiporavo peteĩ téra ha puruhára réra oñe’ẽ vai’ỹva.</string>
+    <string name="publication_review_cancel">Eheja rei pe mba’ejerure</string>
+</resources>

@@ -3,11 +3,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { queuedChatBody, queuedChatContext } from '@/routes/agent/session-queue-body'
 
-import {
-  chatUiCapabilities,
-  createChatUiRoutes,
-  normalizeClientUiCatalog,
-} from './ui-catalog-capabilities'
+import { createChatUiRoutes, normalizeClientUiCatalog } from './ui-catalog-capabilities'
 
 const request = { req: { header: () => null } } as unknown as Parameters<
   typeof queuedChatContext
@@ -115,6 +111,5 @@ describe('GET /mexerica-chat-ui/capabilities', () => {
 
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ uiCatalog: 1, renderUi: 1, catalog: [...CATALOG_IDS] })
-    expect(chatUiCapabilities().catalog).toEqual([...CATALOG_IDS])
   })
 })

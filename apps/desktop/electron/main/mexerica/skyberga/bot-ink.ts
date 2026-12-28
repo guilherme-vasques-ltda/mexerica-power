@@ -31,6 +31,8 @@ type Frame = {
   turnId: string
   surface: InkSurface
   expiresAt: number
+  /** How long the drawing stays. */
+  holdMs?: number
   ticket: { frameId: string; windowId: number; frameSize: { width: number; height: number } }
 }
 const denied = { ok: false, error: 'ink_target_not_allowed' } as const
@@ -103,7 +105,7 @@ export function createBotInk(options: {
 
         return current && valid(current, current.grant)
           ? options.overlay.ink(
-              ops.map((op) => ('ttlMs' in op ? { ...op, ttlMs: INK_MS } : op)),
+              ops.map((op) => ('ttlMs' in op ? { ...op, ttlMs: current.holdMs ?? INK_MS } : op)),
               current.surface.displayId,
               current.surface,
               current.ticket.frameId,
@@ -181,7 +183,7 @@ export function createBotInk(options: {
         pending = false
       }
     },
-    async submit(request: unknown, grant: SkybergaGrant, turnId: string) {
+    async submit(request: unknown, grant: SkybergaGrant, turnId: string, holdMs = INK_MS) {
       const candidate = frame
       const input = validateInkRequest(request)
 
@@ -204,7 +206,10 @@ export function createBotInk(options: {
         return denied
       pending = true
       try {
-        const deadline = now() + INK_MS
+        const deadline = now() + holdMs
+
+        candidate.holdMs = holdMs
+        candidate.expiresAt = Math.max(candidate.expiresAt, deadline)
 
         clearInterval(timer)
         timer = setInterval(() => {

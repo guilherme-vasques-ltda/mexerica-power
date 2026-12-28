@@ -28,7 +28,9 @@ import {
   buildRawGmailMime,
   enforceGitHubWriteProvenance,
   githubWriteUrl,
+  notConnected,
   parseStampableGmailMime,
+  refineGithubIdentity,
   stampParsedGmailMimeMessage,
   validateLinearMutation,
 } from './direct-connector-write-helpers'
@@ -38,16 +40,8 @@ import { ownerClaims } from './personal-owner-access'
 
 import type { GetDirectConnectorCredentialAccess } from './direct-connector-team-bindings'
 
-const SAFE_SEGMENT = /^[A-Za-z0-9_.-]{1,100}$/u
 /** A GitHub owner or repository name: never `.` or `..`, which the URL would resolve away. */
 const GITHUB_SEGMENT = /^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,100}$/u
-
-const notConnected = (name: string) =>
-  new AppError(
-    404,
-    'personal_credential_not_connected',
-    `This member has not connected ${name}, or must reconnect it.`,
-  )
 
 const gmailSendSchema = z
   .object({
@@ -101,22 +95,7 @@ const githubWriteSchema = z
     identity: z.enum(['personal', 'team']).optional(),
   })
   .strict()
-  .superRefine((val, ctx) => {
-    if (val.identity === 'team' && val.installationId === undefined) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['installationId'],
-        message: 'identity "team" requires installationId',
-      })
-    }
-    if (val.installationId !== undefined && val.connectionId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['connectionId'],
-        message: 'installationId and connectionId cannot both be specified',
-      })
-    }
-  })
+  .superRefine(refineGithubIdentity)
 
 export function createDirectConnectorWriteRoutes(deps: {
   getCredentialAccess: GetDirectConnectorCredentialAccess

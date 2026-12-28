@@ -41,4 +41,16 @@
     <string name="members_err_already_invited">That email has already been invited.</string>
     <string name="members_err_resend_too_soon">This invitation was sent a moment ago. Try again in a few minutes.</string>
     <string name="members_err_forbidden">Only team administrators can do that.</string>
+    <string name="mex_team_joined">Joined</string>
+    <string name="mex_team_missing">Missing members</string>
+    <string name="mex_team_reserved">A reserved Bot cannot share a group with other Bots.</string>
+    <string name="mex_team_transfer">Transfer ownership</string>
+    <string name="mex_team_transfer_confirm">%1$s will own and administer the team. You stay an administrator and can leave later.</string>
+    <string name="mex_team_member">Already a member</string>
+    <string name="mex_team_photo">Photo changes are saved immediately.</string>
+    <string name="mex_team_inactive">Inactive · Private</string>
+    <string name="mex_team_cite">Cite</string>
+    <string name="mex_team_call">Call</string>
+    <string name="mex_team_local_language">Language saved on this device only.</string>
+    <string name="mex_team_admin_rule">Only a current administrator can grant administrator access.</string>
 </resources>

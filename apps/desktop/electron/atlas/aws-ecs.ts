@@ -1,42 +1,14 @@
 import { appendQuery, call, withAwsRole } from './client'
 
-export type AwsEc2Instance = {
-  instanceId: string
-  instanceType: string
-  state: string
-  region: string
-  availabilityZone: string
-  publicIp: string | null
-  privateIp: string | null
-  launchTime: string | null
-  platform: string | null
-  tags: Record<string, string>
-}
-
-export type AwsCfnStack = {
-  stackId: string
-  stackName: string
-  status: string
-  statusReason: string | null
-  description: string | null
-  createdAt: string
-  updatedAt: string | null
-  region: string
-  driftStatus: string | null
-}
-
-export type AwsEcsCluster = {
-  clusterArn: string
-  clusterName: string
-  status: string
-  region: string
-  registeredContainerInstancesCount: number
-  runningTasksCount: number
-  pendingTasksCount: number
-  activeServicesCount: number
-  capacityProviders: string[]
-  tags: Record<string, string>
-}
+import type {
+  AwsEcsCluster,
+  AwsEcsClusterMetricsResponse,
+  AwsEcsContainerInstance,
+  AwsEcsService,
+  AwsEcsTask,
+} from '../../shared/types/aws-compute.ts'
+import type { AwsCfnStack } from '../../shared/types/aws-observability.ts'
+import type { AwsEc2Instance } from '../../shared/types/compute.ts'
 
 export async function listAwsEc2Instances(
   teamId: string,
@@ -66,73 +38,6 @@ export async function listAwsEcsClusters(
   )
 
   return data.clusters ?? []
-}
-
-export type AwsEcsService = {
-  serviceArn: string
-  serviceName: string
-  status: string
-  launchType: string | null
-  taskDefinition: string
-  desiredCount: number
-  runningCount: number
-  pendingCount: number
-  schedulingStrategy: string | null
-  createdAt: string | null
-  platformVersion: string | null
-}
-
-export type AwsEcsTask = {
-  taskArn: string
-  taskId: string
-  taskDefinitionArn: string
-  taskDefinitionFamily: string
-  taskDefinitionRevision: number
-  lastStatus: string
-  desiredStatus: string
-  healthStatus: string | null
-  launchType: string | null
-  capacityProviderName: string | null
-  cpu: string | null
-  memory: string | null
-  group: string | null
-  availabilityZone: string | null
-  containerInstanceArn: string | null
-  startedAt: string | null
-  stoppedAt: string | null
-  stoppedReason: string | null
-  createdAt: string | null
-  connectivity: string | null
-}
-
-export type AwsEcsContainerInstance = {
-  containerInstanceArn: string
-  ec2InstanceId: string
-  status: string
-  agentConnected: boolean
-  agentVersion: string | null
-  dockerVersion: string | null
-  runningTasksCount: number
-  pendingTasksCount: number
-  capacityProviderName: string | null
-  registeredAt: string | null
-  cpuRegistered: number | null
-  cpuRemaining: number | null
-  memoryRegistered: number | null
-  memoryRemaining: number | null
-}
-
-export type AwsEcsMetricSeries = {
-  metricName: string
-  unit: string
-  datapoints: { timestamp: string; average: number | null; maximum: number | null }[]
-}
-
-export type AwsEcsClusterMetricsResponse = {
-  series: AwsEcsMetricSeries[]
-  periodSec: number
-  startTime: string
-  endTime: string
 }
 
 function ecsClusterScopePath(

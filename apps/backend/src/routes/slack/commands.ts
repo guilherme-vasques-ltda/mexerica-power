@@ -3,9 +3,10 @@
 // Slack profile lookups and Mongo queries.
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
-import { canVerifySlackRequests, postSlackResponseUrl, verifySlackSignature } from '@/lib/slack/api'
+import { postSlackResponseUrl } from '@/lib/slack/api'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 import { buildPickupCommandResponse } from '@/routes/slack/pickup'
+import { readVerifiedSlackBody } from '@/routes/slack/verified-body'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -66,18 +67,7 @@ async function respondToSlashCommand(args: {
 
 export function registerSlackCommandRoutes(slackRoutes: Hono<{ Variables: AuthVariables }>): void {
   slackRoutes.post('/commands', async (c) => {
-    if (!canVerifySlackRequests()) {
-      throw new AppError(503, 'slack_not_configured', 'SLACK_SIGNING_SECRET is not configured')
-    }
-
-    const rawBody = await c.req.text()
-    const valid = verifySlackSignature(
-      rawBody,
-      c.req.header('X-Slack-Request-Timestamp'),
-      c.req.header('X-Slack-Signature'),
-    )
-
-    if (!valid) throw new AppError(401, 'invalid_signature', 'Invalid Slack signature')
+    const rawBody = await readVerifiedSlackBody(c)
 
     const params = new URLSearchParams(rawBody)
     const command = params.get('command')

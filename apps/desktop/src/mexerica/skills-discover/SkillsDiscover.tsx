@@ -9,7 +9,7 @@ import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { skillProblemText } from '../skill-problem'
+import { useSkillRun } from '../use-skill-run'
 
 import { discoverCapabilityQuery } from './capability'
 import { namedCategories } from './contract'
@@ -41,7 +41,7 @@ export function SkillsDiscover({
   const [category, setCategory] = useState('popular')
   const [preview, setPreview] = useState<DiscoverPreview | null>(null)
   const [confirmed, setConfirmed] = useState(false)
-  const [pending, setPending] = useState(false)
+  const { pending, run } = useSkillRun()
   const results = useQuery({
     queryKey: ['team', teamId, 'mexerica-skills-discover', query, category] as const,
     queryFn: () => window.api.mexericaSkillsDiscoverSearch(teamId, query, category),
@@ -53,16 +53,6 @@ export function SkillsDiscover({
 
   if (offered === null) return null
 
-  const run = async (title: string, action: () => Promise<void>) => {
-    setPending(true)
-    try {
-      await action()
-    } catch (err) {
-      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code) })
-    } finally {
-      setPending(false)
-    }
-  }
   const choose = (id: string) =>
     run(t('Could not read the skill'), async () => {
       setConfirmed(false)

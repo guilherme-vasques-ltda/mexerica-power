@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 
 import { backendLog } from './backend-log.ts'
 import { must } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { instaboxKill, instaboxMachines } from './instabox-stub.ts'
 import { artifacts, stopAll, until } from './processes.ts'
 import { startStack } from './stack.ts'
@@ -84,56 +85,39 @@ function freeBox(
 
 /** The Box rows of these devices still in the database. */
 function remaining(mongoUri: string, deviceIds: string[]): string[] {
-  const script = `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const rows = await client.db('nuphos_e2e').collection('agent_devices')
-      .find({ deviceId: { $in: JSON.parse(process.argv[2]) } }).toArray()
-    console.log(JSON.stringify(rows.map((row) => row.deviceId)))
-    await client.close()`
-
   return JSON.parse(
-    execFileSync('bun', ['-e', script, mongoUri, JSON.stringify(deviceIds)], {
-      cwd: BACKEND_DIR,
-      encoding: 'utf8',
-      timeout: 10_000,
-    }),
+    inDatabase(
+      mongoUri,
+      `const rows = await db.collection('agent_devices')
+      .find({ deviceId: { $in: JSON.parse(process.argv[2]) } }).toArray()
+    console.log(JSON.stringify(rows.map((row) => row.deviceId)))`,
+      JSON.stringify(deviceIds),
+    ),
   ) as string[]
 }
 
 /** The device ids the cleanup recorded on the team, as GET /teams would hand them to a client. */
 function recorded(mongoUri: string, teamId: string): string[] {
-  const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const team = await client.db('nuphos_e2e').collection('teams')
-      .findOne({ _id: new ObjectId(process.argv[2]) })
-    console.log(JSON.stringify((team?.freeBoxesDeleted ?? []).map((box) => box.deviceId)))
-    await client.close()`
-
   return JSON.parse(
-    execFileSync('bun', ['-e', script, mongoUri, teamId], {
-      cwd: BACKEND_DIR,
-      encoding: 'utf8',
-      timeout: 10_000,
-    }),
+    inDatabase(
+      mongoUri,
+      `const team = await db.collection('teams').findOne({ _id: new ObjectId(process.argv[2]) })
+    console.log(JSON.stringify((team?.freeBoxesDeleted ?? []).map((box) => box.deviceId)))`,
+      teamId,
+    ),
   ) as string[]
 }
 
 /** Makes the stack's signed-in user a member of `teamId`, which GET /teams can only list with an owner and a creation time. */
 function join(mongoUri: string, fromTeam: string, teamId: string) {
-  const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const teams = client.db('nuphos_e2e').collection('teams')
+  inDatabase(
+    mongoUri,
+    `const teams = db.collection('teams')
     const { members, ownerID, createdAt } = await teams.findOne({ _id: new ObjectId(process.argv[2]) })
-    await teams.updateOne({ _id: new ObjectId(process.argv[3]) }, { $set: { members, ownerID, createdAt } })
-    await client.close()`
-
-  execFileSync('bun', ['-e', script, mongoUri, fromTeam, teamId], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
+    await teams.updateOne({ _id: new ObjectId(process.argv[3]) }, { $set: { members, ownerID, createdAt } })`,
+    fromTeam,
+    teamId,
+  )
 }
 
 /** The device ids a member sees on a team over GET /teams. */
@@ -155,14 +139,12 @@ async function listed(stack: Stack, teamId: string): Promise<string[]> {
 
 /** Ends the team's start, as the resume finishing does. */
 function release(mongoUri: string, teamId: string) {
-  const script = `
-    import { MongoClient, ObjectId } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    await client.db('nuphos_e2e').collection('teams')
-      .updateOne({ _id: new ObjectId(process.argv[2]) }, { $unset: { boxStartLease: '' } })
-    await client.close()`
-
-  execFileSync('bun', ['-e', script, mongoUri, teamId], { cwd: BACKEND_DIR, timeout: 10_000 })
+  inDatabase(
+    mongoUri,
+    `await db.collection('teams')
+      .updateOne({ _id: new ObjectId(process.argv[2]) }, { $unset: { boxStartLease: '' } })`,
+    teamId,
+  )
 }
 
 try {

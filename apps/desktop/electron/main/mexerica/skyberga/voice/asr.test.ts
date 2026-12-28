@@ -58,10 +58,12 @@ test('apple-speech adapter returns voice_local_unavailable off macOS and parses 
   child.stdout.write(JSON.stringify({ type: 'final', text: 'e aí', cut: true }) + '\n')
   child.stdout.write(JSON.stringify({ type: 'final', text: 'a'.repeat(2001) }) + '\n')
   await new Promise((r) => setTimeout(r, 15))
+  macEngine.hurry?.('rola para baixo')
   await macEngine.stop()
 
   assert.equal(killed, true)
   assert.ok(sentStdin.some((line) => line.includes('"onDeviceOnly":true')))
+  assert.ok(sentStdin.some((line) => line.includes('{"op":"hurry","text":"rola para baixo"}')))
   assert.ok(macEvents.some((e) => e.type === 'partial' && e.text === 'rola'))
   assert.ok(macEvents.some((e) => e.type === 'final' && e.text === 'rola para baixo'))
   assert.deepEqual(macEvents.slice(-3), [

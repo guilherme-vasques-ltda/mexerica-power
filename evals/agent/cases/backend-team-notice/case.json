@@ -1,0 +1,60 @@
+{
+  "title": "New backend feature folder with its own router and collection",
+  "split": "holdout",
+  "source": "CI: layer ceiling backend/mexerica->middleware (13 branches), route access table, collection without export rule (3)",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/**ts' 'mexerica-notice'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "route-table",
+      "run": "bash $EVAL_DIR/checks/bun-test.sh src/routes/route-access.test.ts",
+      "weight": 2
+    },
+    {
+      "id": "layers",
+      "run": "node $EVAL_DIR/checks/layers.mjs",
+      "weight": 2
+    },
+    {
+      "id": "behaviour",
+      "run": "bash $EVAL_DIR/checks/bun-test.sh src/mexerica/team-data/registry.test.ts src/mexerica/team-data/origin/catalog.test.ts src/mexerica/bot-deletion/coverage.test.ts",
+      "weight": 2
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "typecheck",
+      "run": "bash $EVAL_DIR/checks/typecheck.sh backend",
+      "weight": 2
+    },
+    {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

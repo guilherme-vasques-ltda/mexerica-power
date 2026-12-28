@@ -67,7 +67,7 @@ permissions:
 #   the e2e shards a change reaches);
 # - nightly runs everything: the Linux jobs and e2e from the `nightly` dispatch, the macOS
 #   jobs from the weekday schedule (or the `macos` dispatch);
-# - every release (workflow_call) runs everything at once, on hosted Macs.
+# - every release (workflow_call) runs everything but the nightly-only jobs, on hosted Macs.
 # A Linux job runs in full mode when `inputs.nightly || inputs.ref`, a macOS job when
 # `inputs.ref || inputs.macos` or on the schedule.
 jobs:
@@ -730,8 +730,7 @@ jobs:
 
   # The Desktop app driven against a real backend, MongoDB, file store and OpenAB,
   # with a deterministic agent in place of a model: `bun run e2e` with one chain,
-  # the same command a contributor runs. It runs on pull requests and on main after
-  # a merge; the merge queue skips it (see `if`).
+  # the same command a contributor runs. See `if` for when it runs.
   e2e:
     # The five chains of the main scenarios (E2E_SHARD names a file in scripts/e2e/chains) and the suites
     # that start a stack of their own run side by side; the first shard keeps the check name
@@ -809,7 +808,7 @@ jobs:
           bun install --frozen-lockfile
           (cd apps/backend && bun install --frozen-lockfile)
           (cd apps/desktop && pnpm install --frozen-lockfile)
-      # Before the 35-minute run, since a scenario that does not typecheck fails late and
+      # Before the e2e run, since a scenario that does not typecheck fails late and
       # obscurely. Here rather than in its own job: the scenarios reach into the Desktop
       # sources, so they need the install above to resolve what those import.
       - name: Typecheck the scenarios
@@ -888,6 +887,13 @@ jobs:
         run: |
           mkdir -p "$E2E_ARTIFACTS"
           xvfb-run --auto-servernum bun run e2e:bot-onboarding
+      - name: Walk the first-run tour with a new account
+        if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e-onboarding-tour
+        run: |
+          mkdir -p "$E2E_ARTIFACTS"
+          xvfb-run --auto-servernum bun run e2e:onboarding-tour
       # How fast a chat shows after its row is clicked, against the budgets in run-chat-switch.ts.
       - name: Time chat switches
         if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
@@ -934,6 +940,14 @@ jobs:
         run: |
           mkdir -p "$E2E_ARTIFACTS"
           bun run e2e:ci-wake
+      # A PR opened with its session's sealed trailer is linked to that session (#6665).
+      - name: Link a pull request to the session that opened it
+        if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
+        env:
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e-pr-autobind
+        run: |
+          mkdir -p "$E2E_ARTIFACTS"
+          bun run e2e:pr-autobind
       # A free Box nobody started for a week is deleted; one that ran is kept (#6122).
       - name: Delete an unstarted free Box
         if: steps.plan.outputs.run == 'true' && (matrix.part == 'standalone' && (github.event_name != 'workflow_dispatch' || !inputs.real_disk))
@@ -962,6 +976,9 @@ jobs:
             ${{ runner.temp }}/e2e-onboarding
             !${{ runner.temp }}/e2e-onboarding/mongo
             !${{ runner.temp }}/e2e-onboarding/sign-in
+            ${{ runner.temp }}/e2e-onboarding-tour
+            !${{ runner.temp }}/e2e-onboarding-tour/mongo
+            !${{ runner.temp }}/e2e-onboarding-tour/sign-in
             ${{ runner.temp }}/e2e-chat-switch
             !${{ runner.temp }}/e2e-chat-switch/mongo
             !${{ runner.temp }}/e2e-chat-switch/sign-in
@@ -986,6 +1003,9 @@ jobs:
             ${{ runner.temp }}/e2e-ci-wake
             !${{ runner.temp }}/e2e-ci-wake/mongo
             !${{ runner.temp }}/e2e-ci-wake/sign-in
+            ${{ runner.temp }}/e2e-pr-autobind
+            !${{ runner.temp }}/e2e-pr-autobind/mongo
+            !${{ runner.temp }}/e2e-pr-autobind/sign-in
             ${{ runner.temp }}/e2e-free-box-reissue
             !${{ runner.temp }}/e2e-free-box-reissue/mongo
             !${{ runner.temp }}/e2e-free-box-reissue/sign-in
@@ -1058,13 +1078,11 @@ jobs:
           (env -u NUPHOS_AGENT_HOME node "$RUNNER_TEMP/host.mjs" 2>&1 || true) | tee /dev/stderr | grep -qF 'NUPHOS_AGENT_HOME is not set'
 
   # Some tests only run on macOS (the keychain, macOS config paths), and the
-  # native addon only compiles there. A PR or queue entry gets the Mac only when
+  # native addon only compiles there. A PR gets the Mac only when
   # it changes a packaging input or the addon (desktop_package); every other
   # desktop change is checked by the Linux job above, and its skipped Mac job
   # still passes the required check. The full package runs on main every
   # weekday and before each release, so what only the Mac catches shows up within a day.
-  # Staging and electron-builder are skipped in the queue: the PR already
-  # packaged the same inputs.
   desktop:
     name: Desktop (Nuphos macOS package)
     needs: changes
@@ -1271,7 +1289,7 @@ jobs:
         run: node --test scripts/compare-ios-ui-results.test.mjs scripts/ios-ui-merge-gate.test.mjs
       # BLOCKING. The custom comment-discipline rules are only worth having if
       # they still fire; a rule that silently stops reporting is worse than no
-      # rule. These suites fail if any of the three does.
+      # rule. These suites fail if any of the rules does.
       - name: Test custom ESLint rules
         run: node --test eslint-rules/*.test.mjs
       # BLOCKING, for the same reason. The PreToolUse hook is what stops an
@@ -1350,8 +1368,7 @@ jobs:
   android:
     name: Android (tests, lint)
     needs: changes
-    # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
-    # In the merge queue too, so a pull request cannot merge beside one that broke it on main,
+    # Runs in the merge queue too, so a pull request cannot merge beside one that broke it on main,
     # such as a locale missing the strings another one added (#5708).
     if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || needs.changes.outputs.android == 'true') }}
     runs-on: ubuntu-24.04
@@ -1365,8 +1382,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          # Gradle's dependency and wrapper caches. Only this pull request's later pushes can
-          # read what it saves: nothing runs this job on main.
           cache: ${{ !inputs.no_cache && 'gradle' || '' }}
       - name: Accept SDK licenses and install platform
         run: |
@@ -1443,7 +1458,6 @@ jobs:
   deploy:
     name: Self-hosting (Compose, Helm, Railway)
     needs: changes
-    # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
     if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.deploy == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -1492,7 +1506,6 @@ jobs:
   runtime-adapters:
     name: Runtime adapters
     needs: changes
-    # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
     if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -1536,7 +1549,6 @@ jobs:
     # A real codex-acp session, dropped by the pool and restored with
     # session/load, on the platforms Desktop runs it (#3371).
     needs: changes
-    # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
     if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
     strategy:
       fail-fast: false
@@ -1580,7 +1592,6 @@ jobs:
   runtime-image:
     name: Runtime image (${{ matrix.provider }})
     needs: changes
-    # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
     if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.runtime == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -1622,7 +1633,6 @@ jobs:
   desktop-update:
     name: Desktop updates from the previous release (Linux)
     needs: changes
-    # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
     if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && needs.changes.outputs.desktop_update == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -1689,7 +1699,6 @@ jobs:
   desktop-windows:
     name: Desktop on Windows (agent CLIs, Codex login, Cua Driver, screen)
     needs: changes
-    # Nightly, not before a release: a release never ran this check before it moved into ci.yml.
     if: ${{ github.repository == 'nuphos/nuphos' && !cancelled() && (inputs.nightly || github.event_name != 'merge_group' && (needs.changes.outputs.windows_agent_cli == 'true' || needs.changes.outputs.windows_codex_login == 'true' || needs.changes.outputs.windows_cua == 'true' || needs.changes.outputs.windows_screen == 'true')) }}
     runs-on: windows-2025
     timeout-minutes: 45
@@ -1776,16 +1785,10 @@ jobs:
           "$(npm prefix -g)/codex.cmd" --version
       # Real Codex saves each login by renaming a new auth.json over the old one (#2653).
       # Evidence for the change that moved the login to a hard link, so only when its files change.
-      - name: Before (main) Codex cannot save a login over the hard link
+      - name: The newer login reaches the owner and stays
         if: env.CODEX_LOGIN == 'true'
         working-directory: apps/desktop/electron/main/local-runtime
-        run: |
-          git show origin/main:apps/desktop/electron/main/local-runtime/agent-home.ts > agent-home.main.ts
-          LINK_MODULE=agent-home.main.ts EXPECT=refused node --test ../../../scripts/windows-codex-login-link.ts
-      - name: After (this branch) the newer login reaches the owner and stays
-        if: env.CODEX_LOGIN == 'true'
-        working-directory: apps/desktop/electron/main/local-runtime
-        run: LINK_MODULE=owner-file-link.ts EXPECT=shared node --test ../../../scripts/windows-codex-login-link.ts
+        run: LINK_MODULE=owner-file-link.ts node --test ../../../scripts/windows-codex-login-link.ts
 
       # The bundle a Windows release ships, without openab, which needs a Rust toolchain.
       - name: Stage the win32-x64 bundle
@@ -1919,8 +1922,7 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           FULL: ${{ (inputs.nightly || inputs.ref || inputs.macos || github.event_name == 'schedule') && 'true' || 'false' }}
-          # The checks the main ruleset required one by one before this job replaced them, and the
-          # ones folded in from their own workflows since.
+          # Every check this job must see pass; the main ruleset requires only this job.
           REQUIRED: >-
             ["format", "changes", "ios", "ios-suites", "cli", "backend", "desktop", "dev-scripts",
             "lint-config-integrity", "import-cycles", "backend-lint", "desktop-lint",

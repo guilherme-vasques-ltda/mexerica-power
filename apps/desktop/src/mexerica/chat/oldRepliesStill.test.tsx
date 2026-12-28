@@ -113,6 +113,7 @@ function conversation() {
       captureEarlierAnchor: noop,
       isTeamAdmin: true,
       onRequestFeedbackComment: noop,
+      onWaitingCardDrawn: noop,
     })
 
     // The panel hands the cards a new value every time it draws, as here.

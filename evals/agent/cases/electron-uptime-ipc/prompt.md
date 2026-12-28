@@ -1,0 +1,1 @@
+O renderer precisa saber há quanto tempo o app está aberto. Expõe `window.api.appGetUptime()` no Desktop, que resolve `{ startedAt: string (ISO), uptimeSeconds: number }`, com o tipo declarado num lugar só e usado tanto no main quanto no renderer. Sem tela, só a ponte. Sem commit.

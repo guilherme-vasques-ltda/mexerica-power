@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../api'
-import { LAST_SEEN_KEY, hasUnread, readStoredSlug, storeSlug } from '../lib/whatsNew'
+import { readLocalStorage, writeLocalStorage } from '../app/localStorage'
+import { LAST_SEEN_KEY, hasUnread } from '../lib/whatsNew'
 
 import type { ChangelogEntry, ChangelogState } from '../types/team'
 
@@ -38,7 +39,7 @@ export function useChangelog(): Changelog {
   const [liveState, setLiveState] = useState<ChangelogState>({ kind: 'unavailable' })
   const [devEntries, setDevEntries] = useState<ChangelogEntry[] | null>(null)
   const liveEventTokenRef = useRef(0)
-  const [lastSeen, setLastSeen] = useState(() => readStoredSlug(LAST_SEEN_KEY))
+  const [lastSeen, setLastSeen] = useState(() => readLocalStorage(LAST_SEEN_KEY))
   const [readerEntry, setReaderEntry] = useState<ChangelogEntry | null>(null)
   const closeReader = useCallback(() => setReaderEntry(null), [])
 
@@ -75,7 +76,7 @@ export function useChangelog(): Changelog {
 
   function markSeen() {
     if (!latest) return
-    storeSlug(LAST_SEEN_KEY, latest.slug)
+    writeLocalStorage(LAST_SEEN_KEY, latest.slug)
     setLastSeen(latest.slug)
   }
 

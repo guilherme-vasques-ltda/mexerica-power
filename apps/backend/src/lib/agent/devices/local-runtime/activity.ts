@@ -49,12 +49,11 @@ export type LocalRuntimeTurn = {
   teamId: string
   sessionId: string
   actorUserId: string
-  at?: Date
 }
 
 /** Best effort: a failed write must never fail the turn it describes. */
 export async function recordLocalRuntimeTurn(turn: LocalRuntimeTurn): Promise<void> {
-  const at = turn.at ?? new Date()
+  const at = new Date()
 
   try {
     await sessions().updateOne(

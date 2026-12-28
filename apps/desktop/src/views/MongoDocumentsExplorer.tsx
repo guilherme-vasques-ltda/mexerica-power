@@ -20,8 +20,6 @@ import type { DatabaseQueryAudit, DatabaseQueryResult, MongoReadQueryInput } fro
 import type { QueryOperation } from './mongo/documentsQuery'
 import type { ViewMode } from './mongo/DocumentsResults'
 
-export { HighlightedJson } from './mongo/HighlightedJson'
-
 type Props = {
   teamId: string
   connectionId: string

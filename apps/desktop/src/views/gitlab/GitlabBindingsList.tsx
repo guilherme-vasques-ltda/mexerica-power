@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Table } from '../../components/Table'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
+import { CenteredError, CenteredLoading } from '../CenteredPanels'
 import { useResetOnKey } from '../useResetOnKey'
 
 import type { Column } from '../../components/Table'
@@ -158,20 +159,10 @@ export function BindingsList({
   ]
 
   if (error) {
-    return (
-      <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-error text-[12.5px] max-w-lg text-center whitespace-pre-wrap">
-          {error}
-        </div>
-      </div>
-    )
+    return <CenteredError message={error} surface="gitlab_bindings_list_error" />
   }
   if (bindings === null) {
-    return (
-      <div className="flex-1 flex items-center justify-center text-tertiary text-[12.5px]">
-        {t('Loading…')}
-      </div>
-    )
+    return <CenteredLoading />
   }
 
   return (

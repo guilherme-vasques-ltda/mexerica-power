@@ -4,6 +4,7 @@ import test from 'node:test'
 
 import { loadAllLocalesForTest } from '../i18n/loadAllLocalesForTest.ts'
 
+import { serverApprovalQuestion } from './todoist/tool-labels.ts'
 import {
   mexericaToolLabel,
   mexericaToolNoun,
@@ -273,4 +274,31 @@ test('a tool named by its server, in either form, leaves its error and label by 
 test('a tool name without a server is its own short name', () => {
   assert.equal(shownToolLabel('Ask for approval', 'Task'), 'Ask for approval')
   assert.equal(toolOwnText('Task', 'ask failed'), 'ask failed')
+})
+
+test('every Todoist tool is shown by a label of its own', () => {
+  for (const [name, label] of [
+    ['todoist_projects', 'See Todoist projects'],
+    ['todoist_sections', 'See Todoist sections'],
+    ['todoist_tasks', 'Read Todoist tasks'],
+    ['todoist_task', 'Read a Todoist task'],
+    ['todoist_completed', 'See completed Todoist tasks'],
+    ['todoist_create_task', 'Create a Todoist task'],
+    ['todoist_edit_task', 'Change a Todoist task'],
+    ['todoist_complete_task', 'Complete a Todoist task'],
+    ['todoist_reopen_task', 'Reopen a Todoist task'],
+    ['todoist_move_task', 'Move a Todoist task'],
+    ['todoist_delete_task', 'Delete a Todoist task'],
+  ])
+    assert.equal(mexericaToolLabel(`mcp__nuphos-tools__${name}`), label)
+})
+
+test('a paid Treg use has its label, and its card shows the whole question', () => {
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__treg_call'), 'Use a paid Treg tool')
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__treg_answer'), 'Get a Treg result')
+  const title = 'Use the paid tool · Estimated price: USD 0.01'
+
+  assert.equal(serverApprovalQuestion('treg_call', { title }), title)
+  assert.equal(serverApprovalQuestion('treg_answer', { title }), null)
+  assert.equal(serverApprovalQuestion('treg_call', {}), null)
 })

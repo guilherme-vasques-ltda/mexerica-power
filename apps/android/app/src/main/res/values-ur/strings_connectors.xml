@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="connectors_browser_failed">براؤزر نہیں کھل سکا۔ دوبارہ کوشش سے پہلے Connectors تازہ کریں۔</string>
-    <string name="connectors_select_team">Connectors دیکھنے کے لیے ٹیم منتخب کریں۔</string>
+    <string name="connectors_browser_failed">براؤزر نہیں کھل سکا۔ دوبارہ کوشش سے پہلے کنیکٹرز تازہ کریں۔</string>
+    <string name="connectors_select_team">کنیکٹرز دیکھنے کے لیے ٹیم منتخب کریں۔</string>
     <string name="connectors_waiting_authorization">%1$s کی اجازت کا انتظار ہے۔</string>
     <string name="connectors_browser_return_note">براؤزر سے واپس آنا کنکشن کی تصدیق نہیں کرتا۔</string>
     <string name="connectors_cancel_authorization">اجازت منسوخ کریں</string>
-    <string name="connectors_load_failed">Connectors لوڈ نہیں ہو سکے۔</string>
+    <string name="connectors_load_failed">کنیکٹرز لوڈ نہیں ہو سکے۔</string>
     <string name="connectors_retry">دوبارہ کوشش کریں</string>
-    <string name="connectors_empty_title">ابھی کوئی Connectors نہیں</string>
+    <string name="connectors_empty_title">ابھی کوئی کنیکٹرز نہیں</string>
     <string name="connectors_empty_body_admin">کلاؤڈ اکاؤنٹ یا انٹیگریشن جوڑیں تاکہ AI اس میں کام کر سکے۔</string>
     <string name="connectors_empty_body_member">ٹیم ایڈمن کلاؤڈ اکاؤنٹس اور انٹیگریشنز جوڑ سکتے ہیں۔</string>
     <string name="connectors_add">کنیکٹر شامل کریں</string>
-    <string name="connectors_copy_id">Connector ID کاپی کریں</string>
+    <string name="connectors_copy_id">کنیکٹر ID کاپی کریں</string>
     <string name="connectors_search">کنیکٹر تلاش کریں</string>
-    <string name="connectors_clear_search">Connector تلاش صاف کریں</string>
-    <string name="connectors_none_found">کوئی Connectors نہیں ملے</string>
+    <string name="connectors_clear_search">کنیکٹر تلاش صاف کریں</string>
+    <string name="connectors_none_found">کوئی کنیکٹرز نہیں ملے</string>
     <string name="connectors_field_optional">%1$s (اختیاری)</string>
     <string name="connectors_connecting">منسلک ہو رہا ہے…</string>
     <string name="connectors_connect">جڑیں</string>

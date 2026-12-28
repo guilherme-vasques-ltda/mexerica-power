@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
@@ -173,8 +174,11 @@ describe.skipIf(!mongoEnabled)('people of the management area', () => {
 
   test('recording begins once, keeps the sessions still open and marks them', async () => {
     expect(await signInsRecordedSince()).toBeNull()
-    await setupSignInEvents(NOW)
-    await setupSignInEvents(new Date(NOW.getTime() + 1000))
+    await setupSignInEvents(NOW, false)
+    expect(await signInsRecordedSince()).toBeNull()
+    expect(await signInEvents().countDocuments()).toBe(0)
+    await setupSignInEvents(NOW, true)
+    await setupSignInEvents(new Date(NOW.getTime() + 1000), true)
     expect(await signInsRecordedSince()).toEqual(NOW)
     const mine = await signInEvents().find({ userId: ana.toHexString() }).toArray()
 
@@ -182,13 +186,24 @@ describe.skipIf(!mongoEnabled)('people of the management area', () => {
   })
 
   test('a sign-in is recorded with no address, and outlives its session', async () => {
-    await createUserSession(carla.toHexString(), {
+    const client = {
       ip: '203.0.113.44',
       city: 'Recife',
       country: 'BR',
       client: 'nuphos-android/1.54.0',
       userAgent: `agent-${tag}`,
-    })
+    }
+    const previous = config.mexericaGestao.peopleEnabled
+
+    try {
+      config.mexericaGestao.peopleEnabled = false
+      await createUserSession(carla.toHexString(), client)
+      expect(await signInEvents().countDocuments({ source: 'recorded' })).toBe(0)
+      config.mexericaGestao.peopleEnabled = true
+      await createUserSession(carla.toHexString(), client)
+    } finally {
+      config.mexericaGestao.peopleEnabled = previous
+    }
     await userSessions().deleteMany({ userId: carla.toHexString() })
     const event = await signInEvents().findOne({ userId: carla.toHexString(), source: 'recorded' })
 

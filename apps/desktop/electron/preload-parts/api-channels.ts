@@ -5,16 +5,23 @@ import type {
   BotImportSelection,
   BotImportStart,
   BotImportTarget,
-  StarterBotOptions,
 } from '../../src/api/bot-import-types'
+import type { MigrationPick } from '../../shared/mexerica/bot-migration'
 import type { EntityRef } from '../../src/api/entity-ref-types'
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 
 export const channelsApi = {
+  agentInspectBotMigration: (teamId: string) =>
+    ipcRenderer.invoke('agent:inspectBotMigration', teamId),
+  agentStageBotMigration: (
+    target: BotImportStart,
+    id: string,
+    pick: MigrationPick,
+    newCopy?: boolean,
+  ) => ipcRenderer.invoke('agent:stageBotMigration', target, id, pick, newCopy),
+  agentDiscardBotMigration: (id: string) => ipcRenderer.invoke('agent:discardBotMigration', id),
   agentGetBotImportStatus: (target: BotImportTarget, id: string) =>
     ipcRenderer.invoke('agent:getBotImportStatus', target, id),
-  agentPreviewStarterBot: (target: BotImportTarget, options: StarterBotOptions) =>
-    ipcRenderer.invoke('agent:previewStarterBot', target, options),
   agentChooseBotImport: (
     target: BotImportStart,
     newCopy?: boolean | string,
@@ -83,12 +90,21 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:removeChannelAgent', channelId, teamId, agentSessionId),
   agentNotifyMention: (args: {
     messageId: string
+    byBot?: boolean
     title: string
     body: string
     sessionId: string
     teamId?: string
     owner?: string
   }) => ipcRenderer.invoke('agent:notifyMention', args),
+  agentNotifyBotPost: (args: {
+    activitySeq: number
+    title: string
+    body: string
+    sessionId: string
+    teamId: string
+    owner: string
+  }) => ipcRenderer.invoke('agent:notifyBotPost', args),
   agentPostChannelMessage: (
     channelId: string,
     teamId: string,

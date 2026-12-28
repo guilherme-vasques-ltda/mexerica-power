@@ -6,8 +6,6 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import type * as dbActual from '@/lib/db'
 import type * as identityActual from '@/lib/identity'
 
-// Run with: cd apps/backend && bun test src/lib/agent/devices/join-tokens.test.ts
-
 type Doc = Record<string, unknown>
 
 function matches(doc: Doc, filter: Doc): boolean {

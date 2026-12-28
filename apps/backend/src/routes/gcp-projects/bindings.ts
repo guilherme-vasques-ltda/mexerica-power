@@ -40,7 +40,6 @@ export async function gcpProjectsView(
   bindings: GcpServiceAccountBinding[] | undefined,
   userId: string,
   teamRole: string,
-  _teamId: string,
 ) {
   const isAdmin = teamRole === 'ADMINISTRATOR'
   const all = bindings ?? []
@@ -79,12 +78,7 @@ export function registerGcpBindingRoutes(
     )
 
     return c.json({
-      projects: await gcpProjectsView(
-        doc?.gcpServiceAccounts,
-        c.get('userId'),
-        c.get('teamRole'),
-        c.get('teamId'),
-      ),
+      projects: await gcpProjectsView(doc?.gcpServiceAccounts, c.get('userId'), c.get('teamRole')),
     })
   })
 
@@ -122,9 +116,6 @@ export function registerGcpBindingRoutes(
         )
 
       check(sameAccount?.gcpServiceAccounts ?? [])
-      // After the duplicate check (re-binding a known account adds no
-      // environment) but before the credential round trips.
-
       // Reject a binding unless this team's WIF principal can already
       // impersonate it. GCP BYOS has no shared connector or key fallback.
       await verifyGcpWifImpersonation(serviceAccountEmail, c.get('teamId'))

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import {
   BetterStackApiError,
   betterStackApiErrorMessage,
-  getBetterStackOutgoingWebhook,
+  deleteBetterStackMonitor,
 } from './betterstack'
 
 const originalFetch = globalThis.fetch
@@ -42,10 +42,9 @@ describe('Better Stack API errors', () => {
         headers: { 'Content-Type': 'application/json' },
       })) as unknown as typeof fetch
 
-    const error = await getBetterStackOutgoingWebhook(
-      { uptimeApiToken: 'test-token' },
-      '84410',
-    ).catch((value: unknown) => value)
+    const error = await deleteBetterStackMonitor({ uptimeApiToken: 'test-token' }, '84410').catch(
+      (value: unknown) => value,
+    )
 
     expect(error).toBeInstanceOf(BetterStackApiError)
     expect((error as BetterStackApiError).status).toBe(404)

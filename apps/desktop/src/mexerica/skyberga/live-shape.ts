@@ -3,13 +3,17 @@ import { isLiveCapCents, isLiveConfig } from '../../../../../packages/skyberga/s
 
 import type { SkybergaSettingsState } from './bridge.ts'
 
-export const LIVE = ['liveConfig', 'liveConsent', 'liveCapCents'] as const
+export const LIVE = ['liveConfig', 'liveConsent', 'liveCapCents', 'windowsLive'] as const
 type Live = Pick<SkybergaSettingsState, (typeof LIVE)[number]>
 
 /** Live choices named by main, or undefined when invalid or missing a config for consent. */
 export function readLive(value: Record<string, unknown>): Live | undefined {
   const live: Live = {}
 
+  if (Object.hasOwn(value, 'windowsLive')) {
+    if (typeof value.windowsLive !== 'boolean') return undefined
+    live.windowsLive = value.windowsLive
+  }
   if (Object.hasOwn(value, 'liveConfig')) {
     const config = value.liveConfig
 

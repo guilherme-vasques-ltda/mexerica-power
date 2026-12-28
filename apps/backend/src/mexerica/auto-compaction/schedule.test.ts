@@ -61,7 +61,6 @@ test('honors the default threshold, provider limits and completed manual compact
   ).toBe('rearm')
   expect(compactionDecision({ ...DEFAULT_AUTO_COMPACTION, enabled: false }, usage)).toBe('skip')
   expect(compactionDecision(DEFAULT_AUTO_COMPACTION, usage, '/compact keep decisions')).toBe('skip')
-  expect(compactionDecision(DEFAULT_AUTO_COMPACTION, usage, 'yes', true)).toBe('skip')
 })
 
 test('only uses valid reported context and an advertised compact command', () => {

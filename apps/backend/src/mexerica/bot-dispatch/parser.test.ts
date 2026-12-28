@@ -10,7 +10,6 @@ import {
   hasMexericaDispatchMarker,
   isGithubBotSender,
   isLinearBotOrLoop,
-  isValidBotHandle,
   MAX_PARSE_INPUT_CHARS,
   MEXERICA_DISPATCH_MARKER,
   resolveBotByHandle,
@@ -77,13 +76,7 @@ describe('bot-dispatch parser', () => {
   })
 
   test('rejects invalid handles, email addresses, and cross-line mentions', () => {
-    expect(isValidBotHandle('a')).toBe(true)
-    expect(isValidBotHandle('a'.repeat(49))).toBe(true)
-    expect(isValidBotHandle('a'.repeat(50))).toBe(false)
-    expect(isValidBotHandle('-bad')).toBe(false)
-    expect(isValidBotHandle('.bad')).toBe(false)
-    expect(isValidBotHandle('foo/bar')).toBe(false)
-
+    expect(extractMentionHandles(`@mexerica ${'a'.repeat(49)}`)).toEqual(['a'.repeat(49)])
     expect(
       extractMentionHandles(
         [

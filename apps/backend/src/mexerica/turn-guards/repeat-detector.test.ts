@@ -112,7 +112,6 @@ describe('createRepeatDetector', () => {
       }
     }
 
-    expect(MAX_REPEAT_SIGNATURES).toBe(256)
     detector.observe(call('old-1', { stale: true }))
     detector.observe(call('old-2', { stale: true }))
     detector.observe(call('recent-1', { fresh: true }))

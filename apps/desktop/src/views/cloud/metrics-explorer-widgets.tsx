@@ -9,7 +9,7 @@ export function RangeButtons({
   rangeMinutes,
   setRangeMinutes,
 }: {
-  rangeMinutes: number
+  rangeMinutes: number | null
   setRangeMinutes: (minutes: number) => void
 }) {
   return (

@@ -34,7 +34,7 @@ export function advertisedProfiles(state?: LocalEngine) {
       version: 1,
       build: state.build,
       profiles: state.profiles.map(
-        ({ instanceId, label, kind, model, sourceInstanceId, ready, models }) => ({
+        ({ instanceId, label, kind, model, sourceInstanceId, ready, models, decisionModels }) => ({
           instanceId,
           botTopicRelay: topicRelayVersion,
           label,
@@ -43,6 +43,7 @@ export function advertisedProfiles(state?: LocalEngine) {
           sourceInstanceId,
           ready,
           ...(models && { models: withinBudget(models) }),
+          ...(decisionModels?.length && { decisionModels: withinBudget(decisionModels) }),
           ...(search?.has(instanceId) && { publicSearchRevision: search.get(instanceId) }),
         }),
       ),

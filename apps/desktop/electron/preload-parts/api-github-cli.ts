@@ -5,7 +5,7 @@ import type {
   GithubRefKey,
   GithubPullRef,
   GithubReviewEvent,
-} from '../../src/types/github-pr-detail.ts'
+} from '../../shared/types/github-pr-detail.ts'
 
 export const githubCliApi = {
   githubCliViewer: () => ipcRenderer.invoke('github-cli:viewer'),

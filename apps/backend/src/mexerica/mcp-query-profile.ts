@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 
-import { zodToJsonSchema } from 'zod-to-json-schema'
+import { z } from 'zod'
 
 import { config } from '@/config'
 
@@ -160,6 +160,6 @@ export function queryMcpDeclaration(profile: McpQueryProfile) {
   return Object.entries(mcpQueryTools[profile]).map(([name, schema]) => ({
     name,
     description: descriptions[name as keyof typeof descriptions],
-    inputSchema: zodToJsonSchema(schema),
+    inputSchema: z.toJSONSchema(schema, { target: 'draft-07', io: 'input' }),
   }))
 }

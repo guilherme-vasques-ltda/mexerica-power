@@ -2,14 +2,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { hitTestMark } from './annotationHistory.ts'
 import {
-  arrowBounds,
-  arrowPath,
+  arrowGeometry,
   clearMarks,
   displayToNatural,
   EMPTY_HISTORY,
   findHitMarkIndex,
-  hitTestMark,
   positionTextLabel,
   pushMarks,
   strokeBounds,
@@ -75,14 +74,14 @@ test('strokePath and strokeBounds handle single, pair, and smoothed multi-point 
   )
 })
 
-test('arrowPath and arrowBounds reject tiny drags and clip to image bounds', () => {
+test('arrowGeometry rejects tiny drags and clips to image bounds', () => {
   const image = { width: 400, height: 300 }
 
-  assert.equal(arrowPath({ x: 10, y: 10 }, { x: 12, y: 11 }, 6, image), null)
-  const path = arrowPath({ x: 100, y: 100 }, { x: 500, y: 100 }, 6, image)
+  assert.equal(arrowGeometry({ x: 10, y: 10 }, { x: 12, y: 11 }, 6, image), null)
+  const path = arrowGeometry({ x: 100, y: 100 }, { x: 500, y: 100 }, 6, image)?.path
 
   assert.ok(path?.includes('L 400 100'))
-  const bounds = arrowBounds({ x: 100, y: 100 }, { x: 200, y: 150 }, 6, image)
+  const bounds = arrowGeometry({ x: 100, y: 100 }, { x: 200, y: 150 }, 6, image)?.bounds
 
   assert.ok(bounds && bounds.width > 100 && bounds.height > 50)
 })

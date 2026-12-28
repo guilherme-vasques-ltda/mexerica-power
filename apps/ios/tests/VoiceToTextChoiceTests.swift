@@ -112,6 +112,16 @@ enum VoiceToTextChoiceTests {
               "an account not confirmed yet holds the microphone before recording, as no take would be sent")
         check(VoiceToTextChoice.personalHold(offered: offered, confirmed: false, chosen: VoiceToTextChoice.device, keys: .read([])) == .keysLoading,
               "an account not confirmed yet holds even this iPhone, whose pick is not known yet")
+        // A failed take is offered again only while another try may work.
+        for (status, code) in [(408, nil), (429, "voice_transcription_limited"), (500, nil), (502, "voice_provider_unreachable"),
+                               (504, "voice_provider_timeout")] as [(Int, String?)] {
+            check(VoiceToTextChoice.mayPass(status: status, code: code), "\(status) may pass")
+        }
+        for (status, code) in [(402, "subscription_required"), (403, nil), (409, "voice_key_invalid"), (413, "recording_too_large"),
+                               (415, "voice_audio_invalid"), (503, "voice_unavailable")] as [(Int, String?)] {
+            check(!VoiceToTextChoice.mayPass(status: status, code: code), "\(status) \(code ?? "") would only be refused again")
+        }
+
         // A take goes only where it started (MEP-198): a team picked while recording never gets a personal take.
         let personalStart = DictationScope(token: "t1", userID: "u1", teamId: nil)
         check(DictationScope.finish(started: personalStart, now: personalStart)?.teamId == nil,

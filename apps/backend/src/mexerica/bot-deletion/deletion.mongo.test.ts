@@ -27,6 +27,9 @@ import {
   storageSpaces,
   storageUsage,
 } from '../bot-storage/store'
+import { moveBot } from '../projects/conversation'
+import { projectIdOf } from '../projects/github-scope'
+import { nestInProject } from '../projects/nesting'
 import { MEXERICA_TEAM_DATA } from '../team-data/registry'
 import { ORIGIN_CATALOG } from '../team-data/origin/catalog'
 
@@ -624,6 +627,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('deleting an archived Bot', () =>
     await sweepBotDeletions(deps)
     expect(await deletion()).toMatchObject({ homes: [] })
     expect(asked).toEqual([4, 4])
+  })
+
+  test('a Task of its private topic is left with no credentials, as the topic had none', async () => {
+    const below = `${bot}-below`
+
+    await agentConversations().insertOne(
+      conversation(below, { parentSessionId: names.topic }) as never,
+    )
+    await confirmBotDeletion(owner, bot, NAME, clock)
+    await runBotDeletion({ context: context() }, bot)
+    const left = await agentConversations().findOne({ sessionId: below })
+
+    expect(left).not.toHaveProperty('parentSessionId')
+    expect(left?.credentialAccess).toMatchObject({ githubInstallationIds: [], deviceIds: [] })
+  })
+
+  test('what was under it is still held to its project, and gets nothing else from it', async () => {
+    const [task, nested, placed] = ['task', 'nested', 'placed'].map((name) => `${bot}-in-${name}`)
+
+    await agentConversations().updateOne({ sessionId: bot }, { $set: { mexericaProjectId: 'p1' } })
+    await agentConversations().insertMany([
+      conversation(task!, { parentSessionId: bot }),
+      conversation(nested!, { parentSessionId: bot, avatar: '07-ada' }),
+      conversation(placed!, { parentSessionId: bot, mexericaProjectId: 'p2' }),
+    ] as never)
+    const projects = () =>
+      Promise.all([task, nested, placed].map(async (id) => (await projectIdOf(id!))?.projectId))
+
+    expect(await projects()).toEqual(['p1', 'p1', 'p2'])
+    await confirmBotDeletion(owner, bot, NAME, clock)
+    expect(await projects()).toEqual(['p1', 'p1', 'p2'])
+    await runBotDeletion({ context: context() }, bot)
+    expect(await projects()).toEqual(['p1', 'p1', 'p2'])
+    expect(await agentConversations().findOne({ sessionId: task })).not.toHaveProperty(
+      'mexericaProjectId',
+    )
+    await nestInProject(owner, task!, null)
+    expect(await projects()).toEqual(['p1', 'p1', 'p2'])
+    await moveBot({ ...owner, sessionId: nested!, projectId: null })
+    expect(await projects()).toEqual(['p1', undefined, 'p2'])
   })
 
   test('its Tasks keep the credentials and computers chosen for the Bot, and no more', async () => {

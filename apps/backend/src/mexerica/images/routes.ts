@@ -34,7 +34,7 @@ export type ImageRouteDeps = ImageDeps & {
 export const IMAGE_KEY_CHECKS_PER_HOUR = 30
 const HOUR_MS = 60 * 60 * 1000
 
-const keyBody = z.object({ key: z.unknown() })
+const keyBody = z.object({ key: z.unknown().optional() })
 const botBody = z.object({ allowed: z.boolean() }).strict()
 const confirmBody = z.object({ digest: z.string().regex(/^[0-9a-f]{64}$/u) }).strict()
 

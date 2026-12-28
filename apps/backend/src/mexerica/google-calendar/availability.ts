@@ -17,7 +17,9 @@ export function callbackUri(path = CALLBACK_PATH): string | null {
 }
 
 /** Whether people on this server may connect (and use) a Google Calendar now. */
-export function googleCalendarAvailable(settings = config.mexericaGoogleCalendar): boolean {
+export function googleCalendarAvailable(): boolean {
+  const settings = config.mexericaGoogleCalendar
+
   return Boolean(
     settings.enabled &&
     settings.clientId &&
@@ -33,7 +35,9 @@ export function requireGoogleCalendar(): void {
   }
 }
 
-export function calendarClient(settings = config.mexericaGoogleCalendar): GoogleClient {
+export function calendarClient(): GoogleClient {
+  const settings = config.mexericaGoogleCalendar
+
   if (!settings.clientId || !settings.clientSecret) {
     throw new AppError(404, 'google_calendar_unavailable', 'Google Calendar is not available')
   }

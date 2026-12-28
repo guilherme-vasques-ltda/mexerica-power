@@ -24,6 +24,10 @@ export function noticeStillShared(names: string[], computer: string, onOpenCompu
   )
 }
 
+/** Says that a press on the chat's people failed, and why. */
+export const said = (title: string) => (err: unknown) =>
+  toast.apiError(title, err, { fallback: t('Check your connection and try again.') })
+
 /**
  * What a chat invite does to its computer: it may give the invitees use of the whole computer,
  * so the invite says how far it goes. Leaving the chat never takes that back; computer use is
@@ -38,7 +42,7 @@ export function useComputerSharing(
   /** An invite refused for want of the computer: ask, then invite again giving it. */
   const confirmGrant =
     (count: number, inviteGiving: () => Promise<void>, then: () => void) => (err: unknown) => {
-      if (!needsComputerUse(err)) return toast.apiError(t('Failed to add teammates'), err)
+      if (!needsComputerUse(err)) return said(t('Failed to add teammates'))(err)
       setRequest({ count, ...computerUseNeeded(err), confirm: () => inviteGiving().then(then) })
     }
 

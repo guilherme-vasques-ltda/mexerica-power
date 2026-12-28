@@ -7,17 +7,12 @@ mock.module('../../electron/client-version.ts', {
 
 const { authSession } = await import('../../electron/auth-session.ts')
 const { createBot } = await import('../../electron/agent/channels.ts')
-const { setConversationAvatar, setSuggestedBotFace } =
-  await import('../../electron/agent/conversation-title.ts')
-const { createStarterBot } = await import('../views/onboarding/tour/createStarterBot.ts')
-const { botAvatarFile, botAvatarName } = await import('../lib/botAvatars.ts')
+const { setConversationAvatar } = await import('../../electron/agent/conversation-title.ts')
 const { saveBotIdentity } = await import('../lib/saveBotIdentity.ts')
-
-const item = { key: 'nuphos-guide', sessionId: 'bot', privateChatId: 'first-chat' }
 
 test('the legacy editor sends its displayed fallback even on a name-only save', async () => {
   const sent: string[] = []
-  const fallback = botAvatarName(botAvatarFile('s1', 'codaba'))
+  const fallback = '05-rembrandt'
 
   await saveBotIdentity(
     'Before',
@@ -36,9 +31,8 @@ test('the legacy editor sends its displayed fallback even on a name-only save', 
   assert.deepEqual(sent, ['After', fallback, 'none'])
 })
 
-test('an older server creates a legacy Bot and the tour opens its chat without a face PATCH', async (t) => {
+test('an older server creates a legacy Bot', async (t) => {
   authSession.set('test-session', 'u')
-  let applied = 0
   const requests: string[] = []
 
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
@@ -56,50 +50,7 @@ test('an older server creates a legacy Bot and the tour opens its chat without a
   const bot = await createBot('team', { title: 'New Bot', onboarding: true, avatar: 'codaba' })
 
   assert.equal(bot.avatar, '07-ada')
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'window')
-  const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: { removeItem() {} },
-  })
-  Object.defineProperty(globalThis, 'window', {
-    configurable: true,
-    value: {
-      api: {
-        agentPreviewStarterBot: async () => ({ id: 'preview', items: [{ ...item, state: 'new' }] }),
-        agentApplyBotImport: async () => {
-          applied += 1
-
-          return { items: [{ ...item, state: 'applied' }] }
-        },
-        agentSetSuggestedBotFace: setSuggestedBotFace,
-      },
-    },
-  })
-  try {
-    assert.equal(
-      await createStarterBot({
-        teamId: 'team',
-        runtime: { runtimeId: 'runtime', agentRuntime: 'codex' },
-        name: 'Guide',
-        avatar: 'codaba',
-        picks: [],
-      }),
-      'first-chat',
-    )
-    assert.equal(applied, 1)
-    assert.deepEqual(requests, [
-      'GET /agent/bots/capabilities',
-      'POST /agent/bots',
-      'GET /agent/bots/capabilities',
-    ])
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'window', original)
-    else Reflect.deleteProperty(globalThis, 'window')
-    if (storage) Object.defineProperty(globalThis, 'localStorage', storage)
-    else Reflect.deleteProperty(globalThis, 'localStorage')
-  }
+  assert.deepEqual(requests, ['GET /agent/bots/capabilities', 'POST /agent/bots'])
 })
 
 test('only a supporting server gets the visual-only marker for a new mascot', async (t) => {

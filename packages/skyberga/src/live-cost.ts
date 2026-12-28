@@ -8,6 +8,8 @@ import type { LiveConfig, LiveProvider } from './live.ts'
 export const LIVE_CAP_DEFAULT_CENTS = 100
 export const LIVE_CAP_MIN_CENTS = 10
 export const LIVE_CAP_MAX_CENTS = 2000
+/** What one yes adds to the cap of the session on the air, in cents. */
+export const LIVE_CAP_STEP_CENTS = 100
 /** Share of the cap from which the panel warns. */
 export const LIVE_CAP_WARN = 0.8
 

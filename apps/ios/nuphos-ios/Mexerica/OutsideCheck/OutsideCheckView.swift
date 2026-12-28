@@ -104,7 +104,7 @@ struct OutsideCheckSections: View {
                 .font(.footnote)
             }
             fact("Estimated cost", "\(Self.monthlyGoogle.formatted(Self.money)) to \(Self.monthlyBoth.formatted(Self.money)) a month for about \(Self.monthlyTexts.formatted()) texts, charged by Google and OpenAI to your accounts.")
-            fact("When it finds an order", "You see a warning, and the Bot does not act on its own until that reply ends. A message from a webhook waits for you.")
+            fact("When it finds an order", "You see a warning, and the Bot does not act on its own until you write to it again. A message from a webhook waits for you.")
             fact("Bots in groups and webhooks", "The choice and the keys of the Bot's owner count, even when someone else is talking to it.")
         } footer: {
             Text("Up to \(readsPerDay.formatted()) texts a day. Past that, or when an AI does not answer, the free check in Mexerica continues alone.")

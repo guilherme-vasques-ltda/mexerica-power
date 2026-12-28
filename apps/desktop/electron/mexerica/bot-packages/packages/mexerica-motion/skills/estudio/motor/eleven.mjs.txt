@@ -1,0 +1,137 @@
+// API da ElevenLabs. O chamador autoriza a geração e persiste o resultado.
+// https://elevenlabs.io/docs/api-reference/text-to-dialogue/convert-with-timestamps
+// https://elevenlabs.io/docs/api-reference/music/compose
+// https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert
+import {Buffer} from 'node:buffer';
+
+const api = 'https://api.elevenlabs.io';
+const formato = '?output_format=mp3_44100_128';
+const preenchido = valor => typeof valor === 'string' && valor.trim().length > 0;
+const invalida = () => new Error('Resposta inválida da ElevenLabs.');
+
+function duracao(segundos, min, max) {
+  if (!Number.isFinite(segundos) || segundos < min || segundos > max) {
+    throw new Error(`A duração precisa estar entre ${min} e ${max} segundos.`);
+  }
+}
+
+export function validarEleven(input) {
+  switch (input?.kind) {
+    case 'voice':
+      if (!preenchido(input.text) || Array.from(input.text).length > 2000)
+        throw new Error('Informe um texto de até 2.000 caracteres para a voz.');
+      if (!preenchido(input.voiceId) || /\s/.test(input.voiceId))
+        throw new Error('Informe um identificador de voz válido.');
+      if (input.language !== undefined && input.language !== 'pt')
+        throw new Error('Use o código pt para a locução em português.');
+      return;
+    case 'music':
+      if (!preenchido(input.prompt) || Array.from(input.prompt).length > 4100)
+        throw new Error('Descreva a trilha original em até 4.100 caracteres.');
+      duracao(input.seconds, 3, 600);
+      return;
+    case 'effect':
+      if (!preenchido(input.prompt)) throw new Error('Descreva o efeito sonoro.');
+      duracao(input.seconds, 0.5, 30);
+      return;
+    case 'voices':
+    case 'models':
+      return;
+    default:
+      throw new Error('Tipo de pedido da ElevenLabs inválido.');
+  }
+}
+
+async function listarVozes(pedir) {
+  const vozes = new Map();
+  const tokens = new Set();
+  const busca = new URLSearchParams({page_size: '100', include_total_count: 'false'});
+  while (true) {
+    const pagina = await pedir('/v2/voices?' + busca);
+    if (!Array.isArray(pagina?.voices)) throw invalida();
+    for (const voz of pagina.voices) {
+      if (!preenchido(voz?.voice_id)) throw invalida();
+      vozes.set(voz.voice_id, {id: voz.voice_id, name: preenchido(voz.name) ? voz.name : voz.voice_id});
+    }
+    if (!pagina.has_more) return {voices: [...vozes.values()]};
+    const token = pagina.next_page_token;
+    if (!preenchido(token) || tokens.has(token)) throw invalida();
+    tokens.add(token);
+    busca.set('next_page_token', token);
+  }
+}
+
+function audio(bytes, alignment) {
+  if (!bytes.length) throw new Error('A ElevenLabs devolveu um áudio vazio.');
+  const resultado = {bytes, extension: 'mp3'};
+  if (alignment) resultado.alignment = alignment;
+  return resultado;
+}
+
+export async function eleven(input, {key, fetchImpl = fetch} = {}) {
+  validarEleven(input);
+  if (!preenchido(key)) throw new Error('A chave da ElevenLabs não foi configurada.');
+
+  async function pedir(caminho, corpo, binario = false) {
+    const headers = {'xi-api-key': key.trim()};
+    if (corpo) headers['Content-Type'] = 'application/json';
+    let resposta;
+    try {
+      resposta = await fetchImpl(api + caminho, {
+        method: corpo ? 'POST' : 'GET',
+        headers,
+        body: corpo ? JSON.stringify(corpo) : undefined,
+        redirect: 'error',
+        signal: AbortSignal.timeout(corpo ? 600_000 : 30_000),
+      });
+    } catch {
+      // Uma falha de conexão pode ocorrer depois de o pedido já ter sido cobrado.
+      throw new Error('Falha de conexão com a ElevenLabs. Confira o histórico antes de repetir uma geração.');
+    }
+    if (!resposta.ok) throw new Error(`A ElevenLabs recusou o pedido (HTTP ${resposta.status}).`);
+    try {
+      if (!binario) return await resposta.json();
+      const tipo = resposta.headers?.get('content-type') || '';
+      if (tipo && !/^(audio\/mpeg|audio\/mp3|application\/octet-stream)(;|$)/i.test(tipo))
+        throw invalida();
+      return Buffer.from(await resposta.arrayBuffer());
+    } catch {
+      throw invalida();
+    }
+  }
+
+  switch (input.kind) {
+    case 'voices':
+      return listarVozes(pedir);
+    case 'models': {
+      const lista = await pedir('/v1/models');
+      if (!Array.isArray(lista) || lista.some(m => !preenchido(m?.model_id))) throw invalida();
+      return {models: lista.map(m => m.model_id)};
+    }
+    case 'voice': {
+      const dados = await pedir('/v1/text-to-dialogue/with-timestamps' + formato, {
+        model_id: 'eleven_v4',
+        language_code: input.language ?? 'pt',
+        inputs: [{text: input.text, voice_id: input.voiceId}],
+      });
+      if (!preenchido(dados?.audio_base64)) throw invalida();
+      const bytes = Buffer.from(dados.audio_base64, 'base64');
+      if (bytes.toString('base64') !== dados.audio_base64) throw invalida();
+      return audio(bytes, dados.alignment ?? dados.normalized_alignment);
+    }
+    case 'music':
+      return audio(await pedir('/v1/music' + formato, {
+        model_id: 'music_v2_5',
+        prompt: input.prompt,
+        force_instrumental: true,
+        music_length_ms: Math.round(input.seconds * 1000),
+      }, true));
+    case 'effect':
+      return audio(await pedir('/v1/sound-generation' + formato, {
+        model_id: 'eleven_text_to_sound_v3',
+        text: input.prompt,
+        duration_seconds: input.seconds,
+        loop: false,
+      }, true));
+  }
+}

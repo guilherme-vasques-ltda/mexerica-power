@@ -7,21 +7,8 @@ import {
   writeGithubAccountRules,
 } from '../mexerica/github-account-rules/contract.ts'
 
-import type { MapPatch, MapContents } from '../architecture/schema'
-import type { DashboardViewRange } from '../dashboards/schema'
-import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
-import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
-import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
-import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
-import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
-import type { GmailChange } from '../mexerica/gmail-contract'
-import type {
-  ChangelogState,
-  PersonalCredentialDeepLinkPayload,
-  PersonalCredentialProvider,
-  SocialProvider,
-  UpdaterState,
-} from '../types/team.ts'
+import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
+import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent.ts'
 import type {
   AgentChatDeepLinkPayload,
   AgentChatSkillId,
@@ -31,17 +18,27 @@ import type {
   LocalSessionSource,
   MacPermission,
   PastedAttachmentPayload,
-} from './app-types.ts'
-import type { LegalConsentUpdateInput, LegalDocId } from '../../shared/mexerica/legal-consent.ts'
-import type { SkillScope } from './plan-types.ts'
+} from '../../shared/types/app-types.ts'
+import type { SkillScope } from '../../shared/types/plan-types.ts'
+import type { MapPatch, MapContents } from '../architecture/schema'
+import type { DashboardViewRange } from '../dashboards/schema'
+import type { DesignOp, DesignPage, ReviewRequest } from '../design/schema.ts'
+import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
+import type { CatalogConnectionResult, CatalogProject } from '../mexerica/composio/contract'
+import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
+import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
+import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
+import type { GmailChange } from '../mexerica/gmail-contract'
+import type {
+  ChangelogState,
+  PersonalCredentialDeepLinkPayload,
+  PersonalCredentialProvider,
+  SocialProvider,
+  UpdaterState,
+} from '../types/team.ts'
 
 export const appApi = {
-  authUpdateProfile: (input: {
-    name: string
-    username: string
-    avatarURL: string
-    language?: string
-  }) => window.api.authUpdateProfile(input),
+  authUpdateProfile: (input: ProfileUpdate) => window.api.authUpdateProfile(input),
   authAIConsent: () => window.api.authAIConsent(),
   authSetAIConsent: (accepted: boolean) => window.api.authSetAIConsent(accepted),
   mexericaLegalConsentRead: () =>
@@ -67,12 +64,25 @@ export const appApi = {
   atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string; all?: true }) =>
     window.api.atlasCatalogServices(query),
   atlasCatalogConnections: (teamId: string) => window.api.atlasCatalogConnections(teamId),
-  atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
-    window.api.atlasStartCatalogConnection(teamId, toolkit, again),
+  atlasStartCatalogConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => window.api.atlasStartCatalogConnection(teamId, toolkit, again, bots),
+  mexericaBotsToConfirm: (teamId: string, id?: string) =>
+    window.api.mexericaBotsToConfirm(teamId, id),
+  mexericaBotAccess: (teamId: string, id: string) => window.api.mexericaBotAccess(teamId, id),
+  mexericaWriteBotAccess: (teamId: string, id: string, choice: BotAccessChoice, revision: number) =>
+    window.api.mexericaWriteBotAccess(teamId, id, choice, revision),
   atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
     window.api.atlasConnectCatalogInWindow(teamId, toolkit),
-  atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
-    window.api.atlasStartCatalogKeyConnection(teamId, toolkit, again),
+  atlasStartCatalogKeyConnection: (
+    teamId: string,
+    toolkit: string,
+    again?: string,
+    bots?: BotAccessChoice,
+  ) => window.api.atlasStartCatalogKeyConnection(teamId, toolkit, again, bots),
   atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
     window.api.atlasRequestCatalogSetup(teamId, toolkit),
   atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>

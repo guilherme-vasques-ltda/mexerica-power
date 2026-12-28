@@ -35,7 +35,7 @@ enum OnDeviceSpeech {
                     } else if let error {
                         // Nothing heard is an empty take, as with the server's dictation.
                         reading.finish(OnDeviceSpeechResult.silent(error) ? .success("") : .failure(Whisper.Failure(
-                            errorDescription: String(localized: "This iPhone could not turn the recording into text. Try again."))))
+                            errorDescription: String(localized: "This iPhone could not turn the recording into text. Try again."), canRetry: true)))
                     }
                 })
             }

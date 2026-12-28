@@ -1,13 +1,8 @@
-import {
-  MUSE_TERMS_VERSION,
-  parseMuseTerms,
-  voiceOriginIsSafe,
-} from '../../src/mexerica/voice/contract.ts'
+import { MUSE_TERMS_VERSION, parseMuseTerms } from '../../src/mexerica/voice/contract.ts'
 import { signedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 
-import { INSECURE_SERVER } from './voice-errors.ts'
-import { voiceRequest } from './voice-request.ts'
+import { voiceRequest, requireSafeVoice } from './voice-request.ts'
 
 import type { SignedIn } from '../account-request.ts'
 
@@ -46,8 +41,7 @@ async function currentMuseTerms(account: SignedIn) {
 export async function requestMuseKey(method: 'PUT' | 'POST', path: string, body?: { key: string }) {
   const account = await signedIn()
 
-  if (!voiceOriginIsSafe(account.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  requireSafeVoice(account)
   await currentMuseTerms(account)
 
   return voiceRequest(method, path, body, 200, { account })

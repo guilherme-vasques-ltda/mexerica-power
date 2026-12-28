@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { groupTasks, todayProgress } from './groups.ts'
+import { filterCounts, groupTasks, todayProgress } from './groups.ts'
 
 import type { Item } from './contract.ts'
 
@@ -101,5 +101,33 @@ test('progress counts today and the occurrences finished today', () => {
   assert.deepEqual(todayProgress([...items, done], today, 'America/Sao_Paulo'), {
     done: 1,
     total: 4,
+  })
+})
+
+test('Today shows only the completed rows counted by the ring', () => {
+  const finished = { completedAt: '2027-01-10T12:00:00Z', due: { date: today } }
+  const entries = [
+    ...items,
+    item('done', finished),
+    item('archived', { ...finished, archivedAt: finished.completedAt }),
+    item('prior', { ...finished, due: { date: '2027-01-09' } }),
+  ]
+  const rows = groupTasks(entries, 'today', today, 'UTC').find((group) => group.key === 'completed')
+
+  assert.deepEqual(
+    rows?.items.map((item) => item.id),
+    ['done'],
+  )
+  assert.equal(rows?.items.length, todayProgress(entries, today, 'UTC').done)
+})
+
+test('navigation counts pending tasks separately from history', () => {
+  assert.deepEqual(filterCounts(items, today, 'America/Sao_Paulo'), {
+    all: 6,
+    today: 4,
+    upcoming: 1,
+    undated: 1,
+    archived: 0,
+    completed: 1,
   })
 })

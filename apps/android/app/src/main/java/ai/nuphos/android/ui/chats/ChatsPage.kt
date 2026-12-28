@@ -264,7 +264,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                                 rowActions.filter { it.enabled }.map { it.label to it.invoke },
                             fullSwipe = swipeSettings.fullSwipe) {
                             ChatRow(row, typing = row.botTyping(store::typingIn), activity = store.activity(row), role = BotRole.title(bot)?.let { stringResource(it) }, selected = row.sessionId == selectedSessionId, opening = store.openingBotId == row.sessionId,
-                                pinned = pinned, pinEnabled = !store.savingPins, onPin = { pin(row, !pinned) }, actions = rowActions) {
+                                pinned = pinned, pinEnabled = !store.savingPins, onPin = { pin(row, !pinned) }, actions = rowActions, bot = bot) {
                                 // A tap on any row first closes an open swipe, as on iOS.
                                 if (swipes.revealedId != null) swipes.dismiss()
                                 else if (row.isChannel) nav.navigate("channel/${android.net.Uri.encode(row.sessionId)}") { launchSingleTop = true }
@@ -300,7 +300,7 @@ private fun RefreshableChatsState(content: @Composable () -> Unit) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal fun ChatRow(chat: AgentConversation, typing: Boolean, activity: BotActivity, role: String?, selected: Boolean, opening: Boolean,
     pinned: Boolean, pinEnabled: Boolean, onPin: () -> Unit,
-    actions: List<ai.nuphos.android.ui.agent.ConversationRowAction> = emptyList(), onOpen: () -> Unit) {
+    actions: List<ai.nuphos.android.ui.agent.ConversationRowAction> = emptyList(), bot: AgentConversation? = null, onOpen: () -> Unit) {
     val title = if (chat.isChannel) chat.displayTitleForChat else chat.displayTitle
     val preview = chat.previewLine
     var menu by remember { mutableStateOf(false) }
@@ -318,7 +318,7 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, activity: BotActi
         BotConversationPreview(chat)
         PinAction(chat, pinned, pinEnabled) { menu = false; onPin() }
         drag?.MenuItem { menu = false }
-        ai.nuphos.android.mexerica.projects.BotProjectMenuItem(ai.nuphos.android.mexerica.home.LocalMexericaHome.current, chat) { menu = false }
+        ai.nuphos.android.mexerica.projects.BotProjectMenuItem(ai.nuphos.android.mexerica.home.LocalMexericaHome.current, bot) { menu = false }
         actions.forEach { action ->
             DropdownMenuItem(text = { Text(action.label) }, leadingIcon = { Icon(action.icon, null) }, enabled = action.enabled,
                 modifier = Modifier.testTag("bot-menu-${action.id}:${chat.sessionId}"),

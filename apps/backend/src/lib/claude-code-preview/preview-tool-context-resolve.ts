@@ -3,8 +3,10 @@
 // conversation id: locale and the desktop's per-turn context come from the
 // conversation doc, the Slack binding from the thread store.
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { isBot } from '@/lib/agent/db/access'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { coordinatorRole } from '@/mexerica/berga/role'
+import { isSkybergaChat } from '@/mexerica/skyberga/chat-marker'
 
 import type { PreviewToolContext } from './preview-tool-context'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
@@ -23,10 +25,17 @@ export async function resolvePreviewToolContext(args: {
   ])
   const context = conversation?.claudeCodePreviewContext
   const bergaRole = coordinatorRole(conversation, args)
+  const own =
+    conversation?.sessionId === args.sessionId &&
+    conversation.teamId === args.teamId &&
+    conversation.userId === args.userId &&
+    (!args.conversationOwnerUserId || args.conversationOwnerUserId === args.userId)
 
   return {
     userId: args.userId,
     ...(bergaRole ? { bergaRole } : {}),
+    ...(own && isBot(conversation) ? { browserBotId: args.sessionId } : {}),
+    ...(own && isSkybergaChat(conversation) ? { skybergaChat: true } : {}),
     ...(args.conversationOwnerUserId
       ? { conversationOwnerUserId: args.conversationOwnerUserId }
       : {}),
@@ -42,6 +51,7 @@ export async function resolvePreviewToolContext(args: {
     ...(context?.localTools === true ? { localTools: true } : {}),
     ...(context?.secretCard === true ? { secretCard: true } : {}),
     ...(context?.actionUndo === true ? { actionUndo: true } : {}),
+    ...(context?.taskUndo === true ? { taskUndo: true } : {}),
     ...(context?.chartTypes?.length ? { chartTypes: context.chartTypes } : {}),
     ...(context?.uiCatalog?.length ? { uiCatalog: context.uiCatalog } : {}),
     locale: conversation?.metadata?.locale ?? 'en',

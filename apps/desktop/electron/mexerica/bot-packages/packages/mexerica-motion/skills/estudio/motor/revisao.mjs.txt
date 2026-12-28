@@ -1,0 +1,87 @@
+import {validar} from './plano.mjs';
+import {validarStoryboard} from './storyboard.mjs';
+
+// Função independente, também incorporada ao HTML offline. Os limites são sugestões.
+export function revisarTextos(p) {
+  const avisos = [], vistos = new Set();
+  function conferir(campo, texto, inicio, fim, tipo) {
+    if (typeof texto !== 'string' || !texto.trim()) return;
+    const avisar = (criterio, sugestao) => avisos.push({campo, inicio, fim, criterio, sugestao});
+    const frase = texto.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}%]+/gu, ' ').trim();
+    if (!frase) return;
+    if (tipo !== 'legenda') {
+      if (vistos.has(frase)) avisar('repeticao', 'A frase se repete. Se a repetição não for intencional, mostre a próxima ação.');
+      vistos.add(frase);
+    }
+    if (/\b(proximo nivel|experiencia unica|solucao inovadora|potencial ilimitado|revolucione (seu|sua)|o futuro chegou)\b/.test(frase.normalize('NFD').replace(/\p{M}/gu,'')))
+      avisar('generico', 'Troque a expressão genérica por algo que se vê nesta cena.');
+    if (/^(comece agora|saiba mais|clique aqui|descubra mais|experimente agora)$/.test(frase))
+      avisar('acao', p.estilo === 'app' && !p.midia && !tipo
+        ? 'Nomeie a ação, como “Monte sua lista”.'
+        : 'Diga o que a pessoa vai fazer ou abrir.');
+    if (/\d\s*%|\d\s*(?:x|vezes)\s+mais\b|\b(?:número (?:um|1)|resultados? garantidos?)\b/iu.test(texto))
+      avisar('fonte', 'Confirme o dado com a marca antes de publicar.');
+    // A fala não implica texto em tela. Não confundir tempo de locução e de leitura.
+    if (tipo !== 'fala' && [...texto.trim()].length > (fim - inicio) * 18 + 1e-6)
+      avisar('leitura', 'Encurte o texto ou aumente o tempo em tela.');
+  }
+  if (p.cenas) {
+    for (const c of p.cenas) conferir(c.id, c.fala, c.inicio, c.fim, 'fala');
+  } else {
+    if (p.exibicao !== 'limpo') {
+      const a = p.segundos * .25, b = p.segundos * 7 / 10;
+      conferir('titulo', p.titulo, 0, a);
+      conferir('destaque', p.destaque, a, b);
+      conferir('final', p.final, b, p.segundos);
+    }
+    p.legendas?.forEach((l,i) => conferir('legenda '+(i+1), l.texto, l.inicio, l.fim, 'legenda'));
+  }
+  return avisos;
+}
+
+// O film.json do launch-video usa uma linha do tempo de 30 quadros/s mesmo na exportação a 60.
+function revisarFilme(filme, marca) {
+  if (!Array.isArray(filme.shots) || !filme.shots.length || !Number.isSafeInteger(filme.frames))
+    throw Error('Informe shots e frames do projeto de lançamento.');
+  if (marca !== undefined && (typeof marca?.name !== 'string' || !marca.name.trim()))
+    throw Error('Informe o nome da marca em brand.json.');
+  const avisos = [], minimos = new Map([
+    ['name',15], ['word',15], ['verbete',15], ['list',30], ['lines',30],
+    ['tagline',30], ['assinatura',30], ['url',30], ['end-under',30]
+  ]);
+  let inicio = 0, avaliadas = 0;
+  for (const [i, cena] of filme.shots.entries()) {
+    if (typeof cena?.scene !== 'string' || !cena.scene.trim() || cena.from !== inicio ||
+        !Number.isSafeInteger(cena.len) || cena.len < 1 || cena.len > filme.frames - inicio)
+      throw Error('Confira o intervalo e o tipo da cena '+(i+1)+'.');
+    inicio += cena.len;
+    const minimo = minimos.get(cena.scene);
+    if (!minimo) continue;
+    avaliadas++;
+    // Em end-under o nome começa no quadro 5 e aparece letra por letra.
+    const n = marca?.name.length;
+    const entrada = cena.scene === 'end-under' && n ? Math.ceil(5 + (n-1)*Math.min(2,22/n)) : 0;
+    const disponiveis = Math.max(0, cena.len - entrada);
+    if (disponiveis < minimo) avisos.push({
+      campo:'cena '+(i+1), cena:cena.scene, inicio:cena.from/30, fim:inicio/30,
+      criterio:'leitura', quadrosDeLeitura:disponiveis, quadrosSugeridos:minimo,
+      sugestao:'Se for essencial ler, reserve pelo menos '+(minimo+entrada)+' quadros para a cena.'
+    });
+  }
+  if (inicio !== filme.frames) throw Error('A duração das cenas difere do total de quadros.');
+  return {tipo:'lancamento', cenas:filme.shots.length, avaliadas, avisos,
+    escopo:'Estimativa de tempo para tipos de cena conhecidos a 30 fps. '+
+      (marca ? 'Inclui a digitação estimada em end-under.' : 'Sem brand.json, a duração inclui a animação de entrada.')};
+}
+
+export function revisar(dados, marca) {
+  if (dados?.shots !== undefined) return revisarFilme(dados, marca);
+  if (marca !== undefined) throw Error('Use brand.json somente com film.json.');
+  if (dados?.cenas !== undefined) {
+    const {avisos} = validarStoryboard(dados);
+    return {tipo:'storyboard', avisos:revisarTextos(dados), avisosDeMontagem:avisos,
+      escopo:'Falas e estrutura do storyboard. Confira a locução no áudio.'};
+  }
+  return {tipo:'plano', avisos:revisarTextos(validar(dados)),
+    escopo:'Textos e intervalos previstos. Confira a legibilidade na prévia.'};
+}

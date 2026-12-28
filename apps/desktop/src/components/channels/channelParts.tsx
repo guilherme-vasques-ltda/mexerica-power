@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { CornerUpLeft, X } from 'lucide-react'
 import { useContext } from 'react'
@@ -129,9 +130,9 @@ export function ChatHeaderIcon({
   loading: boolean
 }) {
   if (loading)
-    return <span aria-hidden="true" className="size-[22px] shrink-0 rounded-full bg-state-hover" />
+    return <span aria-hidden="true" className="size-7 shrink-0 rounded-full bg-state-hover" />
 
-  return <ChatIcon faces={faces} groupPhoto={groupPhoto} title={title} size={22} />
+  return <ChatIcon faces={faces} groupPhoto={groupPhoto} title={title} size={28} />
 }
 
 // Bots keep their runtime badge wherever their face appears.
@@ -162,21 +163,6 @@ function Face({
     />
   ) : (
     <Avatar src={face.avatarURL} name={face.name} size={size} className="rounded-full" />
-  )
-}
-
-/** What an empty chat shows before its first message. */
-export function ChannelIntro({ faces, title }: { faces?: ChannelFace[]; title: string }) {
-  return (
-    <div className="flex flex-col items-start gap-3 pt-10">
-      <ChatIcon faces={faces} title={title} size={44} />
-      <div className="text-lg font-semibold leading-snug text-main">{title}</div>
-      <div className="max-w-[560px] text-[13px] leading-relaxed text-secondary">
-        {t(
-          'Everyone here sees each message and decides for themselves whether to reply, as in any group chat.',
-        )}
-      </div>
-    </div>
   )
 }
 

@@ -150,3 +150,5 @@ export const botEnv = (params) =>
 /** E2E_LONG_REPLY: about 12k characters, so a few turns outgrow a fresh session's history. */
 export const longReply = (text) =>
   text.includes('E2E_LONG_REPLY') ? ` ${'filler '.repeat(1_700)}` : ''
+export const BOT_SETUP_INSTRUCTIONS =
+  'Review release notes for the project and prepare a weekly summary. Ask before publishing.'

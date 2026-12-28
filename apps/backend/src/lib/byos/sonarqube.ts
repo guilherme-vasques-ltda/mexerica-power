@@ -8,7 +8,6 @@ export {
   resolvePublicSonarqubeTarget,
   SonarqubeApiError,
 } from './sonarqube-network'
-export type { SonarqubeResolvedTarget } from './sonarqube-network'
 export {
   credentialsFromSonarqubeBinding,
   sonarqubeRequest,

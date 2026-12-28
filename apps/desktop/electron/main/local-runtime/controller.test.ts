@@ -36,7 +36,6 @@ function harness(
     writeOwnAgents(path.join(DATA, 'users', user), ['claude-code', 'codex'])
   const events: string[] = []
   const probeHomes: (string | undefined)[] = []
-  let changes = 0
   const seenCli: (AgentCliStatus | null)[] = []
   const exits: ((code: number | null) => void)[] = []
   let tunnelChange:
@@ -82,7 +81,6 @@ function harness(
       cliCache[userId] = value
     },
     onChange: () => {
-      changes += 1
       seenCli.push(controller.state().agents['claude-code'].cli)
     },
     prepareAgentHome: (provider, userDir) =>
@@ -147,7 +145,6 @@ function harness(
     },
     usageReads: () => usageReads,
     usageEnvs,
-    changes: () => changes,
     seenCli,
     cliCache,
     probeHomes,
@@ -758,16 +755,6 @@ test('usage reads the same provider credentials as the running agents', async ()
   )
   assert.equal(usageEnvs.find((entry) => entry.provider === 'codex')?.env.CODEX_HOME, home('codex'))
   await controller.setUser(null)
-})
-
-test('reconnecting Codex after login leaves the Claude process running', async () => {
-  const { controller, events } = harness()
-
-  await controller.setUser('alice')
-  events.length = 0
-  await controller.refresh(true, ['codex'])
-  assert.deepEqual(events, ['stop', started('codex')])
-  await controller.shutdown()
 })
 
 test('a host run by the `nuphos` CLI reports that CLI, which a Box updates by', async () => {

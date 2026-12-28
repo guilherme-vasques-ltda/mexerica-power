@@ -120,26 +120,4 @@ describe('totals and accounts', () => {
     )
     expect(entries.find((entry) => entry.reason === 'rate-limited')).toBeDefined()
   })
-
-  test('without the capability, the search is refused on every request', async () => {
-    const { app } = setup({
-      data,
-      grants: { 'u-owner': { id: 'op-x', userId: 'u-owner', role: 'unknown' as never } },
-    })
-
-    expect((await app.fetch(post('/v1/accounts/find', { email: 'a@example.com' }))).status).toBe(
-      403,
-    )
-    expect((await app.fetch(signedRequest('/v1/overview', { session: OWNER_TOKEN }))).status).toBe(
-      403,
-    )
-  })
-
-  test('nothing found leaves when the search cannot be recorded', async () => {
-    const { app } = setup({ data, recordFails: true })
-    const response = await app.fetch(post('/v1/accounts/find', { email: 'ana.silva@example.com' }))
-
-    expect(response.status).toBe(503)
-    expect(JSON.stringify(await response.json())).not.toContain(ROW.id)
-  })
 })

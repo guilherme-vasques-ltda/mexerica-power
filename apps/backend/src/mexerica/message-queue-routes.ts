@@ -12,6 +12,7 @@ import { activeRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { json, parsed } from './bot-storage/http'
 import { OFFLINE_SEND_CAPABILITY } from './chat-receipts/send-once'
 import { newComputerWaitsAllowed } from './computer-wait/maintenance'
 import { COMPUTER_WAIT_CAPABILITY } from './computer-wait/routes'
@@ -46,26 +47,6 @@ function tooLarge(): never {
     'message_queue_too_large',
     'This queue is too long to reorder. Remove some messages and try again.',
   )
-}
-
-/** The JSON body; an empty body is undefined, and a body that is not JSON a 400. */
-async function json(c: Context): Promise<unknown> {
-  const text = await c.req.text()
-
-  if (!text.trim()) return undefined
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    throw new AppError(400, 'invalid_request', 'Invalid request')
-  }
-}
-
-function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value)
-
-  if (!result.success) throw new AppError(400, 'invalid_request', 'Invalid request')
-
-  return result.data
 }
 
 /** The conversation, when the caller may send in it. */

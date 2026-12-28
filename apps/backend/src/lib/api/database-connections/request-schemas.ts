@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { databaseChangeStatusSchema } from './change-schemas'
 import { objectIdSchema } from './shared'
 
 const catalogRefreshSchema = z
@@ -24,7 +26,7 @@ export const databaseCatalogCollectionQuerySchema = databaseCatalogCollectionsQu
   })
   .strict()
 
-const jsonDocumentSchema = z.record(z.unknown())
+const jsonDocumentSchema = z.record(z.string(), z.unknown())
 
 export const databaseMongoReadQuerySchema = z
   .object({
@@ -33,7 +35,7 @@ export const databaseMongoReadQuerySchema = z
     collection: z.string().min(1).max(512),
     filter: jsonDocumentSchema.default({}),
     projection: jsonDocumentSchema.default({}),
-    sort: z.record(z.union([z.literal(1), z.literal(-1)])).default({}),
+    sort: z.record(z.string(), z.union([z.literal(1), z.literal(-1)])).default({}),
     pipeline: z.array(jsonDocumentSchema).max(50).default([]),
     skip: z.number().int().min(0).max(10_000_000).default(0),
     limit: z.number().int().min(1).max(100).default(100),
@@ -55,7 +57,7 @@ const mongoChangeBaseSchema = z
     collection: z.string().trim().min(1).max(512),
   })
   .strict()
-const mongoChangeDocumentSchema = z.record(z.unknown())
+const mongoChangeDocumentSchema = z.record(z.string(), z.unknown())
 
 export const mongoChangeStatementSchema = z.discriminatedUnion('operation', [
   mongoChangeBaseSchema
@@ -93,6 +95,7 @@ export const mongoChangeStatementSchema = z.discriminatedUnion('operation', [
     .extend({
       operation: z.literal('createIndex'),
       indexKeys: z.record(
+        z.string(),
         z.union([z.literal(1), z.literal(-1), z.literal('text'), z.literal('hashed')]),
       ),
       indexName: z.string().trim().min(1).max(128).optional(),
@@ -133,19 +136,7 @@ export const databaseChangeRequestUpdateSchema = z
   )
 export const databaseChangeRequestListSchema = z
   .object({
-    status: z
-      .enum([
-        'draft',
-        'pending_approval',
-        'approved',
-        'executing',
-        'succeeded',
-        'failed',
-        'rejected',
-        'canceled',
-        'expired',
-      ])
-      .optional(),
+    status: databaseChangeStatusSchema.optional(),
     limit: z.coerce.number().int().min(1).max(200).default(100),
   })
   .strict()

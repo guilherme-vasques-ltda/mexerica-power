@@ -19,8 +19,6 @@ export type McpExtrasCopy = {
   invalidOptionError: string
   invalidDateTimeError: string
   selectOption: string
-  promptBadge: string
-  promptDialogTitle: string
   promptNotice: string
   previewButton: string
   insertButton: string
@@ -46,8 +44,6 @@ const en: McpExtrasCopy = {
   invalidOptionError: 'Select a valid option.',
   invalidDateTimeError: 'Enter a valid date and time.',
   selectOption: 'Select…',
-  promptBadge: 'MCP',
-  promptDialogTitle: 'MCP Prompt',
   promptNotice: 'Content comes from an external MCP server. Review before sending.',
   previewButton: 'Preview',
   insertButton: 'Insert into message',

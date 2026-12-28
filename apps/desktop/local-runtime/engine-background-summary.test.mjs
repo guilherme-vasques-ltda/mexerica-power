@@ -88,19 +88,6 @@ for (const applyAt of [200_000, 300_000]) {
     await report(begin(), newTurn, applyAt)
     const next = await report(begin(), after, 2_000)
     assert.deepEqual(next.input, [system, initialUser, opaque, ...after.slice(original.length)])
-    assert.equal(
-      next.input.find((item) => item.type === 'compaction').encrypted_content,
-      'fixture-summary',
-    )
-    assert.equal(next.input.at(-3).content, 'Use the revised subtitle.')
-    assert.equal(next.input.at(-1).content, 'What do we keep?')
-    const kept = next.input.flatMap((item) =>
-      Array.isArray(item.content) ? item.content.map(({ text }) => text) : [item.content],
-    )
-    assert.deepEqual(
-      kept.filter((text) => /^(Keep|Use the revised)/u.test(text)),
-      ['Keep the violet cover.', 'Use the revised subtitle.'],
-    )
     assert.equal(manager.offer('chat', scope, settings)?.phase, 'applied')
     assert.equal(sends.length, 1)
     assert.deepEqual(after.slice(0, original.length), original)

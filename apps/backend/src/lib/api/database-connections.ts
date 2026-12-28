@@ -4,21 +4,14 @@ import { databaseMonitoringAndChangeOperations } from './database-connections/op
 import type { ApiOperation } from './registry'
 
 export {
-  databaseAccessInputSchema,
-  databaseAgentPolicySchema,
   databaseConnectionCreateSchema,
   databaseConnectionTestSchema,
   databaseConnectionUpdateSchema,
-  databaseEngineSchema,
-  databaseNetworkModeSchema,
-  databaseRelationSchema,
-  databaseTailscaleNetworkSchema,
 } from './database-connections/connection-schemas'
 export {
   databaseCatalogCollectionQuerySchema,
   databaseCatalogCollectionsQuerySchema,
   databaseCatalogQuerySchema,
-  databaseChangeApprovalPolicySchema,
   databaseChangeDecisionSchema,
   databaseChangeExecuteSchema,
   databaseChangeRequestCreateSchema,
@@ -27,7 +20,6 @@ export {
   databaseMongoReadQuerySchema,
   databaseMonitoringHistoryQuerySchema,
   databaseQueryAuditListSchema,
-  mongoChangeStatementSchema,
 } from './database-connections/request-schemas'
 
 export const databaseConnectionApiOperations = [

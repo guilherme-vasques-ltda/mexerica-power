@@ -1,7 +1,8 @@
 // Main-process side of dictation in other apps: registers the system shortcut (on by default,
 // saved under userData), holds the one microphone owner across windows, sends each press to one
 // window only, tells every window to drop a dictation when a meeting takes the microphone, and
-// writes the text to the clipboard. It keeps no dictated text.
+// writes the text to the clipboard. It keeps no dictated text. It also hears from each window
+// whether it has a meeting no note holds yet, so an automatic update waits for it.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -14,6 +15,7 @@ import {
 import { t } from '../i18n.ts'
 
 import { isAuxiliaryWindow } from './auxiliary-windows.ts'
+import { meetingEnded, meetingStarted } from './unsaved-meetings.ts'
 
 import type { GlobalDictationSettings } from '../../../../../packages/personal-areas/src/global-dictation.ts'
 import type { IpcMainInvokeEvent, WebContents } from 'electron'
@@ -165,6 +167,7 @@ function watch(sender: WebContents): void {
   const forget = () => {
     pages.set(id, (pages.get(id) ?? 0) + 1)
     if (holder?.id === id) setHolder(null)
+    meetingEnded(id)
   }
 
   sender.on('did-navigate', forget)
@@ -227,6 +230,11 @@ export const globalDictationChannels = {
     releaseMic(event.sender.id, kind)
 
     return { ok: true }
+  },
+  'meeting:unsaved': ({ sender }: IpcMainInvokeEvent, unsaved: unknown) => {
+    watch(sender)
+    if (unsaved === true) meetingStarted(sender.id)
+    else meetingEnded(sender.id)
   },
   'global-dictation:copy': (_event: unknown, text: string) => {
     const clean = typeof text === 'string' ? text.trim() : ''

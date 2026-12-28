@@ -243,12 +243,7 @@ export function BindGitlabDialog({ open, teamId, onClose, onBound }: Props) {
         )}
 
         {phase.kind === 'idle' && (
-          <BindShareField
-            teamId={teamId}
-            provider="gitlab"
-            value={shareList}
-            onChange={setShareList}
-          />
+          <BindShareField teamId={teamId} value={shareList} onChange={setShareList} />
         )}
         {phase.kind === 'waiting' && (
           <div className="flex flex-col items-center gap-4 py-3">

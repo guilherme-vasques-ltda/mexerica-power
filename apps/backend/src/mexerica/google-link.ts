@@ -141,7 +141,7 @@ export async function captureAccountSocialLink(
   if (!request) return null
   try {
     if (
-      (request.provider ?? 'google') !== provider ||
+      request.provider !== provider ||
       request.status !== 'waiting' ||
       !request.expiresAt ||
       request.expiresAt.getTime() <= Date.now()

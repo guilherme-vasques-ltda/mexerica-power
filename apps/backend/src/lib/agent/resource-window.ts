@@ -42,7 +42,6 @@ const prefix = (id: string) => `atlas:resource-wake:{${id}}:`
 export async function collectResourceEvents(
   redis: Pick<Redis, 'eval'>,
   data: ResourceTurn,
-  windowMs = WINDOW_MS,
 ): Promise<number | ResourceTurn[]> {
   const key = prefix(data.sessionId)
   const result = (await redis.eval(
@@ -52,7 +51,7 @@ export async function collectResourceEvents(
     key + 'event:' + data.messageId,
     data.messageId,
     JSON.stringify(data),
-    windowMs,
+    WINDOW_MS,
     RETENTION_SECONDS,
     key + 'batch:',
   )) as (number | string)[]

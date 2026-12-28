@@ -15,7 +15,6 @@ const theme = params.get('theme') === 'light' ? 'light' : 'dark'
 const screen = params.get('screen') ?? 'picker'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const notFound = {

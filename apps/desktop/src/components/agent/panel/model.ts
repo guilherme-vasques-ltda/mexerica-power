@@ -1,7 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { AGENT_PHASE_LABELS } from './agentPhase'
-
 import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
@@ -52,9 +50,6 @@ export type AgentPromptSeed = {
   // Instruction for the bot that the chat never shows; sent with the seed.
   handoff?: CloudSetupHandoffPart
 }
-
-export { AGENT_PHASE_LABELS }
-export type { AgentPhase }
 
 export type AgentStatus = {
   label: string
@@ -124,8 +119,6 @@ export type Tab = {
   streaming: boolean
   connected: boolean
   phase?: AgentPhase | null
-  /** Server timestamp for the current phase; survives buffered stream replay. */
-  phaseStartedAt?: number | null
   streamId: string | null
   // Set when this tab adopted a run another client started (another device of
   // the same user, a trigger, a Slack turn) to follow along. Compared against
@@ -140,12 +133,6 @@ export type Tab = {
   // Mid-task resubmit (client-tool run / approval resume): suppress the boot
   // ceremony (Connecting… / phase labels) — show one steady label instead.
   bootQuiet?: boolean
-  // Consecutive continuation attempts that have produced NO new assistant
-  // output. Reset to 0 whenever a stream delivers a renderable frame (real
-  // progress proves the backend isn't deterministically broken), when the
-  // user sends a new message, or when a turn ends cleanly. Capped at
-  // MAX_AUTO_RESUME_ATTEMPTS to stop transport-level retry loops.
-  autoResumeAttempts: number
   credentialAccess: AgentCredentialSelection
   // A Task under a Bot uses that conversation's selection and has no picker of its own.
   credentialSource?: { sessionId: string }
@@ -267,20 +254,3 @@ export const AGENT_TURN_COMPLETE_EVENT = 'atlas-turn-complete'
 export const AGENT_TURN_PAUSED_EVENT = 'atlas-turn-paused'
 // First frame of a user turn; carries the input messages that started it.
 export const AGENT_TURN_START_EVENT = 'atlas-turn-start'
-// Cap on CONSECUTIVE no-progress resumes. It covers streams that ended with no
-// terminal frame at all, plus the recoverable stall pauses below; any
-// renderable frame resets the counter. 10 rides out
-// multi-minute infra blips (rolling deploys, all replicas restarting);
-// deterministic failures still die fast because HTTP errors and SSE error
-// frames latch tab.error and skip auto-resume entirely.
-export const MAX_AUTO_RESUME_ATTEMPTS = 10
-// Pause reasons a second attempt can clear. The backend's stall watchdogs fire
-// when the model or a tool goes quiet — a wedge the next request usually shakes
-// loose — so treating them as terminal would turn a transient hiccup into a
-// user-facing failure. Every other reason it names (the output cap, a content
-// filter) reproduces on replay and ends the turn.
-//
-// A recovered pause still gets no "Continuing…" label: a resume is an attempt,
-// not a promise. It rides the same transport budget above, so a backend that
-// stalls every round surfaces instead of looping.
-export const RECOVERABLE_PAUSE_REASONS = new Set(['model-silence', 'tool-execution-timeout'])

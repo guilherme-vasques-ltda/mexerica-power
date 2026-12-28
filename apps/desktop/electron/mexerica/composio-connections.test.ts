@@ -417,3 +417,36 @@ test('the list of services names the team, so "requested" is read per team', asy
   await flow.listCatalogServices({})
   assert.equal(calls.at(-1)?.route, '/composio-catalog/services')
 })
+
+test('the Bots confirmed for a new account go with its start, never with a reconnect or the team', async () => {
+  session = new AbortController()
+  const bots = {
+    mode: 'all' as const,
+    botIds: ['bot-1'],
+    listVersion: 'v1',
+    confirmAllActions: true as const,
+  }
+  const start = (...args: Parameters<typeof flow.startCatalogConnection>) =>
+    flow.startCatalogConnection(...args)
+
+  capabilitiesReply = {
+    composioCatalog: true,
+    composioConnections: true,
+    composioGenericKeys: true,
+    composioTeamConnections: 1,
+  }
+  startReply = { state: 'fixture-bots', authorizeUrl: 'https://connect.composio.dev/link/fixture' }
+  try {
+    await start('team1', 'notes_app', undefined, undefined, undefined, undefined, bots)
+    assert.deepEqual(calls.at(-1)?.body, { toolkit: 'notes_app', bots })
+    await start('team1', 'notes_app', undefined, 'key', undefined, undefined, bots)
+    assert.deepEqual(calls.at(-1)?.body, { toolkit: 'notes_app', bots })
+    await start('team1', 'notes_app', 'c1', undefined, undefined, undefined, bots)
+    assert.deepEqual(calls.at(-1)?.body, { toolkit: 'notes_app', reconnect: 'c1' })
+    await start('team1', 'notes_app')
+    assert.deepEqual(calls.at(-1)?.body, { toolkit: 'notes_app' })
+  } finally {
+    flow.forgetCatalogConnection('fixture-bots')
+    capabilitiesReply = undefined
+  }
+})

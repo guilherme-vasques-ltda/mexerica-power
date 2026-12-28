@@ -25,7 +25,10 @@ export function parseEnvFile(text: string): Record<string, string> {
     const eq = line.indexOf('=')
 
     if (!line || line.startsWith('#') || eq <= 0) continue
-    out[line.slice(0, eq).trim()] = line
+    const key = line.slice(0, eq).trim()
+
+    if (!/^[A-Za-z_]\w*$/.test(key)) continue
+    out[key] = line
       .slice(eq + 1)
       .trim()
       .replace(/^(['"])(.*)\1$/, '$2')

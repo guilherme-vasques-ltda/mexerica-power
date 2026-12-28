@@ -33,7 +33,6 @@ import {
 import { mongoDeliverableStore } from './store'
 
 import type { ProjectActor } from '../service'
-import type { CommentStore } from './comments/store'
 import type { DeliverableDeps } from './service'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
@@ -65,7 +64,6 @@ export function createDeliverableRoutes(
   deps: Partial<DeliverableDeps> & {
     enabled?: () => boolean
     comments?: () => boolean
-    commentStore?: CommentStore
   } = {},
 ) {
   const live: DeliverableDeps = {
@@ -152,7 +150,7 @@ export function createDeliverableRoutes(
       {
         projects: live.projects,
         deliverables: live.store,
-        comments: deps.commentStore ?? mongoCommentStore,
+        comments: mongoCommentStore,
         now: live.now,
       },
       deps.comments,

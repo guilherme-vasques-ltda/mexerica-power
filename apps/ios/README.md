@@ -82,7 +82,7 @@ Commit `Shared/Localizable.xcstrings` with the change: CI fails when the catalog
 
 If you cannot write all eight languages, run the fill script for what Desktop already has, add the rest in English for now, and ask for translations in the pull request; a follow-up commit on the same branch fills them before it merges.
 
-`Shared/Localizable.xcstrings` is shared by the app, the share extension and the widgets, since all three include the `Shared` folder. Legal and consent text, such as the AI consent, account deletion and privacy prompt explanations, is translated only into languages a native speaker has confirmed (#3031), currently zh-Hant and zh-Hans; the other languages show English. Mark it with `comment: "Legal text"` in code (or in the `InfoPlist.xcstrings` entry); `tests/run.sh` fails unless such a string is translated in exactly the languages in its `reviewedLegal` set. To add a reviewed language, translate every legal string and add the language to `reviewedLegal`.
+`Shared/Localizable.xcstrings` is shared by the app, the share extension and the widgets, since all three include the `Shared` folder. Legal and consent text, such as the AI consent, account deletion and privacy prompt explanations, needs every language like any other string. Mark it with `comment: "Legal text"` in code (or in the `InfoPlist.xcstrings` entry).
 
 ## Run on a device
 

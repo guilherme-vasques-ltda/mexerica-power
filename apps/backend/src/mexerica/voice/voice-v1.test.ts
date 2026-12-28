@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test'
 import { DICTATION, dictationTranscriptOf } from './dictation'
 import { dictationHints } from './dictation-hints'
 import { googleTranscriptionRequest } from './google-transcription'
-import { pcmToWav, providerRefusal, SPEECH, synthesize } from './speech'
+import { pcmToWav } from './pcm-to-wav'
+import { providerRefusal, SPEECH, synthesize } from './speech'
 import { TRANSCRIPTION, transcribe, transcriptOf } from './transcription'
 
 function jsonBody(body: RequestInit['body']) {
@@ -45,29 +46,27 @@ test('only the versioned hint shape supplies Portuguese and bounded vocabulary',
   expect([...grok.keys()].at(-1)).toBe('file')
 })
 
-test('compare Google dictation contracts without exposing another production model or a smart mode', async () => {
-  for (const model of ['gemini-3.5-transcribe', 'gemini-transcribe-1'] as const) {
-    const request = googleTranscriptionRequest(secret, audio, hints, model)
+test('Google dictation asks for the verbatim mode with the language and vocabulary hints', async () => {
+  const request = googleTranscriptionRequest(secret, audio, hints)
 
-    expect(JSON.parse(request.init.body)).toEqual({
-      model,
-      store: false,
-      input: [
-        {
-          type: 'audio',
-          data: Buffer.from(audio.bytes).toString('base64'),
-          mime_type: 'audio/wav',
-        },
-      ],
-      generation_config: {
-        transcription_config: {
-          mode: { type: 'verbatim' },
-          language_codes: ['pt-BR'],
-          custom_vocabulary: ['Mexerica', 'Ágata', 'Código'],
-        },
+  expect(JSON.parse(request.init.body)).toEqual({
+    model: 'gemini-3.5-transcribe',
+    store: false,
+    input: [
+      {
+        type: 'audio',
+        data: Buffer.from(audio.bytes).toString('base64'),
+        mime_type: 'audio/wav',
       },
-    })
-  }
+    ],
+    generation_config: {
+      transcription_config: {
+        mode: { type: 'verbatim' },
+        language_codes: ['pt-BR'],
+        custom_vocabulary: ['Mexerica', 'Ágata', 'Código'],
+      },
+    },
+  })
   expect(TRANSCRIPTION.google.model).toBe('gemini-3.5-transcribe')
   const legacy = TRANSCRIPTION.google.request(secret, audio, terms)
 

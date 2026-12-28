@@ -67,7 +67,6 @@ export async function reportFolders(
   project: ProjectDoc,
   device: string,
   report: FolderReport,
-  now = new Date(),
 ) {
   const keep = inProject(project)
   const doc: FolderDoc = {
@@ -77,7 +76,7 @@ export async function reportFolders(
     label: report.label,
     folder: report.folder,
     repos: report.repos.filter((repo) => keep(repo.fullName)),
-    updatedAt: now,
+    updatedAt: new Date(),
   }
 
   await projectFolders().replaceOne({ _id: doc._id }, doc, { upsert: true })

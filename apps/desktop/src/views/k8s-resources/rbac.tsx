@@ -12,7 +12,7 @@ import {
 import { ClusterTable, NamespacedTable } from './tables'
 import { ChipList } from './ui'
 
-import type { BaseProps, NamespacedProps } from './shared'
+import type { Column } from '../../components/Table'
 import type {
   ClusterRoleBindingItem,
   ClusterRoleItem,
@@ -20,6 +20,50 @@ import type {
   RoleItem,
   ServiceAccountItem,
 } from '../../types'
+import type { BaseProps, NamespacedProps } from './shared'
+
+function ruleColumns(summariesWidth: number): Column<Pick<RoleItem, 'rules' | 'rule_summaries'>>[] {
+  return [
+    {
+      key: 'rules',
+      header: t('Rules'),
+      width: 80,
+      sortAccessor: (r) => r.rules,
+      render: (r) => r.rules,
+    },
+    {
+      key: 'rule_summaries',
+      header: t('Rules (target: verbs)'),
+      width: summariesWidth,
+      sortAccessor: (r) => r.rule_summaries.join(','),
+      render: (r) => <ChipList values={r.rule_summaries} />,
+    },
+  ]
+}
+
+function bindingColumns(
+  refWidth: number,
+  subjectsWidth: number,
+): Column<Pick<RoleBindingItem, 'role_ref' | 'subjects'>>[] {
+  return [
+    {
+      key: 'role_ref',
+      header: t('Role Ref'),
+      width: refWidth,
+      sortAccessor: (r) => r.role_ref,
+      render: (r) => (
+        <span className="font-mono text-[12px] text-secondary">{r.role_ref || '-'}</span>
+      ),
+    },
+    {
+      key: 'subjects',
+      header: t('Subjects'),
+      width: subjectsWidth,
+      sortAccessor: (r) => r.subjects.join(','),
+      render: (r) => <ChipList values={r.subjects} />,
+    },
+  ]
+}
 
 export function ServiceAccountsView(props: NamespacedProps<ServiceAccountItem>) {
   return (
@@ -58,22 +102,7 @@ export function RolesView(props: NamespacedProps<RoleItem>) {
       matches={(r, f) =>
         includes(r.name, f) || includes(r.namespace, f) || includes(r.rule_summaries, f)
       }
-      columns={[
-        {
-          key: 'rules',
-          header: t('Rules'),
-          width: 80,
-          sortAccessor: (r) => r.rules,
-          render: (r) => r.rules,
-        },
-        {
-          key: 'rule_summaries',
-          header: t('Rules (target: verbs)'),
-          width: 520,
-          sortAccessor: (r) => r.rule_summaries.join(','),
-          render: (r) => <ChipList values={r.rule_summaries} />,
-        },
-      ]}
+      columns={ruleColumns(520)}
     />
   )
 }
@@ -91,24 +120,7 @@ export function RoleBindingsView(props: NamespacedProps<RoleBindingItem>) {
         includes(r.role_ref, f) ||
         includes(r.subjects, f)
       }
-      columns={[
-        {
-          key: 'role_ref',
-          header: t('Role Ref'),
-          width: 240,
-          sortAccessor: (r) => r.role_ref,
-          render: (r) => (
-            <span className="font-mono text-[12px] text-secondary">{r.role_ref || '-'}</span>
-          ),
-        },
-        {
-          key: 'subjects',
-          header: t('Subjects'),
-          width: 360,
-          sortAccessor: (r) => r.subjects.join(','),
-          render: (r) => <ChipList values={r.subjects} />,
-        },
-      ]}
+      columns={bindingColumns(240, 360)}
     />
   )
 }
@@ -121,22 +133,7 @@ export function ClusterRolesView(props: BaseProps<ClusterRoleItem>) {
       storageKey="cluster-roles"
       deleteTarget={clusterRoleDeleteTarget}
       matches={(r, f) => includes(r.name, f) || includes(r.rule_summaries, f)}
-      columns={[
-        {
-          key: 'rules',
-          header: t('Rules'),
-          width: 80,
-          sortAccessor: (r) => r.rules,
-          render: (r) => r.rules,
-        },
-        {
-          key: 'rule_summaries',
-          header: t('Rules (target: verbs)'),
-          width: 580,
-          sortAccessor: (r) => r.rule_summaries.join(','),
-          render: (r) => <ChipList values={r.rule_summaries} />,
-        },
-      ]}
+      columns={ruleColumns(580)}
     />
   )
 }
@@ -149,24 +146,7 @@ export function ClusterRoleBindingsView(props: BaseProps<ClusterRoleBindingItem>
       storageKey="cluster-role-bindings"
       deleteTarget={clusterRoleBindingDeleteTarget}
       matches={(r, f) => includes(r.name, f) || includes(r.role_ref, f) || includes(r.subjects, f)}
-      columns={[
-        {
-          key: 'role_ref',
-          header: t('Role Ref'),
-          width: 260,
-          sortAccessor: (r) => r.role_ref,
-          render: (r) => (
-            <span className="font-mono text-[12px] text-secondary">{r.role_ref || '-'}</span>
-          ),
-        },
-        {
-          key: 'subjects',
-          header: t('Subjects'),
-          width: 420,
-          sortAccessor: (r) => r.subjects.join(','),
-          render: (r) => <ChipList values={r.subjects} />,
-        },
-      ]}
+      columns={bindingColumns(260, 420)}
     />
   )
 }

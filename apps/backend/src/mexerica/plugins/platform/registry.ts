@@ -1,5 +1,6 @@
 import { validateManifest } from '@mexerica/plugin-sdk'
 
+import { mailManifest } from '../../mail/manifest'
 import { providers } from '../contract'
 
 import type { PluginManifest, PluginManifestInput } from '@mexerica/plugin-sdk'
@@ -85,6 +86,7 @@ export const officialDescriptors: readonly PluginManifestInput[] = [
       },
     ],
   },
+  mailManifest,
 ]
 
 const idOf = (candidate: unknown) =>

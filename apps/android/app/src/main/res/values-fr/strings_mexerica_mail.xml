@@ -75,9 +75,13 @@
     <string name="mexerica_mail_filter_week">7 derniers jours</string>
     <string name="mexerica_mail_filters">Filtres de recherche</string>
     <string name="mexerica_mail_folder_archive">Archives</string>
+    <string name="mexerica_mail_folder_collapse">Réduire %1$s</string>
+    <string name="mexerica_mail_folder_expand">Développer %1$s</string>
     <string name="mexerica_mail_folder_sent">Envoyés</string>
     <string name="mexerica_mail_folder_trash">Corbeille</string>
     <string name="mexerica_mail_folders">Dossiers de messagerie</string>
+    <string name="mexerica_mail_folders_all">Afficher tous les dossiers</string>
+    <string name="mexerica_mail_folders_fewer">Afficher moins de dossiers</string>
     <string name="mexerica_mail_forward">Transférer</string>
     <string name="mexerica_mail_forwarded">Message transféré</string>
     <string name="mexerica_mail_from">De</string>
@@ -92,6 +96,7 @@
     <string name="mexerica_mail_intro">Lisez vos e-mails et répondez-y dans Mexerica. Rien n’est envoyé tant que vous n’avez pas confirmé.</string>
     <string name="mexerica_mail_invalid_address">L’une des adresses n’est pas valide.</string>
     <string name="mexerica_mail_left_out">Ces fichiers dépassaient la limite et n\'ont pas été inclus : %1$s</string>
+    <string name="mexerica_mail_load_failed">La messagerie ne s’est pas chargée.</string>
     <string name="mexerica_mail_load_older">Charger les messages précédents</string>
     <string name="mexerica_mail_loading">Chargement…</string>
     <string name="mexerica_mail_mark_read">Marquer comme lu</string>
@@ -106,6 +111,7 @@
     <string name="mexerica_mail_no_recipient">Pas encore de destinataire</string>
     <string name="mexerica_mail_no_sent_copy">Impossible d’enregistrer une copie dans le dossier Envoyés</string>
     <string name="mexerica_mail_no_subject">(sans objet)</string>
+    <string name="mexerica_mail_not_offered">Ce serveur n’a pas de messagerie.</string>
     <string name="mexerica_mail_older_failed">Impossible de charger les messages plus anciens</string>
     <string name="mexerica_mail_open_connectors">Ouvrir les connecteurs</string>
     <string name="mexerica_mail_open_draft_failed">Impossible d’ouvrir le brouillon</string>

@@ -20,7 +20,8 @@ import {
 import { withMemberLock } from './composio-connection-slots'
 import { composioConnections, pendingConnections } from './composio-connections'
 import { departures, normalizeId } from './composio-departure-marks'
-import { createComposioDepartures, departPair } from './composio-departures'
+import { departPair } from './composio-departure-pair'
+import { createComposioDepartures } from './composio-departures'
 import {
   canonicalizeSetupRequest,
   canonicalizeStoredIds,

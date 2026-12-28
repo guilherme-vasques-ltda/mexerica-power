@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { t } from '../../i18n'
 import { formatTime, formatValue } from '../format'
 import { buildHeatmap } from '../heatmap'
 
@@ -20,9 +21,11 @@ export function HeatmapPanel({ frames, options }: Props) {
       ? (options?.yAxis as { unit?: string }).unit
       : undefined
 
+  const empty = !model || model.times.length === 0 || model.buckets.length === 0
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
+  // The measured element only exists while there is data.
   useEffect(() => {
     const el = containerRef.current
 
@@ -35,12 +38,12 @@ export function HeatmapPanel({ frames, options }: Props) {
     ro.observe(el)
 
     return () => ro.disconnect()
-  }, [])
+  }, [empty])
 
-  if (!model || model.times.length === 0 || model.buckets.length === 0) {
+  if (empty) {
     return (
       <div className="absolute inset-0 flex items-center justify-center text-tertiary text-[12px]">
-        No data
+        {t('No data')}
       </div>
     )
   }

@@ -258,6 +258,7 @@ export function launchAcceptedChatTurn(args: {
         localToolsEnabled: chatCtx.localToolsEnabled,
         secretCardEnabled: chatCtx.secretCardEnabled,
         actionUndo: chatCtx.actionUndo,
+        taskUndo: chatCtx.taskUndo,
         chartTypes: chatCtx.chartTypes,
         uiCatalog: chatCtx.uiCatalog,
         turnPauseClient: chatCtx.turnPauseClient,

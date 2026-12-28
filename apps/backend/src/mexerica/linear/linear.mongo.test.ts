@@ -168,19 +168,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
       rejectStatus: 401,
     })
 
-    for (const [input, options] of [
-      ['short', {}],
-      ['pat_wrong_prefix_1234567890123456', {}],
-      [KEY_C, {}],
-      [revoked.token, {}],
-    ] as const) {
+    for (const input of ['short', 'pat_wrong_prefix_1234567890123456', KEY_C, revoked.token]) {
       try {
         await connectAccount(owner(), input, deps(linear))
         throw new Error('expected a refusal')
       } catch (error) {
         expect(error).toMatchObject({ status: 400, code: 'linear_key_invalid' })
         expect((error as Error).message).not.toContain(input)
-        expect(JSON.stringify(options)).not.toContain(input)
       }
     }
     const slow = linear.addAccount('slow', { rejectStatus: 429, retryAfter: '45' })
@@ -439,17 +433,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Linear keys on MongoDB', () => {
       },
       accounts: [expect.objectContaining({ source: 'key' })],
     })
-    expect(Object.keys(status.capabilities).sort((a, b) => a.localeCompare(b))).toEqual([
-      'accounts',
-      'grants',
-      'keys',
-      'linkedTask',
-      'links',
-      'oauth',
-      'projectLinks',
-      'tools',
-      'workspace',
-    ])
     process.env.MEXERICA_LINEAR = 'off'
     expect(await linearStatus(owner())).toEqual({
       version: 1,

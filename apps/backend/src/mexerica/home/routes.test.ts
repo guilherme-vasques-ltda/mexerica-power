@@ -77,6 +77,7 @@ function harness(triggers: CalendarTrigger[] = []) {
       now: () => NOW,
       loops: false,
       scheduledChecks: false,
+      places: false,
     }),
   )
 
@@ -125,12 +126,33 @@ describe('capabilities', () => {
     })
   })
 
+  test('announces automations by place only while they are on, and serves them only then', async () => {
+    expect(homeCapabilities(false, false, false, true)).toMatchObject({ placeAutomations: 1 })
+    expect(homeCapabilities(false)).not.toHaveProperty('placeAutomations')
+    const off = createMexericaHomeRoutes({
+      loops: false,
+      gateReads: false,
+      scheduledChecks: false,
+      places: false,
+    })
+    const res = await off.request(`/place-automations/${'a'.repeat(24)}/crossings`, {
+      method: 'POST',
+    })
+
+    expect(res.status).toBe(404)
+  })
+
   test('announces loops only while they are on, and serves them only then', async () => {
     const on = new Hono<{ Variables: TeamAuthVariables }>()
 
     on.route(
       '/',
-      createMexericaHomeRoutes({ loops: true, gateReads: false, scheduledChecks: false }),
+      createMexericaHomeRoutes({
+        loops: true,
+        gateReads: false,
+        scheduledChecks: false,
+        places: false,
+      }),
     )
     expect(homeCapabilities(true)).toEqual({
       botSections: 1,
@@ -156,7 +178,12 @@ describe('capabilities', () => {
 
     on.route(
       '/',
-      createMexericaHomeRoutes({ loops: false, gateReads: false, scheduledChecks: true }),
+      createMexericaHomeRoutes({
+        loops: false,
+        gateReads: false,
+        scheduledChecks: true,
+        places: false,
+      }),
     )
     expect(await (await on.request('/capabilities')).json()).toEqual({
       botSections: 1,
@@ -175,7 +202,12 @@ describe('capabilities', () => {
 
     on.route(
       '/',
-      createMexericaHomeRoutes({ loops: false, gateReads: true, scheduledChecks: false }),
+      createMexericaHomeRoutes({
+        loops: false,
+        gateReads: true,
+        scheduledChecks: false,
+        places: false,
+      }),
     )
     expect(homeCapabilities(false, true)).toEqual({
       botSections: 1,

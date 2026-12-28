@@ -1,9 +1,14 @@
 // Original clean-room implementation for Mexerica (MEP-898).
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { locateChatTarget } from '../../components/agent/panel/chatTarget'
 import { openChannelAtPost } from '../../components/channels/postJump'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { messageGoneInChatText } from '../notification-target/texts'
 
+import { readHistoryPage } from './historyPage'
+import type { SearchHistory } from './historyPage'
 import {
   clearPendingMessageReveal,
   getPendingMessageReveal,
@@ -46,32 +51,94 @@ function centerOnceStill(root: HTMLElement | null, reveal: MessageRevealTarget):
   setTimeout(() => over.abort(), SETTLE_MS)
 }
 
+/** Its place is loaded and it is not there. One loaded with nothing to show, or newer than what is loaded, is not gone. */
+function missing(tab: Tab | undefined, { messageId, messageIndex }: MessageRevealTarget) {
+  return (
+    tab !== undefined &&
+    messageIndex < (tab.historyBaseIndex ?? 0) + tab.messages.length &&
+    !tab.messages.some((message) => message.id === messageId)
+  )
+}
+
 export function useSearchMessageReveal(acc: {
+  teamId?: string
   activeTab: Tab | null | undefined
   tabsRef: RefObject<Tab[]>
   panelRootRef: RefObject<HTMLElement | null>
-  loadEarlierMessages: (tabId: string) => Promise<void>
-}): void {
-  const { activeTab, tabsRef, panelRootRef, loadEarlierMessages } = acc
+  loadEarlierMessages: (tabId: string, limit?: number) => Promise<void>
+}): SearchHistory | null {
+  const [history, setHistory] = useState<SearchHistory | null>(null)
+  const { teamId, activeTab, tabsRef, panelRootRef, loadEarlierMessages } = acc
   const target = useSyncExternalStore(subscribeMessageReveal, getPendingMessageReveal)
-  const inFlightRef = useRef<string | null>(null)
+
+  const tabId = activeTab?.id
+  const sessionId = activeTab?.sessionId
+
+  // A new result in the live tail restores ordinary scroll-up paging.
+  const inTail =
+    target &&
+    target.sessionId === sessionId &&
+    target.messageIndex >= (activeTab?.historyBaseIndex ?? 0)
+
+  if (
+    history &&
+    (inTail ||
+      history.teamId !== teamId ||
+      history.sessionId !== sessionId ||
+      history.tabId !== tabId)
+  ) {
+    setHistory(null)
+  }
 
   useEffect(() => {
     const currentTarget = target
 
     if (!currentTarget || currentTarget.conversationKind !== 'agent') return
-    if (activeTab?.sessionId !== currentTarget.sessionId) return
-    const key = `${currentTarget.sessionId}:${currentTarget.messageId}:${currentTarget.toolCallId ?? ''}`
-
-    if (inFlightRef.current === key) return
-    inFlightRef.current = key
+    if (!tabId || sessionId !== currentTarget.sessionId) return
     let cancelled = false
 
     async function run(reveal: MessageRevealTarget) {
+      const openTab = () =>
+        tabsRef.current.find((tab) => tab.id === tabId && tab.sessionId === reveal.sessionId)
       const outcome = await revealAgentConversationMessage({
         target: reveal,
-        getActiveTab: () => tabsRef.current.find((tab) => tab.sessionId === reveal.sessionId),
+        // Nobody waits for it once another conversation is on screen.
+        getActiveTab: () => (cancelled ? undefined : openTab()),
         loadEarlierMessages,
+        openWindow: async (request) => {
+          const tab = openTab()
+
+          if (!tab) return 'not_found'
+          const scope = {
+            teamId,
+            tabId: tab.id,
+            sessionId: tab.sessionId,
+            dismiss: () => {
+              cancelled = true
+              clearPendingMessageReveal(reveal.sessionId, reveal.messageId)
+              setHistory(null)
+            },
+          }
+
+          setHistory(scope)
+          try {
+            const page = await readHistoryPage(teamId, reveal.sessionId, request)
+
+            if (cancelled || !openTab()) return 'not_found'
+            if (!page.messages.some((message) => message.id === reveal.messageId)) {
+              setHistory(null)
+
+              return 'not_found'
+            }
+            setHistory({ ...scope, page })
+
+            return 'shown'
+          } catch {
+            if (!cancelled) setHistory(null)
+
+            return 'failed'
+          }
+        },
         locateMessage: () => locateReveal(panelRootRef.current, reveal),
       })
 
@@ -95,14 +162,19 @@ export function useSearchMessageReveal(acc: {
         }
       }
       clearPendingMessageReveal(reveal.sessionId, reveal.messageId)
+      if (outcome === 'failed')
+        toast.error(t("Couldn't load older messages"), t('Check your connection and try again.'))
+      else if (outcome === 'not_found' && missing(openTab(), reveal))
+        toast.info(messageGoneInChatText())
     }
 
-    void run(currentTarget).finally(() => {
-      if (inFlightRef.current === key) inFlightRef.current = null
-    })
+    void run(currentTarget)
 
     return () => {
       cancelled = true
+      setHistory((current) => (current?.page ? current : null))
     }
-  }, [activeTab?.sessionId, activeTab?.id, loadEarlierMessages, panelRootRef, tabsRef, target])
+  }, [sessionId, tabId, teamId, loadEarlierMessages, panelRootRef, tabsRef, target])
+
+  return history
 }

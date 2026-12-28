@@ -5,11 +5,7 @@ import {
   isCuaGateResult,
   isSkybergaGrant,
 } from '../../../../../packages/skyberga/src/v1.2.ts'
-import type {
-  CommandReply,
-  CuaGateResult,
-  SkybergaGrant,
-} from '../../../../../packages/skyberga/src/v1.2.ts'
+import type { CuaGateResult, SkybergaGrant } from '../../../../../packages/skyberga/src/v1.2.ts'
 
 import { sameGrant } from './session-grant'
 import type { SessionOwner } from './session-grant'
@@ -86,17 +82,6 @@ function isRequest(value: unknown): value is Request {
     operation === 'get_browser_state' &&
     intent.action === 'get_browser_state'
   )
-}
-
-/** HTTP adapters map the closed IPC errors without adding fields to CommandReply. */
-export function skybergaCommandStatus(reply: CommandReply): number {
-  if (reply.ok) return 200
-  const error = reply.error
-
-  if (error === 'busy_session' || error === 'busy_human' || error === 'stale_generation') return 409
-  if (error === 'policy_denied' || error === 'forbidden_surface') return 403
-
-  return error === 'comm_error' ? 503 : 400
 }
 
 export function createSkybergaPolicy(deps: PolicyDeps) {

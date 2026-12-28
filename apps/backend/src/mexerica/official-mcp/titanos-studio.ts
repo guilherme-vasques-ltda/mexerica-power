@@ -9,7 +9,7 @@ const page = z
     cursor: cursor.optional(),
   })
   .strict()
-const id = z.string().uuid()
+const id = z.guid()
 const reads = {
   list_media_library: page,
   get_media_library_asset: z.object({ asset_id: id }).strict(),
@@ -96,7 +96,7 @@ const envelope = z.object({
   error: z.never().optional(),
   result: z.object({
     isError: z.literal(false).optional(),
-    structuredContent: z.object({ result: z.object({ data: z.unknown() }) }),
+    structuredContent: z.object({ result: z.object({ data: z.unknown().optional() }) }),
   }),
 })
 

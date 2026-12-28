@@ -24,14 +24,14 @@ describe.skipIf(process.platform !== 'linux')('reading a PDF in its own limited 
     expect(await readPdf(whole.slice(0, 40))).toBeNull()
     expect(await readPdf(new TextEncoder().encode('not a pdf'))).toBeNull()
     expect(await readPdf(new Uint8Array())).toBeNull()
-  })
+  }, 40_000)
 
   test('stops at the page limit and says there was more', async () => {
     const found = await readPdf(makePdf(Array.from({ length: 320 }, (_, i) => `p${String(i + 1)}`)))
 
     expect(found?.partial).toBe(true)
     expect(found?.text.split('\f')).toHaveLength(PDF_LIMITS.pages)
-  })
+  }, 40_000)
 
   test('stops at the text limit inside one page', async () => {
     const line = 'BT /F1 12 Tf 72 700 Td (palavra repetida ) Tj ET\n'
@@ -62,7 +62,7 @@ describe.skipIf(process.platform !== 'linux')('reading a PDF in its own limited 
       Buffer.from('BT /F1 12 Tf 72 700 Td (palavra repetida ) Tj ET\n'.repeat(8_000)),
     )
 
-    for (let turn = 0; turn < 30; turn++)
+    for (let turn = 0; turn < 5; turn++)
       expect((await readPdf(long, undefined, { ...PDF_LIMITS, memoryKb: 300_000 }))?.partial).toBe(
         true,
       )

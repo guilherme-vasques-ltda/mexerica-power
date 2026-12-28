@@ -247,13 +247,14 @@ test(
       const dependencies = path.join(record.workspacePath, 'node_modules')
 
       await mkdir(dependencies)
-      for (let group = 0; group < 401; group++) {
-        const prefix = path.join(dependencies, `dependency-with-a-long-file-path-${group}`)
+      // Long names, so that listing every file passes the 2 MiB a Git answer may have.
+      for (let group = 0; group < 60; group++) {
+        const prefix = path.join(dependencies, `${'long-directory-name-'.repeat(10)}${group}`)
 
         await mkdir(prefix)
         await Promise.all(
           Array.from({ length: 100 }, (_, index) =>
-            writeFile(path.join(prefix, `dependency-file-${index}.js`), ''),
+            writeFile(path.join(prefix, `${'long-file-name-'.repeat(13)}${index}.js`), ''),
           ),
         )
       }

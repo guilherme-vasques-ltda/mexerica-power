@@ -29,6 +29,23 @@ export function toolNameOf(part: Record<string, unknown>): string | null {
   return null
 }
 
+/** A message stored before a tool's instructions were left out is read without them too. */
+export function withoutStoredInstructions<T extends { parts: unknown[] }>(message: T): T {
+  if (!Array.isArray(message.parts)) return message
+
+  return {
+    ...message,
+    parts: message.parts.map((part) =>
+      part && typeof part === 'object'
+        ? withoutBotInstructions(
+            part as Record<string, unknown>,
+            toolNameOf(part as Record<string, unknown>),
+          )
+        : part,
+    ),
+  }
+}
+
 /** A tool keeps its state and error; only the result body is left out. */
 export function withoutToolOutputs(parts: unknown[]): unknown[] {
   return parts.map((part) => {

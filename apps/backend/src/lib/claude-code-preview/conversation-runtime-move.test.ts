@@ -385,12 +385,6 @@ test('an equivalent move does not overwrite an intervening model change', async 
   expect(conversation.runtimeOperation).toBeUndefined()
 })
 
-test('a move retains the old runtime without needing an online source', async () => {
-  await moveConversationRuntime({ ...conversation }, 'new', 'owner')
-  expect(conversation.previousRuntimeUrls).toEqual(['wss://old/acp'])
-  expect(conversation.runtimeId).toBe('new')
-})
-
 test('a conversation on a retired Nuphos-hosted runtime moves to another agent', async () => {
   const sourceUrl = 'ws://openab-claude-old.openab-runtimes.svc:8080/acp'
 

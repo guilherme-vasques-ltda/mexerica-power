@@ -39,16 +39,14 @@ const AGENDA = id()
 const actor = { userId: USER, teamId: TEAM, sessionId: BERGA, locale: 'pt-BR' }
 const scope = { teamId: TEAM, userId: USER }
 
-let members = new Set([USER])
 const turns: { sessionId: string; messageId: string; text: string }[] = []
 const started: { botId: string; taskId: string; messageId: string; prompt: string }[] = []
-const stopped: string[] = []
 const real = { ...bergaDispatchDeps }
 
 useRedis({ redisEnabled: () => true })
 useIdentity({
   getTeamMembership: (userId: string) =>
-    Promise.resolve(members.has(userId) ? { role: 'MEMBER' } : null),
+    Promise.resolve(userId === USER ? { role: 'MEMBER' } : null),
 })
 useAgentRunStore({
   getActiveAgentRunForSession: () => Promise.resolve(null),
@@ -137,8 +135,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA step outcomes', () => {
   })
 
   beforeEach(async () => {
-    members = new Set([USER])
-    for (const list of [turns, started, stopped]) list.length = 0
+    for (const list of [turns, started]) list.length = 0
     for (const name of ['agent_conversations', 'agent_task_reports'])
       await db().collection(name).deleteMany({ userId: USER })
     await bergaRequests().deleteMany({ userId: USER })
@@ -163,11 +160,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA step outcomes', () => {
 
         return Promise.resolve()
       },
-      stopThread: (_actor: unknown, threadId: string) => {
-        stopped.push(threadId)
-
-        return Promise.resolve()
-      },
+      stopThread: () => Promise.resolve(),
       pickRoute: () => Promise.resolve({ reason: 'Bot machine' }),
       releaseRoute: () => Promise.resolve(),
     })
@@ -294,7 +287,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA step outcomes', () => {
       status: 'failed',
       reasonCode: 'stalled_after_retry',
     })
-    expect(doc.steps[0]!.status).not.toBe('done')
     expect(doc.steps[0]!.outcome).toBeUndefined()
     expect(doc.status).toBe('failed')
     expect(turns).toHaveLength(1)

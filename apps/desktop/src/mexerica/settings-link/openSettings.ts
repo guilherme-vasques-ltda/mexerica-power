@@ -5,27 +5,36 @@ import { leaveSettings } from './leaveGuard.ts'
 // A view with no handle on the workspace (a chat card) asks it to open a Settings section.
 const OPEN_SETTINGS = 'mexerica:open-settings'
 
+type SettingsEvent = CustomEvent<string | { section: string; filter: string }> & {
+  origin?: HTMLElement
+}
+
 /** Opens Settings on `section` in the window's active pane. */
-export function requestSettingsSection(section: string, filter?: string) {
+export function requestSettingsSection(section: string, filter?: string, origin?: HTMLElement) {
   leaveSettings(() =>
     window.dispatchEvent(
-      new CustomEvent(OPEN_SETTINGS, { detail: filter ? { section, filter } : section }),
+      Object.assign(
+        new CustomEvent(OPEN_SETTINGS, { detail: filter ? { section, filter } : section }),
+        {
+          origin,
+        },
+      ),
     ),
   )
 }
 
 /** The pane's side: only the active one opens, so a request opens Settings once. */
 export function useSettingsRequests(
-  open: (section: string, filter?: string) => void,
+  open: (section: string, filter?: string, origin?: HTMLElement) => void,
   active: boolean,
 ) {
   useEffect(() => {
     if (!active) return
     const listener = (event: Event) => {
-      const { detail } = event as CustomEvent<string | { section: string; filter: string }>
+      const { detail, origin } = event as SettingsEvent
 
-      if (typeof detail === 'string') open(detail)
-      else open(detail.section, detail.filter)
+      if (typeof detail === 'string') open(detail, undefined, origin)
+      else open(detail.section, detail.filter, origin)
     }
 
     window.addEventListener(OPEN_SETTINGS, listener)

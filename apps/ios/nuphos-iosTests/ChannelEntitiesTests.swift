@@ -74,6 +74,5 @@ enum ChannelEntitiesTests {
         await session.refresh()
         #expect(Backend.reads == 3)
         #expect(session.entities[todo]?.title == "t1")
-        print("Channel entities passed")
     }
 }

@@ -202,7 +202,9 @@ export function useSkillActions(args: ActionsArgs) {
         )
         await reloadWithSkeleton()
       } catch (err) {
-        toast.apiError(t('Delete failed'), err)
+        toast.apiError(t('Delete failed'), err, {
+          fallback: t('Check your connection and try again.'),
+        })
       }
     },
     [
@@ -219,7 +221,7 @@ export function useSkillActions(args: ActionsArgs) {
   )
 
   const uploadFile = useCallback(
-    async (file: File, keyOverride?: string) => {
+    async (file: File) => {
       if (!canEdit) {
         toast.error(t('Permission denied'), t('Editors and administrators can upload skill files.'))
 
@@ -230,7 +232,7 @@ export function useSkillActions(args: ActionsArgs) {
 
         return
       }
-      let key = (keyOverride ?? uploadKey).trim()
+      let key = uploadKey.trim()
 
       if (key.endsWith('/')) {
         key = `${key}${file.name}`

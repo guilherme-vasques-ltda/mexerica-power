@@ -39,7 +39,6 @@ enum MexericaPeopleLimits {
 }
 
 struct MexericaPeopleCapabilities: Equatable, Sendable {
-    let teamName: String?
     let extras: Bool
     let history: Bool
 }
@@ -121,22 +120,6 @@ struct MexericaPerson: Identifiable, Equatable, Hashable, Sendable, Decodable {
         case id, rev, name, relation, notes, contact, dates, routines, log
     }
 
-    init(
-        id: String, rev: Int, name: String, relation: String = "", notes: String = "",
-        contact: String? = nil, dates: [MexericaPersonDate] = [],
-        routines: [MexericaPersonRoutine] = [], log: [MexericaPersonLogEntry] = []
-    ) {
-        self.id = id
-        self.rev = rev
-        self.name = name
-        self.relation = relation
-        self.notes = notes
-        self.contact = contact
-        self.dates = dates
-        self.routines = routines
-        self.log = log
-    }
-
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -185,20 +168,6 @@ struct MexericaPersonFields: Encodable, Equatable, Sendable {
         try c.encode(dates, forKey: .dates)
         try c.encode(routines, forKey: .routines)
         try c.encodeIfPresent(log, forKey: .log)
-    }
-}
-
-struct MexericaHistoryDraft {
-    let opId = MexericaPeopleAPI.newOpId()
-    let entry: MexericaPersonLogEntry
-
-    init(text: String) {
-        entry = MexericaPersonLogEntry(
-            id: UUID().uuidString.lowercased(),
-            at: ISO8601DateFormatter().string(from: Date()),
-            text: text.trimmingCharacters(in: .whitespacesAndNewlines),
-            sessionId: nil
-        )
     }
 }
 
@@ -254,7 +223,6 @@ struct MexericaPeopleAPI: Sendable {
             let version: Int?
             let personExtras: Int?
             let personLog: Int?
-            let teamName: String?
         }
         let data = try await send("GET", "capability", body: Optional<Int>.none, timeout: 15)
         guard let wire = try? JSONDecoder().decode(Wire.self, from: data),
@@ -262,7 +230,6 @@ struct MexericaPeopleAPI: Sendable {
             throw MexericaPeopleError.unavailable
         }
         return MexericaPeopleCapabilities(
-            teamName: wire.teamName,
             extras: (wire.personExtras ?? 0) >= 1,
             history: (wire.personLog ?? 0) >= 1
         )

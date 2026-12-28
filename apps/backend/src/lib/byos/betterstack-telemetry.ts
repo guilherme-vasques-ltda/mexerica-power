@@ -22,7 +22,6 @@ export async function verifyBetterStackTelemetryToken(
 
 export async function listBetterStackDashboards(
   handle: BetterStackTelemetryHandle,
-  options: { perPage?: number } = {},
 ): Promise<BetterStackDashboard[]> {
   // Better Stack returns 404 (not an empty array) when the team has no
   // dashboards / the dashboards feature isn't provisioned — treat that as empty.
@@ -30,7 +29,6 @@ export async function listBetterStackDashboards(
     TELEMETRY_API_V2,
     handle.telemetryApiToken,
     '/dashboards',
-    { perPage: options.perPage },
   ).catch((err: unknown) => {
     if (err instanceof BetterStackApiError && err.status === 404) return [] as any[]
     throw err
@@ -82,13 +80,11 @@ export async function listBetterStackSources(
 
 export async function listBetterStackCollectors(
   handle: BetterStackTelemetryHandle,
-  options: { perPage?: number } = {},
 ): Promise<BetterStackCollector[]> {
   const items = await betterStackPaginatedRequest<any>(
     TELEMETRY_API_V1,
     handle.telemetryApiToken,
     '/collectors',
-    { perPage: options.perPage },
   )
 
   return items.map((item) => {
@@ -118,7 +114,6 @@ export async function listBetterStackSourceMetrics(
     TELEMETRY_API_V2,
     handle.telemetryApiToken,
     `/sources/${encodeURIComponent(sourceId)}/metrics`,
-    { perPage: 50 },
   )
 
   return items.map((item) => {

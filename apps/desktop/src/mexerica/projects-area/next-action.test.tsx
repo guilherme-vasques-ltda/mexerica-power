@@ -32,6 +32,7 @@ mock.module('../../components/channels/channelParts', () => ({
 }))
 mock.module('../berga/Welcome', () => ({ BergaFace: () => null }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'me' }) }))
+mock.module('../projects/queries', () => ({ useCapability: () => false }))
 mock.module('../projects/client', () => ({
   loadArea: async () => ({ groups: [], placements: [] }),
   localProjectFolder: async () => '/home/me/projects/mexerica',

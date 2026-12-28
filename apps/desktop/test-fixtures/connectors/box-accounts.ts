@@ -39,16 +39,6 @@ export function boxAccountsMocks(
   const providers = [{ id: 'exemplo', costNotice: 'auto_recharge', usdCap: false }]
 
   return {
-    atlasListTeamMembers: () =>
-      Promise.resolve([
-        {
-          id: 'u1',
-          name: 'Ana Exemplo',
-          username: 'ana',
-          email: 'ana@exemplo.com.br',
-          role: params.get('membro') === '1' ? 'EDITOR' : 'ADMINISTRATOR',
-        },
-      ]),
     mexericaBoxAccountsList: () => Promise.resolve({ providers, accounts }),
     mexericaBoxAccountBind: (_team: string, { label, provider, limits }: BoxAccountBind) => {
       const account: BoxAccount = {

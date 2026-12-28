@@ -1,14 +1,12 @@
 import { Hono } from 'hono'
-import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
 import { config } from '@/config'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
-import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { appLink } from '../app-link'
-import { currentEntry } from '../official-mcp/membership'
+import { currentOwner as owner, personSession } from '../official-mcp/person'
 
 import { AGENT_CALLBACK, agentAuthorizationAvailable } from './agent-config'
 import {
@@ -34,7 +32,6 @@ import {
 import { eventInput } from './input'
 
 import type { ConnectionDeps } from './connections'
-import type { Owner } from './events-model'
 import type { FeedFetchDeps } from './feeds/fetch'
 import type { AuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
@@ -56,6 +53,11 @@ const accountBody = z
   .strict()
 const windowQuery = z.object({ from: z.string().max(64), to: z.string().max(64) })
 const eventBody = eventInput.strict()
+/**
+ * The id the app gives a new event, so a repeated save finds the first one: a UUID without dashes
+ * (Google takes a-v and 0-9). In the query, as an older server refuses an unknown field in the body.
+ */
+const newEventId = z.string().regex(/^[0-9a-f]{32}$/u)
 const feedName = z.object({ name: z.string().trim().min(1).max(60) }).strict()
 const feedBody = z
   .object({ name: z.string().trim().min(1).max(60), url: z.string().min(1).max(2048) })
@@ -68,22 +70,7 @@ type Vars = { Variables: AuthVariables & { teamId: string } }
  * a CLI token, an agent run or a conversation's runtime token is refused, since a Bot may hold
  * any of them. Bots reach the calendar only through their tools, under the direct-chat rule.
  */
-export const personSessionOnly = createMiddleware<Vars>(async (c, next) => {
-  if (
-    !c.get('sessionId') ||
-    c.get('cliToken') ||
-    c.get('agentRun') ||
-    c.get('previewConversationOwnerUserId') ||
-    c.get('previewCredentialLimit')
-  ) {
-    throw new AppError(
-      403,
-      'google_calendar_person_only',
-      'Only the person, in the app, can do this',
-    )
-  }
-  await next()
-})
+export const personSessionOnly = personSession('google_calendar_person_only')
 
 /** A person's own Google Calendar in a team: connect, choose calendars, and act on events. */
 export function createGoogleCalendarRoutes(
@@ -98,15 +85,6 @@ export function createGoogleCalendarRoutes(
   })
   team.use('*', personSessionOnly)
 
-  const owner = async (c: { get: (key: 'teamId' | 'userId') => string }): Promise<Owner> => {
-    const teamId = c.get('teamId')
-    const userId = c.get('userId')
-    const membership = await currentEntry(teamId, userId)
-
-    if (membership === null) throw new AppError(403, 'forbidden', 'Only a member of this team')
-
-    return { teamId, userId, membership }
-  }
   const agentOwner = async (c: Context<Vars>) => ({
     ...(await owner(c)),
     id: connectionId(c.req.param('id') ?? ''),
@@ -205,16 +183,21 @@ export function createGoogleCalendarRoutes(
     c.json(await eventsFor(await owner(c), c.req.valid('query'), PERSON, deps)),
   )
 
-  team.post('/accounts/:id/calendars/:calendarId/events', zv('json', eventBody), async (c) =>
-    c.json(
-      await createEventFor(
-        await owner(c),
-        { accountId: c.req.param('id'), calendarId: c.req.param('calendarId') },
-        c.req.valid('json'),
-        PERSON,
-        deps,
+  team.post(
+    '/accounts/:id/calendars/:calendarId/events',
+    zv('query', z.object({ newId: newEventId.optional() })),
+    zv('json', eventBody),
+    async (c) =>
+      c.json(
+        await createEventFor(
+          await owner(c),
+          { accountId: c.req.param('id'), calendarId: c.req.param('calendarId') },
+          c.req.valid('json'),
+          PERSON,
+          deps,
+          c.req.valid('query').newId,
+        ),
       ),
-    ),
   )
 
   team.patch(

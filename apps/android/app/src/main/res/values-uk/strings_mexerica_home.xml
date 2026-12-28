@@ -22,7 +22,7 @@
     <string name="mexerica_home_name_taken">Сесія з такою назвою вже є</string>
     <string name="mexerica_home_name_long">Використовуйте до 40 символів</string>
     <string name="mexerica_home_name_many">Можна створити до 50 сесій</string>
-    <string name="mexerica_home_move_to">Перейти до</string>
+    <string name="mexerica_home_move_to">Перемістити до</string>
     <string name="mexerica_home_move_title">Перемістити %1$s у</string>
     <string name="mexerica_home_move_new">Нова сесія з цим Bot</string>
     <string name="mexerica_home_current">поточний</string>

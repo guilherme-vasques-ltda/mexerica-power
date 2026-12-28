@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import androidx.compose.runtime.getValue
@@ -22,6 +23,8 @@ class WorkspaceWriteReview {
 data class WorkspaceSetupState(
     val busy: Boolean = false,
     val memberships: List<Team> = emptyList(),
+    val joined: Team? = null,
+    val alreadyMember: Boolean = false,
     val discoverable: List<Team> = emptyList(),
     val discoveryLoaded: Boolean = false,
     val error: String? = null,
@@ -48,10 +51,13 @@ class WorkspaceSetupStore(
     private var generation = 0L
     private var active = true
     private var writePending = false
+    /** A confirmed POST is followed only by GETs until that exact membership is visible. */
+    private var confirmedId: String? = null
     private var job: Job? = null
     private fun current(ticket: Long) = active && generation == ticket && sourceCurrent()
 
     fun isSourceCurrent() = sourceCurrent()
+    fun clearJoined() { state = state.copy(joined = null) }
     fun open() { active = true; state = state.copy(reviewRequired = review.required); refresh() }
     fun close() {
         active = false; generation++
@@ -69,7 +75,15 @@ class WorkspaceSetupStore(
                 if (!current(ticket)) return@launch
                 val saved = api.memberships()
                 if (!current(ticket)) return@launch
-                if (!applyMemberships(saved, null)) return@launch
+                val verified = saved.firstOrNull { it.id == confirmedId }
+                if (!applyMemberships(saved, verified)) return@launch
+                if (verified != null) {
+                    confirmedId = null
+                    review.required = false
+                    state = state.copy(memberships = saved, reconciled = true, reviewRequired = false, joined = verified,
+                        message = text(R.string.shell_workspace_selected, verified.name))
+                    return@launch
+                }
                 state = state.copy(memberships = saved, reconciled = true)
                 try {
                     val discovery = api.discoverable()
@@ -98,7 +112,7 @@ class WorkspaceSetupStore(
     private fun write(joinId: String?, action: suspend () -> Team) {
         if (state.busy || state.reviewRequired || review.required || !active || !sourceCurrent()) return
         val ticket = ++generation
-        state = state.copy(busy = true, error = null, message = null, reconciled = false)
+        state = state.copy(busy = true, error = null, message = null, joined = null, alreadyMember = false, reconciled = false)
         writePending = true
         review.required = true
         job = scope.launch {
@@ -112,7 +126,10 @@ class WorkspaceSetupStore(
                     if (!current(ticket)) return@launch
                     when {
                         e is NuphosApi.Failure.Unauthorized -> { review.required = false; expired(); return@launch }
-                        e is WorkspaceAlreadyMember && joinId != null -> target = joinId
+                        e is WorkspaceAlreadyMember && joinId != null -> {
+                            target = joinId
+                            state = state.copy(alreadyMember = true)
+                        }
                         e is NuphosApi.Failure.Http && e.code in 400..499 -> { review.required = false; fail(e); return@launch }
                         e is IllegalArgumentException -> { review.required = false; fail(e); return@launch }
                         else -> uncertain = true
@@ -120,14 +137,17 @@ class WorkspaceSetupStore(
                 }
                 if (!current(ticket)) return@launch
                 // From here, even a failed read must not enable another POST.
+                confirmedId = target
                 state = state.copy(reviewRequired = true,
-                    message = text(R.string.shell_workspace_review_pending))
+                    message = if (target == null) text(R.string.shell_workspace_review_pending)
+                    else text(if (state.alreadyMember) R.string.mex_team_member else R.string.mex_team_joined))
                 val saved = api.memberships()
                 if (!current(ticket)) return@launch
                 val verified = if (uncertain) null else saved.firstOrNull { it.id == target }
                 if (!applyMemberships(saved, verified)) return@launch
                 review.required = verified == null
-                state = state.copy(memberships = saved, reconciled = true,
+                if (verified != null) confirmedId = null
+                state = state.copy(memberships = saved, reconciled = true, joined = verified,
                     reviewRequired = review.required,
                     message = if (verified != null) text(R.string.shell_workspace_selected, verified.name) else
                         text(R.string.shell_workspace_unidentified))
@@ -143,10 +163,15 @@ class WorkspaceSetupStore(
     fun reviewSaved(id: String) {
         if (!active || !sourceCurrent() || state.busy || !state.reconciled) return
         val saved = state.memberships.firstOrNull { it.id == id } ?: return
-        if (applyMemberships(state.memberships, saved)) state = state.copy(message = text(R.string.shell_workspace_selected, saved.name))
+        if (applyMemberships(state.memberships, saved)) {
+            confirmedId = null
+            review.required = false
+            state = state.copy(joined = saved, reviewRequired = false, message = text(R.string.shell_workspace_selected, saved.name))
+        }
     }
     fun confirmReviewed() {
         if (active && sourceCurrent() && !state.busy && state.reconciled) {
+            confirmedId = null
             review.required = false
             state = state.copy(reviewRequired = false, message = text(R.string.shell_workspace_review_complete))
         }

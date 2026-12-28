@@ -9,9 +9,10 @@ import { Table } from '../components/Table'
 import { useReportVisibleError } from '../components/VisibleErrorReporter'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
-import { withResourceListCache, resourceListCacheKey } from '../lib/resourceListCache'
 import { reportFrontendError } from '../lib/frontendErrorReporter'
+import { withResourceListCache, resourceListCacheKey } from '../lib/resourceListCache'
 
+import { applyFilter } from './cloud/shared'
 import { useResourceList } from './useResourceList'
 
 import type { ContextMenuItem } from '../components/ContextMenu'
@@ -22,13 +23,6 @@ type CommonProps = {
   refreshKey: number
   onCount: (n: number) => void
   onLoading?: (loading: boolean) => void
-}
-
-function applyFilter<T>(items: T[], filter: string, getText: (item: T) => string) {
-  if (!filter) return items
-  const f = filter.toLowerCase()
-
-  return items.filter((x) => getText(x).toLowerCase().includes(f))
 }
 
 function ErrorBlock({ message }: { message: string }) {

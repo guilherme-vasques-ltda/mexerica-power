@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.mexerica.removed.RemovedPerson
@@ -14,6 +15,8 @@ data class NuphosUser(
     val language: String = "",
     /** A removed person (MEP-1272): the app's label and a neutral face. */
     val removed: Boolean = false,
+    val review: PublicationReview? = null,
+    val reviewsProfilePhotos: Boolean = false,
 ) {
     val displayName: String
         get() = if (removed) RemovedPerson.label else name.ifEmpty { username.ifEmpty { email } }
@@ -44,6 +47,9 @@ data class NuphosUser(
 }
 
 @Serializable
+data class PublicationReview(val status: String? = null, val reason: String? = null)
+
+@Serializable
 data class Team(
     val id: String,
     val name: String = "",
@@ -72,6 +78,7 @@ data class TeamMember(
     val avatarURL: String? = null,
     val role: String? = null,
     val removedAt: String? = null,
+    val isOwner: Boolean? = null,
 ) {
     val displayName: String
         get() = name.ifEmpty { username.ifEmpty { email } }

@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 
 import type { MongoMonitoringSnapshot } from '@/lib/database-monitoring'
+import type { MongoReadOperation, MongoReadQuery } from '@/lib/database-query/types'
 import type { BindingAccess, EncryptedEnvelope } from '@/models/common'
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -191,7 +192,6 @@ export type DatabaseChangeRequest = {
   updatedAt: Date
 }
 
-export type DatabaseQueryOperation = 'find' | 'aggregate' | 'count' | 'explain'
 export type DatabaseQueryOutcome = 'running' | 'succeeded' | 'rejected' | 'failed'
 
 /**
@@ -212,24 +212,14 @@ export type DatabaseQueryAudit = {
   executionPlane?: 'backend' | 'tailscale-tsnet'
   networkBindingId?: ObjectId | null
   networkTag?: string | null
-  operation: DatabaseQueryOperation
+  operation: MongoReadOperation
   database: string
   collection: string
   queryShape: string[]
   queryStatement?: string
   queryStatementTruncated?: boolean
   queryRedactedFields?: string[]
-  queryInput?: {
-    operation: DatabaseQueryOperation
-    database: string
-    collection: string
-    filter?: Record<string, unknown>
-    projection?: Record<string, unknown>
-    sort?: Record<string, 1 | -1>
-    pipeline?: Record<string, unknown>[]
-    skip?: number
-    limit?: number
-  }
+  queryInput?: MongoReadQuery
   outcome: DatabaseQueryOutcome
   durationMs: number | null
   rowCount: number | null

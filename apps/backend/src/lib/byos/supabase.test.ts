@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { supabaseOrganization } from '@/routes/supabase-app'
 
-import { SUPABASE_TOOLS, supabaseTokenRevoked, supabaseToolArguments } from './supabase'
+import { SUPABASE_TOOLS, supabaseToolArguments } from './supabase'
 
 describe('Supabase tool allow-list', () => {
   test('offers only read tools', () => {
@@ -38,18 +38,6 @@ describe('Supabase tool allow-list', () => {
   ])('refuses %s with %j', (tool, args) => {
     expect(() => supabaseToolArguments(tool, args)).toThrow()
   })
-})
-
-describe('supabaseTokenRevoked', () => {
-  test('recognizes a revoked token', () => {
-    expect(supabaseTokenRevoked('{"status":401,"err":"Invalid token"}')).toBe(true)
-  })
-  test.each([['{"status":403,"err":"Forbidden"}'], ['{"status":404}'], ['not json'], [undefined]])(
-    'treats %j as an ordinary failed read',
-    (error) => {
-      expect(supabaseTokenRevoked(error)).toBe(false)
-    },
-  )
 })
 
 describe('supabaseOrganization', () => {

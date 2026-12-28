@@ -5,6 +5,7 @@ import { SIDEBAR_GROUP_GAP_CLASS, SIDEBAR_GROUP_ITEMS_CLASS } from '../SidebarNa
 
 import { BotsDropZone } from './bot-drop'
 import { BOTS_SECTION, sectionFolds } from './chat-sections'
+import { NestedRowBody } from './nest-guides'
 import { SidebarSectionSkeleton } from './parts'
 import { SidebarSectionHeading } from './SidebarSectionHeading'
 import { SidebarSectionRow } from './SidebarSectionRow'
@@ -97,6 +98,18 @@ export function SidebarSectionList({
                         <SidebarSectionSkeleton />
                       ) : (
                         fold.nest().map(({ item, trail, hasChildren, hidden }) => {
+                          if (item.node)
+                            return (
+                              <div
+                                key={item.key}
+                                className="t-stagger is-shown relative"
+                                data-ph-mask=""
+                              >
+                                <NestedRowBody trail={trail} expanded={false}>
+                                  <div className="ps-3">{item.node}</div>
+                                </NestedRowBody>
+                              </div>
+                            )
                           const rowSessionId = item.key.startsWith('agent-session:')
                             ? item.key.slice('agent-session:'.length)
                             : null

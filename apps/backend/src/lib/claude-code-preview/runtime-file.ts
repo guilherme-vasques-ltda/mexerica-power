@@ -23,9 +23,6 @@ import { developmentRuntimeEndpoint, requireRuntimeInstance } from './runtime-ca
 import { parseRuntimeFile, parseRuntimeDirectory, parseRuntimeStat } from './runtime-file-codec'
 import { RUNTIME_FILE_OUTPUT_MAX, RUNTIME_FILE_PROGRAM } from './runtime-file-program'
 
-export { parseRuntimeFile, parseRuntimeDirectory } from './runtime-file-codec'
-export type { RuntimeDirectory } from './runtime-file-codec'
-
 const unavailable = () =>
   new AppError(
     503,

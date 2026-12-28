@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- one agent, whose turns each scenario asks for by marker */
 // Deterministic model substitute, behind the real OpenAB executable and ACP transport.
 // No network tools, GitHub credentials, or real inference are used.
@@ -11,10 +12,10 @@ import { nuphosApplyRuntimeDefaults } from '../../apps/runtime/image/runtime-def
 import { formSteps } from './acp-fixture-form.mjs'
 import { askSteps, credentialsSelected } from './fixture-ask.mjs'
 import { answerChannel } from './fixture-channel.mjs'
-import { scriptedPlan, scriptedUpdates } from './fixture-commands.mjs'
+import { scriptedUpdates } from './fixture-commands.mjs'
 import { fileLink } from './fixture-file-link.mjs'
-import { answerPermission, askPermission, titledCall } from './fixture-permission.mjs'
-import { hop, inherit, startThread } from './fixture-hop.mjs'
+import { answerPermission, askPermission, shellCall, titledCall } from './fixture-permission.mjs'
+import { hop, inherit, pokeThread, startThread } from './fixture-hop.mjs'
 import {
   call,
   callNamed,
@@ -28,6 +29,7 @@ import {
   subtask,
 } from './fixture-mcp.mjs'
 import {
+  BOT_SETUP_INSTRUCTIONS,
   applySetting,
   currentModel,
   heldDefaults,
@@ -54,8 +56,6 @@ const log = (entry) =>
 
 // A prompt containing E2E_HOLD stays in its turn until the client cancels it.
 const held = new Map()
-// The thread E2E_THREAD started last, for E2E_POKE to message.
-let thread
 
 const refused = (message) => Boolean(message.error ?? message.result?.isError)
 const step = reporting(send)
@@ -147,34 +147,27 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
   if (text.includes('E2E_ONBOARDING_COMPLETE')) {
     const result = await call(sessionId, 'update_self', {
       label: 'Save confirmed responsibilities',
-      instructions:
-        'Review release notes for the project and prepare a weekly summary. Ask before publishing.',
+      instructions: BOT_SETUP_INSTRUCTIONS,
       onboardingComplete: true,
     })
 
     log({
       sessionId,
       event: 'onboarding-complete',
-      isError: refused(result),
+      isError: refused(result) || Boolean(result.result?.structuredContent?.error),
       detail: JSON.stringify(result.result),
     })
   }
   // The thread's own prompt can carry its parent's words; only the parent starts one.
   if (text.includes('E2E_THREAD') && !text.includes('E2E_PERMISSION'))
-    thread = await startThread({ call, log, sessionId, marker })
-  if (text.includes('E2E_POKE')) {
-    await call(sessionId, 'send_message_to_thread', {
-      label: 'Message the thread',
-      threadId: thread,
-      prompt: 'Run it again E2E_PERMISSION E2E_DELIVERY:thread-again',
-    })
-  }
-  if (text.includes('E2E_PERMISSION'))
+    await startThread({ call, log, sessionId, marker, shell: text.includes('E2E_THREAD_MODE') })
+  await pokeThread({ call, log, sessionId, marker, text })
+  if (text.includes('E2E_PERMISSION_SHELL')) await permission(sessionId, marker, shellCall)
+  else if (text.includes('E2E_PERMISSION'))
     await permission(sessionId, marker, text.includes('_TITLED') ? titledCall : undefined)
   scriptedUpdates({ send, sessionId, text })
   fileLink({ send, sessionId, text })
   visualize({ send, sessionId, text })
-  scriptedPlan({ send, sessionId, text })
   if (text.includes('E2E_CALL')) await callNamed({ log, send, sessionId, text })
   if (text.includes('E2E_ACK_WORK')) await confirmWork({ log, sessionId, marker, text })
   if (text.includes('E2E_PERSONAL_TOKEN')) await personalToken({ log, sessionId, marker, text })

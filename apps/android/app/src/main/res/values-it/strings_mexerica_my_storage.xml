@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Connetti il mio spazio di archiviazione</string>
-    <string name="mexerica_my_storage_intro">Conserva i nuovi file di Bots in un bucket che è tuo. Mexerica testa il bucket prima di salvare e la tua chiave segreta non ritorna mai all\'app.</string>
+    <string name="mexerica_my_storage_intro">Conserva i nuovi file dei tuoi Bot in un bucket che è tuo. Mexerica testa il bucket prima di salvare e la tua chiave segreta non ritorna mai all\'app.</string>
     <string name="mexerica_my_storage_choose">Scegli il servizio</string>
     <string name="mexerica_my_storage_testing">Essere messo alla prova</string>
     <string name="mexerica_my_storage_bucket">Nome del bucket</string>

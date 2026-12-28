@@ -9,7 +9,6 @@ import {
   googleWindow,
   hasCalendars,
 } from './calendarGoogle.ts'
-import { calendarSources } from './calendarSources.ts'
 
 import type {
   GoogleCalendarEvent,
@@ -95,7 +94,6 @@ test('accounts and links each get their own filter, next to the Bots and the per
     ],
   )
   assert.equal(googleSourceKey(feedEvent), 'feed:f1')
-  assert.equal(calendarSources([], new Map(), () => false).sources.length, 0)
 })
 
 test('the window covers the days on screen and never passes what the server lists', () => {

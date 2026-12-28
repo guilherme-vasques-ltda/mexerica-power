@@ -1,5 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type WebhookEvent =
-  'session.turn.completed' | 'session.turn.failed' | 'session.input_required' | 'task.reported'
+  | 'session.started'
+  | 'session.turn.completed'
+  | 'session.turn.failed'
+  | 'session.input_required'
+  | 'task.reported'
 
 export type WebhookScope = 'session' | 'team'
 
@@ -46,23 +51,6 @@ export type WebhookInput = {
 export type WebhookMutationResult = {
   webhook: TeamWebhook
   signingSecret?: string | null
-}
-
-export type WebhookRotateSecretOptions = {
-  graceHours?: number
-}
-
-export type WebhookDeliverySummary = {
-  id: string
-  event: WebhookEvent | null
-  sessionId: string
-  state: 'pending' | 'delivered' | 'skipped' | 'failed'
-  attempts: number
-  status: number | null
-  error: string | null
-  createdAt: string
-  nextAttemptAt: string
-  deliveredAt: string | null
 }
 
 export type WebhookTestResult = { ok: boolean; status: number | null; error: string | null }

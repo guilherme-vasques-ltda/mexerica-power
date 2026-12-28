@@ -31,6 +31,7 @@ export function useHudSettings(api: SkybergaPreloadApi, refresh: number) {
   useEffect(() => api.settings.onLiveChange?.(() => setChange((n) => n + 1)), [api])
   const [last, setLast] = useState<Read | null>(null)
   const [shortcuts, setShortcuts] = useState<SkybergaShortcuts>()
+  const [windowsLive, setWindowsLive] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -53,6 +54,7 @@ export function useHudSettings(api: SkybergaPreloadApi, refresh: number) {
           },
         })
         setShortcuts(loaded.shortcuts)
+        setWindowsLive(loaded.windowsLive === true)
       },
       // Not knowing is not permission.
       () => live && setLast(null),
@@ -66,7 +68,7 @@ export function useHudSettings(api: SkybergaPreloadApi, refresh: number) {
   // Read against the read in course, so the permission is gone in the render a new one starts.
   const now = last?.api === api && last.read === refresh && last.change === change ? last : null
 
-  return { actAllowed: now?.allowAct === true, live: now?.live ?? null, shortcuts }
+  return { actAllowed: now?.allowAct === true, windowsLive, live: now?.live ?? null, shortcuts }
 }
 
 /** Tells the host the size the content needs, so a fixed window never cuts the panel. */

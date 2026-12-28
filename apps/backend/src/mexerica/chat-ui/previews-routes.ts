@@ -27,6 +27,9 @@ type Variables = { teamId: string; userId: string; cliToken?: unknown; agentRun?
 const SWITCHED: Record<string, keyof ChatPreviewSettings> = {
   'link-preview@1': 'linkPreviews',
   'map@1': 'maps',
+  'task-board@1': 'visuals',
+  'layout-plan@1': 'visuals',
+  'quantity-estimate@1': 'visuals',
 }
 
 /** The blocks a turn may offer: the client's, without those the team switched off. */

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 
-import { TURN_PAUSE_LIMITS, mexericaTurnPauseConfig } from './mexerica-turn-pause'
+import { mexericaTurnPauseConfig } from './mexerica-turn-pause'
 
 afterEach(() => {
   delete process.env.MEXERICA_TURN_PAUSE
@@ -12,8 +12,4 @@ test('the pause is on unless the flag turns it off', () => {
   expect(mexericaTurnPauseConfig().enabled).toBe(true)
   process.env.MEXERICA_TURN_PAUSE = 'false'
   expect(mexericaTurnPauseConfig().enabled).toBe(false)
-})
-
-test('the limits sit above the warnings the turn already gives', () => {
-  expect(TURN_PAUSE_LIMITS).toEqual({ repeat: 12, cycle: 6, error: 8 })
 })

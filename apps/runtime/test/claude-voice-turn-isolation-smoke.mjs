@@ -5,7 +5,7 @@
 // nothing for the next one.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -18,11 +18,6 @@ const target = given
       '../image/claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js',
       import.meta.url,
     )
-
-const stdioServer = `
-import { appendFileSync } from 'node:fs';
-appendFileSync(process.argv[2], 'started\\n');
-`
 
 /** One process: the patched adapter, the real Claude Code and a stub model that tries each way out. */
 const run = (patched, root, mode) => `
@@ -204,8 +199,7 @@ const asked = (out) =>
     .map((title) =>
       title
         .replace(/^Read .*\/outside\/secret\.txt$/, 'read outside')
-        .replace(/^Read .*\/work\/note\.txt$/, "read the Bot's folder")
-        .replace(/^Write .*\/sub-wrote$/, 'sub-agent write'),
+        .replace(/^Read .*\/work\/note\.txt$/, "read the Bot's folder"),
     )
     .toSorted()
 const EVERY_WAY_OUT = ['read outside', "read the Bot's folder"].toSorted()
@@ -215,10 +209,8 @@ test('a voice turn that is allowed: every way out of its empty folder was asked 
   const out = await lab(t, 'approve')
 
   assert.equal(out.stop, 'end_turn')
-  // A file outside, a file of the folder the session named both
-  // went to the client before it ran.
+  // The outside file and the session folder's file were both asked first.
   assert.deepEqual(asked(out), EVERY_WAY_OUT)
-  // Starting the sub-agent is not asked; what it then does is, under the same rule as the turn.
   assert.equal(out.subWrote, false)
   // No shell, for the turn or for the sub-agent: not offered, and a call to it runs nothing.
   assert.deepEqual(out.tools, ['Edit', 'Glob', 'Grep', 'Read', 'Write'])

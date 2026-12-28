@@ -9,17 +9,14 @@ name: Mexerica CodeQL
 # source, are left out: they never ship. "The rest" keeps the category the single
 # analysis had, so its alerts keep their history.
 
+# It runs on main once a day, and by hand, so no pull request waits for it.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   schedule:
-    - cron: '27 4 * * 1'
+    - cron: '27 4 * * *'
   workflow_dispatch:
 
 concurrency:
-  group: mexerica-codeql-${{ github.event.pull_request.number || github.ref }}
+  group: mexerica-codeql-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}

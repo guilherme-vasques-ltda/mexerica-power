@@ -1,0 +1,131 @@
+import { isDeepStrictEqual } from 'node:util'
+
+import { canStartCheckout } from './checkout'
+
+import type { ReadCommerce, StockQuote } from '../cloud-stock/commerce'
+import type { StockOrder } from '../cloud-stock/store'
+
+type Cycle = {
+  subscriptionId: string
+  periodStart: Date
+  periodEnd: Date
+}
+
+export type BillingCycle = Cycle & { invoiceId: string }
+
+type CycleLink = BillingCycle & {
+  orderId: string
+  teamId: string
+  generation: number
+  stripeCustomerId: string
+}
+
+type BillingLink = CycleLink & {
+  checkoutOpenedAt: Date
+  checkoutExpiresAt: Date
+}
+
+type StripeInvoice = Cycle & {
+  orderId: string
+  customerId: string
+  invoiceId: string
+  quote: StockQuote
+  amountPaidMinor: number
+  paidAt: Date | null
+  settlement: 'paid' | 'pending' | 'failed' | 'refunded' | 'disputed' | 'review'
+  subscriptionActive: boolean
+}
+
+type AutumnGrant = Cycle & {
+  customerId: string
+  planId: string
+  version: number
+  granted: boolean
+}
+
+export type CloudBillingSnapshot = {
+  link: BillingLink
+  stripe: StripeInvoice | null
+  autumn: AutumnGrant | null
+}
+
+type LoadSnapshot = (orderId: string) => Promise<CloudBillingSnapshot | null>
+
+function sameCycle(expected: Cycle, actual: Cycle) {
+  return (
+    expected.subscriptionId === actual.subscriptionId &&
+    expected.periodStart.getTime() === actual.periodStart.getTime() &&
+    expected.periodEnd.getTime() === actual.periodEnd.getTime()
+  )
+}
+
+export function matchesOrder(order: StockOrder, link: CycleLink, invoice: StripeInvoice) {
+  return (
+    link.orderId === order._id &&
+    link.teamId === order.teamId &&
+    link.generation === order.generation &&
+    link.stripeCustomerId.trim() !== '' &&
+    link.subscriptionId.trim() !== '' &&
+    link.invoiceId.trim() !== '' &&
+    link.periodStart < link.periodEnd &&
+    invoice.orderId === order._id &&
+    invoice.customerId === link.stripeCustomerId &&
+    invoice.invoiceId === link.invoiceId &&
+    sameCycle(link, invoice) &&
+    isDeepStrictEqual(invoice.quote, order.quote)
+  )
+}
+
+export function matchesPlan(order: StockOrder, link: CycleLink, grant: AutumnGrant) {
+  return (
+    grant.customerId === order.teamId &&
+    grant.planId === order.quote.planId &&
+    grant.version === order.quote.version &&
+    sameCycle(link, grant)
+  )
+}
+
+export function settledInvoice(stripe: StripeInvoice, now: Date) {
+  return (
+    stripe.settlement === 'paid' &&
+    stripe.subscriptionActive &&
+    Number.isSafeInteger(stripe.amountPaidMinor) &&
+    stripe.amountPaidMinor > 0 &&
+    stripe.amountPaidMinor === stripe.quote.amountMinor &&
+    stripe.paidAt !== null &&
+    stripe.paidAt <= now
+  )
+}
+
+export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerce {
+  return async (order) => {
+    const snapshot = await load(order._id)
+
+    if (!snapshot) return null
+
+    const { link, stripe, autumn } = snapshot
+
+    if (
+      !stripe ||
+      !autumn ||
+      !canStartCheckout(order, link.checkoutOpenedAt) ||
+      !matchesOrder(order, link, stripe) ||
+      !matchesPlan(order, link, autumn)
+    )
+      return null
+
+    const paid =
+      settledInvoice(stripe, now) &&
+      stripe.paidAt !== null &&
+      link.checkoutOpenedAt <= stripe.paidAt &&
+      stripe.paidAt < link.checkoutExpiresAt
+
+    return {
+      paid,
+      granted: autumn.granted,
+      quote: stripe.quote,
+      periodStart: stripe.periodStart,
+      periodEnd: stripe.periodEnd,
+    }
+  }
+}

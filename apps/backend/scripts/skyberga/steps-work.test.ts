@@ -92,6 +92,8 @@ async function rig(
     teamId: 'team',
     sessionId: owner.conversationId,
     turnKey: 'turn',
+    turnOrigin: 'user',
+    turnHuman: true,
     locale: 'en',
   }).skyberga_steps!
   const call = async (raw: Step) => {
@@ -195,11 +197,15 @@ test('one request, with a pause and another window midway, does each thing once'
   expect(mac.windows.Notes!.file).toBe(1)
 }, 30_000)
 
-test('a lost answer is looked into by reading the window, and nothing goes twice', async () => {
+test('a lost answer is asked for again, and nothing goes twice', async () => {
   const { call, mac, steps } = await rig(undefined, { lose: true })
 
-  expect((await call({ steps: form })).error).toBe(true)
-  await until(() => steps.current()?.status === 'done')
+  const back = await call({ steps: form })
+
+  expect(back.error).toBe(false)
+  expect(back.answer.status).toBe('done')
+  expect(numberIn(back.answer)).toBe(NUMBER)
+  expect(steps.current()?.status).toBe('done')
   const seen = (await call({ steps: [] })).answer
 
   expect(numberIn(seen)).toBe(NUMBER)
@@ -209,25 +215,20 @@ test('a lost answer is looked into by reading the window, and nothing goes twice
   expect(mac.sent).toEqual(['form:Ana:ana at lab'])
 }, 30_000)
 
-test('a lost start returns its id to wait on instead of starting or reading over live work', async () => {
+test('a lost start waits on the same work instead of starting or reading over it', async () => {
   const { call, mac, hold } = await rig(undefined, { lose: true, bar: false })
   let released = false
 
   hold.subscribe((notice) => {
     if (released && notice) hold.shown(notice.id, notice.check)
   })
-  const lost = await call({ steps: form })
+  const waiting = call({ steps: form })
 
-  expect(lost.error).toBe(true)
-  expect(lost.answer.status).toBe('unreachable')
-  expect(lost.answer.work).toMatch(/^[\da-f-]{36}$/)
   await until(() => hold.current() !== null)
   const notice = hold.current()!
 
   expect(mac.sent).toEqual([])
   expect((await call({ steps: [] })).error).toBe(true)
-  const waiting = call({ work: lost.answer.work })
-
   released = true
   hold.shown(notice.id, notice.check)
   const back = await waiting

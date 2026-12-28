@@ -5,6 +5,7 @@ import { MAIL_PAGE } from '../../mexerica/mail/page.ts'
 import { MARKETPLACE_PAGE } from '../../mexerica/marketplace/page.ts'
 import { PERSONAL_NOTES_PAGE } from '../../mexerica/personal-notes/contract.ts'
 import { PERSONAL_PEOPLE_PAGE } from '../../mexerica/personal-people/contract.ts'
+import { CAPY_CAPTAIN_PAGE } from '../../mexerica/bot-bridge/capy-page.ts'
 import { RESOURCE_MONITOR_PAGE } from '../../mexerica/resource-monitor/contract.ts'
 import { SHARED_TASKS_PAGE } from '../../mexerica/shared-tasks/contract.ts'
 import { LINEAR_PAGE_KEY } from '../linearNav.ts'
@@ -223,6 +224,8 @@ export function teamPageLocation(
   if (active === MAIL_PAGE) return pageLocation(`/teams/${pathSegment(scope.teamId)}/mail`)
   if (active === PERSONAL_NOTES_PAGE)
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/notes`)
+  if (active === CAPY_CAPTAIN_PAGE)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/capy-captain`)
   if (active === RESOURCE_MONITOR_PAGE)
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/bot-resource-use`)
   if (active === BERGA_TOWER_PAGE) return pageLocation(`/teams/${pathSegment(scope.teamId)}/berga`)

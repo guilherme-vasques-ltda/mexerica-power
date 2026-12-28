@@ -2,8 +2,10 @@
 // reads, and the agent gets in a task where every reader sees the project.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Archive, Pencil, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useImperativeHandle, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
@@ -19,15 +21,42 @@ import { projectKeys, projectNotesQuery, usePrivateNotesEnabled } from './querie
 
 import type { NoteDraft, NoteKind, ProjectNote } from './contract'
 import type { PrivateNote } from './private-contract'
+import type { Ref } from 'react'
 
 type Audience = 'me' | 'project'
-type Editing = { audience: 'project'; note: ProjectNote } | { audience: 'me'; note: PrivateNote }
+type Editing =
+  | { audience: 'project'; note: ProjectNote }
+  | { audience: 'me'; note: PrivateNote & { text: string } }
 
-export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId: string }) {
+/** What a page that is about to close asks of the note being written here. */
+export type NoteInProgress = {
+  /** Says what would be lost, or null when nothing would. */
+  unsaved: string | null
+  focus: () => void
+}
+
+function unsavedText(draft: NoteDraft, editing?: Editing): string | null {
+  if (!editing) return draft.text.trim() ? t('What you wrote in this new note is not saved.') : null
+  if (draft.text === editing.note.text && draft.kind === editing.note.kind) return null
+
+  return t('This note has changes that are not saved yet.')
+}
+
+export function ProjectNotes({
+  teamId,
+  projectId,
+  ref,
+}: {
+  teamId: string
+  projectId: string
+  ref?: Ref<NoteInProgress>
+}) {
   const userId = useCurrentUser()?.id ?? ''
   const [state, setState] = useState<'active' | 'forgotten'>('active')
   const [draft, setDraft] = useState<NoteDraft>({ kind: 'decision', text: '' })
   const [editing, setEditing] = useState<Editing>()
+  const [next, setNext] = useState<Editing>()
+  const field = useRef<HTMLTextAreaElement>(null)
   const privateNotes = usePrivateNotesEnabled(teamId)
   const [chosen, setAudience] = useState<Audience>('me')
   const audience: Audience = editing?.audience ?? (privateNotes ? chosen : 'project')
@@ -66,6 +95,24 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
     queryClient,
   )
   const busy = save.isPending || drop.isPending
+  const unsaved = unsavedText(draft, editing)
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      unsaved,
+      focus: () => {
+        flushSync(() => setState('active'))
+        field.current?.focus()
+      },
+    }),
+    [unsaved],
+  )
+  const edit = (target: Editing) => {
+    setEditing(target)
+    setDraft({ kind: target.note.kind, text: target.note.text })
+  }
+  const askEdit = (target: Editing) => (unsaved ? setNext(target) : edit(target))
   const limit = NOTE_LIMITS[draft.kind]
   const kinds: { value: NoteKind; label: string }[] = [
     { value: 'decision', label: t('Decision') },
@@ -97,10 +144,7 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
           teamId={teamId}
           projectId={projectId}
           busy={busy}
-          onEdit={(note) => {
-            setEditing({ audience: 'me', note })
-            setDraft({ kind: note.kind, text: note.text })
-          }}
+          onEdit={(note) => askEdit({ audience: 'me', note })}
         />
       )}
       {(notes.data ?? []).map((note) => (
@@ -119,10 +163,7 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
                 variant="ghost"
                 aria-label={t('Edit')}
                 disabled={busy}
-                onClick={() => {
-                  setEditing({ audience: 'project', note })
-                  setDraft({ kind: note.kind, text: note.text })
-                }}
+                onClick={() => askEdit({ audience: 'project', note })}
               >
                 <Pencil className="size-3.5" />
               </Button>
@@ -182,6 +223,7 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
             </span>
           </div>
           <textarea
+            ref={field}
             rows={2}
             maxLength={limit}
             aria-label={editing ? t('Edit note') : t('New note')}
@@ -213,6 +255,18 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
             </Button>
           </div>
         </div>
+      )}
+      {next && (
+        <ConfirmDialog
+          open
+          title={editing ? t('Discard changes?') : t('Discard this note?')}
+          description={unsaved}
+          confirmLabel={t('Discard')}
+          cancelLabel={t('Keep editing')}
+          destructive
+          onConfirm={() => edit(next)}
+          onClose={() => setNext(undefined)}
+        />
       )}
     </div>
   )

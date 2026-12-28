@@ -1,9 +1,7 @@
 // The member's own Personal Credentials in the composer's selector (#3743).
-import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
-
 import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
+import { inDatabase } from './database.ts'
 import { askOverMcp, mcp, prompt } from './mcp-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, send } from './ui.ts'
@@ -12,29 +10,10 @@ import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
-const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
-
-/** Runs `script` against the database; it reads its arguments from process.argv. */
-export function inDatabase(stack: Stack, script: string, ...args: string[]): string {
-  const run = `
-    import { MongoClient } from 'mongodb'
-    const client = await new MongoClient(process.argv[1]).connect()
-    const db = client.db('nuphos_e2e')
-    ${script}
-    await client.close()`
-
-  return execFileSync('bun', ['-e', run, stack.mongoUri, ...args], {
-    cwd: BACKEND_DIR,
-    timeout: 10_000,
-  })
-    .toString()
-    .trim()
-}
-
 /** The newest conversation's own Personal Credential selection, as the turn's listing reads it. */
 const selected = (stack: Stack, userId: string) =>
   inDatabase(
-    stack,
+    stack.mongoUri,
     `const conversation = await db.collection('agent_conversations')
       .find({ userId: process.argv[2] }).sort({ updatedAt: -1 }).limit(1).next()
     console.log(JSON.stringify(conversation?.credentialAccess?.personalCredentialIds ?? null))`,
@@ -62,6 +41,7 @@ async function handout(stack: Stack, marker: string): Promise<{ status: number; 
 }
 
 const NOT_SELECTED = 'personal_credential_not_selected'
+const DIRECT_OAUTH_DISABLED = 'google_direct_oauth_disabled'
 
 export const personalCredentialScenarios: Scenario[] = [
   {
@@ -69,9 +49,9 @@ export const personalCredentialScenarios: Scenario[] = [
     // the selection. They now follow the connector rule: ticked in a new chat, refused by a list
     // without them, and kept by a conversation that never stored a list.
     name: 'a Google Personal Credential follows the connector rule: default, unticked, and no list',
-    // The handout's own answers: refused when unticked, and with no Google client in this stack.
+    // Selection is checked before the local stack's disabled direct Google OAuth.
     expected:
-      /personal-credentials\/google-calendar\/token".*"error_code":"(personal_credential_not_selected|google_oauth_client_not_configured)"/,
+      /"event":"http\.request",[^}]*"method":"GET","path":"\/teams\/[a-f0-9]{24}\/personal-credentials\/google-calendar\/token","status":(?:403,"error_code":"personal_credential_not_selected"|409,"error_code":"google_direct_oauth_disabled")/,
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
       const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
@@ -81,7 +61,7 @@ export const personalCredentialScenarios: Scenario[] = [
 
       // The Google OAuth consent can't run here, so the grant it stores is written directly.
       inDatabase(
-        stack,
+        stack.mongoUri,
         `await db.collection('personal_credentials').insertOne({
           userId: process.argv[2], provider: 'google-calendar', providerUserId: 'e2e-google',
           login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -102,10 +82,10 @@ export const personalCredentialScenarios: Scenario[] = [
         )
         await page.getByText('ACK E2E_DELIVERY:personal-default').waitFor()
         must(selected(stack, userId).includes('"google-calendar"'), 'a new chat to tick it')
-        // Past the gate; this stack has no Google client, which is what it reports next.
+        // Past the selection gate; this stack does not issue direct Google tokens.
         must(
-          (await handout(stack, 'E2E_DELIVERY:personal-default')).code !== NOT_SELECTED,
-          'a new chat to be handed it',
+          (await handout(stack, 'E2E_DELIVERY:personal-default')).code === DIRECT_OAUTH_DISABLED,
+          'a new chat to reach the direct Google OAuth gate',
         )
 
         await page.getByRole('button', { name: 'Credentials', exact: true }).last().click()
@@ -133,7 +113,7 @@ export const personalCredentialScenarios: Scenario[] = [
         // A conversation with no list keeps its reach. Desktop stores one with every message, so
         // the list is removed and a Trigger, which leaves the selection as it is, runs the turn.
         const sessionId = inDatabase(
-          stack,
+          stack.mongoUri,
           `const c = await db.collection('agent_conversations')
             .find({ userId: process.argv[2] }).sort({ updatedAt: -1 }).limit(1).next()
           console.log(c.sessionId)`,
@@ -150,7 +130,7 @@ export const personalCredentialScenarios: Scenario[] = [
 
         triggerId = (created.body as { id: string }).id
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('agent_conversations').updateOne({ sessionId: process.argv[2] }, {
             $unset: { 'credentialAccess.personalCredentialIds': '' },
           })`,
@@ -162,13 +142,13 @@ export const personalCredentialScenarios: Scenario[] = [
           'the Trigger to fire',
         )
         must(
-          (await handout(stack, 'E2E_DELIVERY:personal-trigger')).code !== NOT_SELECTED,
-          'a conversation with no list to keep it',
+          (await handout(stack, 'E2E_DELIVERY:personal-trigger')).code === DIRECT_OAUTH_DISABLED,
+          'a conversation with no list to reach the direct Google OAuth gate',
         )
       } finally {
         if (triggerId) await owner('DELETE', `/agent/triggers/${triggerId}?teamId=${stack.teamId}`)
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
           login,
         )
@@ -187,7 +167,7 @@ export const personalCredentialScenarios: Scenario[] = [
       const marker = 'E2E_DELIVERY:personal-unset'
 
       inDatabase(
-        stack,
+        stack.mongoUri,
         `await db.collection('personal_credentials').insertOne({
           userId: process.argv[2], provider: 'google-calendar', providerUserId: 'e2e-google-unset',
           login: process.argv[4], teamId: process.argv[3], encryptedRefreshToken: null,
@@ -201,7 +181,7 @@ export const personalCredentialScenarios: Scenario[] = [
       try {
         const taskId = await askOverMcp(mcp(owner).tool, stack.teamId, marker)
         const unset = inDatabase(
-          stack,
+          stack.mongoUri,
           `const conversations = db.collection('agent_conversations')
           const result = await conversations.updateOne(
             { sessionId: process.argv[2] },
@@ -216,7 +196,7 @@ export const personalCredentialScenarios: Scenario[] = [
         must(unset === 'true', 'the Task to have no Personal Credential key')
 
         await page.reload()
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await page
           .getByText(prompt(marker), { exact: true })
           .filter({ visible: true })
@@ -235,7 +215,7 @@ export const personalCredentialScenarios: Scenario[] = [
         await page.keyboard.press('Escape')
       } finally {
         inDatabase(
-          stack,
+          stack.mongoUri,
           `await db.collection('personal_credentials').deleteMany({ login: process.argv[2] })`,
           login,
         )

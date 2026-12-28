@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { skybergaChatOf } from '@/mexerica/skyberga/chat-marker'
 
 import type { ComputerAccessKind } from './computer-access'
 import type { Collection } from 'mongodb'
@@ -41,6 +42,8 @@ export async function grantComputerAccessInConversation(input: {
   kind: ComputerAccessKind
   stopMark?: string
 }): Promise<void> {
+  // Skyberga's own chat acts only while its session is open, so no yes outlives it there.
+  if (await skybergaChatOf(input.sessionId)) return
   const now = new Date()
 
   await grants().updateOne(

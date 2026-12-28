@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { TeamSkillMutationSource } from './plan-types.ts'
+import type { TeamSkillMutationSource } from '../../shared/types/plan-types.ts'
 import type { Governance } from '../mexerica/memory-center/contract.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 

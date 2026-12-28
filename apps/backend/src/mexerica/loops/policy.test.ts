@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  BACKOFF_MS,
   checkPrompt,
   DEFAULT_MAX_CHECKS,
   isForgotten,
@@ -72,7 +71,6 @@ describe('nextCheckAt', () => {
   const loop = { maxChecks: 8, deadlineAt: later(30 * 24 * HOUR) }
 
   test('waits longer after each unanswered check, then daily', () => {
-    expect(BACKOFF_MS).toEqual([15 * MIN, HOUR, 4 * HOUR, 24 * HOUR])
     expect(nextCheckAt({ ...loop, checks: 1 }, NOW)).toEqual(later(15 * MIN))
     expect(nextCheckAt({ ...loop, checks: 2 }, NOW)).toEqual(later(HOUR))
     expect(nextCheckAt({ ...loop, checks: 3 }, NOW)).toEqual(later(4 * HOUR))

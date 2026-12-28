@@ -52,7 +52,6 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
   }
 
   async function live(proof: Proof) {
-    if (deps.enabled !== true) return
     const authority = verifiedAuthority(await deps.current(proof))
 
     if (!authority) return
@@ -135,7 +134,7 @@ export function planStatusApproval<Proof>(deps: Deps<Proof>) {
         }
       })
 
-      return released ? { kind: 'status' as const, allow: 'allow_once' as const, status } : denied
+      return released ? { kind: 'status' as const, status } : denied
     } catch {
       return denied
     }

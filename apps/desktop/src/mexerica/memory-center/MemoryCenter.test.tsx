@@ -32,6 +32,9 @@ let user = 'owner'
 let enabled = false
 let settings: Preferences
 let revoked = false
+let targetsFail = false
+let writeFails = false
+let botWrites = false
 let empty = false
 let role: AtlasTeam['role'] = 'VIEWER'
 let managesInstructions = false
@@ -127,11 +130,13 @@ Object.assign(dom, {
 
         return { ok: true, done: cmd.items.length - conflicts.length, conflicts }
       }
+      if (cmd.op === 'targets' && targetsFail) throw new Error('fetch failed')
+      if (cmd.op === 'add' && writeFails) throw new Error('fetch failed')
       if (cmd.op === 'targets')
         return {
           targets: [
             { scope: 'channel', sessionId: 'room', title: 'Team channel', canWrite: true },
-            { scope: 'bot', sessionId: 'bot', title: 'Private bot', canWrite: false },
+            { scope: 'bot', sessionId: 'bot', title: 'Private bot', canWrite: botWrites },
           ],
         }
       if (cmd.op === 'entries') {
@@ -255,6 +260,7 @@ const { createRoot } = await import('react-dom/client')
 const body = dom.document.body
 const host = body.appendChild(dom.document.createElement('div'))
 const { MemorySettings } = await import('./MemorySettings')
+const { BotMemorySection } = await import('../bot-settings/BotMemorySection')
 const { resolveMemorySettings } = await import('./settings-route')
 const { openMemory } = await import('./openMemory')
 const client = new QueryClient()
@@ -264,6 +270,9 @@ beforeEach(() => {
   user = 'owner'
   enabled = false
   revoked = false
+  targetsFail = false
+  writeFails = false
+  botWrites = false
   empty = false
   openFailure = undefined
   listed = [memory]
@@ -910,4 +919,150 @@ test('a detail that loses access while open closes, and a passing failure can be
   await act(async () => client.invalidateQueries())
   assert.doesNotMatch(body.textContent, /A fact further down the list/)
   assert.match(body.textContent, /no longer have access/)
+})
+
+const written = () => body.querySelector('textarea')?.value ?? null
+const readAgain = () => act(async () => client.invalidateQueries())
+const pause = (ms: number) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms))
+  })
+
+async function write(value: string, field = body.querySelector<HTMLElement>('textarea')) {
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set
+
+  assert.ok(field && setter)
+  await act(async () => {
+    setter.call(field, value)
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+  })
+}
+
+async function drafting(label = 'Add entry') {
+  await render()
+  await click('Notebooks')
+  await click(label)
+  await write('My own words')
+}
+
+test('a new entry outlives a failed read of the entries, which leave the screen', async () => {
+  await drafting()
+  revoked = true
+  await readAgain()
+  assert.match(body.textContent, /Could not load/)
+  assert.doesNotMatch(body.textContent, /t\/owner\/room/)
+  assert.equal(written(), 'My own words')
+  revoked = false
+  await readAgain()
+  assert.match(body.textContent, /t\/owner\/room/)
+  assert.equal(written(), 'My own words')
+})
+
+test('a new entry outlives a failed read of the notebooks, which leave the screen', async () => {
+  await drafting()
+  targetsFail = true
+  await readAgain()
+  assert.match(body.textContent, /Could not load/)
+  assert.doesNotMatch(body.textContent, /t\/owner\/room|Team channel/)
+  targetsFail = false
+  await readAgain()
+  assert.match(body.textContent, /Team channel/)
+  assert.equal(written(), 'My own words')
+})
+
+test('an entry that was not saved stays in its form when the reads fail too', async () => {
+  await drafting()
+  writeFails = true
+  revoked = true
+  targetsFail = true
+  await click('Save')
+  await pause(20)
+  writeFails = false
+  revoked = false
+  targetsFail = false
+  await readAgain()
+  assert.equal(written(), 'My own words')
+  await click('Save')
+  await pause(20)
+  assert.equal(written(), null)
+  assert.equal(commands.filter((cmd) => cmd.op === 'add').length, 2)
+})
+
+test('searching keeps the entry being written', async () => {
+  await drafting()
+  const search = [...body.querySelectorAll('input')].find((el) => el.type !== 'datetime-local')
+
+  await write('one', search as unknown as HTMLElement)
+  await pause(400)
+  assert.ok(commands.some((cmd) => cmd.op === 'entries' && cmd.query === 'one'))
+  assert.equal(written(), 'My own words')
+})
+
+test('an entry being edited is hidden by a failed read and comes back as it was left', async () => {
+  await drafting('Edit')
+  revoked = true
+  await readAgain()
+  assert.equal(written(), null)
+  assert.doesNotMatch(body.textContent, /My own words|t\/owner\/room/)
+  revoked = false
+  await readAgain()
+  assert.equal(written(), 'My own words')
+})
+
+test('a confirmation closed by a failed read does not open again by itself', async () => {
+  await render()
+  await click('Notebooks')
+  await click('Forget')
+  assert.ok(body.querySelector('[role=alertdialog]'))
+  revoked = true
+  await readAgain()
+  revoked = false
+  await readAgain()
+  assert.match(body.textContent, /t\/owner\/room/)
+  assert.equal(body.querySelector('[role=alertdialog]'), null)
+})
+
+test('an entry kept through a failed read stays with its account and team', async () => {
+  for (const [nextUser, nextTeam] of [
+    ['other', 't'],
+    ['owner', 'new'],
+  ] as const) {
+    user = 'owner'
+    await drafting()
+    revoked = true
+    await readAgain()
+    revoked = false
+    user = nextUser
+    await render(nextTeam)
+    await click('Notebooks')
+    assert.match(body.textContent, new RegExp(`${nextTeam}/${nextUser}/room`))
+    assert.equal(written(), null)
+  }
+})
+
+test('the notebook in the settings of a Bot keeps the entry too, for that Bot and team only', async () => {
+  const show = (teamId: string) =>
+    act(async () =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <BotMemorySection teamId={teamId} bot="bot" />
+        </QueryClientProvider>,
+      ),
+    )
+
+  botWrites = true
+  await show('t')
+  await click('Add entry')
+  await write('My own words')
+  targetsFail = true
+  await readAgain()
+  assert.match(body.textContent, /Could not load/)
+  assert.doesNotMatch(body.textContent, /t\/owner\/bot/)
+  targetsFail = false
+  await readAgain()
+  assert.match(body.textContent, /t\/owner\/bot/)
+  assert.equal(written(), 'My own words')
+  await show('new')
+  assert.match(body.textContent, /new\/owner\/bot/)
+  assert.equal(written(), null)
 })

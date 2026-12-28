@@ -7,51 +7,26 @@
 // the Secret is never read, so no secret material flows through here. A plain
 // `value` is passed through verbatim; those literals are already visible in
 // the YAML tab.
+import type {
+  DeploymentEnvContainer,
+  DeploymentEnvContainerType,
+  DeploymentEnvEntry,
+  DeploymentEnvFromEntry,
+} from '../shared/types/k8s-core.ts'
 import type * as k8s from '@kubernetes/client-node'
 
-export type DeploymentEnvContainerType = 'containers' | 'initContainers'
-
-export type DeploymentEnvSource =
-  | 'value'
-  | 'configMapKeyRef'
-  | 'secretKeyRef'
-  | 'fieldRef'
-  | 'resourceFieldRef'
-  | 'fileKeyRef'
-  | 'unknown'
-
-export type DeploymentEnvEntry = {
-  name: string
-  value: string | null
-  source: DeploymentEnvSource
-  sourceLabel: string
-  optional: boolean | null
-  refName: string | null
-  key: string | null
-  apiVersion: string | null
-  fieldPath: string | null
-  containerName: string | null
-  resource: string | null
-  divisor: string | null
-  // fileKeyRef only: the volume mount holding the env file, and the file's
-  // path within it.
-  volumeName: string | null
-  path: string | null
-}
-
-export type DeploymentEnvFromEntry = {
-  source: 'configMapRef' | 'secretRef' | 'unknown'
-  name: string | null
-  prefix: string | null
-  optional: boolean | null
-}
-
-export type DeploymentEnvContainer = {
-  type: DeploymentEnvContainerType
-  name: string
-  image: string | null
-  env: DeploymentEnvEntry[]
-  envFrom: DeploymentEnvFromEntry[]
+const NO_REFERENCE = {
+  value: null,
+  optional: null,
+  refName: null,
+  key: null,
+  apiVersion: null,
+  fieldPath: null,
+  containerName: null,
+  resource: null,
+  divisor: null,
+  volumeName: null,
+  path: null,
 }
 
 export function deploymentEnvEntry(env: k8s.V1EnvVar): DeploymentEnvEntry {
@@ -59,136 +34,82 @@ export function deploymentEnvEntry(env: k8s.V1EnvVar): DeploymentEnvEntry {
 
   if (!valueFrom) {
     return {
+      ...NO_REFERENCE,
       name: env.name,
       value: env.value ?? '',
       source: 'value',
       sourceLabel: 'Value',
-      optional: null,
-      refName: null,
-      key: null,
-      apiVersion: null,
-      fieldPath: null,
-      containerName: null,
-      resource: null,
-      divisor: null,
-      volumeName: null,
-      path: null,
     }
   }
   if (valueFrom.configMapKeyRef) {
     const ref = valueFrom.configMapKeyRef
 
     return {
+      ...NO_REFERENCE,
       name: env.name,
-      value: null,
       source: 'configMapKeyRef',
       sourceLabel: `ConfigMap ${ref.name ?? '-'}/${ref.key}`,
       optional: ref.optional ?? null,
       refName: ref.name ?? null,
       key: ref.key ?? null,
-      apiVersion: null,
-      fieldPath: null,
-      containerName: null,
-      resource: null,
-      divisor: null,
-      volumeName: null,
-      path: null,
     }
   }
   if (valueFrom.secretKeyRef) {
     const ref = valueFrom.secretKeyRef
 
     return {
+      ...NO_REFERENCE,
       name: env.name,
-      value: null,
       source: 'secretKeyRef',
       sourceLabel: `Secret ${ref.name ?? '-'}/${ref.key}`,
       optional: ref.optional ?? null,
       refName: ref.name ?? null,
       key: ref.key ?? null,
-      apiVersion: null,
-      fieldPath: null,
-      containerName: null,
-      resource: null,
-      divisor: null,
-      volumeName: null,
-      path: null,
     }
   }
   if (valueFrom.fieldRef) {
     return {
+      ...NO_REFERENCE,
       name: env.name,
-      value: null,
       source: 'fieldRef',
       sourceLabel: `Field ${valueFrom.fieldRef.fieldPath}`,
-      optional: null,
-      refName: null,
-      key: null,
       apiVersion: valueFrom.fieldRef.apiVersion ?? null,
       fieldPath: valueFrom.fieldRef.fieldPath ?? null,
-      containerName: null,
-      resource: null,
-      divisor: null,
-      volumeName: null,
-      path: null,
     }
   }
   if (valueFrom.resourceFieldRef) {
     const ref = valueFrom.resourceFieldRef
 
     return {
+      ...NO_REFERENCE,
       name: env.name,
-      value: null,
       source: 'resourceFieldRef',
       sourceLabel: `Resource ${ref.resource}`,
-      optional: null,
-      refName: null,
-      key: null,
-      apiVersion: null,
-      fieldPath: null,
       containerName: ref.containerName ?? null,
       resource: ref.resource ?? null,
       divisor: ref.divisor?.toString() ?? null,
-      volumeName: null,
-      path: null,
     }
   }
   if (valueFrom.fileKeyRef) {
     const ref = valueFrom.fileKeyRef
 
     return {
+      ...NO_REFERENCE,
       name: env.name,
-      value: null,
       source: 'fileKeyRef',
       sourceLabel: `File ${ref.volumeName}/${ref.path}:${ref.key}`,
       optional: ref.optional ?? null,
-      refName: null,
       key: ref.key ?? null,
-      apiVersion: null,
-      fieldPath: null,
-      containerName: null,
-      resource: null,
-      divisor: null,
       volumeName: ref.volumeName ?? null,
       path: ref.path ?? null,
     }
   }
 
   return {
+    ...NO_REFERENCE,
     name: env.name,
-    value: null,
     source: 'unknown',
     sourceLabel: 'Reference',
-    optional: null,
-    refName: null,
-    key: null,
-    apiVersion: null,
-    fieldPath: null,
-    containerName: null,
-    resource: null,
-    divisor: null,
-    volumeName: null,
-    path: null,
   }
 }
 
@@ -226,8 +147,7 @@ export function deploymentEnvContainer(
     type,
     name: container.name,
     image: container.image ?? null,
-    env: (container.env ?? []).map(deploymentEnvEntry),
-    envFrom: (container.envFrom ?? []).map(deploymentEnvFromEntry),
+    ...containerEnvProjection(container),
   }
 }
 

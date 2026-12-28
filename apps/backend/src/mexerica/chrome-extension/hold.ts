@@ -22,7 +22,7 @@ const HALT_WAIT_MS = 3000
 const LONGEST_CALL_MS = 180_000
 
 /** The pauses in force, by id: a person may have the app open on two computers. */
-const holds = new Map<string, StopScope & { lease: ReturnType<typeof setTimeout> }>()
+const holds = new Map<string, StopScope & { lease: ReturnType<typeof setTimeout>; turn: number }>()
 const running = new Set<Running>()
 /** Calls that went out and never answered, and until when Chrome may still be at them. */
 const unheard = new Map<Call, number>()
@@ -109,6 +109,10 @@ async function cutChrome(scope: StopScope, waitMs: number): Promise<boolean> {
 const keyOf = ({ userId, conversationId }: StopScope, id: string) =>
   JSON.stringify([userId, conversationId, id])
 
+/** Whether the person paused again after the press numbered `turn`. */
+export const pausedAfter = (scope: StopScope, id: string, turn: number) =>
+  (holds.get(keyOf(scope, id))?.turn ?? 0) > turn
+
 /** The pause `id` is no longer in force here. What it stopped is kept with the conversation. */
 export function releaseChrome(scope: StopScope, id: string): void {
   const key = keyOf(scope, id)
@@ -122,12 +126,15 @@ export function holdChrome(
   id: string,
   waitMs = HALT_WAIT_MS,
   leaseMs = LEASE_MS,
+  turn = 0,
 ) {
+  const latest = Math.max(turn, holds.get(keyOf(scope, id))?.turn ?? 0)
+
   releaseChrome(scope, id)
   const lease = setTimeout(() => releaseChrome(scope, id), leaseMs)
 
   lease.unref()
-  holds.set(keyOf(scope, id), { ...scope, lease })
+  holds.set(keyOf(scope, id), { ...scope, lease, turn: latest })
 
   return cutChrome(scope, waitMs)
 }

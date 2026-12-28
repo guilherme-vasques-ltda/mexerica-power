@@ -4,7 +4,6 @@ import type { RuntimeInstance } from '../../types/runtime'
 /** Only the two installations on the same device with this exact connection can be paired. */
 export function otherEngine(
   active: RuntimeInstance,
-  _catalog: RuntimeInstance[],
   offer: LocalEngine,
   linked: boolean,
   model?: string,

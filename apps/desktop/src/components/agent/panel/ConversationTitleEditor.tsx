@@ -164,7 +164,9 @@ function RenameDialog({
       announceChatTitle({ sessionId, teamId, title: result.title })
       onClose()
     } catch (error) {
-      toast.apiError(LABELS[renamed].failed(), error)
+      toast.apiError(LABELS[renamed].failed(), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       inFlight.current = false
       setSaving(false)
@@ -213,7 +215,7 @@ function RenameDialog({
           </Button>
           <Button
             type="submit"
-            variant="neutral"
+            variant="primary"
             size="md"
             className="h-9 min-w-[72px] !rounded-lg"
             disabled={saving || !draft.trim()}

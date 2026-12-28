@@ -6,27 +6,11 @@ import { foldTextDeltaIntoTab } from './streamText.ts'
 
 import type { StopNotification } from '../../../lib/agentStopNotification.ts'
 import type { AgentCredentialSelection } from '../../../api'
-import type { PanelCtx } from './ctx'
 import type { Tab, Message } from './model'
 import type { ToolPart } from './parts'
-import type { StallDetail, reportAgentFailureToBackend } from './stall'
-
-export type ResumePayload = {
-  streamId: string
-  sessionId: string
-  teamId?: string
-  messages: unknown[]
-  baseIndex?: number
-  locale?: string
-  url?: string
-  kubeContext?: string
-  canvasContext?: string
-  credentialAccess?: AgentCredentialSelection
-}
+import type { StallDetail } from './stall'
 
 export type EndDecision = {
-  resumePayload: ResumePayload | null
-  incompleteToolResume: { sessionId: string; streamId: string } | null
   clientToolPayload: {
     tabId: string
     sessionId: string
@@ -35,7 +19,6 @@ export type EndDecision = {
     tools: ToolPart[]
     credentialAccess: AgentCredentialSelection
   } | null
-  terminalFailureReportPayload: Parameters<typeof reportAgentFailureToBackend>[0] | null
   stopNotification: (StopNotification & { sessionId: string }) | null
   orphaned: boolean
   updaterRan: boolean
@@ -43,10 +26,7 @@ export type EndDecision = {
 
 export function emptyEndDecision(): EndDecision {
   return {
-    resumePayload: null,
-    incompleteToolResume: null,
     clientToolPayload: null,
-    terminalFailureReportPayload: null,
     stopNotification: null,
     orphaned: false,
     updaterRan: false,
@@ -62,11 +42,7 @@ type DecideArgs = {
   decision: EndDecision
 }
 
-export function decideEndOfStream(
-  _ctx: Pick<PanelCtx, 'kubeContextRef' | 'queueTranscriptSync' | 'teamIdRef' | 'urlRef'>,
-  args: DecideArgs,
-  prev: Tab[],
-): Tab[] {
+export function decideEndOfStream(args: DecideArgs, prev: Tab[]): Tab[] {
   const { streamId, pendingText, decision } = args
 
   decision.updaterRan = true
@@ -97,7 +73,6 @@ export function decideEndOfStream(
             streamId: null,
             phase: null,
             streamStartedAt: null,
-            autoResumeAttempts: 0,
           }
         : t,
     )
@@ -140,7 +115,6 @@ export function decideEndOfStream(
               // phase watchdog reads it, nothing else does.
               streamStartedAt: Date.now(),
               error: null,
-              autoResumeAttempts: 0,
             }
           : t,
       )
@@ -180,7 +154,6 @@ export function decideEndOfStream(
           streamId: null,
           phase: null,
           streamStartedAt: null,
-          autoResumeAttempts: 0,
         }
       : tab,
   )

@@ -9,6 +9,7 @@ import ai.nuphos.android.mexerica.nextprompt.NextPrompt
 import ai.nuphos.android.mexerica.nextprompt.NextPromptControls
 import ai.nuphos.android.mexerica.nextprompt.NextPromptOffer
 import ai.nuphos.android.mexerica.nextprompt.NextPromptPreference
+import ai.nuphos.android.mexerica.nextprompt.acceptSpace
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
@@ -250,6 +251,7 @@ fun ChatComposer(
     sendRequest: SendRequest? = null,
     /** Mexerica: the live call button beside the microphone, only where the person can write. */
     liveCall: (@Composable () -> Unit)? = null,
+    onReplyAvailability: ((Boolean) -> Unit)? = null,
     /** Mexerica: suggested replies above an empty field (MEP-1770); each one fills it through the given function. */
     replies: (@Composable (fill: (String) -> Boolean) -> Unit)? = null,
 ) {
@@ -313,6 +315,7 @@ fun ChatComposer(
     var dismissedAt by remember(draft, mentions?.teamId) { mutableIntStateOf(-1) }
     // The `@Title`s picked into the draft, and the links they are sent as.
     val mentionLinks = remember(draft, mentions?.teamId) { mutableStateMapOf<String, String>() }
+    val botPicks = remember(draft, mentions?.teamId) { mutableStateMapOf<String, Pair<String, String>>() }
     val mentionQuery = if (effectiveDraftingEnabled && focused && mentions != null) SessionMention.query(fieldValue) else null
     val activeMention = mentionQuery?.takeUnless { text.lastIndexOf('@') == dismissedAt }
     // What `@` offers is listed whenever the composer is focused, so every
@@ -428,33 +431,61 @@ fun ChatComposer(
         } catch (_: Exception) { voice.cancel(); voice.error = resources.getString(R.string.composer_voice_start_failed) }
     }
     val voiceView = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(voice.phase == VoiceInput.Phase.Recording, voiceView) {
+    // Until the words arrive too: a screen that turns off leaves the app, which discards them.
+    DisposableEffect(voice.phase, voiceView) {
         val previous = voiceView.keepScreenOn
-        if (voice.phase == VoiceInput.Phase.Recording) voiceView.keepScreenOn = true
-        onDispose { voiceView.keepScreenOn = previous }
+        val letGo = Runnable { voiceView.keepScreenOn = previous }
+        val transcribing = voice.phase == VoiceInput.Phase.Transcribing
+        if (transcribing || voice.phase == VoiceInput.Phase.Recording) voiceView.keepScreenOn = true
+        // The phone's own recognizer has no time limit: one that never answers must not hold the screen.
+        if (transcribing) voiceView.postDelayed(letGo, 5 * 60_000L)
+        onDispose { voiceView.removeCallbacks(letGo); letGo.run() }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val activity = androidx.activity.compose.LocalActivity.current
+    // Only for this account, team and destination: anywhere else the recording is deleted, not shown.
+    val voiceOwner = listOf(voiceToken, voiceAccount, voiceTeam, voiceAuth.generation, voiceConsentRevision, draft?.key)
+    val redrawn = ai.nuphos.android.voice.rememberRedrawnDictation(draft?.key?.destination)
     DisposableEffect(voice, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) { voice.cancel() }
+            // A kept recording waits for its notice, so the person can go and fix the connection.
+            if (event == Lifecycle.Event.ON_STOP && voice.active) { voice.cancel() }
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer); voice.cancel() }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            // A new language or text size draws this screen again; the recording waits for it.
+            if (activity?.isChangingConfigurations == true) redrawn?.keep(voiceOwner, voice)
+            voice.cancel()
+        }
     }
     LaunchedEffect(effectiveDraftingEnabled) { if (!effectiveDraftingEnabled) attachmentJob?.cancel() }
     LaunchedEffect(effectiveDraftingEnabled) { if (!effectiveDraftingEnabled) voice.cancel() }
+    val voiceReady = voice.available
+    LaunchedEffect(voice, voiceReady, redrawn) { if (voiceReady) redrawn?.returnTo(voiceOwner, voice) }
     BackHandler(enabled = voice.active) { voice.cancel() }
     voice.error?.let { message ->
-        AlertDialog(onDismissRequest = { voice.error = null }, title = { Text(stringResource(R.string.composer_voice_failed)) },
+        AlertDialog(onDismissRequest = voice::dismissError,
+            // A stray tap outside must not cost the recording.
+            properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = !voice.canRetryAudio),
+            title = { Text(stringResource(if (voice.reachedLimit) R.string.mexerica_voice_use_dictation else R.string.composer_voice_failed)) },
             text = { Column {
                 Text(message)
                 voice.pendingText?.let { words -> androidx.compose.foundation.text.selection.SelectionContainer { Text(words) } }
             } },
             confirmButton = {
                 if (voice.pendingText != null) TextButton(onClick = voice::retryText) { Text(stringResource(R.string.composer_add_to_draft)) }
-                else TextButton(onClick = { voice.error = null }) { Text(stringResource(R.string.composer_ok)) }
+                else if (voice.canRetryAudio) TextButton(onClick = voice::retryAudio) {
+                    Text(stringResource(if (voice.reachedLimit) R.string.shell_voice_transcribe_edit else R.string.try_again))
+                }
+                else TextButton(onClick = voice::dismissError) { Text(stringResource(R.string.composer_ok)) }
             },
-            dismissButton = { if (voice.pendingText != null) TextButton(onClick = voice::discardText) { Text(stringResource(R.string.composer_discard_transcript)) } })
+            dismissButton = {
+                if (voice.pendingText != null) TextButton(onClick = voice::discardText) { Text(stringResource(R.string.composer_discard_transcript)) }
+                else if (voice.canRetryAudio) TextButton(onClick = voice::dismissError) {
+                    Text(stringResource(if (voice.reachedLimit) R.string.mexerica_drive_discard else R.string.cancel))
+                }
+            })
     }
     val hasText = text.isNotBlank()
     val hasPayload = hasText || attachments.isNotEmpty()
@@ -467,6 +498,7 @@ fun ChatComposer(
         updateText(merged)
         // A draft that could not be saved keeps the message where it is.
         if (fieldState.text.toString() != merged) return@LaunchedEffect
+        botPicks.putAll(rejected.botMentions)
         attachments.addAll(0, rejected.attachments)
         onRejectedRestored()
     }
@@ -629,7 +661,9 @@ fun ChatComposer(
                 if (!(if (request == null) latestSendAllowed else latestDraftingEnabled) || latestSendKey != key || incomingShares.state.value != null ||
                     (key != null && (!incomingShares.isBound(key.accountId) || store.selectedTeam?.id != key.teamId)) ||
                     fieldState.text.toString() != submittedText || attachments.map { it.id } != submittedFiles.map { it.id }) return@launch
-                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(), submittedFiles, request == null && sendKeyMode.queueOnly)
+                val submission = ComposerSubmission(SessionMention.expand(submittedText, mentionLinks).trim(),
+                    submittedFiles, request == null && sendKeyMode.queueOnly,
+                    SessionMention.botMentions(submittedText, mentions?.agents.orEmpty(), botPicks))
                 accepted = request?.send?.invoke(submission) ?: latestOnSend(submission)
                 if (accepted) {
                     if (key != null) incomingShares.sent(key, submittedFiles) else incomingShares.handoff(submittedFiles)
@@ -643,6 +677,7 @@ fun ChatComposer(
                     haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     if (draft != null) draft.submitted(true, submittedText) else localText = ""
                     mentionLinks.clear()
+                    botPicks.clear()
                     // The sent message took the `/`, even when the draft sync already emptied the field.
                     slashDismissedAt = -1
                     if (fieldState.text.toString() == submittedText) fieldState.edit { replace(0, length, "") }
@@ -697,12 +732,16 @@ fun ChatComposer(
         (draft == null || draft.key.accountId == voiceAccount)
     fun canFillPrompt() = NextPrompt.canInsert(
         fieldState.text, attachments.size + recalledFiles.size,
-        !effectiveDraftingEnabled || !latestSendAllowed || isStreaming || runtimeTurnActive ||
+        !effectiveDraftingEnabled || !latestSendAllowed || isStreaming || runtimeTurnActive || externalText.isNotEmpty() ||
             savingSend || picking || voice.active || voice.pendingText != null || voice.error != null ||
-            rejectedSubmission != null || sharedSubmission != null || storageError != null ||
+            rejectedSubmission != null || sharedSubmission != null || incomingShare != null || storageError != null ||
             pickerError != null || !ownsPromptDraft() || !NextPromptPreference.shows(context, voiceAccount),
         fieldState.composition != null,
     )
+    onReplyAvailability?.let { notify ->
+        val available = canFillPrompt()
+        androidx.compose.runtime.SideEffect { notify(available) }
+    }
     fun liveOffer() = if (nextPromptOffer != null) nextPromptOffer() else
         NextPrompt.offer("$voiceTeam:$selectionScope", null, promptSuggestion(), null)
     val suggestion = liveOffer()?.takeIf { canFillPrompt() }
@@ -732,8 +771,11 @@ fun ChatComposer(
     val showExpandedChrome = expanded && (!taskComposer || !voice.active)
     Column(modifier.fillMaxWidth().imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(if (taskComposer) 6.dp else 8.dp)) {
-    NextPromptControls(suggestion, nextPromptCapability(), canFillPrompt(), ::actOnNextPrompt, setNextPromptGeneration)
-    if (replies != null && suggestion == null && canFillPrompt()) replies(::fillPrompt)
+    if (replies == null) {
+        NextPromptControls(suggestion, nextPromptCapability(), canFillPrompt(), ::actOnNextPrompt, setNextPromptGeneration)
+    } else if (suggestion != null) {
+        replies { value -> liveOffer() == suggestion && fillPrompt(value) }
+    }
     // iOS `ChatComposerBar` (ChatComposerBar.swift:158-162, Theme.swift:16, 42): 24pt continuous card on raised surface with hairline ring.
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("chat-composer-surface")
@@ -861,7 +903,20 @@ fun ChatComposer(
                         }
                     }
                     mentionRows.forEach { row ->
-                        MentionRow(row.displayTitle, onClick = {
+                        val agent = mentions.agents.find { it.sessionId == row.sessionId && it.supportsMentions }
+                        if (agent != null) {
+                            for (reference in listOf(false, true)) {
+                                if (agent.inactiveGuest && !reference) continue
+                                val action = stringResource(if (reference) R.string.mex_team_cite else R.string.mex_team_call)
+                                MentionRow(row.displayTitle, detail = action + " · " + agent.mentionOwner, onClick = {
+                                    if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
+                                        val label = agent.mentionLabel(reference)
+                                        botPicks[label] = agent.sessionId to if (reference) "reference" else "wake"
+                                        updateText(SessionMention.insert(text, label))
+                                    }
+                                }) { AgentAvatar(row.sessionId, row.agentRuntime, 20.dp) }
+                            }
+                        } else MentionRow(row.displayTitle, onClick = {
                             // Recheck the current draft; never insert a result from a replaced query.
                             if (SessionMention.query(fieldValue) == activeMention && effectiveDraftingEnabled) {
                                 val name = "@" + row.displayTitle
@@ -905,12 +960,14 @@ fun ChatComposer(
                     inputTransformation = InputTransformation {
                         if (!effectiveDraftingEnabled || savingSend) revertAllChanges()
                         else {
+                            val accepted = acceptSpace(suggestion) { if (canFillPrompt()) liveOffer() else null }
                             val value = asCharSequence().toString()
                             if (SessionMention.query(value) == null) dismissedAt = -1
                             if (SlashCommands.query(value) == null) slashDismissedAt = -1
                             try {
                                 draft?.key?.let { incomingShares.writeText(it, value) }
                                 if (draft != null) draft.write(value) else localText = value
+                                if (accepted != null) dismissNextPrompt(accepted)
                             } catch (_: Exception) {
                                 revertAllChanges()
                                 pickerError = resources.getString(R.string.composer_draft_save_failed)
@@ -929,8 +986,8 @@ fun ChatComposer(
                             val hardware = native.device?.isVirtual == false
                             if (hardware && event.type == KeyEventType.KeyDown &&
                                 native.repeatCount == 0 && native.hasNoModifiers() &&
-                                (event.key == Key.Tab || event.key == Key.Escape) &&
-                                liveOffer()?.let { actOnNextPrompt(it, insert = event.key == Key.Tab) } == true
+                                (event.key == Key.Tab || event.key == Key.DirectionRight || event.key == Key.Escape) &&
+                                suggestion?.let { actOnNextPrompt(it, insert = event.key != Key.Escape) } == true
                             ) return@onPreviewKeyEvent true
                             if (!composerReturnSends(event.key, event.isShiftPressed, hardware,
                                     fieldState.composition != null || voice.pendingText != null,
@@ -964,12 +1021,12 @@ fun ChatComposer(
                     ),
                     onKeyboardAction = KeyboardActionHandler { send() },
                     decorator = { inner ->
-                        Box(contentAlignment = Alignment.CenterStart) {
+                        Box(contentAlignment = if (suggestion == null) Alignment.CenterStart else Alignment.TopStart) {
                             if (text.isEmpty()) {
                                 Text(
-                                    if (prompt == ComposerPrompt.Ask) placeholder ?: stringResource(prompt.hint) else stringResource(prompt.hint),
+                                    suggestion?.text ?: if (prompt == ComposerPrompt.Ask) placeholder ?: stringResource(prompt.hint) else stringResource(prompt.hint),
                                     style = IosText.body,
-                                    maxLines = 1,
+                                    maxLines = if (suggestion != null && expanded) 4 else 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = muted,
                                 )

@@ -11,28 +11,12 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { connectPersonalCredential } from '../../views/settings/personalCredentials'
+import { ConnectStep } from '../connector-accounts/ConnectStep'
 
 import { linearFailed, refreshLinear, useConnectLinearKey } from './use-linear'
 
 import type { LinearAccountView, LinearCapabilities } from '../../../shared/mexerica/linear'
 import type { ReactNode } from 'react'
-
-function Step({ n, title, children }: { n: number; title: string; children?: ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span
-        aria-hidden
-        className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-surface-sunken text-[12px] font-semibold text-main"
-      >
-        {n}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-[13px] font-medium text-main">{title}</p>
-        {children}
-      </div>
-    </li>
-  )
-}
 
 function SignInDoor({
   teamId,
@@ -194,7 +178,7 @@ function PersonalKeyDoor({
         </p>
       </div>
       <ol className="space-y-3">
-        <Step n={1} title={t('Open the Linear keys page.')}>
+        <ConnectStep n={1} title={t('Open the Linear keys page.')}>
           <div className="space-y-1">
             <Button
               type="button"
@@ -209,12 +193,12 @@ function PersonalKeyDoor({
               {t('It is under Settings › Security & access.')}
             </p>
           </div>
-        </Step>
-        <Step
+        </ConnectStep>
+        <ConnectStep
           n={2}
           title={t('Click New API key, give it a name (for example Mexerica) and copy the key.')}
         />
-        <Step n={3} title={t('Paste the key here.')}>
+        <ConnectStep n={3} title={t('Paste the key here.')}>
           <form
             className="flex flex-wrap items-center gap-2"
             onSubmit={(event) => {
@@ -248,7 +232,7 @@ function PersonalKeyDoor({
               {connect.isPending ? t('Connecting…') : t('Connect')}
             </Button>
           </form>
-        </Step>
+        </ConnectStep>
       </ol>
     </section>
   )

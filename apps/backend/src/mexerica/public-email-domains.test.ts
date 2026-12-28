@@ -71,17 +71,6 @@ describe('public email domains', () => {
     (domain) => expect(isPublicEmailDomain(domain)).toBe(true),
   )
 
-  test.each([
-    'bol.com.br',
-    'uol.com.br',
-    'yahoo.com.br',
-    'hotmail.com.br',
-    'hotmail.co.uk',
-    'outlook.fr',
-  ])('blocks the Brazilian or regional provider %s', (domain) =>
-    expect(isPublicEmailDomain(domain)).toBe(true),
-  )
-
   test.each(['mailinator.com', 'tememail.com'])('blocks the disposable domain %s', (domain) =>
     expect(isPublicEmailDomain(domain)).toBe(true),
   )

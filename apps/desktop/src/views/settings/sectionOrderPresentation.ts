@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 
 /** The Agents page's top-level sections, in their default order. */
@@ -14,8 +15,12 @@ export const AGENT_SECTION_LABELS: Record<AgentSectionId, string> = {
 const STORAGE_PREFIX = 'nuphos.agentsPageOrder.v1:'
 
 /** One saved order per person and team, so a shared computer keeps them apart. */
-export function sectionOrderStorageKey(userId: string, teamId: string): string {
-  return `${STORAGE_PREFIX}${encodeURIComponent(userId)}|${encodeURIComponent(teamId)}`
+export function sectionOrderStorageKey(
+  userId: string,
+  teamId: string,
+  prefix = STORAGE_PREFIX,
+): string {
+  return `${prefix}${encodeURIComponent(userId)}|${encodeURIComponent(teamId)}`
 }
 
 /**

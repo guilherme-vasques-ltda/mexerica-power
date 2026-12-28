@@ -1,0 +1,19 @@
+# Avisos, recados e Não perturbe
+
+Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
+
+## Não perturbe
+
+`mexerica/notice-silence/NoticeSilenceRow.tsx` (Desktop): **Não perturbe** é a primeira linha de **Avisos e foco**, com ou sem a Berga. Título de 13 px `text.main`, ajuda de 12 px `text.tertiary` e um `Button` `secondary` `sm` à direita. Desligado, o botão abre um `Menu` com 1 hora, 2 horas, até as 8h (sempre com a hora e, noutro dia, o dia da semana) e, depois de um separador, até eu desligar. Ligado, a linha ganha, em `text.secondary`, até quando vai, e o botão vira a volta imediata; o foco do teclado passa de um botão para o outro e o resultado é anunciado ao leitor de tela. Ela volta sozinha na hora marcada. Falha ao salvar vira toast e a linha continua no que valia; falha ao ler mostra "Tentar de novo"; servidor antigo não mostra a linha. Aviso novo do sistema no Desktop sai sempre por `openNotice` (`electron/mexerica/notice-gate.ts`), com o tipo dele, nunca por `new Notification` direto.
+
+No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexerica/notifications/NoticeSilenceRows.kt` (Android) mostram o mesmo **Não perturbe** na folha da conta, num grupo próprio logo acima de **Notificações**, com a mesma ajuda no rodapé, os mesmos textos e a mesma ordem de opções. Desligado, uma linha **Pausar avisos** abre o menu do sistema (`Menu` no iOS, `DropdownMenu` no Android). Ligado, o grupo mostra até quando vai e a linha **Voltar a avisar agora**. Falha ao salvar aparece no próprio grupo, na cor de erro, e o que valia continua; falha ao ler mostra "Tentar de novo"; servidor antigo não mostra o grupo. Push novo do servidor diz sempre o tipo dele e pergunta a `mayRing` (`mexerica/silence/ring.ts`) antes de tocar.
+
+## 5.34 Recado da equipe
+
+`mexerica/team-notice/*` no Desktop, `mexerica/teamnotice/` no Android e `Mexerica/TeamNotice/` no iPhone: um recado curto que quem administra a equipe mostra para todos. Só aparece quando o servidor tem a rota; com servidor antigo, nada aparece.
+
+- **Faixa (Desktop):** dentro do cabeçalho, logo abaixo da barra superior, uma só por janela mesmo com a tela dividida. Fundo `surface.muted` sem borda, ícone `Megaphone` quieto e `IconButton` **Dispensar**, que passa o foco ao próximo controle. **Celular:** cartão no topo da lista de conversas, abaixo dos convites.
+- O texto é puro (sem link, HTML ou Markdown), aparece inteiro e quebra linha; nunca corta nem rola. A direção segue o texto. A faixa usa `role="status"` e não rouba o foco.
+- Sem cor de alerta: aviso de segurança ou de conexão vem antes dele em destaque.
+- Fechar vale para aquele recado, naquele aparelho. Um recado novo volta a aparecer; vencido, some sozinho.
+- **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão). Com um recado no ar, a primeira opção mantém o fim atual e já vem escolhida. **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.

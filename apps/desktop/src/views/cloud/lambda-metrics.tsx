@@ -9,18 +9,12 @@ import { TimeSeriesPanel } from '../../grafana/components/TimeSeriesPanel'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 
+import { datapointFields } from './cloudwatch-explorer-format'
 import { ErrorBlock } from './ErrorBlock'
+import { LOG_RANGE_OPTIONS } from './log-helpers'
 
 import type { DataFrame } from '../../grafana/types'
 import type { AwsLambdaFunction, AwsLambdaMetricsResponse } from '../../types'
-
-const LAMBDA_RANGE_OPTIONS: readonly { label: string; minutes: number }[] = [
-  { label: '15m', minutes: 15 },
-  { label: '1h', minutes: 60 },
-  { label: '3h', minutes: 180 },
-  { label: '12h', minutes: 720 },
-  { label: '1d', minutes: 1440 },
-]
 
 export function LambdaMetricsPanel({
   scope,
@@ -64,18 +58,7 @@ export function LambdaMetricsPanel({
         const frame: DataFrame = {
           refId: s.metricName,
           name: `${s.metricName} (${s.stat})`,
-          fields: [
-            {
-              name: 'time',
-              type: 'time',
-              values: s.datapoints.map((p) => Date.parse(p.timestamp)),
-            },
-            {
-              name: s.metricName,
-              type: 'number',
-              values: s.datapoints.map((p) => p.value),
-            },
-          ],
+          fields: datapointFields(s.metricName, s.datapoints),
         }
 
         return { ...s, frame }
@@ -89,7 +72,7 @@ export function LambdaMetricsPanel({
     <div className="flex-1 flex flex-col min-h-0 overflow-y-auto scrollbar-thin">
       <div className="flex items-center gap-1.5 px-4 py-2 border-b border-line-control text-[12px]">
         <span className="text-tertiary mr-1">{t('Time range')}</span>
-        {LAMBDA_RANGE_OPTIONS.map((opt) => (
+        {LOG_RANGE_OPTIONS.map((opt) => (
           <button
             key={opt.minutes}
             type="button"

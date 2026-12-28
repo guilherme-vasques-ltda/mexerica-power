@@ -124,11 +124,19 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
       }
       setEdits({})
     } catch (error) {
-      toast.apiError(t('Could not save Bot'), error)
+      toast.apiError(t('Could not save Bot'), error, {
+        fallback: t('Check your connection and try again.'),
+      })
     } finally {
       inFlight.current = false
       setSaving(false)
     }
+  }
+
+  // A restore is already saved: a text typed and undone before it must not come back as an edit.
+  async function restored(text: string) {
+    await setChatInstructions(queryClient, teamId, bot, text)
+    saved('instructions')
   }
 
   return {
@@ -142,6 +150,7 @@ export function useBotDraft(teamId: string, bot: string, title: string, savedIns
     dirty,
     saving,
     edit,
+    restored,
     discard: () => setEdits({}),
     save,
   }

@@ -9,5 +9,4 @@ export const vaultPasswordPreloadApi = {
   vaultPasswordCreate: (kind: SecretKind, secret: string, fresh?: boolean) =>
     ipcRenderer.invoke('vaultPassword:create', kind, secret, fresh),
   vaultPasswordUnlock: (secret: string) => ipcRenderer.invoke('vaultPassword:unlock', secret),
-  vaultPasswordSync: () => ipcRenderer.invoke('vaultPassword:sync'),
 }

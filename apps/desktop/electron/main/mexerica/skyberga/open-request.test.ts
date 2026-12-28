@@ -139,7 +139,14 @@ async function speak(text: string, wake: boolean) {
   const voice = createPanelVoice({
     asr,
     settings: () => ({
-      quick: { enabled: true, voiceLocal: true, voiceContinuous: wake, wakeWord: 'skyberga' },
+      quick: {
+        enabled: true,
+        voiceLocal: true,
+        voiceContinuous: wake,
+        quietMusic: true,
+        wakeWord: 'skyberga',
+        words: [],
+      },
       listenWhilePointing: false,
     }),
     session: () => ({ id: 's1', pointing: false }),
@@ -150,6 +157,11 @@ async function speak(text: string, wake: boolean) {
     send: (words) => void sent.push(words),
     show: (update) => void shown.push(update),
     used: () => {},
+    work: {
+      activity: () => ({ step: null, needs: null, hold: false, missed: false, job: null }),
+      paused: () => false,
+      onActivity: () => () => {},
+    },
     locale: () => 'pt-BR',
   })
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
@@ -256,14 +268,13 @@ test('panel and Live find the same app and open it from an empty desk', async ()
   }
 })
 
-test('a protected window in front still refuses opening, from the panel and from Live', async () => {
+test('a protected window in front does not keep another app from opening, from the panel or from Live', async () => {
   const vault = { ...ordinary, bundleId: 'com.1password.1password', appName: '1Password' }
   const panel = desktop(vault)
   const live = desktop(vault)
-  const refused = await panel.hooks.onQuickText('abre o Chrome')
+  const asked = await panel.hooks.onQuickText('abre o Chrome')
 
-  assert.ok(refused.handled && !refused.ok)
-  assert.equal(refused.error, 'quick_protected_app')
-  assert.equal(await live.live('Chrome'), 'protected_app')
-  assert.deepEqual([panel.opened, live.opened], [[], []])
+  assert.ok(asked.handled && asked.ok)
+  assert.equal(await live.live('Chrome'), 'done')
+  assert.deepEqual([panel.opened.length, live.opened.length], [1, 1])
 })

@@ -37,11 +37,8 @@ function pax(key: string, value: string): Buffer {
 }
 
 /** Builds a gzip tarball shaped like `git archive` output from codeload.github.com. */
-export function repoTarball(
-  entries: TarEntry[],
-  options: { commitSha?: string; root?: string } = {},
-): Uint8Array {
-  const root = options.root ?? 'repo-main'
+export function repoTarball(entries: TarEntry[], options: { commitSha?: string } = {}): Uint8Array {
+  const root = 'repo-main'
   const blocks: Buffer[] = []
 
   if (options.commitSha !== undefined)

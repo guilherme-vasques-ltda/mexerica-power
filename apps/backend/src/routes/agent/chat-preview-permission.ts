@@ -3,10 +3,12 @@ import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
 import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
+import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
 
 import { openToolCalls } from './chat-preview-tool-update'
 
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
+import type { AskedCall } from '@/mexerica/skyberga/session-permission'
 import type { PreviewChatTurnArgs, PreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import type {
   AcpHttpMcpServer,
@@ -29,22 +31,18 @@ function directOwnerMessage(args: PreviewChatTurnArgs) {
 
 type ToolLog = ReturnType<typeof createPreviewToolLog>
 
-/**
- * The calls to Mexerica's own tools still waiting on a result, besides the one asked about.
- * Undefined when that one is not open itself.
- */
+/** The calls to Mexerica's own tools still waiting on a result, besides the one asked about. */
+const openBeside = (log: ToolLog, toolCallId: string) =>
+  openToolCalls(log).flatMap((id) => {
+    const call = id === toolCallId ? undefined : log.states.get(id)
+
+    return call?.mcpToolName ? [call] : []
+  })
+
+/** Those calls, or undefined when the one asked about is not open itself. */
 function otherOpenCalls(log: ToolLog) {
-  return (toolCallId: string) => {
-    const open = openToolCalls(log)
-
-    if (!open.includes(toolCallId)) return
-
-    return open.flatMap((id) => {
-      const call = id === toolCallId ? undefined : log.states.get(id)
-
-      return call?.mcpToolName ? [call] : []
-    })
-  }
+  return (toolCallId: string) =>
+    openToolCalls(log).includes(toolCallId) ? openBeside(log, toolCallId) : undefined
 }
 
 export function ownerReadTurn(
@@ -137,7 +135,7 @@ export function turnPermissions(
   servers: AcpHttpMcpServer[],
   turnKey: string,
   toolLog: ToolLog,
-  callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation'>,
+  callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'>,
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
@@ -157,10 +155,19 @@ export function turnPermissions(
       conversationId: args.sessionId,
       request,
       knownTool: toolLog.states.get(request.toolCall.toolCallId),
+      ...(args.endpoint.provider === 'codex' && request.mcpApproval
+        ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
+        : {}),
       emit: state.emit,
       signal: state.signal,
       run: args.run,
       reads,
+      ...(teamId && args.humanTurn && (args.actorUserId ?? userId) === userId
+        ? {
+            skyberga: (call: AskedCall) =>
+              skybergaAnswer({ userId, teamId, sessionId, turnHuman: true }, call),
+          }
+        : {}),
       ...callbacks,
     })
 }

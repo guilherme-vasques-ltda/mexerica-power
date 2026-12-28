@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { clampPercent, unavailable } from './runtime-quota-shape'
+import { clampPercent, quotaOf, unavailable } from './runtime-quota-shape'
 
 import type { RuntimeInstance } from './runtime-instances'
 import type { RuntimeQuota } from './runtime-quota-shape'
@@ -72,12 +72,5 @@ export function normalizeAntigravityUsage(
       ]
     })
 
-  return {
-    runtimeId: instance.id,
-    provider: instance.provider,
-    fetchedAt,
-    available: windows.length > 0,
-    ...(windows.length ? {} : { reason: 'No usage windows reported' }),
-    windows,
-  }
+  return quotaOf(instance, fetchedAt, windows)
 }

@@ -20,12 +20,11 @@ import {
   requireTeamRole,
   requireSupabaseIntegration,
 } from '@/middleware/auth'
+import { emptyTeamByosBindings, supabasePendingOAuth, teamByosBindings } from '@/models'
 import {
-  connectorOAuthReady,
-  emptyTeamByosBindings,
-  supabasePendingOAuth,
-  teamByosBindings,
-} from '@/models'
+  composioIntegrationView,
+  registerComposioOAuthCancel,
+} from '@/routes/connector-oauth-shared'
 
 import type { SupabaseIntegrationVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { BindingAccess, SupabaseIntegrationBinding } from '@/models'
@@ -36,17 +35,6 @@ export const supabaseIntegrationsRoutes = new Hono<{ Variables: TeamAuthVariable
 // holds the grant and the agent reaches Supabase only through the read-only tool
 // proxy in routes/agent-sessions/supabase.ts. No token is ever handed out.
 
-export function publicView(binding: SupabaseIntegrationBinding) {
-  return {
-    id: binding.id.toHexString(),
-    label: binding.label,
-    handle: binding.handle,
-    email: binding.email,
-    authorizedBy: binding.authorizedBy,
-    createdAt: binding.createdAt,
-  }
-}
-
 supabaseIntegrationsRoutes.get('/', async (c) => {
   if (!isMexericaConnectorAvailable('supabase')) return c.json({ integrations: [] })
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
@@ -55,7 +43,7 @@ supabaseIntegrationsRoutes.get('/', async (c) => {
     { projection: { supabaseIntegrations: 1 } },
   )
 
-  return c.json({ integrations: (doc?.supabaseIntegrations ?? []).map(publicView) })
+  return c.json({ integrations: (doc?.supabaseIntegrations ?? []).map(composioIntegrationView) })
 })
 
 supabaseIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async (c) => {
@@ -92,29 +80,7 @@ supabaseIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR')
   return c.json({ state, authorizeUrl: link.authorizeUrl, expiresAt: expiresAt.toISOString() })
 })
 
-supabaseIntegrationsRoutes.delete(
-  '/start-oauth/:state',
-  requireTeamRole('ADMINISTRATOR'),
-  async (c) => {
-    const owner = {
-      _id: c.req.param('state'),
-      teamId: parseObjectId(c.get('teamId'), 'teamId'),
-      requesterUserId: c.get('userId'),
-    }
-    const pending = await supabasePendingOAuth().findOneAndDelete(owner)
-    // Once the browser step ran, the grant waits as a staged record instead. A
-    // cancel or timeout must discard that too, or its Composio connection stays
-    // behind holding a live Supabase grant that no binding lists or disconnects.
-    const staged = pending
-      ? null
-      : await connectorOAuthReady().findOneAndDelete({ ...owner, provider: 'supabase' })
-    const accountId = pending?.composioAccountId ?? staged?.binding.composioAccountId
-
-    if (typeof accountId === 'string') await deleteComposioAccount(accountId)
-
-    return c.body(null, 204)
-  },
-)
+registerComposioOAuthCancel(supabaseIntegrationsRoutes, 'supabase', () => supabasePendingOAuth())
 
 const integrationScoped = new Hono<{ Variables: SupabaseIntegrationVariables }>()
 
@@ -122,7 +88,7 @@ integrationScoped.use('*', requireSupabaseIntegration())
 registerBindingAccessRoutes(integrationScoped, 'supabaseIntegrations', (c) =>
   c.get('supabaseBinding'),
 )
-integrationScoped.get('/', (c) => c.json(publicView(c.get('supabaseBinding'))))
+integrationScoped.get('/', (c) => c.json(composioIntegrationView(c.get('supabaseBinding'))))
 integrationScoped.delete(
   '/',
   requireTeamRole('ADMINISTRATOR'),

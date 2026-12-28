@@ -107,7 +107,7 @@ const scenario: Scenario = {
         .filter({ hasText: 'Mei Chen' })
         .click()
       await until('the quoted post to flash', () =>
-        quoted.evaluate((node) => node.classList.contains('cell-flash')),
+        quoted.evaluate((node) => node.classList.contains('quote-jump-highlight')),
       )
     } finally {
       await cdp.send('Emulation.clearDeviceMetricsOverride')

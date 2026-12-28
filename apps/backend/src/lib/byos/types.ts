@@ -31,6 +31,25 @@ export type ClusterResult = {
   azureResourceGroup?: string
 }
 
+/** One VM of an Aliyun, Volcengine or Tencent account. */
+export type CloudInstance = {
+  instanceId: string
+  name: string
+  instanceType: string
+  /** The provider's own state string, e.g. Running (Aliyun), RUNNING / STOPPED (the others). */
+  state: string
+  region: string
+  zone: string
+  publicIp: string | null
+  privateIp: string | null
+  cpu: number | null
+  /** In GB: Tencent reports GB, Aliyun MB and Volcengine MiB, both converted by their adapter. */
+  memoryGb: number | null
+  osName: string | null
+  imageId: string | null
+  createdAt: string | null
+}
+
 /**
  * Alibaba Cloud has two isolated partitions (like AWS `aws` vs `aws-cn`), each
  * with its own accounts, credentials, regions and API endpoints:

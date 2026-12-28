@@ -25,53 +25,12 @@ export const cloudflareApi = {
     ipcRenderer.invoke('atlas:getCloudflareR2Credentials', teamId, accountId),
   atlasBindCloudflareR2Credentials: (teamId: string, accountId: string, input: unknown) =>
     ipcRenderer.invoke('atlas:bindCloudflareR2Credentials', teamId, accountId, input),
-  atlasUnbindCloudflareR2Credentials: (teamId: string, accountId: string) =>
-    ipcRenderer.invoke('atlas:unbindCloudflareR2Credentials', teamId, accountId),
   atlasListCloudflareR2Buckets: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('atlas:listCloudflareR2Buckets', teamId, accountId),
   atlasCreateCloudflareR2Bucket: (teamId: string, accountId: string, input: unknown) =>
     ipcRenderer.invoke('atlas:createCloudflareR2Bucket', teamId, accountId, input),
   atlasDeleteCloudflareR2Bucket: (teamId: string, accountId: string, bucketName: string) =>
     ipcRenderer.invoke('atlas:deleteCloudflareR2Bucket', teamId, accountId, bucketName),
-  atlasGetCloudflareR2BucketUsage: (teamId: string, accountId: string, bucketName: string) =>
-    ipcRenderer.invoke('atlas:getCloudflareR2BucketUsage', teamId, accountId, bucketName),
-  atlasGetCloudflareR2ManagedDomain: (teamId: string, accountId: string, bucketName: string) =>
-    ipcRenderer.invoke('atlas:getCloudflareR2ManagedDomain', teamId, accountId, bucketName),
-  atlasSetCloudflareR2ManagedDomain: (
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    enabled: boolean,
-  ) =>
-    ipcRenderer.invoke(
-      'atlas:setCloudflareR2ManagedDomain',
-      teamId,
-      accountId,
-      bucketName,
-      enabled,
-    ),
-  atlasListCloudflareR2CustomDomains: (teamId: string, accountId: string, bucketName: string) =>
-    ipcRenderer.invoke('atlas:listCloudflareR2CustomDomains', teamId, accountId, bucketName),
-  atlasAddCloudflareR2CustomDomain: (
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    input: unknown,
-  ) =>
-    ipcRenderer.invoke('atlas:addCloudflareR2CustomDomain', teamId, accountId, bucketName, input),
-  atlasDeleteCloudflareR2CustomDomain: (
-    teamId: string,
-    accountId: string,
-    bucketName: string,
-    domain: string,
-  ) =>
-    ipcRenderer.invoke(
-      'atlas:deleteCloudflareR2CustomDomain',
-      teamId,
-      accountId,
-      bucketName,
-      domain,
-    ),
   atlasListCloudflareR2Objects: (
     teamId: string,
     accountId: string,
@@ -127,19 +86,8 @@ export const cloudflareApi = {
     ipcRenderer.invoke('atlas:deleteCloudflarePagesProject', teamId, accountId, projectName),
   atlasListCloudflarePagesDeployments: (teamId: string, accountId: string, projectName: string) =>
     ipcRenderer.invoke('atlas:listCloudflarePagesDeployments', teamId, accountId, projectName),
-  atlasCreateCloudflarePagesDeployment: (
-    teamId: string,
-    accountId: string,
-    projectName: string,
-    branch?: string,
-  ) =>
-    ipcRenderer.invoke(
-      'atlas:createCloudflarePagesDeployment',
-      teamId,
-      accountId,
-      projectName,
-      branch,
-    ),
+  atlasCreateCloudflarePagesDeployment: (teamId: string, accountId: string, projectName: string) =>
+    ipcRenderer.invoke('atlas:createCloudflarePagesDeployment', teamId, accountId, projectName),
   atlasRetryCloudflarePagesDeployment: (
     teamId: string,
     accountId: string,
@@ -199,21 +147,12 @@ export const cloudflareApi = {
     ipcRenderer.invoke('atlas:listCloudflareD1Databases', teamId, accountId),
   atlasCreateCloudflareD1Database: (teamId: string, accountId: string, input: unknown) =>
     ipcRenderer.invoke('atlas:createCloudflareD1Database', teamId, accountId, input),
-  atlasGetCloudflareD1Database: (teamId: string, accountId: string, databaseId: string) =>
-    ipcRenderer.invoke('atlas:getCloudflareD1Database', teamId, accountId, databaseId),
-  atlasOpenCloudflareD1InDatabases: (teamId: string, accountId: string, databaseId: string) =>
-    ipcRenderer.invoke('atlas:openCloudflareD1InDatabases', teamId, accountId, databaseId),
   atlasDeleteCloudflareD1Database: (teamId: string, accountId: string, databaseId: string) =>
     ipcRenderer.invoke('atlas:deleteCloudflareD1Database', teamId, accountId, databaseId),
   atlasListCloudflareD1Tables: (teamId: string, accountId: string, databaseId: string) =>
     ipcRenderer.invoke('atlas:listCloudflareD1Tables', teamId, accountId, databaseId),
-  atlasQueryCloudflareD1: (
-    teamId: string,
-    accountId: string,
-    databaseId: string,
-    sql: string,
-    params?: string[],
-  ) => ipcRenderer.invoke('atlas:queryCloudflareD1', teamId, accountId, databaseId, sql, params),
+  atlasQueryCloudflareD1: (teamId: string, accountId: string, databaseId: string, sql: string) =>
+    ipcRenderer.invoke('atlas:queryCloudflareD1', teamId, accountId, databaseId, sql),
   // --- Cloudflare KV ---
   atlasListCloudflareKvNamespaces: (teamId: string, accountId: string) =>
     ipcRenderer.invoke('atlas:listCloudflareKvNamespaces', teamId, accountId),

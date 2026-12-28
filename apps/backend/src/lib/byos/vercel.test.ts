@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { vercelUser } from '@/routes/vercel-app'
 
-import { VERCEL_TOOLS, vercelTokenRevoked, vercelToolArguments } from './vercel'
+import { VERCEL_TOOLS, vercelToolArguments } from './vercel'
 
 describe('Vercel tool allow-list', () => {
   test('offers only read tools', () => {
@@ -36,18 +36,6 @@ describe('Vercel tool allow-list', () => {
   ])('refuses %s with %j', (tool, args) => {
     expect(() => vercelToolArguments(tool, args)).toThrow()
   })
-})
-
-describe('vercelTokenRevoked', () => {
-  test('recognizes a revoked token', () => {
-    expect(vercelTokenRevoked('{"status":401,"err":"Invalid token"}')).toBe(true)
-  })
-  test.each([['{"status":403,"err":"Forbidden"}'], ['{"status":404}'], ['not json'], [undefined]])(
-    'treats %j as an ordinary failed read',
-    (error) => {
-      expect(vercelTokenRevoked(error)).toBe(false)
-    },
-  )
 })
 
 describe('vercelUser', () => {

@@ -8,10 +8,7 @@ export const HOUR = 60 * 60 * 1000
 export const RETENTION_MS = 7 * 24 * HOUR
 export const ARTIFACT_SECONDS = 2 * 24 * 60 * 60
 export const MAX_RESULT_BYTES = 64 * 1024
-export const idSchema = z
-  .string()
-  .uuid()
-  .regex(/^[a-f0-9-]+$/u)
+export const idSchema = z.guid().regex(/^[a-f0-9-]+$/u)
 export const remoteId = z
   .string()
   .max(128)

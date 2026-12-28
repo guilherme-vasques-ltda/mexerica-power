@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { formatBytes } from '../../grafana/format'
 import { locale, t } from '../../i18n'
+import { changedFileRows, updateStatusText } from '../../views/skills/githubSkillUpdates'
 import { SkillPicker } from '../../views/skills/SkillPicker'
 import { skillPreviewTitle, skillProblemText } from '../skill-problem'
 
@@ -16,8 +17,8 @@ import {
   updatable,
 } from './contract'
 
-import type { SkillPack, SkillPackCandidate, SkillPackPreview, SkillPackUpdate } from './contract'
 import type { SkillPickerItem } from '../../views/skills/SkillPicker'
+import type { SkillPack, SkillPackCandidate, SkillPackPreview, SkillPackUpdate } from './contract'
 
 const short = (sha: string | null) => (sha ? sha.slice(0, 7) : '')
 
@@ -108,18 +109,6 @@ export function InstallStep({
   )
 }
 
-function updateText(update: SkillPackUpdate): string {
-  if (update.status === 'up_to_date') return t('Up to date')
-  if (update.status === 'source_missing') return t('Source folder no longer exists')
-  const { added, changed, removed } = update.changes
-
-  return t('{added} added, {changed} changed, {removed} removed', {
-    added: String(added.length),
-    changed: String(changed.length),
-    removed: String(removed.length),
-  })
-}
-
 export function UpdatesStep({
   updates,
   selected,
@@ -135,12 +124,7 @@ export function UpdatesStep({
   return (
     <div className="flex flex-col gap-1 text-[12px]">
       {updates.map((update) => {
-        const { added, changed, removed } = update.changes
-        const files = [
-          ...added.map((f) => `+ ${f}`),
-          ...changed.map((f) => `~ ${f}`),
-          ...removed.map((f) => `- ${f}`),
-        ]
+        const files = changedFileRows(update.changes)
 
         return (
           <label key={update.name} className="flex items-start gap-2 py-1.5">
@@ -166,7 +150,7 @@ export function UpdatesStep({
                   {short(update.installedCommit)} → {short(update.latestCommit)}
                 </span>
               </span>
-              {!update.problem && <span className="text-tertiary">{updateText(update)}</span>}
+              {!update.problem && <span className="text-tertiary">{updateStatusText(update)}</span>}
               {!update.problem && update.status === 'update_available' && files.length > 0 && (
                 <span className="break-all font-mono text-[11px] text-tertiary">
                   {files.join('  ')}

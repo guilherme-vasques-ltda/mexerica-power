@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { escapesAsSpace } from './escaped-text'
+import { escapesAsSpace, percentAsSpace } from './escaped-text'
+import { PROVIDER_STARTS } from './provider-shapes'
 
 const AWS_NAMES = ['aws_secret_access_key', 'secretaccesskey', 'aws_session_token', 'sessiontoken']
 // How the key shapes in lib/secrets/nuphos-rule.ts begin.
@@ -14,6 +15,8 @@ const STARTS = [
   'phx_',
   'nus_',
   'nup_',
+  'sbp_',
+  'sb_secret_',
   'gho_',
   'ghp_',
   'ghr_',
@@ -29,18 +32,28 @@ const STARTS = [
   'sk-',
   'AIza',
   'Bearer',
+  ...PROVIDER_STARTS,
 ]
 // Invisible characters count: the scanner reads through them.
 const KEY_CHARACTER = /[\w./+=~\-\p{Cf}\p{Default_Ignorable_Code_Point}]/u
-const KEY_START = new RegExp(String.raw`\b(?:${STARTS.join('|')})`)
+const KEY_START = new RegExp(String.raw`\b(?:${STARTS.join('|').replaceAll('.', '[.]')})`)
 const LAST_WORD = /(?<!\w)\w[\w-]*$/
 const AWS_VALUE = new RegExp(
-  String.raw`\b(?:${AWS_NAMES.join('|')})\\?["']?\s*[=:]?\s*\\?["']?[a-z0-9/+=]*$`,
+  String.raw`(?:\b(?:${AWS_NAMES.join('|')})|secret_?access_?key)\\?["']?\s*(?:=>|[=:])?\s*\\?["']?[a-z0-9/+=]*$`,
   'i',
 )
 const BEARER_VALUE = /\bBearer\s+[^\s"']*$/
 // A Telegram bot token opens with a number, and nothing marks where that number begins.
 const TELEGRAM_VALUE = /(?<!\d)\d{1,16}(?:(?::|%3a)(?:A[\w-]*)?|%3?)?$/i
+// The same token once something else follows it: only a whole one still counts.
+const TELEGRAM_WHOLE = /(?<!\d)\d{5,16}(?::|%3a)A[\w-]{34,}$/i
+// A private key block, from its first line to its last. The line may still be arriving.
+const BLOCK_OPENING = /^-----B(?:E|EG|EGI|EGIN(?: [A-Z0-9 ]{0,64}-{0,5})?)?$/
+const BLOCK_FIRST = /^-----BEGIN [A-Z0-9 ]{0,64}PRIVATE KEY-----/
+const BLOCK_LAST = /-----END [A-Z0-9 ]{0,64}PRIVATE KEY-----/
+// So many short words in a row are a sentence about the block, not the key inside it.
+const SENTENCE_WORDS = 8
+const SHORT_WORD = 16
 const NAME_REACH = 64
 // Longer than any key. Without it, each chunk would scan again a run that never ends.
 const MAX_HELD = 8_192
@@ -51,11 +64,68 @@ const MAX_HELD = 8_192
  */
 export function pendingKeyStart(raw: string, next = ''): number {
   const text = escapesAsSpace(raw)
+  const spaced = percentAsSpace(text)
+  const start = pendingStart(text, next)
+
+  if (spaced === text) return start
+  // Read both ways, as the scanner does: the `%3A` of a Telegram token is part of it.
+  const number = telegramNumber(text, next)
+
+  return Math.min(
+    start,
+    pendingStart(spaced, next),
+    // The number before that `%3A` may be the end of a key that only this reading sees.
+    number && number.end < text.length
+      ? pendingStart(spaced.slice(0, number.end), '', true)
+      : text.length,
+  )
+}
+
+/** The number at the end of `text` that may open a Telegram token, `next` telling whether it can. */
+function telegramNumber(text: string, next: string, ended = false) {
+  let run = text.length
+
+  while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
+  const from = Math.max(0, run - NAME_REACH)
+  const found = ended
+    ? TELEGRAM_WHOLE.exec(text.slice(from))
+    : TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+
+  if (!found) return undefined
+  const start = from + found.index
+
+  return { start, end: start + (/^\d+/.exec(found[0])?.[0].length ?? 0) }
+}
+
+/** Where a private key block that has not closed yet begins; text.length when none. */
+function openBlockStart(text: string): number {
+  const at = text.lastIndexOf('-----B')
+
+  if (at < 0) return text.length
+  const block = text.slice(at)
+
+  if (BLOCK_OPENING.test(block)) return at
+  const first = BLOCK_FIRST.exec(block)?.[0]
+
+  if (!first || BLOCK_LAST.test(block)) return text.length
+  let short = 0
+
+  // The last word may still be growing.
+  for (const word of block.slice(first.length).trimStart().split(/\s+/).slice(0, -1)) {
+    short = word.length < SHORT_WORD ? short + 1 : 0
+    if (short === SENTENCE_WORDS) return text.length
+  }
+
+  return at
+}
+
+/** `ended` when `text` stops at a number known to be over, so only a key that ends there counts. */
+function pendingStart(text: string, next = '', ended = false): number {
   let run = text.length
 
   while (run > 0 && KEY_CHARACTER.test(text[run - 1] ?? ' ')) run--
   const tail = text.slice(run)
-  const starts = [text.length]
+  const starts = [text.length, openBlockStart(text)]
   const key = KEY_START.exec(tail)
 
   if (key) starts.push(run + key.index)
@@ -74,20 +144,20 @@ export function pendingKeyStart(raw: string, next = ''): number {
 
     if (value) starts.push(from + value.index)
   }
-  // The character that follows tells whether the number can still open a token.
-  const telegram = TELEGRAM_VALUE.exec(text.slice(from) + next.slice(0, 1))
+  const number = telegramNumber(text, next, ended)
 
-  if (telegram) {
-    const number = from + telegram.index
-    const end = number + (/^\d+/.exec(telegram[0])?.[0].length ?? 0)
-
-    starts.push(number)
+  if (number) {
+    starts.push(number.start)
     // The number may be the end of a key, which must not be cut in two.
-    if (end < text.length) starts.push(pendingKeyStart(text.slice(0, end)))
+    if (number.end < text.length) starts.push(pendingStart(text.slice(0, number.end), '', true))
   }
 
   return Math.min(...starts.filter((start) => text.length - start <= MAX_HELD))
 }
+
+/** Whether `text` is at most how a key begins, such as `npm`, or a number: nothing secret yet. */
+export const onlyOpensKey = (text: string) =>
+  /^\d+$/.test(text) || STARTS.some((start) => start.startsWith(text))
 
 /** The end of `text` to scan ahead of what follows it. A word it cuts in half cannot begin a key. */
 export function wordContext(text: string): string {

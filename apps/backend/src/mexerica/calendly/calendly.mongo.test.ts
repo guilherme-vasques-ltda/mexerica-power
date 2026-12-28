@@ -16,6 +16,8 @@ import { availableTimesFor, createSingleUseLink, eventTypesFor } from './event-t
 import { createCalendlyRoutes } from './routes'
 import { eventsFor, meetingFor } from './service'
 import { calendlyConnections } from './store'
+import { directChatDefaults } from '../google-calendar/direct-chat'
+
 import { calendlyToolModule } from './tools'
 
 import type { Owner } from './connections'
@@ -318,6 +320,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Calendly on MongoDB', () => {
       calendlyToolModule({
         enabled: () => true,
         source: async () => source as never,
+        direct: directChatDefaults(),
         membership: async () => 0,
         calendly: deps(),
       })

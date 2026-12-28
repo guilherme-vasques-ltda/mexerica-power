@@ -15,6 +15,20 @@ export function setStorageAccount(key: string | null): void {
   if (key && !readLocalStorage(LEGACY_OWNER_KEY)) writeLocalStorage(LEGACY_OWNER_KEY, key)
 }
 
+let left = false
+
+/** Another account is taking this window: what its page backed up no longer holds it open. */
+export function leaveStorageAccount(): void {
+  left = true
+}
+
+export const accountLeft = (): boolean => left
+
+/** Whether `userId` is who this window shows; also before it shows anyone. */
+export function showsUser(userId: string): boolean {
+  return !account || account.startsWith(`${userId}@`)
+}
+
 /** `key` for the account this window shows; `key` itself before there is one. */
 export function accountScoped(key: string): string {
   return account ? `${key}@${account}` : key

@@ -42,8 +42,26 @@ export function createLiveVideo(
   let previous: Uint8Array | undefined
   let lastSentMs: number | null = null
   let pending = false
+  /** Who waits for the screen as it is after something happened, not as it was before. */
+  let waiting: (() => void)[] = []
 
   return {
+    /** Settles once a picture taken from now on was sent or showed nothing new, or after `ms`. */
+    settled(ms: number, signal: AbortSignal): Promise<void> {
+      return new Promise((resolve) => {
+        const done = () => {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', done)
+          waiting = waiting.filter((waiter) => waiter !== done)
+          resolve()
+        }
+        const timer = setTimeout(done, ms)
+
+        waiting.push(done)
+        signal.addEventListener('abort', done, { once: true })
+        if (signal.aborted) done()
+      })
+    },
     clear() {
       previous?.fill(0)
       previous = undefined
@@ -59,6 +77,7 @@ export function createLiveVideo(
       )
         return
       pending = true
+      const asked = [...waiting]
       let frame: MaskedFrame | null = null
 
       try {
@@ -73,6 +92,7 @@ export function createLiveVideo(
         const fresh = admitted()
         const nowMs = now()
         const changed = !previous || liveFrameChanged(previous, frame.grid)
+        let delivered = false
 
         if (
           fresh &&
@@ -82,8 +102,11 @@ export function createLiveVideo(
           previous?.fill(0)
           previous = Uint8Array.from(frame.grid)
           lastSentMs = now()
+          delivered = true
           sent()
         }
+        // A refused picture leaves the model on the old screen: the step keeps waiting.
+        if (delivered || !changed) for (const done of asked) done()
       } finally {
         pending = false
         frame?.grid.fill(0)

@@ -564,7 +564,8 @@ else {
 const CUSTOM = 'nuphos-custom'
 
 /** Signs in to a custom endpoint against a stand-in Pi that accepts it and lists its model. */
-async function signInCustom(home, baseUrl, model = 'qwen2.5:1.5b') {
+async function signInCustom(home, baseUrl) {
+  const model = 'qwen2.5:1.5b'
   const frames = []
   const calls = []
   const lines = (async function* () {

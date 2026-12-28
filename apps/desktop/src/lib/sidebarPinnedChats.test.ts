@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -17,4 +18,5 @@ test('favoriteSessionId reads an agent page href', () => {
   assert.equal(favoriteSessionId({ href: '/teams/t1/agent/memories' }), null)
   assert.equal(favoriteSessionId({ href: '/teams/t1/plans' }), null)
   assert.equal(favoriteSessionId({}), null)
+  assert.equal(favoriteSessionId({ href: '/teams/t1/artifacts/report?chat=sess-4' }), null)
 })

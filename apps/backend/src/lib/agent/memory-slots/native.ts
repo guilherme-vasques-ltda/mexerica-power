@@ -76,11 +76,8 @@ function toRecordItem(item: MemoryListItem): MemoryRecordItem {
 
 // ── Observer bridging ────────────────────────────────────────────────────────
 
-/** Semantic MemorySavedEvent from the tool layer's item/scope pair — no more
- * round-tripping through the wire frame (Phase 2): the runtime renders the
- * frame FROM this event, so it carries the real doc timestamps (a republished
- * playbook has createdAt ≠ updatedAt). Wire parity with the retired
- * frame-parse path is locked by save-frame.test.ts. */
+/** Semantic MemorySavedEvent from the tool layer's item/scope pair. It carries
+ * the real doc timestamps (a republished playbook has createdAt ≠ updatedAt). */
 function savedEventFromItem(scope: MemoryScope, item: MemoryListItem, title?: string) {
   const firstLine = item.text.split('\n', 1)[0] ?? ''
 

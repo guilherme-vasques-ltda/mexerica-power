@@ -114,7 +114,7 @@ useTriggerRunExecute({
   },
 })
 
-const { executeTrigger, fireTrigger } = await import('@/lib/agent/trigger-executor')
+const { fireTrigger } = await import('@/lib/agent/trigger-executor')
 const { startQueuedTurn } = await import('@/lib/agent/queued-turn')
 const { installQueuedTurnStarter } = await import('@/lib/agent/session-released')
 

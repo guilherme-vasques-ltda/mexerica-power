@@ -104,7 +104,3 @@ export function readRegistry(theme: Theme): RegistrySnapshot {
 export function resolveComputed(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
-
-export function currentTheme(): Theme {
-  return document.documentElement.classList.contains('light') ? 'light' : 'dark'
-}

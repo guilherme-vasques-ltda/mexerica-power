@@ -92,28 +92,8 @@ impl Filestore {
     ///
     /// The object key is `{prefix}{uuid}_{filename}`. On success returns the
     /// presigned URL as a String. On failure logs the error and returns Err.
-    pub async fn upload_and_presign(
-        &self,
-        filename: &str,
-        data: &[u8],
-    ) -> anyhow::Result<String> {
-        // Sanitize filename: strip path separators, traversal sequences,
-        // double quotes (breaks Content-Disposition header parsing), and
-        // non-ASCII chars. Limit length to prevent excessively long S3 keys.
-        let safe_name: String = filename
-            .replace(['/', '\\', '\0', '"'], "_")
-            .replace("..", "_")
-            .chars()
-            .filter(|c| c.is_ascii_graphic() || *c == ' ')
-            .take(200)
-            .collect();
-        let safe_name = if safe_name.is_empty() { "unnamed" } else { &safe_name };
-        let key = format!(
-            "{}{}_{}",
-            self.prefix,
-            uuid::Uuid::new_v4(),
-            safe_name
-        );
+    pub async fn upload_and_presign(&self, filename: &str, data: &[u8]) -> anyhow::Result<String> {
+        let (safe_name, key) = self.object_key(filename);
 
         // Upload the object (3-minute timeout to prevent indefinite hangs)
         const UPLOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(180);
@@ -140,24 +120,7 @@ impl Filestore {
 
         info!(bucket = %self.bucket, key = %key, size = data.len(), "filestore upload complete");
 
-        // Generate presigned GET URL
-        let presigning_config =
-            aws_sdk_s3::presigning::PresigningConfig::expires_in(self.presigned_ttl)
-                .map_err(|e| anyhow::anyhow!("presigning config error: {e}"))?;
-
-        let presigned = self
-            .client
-            .get_object()
-            .bucket(&self.bucket)
-            .key(&key)
-            .presigned(presigning_config)
-            .await
-            .map_err(|e| {
-                error!(bucket = %self.bucket, key = %key, error = %e, "presigned URL generation failed");
-                anyhow::anyhow!("presigned URL generation failed: {e}")
-            })?;
-
-        Ok(presigned.uri().to_string())
+        self.presign(&key).await
     }
 
     /// Upload a file to S3 using multipart upload (streaming) and return a presigned GET URL.
@@ -175,20 +138,7 @@ impl Filestore {
         use aws_sdk_s3::types::{CompletedMultipartUpload, CompletedPart};
         use futures_util::StreamExt;
 
-        // Sanitize filename (same logic as upload_and_presign)
-        let safe_name: String = filename
-            .replace(['/', '\\', '\0', '"'], "_")
-            .replace("..", "_")
-            .chars()
-            .filter(|c| c.is_ascii_graphic() || *c == ' ')
-            .take(200)
-            .collect();
-        let safe_name = if safe_name.is_empty() {
-            "unnamed"
-        } else {
-            &safe_name
-        };
-        let key = format!("{}{}_{}",self.prefix, uuid::Uuid::new_v4(), safe_name);
+        let (safe_name, key) = self.object_key(filename);
 
         // Pre-check reported size
         if reported_size > self.max_file_size {
@@ -353,15 +303,10 @@ impl Filestore {
         // R2 and MinIO reject 0-byte UploadPart, so treat this as an error.
         if parts.is_empty() && total_bytes == 0 {
             error!(bucket = %self.bucket, key = %key, "stream produced no data, aborting");
-            let _ = self
-                .client
-                .abort_multipart_upload()
-                .bucket(&self.bucket)
-                .key(&key)
-                .upload_id(&upload_id)
-                .send()
-                .await;
-            return Err(anyhow::anyhow!("stream produced no data — file may be empty or download failed"));
+            self.abort(&key, &upload_id).await;
+            return Err(anyhow::anyhow!(
+                "stream produced no data — file may be empty or download failed"
+            ));
         }
 
         // If buffer has remaining data but no parts yet (file < 16 MB), upload as single part
@@ -383,13 +328,7 @@ impl Filestore {
                         Some(tag) => tag,
                         None => {
                             error!(bucket = %self.bucket, key = %key, "upload single part returned no ETag, aborting");
-                            let _ = self.client
-                                .abort_multipart_upload()
-                                .bucket(&self.bucket)
-                                .key(&key)
-                                .upload_id(&upload_id)
-                                .send()
-                                .await;
+                            self.abort(&key, &upload_id).await;
                             return Err(anyhow::anyhow!("upload single part returned no ETag"));
                         }
                     };
@@ -402,13 +341,7 @@ impl Filestore {
                 }
                 Err(e) => {
                     error!(bucket = %self.bucket, key = %key, error = %e, "upload single part failed, aborting");
-                    let _ = self.client
-                        .abort_multipart_upload()
-                        .bucket(&self.bucket)
-                        .key(&key)
-                        .upload_id(&upload_id)
-                        .send()
-                        .await;
+                    self.abort(&key, &upload_id).await;
                     return Err(anyhow::anyhow!("upload single part failed: {e}"));
                 }
             }
@@ -430,13 +363,7 @@ impl Filestore {
         {
             error!(bucket = %self.bucket, key = %key, error = %e, "complete_multipart_upload failed, aborting");
             // Abort the multipart upload to clean up orphaned parts
-            let _ = self.client
-                .abort_multipart_upload()
-                .bucket(&self.bucket)
-                .key(&key)
-                .upload_id(&upload_id)
-                .send()
-                .await;
+            self.abort(&key, &upload_id).await;
             return Err(anyhow::anyhow!("complete_multipart_upload failed: {e}"));
         }
 
@@ -447,7 +374,30 @@ impl Filestore {
             "filestore streaming upload complete"
         );
 
-        // Generate presigned GET URL
+        Ok((self.presign(&key).await?, total_bytes))
+    }
+
+    /// Header-safe filename plus the unique object key built from it.
+    fn object_key(&self, filename: &str) -> (String, String) {
+        // Sanitize filename: strip path separators, traversal sequences,
+        // double quotes (breaks Content-Disposition header parsing), and
+        // non-ASCII chars. Limit length to prevent excessively long S3 keys.
+        let mut safe_name: String = filename
+            .replace(['/', '\\', '\0', '"'], "_")
+            .replace("..", "_")
+            .chars()
+            .filter(|c| c.is_ascii_graphic() || *c == ' ')
+            .take(200)
+            .collect();
+        if safe_name.is_empty() {
+            safe_name = "unnamed".into();
+        }
+        let key = format!("{}{}_{}", self.prefix, uuid::Uuid::new_v4(), safe_name);
+        (safe_name, key)
+    }
+
+    /// Generate a presigned GET URL for an uploaded object.
+    async fn presign(&self, key: &str) -> anyhow::Result<String> {
         let presigning_config =
             aws_sdk_s3::presigning::PresigningConfig::expires_in(self.presigned_ttl)
                 .map_err(|e| anyhow::anyhow!("presigning config error: {e}"))?;
@@ -456,7 +406,7 @@ impl Filestore {
             .client
             .get_object()
             .bucket(&self.bucket)
-            .key(&key)
+            .key(key)
             .presigned(presigning_config)
             .await
             .map_err(|e| {
@@ -464,7 +414,19 @@ impl Filestore {
                 anyhow::anyhow!("presigned URL generation failed: {e}")
             })?;
 
-        Ok((presigned.uri().to_string(), total_bytes))
+        Ok(presigned.uri().to_string())
+    }
+
+    /// Best-effort abort, so a failed multipart upload leaves no orphaned parts.
+    async fn abort(&self, key: &str, upload_id: &str) {
+        let _ = self
+            .client
+            .abort_multipart_upload()
+            .bucket(&self.bucket)
+            .key(key)
+            .upload_id(upload_id)
+            .send()
+            .await;
     }
 
     /// Return the configured presigned TTL in seconds.

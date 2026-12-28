@@ -322,6 +322,16 @@ before(async () => {
       teamQuery: (team?: string) => (team ? `?teamId=${team}` : ''),
     },
   })
+  const { bindProfiles } = await import('../../mexerica/browser-profiles/bridge.ts')
+
+  bindProfiles({
+    agent: async () => ({
+      browser: browserSession as never,
+      profile: { id: 'test', kind: 'temporary', name: 'Test' },
+      active: () => true,
+    }),
+    approve: async () => true,
+  })
   ;({
     runBrowserCall,
     opensHiddenPopups,
@@ -432,9 +442,11 @@ test('with no app window open, show raises the hidden window and replaces its re
     assert.equal(made.visible, false)
     await runBrowserCall({ action: 'show', team: 't1', session: 'no-window-1', tab: page.id })
     assert.equal(made.visible, true)
-    assert.deepEqual(made.webContents.sent, [
-      ['agent:focus-session', { sessionId: 'no-window-1', teamId: 't1', dockTab }],
-    ])
+    assert.ok(made.webContents.sent.some(([channel]) => channel === 'browser:changed'))
+    assert.deepEqual(
+      made.webContents.sent.filter(([channel]) => channel !== 'browser:changed'),
+      [['agent:focus-session', { sessionId: 'no-window-1', teamId: 't1', dockTab }]],
+    )
   } finally {
     appWindow = last
   }
@@ -2313,4 +2325,55 @@ test('repeated post-commit timeout + late false cycles never accumulate destroye
     target.page.destroy()
     stopIdleBrowserReaper()
   }
+})
+
+test('live preview and explicit private handoff stay on the originating workspace and conversation', async () => {
+  const { liveRequest } = await import('../../mexerica/browser-profiles/bridge.ts')
+  const { captureHeld } = await import('../../mexerica/vault-totp/capture-guard.ts')
+  const session = 'private-step'
+  const { page } = await opened(session)
+  const host = page.hostWebContents
+
+  assert.ok(host)
+  const req = { team: 't1', session, id: page.id, action: 'list' } as const
+
+  assert.equal((await liveRequest(host as never, req)).tabs[0].id, page.id)
+  assert.equal((await liveRequest(host as never, { ...req, team: 'not-t1' })).tabs.length, 0)
+  assert.equal((await liveRequest(host as never, { ...req, session: 'other' })).tabs.length, 0)
+  assert.equal((await liveRequest(new Page({}) as never, req)).tabs.length, 0)
+  const call = { team: 't1', session, tab: page.id }
+
+  assert.equal((await runBrowserCall({ ...call, action: 'show' })).isError, undefined)
+  const wakes = () => handBacks.filter(({ route }) => route.includes('/private-step/')).length
+
+  await liveRequest(host as never, { ...req, action: 'pause' })
+  assert.equal(captureHeld(), true)
+  onScreen(page, false)
+  appWindow?.emit('hide')
+  assert.equal(wakes(), 0)
+  const held = await liveRequest(host as never, { ...req, action: 'frame' })
+
+  assert.equal(held.tabs[0].paused, true)
+  assert.equal(held.frame, undefined)
+  assert.equal(held.tabs[0].origin, '')
+  for (const action of [
+    'tabs',
+    'look',
+    'navigate',
+    'eval',
+    'record_start',
+    'screenshot',
+    'close',
+  ] as const)
+    assert.equal((await runBrowserCall({ ...call, action })).isError, true)
+  await liveRequest(host as never, { ...req, action: 'resume' })
+  await liveRequest(host as never, { ...req, action: 'resume' })
+  assert.equal(wakes(), 1)
+  assert.equal(captureHeld(), false)
+  await runBrowserCall({ ...call, action: 'handoff' })
+  assert.equal(captureHeld(), true)
+  await liveRequest(host as never, { ...req, action: 'stop' })
+  assert.equal(wakes(), 1)
+  assert.equal(captureHeld(), false)
+  assert.equal((await liveRequest(host as never, req)).tabs.length, 0)
 })

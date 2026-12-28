@@ -64,10 +64,10 @@ export function fakePackDeps(
       : NO_SESSION_PACKS
   const deps: PackDeps & {
     stateMap: Map<string, PackStates>
-    packsOf: (sessionId: string, botId?: string) => LoadedPack[]
+    packsOf: (sessionId: string) => LoadedPack[]
   } = {
     stateMap: states,
-    packsOf: (sessionId, botId = sessionId) => rows.get(`${botId}:${sessionId}`)?.packs ?? [],
+    packsOf: (sessionId) => rows.get(`${sessionId}:${sessionId}`)?.packs ?? [],
     enabled: () => input.enabled ?? true,
     source: (sessionId) =>
       Promise.resolve(

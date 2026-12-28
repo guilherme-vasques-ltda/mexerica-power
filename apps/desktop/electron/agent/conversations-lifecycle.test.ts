@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, beforeEach, mock, test } from 'node:test'
 
@@ -114,6 +115,19 @@ test('automatic completion only changes an opted-in list or status read', async 
   )
 })
 
+test('a list asks where the lifecycle filter puts its rows only when told to', async () => {
+  await listConversations('team-a', { listedLifecycle: true })
+  await listConversations('team-a', { listedLifecycle: false })
+
+  assert.deepEqual(
+    calls.map(({ path }) => path),
+    [
+      '/agent/conversations?teamId=team-a&listedLifecycle=true',
+      '/agent/conversations?teamId=team-a',
+    ],
+  )
+})
+
 test('only opted-in archive reads request storage', async () => {
   await listConversations('team-a', { scope: 'mine', sort: 'archived', archivedStorage: true })
   await listConversations('team-a', { scope: 'mine', sort: 'archived' })
@@ -124,5 +138,17 @@ test('only opted-in archive reads request storage', async () => {
       new URL(path, 'https://fixture.invalid').searchParams.get('archivedStorage'),
     ),
     ['true', null, null],
+  )
+})
+
+test('focus is an optional hint on an existing team listing', async () => {
+  await listConversations('team-a', { desktopFocused: true })
+  await listConversations('team-a', { desktopFocused: false })
+  assert.deepEqual(
+    calls.map((call) => call.path),
+    [
+      '/agent/conversations?teamId=team-a&desktopFocused=true',
+      '/agent/conversations?teamId=team-a',
+    ],
   )
 })

@@ -1,4 +1,8 @@
 /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+/* A line icon is not brand art: on the white logo plate it vanishes in the dark theme. */
+.platform-logo {
+  background: transparent;
+}
 .platform-status {
   display: inline-flex;
   align-items: center;

@@ -9,15 +9,12 @@ import {
   RELAY_PROVIDERS,
   SILENCE_CHOICES,
 } from '../../src/mexerica/voice/relay-contract.ts'
-import { voiceOriginIsSafe } from '../../src/mexerica/voice/contract.ts'
 import { signedIn } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
-import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { dialBackend } from '../backend-socket.ts'
-import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
+import { requireSafeVoice, voiceHeaders } from './voice-request.ts'
 import { voiceRequest } from './voice.ts'
-import { INSECURE_SERVER } from './voice-errors.ts'
 
 import type { RelayCallRequest, RelayEvent } from '../../src/mexerica/voice/relay-contract.ts'
 
@@ -165,14 +162,10 @@ async function checkGeminiTerms({ account, stop }: Placing) {
 }
 
 async function dialCall(account: Account, id: string, query: string) {
-  if (!voiceOriginIsSafe(account.api))
-    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  requireSafeVoice(account)
 
   return dialBackend(`${account.api}${RELAY}/calls/${encodeURIComponent(id)}/socket${query}`, {
-    authorization: `Bearer ${account.token}`,
-    [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-    'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
-    'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+    ...voiceHeaders(account),
   }) as unknown as RelaySocketLike
 }
 

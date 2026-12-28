@@ -1,14 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { createHash, randomBytes } from 'node:crypto'
 
 import { config } from '@/config'
-import { canUseAllowList, isPrivateAccess } from '@/lib/byos/access'
+import { canUseAllowList, createBinderOnlyAccess, isPrivateAccess } from '@/lib/byos/access'
 import { initialBindingAccess } from '@/lib/byos/initial-access'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { connectorOAuthReady } from '@/models'
 
-import type { NuphosTeam } from '@/lib/identity/types'
 import type { BindingAccess, BindingShareChoice, ConnectorOAuthReady } from '@/models'
+import type { Context } from 'hono'
 import type { ObjectId } from 'mongodb'
 
 /**
@@ -69,6 +71,97 @@ export const HIGH_PRIVILEGE_PROVIDERS: ReadonlySet<string> = new Set([
   'canva',
 ])
 
+type PendingOAuths<P> = { findOneAndDelete(filter: { _id: string }): Promise<P | null> }
+type Refused = { refused: Record<string, string> }
+type Claimed<P> = { state: string; code: string; pending: P }
+
+/** Takes the request a redirect's `state` names, or returns the error to show. */
+export async function claimPendingOAuth<P extends { expiresAt: Date }>(
+  requests: PendingOAuths<P>,
+  state: string,
+): Promise<{ pending: P } | Refused> {
+  const pending = await requests.findOneAndDelete({ _id: state })
+
+  if (!pending) {
+    return {
+      refused: {
+        state,
+        error: 'unknown_state',
+        error_description: 'OAuth state did not match a pending request (expired or already used)',
+      },
+    }
+  }
+  if (pending.expiresAt.getTime() < Date.now()) {
+    return {
+      refused: {
+        state,
+        error: 'expired',
+        error_description: 'OAuth request expired before approval',
+      },
+    }
+  }
+
+  return { pending }
+}
+
+/** Claims the pending request a `/setup` redirect answers, or returns the error to show.
+ * An `error=` redirect leaves the request alone: anyone can replay one. */
+export async function claimOAuthCallback<P extends { expiresAt: Date }>(
+  c: Context,
+  provider: string,
+  requests: PendingOAuths<P>,
+): Promise<Claimed<P> | Refused> {
+  const { state, code, denied } = readOAuthRedirect(c, provider)
+
+  if (denied) return { refused: denied }
+  if (!code) throw new AppError(400, 'invalid_code', `Missing code from ${provider} redirect`)
+  const claim = await claimPendingOAuth(requests, state)
+
+  return 'refused' in claim ? claim : { state, code, pending: claim.pending }
+}
+
+/** `claimOAuthCallback` for the PKCE connectors, which claim the request before
+ * looking for the code and word an expired one differently. */
+export async function claimPkceOAuthCallback<P extends { expiresAt: Date }>(
+  c: Context,
+  provider: string,
+  requests: PendingOAuths<P>,
+): Promise<Claimed<P> | Refused> {
+  const { state, code, denied } = readOAuthRedirect(c, provider)
+
+  if (denied) return { refused: denied }
+  const pending = await requests.findOneAndDelete({ _id: state })
+
+  if (!pending || pending.expiresAt.getTime() < Date.now()) {
+    return {
+      refused: {
+        state,
+        error: pending ? 'expired' : 'unknown_state',
+        error_description: `The ${provider} authorization expired or was already used. Try again.`,
+      },
+    }
+  }
+  if (!code) throw new AppError(400, 'invalid_code', `Missing code from ${provider} redirect`)
+
+  return { state, code, pending }
+}
+
+function readOAuthRedirect(c: Context, provider: string) {
+  const state = c.req.query('state') ?? ''
+  const code = c.req.query('code') ?? ''
+  const error = c.req.query('error')
+
+  if (!state) throw new AppError(400, 'invalid_state', `Missing state from ${provider} redirect`)
+
+  return {
+    state,
+    code,
+    denied: error
+      ? { state, error, error_description: c.req.query('error_description') ?? '' }
+      : null,
+  }
+}
+
 const READY_TTL_MS = 10 * 60_000
 
 /**
@@ -124,7 +217,7 @@ export async function claimConnectorOAuth(input: {
   userId: string
   /** Narrows which grants this caller may take, e.g. by the role they hold now. */
   scope?: Record<string, unknown>
-}): Promise<ConnectorOAuthReady> {
+}): Promise<ConnectorOAuthReady & { access: BindingAccess }> {
   const ready = await connectorOAuthReady().findOneAndDelete({
     ...input.scope,
     _id: input.state,
@@ -138,25 +231,12 @@ export async function claimConnectorOAuth(input: {
     throw new AppError(404, 'oauth_not_ready', 'No approved connection is waiting for this request')
   }
 
-  return ready
-}
-
-/**
- * The list a staged grant is bound with. Grants staged before the access was
- * kept start private to the member who connected them.
- */
-export function stagedGrantAccess(
-  ready: Pick<ConnectorOAuthReady, 'access' | 'provider' | 'requesterUserId'>,
-  team: Pick<NuphosTeam, 'bindingShareDefault'> | undefined,
-): BindingAccess {
-  return (
-    ready.access ??
-    initialBindingAccess({
-      userId: ready.requesterUserId,
-      team,
-      highPrivilege: HIGH_PRIVILEGE_PROVIDERS.has(ready.provider),
-    })
-  )
+  return {
+    ...ready,
+    access: ready.access?.memberAllowList
+      ? ready.access
+      : createBinderOnlyAccess(ready.requesterUserId),
+  }
 }
 
 function sha256(value: string): string {

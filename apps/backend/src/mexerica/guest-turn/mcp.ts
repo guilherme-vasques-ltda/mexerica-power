@@ -1,15 +1,15 @@
 // The MCP a public Bot's guest turn reaches, and nothing else (MEP-207): it replies in the one chat
 // the turn is for, and reacts there to a post its owner may read. Every call checks the turn's
 // credential and lease, and that the Bot is still public and still a guest in that chat.
-import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { guestHiddenPosts, readableQuotes } from '@/lib/agent/db/bot-guests'
 import { normalizeReactionEmoji, setMessageReaction } from '@/lib/agent/db/message-reactions'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
-import { answerMcp } from '@/lib/mcp/http-answer'
-import { fail, handleMcpHttpPayload, toolError, toolResult } from '@/lib/mcp/protocol'
+import { toolError, toolResult } from '@/lib/mcp/protocol'
+
+import { turnMcpRoutes } from '../turn-mcp-routes'
 
 import { guestScene } from './live'
 import { GUEST_TURN_SERVER } from './names'
@@ -18,7 +18,7 @@ import { liveGuestTurn } from './store'
 
 import type { GuestScene } from './live'
 import type { GuestJob } from './store'
-import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
+import type { TurnMcp } from '../turn-mcp-routes'
 
 const reply = z
   .object({
@@ -103,18 +103,15 @@ async function addReaction({ bot, channel }: GuestScene, input: z.infer<typeof r
 }
 
 /** The turn's job while its credential and lease hold and the Bot may still act there. */
-async function liveScene(token: string, now: () => Date): Promise<GuestScene | null> {
-  const job: GuestJob | null = await liveGuestTurn(token, now())
+async function liveScene(token: string): Promise<GuestScene | null> {
+  const job: GuestJob | null = await liveGuestTurn(token, new Date())
 
   return job && guestScene(job)
 }
 
 /** The surface and handlers for one call, or null when the credential does not hold. */
-export async function guestTurnMcp(
-  token: string,
-  now: () => Date = () => new Date(),
-): Promise<{ surface: McpSurface; tools: Record<string, ToolHandler> } | null> {
-  if (!(await liveScene(token, now))) return null
+export async function guestTurnMcp(token: string): Promise<TurnMcp | null> {
+  if (!(await liveScene(token))) return null
   // Checked again on every call, since a turn outlives one request.
   const tool =
     <T extends z.ZodTypeAny>(schema: T, run: (scene: GuestScene, input: z.infer<T>) => unknown) =>
@@ -122,7 +119,7 @@ export async function guestTurnMcp(
       const parsed = schema.safeParse(args)
 
       if (!parsed.success) return toolError(parsed.error.message)
-      const scene = await liveScene(token, now)
+      const scene = await liveScene(token)
 
       if (!scene) return ended()
 
@@ -155,25 +152,5 @@ export async function guestTurnMcp(
 }
 
 /** POST /mexerica-guest-turn/mcp, for a guest turn's runtime only: its bearer is the turn's. */
-export function createGuestTurnRoutes(on: () => boolean) {
-  const app = new Hono()
-
-  app.post('/mcp', async (c) => {
-    const bearer = /^Bearer (\S+)$/.exec(c.req.header('authorization') ?? '')?.[1]
-    const turn = on() && bearer ? await guestTurnMcp(bearer) : null
-
-    c.header('Cache-Control', 'no-store')
-    if (!turn) return c.json(fail(null, -32001, 'Unauthorized'), 401)
-    let payload: unknown
-
-    try {
-      payload = await c.req.json()
-    } catch {
-      return c.json(fail(null, -32700, 'Parse error'), 400)
-    }
-
-    return answerMcp(c, handleMcpHttpPayload(payload, turn.tools, turn.surface))
-  })
-
-  return app
-}
+export const createGuestTurnRoutes = (on: () => boolean) =>
+  turnMcpRoutes(async (bearer) => (on() ? guestTurnMcp(bearer) : null))

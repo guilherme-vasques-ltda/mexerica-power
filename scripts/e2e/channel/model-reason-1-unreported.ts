@@ -1,5 +1,5 @@
-// #3807: a Bot moved to a computer whose agent had not reported its models was told to send a
-// message first. Its model menu now says the computer is still reporting them.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// #3807: the model picker says when the Bot's computer has not reported its models.
 import { randomUUID } from 'node:crypto'
 
 import { computerWithUsage, pickRuntime } from '../channel-helpers.ts'
@@ -20,7 +20,7 @@ export default {
       await page.getByRole('tab', { name: 'Bots' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await pickRuntime(page, computer, /^Claude Code/)
-      await (await settingButton(page, /^Model settings/)).click()
+      await (await settingButton(page, /^AI used\b/)).click()
       await page
         .getByText('Waiting for this computer to report its models…', { exact: false })
         .waitFor()

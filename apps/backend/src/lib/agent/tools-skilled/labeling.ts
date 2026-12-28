@@ -23,15 +23,6 @@ export function withLabel<T extends Record<string, z.ZodTypeAny>>(
   paramShape: T,
   options?: {
     onExecuteError?: (err: unknown, input: any) => unknown
-    // Inspect the (label-stripped) input before running the real tool. Return a
-    // result to short-circuit (skip the underlying execute); return undefined to
-    // proceed. Used to reject degenerate inputs (e.g. an empty bash command) with
-    // a recoverable result instead of running them.
-    onBeforeExecute?: (input: any) => unknown
-    // Transform the result after a successful execute (e.g. persist oversized
-    // bash output to the sandbox). Must not throw for recoverable conditions —
-    // fail open and return the original result instead.
-    onAfterExecute?: (result: any, input: any) => any
   },
 ) {
   return tool({
@@ -39,13 +30,9 @@ export function withLabel<T extends Record<string, z.ZodTypeAny>>(
     inputSchema: z.object({ label: labelField, ...paramShape }) as any,
     execute: async (input: any, opts: any) => {
       const { label: _label, ...rest } = input
-      const shortCircuit = options?.onBeforeExecute?.(rest)
 
-      if (shortCircuit !== undefined) return shortCircuit
       try {
-        const result = await original.execute(rest, opts)
-
-        return options?.onAfterExecute ? await options.onAfterExecute(result, rest) : result
+        return await original.execute(rest, opts)
       } catch (err) {
         if (options?.onExecuteError) return options.onExecuteError(err, rest)
         throw err

@@ -32,14 +32,7 @@ export function ConnectorManagementSection({
   const accessProvider = ACCESS_EDITABLE_PROVIDERS[provider]
 
   if (provider === 'slack') {
-    return (
-      <SlackSettingsView
-        teamId={teamId}
-        currentUserId={currentUserId}
-        embedded
-        onChanged={onChanged}
-      />
-    )
+    return <SlackSettingsView teamId={teamId} currentUserId={currentUserId} onChanged={onChanged} />
   }
 
   if (provider === 'lark') {

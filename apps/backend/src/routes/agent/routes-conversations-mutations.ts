@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { z } from 'zod'
 
 import { cleanUpArchived, stopArchivedTurns } from '@/lib/agent/archive-cleanup'
@@ -22,8 +23,10 @@ import {
   validateRequestedRuntimeId,
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
+import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { assertTranscriptRuntime } from '@/mexerica/engine/placement'
 import { nestInProject } from '@/mexerica/projects/nesting'
+import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
@@ -260,10 +263,15 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
     importing && !existing && instance && requestedWorkspace
       ? { kind: 'folder' as const, path: requestedWorkspace.path, runtimeId: instance.id }
       : undefined
+  const opened =
+    existing || !teamId
+      ? null
+      : await openedByAgent(reservedObserver(c), { sessionId, userId, teamId })
   const { isNew } = await syncConversationTranscript({
     sessionId,
     userId,
     teamId,
+    ...(opened?.credentialAccess ? { credentialAccess: opened.credentialAccess } : {}),
     title,
     firstMessage,
     messages,

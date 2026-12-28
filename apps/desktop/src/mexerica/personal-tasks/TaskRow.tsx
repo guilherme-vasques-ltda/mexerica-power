@@ -6,6 +6,7 @@ import { dayIn, timeIn } from './groups'
 import { areaName, priorityName, repeatName } from './inputs'
 
 import type { Item, List } from './contract'
+import type { MouseEvent } from 'react'
 
 /** Built once: changing the language reloads the window. */
 const dueDay = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -25,7 +26,7 @@ export function TaskRow({
   zone: string
   blocked: boolean
   open: () => void
-  change: () => void
+  change: (event: MouseEvent) => void
 }) {
   const date = item.due
   const timed = date && 'instant' in date ? date : null

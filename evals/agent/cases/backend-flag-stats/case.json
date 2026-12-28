@@ -1,0 +1,55 @@
+{
+  "title": "Operator switch for a backend capability",
+  "split": "dev",
+  "source": "CI: production recipe misses a flag (14 branches), .env.example out of sync (4), process.env outside config (3)",
+  "checks": [
+    {
+      "id": "flag-recipe",
+      "run": "node $EVAL_DIR/checks/flags.mjs",
+      "weight": 2
+    },
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/**ts' 'MEXERICA_PROJECT_CATEGORIES' 'projectCategories'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "behaviour",
+      "run": "bash $EVAL_DIR/checks/bun-test.sh src/mexerica/projects src/config",
+      "weight": 2
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "typecheck",
+      "run": "bash $EVAL_DIR/checks/typecheck.sh backend",
+      "weight": 2
+    },
+    {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

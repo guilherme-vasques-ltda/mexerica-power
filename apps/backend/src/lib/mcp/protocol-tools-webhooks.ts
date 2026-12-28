@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { WEBHOOK_EVENTS } from '@/lib/webhooks/store'
 import { WEBHOOK_SCOPES } from '@/mexerica/webhooks/subscriptions'
 
@@ -7,7 +8,7 @@ export const WEBHOOK_TOOLS = [
     description:
       "List, create, update, delete, test, rotate secrets, or inspect/retry deliveries for a team's webhooks, " +
       'as Team settings → Webhooks does. Session-scoped webhooks fire for sessions started by nuphos_ask ' +
-      'with webhook_id (and their non-Bot Tasks); team-scoped webhooks fire for all readable team sessions. ' +
+      'with webhook_id (session.started on first creation, later events also for their non-Bot Tasks); team-scoped webhooks fire for all readable team sessions. ' +
       'Deliveries are signed with HMAC-SHA256 in X-Mexerica-Signature-256 when a webhook encryption key is ' +
       'configured, and the signing secret is returned once on creation or rotation. Team administrators only.',
     inputSchema: {

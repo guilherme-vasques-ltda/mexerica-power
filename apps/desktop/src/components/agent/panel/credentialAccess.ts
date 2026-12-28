@@ -8,50 +8,19 @@ import type { IdentityKey } from './personalIdentity.ts'
 
 import type { AgentCredentialOptions, AgentCredentialSelection } from '../../../api'
 
-type AccessKey = Exclude<keyof AgentCredentialSelection, IdentityKey>
+export type AccessKey = Exclude<keyof AgentCredentialSelection, IdentityKey>
+
+const ACCESS_KEYS = Object.keys(EMPTY_CREDENTIAL_ACCESS) as AccessKey[]
+const OPTION_KEYS = Object.keys(EMPTY_CREDENTIAL_OPTIONS) as (keyof AgentCredentialOptions)[]
 
 export function normalizeCredentialAccess(
   value: Partial<AgentCredentialSelection> | null | undefined,
 ): AgentCredentialSelection {
   return {
-    awsRoleIds: value?.awsRoleIds ?? [],
-    gcpServiceAccountIds: value?.gcpServiceAccountIds ?? [],
-    linodeAccountIds: value?.linodeAccountIds ?? [],
-    hetznerAccountIds: value?.hetznerAccountIds ?? [],
-    tencentAccountIds: value?.tencentAccountIds ?? [],
-    aliyunAccountIds: value?.aliyunAccountIds ?? [],
-    volcengineAccountIds: value?.volcengineAccountIds ?? [],
-    huaweiAccountIds: value?.huaweiAccountIds ?? [],
-    azureAccountIds: value?.azureAccountIds ?? [],
-    onpremClusterIds: value?.onpremClusterIds ?? [],
-    betterStackIntegrationIds: value?.betterStackIntegrationIds ?? [],
-    uptimeKumaInstanceIds: value?.uptimeKumaInstanceIds ?? [],
-    linearWorkspaceIds: value?.linearWorkspaceIds ?? [],
-    jiraSiteIds: value?.jiraSiteIds ?? [],
-    asanaAccountIds: value?.asanaAccountIds ?? [],
-    sentryAccountIds: value?.sentryAccountIds ?? [],
-    posthogIntegrationIds: value?.posthogIntegrationIds ?? [],
-    plaudAccountIds: value?.plaudAccountIds ?? [],
-    tailscaleClientIds: value?.tailscaleClientIds ?? [],
-    zeaburIds: value?.zeaburIds ?? [],
-    vantaIntegrationIds: value?.vantaIntegrationIds ?? [],
-    secureframeIntegrationIds: value?.secureframeIntegrationIds ?? [],
-    resendIntegrationIds: value?.resendIntegrationIds ?? [],
-    trelloIntegrationIds: value?.trelloIntegrationIds ?? [],
-    githubInstallationIds: value?.githubInstallationIds ?? [],
-    gitlabBindingIds: value?.gitlabBindingIds ?? [],
-    grafanaInstanceIds: value?.grafanaInstanceIds ?? [],
-    sonarqubeIntegrationIds: value?.sonarqubeIntegrationIds ?? [],
-    notionIntegrationIds: value?.notionIntegrationIds ?? [],
-    figmaIntegrationIds: value?.figmaIntegrationIds ?? [],
-    supabaseIntegrationIds: value?.supabaseIntegrationIds ?? [],
-    vercelIntegrationIds: value?.vercelIntegrationIds ?? [],
-    canvaIntegrationIds: value?.canvaIntegrationIds ?? [],
-    upstashAccountIds: value?.upstashAccountIds ?? [],
-    cloudflareAccountIds: value?.cloudflareAccountIds ?? [],
-    instaboxAccountIds: value?.instaboxAccountIds ?? [],
-    deviceIds: value?.deviceIds ?? [],
-    mcpServerIds: value?.mcpServerIds ?? [],
+    ...(Object.fromEntries(ACCESS_KEYS.map((key) => [key, value?.[key] ?? []])) as Record<
+      AccessKey,
+      string[]
+    >),
     ...teamIdentityOf(value),
   }
 }
@@ -59,47 +28,9 @@ export function normalizeCredentialAccess(
 export function normalizeCredentialOptions(
   value: Partial<AgentCredentialOptions> | null | undefined,
 ): AgentCredentialOptions {
-  return {
-    awsRoles: value?.awsRoles ?? [],
-    gcpServiceAccounts: value?.gcpServiceAccounts ?? [],
-    linodeAccounts: value?.linodeAccounts ?? [],
-    hetznerAccounts: value?.hetznerAccounts ?? [],
-    tencentAccounts: value?.tencentAccounts ?? [],
-    aliyunAccounts: value?.aliyunAccounts ?? [],
-    volcengineAccounts: value?.volcengineAccounts ?? [],
-    huaweiAccounts: value?.huaweiAccounts ?? [],
-    azureAccounts: value?.azureAccounts ?? [],
-    onpremClusters: value?.onpremClusters ?? [],
-    betterStackIntegrations: value?.betterStackIntegrations ?? [],
-    uptimeKumaInstances: value?.uptimeKumaInstances ?? [],
-    linearWorkspaces: value?.linearWorkspaces ?? [],
-    jiraSites: value?.jiraSites ?? [],
-    asanaAccounts: value?.asanaAccounts ?? [],
-    sentryAccounts: value?.sentryAccounts ?? [],
-    posthogIntegrations: value?.posthogIntegrations ?? [],
-    plaudAccounts: value?.plaudAccounts ?? [],
-    tailscaleClients: value?.tailscaleClients ?? [],
-    zeaburProviders: value?.zeaburProviders ?? [],
-    vantaIntegrations: value?.vantaIntegrations ?? [],
-    secureframeIntegrations: value?.secureframeIntegrations ?? [],
-    resendIntegrations: value?.resendIntegrations ?? [],
-    trelloIntegrations: value?.trelloIntegrations ?? [],
-    githubInstallations: value?.githubInstallations ?? [],
-    gitlabBindings: value?.gitlabBindings ?? [],
-    grafanaInstances: value?.grafanaInstances ?? [],
-    sonarqubeIntegrations: value?.sonarqubeIntegrations ?? [],
-    notionIntegrations: value?.notionIntegrations ?? [],
-    figmaIntegrations: value?.figmaIntegrations ?? [],
-    supabaseIntegrations: value?.supabaseIntegrations ?? [],
-    vercelIntegrations: value?.vercelIntegrations ?? [],
-    canvaIntegrations: value?.canvaIntegrations ?? [],
-    upstashAccounts: value?.upstashAccounts ?? [],
-    cloudflareAccounts: value?.cloudflareAccounts ?? [],
-    instaboxAccounts: value?.instaboxAccounts ?? [],
-    personalCredentials: value?.personalCredentials ?? [],
-    devices: value?.devices ?? [],
-    mcpServers: value?.mcpServers ?? [],
-  }
+  return Object.fromEntries(
+    OPTION_KEYS.map((key) => [key, value?.[key] ?? []]),
+  ) as AgentCredentialOptions
 }
 
 export function sortedIds(ids: readonly string[]): string[] {
@@ -108,44 +39,7 @@ export function sortedIds(ids: readonly string[]): string[] {
 
 export function credentialSelectionSignature(value: AgentCredentialSelection): string {
   return JSON.stringify({
-    awsRoleIds: sortedIds(value.awsRoleIds),
-    gcpServiceAccountIds: sortedIds(value.gcpServiceAccountIds),
-    linodeAccountIds: sortedIds(value.linodeAccountIds),
-    hetznerAccountIds: sortedIds(value.hetznerAccountIds),
-    tencentAccountIds: sortedIds(value.tencentAccountIds),
-    aliyunAccountIds: sortedIds(value.aliyunAccountIds),
-    volcengineAccountIds: sortedIds(value.volcengineAccountIds),
-    huaweiAccountIds: sortedIds(value.huaweiAccountIds),
-    azureAccountIds: sortedIds(value.azureAccountIds),
-    onpremClusterIds: sortedIds(value.onpremClusterIds),
-    betterStackIntegrationIds: sortedIds(value.betterStackIntegrationIds),
-    uptimeKumaInstanceIds: sortedIds(value.uptimeKumaInstanceIds),
-    linearWorkspaceIds: sortedIds(value.linearWorkspaceIds),
-    jiraSiteIds: sortedIds(value.jiraSiteIds),
-    asanaAccountIds: sortedIds(value.asanaAccountIds),
-    sentryAccountIds: sortedIds(value.sentryAccountIds),
-    posthogIntegrationIds: sortedIds(value.posthogIntegrationIds),
-    plaudAccountIds: sortedIds(value.plaudAccountIds),
-    tailscaleClientIds: sortedIds(value.tailscaleClientIds),
-    zeaburIds: sortedIds(value.zeaburIds),
-    vantaIntegrationIds: sortedIds(value.vantaIntegrationIds),
-    secureframeIntegrationIds: sortedIds(value.secureframeIntegrationIds),
-    resendIntegrationIds: sortedIds(value.resendIntegrationIds),
-    trelloIntegrationIds: sortedIds(value.trelloIntegrationIds),
-    githubInstallationIds: sortedIds(value.githubInstallationIds),
-    gitlabBindingIds: sortedIds(value.gitlabBindingIds),
-    grafanaInstanceIds: sortedIds(value.grafanaInstanceIds),
-    sonarqubeIntegrationIds: sortedIds(value.sonarqubeIntegrationIds),
-    notionIntegrationIds: sortedIds(value.notionIntegrationIds),
-    figmaIntegrationIds: sortedIds(value.figmaIntegrationIds),
-    supabaseIntegrationIds: sortedIds(value.supabaseIntegrationIds),
-    vercelIntegrationIds: sortedIds(value.vercelIntegrationIds),
-    canvaIntegrationIds: sortedIds(value.canvaIntegrationIds),
-    upstashAccountIds: sortedIds(value.upstashAccountIds),
-    cloudflareAccountIds: sortedIds(value.cloudflareAccountIds),
-    instaboxAccountIds: sortedIds(value.instaboxAccountIds),
-    deviceIds: sortedIds(value.deviceIds),
-    mcpServerIds: sortedIds(value.mcpServerIds),
+    ...Object.fromEntries(ACCESS_KEYS.map((key) => [key, sortedIds(value[key])])),
     teamIdentity: sortedIds(value.teamIdentity ?? []),
     personalCredentialIds: sortedIds(value.personalCredentialIds ?? []),
     allCredentials: Boolean(value.allCredentials),

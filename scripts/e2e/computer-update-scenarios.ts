@@ -1,6 +1,6 @@
-// Scenarios about keeping a computer's Nuphos current from its card (#3521): the switch for
-// updating by itself, which the computer keeps and which waits for a turn (#5543), and Update on
-// a Box, which installs at once.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The computer card's auto-update switch waits for a turn (#5543) while using Update on
+// a Box installs at once (#3521).
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -26,7 +26,7 @@ const TURN_RELEASE = join(artifacts, 'self-update-release')
 async function settingsSwitch(page: Page, label: string) {
   await page.getByRole('button', { name: `Manage ${label}` }).click()
   await page.getByRole('menuitem', { name: 'Settings…' }).click()
-  await page.getByRole('switch', { name: SWITCH }).waitFor()
+  await page.getByRole('dialog', { name: 'Computer settings', exact: true }).waitFor()
 }
 
 // Where Update stops on this stack: starting the install on the Box (resumeBox) needs a URL
@@ -50,13 +50,13 @@ export const computerUpdateScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${LAPTOP}` }).click()
+        await page.getByRole('button', { name: `New AI on ${LAPTOP}` }).click()
         await page.getByRole('menuitem', { name: /^Cursor/ }).click()
         await page.getByRole('button', { name: 'Continue' }).click()
         await page
           .getByRole('region', { name: 'Notifications' })
           .getByText(
-            'Nuphos on this computer is too old to add Cursor. Update it there, then try again.',
+            'Mexerica on this computer is too old to add Cursor. Update it there, then try again.',
           )
           .waitFor()
         await page.screenshot({ path: join(artifacts, 'add-cursor-too-old.png') })
@@ -88,14 +88,16 @@ export const computerUpdateScenarios: Scenario[] = [
       try {
         for (const enabled of [false, true]) {
           await openComputers(page)
-          const toggle = page.getByRole('switch', { name: SWITCH })
+          const settings = page.getByRole('dialog', { name: 'Computer settings', exact: true })
+          const toggle = settings.getByRole('switch', { name: SWITCH })
+          const done = settings.getByRole('button', { name: 'Done', exact: true })
 
           // The dialog reads the card once, as it opens, and the computer's report of the last
           // change takes a few seconds to reach the card: reopened until it shows that report.
           await until(`the switch to show ${String(!enabled)}`, async () => {
             await settingsSwitch(page, SELF_UPDATING)
             if ((await toggle.getAttribute('aria-checked')) === String(!enabled)) return true
-            await page.getByRole('button', { name: 'Done' }).click()
+            await done.click()
             await toggle.waitFor({ state: 'detached' })
 
             return false
@@ -106,7 +108,7 @@ export const computerUpdateScenarios: Scenario[] = [
           })
           if (!enabled)
             await page.screenshot({ path: join(artifacts, 'computer-auto-update-off.png') })
-          await page.getByRole('button', { name: 'Done' }).click()
+          await done.click()
           await page.getByText('Back to app', { exact: true }).click()
         }
       } finally {

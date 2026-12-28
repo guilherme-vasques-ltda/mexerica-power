@@ -130,6 +130,8 @@ export type VoiceCapabilities = {
     berga?: 1
     /** A call may read what already waited and take a button's yes or no; absent on servers before it. */
     cards?: 1
+    /** A call from an iPhone may create an automation by place; absent on servers before it or off. */
+    places?: 1
   }
   /** The Voice settings screen in blocks; absent on servers before it or with its switch off. */
   settingsV2?: true
@@ -249,6 +251,7 @@ export function voiceCapabilities(
               : {}),
             ...(settings.berga ? { berga: 1 as const } : {}),
             cards: 1 as const,
+            ...(settings.places ? { places: 1 as const } : {}),
           },
         }
       : {}),

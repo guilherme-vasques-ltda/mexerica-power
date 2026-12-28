@@ -246,12 +246,9 @@ export async function handleAssistantMessage(envelope: SlackEventEnvelope): Prom
       channel: event.channel,
       threadTs,
       nuphosToken: signNuphosToken(turnIdentity.actorUserId, 60 * 60 * 8, thread.sessionId),
-      sender: { slackUserId: event.user, displayName: senderName },
       messages,
       firstMessage: text,
       reactionMessageTs: event.ts,
-      contextChannelId,
-      actionToken: event.action_token,
       // Clear the "is thinking…" indicator once the reply finalizes. It
       // auto-clears when a message lands, but a failed run must never leave a
       // stuck spinner in the assistant pane (setAssistantStatusSafe swallows

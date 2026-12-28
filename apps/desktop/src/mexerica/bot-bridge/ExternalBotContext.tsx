@@ -31,7 +31,7 @@ export function ExternalBotContext({
   const text = agent
     ? agentStateText(bot, channel)
     : bot.providerId === 'dots'
-      ? dotsStateText(state, now, missed)
+      ? dotsStateText(state, now, missed, bot.schedule?.timeZone)
       : bot.providerId === 'muse'
         ? museStateText(state, now)
         : stateText(state, now)

@@ -63,7 +63,6 @@ export class TailscaleApiError extends Error {
 
 export async function mintTailscaleAccessToken(
   handle: TailscaleAuthHandle,
-  options: { scope?: string; tags?: string } = {},
 ): Promise<TailscaleAccessToken> {
   const federated = isFederated(handle)
   const body = federated
@@ -76,9 +75,6 @@ export async function mintTailscaleAccessToken(
         client_secret: handle.clientSecret,
         grant_type: 'client_credentials',
       })
-
-  if (options.scope) body.set('scope', options.scope)
-  if (options.tags) body.set('tags', options.tags)
 
   const endpoint = federated ? '/oauth/token-exchange' : '/oauth/token'
   const res = await fetch(`${TAILSCALE_API}${endpoint}`, {

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 import { reportFrontendError } from '../../lib/frontendErrorReporter'
-
 import { useResetOnKey } from '../useResetOnKey'
 
 export type CommonProps = {
@@ -9,13 +8,6 @@ export type CommonProps = {
   refreshKey: number
   onCount: (n: number) => void
   onLoading?: (loading: boolean) => void
-}
-
-export function applyFilter<T>(items: T[], filter: string, getText: (item: T) => string) {
-  if (!filter) return items
-  const f = filter.toLowerCase()
-
-  return items.filter((x) => getText(x).toLowerCase().includes(f))
 }
 
 export function useLoader<T>(

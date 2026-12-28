@@ -11,7 +11,6 @@ type Snapshot = Map<string, ContainerState> | null
 
 function state(service: string, health: string, restarting = false): ContainerState {
   return {
-    service,
     name: `nuphos-dev-${service}-1`,
     status: restarting ? 'restarting' : 'running',
     health,

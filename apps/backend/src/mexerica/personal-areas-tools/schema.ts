@@ -6,6 +6,7 @@ import type { PersonalArea } from './gate'
 export const PERSONAL_AREA_TOOLS = {
   personal_tasks_list: 'tasks',
   personal_task_create: 'tasks',
+  personal_task_update: 'tasks',
   personal_people_find: 'people',
   personal_person_create: 'people',
   personal_person_update: 'people',
@@ -19,6 +20,7 @@ export type PersonalAreaTool = keyof typeof PERSONAL_AREA_TOOLS
 /** The tools that write; each one counts toward the per-message limit and is checked for secrets. */
 export const WRITES: ReadonlySet<PersonalAreaTool> = new Set([
   'personal_task_create',
+  'personal_task_update',
   'personal_person_create',
   'personal_person_update',
   'personal_note_create',
@@ -28,7 +30,8 @@ export const WRITES: ReadonlySet<PersonalAreaTool> = new Set([
 const label = z.string().max(200).optional()
 const query = z.string().trim().min(1).max(200).optional()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u)
-const id = z.string().uuid()
+const clock = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u)
+const id = z.guid()
 const name = z.string().trim().min(1).max(120)
 const relation = z.string().trim().max(60).optional()
 const contact = z.string().trim().max(200).optional()
@@ -43,16 +46,31 @@ export const inputs = {
       title: z.string().trim().min(1).max(300),
       notes: z.string().max(2_000).optional(),
       date: day.optional(),
-      time: z
-        .string()
-        .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/u)
-        .optional(),
+      time: clock.optional(),
       timeZone: z.string().min(1).max(64).optional(),
     })
     .strict()
     .refine((v) => (v.time === undefined || (v.date && v.timeZone)) as boolean, {
       message: 'A time needs a date and a time zone.',
     }),
+  personal_task_update: z
+    .object({
+      label,
+      id,
+      title: z.string().trim().min(1).max(300).optional(),
+      notes: z.string().max(2_000).optional(),
+      priority: z.enum(['none', 'low', 'normal', 'high']).optional(),
+      date: day.nullable().optional(),
+      time: clock.nullable().optional(),
+      timeZone: z.string().min(1).max(64).optional(),
+    })
+    .strict()
+    .refine((v) => !v.time || Boolean(v.timeZone), { message: 'A time needs a time zone.' })
+    .refine((v) => v.date !== null || !v.time, { message: 'A time needs a date.' })
+    .refine(
+      (v) => [v.title, v.notes, v.priority, v.date, v.time].some((field) => field !== undefined),
+      { message: 'Nothing to change.' },
+    ),
   personal_people_find: z.object({ label, query }).strict(),
   personal_person_create: z
     .object({
@@ -109,9 +127,11 @@ const AUTO =
 
 export const DESCRIPTIONS: Record<PersonalAreaTool, string> = {
   personal_tasks_list:
-    "List the person's open tasks and appointments in My tasks (title, date, list, and the time they reserved to work on it), optionally filtered by words in the title.",
+    "List the person's open tasks and appointments in My tasks (title, date, list, and the time they reserved to work on it), optionally filtered by words in the title. Returns each task's id and priority, and its notes when few tasks match (hasNotes otherwise: filter by its title to read them).",
   personal_task_create:
     "Create a task or reminder in My tasks, in the Inbox list, right away. Use date (YYYY-MM-DD) for a day; add time (HH:MM) only with the person's IANA timeZone.",
+  personal_task_update:
+    "Edit an open task found with personal_tasks_list, right away, when the person asks: its title, notes (send the whole new text), priority or date. Send only what changes. date null removes the date and time null only the hour; a new time needs the person's IANA timeZone. When more than one task fits what they said, ask which one before calling this. It cannot complete, move or delete a task: for that, point the person to My tasks.",
   personal_people_find:
     "Find contacts in the person's People area by name, category, e-mail, phone, notes or history. Returns each contact's id, category (relation), contact details, notes and latest history lines. Look a person up here before talking about them or acting on them, and before adding anyone.",
   personal_person_create:

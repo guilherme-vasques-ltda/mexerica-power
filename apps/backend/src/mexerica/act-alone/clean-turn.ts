@@ -17,12 +17,13 @@ const contextOf: typeof resolvePreviewToolContext = async (args) =>
 export async function cleanTurn(
   turn: Turn,
   deps = { context: contextOf, suspect: inSuspectTurn, outside: outsideInTurn },
+  undoes: 'actionUndo' | 'taskUndo' = 'actionUndo',
 ): Promise<boolean> {
   try {
     const { teamId, userId, sessionId, turnKey } = turn
     const ctx = await deps.context({ teamId, userId, sessionId, conversationOwnerUserId: userId })
 
-    if (ctx.actionUndo !== true || ctx.turnKey !== turnKey) return false
+    if (ctx.actionUndo !== true || ctx[undoes] !== true || ctx.turnKey !== turnKey) return false
 
     return !(await deps.suspect(sessionId)) && !(await deps.outside(teamId, turnKey))
   } catch {

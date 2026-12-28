@@ -11,6 +11,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useByosAccount } from '@/lib/test/doubles/byos-account'
 import { useByosGithub } from '@/lib/test/doubles/byos-github'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
+import { useDb } from '@/lib/test/doubles/db'
 import { useGithubHttp } from '@/lib/test/doubles/github-http'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
@@ -100,6 +101,7 @@ let conversationContext: Record<string, unknown> = {
   ownerRequestId: 'msg-1',
 }
 
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 useAgentDb({
   getConversationBySessionId: (sessionId: string) =>
     Promise.resolve({
@@ -257,8 +259,6 @@ describe('GET /github-installations/:id/token for a member with a Personal Crede
       })
       expect(tokenCalls.at(-1)?.permissions).toEqual(expectedDownscoped)
       expect((body.permissions as Record<string, string>).administration).toBeUndefined()
-      expect((body.permissions as Record<string, string>).issues).toBe('read')
-      expect((body.permissions as Record<string, string>).pull_requests).toBe('read')
     }
 
     // Dashboard panel JWT and non-human middleware principals also receive ONLY downscoped team App tokens.

@@ -2,10 +2,9 @@
 // kept to the contacts of the wake's batch the owner still lets it answer. Every call, and every
 // send at the edge of the bridge, checks the turn's credential, that the wake's lease is still
 // held, that the number is still the same attempt of the same owner and that the bot is live.
-import { Hono } from 'hono'
+import { toolError } from '@/lib/mcp/protocol'
 
-import { answerMcp } from '@/lib/mcp/http-answer'
-import { fail, handleMcpHttpPayload, toolError } from '@/lib/mcp/protocol'
+import { turnMcpRoutes } from '../turn-mcp-routes'
 
 import { whatsappToolModule } from './bot-tools'
 import { readSettings } from './settings'
@@ -17,8 +16,9 @@ import type { WhatsappNumber } from './numbers'
 import type { BotToolDeps } from './reply-send'
 import type { SessionSealKeys } from './session-crypto'
 import type { TurnClaims } from './turn-credential'
+import type { TurnMcp } from '../turn-mcp-routes'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
-import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
+import type { ToolHandler } from '@/lib/mcp/protocol'
 
 export const TURN_MCP_SERVER = 'mexerica-whatsapp'
 
@@ -162,10 +162,7 @@ const turnContext = (claims: TurnClaims): PreviewToolContext => ({
 })
 
 /** The surface and handlers for one call, or null when the credential does not hold. */
-export async function turnMcp(
-  deps: TurnMcpDeps,
-  credential: string,
-): Promise<{ surface: McpSurface; tools: Record<string, ToolHandler> } | null> {
+export async function turnMcp(deps: TurnMcpDeps, credential: string): Promise<TurnMcp | null> {
   let turn = await liveTurn(deps, credential)
 
   if (!turn) return null
@@ -199,26 +196,9 @@ export async function turnMcp(
 }
 
 /** POST /mexerica-whatsapp-turn/mcp, for the restricted runtime only: its bearer is the turn's. */
-export function createTurnMcpRoutes(deps: () => TurnMcpDeps | undefined) {
-  const app = new Hono()
-
-  app.post('/mcp', async (c) => {
-    const bearer = /^Bearer (\S+)$/.exec(c.req.header('authorization') ?? '')?.[1]
+export const createTurnMcpRoutes = (deps: () => TurnMcpDeps | undefined) =>
+  turnMcpRoutes(async (bearer) => {
     const ready = deps()
-    const turn = ready && bearer ? await turnMcp(ready, bearer) : null
 
-    c.header('Cache-Control', 'no-store')
-    if (!turn) return c.json(fail(null, -32001, 'Unauthorized'), 401)
-    let payload: unknown
-
-    try {
-      payload = await c.req.json()
-    } catch {
-      return c.json(fail(null, -32700, 'Parse error'), 400)
-    }
-
-    return answerMcp(c, handleMcpHttpPayload(payload, turn.tools, turn.surface))
+    return ready ? turnMcp(ready, bearer) : null
   })
-
-  return app
-}

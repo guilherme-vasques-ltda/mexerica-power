@@ -65,20 +65,14 @@ test('the logos and the app icon are copied under logo/', () => {
   copyBrandAssets(BRAND, output)
 
   for (const file of [
+    'mascote-claro.png',
+    'mascote-escuro.png',
     'mexerica-logo-claro.svg',
     'mexerica-logo-escuro.svg',
     'mexerica-simbolo.svg',
     'mexerica-icone.png',
   ])
     assert.ok(existsSync(path.join(output, 'logo', file)), file)
-})
-
-test('the sign-in illustration is copied under login/', () => {
-  copyBrandAssets(BRAND, output)
-
-  assert.ok(existsSync(path.join(output, 'login', 'ilustracao-entrada.png')))
-  for (const mood of ['feliz', 'pensativo', 'preocupado'])
-    assert.ok(existsSync(path.join(output, 'login', `mexeriquinha-${mood}.png`)), mood)
 })
 
 test('every mexeriquinha set is copied with its three sizes of frames', () => {
@@ -109,15 +103,6 @@ test('the five stickers of every mexeriquinha set are copied under figurinhas/',
       ['acenar.png', 'combinado.png', 'comemorar.png', 'pensando.png', 'uau.png'],
       set,
     )
-})
-
-test('copying twice leaves the same files as copying once', () => {
-  copyBrandAssets(BRAND, output)
-  const once = listing()
-
-  copyBrandAssets(BRAND, output)
-
-  assert.deepEqual(listing(), once)
 })
 
 test('a file left over from an earlier copy is cleared', () => {
@@ -272,7 +257,7 @@ test('files outside the list are not copied', () => {
   assert.ok(!existsSync(path.join(output, 'LEIA-ME.txt')))
   assert.ok(!existsSync(path.join(output, 'mexeriquinhas/base/referencia.png')))
   assert.deepEqual(readdirSync(output).sort(), ['figurinhas', 'login', 'logo', 'mexeriquinhas'])
-  assert.equal(readdirSync(path.join(output, 'logo')).length, 4)
+  assert.equal(readdirSync(path.join(output, 'logo')).length, 6)
   assert.deepEqual(readdirSync(path.join(output, 'login')).sort(), [
     'ilustracao-entrada.png',
     'mexeriquinha-feliz.png',

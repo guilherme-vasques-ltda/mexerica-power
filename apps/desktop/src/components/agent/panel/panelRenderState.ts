@@ -27,7 +27,6 @@ type Acc = Pick<
   | 'setDraggingFiles'
   | 'teamId'
   | 'updateCredentialSelection'
-  | 'variant'
 >
 
 export function computePanelRenderState(acc: Acc): PanelRenderState {
@@ -48,7 +47,6 @@ export function computePanelRenderState(acc: Acc): PanelRenderState {
     setDraggingFiles,
     teamId,
     updateCredentialSelection,
-    variant,
   } = acc
 
   const activeTabIsBlankDraft =
@@ -63,7 +61,7 @@ export function computePanelRenderState(acc: Acc): PanelRenderState {
   const showingConversationPage =
     Boolean(openingConversation) ||
     (Boolean(activeTab) && !activeTabIsBlankDraft) ||
-    (variant === 'page' && Boolean(sessionIdProp))
+    Boolean(sessionIdProp)
   // Drop routes to the composer of whichever page is visible.
   const activeDropTarget = () =>
     showingConversationPage ? conversationDropRef.current : homeDropRef.current
@@ -120,14 +118,12 @@ export function computePanelRenderState(acc: Acc): PanelRenderState {
     openingConversation != null && openingConversation.sessionId !== activeTab?.sessionId
 
   return {
-    activeTabIsBlankDraft,
     showingConversationPage,
     homeShown: homeVisible(acc.visible, showingConversationPage),
     onPanelDragEnter,
     onPanelDragOver,
     onPanelDragLeave,
     onPanelDrop,
-    credentialSelectorControl,
     visibleHomeCredentialSelector,
     conversationCredentialSelector,
     visibleConversationCredentialSelector,

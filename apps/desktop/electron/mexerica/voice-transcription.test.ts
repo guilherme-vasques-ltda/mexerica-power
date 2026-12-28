@@ -3,7 +3,6 @@ import { mock, test } from 'node:test'
 
 // The take goes out under the account that recorded it, with the AI sharing notice, never redirected.
 const sent: { url: string; init: RequestInit }[] = []
-let calls = 0
 let account = { api: 'https://api.example.test', token: 'session', userId: 'person-a' }
 let museTerms: unknown = null
 
@@ -25,7 +24,6 @@ mock.module('../../src/mexerica/voice/contract.ts', {
   namedExports: { ...contract, MUSE_TERMS_VERSION: 2 },
 })
 globalThis.fetch = (async (url: string, init: RequestInit) => {
-  calls += 1
   sent.push({ url, init })
 
   const answer = url.endsWith('/dictation/muse-terms') ? museTerms : { text: 'oi', language: 'pt' }
@@ -154,14 +152,12 @@ test('the same person on another server is another account', async () => {
 
 test('plain HTTP: the server dictation sends nothing, not even the session token', async () => {
   sent.length = 0
-  calls = 0
   account = { ...account, api: 'http://api.example.test' }
   await assert.rejects(
     transcribeOnServer('person-a@http://api.example.test', 'team', take),
     /HTTPS/u,
   )
   assert.equal(sent.length, 0)
-  assert.equal(calls, 0)
   account = { ...account, api: 'https://api.example.test' }
 })
 

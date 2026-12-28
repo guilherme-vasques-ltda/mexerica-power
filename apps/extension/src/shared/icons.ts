@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-const svg = (body: string, size = 16, viewBox = '0 0 24 24') =>
-  `<svg width="${size}" height="${size}" viewBox="${viewBox}" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
+const svg = (body: string, size = 16) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
 
 export const ICONS = {
   plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
@@ -41,21 +41,14 @@ export const ICONS = {
   ),
   sendArrow: svg('<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>'),
   arrowRight: svg('<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>'),
-  arrowLeft: svg('<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>'),
   x: svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 14),
   check: svg('<polyline points="20 6 9 17 4 12"/>'),
   shield: svg('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
-  layers: svg(
-    '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
-  ),
   sidebar: svg(
     '<rect x="3" y="3" width="18" height="18" rx="3"/><line x1="15" y1="3" x2="15" y2="21"/>',
   ),
   key: svg(
     '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
-  ),
-  copy: svg(
-    '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   ),
   chevronDown: svg('<polyline points="6 9 12 15 18 9"/>', 14),
   google:
@@ -65,7 +58,7 @@ export const ICONS = {
 } as const
 
 /** Returns a theme-aware official Mexerica vector wordmark `<img>` element. */
-export function createBrandWordmark(heightPx = 28): HTMLImageElement {
+export function createBrandWordmark(heightPx: number): HTMLImageElement {
   const img = document.createElement('img')
 
   img.className = 'mx-wordmark'

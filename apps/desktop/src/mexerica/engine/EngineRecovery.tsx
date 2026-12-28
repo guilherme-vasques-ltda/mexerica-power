@@ -12,7 +12,6 @@ type Props = {
   bot: string
   from: string
   choices: RuntimeInstance[]
-  previous?: RuntimeInstance
   disabled?: boolean
   onRecover: (input: EngineSwitch) => Promise<unknown>
 }
@@ -32,42 +31,20 @@ function available(row: RuntimeInstance) {
   )
     return false
 
-  return (
-    (row.provider === 'mexerica-engine' && local.engine?.origin === 'embedded') ||
-    (row.provider === 'opencode' && local.engine?.origin === 'external')
-  )
+  return row.provider === 'mexerica-engine' && local.engine?.origin === 'embedded'
 }
 
 function name(row: RuntimeInstance) {
-  const origin =
-    row.provider === 'mexerica-engine'
-      ? t('Mexerica Engine — included and tested')
-      : t('OpenCode — installed on this computer')
-
-  return [row.label, origin, row.local?.engine?.version].filter(Boolean).join(' · ')
+  return [row.label, t('Mexerica Engine — included and tested'), row.local?.engine?.version]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 // No automatic recovery or generic runtime moves. The server verifies that the profile
 // really disappeared before accepting the owner's explicit replacement for this Bot.
-export function EngineRecovery({
-  teamId,
-  bot,
-  from,
-  choices,
-  previous,
-  disabled,
-  onRecover,
-}: Props) {
+export function EngineRecovery({ teamId, bot, from, choices, disabled, onRecover }: Props) {
   const [pending, setPending] = useState<RuntimeInstance>()
-  const signedOut =
-    previous?.local?.online && previous.local.signedIn === false && !previous.local.probeError
-  const reserved = previous?.status === 'active' && !signedOut
-  const options = choices.filter(
-    (row) =>
-      row.id !== from &&
-      available(row) &&
-      (row.provider !== 'opencode' || !reserved || row.id === previous.id),
-  )
+  const options = choices.filter((row) => row.id !== from && available(row))
   const selected = options.find(
     (row) =>
       pending &&
@@ -79,15 +56,7 @@ export function EngineRecovery({
   return (
     <div className="space-y-2 px-3 pb-3 text-xs">
       <p role="status">{t('Engine unavailable')}</p>
-      {reserved && !options.some((row) => row.id === previous.id) ? (
-        <p>
-          {t('Reconnect {name} or remove it in Settings to choose another OpenCode connection.', {
-            name: previous.label,
-          })}
-        </p>
-      ) : (
-        options.length === 0 && <p>{t('Connect your AI')}</p>
-      )}
+      {options.length === 0 && <p>{t('Connect your AI')}</p>}
       {options.map((row) => (
         <Button
           key={row.id}

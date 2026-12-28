@@ -64,6 +64,11 @@ enum VoiceToTextChoice {
         return provider(chosen: chosen, offered: offered, keys: keys) == nil
     }
 
+    /// Whether a refusal may pass on another try: the server or the provider was busy, broken or not reached.
+    static func mayPass(status: Int, code: String?) -> Bool {
+        status == 408 || status == 429 || (status >= 500 && code != "voice_unavailable")
+    }
+
     enum Route: Equatable {
         /// The server's own dictation.
         case server

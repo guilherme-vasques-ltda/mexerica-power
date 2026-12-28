@@ -37,7 +37,6 @@ export type BreadcrumbContext = {
   nuphosDashboard: NuphosDashboardRef | null
   nuphosDashboards: { id: string; name: string }[] | undefined
   connectorDetail: ConnectorDetailRef | null
-  agentSessionTitle: string | null
   agentSessionId: string | null
   /** The agent tab's own icon, its bot avatar, once the conversation reported it. */
   agentSessionIcon: ReactNode

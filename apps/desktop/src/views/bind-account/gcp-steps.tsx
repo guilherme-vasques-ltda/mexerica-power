@@ -1,5 +1,5 @@
 import { t } from '../../i18n'
-import { gcpContentStep, gcpSpec } from '../../lib/cloudBindSteps'
+import { gcpSpec } from '../../lib/cloudBindSteps'
 
 import { GcpTokenCreatorNote, GcpTokenCreatorPrincipal } from './gcp-token-creator'
 import { ConsoleLink, CopyableValue, Field, Fill, StepList, StepNote } from './shared'
@@ -25,18 +25,14 @@ const GCP_CONSOLE = {
 } as const
 
 export function GcpWizardStepContent({
-  step: purposeStep,
-  purpose,
+  step,
   wif,
   saEmail,
   onSaEmailChange,
   projectId,
   onProjectIdChange,
 }: {
-  /** Index into the list this purpose actually shows — mapped back onto the
-   *  full list below, since the admin list drops 'Enable APIs'. */
   step: number
-  purpose: 'operational'
   /** Nuphos's principal for the Token Creator grant; null until it loads. */
   wif: GcpWifInfo | null
   saEmail: string
@@ -44,8 +40,7 @@ export function GcpWizardStepContent({
   projectId: string
   onProjectIdChange: (v: string) => void
 }) {
-  const spec = gcpSpec(purpose)
-  const step = gcpContentStep(purpose, purposeStep)
+  const spec = gcpSpec()
 
   const enterDetails = (
     <div className="space-y-1">

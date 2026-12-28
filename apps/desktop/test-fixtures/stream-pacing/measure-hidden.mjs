@@ -3,27 +3,13 @@
 // Times "end received -> final state" while another tab hides the chat, as switching
 // to another app does. Raw DevTools protocol: automation drivers keep pages visible.
 import { spawn } from 'node:child_process'
-import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { extname, join, normalize } from 'node:path'
+import { join } from 'node:path'
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+import { serve, sleep } from './serve.mjs'
+
 const TURNS = Number(process.env.PACING_HIDDEN_TURNS ?? '3')
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-function serve(dir) {
-  const server = createServer((req, res) => {
-    let file = join(dir, normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)))
-
-    if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory())
-      file = join(dir, 'index.html')
-    res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream')
-    createReadStream(file).pipe(res)
-  })
-
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)))
-}
 
 async function connect(url) {
   const ws = new WebSocket(url)

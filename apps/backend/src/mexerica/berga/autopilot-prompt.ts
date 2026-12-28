@@ -53,24 +53,23 @@ function stripFence(raw: string): string {
   return close > lineEnd ? raw.slice(lineEnd + 1, close).trim() : raw
 }
 
-/** Strips fences and validates the classifier's JSON strictly; never keeps suggestedReply unless verdict is nudge. */
-export function parseClassification(rawText: string): AutopilotClassification | null {
-  const trimmed = rawText.trim()
-
-  if (!trimmed) return null
-  const candidate = stripFence(trimmed)
+/** The JSON object in a model's answer, without its fence or the prose around it; null when none reads. */
+export function jsonObjectIn(rawText: string): unknown {
+  const candidate = stripFence(rawText.trim())
   const start = candidate.indexOf('{')
   const end = candidate.lastIndexOf('}')
 
   if (start < 0 || end <= start) return null
-  let parsedJson: unknown
-
   try {
-    parsedJson = JSON.parse(candidate.slice(start, end + 1))
+    return JSON.parse(candidate.slice(start, end + 1))
   } catch {
     return null
   }
-  const checked = rawSchema.safeParse(parsedJson)
+}
+
+/** Strips fences and validates the classifier's JSON strictly; never keeps suggestedReply unless verdict is nudge. */
+export function parseClassification(rawText: string): AutopilotClassification | null {
+  const checked = rawSchema.safeParse(jsonObjectIn(rawText))
 
   if (!checked.success) return null
   const data = checked.data

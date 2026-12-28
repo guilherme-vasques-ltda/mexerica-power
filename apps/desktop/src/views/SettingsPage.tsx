@@ -8,9 +8,15 @@ import { HeaderEdge } from '../components/ui/header-edge'
 import { t } from '../i18n'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
 import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
+import { TeamWiki } from '../mexerica/drive/TeamWiki'
 import { MemorySettings } from '../mexerica/memory-center/MemorySettings'
 import { MEMORY_SETTINGS_SECTION, memoryTabTarget } from '../mexerica/memory-center/settings-route'
-import { BOTS_SECTION, CONNECTORS_SECTION, resolveSection } from '../mexerica/settings/catalog'
+import {
+  BOTS_SECTION,
+  CONNECTORS_SECTION,
+  WIKI_SECTION,
+  resolveSection,
+} from '../mexerica/settings/catalog'
 import { CHAT_SETTINGS_ENTRY } from '../mexerica/settings/chat-settings-entry'
 import { MexericaSettingsSection } from '../mexerica/settings/sections'
 import { leaveSettings } from '../mexerica/settings-link/leaveGuard'
@@ -39,7 +45,7 @@ type Props = {
   /** The team was deleted (owner) or left (member); the caller drops scope off it. */
   onTeamRemoved: (teamId: string) => void
   onSignOut: () => void
-  onOpenConversation?: (sessionId: string) => void
+  onOpenConversation?: (sessionId: string, teamId?: string) => void
   /** Open a fresh agent chat with a prompt (closes Settings first). */
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
   /** Open an audit conversation in the read-only viewer (closes Settings first). */
@@ -139,6 +145,17 @@ export function SettingsPage({
     'workspace.skills': (
       <SkillsSection key={initialFilter} {...pageProps} initialFilter={initialFilter} />
     ),
+    [WIKI_SECTION]: team ? (
+      <TeamWiki
+        key={JSON.stringify([user.id, team.id, visit])}
+        team={team}
+        userId={user.id}
+        onSelect={setSection}
+        onOpenConversation={(id) => onOpenConversation?.(id)}
+      />
+    ) : (
+      <NoTeam />
+    ),
     [MEMORY_SETTINGS_SECTION]: (
       <MemorySettings
         key={JSON.stringify([user.id, team?.id])}
@@ -216,6 +233,7 @@ export function SettingsPage({
                     visit={visit}
                     onClose={onClose}
                     teamId={team?.id}
+                    teamName={team?.name}
                     userId={user.id}
                     onSelect={setSection}
                     onOpenConversation={onOpenConversation}

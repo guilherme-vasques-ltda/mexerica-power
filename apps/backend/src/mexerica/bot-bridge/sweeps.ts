@@ -1,11 +1,43 @@
-import { startAgentSweep } from './agent-sweep'
-import { startBellSweep } from './bell'
+import { logError } from '@/lib/observability'
 
-type SweepOptions = Parameters<typeof startBellSweep>[0] & Parameters<typeof startAgentSweep>[0]
+import { serveDueAgents } from './agent-sweep'
+import { ringDueBells } from './bell'
+
+const TICK_MS = 5_000
+
+type SweepOptions = {
+  global: boolean
+  allowed: readonly unknown[]
+  disabledTeams: readonly string[]
+}
+
+/** Runs `pass` on its own timer while the bridge is on, one at a time; returns how to stop it. */
+function startSweep(
+  { global, allowed, disabledTeams }: SweepOptions,
+  pass: (skipTeams: readonly string[]) => Promise<unknown>,
+  failed: string,
+): () => void {
+  if (!global && !allowed.length) return () => {}
+  let running = false
+  const timer = setInterval(() => {
+    if (running) return
+    running = true
+    void pass(disabledTeams)
+      .catch((error: unknown) => logError(failed, error))
+      .finally(() => {
+        running = false
+      })
+  }, TICK_MS)
+
+  return () => clearInterval(timer)
+}
 
 /** The external Bots' background work: Grok's notices and the Capy and Devin chats. */
 export function startBridgeSweeps(options: SweepOptions): () => void {
-  const stops = [startBellSweep(options), startAgentSweep(options)]
+  const stops = [
+    startSweep(options, ringDueBells, 'Bot bridge bell sweep failed'),
+    startSweep(options, serveDueAgents, 'External agent sweep failed'),
+  ]
 
   return () => {
     for (const stop of stops) stop()

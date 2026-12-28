@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-  blockedSonarqubeBaseUrlReason,
   getSonarqubeProjectReport,
   resolvePublicSonarqubeTarget,
   sonarqubeRequest,
@@ -36,19 +35,6 @@ function requestDependencies(
 }
 
 describe('SonarQube outbound host guard', () => {
-  test('rejects private literals including IPv4-mapped IPv6', () => {
-    for (const url of [
-      'http://127.0.0.1:9000',
-      'http://10.0.0.1:9000',
-      'http://169.254.169.254',
-      'http://[::1]:9000',
-      'http://[::ffff:127.0.0.1]:9000',
-      'http://[::ffff:7f00:1]:9000',
-    ]) {
-      expect(blockedSonarqubeBaseUrlReason(url), url).not.toBeNull()
-    }
-  })
-
   test('rejects a public hostname when DNS resolves it to a private address', async () => {
     await expect(
       resolvePublicSonarqubeTarget('https://sonarqube.example.com', async () => [

@@ -15,7 +15,7 @@ import { LIVE_KEY_PROMPT } from './live-key-wire.ts'
 import { liveAccounts } from './live-provider.ts'
 import { scopedDecisionKeychain, scopedItemName } from '../../mexerica/skyberga/byok-settings.ts'
 
-test('Live consent survives restart only for the chosen account and configuration', (t) => {
+test('choosing what goes live allows it, and the choice is remembered for that account', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'live-preferences-'))
 
   t.after(() => rmSync(dir, { recursive: true, force: true }))
@@ -30,8 +30,7 @@ test('Live consent survives restart only for the chosen account and configuratio
   const enable = { liveConsent: true, liveConsentFor: config }
 
   assert.equal(prefs.load('a').enabled, true)
-  prefs.update('a', { liveConfig: config })
-  prefs.update('a', enable)
+  assert.equal(prefs.update('a', { liveConfig: config }).liveConsent, true)
   const next = preferences(dir)
 
   assert.equal(next.load('b').liveConsent, false)
@@ -39,14 +38,16 @@ test('Live consent survives restart only for the chosen account and configuratio
   assert.equal(next.load('a').liveConsent, true)
   assert.equal(
     next.update('a', { liveConfig: { ...config, videoEnabled: true } }).liveConsent,
-    false,
+    true,
   )
   assert.throws(() => next.update('a', enable))
   next.update('a', { liveConfig: config })
-  next.update('a', enable)
   next.update('a', { enabled: false })
   assert.throws(() => next.update('a', enable))
-  assert.equal(preferences(dir).update('a', { enabled: true }).liveConsent, false)
+  assert.equal(preferences(dir).update('a', { enabled: true }).liveConsent, true)
+  // Turned off by the person, it stays off across a restart too.
+  next.update('a', { liveConsent: false })
+  assert.equal(preferences(dir).load('a').liveConsent, false)
 })
 
 test('production preload and UI report dedicated Live keys independently of Decisions', async () => {

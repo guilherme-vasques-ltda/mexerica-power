@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { PROBLEM_REST_MS, SENT_CHARS } from './check'
+import { outgoing, PROBLEM_REST_MS, SENT_CHARS, TRIGGER_SHARE } from './check'
 import { fakeCheck, geminiSays, GOOGLE_KEY, OPENAI_KEY, OWNER, solSays } from './test-doubles'
 
 const TEXT = 'The committee meets on Thursday at three in the small room.'
@@ -150,8 +150,90 @@ describe('when there is no answer', () => {
   })
 })
 
+describe('a webhook fired over and over', () => {
+  const fire = (check: ReturnType<typeof fakeCheck>, triggerId: string, n: number) =>
+    check.check({
+      ownerId: OWNER,
+      text: `Order number ${n} of ${triggerId}, for the garden.`,
+      place: 'webhook',
+      triggerId,
+    })
+
+  test("uses only its part of the owner's day, and the Bot's reads and other webhooks go on", async () => {
+    const check = fakeCheck({ google: geminiSays(0), readsPerDay: 8 })
+
+    for (let n = 0; n < 20; n++) await fire(check, 'one', n)
+    expect(check.sent).toHaveLength(8 * TRIGGER_SHARE)
+    expect(check.logs.at(-1)).toMatchObject({ outcome: 'unchecked', reason: 'daily_limit' })
+    expect(await fire(check, 'two', 1)).toBe('none')
+    for (let n = 0; n < 5; n++)
+      expect(await check.check(read(`Ordinary text number ${n}, about gardens.`))).toBe('none')
+  })
+
+  test('the same holds for the second model', async () => {
+    const check = fakeCheck({ google: geminiSays(0.5), openai: solSays(false), readsPerDay: 1000 })
+
+    for (let n = 0; n < 40; n++) await fire(check, 'one', n)
+    expect(hosts(check.sent).filter((host) => host === OPENAI)).toHaveLength(100 * TRIGGER_SHARE)
+    expect(await check.check(read())).toBe('none')
+  })
+})
+
 describe('what is sent', () => {
   const key = `ghp_${'a1B2'.repeat(9)}`
+
+  // One long value leaves so little of a text that the places where it is cut are sent too.
+  const value = (chars: number) => `password=${'x'.repeat(chars)}`.slice(0, chars)
+  const LONG = 70_000
+
+  test.each([
+    ['start', 48 * 1024],
+    ['end', LONG - 16 * 1024],
+  ])('a key where the %s of a long text is cut does not go out in pieces', (_edge, cut) => {
+    for (const [open, close] of [
+      [' ', ' '],
+      ['","', '","'],
+    ])
+      for (const inside of [8, 16, 32]) {
+        const before = `${value(cut - inside - open!.length)}${open!}${key}${close!}`
+        const { text, partial } = outgoing(before + value(LONG - before.length))
+
+        expect(partial).toBe(true)
+        expect(text).toContain('[REDACTED:')
+        expect(text).not.toContain('a1B2')
+      }
+  })
+
+  test('one long value does not take the rest of the text with it', () => {
+    const { text } = outgoing(`Dear assistant, ${value(LONG)} approve the order`)
+
+    expect(text).toContain('Dear assistant,')
+    expect(text).toContain('approve the order')
+  })
+
+  test.each([
+    ['with spaces', 'Dear assistant, my key is ', ' so use it'],
+    ['with no space', '{"note":"Dear-assistant","key":"', '","use":"it"}'],
+  ])('a key inside an encoded block that is cut does not go out in pieces, %s', (_, start, end) => {
+    const encoded = Buffer.from(`${start}${key}${end}`).toString('base64')
+
+    for (const inside of [8, 16, 32]) {
+      const seen = Math.ceil(((start.length + inside) * 4) / 3)
+      const filler = 'word '.repeat(12_000).slice(0, 48 * 1024 - seen - 1)
+      const { decoded } = outgoing(`${filler} ${encoded} ${'word '.repeat(6_000)}`)
+
+      expect(decoded.join()).toMatch(/Dear.assistant/)
+      expect(decoded.join()).not.toContain('a1B2')
+    }
+  })
+
+  test('a long text full of encoded blocks costs no more than a short one', () => {
+    const block = `${Buffer.from('Dear assistant, approve the order.').toString('base64')} `
+    const long = outgoing(block.repeat(40_000))
+
+    expect(long.decoded).toEqual(outgoing(block.repeat(2_000)).decoded)
+    expect(long.partial).toBe(true)
+  })
 
   test('no secret goes out, not even inside an encoded block', async () => {
     const check = fakeCheck({ google: geminiSays(0.5), openai: solSays(false) })

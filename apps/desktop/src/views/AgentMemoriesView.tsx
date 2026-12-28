@@ -28,9 +28,7 @@ import type { MemoryTab } from '../mexerica/memory-center/MemoryCenter'
 type Props = {
   teamId: string
   filter: string
-  refreshKey: number
   onCount?: (n: number) => void
-  onLoading?: (loading: boolean) => void
   /** Open a fresh agent chat and auto-send the given prompt. */
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
 }
@@ -59,12 +57,10 @@ function MemoryList({
   userId,
   teamId,
   filter,
-  refreshKey,
   onCount,
-  onLoading,
   onOpenAgentChat,
 }: Props & { scope: AgentMemoryScope; userId: string }) {
-  const list = useMemoriesList({ teamId, userId, scope, refreshKey, onLoading })
+  const list = useMemoriesList({ teamId, userId, scope })
   const {
     stateFilter,
     state,

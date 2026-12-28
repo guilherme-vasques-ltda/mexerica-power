@@ -22,12 +22,13 @@ for (const [key, value] of Object.entries(browser))
 const { createRoot } = await import('react-dom/client')
 const { createSkybergaPreloadApi } = await import('../../../electron/preload-parts/skyberga.ts')
 const { SETTINGS_IPC } = await import('../../../electron/main/mexerica/skyberga/settings-wire.ts')
-const { HOST_IPC, INK_STATE_IPC } =
+const { CHAT_IPC, HOST_IPC, INK_STATE_IPC, REPLY_IPC } =
   await import('../../../electron/main/mexerica/skyberga/host-wire.ts')
 const { SKYBERGA_IPC } = await import('../../../../../packages/skyberga/src/v1.3.ts')
 const { skybergaFixtures } = await import('../../../../../packages/skyberga/src/fixtures.ts')
 const { DEFAULT_SETTINGS } = await import('./memory-settings.ts')
 const { DesktopHud } = await import('./DesktopHud')
+const { NO_ACTIVITY } = await import('./bar-view.ts')
 const { DesktopSettings } = await import('./DesktopSettings')
 const { unifiedSettingsGroups } = await import('../settings/catalog.ts')
 const { SKYBERGA_SECTION } = await import('./desktop-bridge.ts')
@@ -165,6 +166,34 @@ test('real preload mounts Settings and the isolated panel; dictation fills the c
   )
 })
 
+test('a pause is not called one until main says that everything stopped', async () => {
+  let answer = (_: unknown) => {}
+  const bar = new Promise((resolve) => {
+    answer = resolve
+  })
+  const ipc = {
+    invoke: async (channel: string, value?: { type: string }) => {
+      if (channel === HOST_IPC) return value?.type === 'barState' ? bar : 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.paused_human : null
+    },
+    on: () => {},
+    removeListener: () => {},
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const said = () => hud.querySelector('[data-skyberga-bar]')?.textContent ?? ''
+
+  assert.match(said(), /Pausing…/)
+  assert.doesNotMatch(said(), /Paused|I stopped/)
+  await act(async () => {
+    answer({ ...NO_ACTIVITY, halt: 'stopped' })
+    await bar
+  })
+  assert.match(said(), /Paused/)
+})
+
 test('a request that was cut or never came is said in the panel until the name is heard again', async () => {
   // The panel listens twice: the notices and the text box each on their own.
   const listeners = new Set<(event: unknown, value: unknown) => void>()
@@ -212,9 +241,67 @@ test('a request that was cut or never came is said in the panel until the name i
   assert.ok(says('Skyberga heard its name but no request.'))
 })
 
-test('only the selected conversation receives HUD text, settings and voice events', async () => {
+test('a command that was not done returns to the box, unless something else was typed', async () => {
+  let refusal: string | null = null
+  const listeners = new Set<(event: unknown, value: unknown) => void>()
+  const ipc = {
+    invoke: async (channel: string, value?: { type: string }) => {
+      if (channel === HOST_IPC) return value?.type === 'send' ? refusal : 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => {
+      if (ch === HOST_IPC) listeners.add(fn)
+    },
+    removeListener: (_ch: string, fn: (event: unknown, value: unknown) => void) =>
+      listeners.delete(fn),
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+
+  // Something heard opens the bar, and with it the box.
+  await act(() => {
+    for (const listener of [...listeners]) listener({}, { type: 'transcript', text: 'oi' })
+  })
+  const box = () => hud.querySelector('input') as unknown as HTMLInputElement
+  const type = (text: string) => {
+    const set = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+    set?.call(box(), text)
+    box().dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+  }
+  const send = async (text: string, code: string | null, meanwhile?: string) => {
+    refusal = code
+    await act(() => type(text))
+    await act(async () => {
+      box().dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) as unknown as Event,
+      )
+      if (meanwhile) type(meanwhile)
+    })
+
+    return box().value
+  }
+
+  assert.equal(await send('rola para baixo', 'quick_paused'), 'rola para baixo')
+  assert.ok((hud.textContent ?? '').includes('Skyberga is paused.'))
+  assert.equal(await send('rola para baixo', 'quick_not_allowed', 'outra coisa'), 'outra coisa')
+  assert.equal(await send('procura por laranja', 'quick_find_term_not_written'), '')
+  assert.equal(await send('de novo', 'quick_not_repeated'), '')
+  assert.equal(await send('resume esta página', null), '')
+
+  // What the conversation refused comes back the same way, after anything typed since.
+  await act(() => type('outra coisa'))
+  await act(() => {
+    for (const listener of [...listeners])
+      listener({}, { type: 'transcript', text: 'um pedido longo' })
+  })
+  assert.equal(box().value, 'outra coisa um pedido longo')
+})
+
+test('the app opens Skyberga in its own conversation and lends it Settings and the voice', async () => {
   const actions: string[] = []
-  const messages: string[] = []
 
   type Land = (text: string, options: { send: boolean }) => void
   const takes: Land[] = []
@@ -225,6 +312,7 @@ test('only the selected conversation receives HUD text, settings and voice event
       calls.push([channel, ...args])
       if (channel === SETTINGS_IPC.load) return { ...DEFAULT_SETTINGS, enabled: true }
       if (channel === SKYBERGA_IPC.command) return { ok: true, snapshot: skybergaFixtures.idle }
+      if (channel === CHAT_IPC) return { conversationId: 'own' }
 
       return null
     },
@@ -244,24 +332,25 @@ test('only the selected conversation receives HUD text, settings and voice event
       }
     },
   }))
-  const { ConversationControl } = await import('./ConversationControl')
-  const Control = () =>
-    createElement(ConversationControl, {
-      conversationId: 'chat',
-      teamId: 'team',
-      send: (text: string) => Boolean(messages.push(text)),
-    })
+  const { SkybergaControl } = await import('./SkybergaControl')
+  const { openHere } = await import('./opener.ts')
+  const Control = () => createElement(SkybergaControl, { teamId: 'team' })
 
   assert.equal((await mount(Control)).innerHTML, '')
   Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc, true) })
   const el = await mount(Control)
 
-  await act(async () => {
-    el.querySelector('button')?.click()
-  })
-  assert.deepEqual(calls.at(-1), [SKYBERGA_IPC.command, { type: 'start', conversationId: 'chat' }])
-  const ask = (request: unknown, conversationId = 'chat') =>
-    listeners.get(HOST_IPC)?.({}, { teamId: 'team', conversationId, sessionId: 'session', request })
+  assert.equal(el.innerHTML, '')
+  await act(async () => openHere()?.())
+  assert.deepEqual(calls.slice(-2), [
+    [CHAT_IPC, 'team'],
+    [SKYBERGA_IPC.command, { type: 'start', conversationId: 'own' }],
+  ])
+  const ask = (request: unknown) =>
+    listeners.get(HOST_IPC)?.(
+      {},
+      { teamId: 'team', conversationId: 'own', sessionId: 'session', request },
+    )
   const opened: string[] = []
 
   dom.addEventListener(
@@ -270,8 +359,6 @@ test('only the selected conversation receives HUD text, settings and voice event
     { once: true },
   )
   await act(() => {
-    ask({ type: 'send', text: 'wrong' }, 'another')
-    ask({ type: 'send', text: 'message' })
     ask({ type: 'startVoice' })
     ask({ type: 'stopVoice' })
     ask({ type: 'settings', part: 'jev' })
@@ -283,6 +370,39 @@ test('only the selected conversation receives HUD text, settings and voice event
     [HOST_IPC, { type: 'transcript', text: 'said to the end', send: true }, 'session'],
     [HOST_IPC, { type: 'transcript', text: 'ended on its own' }, 'session'],
   ])
-  assert.deepEqual(messages, ['message'])
   assert.deepEqual(opened, [SKYBERGA_SECTION])
+})
+
+test('the answer is said in the panel, with what waits, and closes only when it is over', async () => {
+  const listeners = new Map<string, (event: unknown, value: unknown) => void>()
+  const ipc = {
+    invoke: async (channel: string) => {
+      if (channel === HOST_IPC) return 'conversation'
+
+      return channel === SKYBERGA_IPC.getSnapshot ? skybergaFixtures.idle : null
+    },
+    on: (ch: string, fn: (event: unknown, value: unknown) => void) => listeners.set(ch, fn),
+    removeListener: (ch: string) => listeners.delete(ch),
+  }
+
+  Object.assign(dom, { mexericaSkyberga: createSkybergaPreloadApi(ipc as never, true) })
+  const hud = await mount(DesktopHud)
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
+  const tell = (reply: unknown) => act(async () => listeners.get(REPLY_IPC)?.({}, reply))
+  const card = () => hud.querySelector('[data-skyberga-reply]')
+  const close = () => card()?.querySelector('button')
+
+  assert.equal(card(), null)
+  await tell({ id, status: 'working', text: '', waiting: 1 })
+  assert.match(card()?.textContent ?? '', /Thinking/)
+  assert.match(card()?.textContent ?? '', /Your next request starts when this one ends/)
+  assert.equal(close(), null)
+  await tell({ id, status: 'done', text: 'Abri o Chrome.', waiting: 0 })
+  assert.equal(card()?.textContent, 'Abri o Chrome.')
+  await tell({ id, status: 'done', text: 'x', waiting: 0, more: 'unknown field' })
+  assert.equal(card()?.textContent, 'Abri o Chrome.')
+  await act(async () => close()?.click())
+  assert.equal(card(), null)
+  await tell({ id, status: 'failed', text: '', waiting: 0 })
+  assert.match(card()?.textContent ?? '', /could not finish this request/)
 })

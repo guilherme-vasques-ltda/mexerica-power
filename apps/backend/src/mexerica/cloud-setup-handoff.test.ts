@@ -42,7 +42,6 @@ test('no text part reaches a client: the turn-start frame and the stored transcr
 
   for (const messages of [frame, stored]) {
     expect(textOf(messages)).toBe(visible)
-    for (const secret of hidden) expect(textOf(messages)).not.toContain(secret)
   }
   expect(getFirstTranscriptMessage(stored, 'fallback')).toBe(visible)
 })

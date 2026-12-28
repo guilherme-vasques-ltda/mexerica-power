@@ -192,7 +192,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
         config.baseBackgroundColor = .secondarySystemBackground
         config.baseForegroundColor = .label
         latestButton.configuration = config
-        latestButton.accessibilityLabel = "Scroll to latest message"
+        latestButton.accessibilityLabel = String(localized: "Scroll to latest message")
         latestButton.accessibilityIdentifier = "chat.latest"
         latestButton.addTarget(self, action: #selector(showLatest), for: .touchUpInside)
         latestButton.translatesAutoresizingMaskIntoConstraints = false

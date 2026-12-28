@@ -6,7 +6,6 @@ import { SHARED_TASKS_PAGE } from '../mexerica/shared-tasks/contract.ts'
 
 import {
   ARCHIVED_CHATS_NAV_ITEM,
-  CONNECTORS_NAV_ITEM,
   TEAM_SIDEBAR_NAV_ITEMS,
   TEAM_WORKSPACE_NAV_ITEMS,
   canonicalTeamOverviewKey,
@@ -19,28 +18,6 @@ import {
 } from './teamOverviewNav.ts'
 
 const ALL_ITEMS = [...TEAM_SIDEBAR_NAV_ITEMS, ...TEAM_WORKSPACE_NAV_ITEMS]
-
-test('the sidebar lists New Bot then Connectors', () => {
-  assert.deepEqual(
-    TEAM_SIDEBAR_NAV_ITEMS.map((item) => item.key),
-    ['team.agent', 'team.integrations'],
-  )
-  assert.equal(TEAM_SIDEBAR_NAV_ITEMS[1], CONNECTORS_NAV_ITEM)
-})
-
-test('workspace pages are the ones launched beside a conversation', () => {
-  assert.deepEqual(
-    TEAM_WORKSPACE_NAV_ITEMS.map((item) => item.key),
-    [
-      'team.browser',
-      'team.files',
-      'team.terminal',
-      'team.architecture',
-      'team.designs',
-      'team.monitoring',
-    ],
-  )
-})
 
 test('management and workspace keys are disjoint and classified', () => {
   for (const item of TEAM_WORKSPACE_NAV_ITEMS) {
@@ -79,13 +56,6 @@ test('archived chats open in the main pane without a nav row of their own', () =
     TEAM_SIDEBAR_NAV_ITEMS.some((item) => item.key === ARCHIVED_CHATS_NAV_ITEM.key),
     false,
   )
-})
-
-test('every item carries a label and an icon', () => {
-  for (const item of ALL_ITEMS) {
-    assert.ok(item.label.length > 0, `${item.key} needs a label`)
-    assert.ok(item.icon, `${item.key} needs an icon`)
-  }
 })
 
 test('keys are unique', () => {

@@ -7,7 +7,6 @@ import {
 } from './strip-code'
 
 export {
-  hasTopLevelDispatchMarker,
   MAX_PARSE_INPUT_CHARS,
   MEXERICA_DISPATCH_MARKER,
   MEXERICA_DISPATCH_MARKER_PREFIX,
@@ -30,16 +29,10 @@ export type BotDispatchTarget = {
 export type BotCandidate = {
   sessionId: string
   title: string
-  handle?: string
-  slug?: string
 }
 
 export type BotResolution<T extends BotCandidate> =
   { status: 'matched'; bot: T } | { status: 'not_found' } | { status: 'ambiguous'; count: number }
-
-export function isValidBotHandle(value: string): boolean {
-  return BOT_HANDLE_PATTERN.test(value)
-}
 
 function trimEndChars(value: string, chars: ReadonlySet<string>): string {
   let end = value.length
@@ -151,7 +144,7 @@ export function foldBotHandleSeparators(value: string): string {
 }
 
 function candidateHandlesOf(bot: BotCandidate): string[] {
-  const rawValues = [bot.handle, bot.slug, bot.title].filter(
+  const rawValues = [bot.title].filter(
     (entry): entry is string => typeof entry === 'string' && entry.trim().length > 0,
   )
   const slugs = new Set<string>()
@@ -217,7 +210,6 @@ type LinearActorCheckInput = {
   user?: { id?: string | null; isMe?: boolean | null } | null
   userId?: string | null
   body?: string | null
-  bindingAccountId?: string | null
 }
 
 function isAutomatedLinearActor(input: LinearActorCheckInput): boolean {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.members
 
 import androidx.compose.foundation.layout.*
@@ -43,7 +44,7 @@ fun TeamMembersHost(store: AgentStore, team: Team, user: NuphosUser, onLeft: () 
         val current = { auth.generation == accountGeneration && auth.token == token && auth.user?.id == user.id &&
             access() && store.workspaceRevision == revision && store.selectedTeam?.id == team.id }
         lateinit var created: TeamMembersStore
-        created = TeamMembersStore(TeamMembersApi(token, team.id), scope, user.id, team.ownerID, team.isAdministrator, current,
+        created = TeamMembersStore(TeamMembersApi(token, team.id), scope, user.id, team.ownerID ?: user.id.takeIf { team.isOwner == true }, team.isAdministrator, current,
             { if (current()) auth.signOut(NuphosApi.Failure.Unauthorized.message) },
             {
                 // The server confirmed the leave, so the team goes even if the follow-up read fails.
@@ -51,7 +52,11 @@ fun TeamMembersHost(store: AgentStore, team: Team, user: NuphosUser, onLeft: () 
                     ?: store.teams.filter { it.id != team.id }
                 store.acceptMemberships(saved, null)
                 onLeft()
-            }, strings, store.workScope)
+            }, strings, store.workScope) { next ->
+                if (current()) store.acceptMemberships(store.teams.map {
+                    if (it.id == team.id) it.copy(isOwner = false, ownerID = next) else it
+                })
+            }
         created
     }
     TeamMembersPage(members)
@@ -65,6 +70,7 @@ private sealed interface Confirm {
     data class Cancel(val invitation: TeamInvitation) : Confirm
     /** A role change says what the new role can do before it goes out (#6839). */
     data class Role(val member: TeamMember, val role: String) : Confirm
+    data class Transfer(val member: TeamMember) : Confirm
     data object Leave : Confirm
 }
 
@@ -72,7 +78,7 @@ private sealed interface Confirm {
 @Composable
 fun TeamMembersPage(store: TeamMembersStore) {
     val state = store.state
-    var confirm by remember { mutableStateOf<Confirm?>(null) }
+    var confirm by remember(store) { mutableStateOf<Confirm?>(null) }
     DisposableEffect(store) {
         store.refresh()
         onDispose { store.close() }
@@ -86,7 +92,7 @@ fun TeamMembersPage(store: TeamMembersStore) {
         if (store.canManage) InviteForm(store, locked)
         Section(stringResource(R.string.members_section_members)) {
             state.members.forEach { member ->
-                MemberRow(store, member, locked, onRole = { confirm = Confirm.Role(member, it) }, onRemove = { confirm = Confirm.Remove(member) })
+                MemberRow(store, member, locked, onTransfer = { confirm = Confirm.Transfer(member) }, onRole = { confirm = Confirm.Role(member, it) }, onRemove = { confirm = Confirm.Remove(member) })
             }
         }
         if (state.invitations.isNotEmpty()) Section(stringResource(R.string.members_section_invitations)) {
@@ -104,6 +110,8 @@ fun TeamMembersPage(store: TeamMembersStore) {
         Spacer(Modifier.height(16.dp))
     }
     when (val ask = confirm) {
+        is Confirm.Transfer -> ConfirmDialog(stringResource(R.string.mex_team_transfer_confirm, ask.member.displayName),
+            stringResource(R.string.mex_team_transfer), destructive = false, onDismiss = { confirm = null }) { store.transfer(ask.member) }
         is Confirm.Remove -> ConfirmDialog(stringResource(R.string.members_remove_confirm, ask.member.displayName),
             stringResource(R.string.members_remove), onDismiss = { confirm = null }) { store.remove(ask.member) }
         is Confirm.Cancel -> ConfirmDialog(stringResource(R.string.members_cancel_confirm, ask.invitation.inviteeEmail),
@@ -145,8 +153,8 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun InviteForm(store: TeamMembersStore, locked: Boolean) {
-    var email by remember { mutableStateOf("") }
-    var role by remember { mutableStateOf("EDITOR") }
+    var email by remember(store) { mutableStateOf("") }
+    var role by remember(store) { mutableStateOf("EDITOR") }
     var picking by remember { mutableStateOf(false) }
     Section(stringResource(R.string.members_invite_title)) {
         OutlinedTextField(value = email, onValueChange = { email = it }, singleLine = true, enabled = !locked,
@@ -164,7 +172,7 @@ private fun InviteForm(store: TeamMembersStore, locked: Boolean) {
                     }
                 }
             }
-            Button(onClick = { store.invite(email, role) { email = "" } }, enabled = !locked && email.isNotBlank(),
+            Button(onClick = { store.invite(email, role) { email = ""; role = "EDITOR" } }, enabled = !locked && email.isNotBlank(),
                 modifier = Modifier.testTag("members-invite-send")) {
                 Text(stringResource(R.string.members_invite))
             }
@@ -175,7 +183,7 @@ private fun InviteForm(store: TeamMembersStore, locked: Boolean) {
 }
 
 @Composable
-private fun MemberRow(store: TeamMembersStore, member: TeamMember, locked: Boolean, onRole: (String) -> Unit, onRemove: () -> Unit) {
+private fun MemberRow(store: TeamMembersStore, member: TeamMember, locked: Boolean, onTransfer: () -> Unit, onRole: (String) -> Unit, onRemove: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("member:${member.id}"), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -200,6 +208,8 @@ private fun MemberRow(store: TeamMembersStore, member: TeamMember, locked: Boole
                         // Choosing the role it already has changes nothing, so there is nothing to confirm.
                         onClick = { menu = false; if (option != member.role) onRole(option) })
                 }
+                if (store.canTransfer(member)) DropdownMenuItem(text = { Text(stringResource(R.string.mex_team_transfer)) },
+                    onClick = { menu = false; onTransfer() })
                 HorizontalDivider()
                 DropdownMenuItem(text = { Text(stringResource(R.string.members_remove), color = MaterialTheme.colorScheme.error) },
                     onClick = { menu = false; onRemove() })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { resourceLinks, agentConversations } from './db'
@@ -5,7 +6,7 @@ import { resourceLinks, agentConversations } from './db'
 const linearIssueEvent = z.object({
   type: z.literal('Issue'),
   data: z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
     identifier: z.string(),
     title: z.string(),
     state: z.object({ name: z.string(), type: z.string() }),

@@ -8,8 +8,7 @@ import { t } from '../../i18n'
 
 /**
  * The search field at the top of the list card: a button dressed as a field
- * that opens the ⌘K search, as the top bar's search button did. Same name, same
- * handler, and the same `data-search-trigger` so the dialog hands focus back alike.
+ * that opens the ⌘K search. The dialog hands focus back to `data-search-trigger`.
  */
 export function ListSearchField({ onSearch }: { onSearch: () => void }) {
   const open = () => {
@@ -20,7 +19,6 @@ export function ListSearchField({ onSearch }: { onSearch: () => void }) {
   return (
     <BaseButton
       type="button"
-      // Base UI's button renders a native button: Enter and Space click it, as they did the top bar's button.
       onClick={open}
       aria-label={t('Search')}
       data-search-trigger

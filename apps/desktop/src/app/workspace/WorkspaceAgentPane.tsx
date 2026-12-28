@@ -16,10 +16,12 @@ import { HeaderEdge } from '../../components/ui/header-edge'
 import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
+import { recordSessionVisit } from '../../lib/sessionHistory'
 import { ActivityDetailMenu } from '../../mexerica/activity-detail/ActivityDetailMenu'
 import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 import { TowerSidePanel, TowerToggle } from '../../mexerica/berga/TowerSide'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
+import { InterviewMenuItem } from '../../mexerica/bot-interview/InterviewEntry'
 import { TopicHeadingBot } from '../../mexerica/bot-topics/TopicHeadingBot'
 import { useBotTopicOf } from '../../mexerica/bot-topics/topicOf'
 import { useBotTopicName } from '../../mexerica/bot-topics/topics'
@@ -88,6 +90,11 @@ export function WorkspaceAgentPane({
   useEffect(() => setChatSummaryDocked(paneId, dockOpen), [paneId, dockOpen])
   const { berga, ...project } = useConversationProject({ ws, teamId, paneInFront })
   const savedSessionId = currentHeading.saved ? selectedSessionId : null
+
+  useEffect(() => {
+    if (paneInFront && savedSessionId) recordSessionVisit(user.id, teamId, savedSessionId)
+  }, [paneInFront, savedSessionId, teamId, user.id])
+
   // Mexerica (MEP-1539): a blank conversation with a Bot shows the Bot's strip and its own name. It
   // is private and runs as the Bot: no people, sharing or task menu; renamed by its title.
   const topicBot = useBotTopicOf(berga ? null : savedSessionId)
@@ -246,7 +253,18 @@ export function WorkspaceAgentPane({
               onRename={() => setRenamingSessionId(savedSessionId)}
               onFork={() => setAgentSidebarPendingFork(savedSessionId)}
               canFork={!selectedSessionReadOnly && !project.managed}
-              projectMenu={project.menu}
+              projectMenu={
+                <>
+                  {mayRename && (
+                    <InterviewMenuItem
+                      teamId={teamId}
+                      sessionId={savedSessionId}
+                      name={currentHeading.title}
+                    />
+                  )}
+                  {project.menu}
+                </>
+              }
               onClosePane={pane?.split ? pane.closePane : undefined}
               summaryInMenu={tight}
             />

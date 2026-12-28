@@ -13,7 +13,7 @@ import {
   safeError,
 } from './shared'
 
-import type { SpanLike, SpanType } from './shared'
+import type { SpanLike, TraceSpanArgs } from './shared'
 import type { Attributes, Context as OtelContext, Span as OtelSpan } from '@opentelemetry/api'
 
 export class AgentTraceSpan implements SpanLike {
@@ -33,13 +33,7 @@ export class AgentTraceSpan implements SpanLike {
     return exported
   }
 
-  log(event: {
-    input?: unknown
-    output?: unknown
-    metadata?: Record<string, unknown>
-    metrics?: Record<string, number>
-    error?: unknown
-  }): void {
+  log(event: Parameters<SpanLike['log']>[0]): void {
     this.mongoSpan.record('log', event)
     if (!this.otelSpan) return
     if (event.error !== undefined) {
@@ -65,14 +59,12 @@ export class AgentTraceSpan implements SpanLike {
     this.otelSpan?.addEvent(name, prefixedAttrs('atlas.', attrs))
   }
 
-  end(): number {
+  end(): void {
     if (!this.localEnded) {
       this.localEnded = true
       this.mongoSpan.end()
       this.otelSpan?.end()
     }
-
-    return Date.now() / 1000
   }
 
   withActive<R>(fn: () => R): R {
@@ -82,13 +74,7 @@ export class AgentTraceSpan implements SpanLike {
   }
 }
 
-function startOtelSpan(args: {
-  name: string
-  type?: SpanType
-  parent?: string
-  metadata?: Record<string, unknown>
-  input?: unknown
-}): { span?: OtelSpan; spanContext?: OtelContext } {
+function startOtelSpan(args: TraceSpanArgs): { span?: OtelSpan; spanContext?: OtelContext } {
   if (!otelEnabled) return {}
   const parentContext = lookupOtelParent(args.parent) ?? otelContextApi.active()
   const span = agentTracer.startSpan(
@@ -106,13 +92,7 @@ function startOtelSpan(args: {
   return { span, spanContext: trace.setSpan(parentContext, span) }
 }
 
-export function startTraceSpan(args: {
-  name: string
-  type?: SpanType
-  parent?: string
-  metadata?: Record<string, unknown>
-  input?: unknown
-}): AgentTraceSpan {
+export function startTraceSpan(args: TraceSpanArgs): AgentTraceSpan {
   const { span, spanContext } = startOtelSpan(args)
 
   return new AgentTraceSpan(new MongoTraceSpan(args), span, spanContext)

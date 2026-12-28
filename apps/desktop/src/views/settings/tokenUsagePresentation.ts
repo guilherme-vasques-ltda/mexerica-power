@@ -103,8 +103,6 @@ export type TokenUsageLine = {
   key: string
   label: string
   inputTokens: number
-  cachedInputTokens: number
-  cacheWriteTokens: number
   outputTokens: number
   totalTokens: number
   /** The same group's total in the window before, 0 if it used nothing then. */
@@ -129,8 +127,6 @@ export function tokenUsageLines(
         key: value ?? '',
         label: usageLabel(value, groupBy, names),
         inputTokens: row.inputTokens,
-        cachedInputTokens: row.cachedInputTokens,
-        cacheWriteTokens: row.cacheWriteTokens,
         outputTokens: row.outputTokens,
         totalTokens: row.totalTokens,
         previousTotalTokens: before.get(value ?? '') ?? 0,

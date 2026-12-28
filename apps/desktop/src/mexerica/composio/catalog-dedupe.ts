@@ -14,21 +14,25 @@ export const GOOGLE_SLUGS: Record<GoogleProvider, string> = {
   'google-drive': 'googledrive',
 }
 
-type NativeKey = AddIntegrationKey | GoogleProvider | OfficialMcpId | 'calendly' | 'confluence'
+type NativeKey =
+  AddIntegrationKey | GoogleProvider | OfficialMcpId | 'calendly' | 'confluence' | 'todoist'
 
 /**
  * Catalog services whose native card is not on every server: the catalog one gives way only while
  * that card is offered.
  */
 const WHEN_OFFERED: Record<string, NativeKey> = {
+  canva: 'canva',
   better_stack: 'betterstack',
   calendly: 'calendly',
   confluence: 'confluence',
+  googlesheets: 'googlesheets',
   grafana: 'grafana',
   higgsfield: 'higgsfield',
   junglescout: 'junglescout',
   linode: 'linode',
   tailscale: 'tailscale',
+  todoist: 'todoist',
 }
 
 /** Catalog services with a native card of their own, which also lends them its logo. */

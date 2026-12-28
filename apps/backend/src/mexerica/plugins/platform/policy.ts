@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { digestOf } from '../../canonical-json'
 
 import type { InstanceKey, InstanceRow, PluginStore } from './store'
 import type { PluginManifest } from '@mexerica/plugin-sdk'
@@ -27,8 +27,6 @@ export type Decision = { allow: boolean; reason: Reason }
 export type PolicyDeps = {
   store: PluginStore
   manifests: (pluginId: string) => PluginManifest | undefined
-  /** What a team's approval is tied to. Remote plugins tie it to their reviewed destinations too. */
-  fingerprint?: (teamId: string, manifest: PluginManifest) => string
   /** What the server itself lets this plugin do; false stops it for everyone. */
   serverAllows: (pluginId: string, action: Action) => boolean | Promise<boolean>
   /** The decision of the pre-platform policy for the plugins that predate it. Absent for new ones. */
@@ -43,23 +41,8 @@ const deny = (reason: Reason): Decision => ({ allow: false, reason })
 
 export const permissionKey = ({ operation, resource }: Action) => `${operation}:${resource}`
 
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical)
-  if (value && typeof value === 'object')
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : 1))
-        .map(([key, child]) => [key, canonical(child)]),
-    )
-
-  return value
-}
-
 /** Changes whenever anything the team approved changes, so an edited declaration needs a new approval. */
-export const declarationFingerprint = (manifest: PluginManifest) =>
-  createHash('sha256')
-    .update(JSON.stringify(canonical(manifest)))
-    .digest('hex')
+export const declarationFingerprint = (manifest: PluginManifest) => digestOf(manifest)
 
 function declares(manifest: PluginManifest, auth: AuthContext, action: Action) {
   const needed = [...(auth.botId ? ['bot'] : []), ...(auth.channelId ? ['channel'] : [])]
@@ -130,10 +113,7 @@ async function platformDecision(
   if (!manifest || !declares(manifest, auth, req.action)) return deny('not_declared')
   if (!(await deps.serverAllows(req.pluginId, req.action))) return deny('server_denied')
   const key = permissionKey(req.action)
-  const fingerprint = (deps.fingerprint ?? ((_, m) => declarationFingerprint(m)))(
-    auth.teamId,
-    manifest,
-  )
+  const fingerprint = declarationFingerprint(manifest)
   const { team, holder, bot, channel } = subjects(auth, req)
   const layers: [InstanceKey | undefined, Reason][] = [
     [team, 'team_not_approved'],

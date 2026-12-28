@@ -2,13 +2,13 @@ import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 
-import { errorMessage } from './constants'
+import { runBind } from './submit-env'
 
 import type { SubmitEnv } from './submit-env'
 import type { BindState } from './use-bind-state'
 
 export async function submitLinode(st: BindState, env: SubmitEnv) {
-  const { setError, setSubmitting, reset } = st
+  const { setError } = st
   const label = st.linodeLabel.trim()
   const token = st.linodeToken.trim()
 
@@ -22,20 +22,10 @@ export async function submitLinode(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindLinodeAccount(env.teamId, label, token, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+  await runBind(st, env, () => api.atlasBindLinodeAccount(env.teamId, label, token, env.share))
 }
 
 export async function submitHetzner(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.hetznerLabel.trim()
   const token = st.hetznerToken.trim()
 
@@ -49,22 +39,19 @@ export async function submitHetzner(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindHetznerAccount(env.teamId, label, token, env.share)
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Hetzner Cloud' }), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () => api.atlasBindHetznerAccount(env.teamId, label, token, env.share),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Hetzner Cloud' }), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }
 
 export async function submitBetterStack(st: BindState, env: SubmitEnv) {
-  const { setError, setSubmitting, reset } = st
+  const { setError } = st
   const label = st.betterStackLabel.trim()
   const uptimeApiToken = st.betterStackUptimeApiToken.trim()
   const telemetryApiToken = st.betterStackTelemetryApiToken.trim()
@@ -79,26 +66,18 @@ export async function submitBetterStack(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindBetterStackIntegration(
+  await runBind(st, env, () =>
+    api.atlasBindBetterStackIntegration(
       env.teamId,
       label,
       uptimeApiToken || null,
       telemetryApiToken || null,
       env.share,
-    )
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    setError(errorMessage(e))
-    setSubmitting(false)
-  }
+    ),
+  )
 }
 
 export async function submitUptimeKuma(st: BindState, env: SubmitEnv) {
-  const { setSubmitting, reset } = st
   const label = st.uptimeKumaLabel.trim()
   const baseUrl = st.uptimeKumaBaseUrl.trim()
   const username = st.uptimeKumaUsername.trim()
@@ -120,30 +99,28 @@ export async function submitUptimeKuma(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindUptimeKumaInstance(
-      env.teamId,
-      {
-        label,
-        baseUrl,
-        ...(authToken ? { authToken } : { username, password }),
-      },
-      env.share,
-    )
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Could not connect {name}', { name: 'Uptime Kuma' }), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () =>
+      api.atlasBindUptimeKumaInstance(
+        env.teamId,
+        {
+          label,
+          baseUrl,
+          ...(authToken ? { authToken } : { username, password }),
+        },
+        env.share,
+      ),
+    (e) =>
+      toast.apiError(t('Could not connect {name}', { name: 'Uptime Kuma' }), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }
 
 export async function submitTailscale(st: BindState, env: SubmitEnv) {
-  const { tailscaleFederated, setSubmitting, reset } = st
+  const { tailscaleFederated } = st
   const label = st.tailscaleLabel.trim()
   const clientId = st.tailscaleClientId.trim()
   const clientSecret = st.tailscaleClientSecret.trim()
@@ -163,23 +140,21 @@ export async function submitTailscale(st: BindState, env: SubmitEnv) {
 
     return
   }
-  setSubmitting(true)
-  try {
-    await api.atlasBindTailscaleClient(
-      env.teamId,
-      label,
-      clientId,
-      tailscaleFederated ? null : clientSecret,
-      tailscaleFederated,
-      env.share,
-    )
-    reset()
-    env.onBound()
-    env.onClose()
-  } catch (e) {
-    toast.apiError(t('Failed to bind Tailscale client'), e, {
-      fallback: t('Check the details and your connection, then try again.'),
-    })
-    setSubmitting(false)
-  }
+  await runBind(
+    st,
+    env,
+    () =>
+      api.atlasBindTailscaleClient(
+        env.teamId,
+        label,
+        clientId,
+        tailscaleFederated ? null : clientSecret,
+        tailscaleFederated,
+        env.share,
+      ),
+    (e) =>
+      toast.apiError(t('Failed to bind Tailscale client'), e, {
+        fallback: t('Check the details and your connection, then try again.'),
+      }),
+  )
 }

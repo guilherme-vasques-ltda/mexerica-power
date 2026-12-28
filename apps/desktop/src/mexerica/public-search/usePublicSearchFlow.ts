@@ -3,7 +3,6 @@ import { useCallback, useRef, useState } from 'react'
 import { sameSearchRequest } from '../../../shared/mexerica/public-search'
 
 import type {
-  PublicSearchAccepted,
   PublicSearchFailure,
   PublicSearchHeldOffer,
   PublicSearchRequest,
@@ -20,7 +19,7 @@ export type PublicSearchPhase =
       failure?: PublicSearchFailure['reason']
     }
   | { kind: 'confirming'; request: PublicSearchRequest; offer: PublicSearchHeldOffer }
-  | { kind: 'accepted'; accepted: PublicSearchAccepted }
+  | { kind: 'accepted' }
   | { kind: 'unknown' }
 
 const matches = (request: PublicSearchRequest, offer: PublicSearchHeldOffer) =>
@@ -85,7 +84,7 @@ export function usePublicSearchFlow(scope: PublicSearchScope, now: () => number 
       result = { ok: false, reason: 'unknown' }
     }
     if (mine !== turn.current) return
-    if (result.ok) setPhase({ kind: 'accepted', accepted: result.accepted })
+    if (result.ok) setPhase({ kind: 'accepted' })
     else if (result.reason === 'unknown') setPhase({ kind: 'unknown' })
     else setPhase({ kind: 'form', failure: result.reason })
   }, [now, phase, scope])

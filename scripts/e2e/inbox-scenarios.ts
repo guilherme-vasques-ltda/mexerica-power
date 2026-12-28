@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about the Inbox's question cards: snoozing them, and dismissing them with a reason,
 // there and from a chat.
 import { agentEvents } from './agent-log.ts'
@@ -48,9 +49,11 @@ export const inboxScenarios: Scenario[] = [
         .locator('[data-inbox-question]')
         .filter({ hasText: 'Which API key should the fixture use?' })
         .click()
-      await page.getByRole('button', { name: 'Send securely' }).waitFor()
-      await page.getByRole('button', { name: 'Dismiss', exact: true }).click()
-      await page
+      const card = page.locator('[data-inbox-card]:visible')
+
+      await card.getByText('Save a secret to the Vault', { exact: true }).waitFor()
+      await card.getByRole('button', { name: 'Dismiss', exact: true }).click()
+      await card
         .getByRole('textbox', { name: 'Reason (optional)' })
         .fill('E2E_DELIVERY:secret-reason')
       await page.keyboard.press('Enter')

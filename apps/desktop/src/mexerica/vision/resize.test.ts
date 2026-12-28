@@ -5,7 +5,6 @@ import {
   computeScaledDimensions,
   createVisionPreparer,
   MAX_RAW_PICK_BYTES,
-  MAX_VISION_EDGE_PX,
   MAX_VISION_PIXELS,
   prepareVisionImage,
   readImageHeader,
@@ -176,7 +175,6 @@ async function rejection(file: File, options?: { reduce?: boolean }) {
 }
 
 test('limits match the request', () => {
-  assert.equal(MAX_VISION_EDGE_PX, 1568)
   assert.equal(MAX_RAW_PICK_BYTES, 25 * MB)
 })
 
@@ -189,7 +187,6 @@ test('scaled dimensions keep the aspect ratio and never enlarge', () => {
   assert.deepEqual(computeScaledDimensions(1568, 1000), { width: 1568, height: 1000 })
   assert.deepEqual(computeScaledDimensions(1569, 1), { width: 1568, height: 1 })
   assert.deepEqual(computeScaledDimensions(1, 20000), { width: 1, height: 1568 })
-  assert.deepEqual(computeScaledDimensions(1000, 500, 100), { width: 100, height: 50 })
   for (const [width, height] of [
     [0, 10],
     [10, -1],

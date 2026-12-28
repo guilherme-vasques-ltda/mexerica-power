@@ -109,7 +109,6 @@ describe('buildSlackHomeViewFromModel', () => {
     expect(text).toContain('<@B123>')
     expect(text).toContain('nuphos_home_refresh')
     // Channels are connected in Nuphos settings, never from Slack (#3702).
-    expect(text).not.toContain('nuphos_link_channel')
     expect(text).toContain('Nuphos → Settings → Slack')
   })
 
@@ -123,7 +122,6 @@ describe('buildSlackHomeViewFromModel', () => {
 
     expect(text).toContain('Not linked')
     expect(text).toContain('Link your Nuphos account to see which credentials')
-    expect(text).not.toContain('nuphos_link_channel')
     expect(text).toContain('nuphos_home_refresh')
   })
 
@@ -136,7 +134,6 @@ describe('buildSlackHomeViewFromModel', () => {
     const text = viewText(view)
 
     expect(text).toContain('<#C1>')
-    expect(text).not.toContain('nuphos_link_channel')
     expect(text).toContain('nuphos_home_refresh')
   })
 

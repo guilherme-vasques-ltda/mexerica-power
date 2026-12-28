@@ -10,9 +10,13 @@ describe('buildInvitationEmail', () => {
       to: 'invitee@example.com',
       teamName: 'Acme',
       inviterName: 'Alice',
+      role: 'VIEWER',
+      appUrl: 'https://example.com/invite',
     })
 
     expect(subject).toBe("You're invited to Acme on Mexerica")
+    expect(html).toContain('Proposed role: <strong>Viewer</strong>')
+    expect(text).toContain('Proposed role: Viewer')
     expect(html).toContain('Alice has invited you to join')
     expect(html).toContain('<strong>Acme</strong>')
     expect(html).toContain('<strong>invitee@example.com</strong>')
@@ -25,6 +29,7 @@ describe('buildInvitationEmail', () => {
       to: 'x@example.com',
       teamName: '   ',
       inviterName: '',
+      appUrl: 'https://example.com/invite',
     })
 
     expect(subject).toBe("You're invited to a team on Mexerica")
@@ -34,7 +39,7 @@ describe('buildInvitationEmail', () => {
     expect(text).toContain("You've been invited to join a team on Mexerica.")
   })
 
-  test('includes the app link only when appUrl is provided', () => {
+  test('includes the app link', () => {
     const withUrl = buildInvitationEmail({
       to: 'x@example.com',
       teamName: 'Acme',
@@ -48,26 +53,6 @@ describe('buildInvitationEmail', () => {
     for (const part of [withUrl.subject, withUrl.text, withUrl.html]) {
       expect(part).not.toMatch(/nuphos/i)
     }
-
-    const withoutUrl = buildInvitationEmail({
-      to: 'x@example.com',
-      teamName: 'Acme',
-      inviterName: 'Alice',
-    })
-
-    expect(withoutUrl.html).not.toContain('<a href')
-    expect(withoutUrl.text).not.toContain('http')
-  })
-
-  test('blank appUrl is treated as no link', () => {
-    const { html } = buildInvitationEmail({
-      to: 'x@example.com',
-      teamName: 'Acme',
-      inviterName: 'Alice',
-      appUrl: '   ',
-    })
-
-    expect(html).not.toContain('<a href')
   })
 
   test('escapes HTML in team name, inviter name, and email', () => {
@@ -75,6 +60,7 @@ describe('buildInvitationEmail', () => {
       to: 'a"b@example.com',
       teamName: '<script>alert(1)</script>',
       inviterName: 'Bob & "Friends"',
+      appUrl: 'https://example.com/invite',
     })
 
     expect(html).not.toContain('<script>alert(1)</script>')

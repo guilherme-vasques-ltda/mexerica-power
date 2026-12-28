@@ -26,6 +26,7 @@ const OPEN_GAP_MS = 800
 export function ArtifactFrame({
   html,
   title,
+  onReady,
   onError,
   onEscape,
   onArrow,
@@ -37,6 +38,7 @@ export function ArtifactFrame({
 }: {
   html: string
   title: string
+  onReady?: (frame: HTMLIFrameElement) => void
   onError?: (message: string) => void
   /** Escape pressed while the page had the keyboard; the frame around it may want to step back. */
   onEscape?: () => void
@@ -52,9 +54,16 @@ export function ArtifactFrame({
 }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const channel = useMemo(() => crypto.randomUUID(), [])
+  const printable = Boolean(onReady)
   const srcDoc = useMemo(
-    () => artifactSrcDoc(simulation ? simulationHtml(html, document) : html, channel, simulation),
-    [html, channel, simulation],
+    () =>
+      artifactSrcDoc(
+        simulation ? simulationHtml(html, document) : html,
+        channel,
+        simulation,
+        printable,
+      ),
+    [html, channel, simulation, printable],
   )
   const report = useStableCallback((message: string) => onError?.(message))
   const escape = useStableCallback(() => onEscape?.())
@@ -110,6 +119,7 @@ export function ArtifactFrame({
   return (
     <iframe
       ref={frame}
+      onLoad={(event) => onReady?.(event.currentTarget)}
       name={ARTIFACT_FRAME_NAME}
       title={title}
       srcDoc={srcDoc}

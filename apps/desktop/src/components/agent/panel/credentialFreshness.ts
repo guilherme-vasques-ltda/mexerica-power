@@ -22,13 +22,6 @@ export function unseenCredentials(
   return result
 }
 
-export function hasUnseenCredentials(unseen: AgentCredentialSelection | undefined): boolean {
-  return (
-    unseen !== undefined &&
-    Object.values(unseen).some((ids) => Array.isArray(ids) && ids.length > 0)
-  )
-}
-
 export function debounced(fn: () => void, ms: number): { trigger: () => void; cancel: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined
 

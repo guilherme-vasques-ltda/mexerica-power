@@ -11,12 +11,7 @@ import { WebSearchError } from './engine-types'
 import { executeRecipeTransport } from './transport'
 
 import type { SearchOutcome } from './engine-search'
-import type {
-  ExecutionScope,
-  SecretResolver,
-  WebSearchEngine,
-  WebSearchEngineDeps,
-} from './engine-types'
+import type { ExecutionScope, WebSearchEngine, WebSearchEngineDeps } from './engine-types'
 import type { DomainPolicy } from './policy'
 import type {
   ChainAttempt,
@@ -26,13 +21,10 @@ import type {
   WebSearchRecipe,
   WebSearchResponse,
 } from './schema'
-import type { MexericaWebsearchSettings } from '@/config/mexerica-websearch'
 
 export { WebSearchError } from './engine-types'
 export type {
   ExecutionScope,
-  ResolvedSecret,
-  SecretResolver,
   WebSearchEngine,
   WebSearchEngineDeps,
   WebSearchMeterFn,
@@ -46,22 +38,13 @@ function getDefaultCatalog(): RecipeCatalog {
   return cachedDefaultCatalog
 }
 
-function defaultSecretResolver(settings: MexericaWebsearchSettings): SecretResolver {
-  return (provider) => {
-    const apiKey = settings.keys[provider]
-
-    return Promise.resolve(apiKey ? { apiKey, keySource: 'ours' } : null)
-  }
-}
-
 /** Creates the free-first web/social search and SSRF-guarded fetch orchestrator. */
 export function createWebSearchEngine(deps: WebSearchEngineDeps = {}): WebSearchEngine {
   const settings = deps.config ?? config.mexericaWebsearch
   const catalog = deps.catalog ?? getDefaultCatalog()
   const budget = deps.budget ?? sharedWebSearchBudget
-  const secretResolver = deps.secretResolver ?? defaultSecretResolver(settings)
   const meter = deps.meter ?? meterWebSearch
-  const now = deps.now ?? (() => Date.now())
+  const now = () => Date.now()
   const fetchDeps = { fetchFn: deps.fetchFn, resolveTarget: deps.resolveTarget }
   const policy: DomainPolicy = {
     blockedDomains: settings.blockedDomains,
@@ -74,21 +57,15 @@ export function createWebSearchEngine(deps: WebSearchEngineDeps = {}): WebSearch
     scope: ExecutionScope,
   ): Promise<SearchOutcome> {
     const started = now()
-    const resolvedKey = recipe.secretRef
-      ? await secretResolver(recipe.secretRef.provider, {
-          userId: scope.userId,
-          teamId: scope.teamId,
-        })
-      : null
+    const apiKey = recipe.secretRef ? settings.keys[recipe.secretRef.provider] : undefined
 
-    if (recipe.secretRef?.required && !resolvedKey) {
+    if (recipe.secretRef?.required && !apiKey) {
       return {
         ok: false,
         attempt: failedAttempt({ recipe, started, nowMs: now(), reason: 'missing_api_key' }),
       }
     }
 
-    const keySource = resolvedKey?.keySource ?? 'ours'
     const worstCaseUsd = recipe.pricing.perCallUsd + recipe.pricing.perItemUsd * input.count
     const reserve = budget.reserve(
       { sessionId: scope.sessionId, turnKey: scope.turnKey },
@@ -113,7 +90,7 @@ export function createWebSearchEngine(deps: WebSearchEngineDeps = {}): WebSearch
         query: input.query,
         count: input.count,
         days: input.days,
-        apiKey: resolvedKey?.apiKey,
+        apiKey,
         platform: input.platform,
         nowMs: now(),
       },
@@ -132,7 +109,7 @@ export function createWebSearchEngine(deps: WebSearchEngineDeps = {}): WebSearch
       query: input.query,
       started,
       policy,
-      keySource,
+      keySource: 'ours',
       scope,
       meter,
       now,
@@ -150,7 +127,6 @@ export function createWebSearchEngine(deps: WebSearchEngineDeps = {}): WebSearch
       platform: input.platform,
       enabledRecipes: settings.enabledRecipes,
       paidFallback: settings.paidFallback,
-      freeFirst: true,
     })
     const attempts: ChainAttempt[] = []
     const scoped: ExecutionScope = scope.turnKey?.trim()

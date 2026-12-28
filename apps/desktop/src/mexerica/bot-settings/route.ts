@@ -1,6 +1,13 @@
 export const BOTS_SECTION = 'bots.list'
 
-export const BOT_TABS = ['general', 'connections', 'instructions', 'automations', 'tools'] as const
+export const BOT_TABS = [
+  'general',
+  'connections',
+  'instructions',
+  'skills',
+  'automations',
+  'tools',
+] as const
 export type BotTab = (typeof BOT_TABS)[number]
 export type BotEditorRoute = { bot: string; tab: BotTab }
 

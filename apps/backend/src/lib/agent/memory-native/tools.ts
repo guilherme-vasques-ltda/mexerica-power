@@ -23,15 +23,11 @@ export function createTeamMemoryTools(ctx: {
   userId: string
   teamId: string | null | undefined
   conversationId: string
-  // Semantic save event (Phase 2): the item/scope pair of a landed save. The
-  // SPI adapter derives its MemorySavedEvent (real doc timestamps included)
-  // from this; the RUNTIME renders the wire memory-ingest frame — the tool
-  // layer no longer builds frames itself.
+  // Fired when a save lands, with the item/scope pair of that save (real doc
+  // timestamps included).
   onMemorySavedItem?: MemorySavedItemObserver
-  // Provenance (ADR-0005): fired on every successful memory_get — the
-  // usage-telemetry signal since team_memory_mark was removed. `label` is the
-  // one-line content snapshot the runtime keeps for the attribution judge
-  // (A4①: snapshot at fetch time, never re-read from the store).
+  // Fired on every successful memory_get. `label` is the one-line content
+  // snapshot taken at fetch time, never re-read from the store.
   onMemoryFetched?: MemoryFetchedObserver
   // Track A 2.1: fired when a save_memory supersede lands — the OLD memory id.
   // The runtime turns this into a supersede_correction attribution signal

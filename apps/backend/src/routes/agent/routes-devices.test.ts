@@ -567,9 +567,6 @@ describe('agent device routes', () => {
 
         return true
       },
-      heal: (_userId, deviceId) => {
-        calls.push(`heal ${deviceId}`)
-      },
       available: () => true,
       state: async (device, online) =>
         !device.box?.sandboxId ? 'creating' : online ? 'running' : machineState,

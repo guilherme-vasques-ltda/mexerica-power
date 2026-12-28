@@ -33,7 +33,6 @@ export type SseInterceptContext = {
   pauseTurn: typeof pauseConversationTurnTimeout
   invalidatePrompts: typeof invalidateMcpPromptsCache
   keepAliveMs: number
-  elicitationTtlMs: number
   onElicitationCreate: (
     msg: Record<string, unknown>,
     ctx: SseInterceptContext,
@@ -190,7 +189,6 @@ export function buildElicitationSseStream(ctx: SseInterceptContext): ReadableStr
                 signal: ctx.signal,
                 store: ctx.store,
                 pauseTurn: ctx.pauseTurn,
-                ttlMs: ctx.elicitationTtlMs,
               })
               const payload = ok(ctx.callId, {
                 ...toolResult(outcome),

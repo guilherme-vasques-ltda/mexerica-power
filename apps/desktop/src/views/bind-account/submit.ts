@@ -27,8 +27,6 @@ import {
 import type { SubmitEnv } from './submit-env'
 import type { BindState } from './use-bind-state'
 
-export type { SubmitEnv } from './submit-env'
-
 export async function submitBind(st: BindState, env: SubmitEnv) {
   st.setError(null)
   if (st.provider === 'aws') {

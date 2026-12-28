@@ -33,14 +33,6 @@ const SELF = 'src/lib/test/mock-module-guard.test.ts'
 // registry cannot express what it needs.
 const ALLOWLIST = new Map<string, string>([
   [
-    'src/lib/agent/memory-slots/native.test.ts',
-    '@/config is a value export (export const config), not interceptable by buildDouble',
-  ],
-  [
-    'src/lib/agent/memory-slots/native.conformance.test.ts',
-    '@/config is a value export (export const config), not interceptable by buildDouble',
-  ],
-  [
     'src/lib/byos/gcp-wif.test.ts',
     '@/config is a value export (export const config), not interceptable by buildDouble',
   ],

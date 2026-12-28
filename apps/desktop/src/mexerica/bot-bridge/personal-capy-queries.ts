@@ -9,6 +9,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { nextCapyPage, previousCapyPage } from './personal-capy-session'
 
 import type { BridgeOp } from '../../../shared/mexerica/bot-bridge'
+import type { CapyLinkSource } from '../../../shared/mexerica/personal-capy-contract'
 import type { useSharedTaskScope } from '../shared-tasks/useSharedTasks'
 
 export type Scope = NonNullable<ReturnType<typeof useSharedTaskScope>> & {
@@ -18,7 +19,10 @@ type Operation = Extract<
   BridgeOp,
   { kind: `capy-${string}` | 'capabilities' | 'agent-connect' | 'agent-disconnect' }
 >
-type ReadOp = Exclude<Operation, { kind: 'capy-send' | 'agent-connect' | 'agent-disconnect' }>
+type ReadOp = Exclude<
+  Operation,
+  { kind: 'capy-send' | 'capy-link' | 'agent-connect' | 'agent-disconnect' }
+>
 export type Status = 'working' | 'waiting' | 'idle' | 'failed' | 'archived' | 'done'
 export type Front = { id: string; title: string; status: Status }
 export type Captain = {
@@ -27,6 +31,8 @@ export type Captain = {
   description: string
   status: Status
   projectId: string | null
+  /** Absent for a preset face and on an older server: draw the Capy mark. */
+  face?: { emoji: string; background?: string }
 }
 export type Catalog =
   | { connected: false }
@@ -37,6 +43,15 @@ export type Catalog =
       chosen: Captain[]
       cursor: string | null
     }
+export type CapyTree =
+  | { connected: false }
+  | {
+      connected: true
+      revision: string
+      links: { source: CapyLinkSource; sourceId: string; mexericaProject: string }[]
+      captains: (Captain & { mexericaProject: string })[]
+    }
+export type CapySources = { projects: { id: string; name: string }[]; captains: Captain[] }
 export type History = {
   captain: Captain
   items: { id: string; source: 'user' | 'assistant'; text: string }[]
@@ -78,7 +93,7 @@ export async function call<T>(scope: Scope, op: Operation): Promise<T> {
     const { code, message } = parseAtlasError(error)
 
     if (
-      op.kind === 'capy-send' &&
+      (op.kind === 'capy-send' || op.kind === 'capy-link') &&
       (isAccountGone(error) ||
         [
           'agent_unauthorized',

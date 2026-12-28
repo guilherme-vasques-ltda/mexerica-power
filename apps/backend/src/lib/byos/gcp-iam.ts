@@ -15,14 +15,6 @@ import type {
   ProjectIamPolicy,
 } from './gcp-iam-types'
 
-export type {
-  GcpIamPermissions,
-  GcpRoleBinding,
-  GcpRoleDetails,
-  SelfCapabilities,
-  ServiceAccountCapabilities,
-} from './gcp-iam-types'
-
 function memberMatchesSa(member: string, serviceAccountEmail: string): boolean {
   const lc = member.toLowerCase()
   const sa = serviceAccountEmail.toLowerCase()

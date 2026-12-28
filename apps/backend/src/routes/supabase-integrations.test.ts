@@ -6,8 +6,9 @@ import { ObjectId } from 'mongodb'
 import { createBinderOnlyAccess } from '@/lib/byos/access'
 import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
+import { composioIntegrationView } from './connector-oauth-shared'
 import { installSupabaseHarness, MEMBER, TEAM, app, s, start } from './supabase-app-testing'
-import { persistSupabaseBinding, publicView } from './supabase-integrations'
+import { persistSupabaseBinding } from './supabase-integrations'
 
 import type { SupabaseIntegrationBinding } from '@/models'
 
@@ -128,7 +129,7 @@ describe('Supabase bindings', () => {
     expect(s.calls).toContain('/api/v3.1/connected_accounts/ca_fixture')
   })
   test('public metadata does not expose the Composio connection or credentials', () => {
-    const view = publicView({
+    const view = composioIntegrationView({
       id: new ObjectId(),
       label: 'Fixture',
       supabaseOrgId: 'org',

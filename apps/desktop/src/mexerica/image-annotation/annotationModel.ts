@@ -49,10 +49,8 @@ export type AnnotationHistory = {
 
 export {
   clearMarks,
-  distanceToSegment,
   EMPTY_HISTORY,
   findHitMarkIndex,
-  hitTestMark,
   pushMarks,
   undoMarks,
 } from './annotationHistory.ts'
@@ -143,7 +141,7 @@ export function arrowGeometry(
   to: Point,
   width: number,
   naturalSize: Size,
-): { path: string; bounds: Rect; tip: Point; left: Point; right: Point } | null {
+): { path: string; bounds: Rect; tip: Point } | null {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const fraction = Math.min(
@@ -172,17 +170,7 @@ export function arrowGeometry(
     path,
     bounds: pointsBounds([from, tip, left, right], width / 2 + 2),
     tip,
-    left,
-    right,
   }
-}
-
-export function arrowPath(from: Point, to: Point, width: number, naturalSize: Size): string | null {
-  return arrowGeometry(from, to, width, naturalSize)?.path ?? null
-}
-
-export function arrowBounds(from: Point, to: Point, width: number, naturalSize: Size): Rect | null {
-  return arrowGeometry(from, to, width, naturalSize)?.bounds ?? null
 }
 
 export function labelOutlineWidth(size: number): number {
@@ -223,7 +211,6 @@ export function positionTextLabel({
   outline,
   naturalSize,
   id,
-  measure = defaultMeasure,
 }: {
   anchor: Point
   text: string
@@ -232,13 +219,12 @@ export function positionTextLabel({
   outline: string
   naturalSize: Size
   id: number
-  measure?: (text: string, size: number) => TextMeasure
 }): TextMark | null {
   const text = rawText.trim()
 
   if (!text) return null
 
-  const unscaled = measure(text, baseSize)
+  const unscaled = defaultMeasure(text, baseSize)
   const unscaledHeight = unscaled.ascent + unscaled.descent
   const basePad = labelOutlineWidth(baseSize) + 2
   const scale = Math.min(
@@ -247,7 +233,7 @@ export function positionTextLabel({
     naturalSize.height / Math.max(1, unscaledHeight + basePad),
   )
   const size = Math.max(8, baseSize * scale)
-  const metrics = measure(text, size)
+  const metrics = defaultMeasure(text, size)
   const pad = labelOutlineWidth(size) / 2
   const width = metrics.width + pad * 2
   const top = metrics.ascent + pad

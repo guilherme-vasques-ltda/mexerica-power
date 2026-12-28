@@ -30,12 +30,12 @@ export function AwsIamPermissionsView({
   onClose,
 }: CommonProps & {
   accountId: string
-  roleId?: string
-  roleArn?: string
+  roleId: string
+  roleArn: string
   /** Whether the role being viewed is itself a permission-admin role. */
   isRetiredBinding?: boolean
   onAccessChanged?: (access: BindingAccess) => void
-  onClose?: () => void
+  onClose: () => void
 }) {
   const query = useQuery({
     ...awsPermissionsQuery(teamId, accountId, roleId),
@@ -78,9 +78,7 @@ export function AwsIamPermissionsView({
           </div>
         )}
         {visibleData && (
-          <LoadedDetailContentReveal
-            revealKey={`aws:${visibleData.accountId}:${roleId ?? visibleData.roleArn}`}
-          >
+          <LoadedDetailContentReveal revealKey={`aws:${visibleData.accountId}:${roleId}`}>
             {isRetiredBinding && <RetiredBindingNotice principal="role" />}
             <Warnings warnings={visibleData.warnings} />
             <section className="px-6 py-4 border-t border-line-control/60">
@@ -119,21 +117,15 @@ export function AwsIamPermissionsView({
                 </pre>
               </section>
             )}
-            {roleId ? (
-              <BindingAccessSection
-                teamId={teamId}
-                provider="aws"
-                resourceId={accountId}
-                secondaryId={roleId}
-                principal={visibleData.roleArn || roleArn || roleId}
-                refreshKey={refreshKey}
-                onAccessChanged={onAccessChanged}
-              />
-            ) : (
-              <section className="px-6 py-4 border-t border-line-control/60">
-                <EmptyHint message={t('Open a specific role to manage who can use it.')} />
-              </section>
-            )}
+            <BindingAccessSection
+              teamId={teamId}
+              provider="aws"
+              resourceId={accountId}
+              secondaryId={roleId}
+              principal={visibleData.roleArn || roleArn || roleId}
+              refreshKey={refreshKey}
+              onAccessChanged={onAccessChanged}
+            />
           </LoadedDetailContentReveal>
         )}
       </div>

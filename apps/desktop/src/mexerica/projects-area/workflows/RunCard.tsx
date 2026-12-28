@@ -7,13 +7,14 @@ import { toast } from '../../../components/ui/toast'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { formatTokens } from '../../loops/contract'
+import { useTeamConversations } from '../useTeamConversations'
 
 import { cancelWorkflowRun, decideWorkflowRun, pauseWorkflowRun, resumeWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
 import { FailurePanel } from './FailurePanel'
 import { runDateLabel } from './labels'
 import { isOpenRun } from './model'
-import { refreshWorkflows, useWorkflowSessions } from './queries'
+import { refreshWorkflows } from './queries'
 import { repairStepOf } from './repair'
 import { RepairPanel } from './RepairPanel'
 import { RunStatusChip } from './RunStatusChip'
@@ -45,7 +46,7 @@ export function RunCard({
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const current = workflow.stages.at(run.stageIndex)
-  const sessions = useWorkflowSessions(teamId, Boolean(run.stepBots?.length))
+  const sessions = useTeamConversations(teamId, Boolean(run.stepBots?.length))
   const botNames = Object.fromEntries((sessions ?? []).map((row) => [row.sessionId, row.title]))
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const decide = useMutation(

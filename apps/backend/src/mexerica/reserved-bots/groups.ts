@@ -84,17 +84,3 @@ export async function clearReservedMarks(botId: string): Promise<void> {
     { $unset: { reservedMemberId: '' } },
   )
 }
-
-/** Chats where the Bot sits beside another Bot: what must be cleared before it can be reserved. */
-export async function groupsWithOtherBots(botId: string): Promise<string[]> {
-  const chats = await agentConversations()
-    .find(
-      { kind: 'channel', agentSessionIds: botId },
-      { projection: { sessionId: 1, agentSessionIds: 1 } },
-    )
-    .toArray()
-
-  return chats
-    .filter((chat) => (chat.agentSessionIds ?? []).some((id) => id !== botId))
-    .map((chat) => chat.sessionId)
-}

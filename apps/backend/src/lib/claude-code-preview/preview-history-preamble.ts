@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The history preamble: what an existing conversation looked like before this
 // turn, rendered as plain text for the first prompt of a freshly created inner
-// session. Split out of preview-transcript.ts, which sits at the max-lines
-// limit.
+// session.
 import { isReportedPlanPart, reportedPlanText } from '@/lib/agent/reported-plan'
 import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
 import { renderStoredMessage } from '@/mexerica/stored-message-text'

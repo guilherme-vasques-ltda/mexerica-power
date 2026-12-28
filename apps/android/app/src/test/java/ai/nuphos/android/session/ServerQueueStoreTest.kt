@@ -87,6 +87,31 @@ class ServerQueueStoreTest {
         assertTrue(queue.items.isEmpty())
     }
 
+    // The queue moved after the read in flight was answered: only a second read can tell.
+    @Test fun aRefreshAskedForDuringAReadReadsAgainAndTheNewestAnswerStays() = runTest {
+        val answers = List(2) { CompletableDeferred<List<AgentChatApi.QueuedMessage>>() }
+        var reads = 0
+        val queue = store(read = { answers[reads++].await() })
+        val older = async { queue.refresh() }; testScheduler.runCurrent()
+        val newer = async { queue.refresh() }; testScheduler.runCurrent()
+        assertEquals(2, reads)
+        answers[1].complete(listOf(own)); newer.await()
+        answers[0].complete(emptyList()); older.await()
+        assertEquals(listOf(own), queue.items)
+    }
+
+    @Test fun aCancelledReadDoesNotHoldBackTheNextOne() = runTest {
+        val held = CompletableDeferred<Unit>()
+        var reads = 0
+        // A request on its way ends on its own time, cancelled or not.
+        val queue = store(read = { if (++reads == 1) kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { held.await() }; listOf(own) })
+        val left = async { queue.refresh() }; testScheduler.runCurrent()
+        left.cancel(); queue.refresh()
+        val shown = queue.items
+        held.complete(Unit)
+        assertEquals(listOf(own), shown)
+    }
+
     @Test fun accountTeamConsentOrScreenChangeDiscardsLateResults() = runTest {
         var current = true
         val held = CompletableDeferred<AgentChatApi.QueueRecall>()

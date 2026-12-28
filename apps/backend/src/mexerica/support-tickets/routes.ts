@@ -66,7 +66,7 @@ export function createSupportTicketRoutes(overrides: Partial<SupportRouteDeps> =
   async function mine(userId: string, id: string): Promise<SupportReport> {
     const report = await deps.store.get(id)
 
-    if (!report || report.userId !== userId)
+    if (!report || report.userId !== userId || report.origin === 'moderation')
       throw new AppError(404, 'not_found', 'Report not found')
 
     return report

@@ -13,12 +13,11 @@ import { errorTelemetryProperties, logError, logEvent } from '@/lib/observabilit
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
 import { disconnectFigmaBinding } from '@/mexerica/composio-figma-migrated'
 import { requireCanDisconnect, requireTeamRole, requireFigmaIntegration } from '@/middleware/auth'
+import { emptyTeamByosBindings, figmaPendingOAuth, teamByosBindings } from '@/models'
 import {
-  connectorOAuthReady,
-  emptyTeamByosBindings,
-  figmaPendingOAuth,
-  teamByosBindings,
-} from '@/models'
+  composioIntegrationView,
+  registerComposioOAuthCancel,
+} from '@/routes/connector-oauth-shared'
 
 import type { FigmaIntegrationVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { BindingAccess, FigmaIntegrationBinding } from '@/models'
@@ -29,17 +28,6 @@ export const figmaIntegrationsRoutes = new Hono<{ Variables: TeamAuthVariables }
 // holds the grant and the agent reaches Figma only through the allow-listed
 // tool proxy in routes/agent-sessions/figma.ts. No token is ever handed out.
 
-export function publicView(binding: FigmaIntegrationBinding) {
-  return {
-    id: binding.id.toHexString(),
-    label: binding.label,
-    handle: binding.handle,
-    email: binding.email,
-    authorizedBy: binding.authorizedBy,
-    createdAt: binding.createdAt,
-  }
-}
-
 figmaIntegrationsRoutes.get('/', async (c) => {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const doc = await teamByosBindings().findOne(
@@ -47,7 +35,7 @@ figmaIntegrationsRoutes.get('/', async (c) => {
     { projection: { figmaIntegrations: 1 } },
   )
 
-  return c.json({ integrations: (doc?.figmaIntegrations ?? []).map(publicView) })
+  return c.json({ integrations: (doc?.figmaIntegrations ?? []).map(composioIntegrationView) })
 })
 
 figmaIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async (c) => {
@@ -79,35 +67,13 @@ figmaIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), a
   return c.json({ state, authorizeUrl: link.authorizeUrl, expiresAt: expiresAt.toISOString() })
 })
 
-figmaIntegrationsRoutes.delete(
-  '/start-oauth/:state',
-  requireTeamRole('ADMINISTRATOR'),
-  async (c) => {
-    const owner = {
-      _id: c.req.param('state'),
-      teamId: parseObjectId(c.get('teamId'), 'teamId'),
-      requesterUserId: c.get('userId'),
-    }
-    const pending = await figmaPendingOAuth().findOneAndDelete(owner)
-    // Once the browser step ran, the grant waits as a staged record instead. A
-    // cancel or timeout must discard that too, or its Composio connection stays
-    // behind holding a live Figma grant that no binding lists or disconnects.
-    const staged = pending
-      ? null
-      : await connectorOAuthReady().findOneAndDelete({ ...owner, provider: 'figma' })
-    const accountId = pending?.composioAccountId ?? staged?.binding.composioAccountId
-
-    if (typeof accountId === 'string') await deleteComposioAccount(accountId)
-
-    return c.body(null, 204)
-  },
-)
+registerComposioOAuthCancel(figmaIntegrationsRoutes, 'figma', () => figmaPendingOAuth())
 
 const integrationScoped = new Hono<{ Variables: FigmaIntegrationVariables }>()
 
 integrationScoped.use('*', requireFigmaIntegration())
 registerBindingAccessRoutes(integrationScoped, 'figmaIntegrations', (c) => c.get('figmaBinding'))
-integrationScoped.get('/', (c) => c.json(publicView(c.get('figmaBinding'))))
+integrationScoped.get('/', (c) => c.json(composioIntegrationView(c.get('figmaBinding'))))
 integrationScoped.delete(
   '/',
   requireTeamRole('ADMINISTRATOR'),

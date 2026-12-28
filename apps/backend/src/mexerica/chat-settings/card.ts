@@ -13,9 +13,6 @@ import { settingScope, settingScopeProblem } from './tools'
 import type { ProposalStore } from './store'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
-export { chatSettingsOf, chatSettingsRequest } from './request'
-export type { ChatSettingsRequest } from './request'
-
 type Flags = { mexericaChatSettings?: boolean }
 
 /** The request_user_decision field, only offered while chat settings are on. */
@@ -102,14 +99,8 @@ export function withChatSettings<T extends Record<string, unknown>>(
   const request = tools.request_user_decision as { inputSchema?: unknown } | undefined
   const schema = request?.inputSchema
 
-  if (!chatSettingsAvailable(flags) || !(schema instanceof z.ZodEffects)) return tools
-  const inner: unknown = schema.innerType()
-
-  if (!(inner instanceof z.ZodObject)) return tools
-  const extended = new z.ZodEffects({
-    ...schema._def,
-    schema: inner.extend(chatSettingsSchema(flags)),
-  })
+  if (!chatSettingsAvailable(flags) || !(schema instanceof z.ZodObject)) return tools
+  const extended = schema.safeExtend(chatSettingsSchema(flags))
 
   return { ...tools, request_user_decision: { ...request, inputSchema: extended } }
 }

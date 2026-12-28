@@ -17,6 +17,14 @@ test('an ordinary site and an empty tab are named by the browser', () => {
   assert.equal(shows('chrome://newtab/'), 'chrome://newtab/')
 })
 
+test('a page the browser opens after an update holds nothing back, but only its own does', () => {
+  assert.equal(shows('chrome://whats-new/'), 'chrome://whats-new/')
+  assert.equal(shows('edge://welcome/'), 'edge://welcome/')
+  assert.equal(shows('chrome://whats-new/', 'chrome://settings/'), null)
+  assert.equal(shows('chrome-extension://whats-new/'), null)
+  assert.equal(ordinaryOrigin(['chrome://whats-new/']), null)
+})
+
 test('a form only belongs to one known web origin, never a blank tab or an app', () => {
   assert.equal(ordinaryOrigin(['https://lab.test:8080/form?name=A']), 'https://lab.test:8080')
   for (const pages of [

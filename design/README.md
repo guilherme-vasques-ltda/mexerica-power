@@ -1,6 +1,6 @@
 # design/
 
-Material de apoio do [DESIGN.md](../DESIGN.md), o design system da Mexerica. As regras ficam lá; aqui ficam os dados e a evidência.
+O [DESIGN.md](../DESIGN.md) traz o que vale para toda tela e o índice. Aqui fica um arquivo de regras por tela ou área, mais os dados abaixo.
 
 | Arquivo                              | O que é                                                                                                                                                       |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Globe } from 'lucide-react'
 
+import { t } from '../../i18n'
 import { browserAddressUrl } from '../../lib/browserUrl'
 
 import type { NewTabOption } from '../../lib/launcherMatch'
@@ -17,7 +19,8 @@ export function browserAddressOption(
 
   return {
     id: `browser:${url}`,
-    label: `Open ${url} in Browser`,
+    label: url,
+    detail: t('Open in browser tab'),
     icon: (
       <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center text-secondary">
         <Globe className="h-3.5 w-3.5" strokeWidth={1.7} />

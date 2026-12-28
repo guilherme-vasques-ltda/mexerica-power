@@ -427,11 +427,6 @@ impl SessionActivity {
         }
     }
 
-    /// Milliseconds since process boot of the last observed activity.
-    pub fn last_active_ms(&self) -> u64 {
-        self.last_active_ms.load(Ordering::Acquire)
-    }
-
     /// Elapsed time since the last observed activity (saturating at zero).
     pub fn age(&self) -> std::time::Duration {
         let last = self.last_active_ms.load(Ordering::Acquire);
@@ -753,9 +748,6 @@ pub struct AcpConnection {
     retired: bool,
     /// Revokes this session's facade token when the connection is dropped, on any evict path.
     /// Held only for its `Drop` side effect (never read).
-    ///
-    /// It used to cancel a per-session MCP proxy server; that server is gone and the guard now
-    /// carries the minted token instead.
     #[allow(dead_code)]
     facade_token_guard: Option<tokio_util::sync::DropGuard>,
 }
@@ -3127,6 +3119,25 @@ mod reader_loop_tests {
         blocked.abort();
     }
 
+    /// Reader loop over an in-memory stdout, with a subscriber already attached.
+    fn spawn_reader_loop() -> (
+        tokio::io::DuplexStream,
+        Arc<Mutex<HashMap<u64, oneshot::Sender<JsonRpcMessage>>>>,
+        mpsc::Receiver<JsonRpcMessage>,
+        JoinHandle<()>,
+    ) {
+        let (writer, reader) = duplex(8 * 1024);
+        let pending = Arc::default();
+        let (sub_tx, sub_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
+        let handle = tokio::spawn(run_reader_loop(
+            reader,
+            Arc::clone(&pending),
+            Arc::new(Mutex::new(Some(sub_tx))),
+            Arc::new(Mutex::new(None)),
+        ));
+        (writer, pending, sub_rx, handle)
+    }
+
     /// #732 stale-id path: when a response arrives for an id the broker has
     /// already abandoned, the reader must (a) not crash, (b) leave `pending`
     /// untouched, and (c) still forward the message to whoever is currently
@@ -3134,21 +3145,7 @@ mod reader_loop_tests {
     /// request_id so the stray response never leaks into the next prompt.
     #[tokio::test]
     async fn stale_id_response_is_forwarded_without_pending_entry() {
-        let (mut agent_stdout_writer, agent_stdout_reader) = duplex(8 * 1024);
-        let pending: Arc<Mutex<HashMap<u64, oneshot::Sender<JsonRpcMessage>>>> =
-            Arc::new(Mutex::new(HashMap::new()));
-        let notify_tx: Arc<Mutex<Option<mpsc::Sender<JsonRpcMessage>>>> =
-            Arc::new(Mutex::new(None));
-
-        let (sub_tx, mut sub_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
-        *notify_tx.lock().await = Some(sub_tx);
-
-        let handle = tokio::spawn(run_reader_loop(
-            agent_stdout_reader,
-            pending.clone(),
-            notify_tx.clone(),
-            Arc::new(Mutex::new(None)),
-        ));
+        let (mut agent_stdout_writer, pending, mut sub_rx, handle) = spawn_reader_loop();
 
         let stale = b"{\"jsonrpc\":\"2.0\",\"id\":42,\"result\":{\"stopReason\":\"ok\"}}\n";
         agent_stdout_writer.write_all(stale).await.unwrap();
@@ -3171,20 +3168,7 @@ mod reader_loop_tests {
     /// agent waiting for an answer until the inactivity timeout.
     #[tokio::test]
     async fn agent_request_with_a_string_id_is_forwarded() {
-        let (mut agent_stdout_writer, agent_stdout_reader) = duplex(8 * 1024);
-        let pending: Arc<Mutex<HashMap<u64, oneshot::Sender<JsonRpcMessage>>>> =
-            Arc::new(Mutex::new(HashMap::new()));
-        let notify_tx: Arc<Mutex<Option<mpsc::Sender<JsonRpcMessage>>>> =
-            Arc::new(Mutex::new(None));
-        let (sub_tx, mut sub_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
-        *notify_tx.lock().await = Some(sub_tx);
-
-        let handle = tokio::spawn(run_reader_loop(
-            agent_stdout_reader,
-            pending.clone(),
-            notify_tx.clone(),
-            Arc::new(Mutex::new(None)),
-        ));
+        let (mut agent_stdout_writer, _pending, mut sub_rx, handle) = spawn_reader_loop();
 
         let request = json!({
             "jsonrpc": "2.0",
@@ -3215,24 +3199,9 @@ mod reader_loop_tests {
     /// that would suppress the forward branch while keeping resolve.
     #[tokio::test]
     async fn matched_id_response_resolves_pending_and_forwards() {
-        let (mut agent_stdout_writer, agent_stdout_reader) = duplex(8 * 1024);
-        let pending: Arc<Mutex<HashMap<u64, oneshot::Sender<JsonRpcMessage>>>> =
-            Arc::new(Mutex::new(HashMap::new()));
-        let notify_tx: Arc<Mutex<Option<mpsc::Sender<JsonRpcMessage>>>> =
-            Arc::new(Mutex::new(None));
-
+        let (mut agent_stdout_writer, pending, mut sub_rx, handle) = spawn_reader_loop();
         let (resp_tx, resp_rx) = oneshot::channel();
         pending.lock().await.insert(7, resp_tx);
-
-        let (sub_tx, mut sub_rx) = mpsc::channel(ACP_NOTIFICATION_CAPACITY);
-        *notify_tx.lock().await = Some(sub_tx);
-
-        let handle = tokio::spawn(run_reader_loop(
-            agent_stdout_reader,
-            pending.clone(),
-            notify_tx.clone(),
-            Arc::new(Mutex::new(None)),
-        ));
 
         let payload = b"{\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"stopReason\":\"end_turn\"}}\n";
         agent_stdout_writer.write_all(payload).await.unwrap();
@@ -3306,9 +3275,9 @@ mod reader_loop_tests {
         // Warm the monotonic clock past zero so a backdated value is older.
         std::thread::sleep(std::time::Duration::from_millis(10));
         activity.set_last_active_ms(0);
-        let before = activity.last_active_ms();
+        let before = activity.age();
         activity.touch();
-        assert!(activity.last_active_ms() > before);
+        assert!(activity.age() < before);
         // Backdated last_active yields a positive age; touch resets it near zero.
         activity.set_last_active_ms(0);
         assert!(activity.age() >= std::time::Duration::from_millis(10));
@@ -3530,25 +3499,6 @@ mod reader_loop_tests {
     fn wait_phase_reports_agent_relay_when_only_the_relay_is_active() {
         let activity = SessionActivity::new();
         activity.mark_agent_relay();
-        assert_eq!(activity.wait_phase()["phase"], "agent_relay");
-    }
-
-    #[test]
-    fn wait_phase_relay_branch_uses_the_pool_grace_period() {
-        // `wait_phase()` gates its `agent_relay` branch through
-        // `pool::relay_is_streaming`, whose own boundary behaviour (fresh
-        // stamp streams, a stamp at or past the grace period does not) is
-        // covered by `crates/openab-core/src/acp/pool.rs`'s
-        // `relay_is_streaming_*` tests. This just pins the wiring: a fresh
-        // relay stamp is still within grace, so it reports `agent_relay`
-        // rather than falling back to `idle`.
-        let activity = SessionActivity::new();
-        activity.mark_agent_relay();
-        let age = activity.agent_relay_age().expect("relay was just stamped");
-        assert!(crate::acp::pool::relay_is_streaming(
-            age,
-            std::time::Duration::from_secs(crate::acp::pool::AGENT_RELAY_GRACE_SECS)
-        ));
         assert_eq!(activity.wait_phase()["phase"], "agent_relay");
     }
 

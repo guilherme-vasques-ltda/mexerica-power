@@ -9,7 +9,6 @@ const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 const task = params.get('task') ?? 'draft'
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
-localStorage.setItem('nuphos.theme', theme)
 document.documentElement.classList.add(theme)
 
 const refuse = (code: string) =>

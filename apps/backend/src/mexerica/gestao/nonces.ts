@@ -3,9 +3,9 @@ import { redisEnabled, withRedis } from '@/lib/redis'
 
 import { CHANNEL_WINDOW_MS } from './channel'
 
-/** Refused when Redis is set up but does not answer. With none, there is one replica and its memory. */
+/** The People entry must not accept a request twice across replicas. */
 export async function claimNonce(nonce: string): Promise<boolean> {
-  if (!redisEnabled()) return true
+  if (!redisEnabled()) return false
 
   return (
     (await withRedis((client) =>

@@ -22,7 +22,6 @@ type Contents = { role: 'user' | 'model'; parts: readonly GeminiPart[] }[]
 export type GeminiNativeOptions = Readonly<{
   model: string
   access: (identity: ModelIdentity) => GeminiAccess | null
-  content?: 'verified-public'
   tools: NativeToolAdapter['tools']
   authorizeTool: NativeToolAdapter['authorizeTool']
   approval?: NativeToolAdapter['approval']
@@ -144,10 +143,7 @@ export function createGeminiNativeTurn(input: GeminiNativeOptions) {
     run,
   }))
   const declared = declarations(tools)
-  const authority = geminiAccess(
-    { model, access: options.access, content: options.content },
-    tools.length > 0,
-  )
+  const authority = geminiAccess({ model, access: options.access }, tools.length > 0)
   let used = false
   let sent = false
   let returnedModel: string | undefined

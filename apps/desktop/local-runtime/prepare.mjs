@@ -100,6 +100,7 @@ export const SHIM_SOURCES = [
   'reply-images.mjs',
   'reply-image-stream.mjs',
   'session-home.mjs',
+  'team-skills.mjs',
 ]
 const RUST_TARGETS = {
   'darwin-arm64': 'aarch64-apple-darwin',
@@ -206,24 +207,32 @@ async function buildAdapter(provider) {
 }
 
 /**
- * The Cua Driver (MIT, github.com/trycua/cua) behind `local_cua` on a Mac or a Windows computer,
+ * The Cua Driver (MIT, github.com/trycua/cua) behind `local_cua`,
  * pinned to one release and a digest per archive. Its LICENSE and THIRD_PARTY_NOTICES ship beside
  * it. The Mac's archive is universal; Windows publishes one per architecture.
  */
 const CUA_DRIVER = {
-  version: '0.76.7',
+  version: '0.86.0',
   archives: {
     'darwin-universal': {
       ext: 'tar.gz',
-      sha256: '8cd60adefe259bae9145709963b19c743b867523fa043c1d24bc59347ab8c2bd',
+      sha256: '0464fca702b31f3d894ad81ef5b4d54b70a1efd0ecb63a9cd75602a8ad7eaec6',
     },
     'windows-x86_64': {
       ext: 'zip',
-      sha256: '72659ae081c8d0bdbd907992b40b4618d459b19f9fe0bd894ce24ba3065e5d31',
+      sha256: '26f2ff7ec32917113cbc72bdd3f85c5a62890df053a17a8e760c2bdd371a87f1',
     },
     'windows-arm64': {
       ext: 'zip',
-      sha256: 'c41ecb2b75ac73f5be5f57e266b4870fa19ab8d70a214cdd16a2c6fe574c06cf',
+      sha256: 'ae6d545bf740b063fbf45de4b4a6dc3cf1e620cfcb41f0c3b3990114e3d81c4a',
+    },
+    'linux-x86_64': {
+      ext: 'tar.gz',
+      sha256: '5f04da032eebf2fa6c6b5fa10c05f11aff2700dac2906a04f8d26b194da52316',
+    },
+    'linux-arm64': {
+      ext: 'tar.gz',
+      sha256: '58766b1e06dd9d91f5f3bb992b5110dfd2f97db26cab09488dce371ff42eba4d',
     },
   },
 }
@@ -273,13 +282,16 @@ function cuaDriverRelease(flavour) {
  * already builds per architecture. The helpers beside it in the Windows archive stay out: the
  * driver imports none of them, and its uiAccess worker is a default-off daemon-internal boundary.
  */
-function stageCuaDriver(out, target, unsignedMac = false) {
+export function stageCuaDriver(out, target, unsignedMac = false) {
   const arch = target.endsWith('arm64') ? 'arm64' : 'x86_64'
 
-  if (target.startsWith('win32')) {
-    const dir = cuaDriverRelease(`windows-${arch}`)
+  if (target.startsWith('win32') || target.startsWith('linux')) {
+    const windows = target.startsWith('win32')
+    const dir = cuaDriverRelease(`${windows ? 'windows' : 'linux'}-${arch}`)
+    const binary = windows ? 'cua-driver.exe' : 'cua-driver'
 
-    cpSync(join(dir, 'cua-driver.exe'), join(out, 'cua-driver.exe'))
+    cpSync(join(dir, binary), join(out, binary))
+    if (!windows) chmodSync(join(out, binary), 0o755)
     stageCuaDriverNotices(dir, out)
 
     return
@@ -289,6 +301,26 @@ function stageCuaDriver(out, target, unsignedMac = false) {
   run('lipo', [join(dir, 'cua-driver'), '-thin', arch, '-output', join(out, 'cua-driver')])
   if (!unsignedMac) run('codesign', ['--force', '--sign', '-', join(out, 'cua-driver')])
   stageCuaDriverNotices(dir, out)
+}
+
+/** Skyberga's helper, with the C# compiler that Windows itself carries. It needs no other toolchain. */
+function stageSkybergaWindows(out, require) {
+  if (process.platform !== 'win32') {
+    if (require) throw new Error('The Skyberga helper for Windows builds only on Windows')
+
+    return console.warn('[local-runtime] no Skyberga helper: it builds only on Windows')
+  }
+  const net = join(process.env.SystemRoot ?? 'C:\\Windows', 'Microsoft.NET/Framework64/v4.0.30319')
+
+  run(join(net, 'csc.exe'), [
+    ...['/nologo', '/optimize+', '/target:winexe', '/platform:anycpu'],
+    `/lib:${join(net, 'WPF')}`,
+    ...['UIAutomationClient', 'UIAutomationTypes', 'WindowsBase', 'System.Web.Extensions'].map(
+      (name) => `/reference:${name}.dll`,
+    ),
+    `/out:${join(out, 'skyberga-windows.exe')}`,
+    join(desktopDir, 'local-runtime', 'mexerica', 'skyberga-windows.cs'),
+  ])
 }
 
 function stageCuaDriverNotices(dir, out) {
@@ -537,7 +569,13 @@ export async function prepare({
         stageAgentEngine(cache, out, target)
       }
     }
-    if (target.startsWith('win32')) stageCuaDriver(out, target)
+    if (target.startsWith('win32') || target.startsWith('linux')) stageCuaDriver(out, target)
+    if (target.startsWith('win32')) stageSkybergaWindows(out, require)
+    if (target.startsWith('linux')) {
+      for (const file of ['skyberga-x11.py', 'x11_surface.py'])
+        cpSync(join(desktopDir, 'local-runtime', 'mexerica', file), join(out, file))
+      chmodSync(join(out, 'skyberga-x11.py'), 0o755)
+    }
     const binary = skipOpenab ? null : (openab ?? buildOpenab(target, revision))
 
     if (binary) {

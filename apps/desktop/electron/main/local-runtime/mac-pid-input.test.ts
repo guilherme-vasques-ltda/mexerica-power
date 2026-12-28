@@ -184,7 +184,6 @@ test('foreground text still goes to the PID found by identify', async () => {
   assert.equal(requests.find((request) => request.operation === 'identify')?.pid, undefined)
   assert.equal(inputs()[0].pid, identity.pid)
   assert.equal(inputs()[0].mode, 'foreground')
-  assert.equal(inputs()[0].directed, true)
 })
 
 test('long text receives a bounded delivery budget and keeps the short handshake deadline', async (t) => {

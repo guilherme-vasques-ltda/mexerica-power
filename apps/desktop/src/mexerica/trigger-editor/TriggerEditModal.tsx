@@ -339,7 +339,7 @@ function TriggerEditForm({
               />
             )}
             {gate.fields}
-            {trigger.triggerType === 'cron' && (
+            {(trigger.triggerType === 'cron' || trigger.triggerType === 'place') && (
               <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
             )}
             <div className="space-y-1 border-t border-line-control pt-3 text-xs text-secondary">
@@ -352,7 +352,7 @@ function TriggerEditForm({
               {latestAnomaly && (
                 <p>
                   {clockLabel(latestAnomaly.at, dateTime)} ·{' '}
-                  {triggerAnomalyLabel(latestAnomaly.reason)}
+                  {triggerAnomalyLabel(latestAnomaly.reason, latestAnomaly.readsDrop)}
                 </p>
               )}
               {trigger.canRunNow && (

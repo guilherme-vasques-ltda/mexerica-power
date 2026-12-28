@@ -27,7 +27,6 @@ export type TempoSpan = {
 export type TempoTrace = {
   traceId: string
   spans: TempoSpan[]
-  raw: unknown
   searchedRangeMs?: number
 }
 
@@ -51,11 +50,9 @@ export async function getTempoTrace(
   target: GrafanaTarget,
   datasourceUid: string,
   traceId: string,
-  opts?: { startSec?: number; endSec?: number },
+  opts: { startSec: number; endSec: number },
 ): Promise<TempoTrace> {
-  const nowSec = Math.floor(Date.now() / 1000)
-  const endSec = opts?.endSec ?? nowSec
-  const initialStartSec = opts?.startSec ?? endSec - 60 * 60
+  const { startSec: initialStartSec, endSec } = opts
   const starts = [
     initialStartSec,
     endSec - 6 * 60 * 60,
@@ -193,7 +190,7 @@ function normalizeTempoTraceFrames(traceId: string, frames: DataFrame[]): TempoT
   }
   spans.sort((a, b) => a.startTimeUnixNano - b.startTimeUnixNano)
 
-  return { traceId, spans, raw: frames }
+  return { traceId, spans }
 }
 
 function isTraceNotFoundError(error: unknown): boolean {

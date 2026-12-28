@@ -10,4 +10,16 @@
     <string name="mexerica_replies_hint">建议由你用密钥连接的 AI 撰写，并计入其用量。选择建议只会填入消息框。</string>
     <string name="mexerica_replies_unsupported">建议目前不使用订阅套餐。请在电脑上的 Mexerica 中用密钥连接一个 AI。</string>
     <string name="mexerica_replies_missing">你的电脑尚未连接任何 AI。请在电脑上的 Mexerica 中连接。</string>
+    <string name="mexerica_replies_invalid_instructions">请从指令中移除密码、密钥和电子邮件地址。</string>
+    <string name="mexerica_replies_space_hint">消息框为空时，按空格键即可采纳建议。</string>
+    <string name="mexerica_replies_default">留空即可使用默认指令。</string>
+    <string name="mexerica_replies_style">使用我的写作风格</string>
+    <string name="mexerica_replies_style_hint">参考我在此团队中与 Bot 的其他私聊中的写作习惯，不分享聊天原文。</string>
+    <string name="mexerica_replies_model_missing">所选模型不可用</string>
+    <string name="mexerica_replies_text_model">文本模型</string>
+    <string name="mexerica_replies_same_chat">与聊天相同</string>
+    <string name="mexerica_replies_decision_model">决策模型</string>
+    <string name="mexerica_replies_no_check">不单独检查</string>
+    <string name="mexerica_replies_model_hint">文本模型失败时，改用聊天模型。单独检查会增加一次调用，并可能跳过建议。</string>
+    <string name="mexerica_replies_confirm_model">要与此连接分享最近的消息吗？这会计入你的用量。</string>
 </resources>

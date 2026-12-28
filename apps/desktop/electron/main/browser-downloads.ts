@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { DownloadItem, Session, WebContents } from 'electron'
 
 /**
@@ -35,15 +36,24 @@ export function isRepeatTabDownload(
 export function guardBrowserDownloads(
   browserSession: Pick<Session, 'on'>,
   save: (item: DownloadItem, contents: WebContents) => boolean = () => false,
+  allow?: (item: DownloadItem, page: WebContents) => 'default' | 'block' | 'prompt',
 ) {
   const asked = new Set<string>()
   const navigating = new WeakMap<WebContents, string>()
 
   browserSession.on('will-download', (event, item, contents) => {
+    const decision = allow?.(item, contents)
+
+    if (decision === 'block') {
+      event.preventDefault()
+
+      return
+    }
     const url = navigating.get(contents)
 
     navigating.delete(contents)
-    if (save(item, contents)) return
+    // Without setSavePath Electron waits for the person to choose a destination.
+    if (decision !== 'prompt' && save(item, contents)) return
     if (isRepeatTabDownload(asked, item, contents, url)) event.preventDefault()
   })
 

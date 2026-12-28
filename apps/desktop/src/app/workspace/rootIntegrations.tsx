@@ -9,6 +9,20 @@ import type {
   GrafanaInstance,
 } from '../../types'
 import type { AccountSet } from '../workspaceTabState'
+import type { ComponentProps } from 'react'
+
+function integrationItem(
+  provider: ComponentProps<typeof CloudLogo>['provider'],
+  id: string,
+  label: string,
+) {
+  return {
+    key: `integration:${provider}:${id}`,
+    label,
+    iconNode: <CloudLogo provider={provider} size={16} />,
+    enabled: true,
+  }
+}
 
 export function computeRootIntegrations({
   teamId,
@@ -50,22 +64,12 @@ export function computeRootIntegrations({
 
   return [
     ...databaseItems,
-    ...awsAccounts.map((account) => {
-      return {
-        key: `integration:aws:${account.accountId}`,
-        label: account.alias || account.accountId,
-        iconNode: <CloudLogo provider="aws" size={16} />,
-        enabled: true,
-      }
-    }),
-    ...gcpProjects.map((project) => {
-      return {
-        key: `integration:gcp:${project.projectId}`,
-        label: project.alias || project.projectId,
-        iconNode: <CloudLogo provider="gcp" size={16} />,
-        enabled: true,
-      }
-    }),
+    ...awsAccounts.map((account) =>
+      integrationItem('aws', account.accountId, account.alias || account.accountId),
+    ),
+    ...gcpProjects.map((project) =>
+      integrationItem('gcp', project.projectId, project.alias || project.projectId),
+    ),
     // Navigation shortcut only: the Observability sidebar group lists each
     // GCP project's Cloud Monitoring metrics page (the canonical home stays
     // inside the project scope, next to GKE/GCE).
@@ -77,78 +81,32 @@ export function computeRootIntegrations({
         enabled: true,
       }
     }),
-    ...accounts.cloudflare.map((account) => ({
-      key: `integration:cloudflare:${account.accountId}`,
-      label: account.accountName || account.accountId,
-      iconNode: <CloudLogo provider="cloudflare" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.linode.map((account) => ({
-      key: `integration:linode:${account.id}`,
-      label: account.label,
-      iconNode: <CloudLogo provider="linode" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.hetzner.map((account) => ({
-      key: `integration:hetzner:${account.id}`,
-      label: account.label,
-      iconNode: <CloudLogo provider="hetzner" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.betterstack.map((integration) => ({
-      key: `integration:betterstack:${integration.id}`,
-      label: integration.label,
-      iconNode: <CloudLogo provider="betterstack" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.uptimeKuma.map((instance) => ({
-      key: `integration:uptime-kuma:${instance.id}`,
-      label: instance.label,
-      iconNode: <CloudLogo provider="uptime-kuma" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.secureframe.map((integration) => ({
-      key: `integration:secureframe:${integration.id}`,
-      label: integration.label,
-      iconNode: <CloudLogo provider="secureframe" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.vanta.map((integration) => ({
-      key: `integration:vanta:${integration.id}`,
-      label: integration.label,
-      iconNode: <CloudLogo provider="vanta" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.tailscale.map((client) => ({
-      key: `integration:tailscale:${client.id}`,
-      label: client.label,
-      iconNode: <CloudLogo provider="tailscale" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.zeabur.map((provider) => ({
-      key: `integration:zeabur:${provider.zeaburId}`,
-      label: provider.name,
-      iconNode: <CloudLogo provider="zeabur" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.tencent.map((account) => ({
-      key: `integration:tencent:${account.id}`,
-      label: account.label,
-      iconNode: <CloudLogo provider="tencent" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.aliyun.map((account) => ({
-      key: `integration:aliyun:${account.id}`,
-      label: account.label,
-      iconNode: <CloudLogo provider="aliyun" size={16} />,
-      enabled: true,
-    })),
-    ...accounts.volcengine.map((account) => ({
-      key: `integration:volcengine:${account.id}`,
-      label: account.label,
-      iconNode: <CloudLogo provider="volcengine" size={16} />,
-      enabled: true,
-    })),
+    ...accounts.cloudflare.map((account) =>
+      integrationItem('cloudflare', account.accountId, account.accountName || account.accountId),
+    ),
+    ...accounts.linode.map((account) => integrationItem('linode', account.id, account.label)),
+    ...accounts.hetzner.map((account) => integrationItem('hetzner', account.id, account.label)),
+    ...accounts.betterstack.map((integration) =>
+      integrationItem('betterstack', integration.id, integration.label),
+    ),
+    ...accounts.uptimeKuma.map((instance) =>
+      integrationItem('uptime-kuma', instance.id, instance.label),
+    ),
+    ...accounts.secureframe.map((integration) =>
+      integrationItem('secureframe', integration.id, integration.label),
+    ),
+    ...accounts.vanta.map((integration) =>
+      integrationItem('vanta', integration.id, integration.label),
+    ),
+    ...accounts.tailscale.map((client) => integrationItem('tailscale', client.id, client.label)),
+    ...accounts.zeabur.map((provider) =>
+      integrationItem('zeabur', provider.zeaburId, provider.name),
+    ),
+    ...accounts.tencent.map((account) => integrationItem('tencent', account.id, account.label)),
+    ...accounts.aliyun.map((account) => integrationItem('aliyun', account.id, account.label)),
+    ...accounts.volcengine.map((account) =>
+      integrationItem('volcengine', account.id, account.label),
+    ),
     // Keyed by subscriptionId (not binding id) — the azure-subscription
     // scope anchors on it, so the sidebar key doubles as the nav target.
     // Deduped on it too: two App bindings on the same subscription are one
@@ -158,27 +116,16 @@ export function computeRootIntegrations({
         (account, index, list) =>
           list.findIndex((other) => other.subscriptionId === account.subscriptionId) === index,
       )
-      .map((account) => ({
-        key: `integration:azure:${account.subscriptionId}`,
-        label: account.label,
-        iconNode: <CloudLogo provider="azure" size={16} />,
-        enabled: true,
-      })),
+      .map((account) => integrationItem('azure', account.subscriptionId, account.label)),
     ...(teamId
-      ? (grafanaInstancesByTeam[teamId] ?? []).map((instance) => ({
-          key: `integration:grafana:${instance.id}`,
-          label: instance.name,
-          iconNode: <CloudLogo provider="grafana" size={16} />,
-          enabled: true,
-        }))
+      ? (grafanaInstancesByTeam[teamId] ?? []).map((instance) =>
+          integrationItem('grafana', instance.id, instance.name),
+        )
       : []),
     ...(teamId
-      ? (githubInstallationsByTeam[teamId] ?? []).map((installation) => ({
-          key: `integration:github:${String(installation.installationId)}`,
-          label: installation.accountLogin,
-          iconNode: <CloudLogo provider="github" size={16} />,
-          enabled: true,
-        }))
+      ? (githubInstallationsByTeam[teamId] ?? []).map((installation) =>
+          integrationItem('github', String(installation.installationId), installation.accountLogin),
+        )
       : []),
     ...(teamId
       ? (gitlabNamespacesByTeam[teamId] ?? []).flatMap((entry) =>

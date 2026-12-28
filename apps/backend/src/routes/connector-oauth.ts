@@ -2,7 +2,7 @@
 
 import { Hono } from 'hono'
 
-import { claimConnectorOAuth, stagedGrantAccess } from '@/lib/connector-oauth'
+import { claimConnectorOAuth } from '@/lib/connector-oauth'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import {
@@ -75,7 +75,5 @@ connectorOAuthRoutes.post('/:state/complete', async (c) => {
 
   if (!persist) throw new AppError(404, 'oauth_not_ready', 'Unknown connector provider')
 
-  const access = stagedGrantAccess(ready, c.get('team'))
-
-  return c.json(await persist(teamId, ready.binding as never, access))
+  return c.json(await persist(teamId, ready.binding as never, ready.access))
 })

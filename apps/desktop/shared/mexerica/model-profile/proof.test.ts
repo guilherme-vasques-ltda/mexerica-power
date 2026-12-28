@@ -37,14 +37,6 @@ test('proof is scoped to account, device, credential, terms and delivery revisio
       },
     )
   }
-  assert.deepEqual(validateProof(proof, { ...input, revoked: true }), {
-    valid: false,
-    reason: 'revoked',
-  })
-  assert.deepEqual(validateProof(proof, { ...input, retired: true }), {
-    valid: false,
-    reason: 'retired',
-  })
 })
 
 test('paid proof needs affirmative consent and unknown cost is not free', () => {

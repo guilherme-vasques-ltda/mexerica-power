@@ -12,6 +12,7 @@ export type WhatsappContact = {
   name: string | null
   maskedNumber: string | null
   group: boolean
+  groupCode?: string
   /** Only a marked contact may wake the bot. */
   marked: boolean
   unread: number
@@ -21,6 +22,10 @@ export type WhatsappContact = {
 }
 
 export type ContactsPage = { contacts: WhatsappContact[]; next: string | null }
+
+export function parseGroupCode(value: unknown) {
+  return typeof value === 'string' && /^[0-9A-F]{10}$/u.test(value) ? value : undefined
+}
 
 /** One contact as the server shows it; null when its id is not one the app can send back. */
 export function parseContact(value: unknown): WhatsappContact | null {
@@ -33,6 +38,7 @@ export function parseContact(value: unknown): WhatsappContact | null {
     name: text(body.name),
     maskedNumber: text(body.maskedNumber, 40),
     group: body.group === true,
+    ...(body.group === true ? { groupCode: parseGroupCode(body.groupCode) } : {}),
     marked: body.marked === true,
     unread:
       typeof body.unread === 'number' && Number.isInteger(body.unread) && body.unread > 0
@@ -70,7 +76,7 @@ export function contactMatches(contact: WhatsappContact, query: string): boolean
   const number = contact.maskedNumber ?? ''
 
   return (
-    [contact.name, number, contact.last?.text].some(
+    [contact.name, contact.groupCode, number, contact.last?.text].some(
       (field) => field && fold(field).includes(words),
     ) ||
     (digits.length > 0 &&

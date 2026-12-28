@@ -9,28 +9,19 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { ModalBody, ModalEmpty, ModalFooter } from '../../mexerica/dialog/ModalLayout'
 import { skillProblemText } from '../../mexerica/skill-problem'
+import { useSkillRun } from '../../mexerica/use-skill-run'
 
 import {
   canUpdate,
+  changedFileRows,
   defaultUpdateSelection,
   editedSelected,
   MAX_UPDATE_NAMES,
   reviewedCommits,
+  updateStatusText,
 } from './githubSkillUpdates'
 
 import type { GithubSkillUpdate, SkillScope } from '../../api'
-
-function statusText(update: GithubSkillUpdate): string {
-  if (update.status === 'up_to_date') return t('Up to date')
-  if (update.status === 'source_missing') return t('Source folder no longer exists')
-  const { added, changed, removed } = update.changes
-
-  return t('{added} added, {changed} changed, {removed} removed', {
-    added: String(added.length),
-    changed: String(changed.length),
-    removed: String(removed.length),
-  })
-}
 
 function UpdateRow({
   update,
@@ -44,12 +35,7 @@ function UpdateRow({
   full: boolean
   onChange: (checked: boolean) => void
 }) {
-  const { added, changed, removed } = update.changes
-  const files = [
-    ...added.map((f) => `+ ${f}`),
-    ...changed.map((f) => `~ ${f}`),
-    ...removed.map((f) => `- ${f}`),
-  ]
+  const files = changedFileRows(update.changes)
 
   return (
     <label className="flex items-start gap-2 py-1.5">
@@ -70,7 +56,7 @@ function UpdateRow({
         </span>
         {!update.problem && (
           <span className="truncate text-[11px] text-secondary" title={files.join('\n')}>
-            {statusText(update)}
+            {updateStatusText(update)}
           </span>
         )}
         {update.edited && (
@@ -165,20 +151,9 @@ export function GithubSkillUpdatesDialog({
   const [updates, setUpdates] = useState<GithubSkillUpdate[] | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [confirmed, setConfirmed] = useState(false)
-  const [pending, setPending] = useState(false)
+  const { pending, run } = useSkillRun()
   const overwrite = updates ? editedSelected(updates, selected) : []
   const updatable = updates?.some(canUpdate) ?? false
-
-  const run = async (title: string, action: () => Promise<void>, updating = false) => {
-    setPending(true)
-    try {
-      await action()
-    } catch (err) {
-      toast.apiError(title, err, { safeDescription: (code) => skillProblemText(code, updating) })
-    } finally {
-      setPending(false)
-    }
-  }
 
   const check = () =>
     run(t('Could not check for updates'), async () => {

@@ -65,7 +65,6 @@ async function render(running: boolean, list: Message[]) {
     streamId: null,
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     credentialAccess: {},
     readOnly: true,
     runtimeState: {

@@ -14,7 +14,21 @@ const TEXT: Record<string, () => string> = {
   mail_gmail_unreachable: () => t('Gmail did not answer. Try again in a moment.'),
   mail_gmail_reconnect: () =>
     t('Gmail no longer accepts this connection. Connect it again in Connectors.'),
+  mail_sign_in_again: () => t('This sign-in is no longer accepted. Sign in again.'),
+  mail_sign_in_expired: () => t('This sign-in expired. Start again.'),
+  mail_sign_in_refused: () => t('The sign-in was not finished. Try again.'),
+  mail_sign_in_access: () =>
+    t('Email needs permission to read your messages. Sign in again and keep it selected.'),
+  mail_sign_in_other_account: () =>
+    t('You chose another account, so nothing changed. Sign in with the same address.'),
+  mail_access_organize: () =>
+    t('Allow changing messages for this account first, in Email accounts.'),
+  mail_access_send: () => t('Allow sending for this account first, in Email accounts.'),
+  access_denied: () => t('You cancelled the sign-in.'),
   mail_gmail_off: () => t('Gmail is turned off for you in this team.'),
+  mail_outlook_unreachable: () => t('Outlook did not answer. Try again in a moment.'),
+  mail_outlook_off: () => t('Outlook is turned off here.'),
+  mail_file_elsewhere: () => t('This attachment can only be opened in Outlook.'),
   mail_account_exists: () =>
     t('This address is already connected another way. Remove that account first.'),
   mail_account_limit: () => t('You already connected the maximum number of accounts.'),

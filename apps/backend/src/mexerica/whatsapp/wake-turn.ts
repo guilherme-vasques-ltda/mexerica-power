@@ -9,6 +9,8 @@ import { isLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 
+import { restrictedTurnRuntime } from '../berga/autopilot-toolless'
+
 import { WHATSAPP_TOOLS } from './bot-tools'
 import { mintTurnCredential } from './turn-credential'
 import { TURN_MCP_SERVER } from './turn-mcp'
@@ -64,28 +66,6 @@ export function turnTransportOk(runtimeUrl: string, mcpUrl: string): boolean {
     return false
   }
 }
-
-/**
- * The runtime said, on initialize, that it runs Claude Code with this turn profile (its `mark`),
- * relays permissions and passes the session's MCP servers and metadata on to the agent.
- */
-export function restrictedTurnRuntime(init: Record<string, unknown>, mark: string): boolean {
-  const caps = init.agentCapabilities as
-    { _meta?: Record<string, unknown>; mcpCapabilities?: { http?: unknown } } | undefined
-  const adapter = caps?._meta?.['dev.openab/adapterVersion']
-
-  return (
-    caps?._meta?.['dev.openab/permissionRelay'] === true &&
-    caps.mcpCapabilities?.http === true &&
-    typeof adapter === 'string' &&
-    adapter.startsWith('claude-agent-acp@') &&
-    adapter.split('+').includes(mark)
-  )
-}
-
-/** The runtime runs Claude Code with the WhatsApp turn profile. */
-export const whatsappTurnRuntime = (init: Record<string, unknown>) =>
-  restrictedTurnRuntime(init, WHATSAPP_TURN_MARK)
 
 export type TurnDeps = {
   /** The bot's own runtime, or why the turn may not run on it. */

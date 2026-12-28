@@ -85,10 +85,7 @@ export function isSessionCheckpointStatus(value: unknown): value is SessionCheck
 }
 
 /** Normalizes a stored or incoming checkpoint object, returning null if malformed. */
-export function normalizeSessionCheckpoint(
-  raw: unknown,
-  fallbackDate?: Date,
-): SessionCheckpoint | null {
+export function normalizeSessionCheckpoint(raw: unknown): SessionCheckpoint | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const record = raw as Record<string, unknown>
 
@@ -104,8 +101,6 @@ export function normalizeSessionCheckpoint(
     updatedAt = record.updatedAt
   } else if (typeof record.updatedAt === 'string') {
     updatedAt = new Date(record.updatedAt)
-  } else if (fallbackDate) {
-    updatedAt = fallbackDate
   }
 
   if (!updatedAt || Number.isNaN(updatedAt.getTime())) return null

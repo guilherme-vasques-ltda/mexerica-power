@@ -15,6 +15,7 @@ import type { AgentK8sBindings } from './bindings'
 import type { AgentClusterContext } from './render'
 import type { ContextSink } from './sweep'
 import type { AwsRoleBinding } from '@/models'
+import type { ObjectId } from 'mongodb'
 
 type CacheEntry = {
   at: number
@@ -98,11 +99,28 @@ async function enumerateContexts(opts: {
     if (accountId && !awsByAccount.has(accountId)) awsByAccount.set(accountId, binding)
   }
 
-  const tencentAccounts = accountSegments(bindings.tencent)
-  const aliyunAccounts = accountSegments(bindings.aliyun)
-  const linodeAccounts = accountSegments(bindings.linode)
-  const volcengineAccounts = accountSegments(bindings.volcengine)
-  const azureAccounts = accountSegments(bindings.azure)
+  const relayed = <B extends { id: ObjectId; label: string }>(
+    provider: string,
+    list: B[],
+    sweep: (args: {
+      binding: B
+      account: string
+      teamId: string
+      sink: ContextSink
+    }) => Promise<void>,
+  ) => {
+    const accounts = accountSegments(list)
+
+    return list.map(async (binding) => {
+      const account = accounts.get(binding.id.toHexString()) ?? binding.id.toHexString()
+
+      try {
+        await sweep({ binding, account, teamId, sink })
+      } catch (err) {
+        failed(provider, account)(err)
+      }
+    })
+  }
 
   await Promise.all([
     ...[...awsByAccount.entries()].map(async ([accountId, binding]) => {
@@ -119,42 +137,12 @@ async function enumerateContexts(opts: {
         failed('gcp', binding.projectId)(err)
       }
     }),
-    ...bindings.tencent.map(async (binding) => {
-      const account = tencentAccounts.get(binding.id.toHexString()) ?? binding.id.toHexString()
-
-      try {
-        await sweepTencent({ binding, account, teamId, sink })
-      } catch (err) {
-        failed('tencent', account)(err)
-      }
-    }),
-    ...bindings.aliyun.map(async (binding) => {
-      const account = aliyunAccounts.get(binding.id.toHexString()) ?? binding.id.toHexString()
-
-      try {
-        await sweepAliyun({ binding, account, teamId, sink })
-      } catch (err) {
-        failed('aliyun', account)(err)
-      }
-    }),
-    ...bindings.linode.map(async (binding) => {
-      const account = linodeAccounts.get(binding.id.toHexString()) ?? binding.id.toHexString()
-
-      try {
-        await sweepLinode({ binding, account, teamId, sink })
-      } catch (err) {
-        failed('linode', account)(err)
-      }
-    }),
-    ...bindings.volcengine.map(async (binding) => {
-      const account = volcengineAccounts.get(binding.id.toHexString()) ?? binding.id.toHexString()
-
-      try {
-        await sweepVolcengine({ binding, account, teamId, sink, fresh: opts.fresh })
-      } catch (err) {
-        failed('volcengine', account)(err)
-      }
-    }),
+    ...relayed('tencent', bindings.tencent, sweepTencent),
+    ...relayed('aliyun', bindings.aliyun, sweepAliyun),
+    ...relayed('linode', bindings.linode, sweepLinode),
+    ...relayed('volcengine', bindings.volcengine, (args) =>
+      sweepVolcengine({ ...args, fresh: opts.fresh }),
+    ),
     // A cluster enrolled but not yet given a credential is deliberately skipped:
     // the tunnel may be up, but there is nothing for a session to authenticate
     // with, and a context that can only 401 is worse than a missing one.
@@ -167,15 +155,7 @@ async function enumerateContexts(opts: {
           failed('onprem', binding.label)(err)
         }
       }),
-    ...bindings.azure.map(async (binding) => {
-      const account = azureAccounts.get(binding.id.toHexString()) ?? binding.id.toHexString()
-
-      try {
-        await sweepAzure({ binding, account, teamId, sink })
-      } catch (err) {
-        failed('azure', account)(err)
-      }
-    }),
+    ...relayed('azure', bindings.azure, sweepAzure),
   ])
 
   return sink.contexts.sort((a, b) => a.contextName.localeCompare(b.contextName))

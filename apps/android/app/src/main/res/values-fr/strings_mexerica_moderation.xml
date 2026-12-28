@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">Signaler le message</string>
+    <string name="moderation_report_member">Signaler le membre</string>
+    <string name="moderation_report_page">Signaler la page</string>
+    <string name="moderation_reason">Motif</string>
+    <string name="moderation_send">Envoyer le signalement</string>
+    <string name="moderation_received">Signalement reçu</string>
+    <string name="moderation_block">Bloquer le membre</string>
+    <string name="moderation_unblock">Débloquer le membre</string>
+    <string name="moderation_blocked">Le contact direct est bloqué dans cette équipe.</string>
+    <string name="moderation_page_link">Lien public de la page</string>
+    <string name="moderation_message_info">Le support reçoit votre motif, un extrait du texte et les références du compte et de la conversation. Aucune pièce jointe ni historique ne sont envoyés.</string>
+    <string name="moderation_member_info">Le support reçoit votre motif et les références du membre, de l’équipe et de votre compte. Aucun message n’est envoyé.</string>
+    <string name="moderation_page_info">Le support reçoit votre motif, le lien public et la référence de votre compte.</string>
+    <string name="moderation_block_info">Dans cette équipe, vous ne pourrez plus échanger de messages ni d’invitations à une conversation directe, ni recevoir d’alertes pour vos @mentions mutuelles. L’historique, les groupes et les rôles ne changent pas. Vous ne pouvez pas ajouter de personnes ni de Bots à une conversation directe bloquée.</string>
+    <string name="moderation_unblock_info">Annule votre blocage. Les messages directs, les invitations et les alertes de @mention ne reprennent que si l’autre personne ne vous a pas bloqué.</string>
+    <string name="moderation_unavailable">Cet élément n’est plus disponible.</string>
+    <string name="moderation_rate_limit">Trop de signalements. Réessayez plus tard.</string>
+    <string name="moderation_failed">Impossible de terminer cette action. Réessayez.</string>
+    <string name="moderation_close">Fermer</string>
+</resources>

@@ -1,8 +1,17 @@
-import { Archive, CalendarDays, CircleCheck, Clock3, Sun, TriangleAlert } from 'lucide-react'
-import { memo } from 'react'
+import {
+  Archive,
+  CalendarDays,
+  ChevronDown,
+  CircleCheck,
+  Clock3,
+  Sun,
+  TriangleAlert,
+} from 'lucide-react'
+import { memo, useRef } from 'react'
 
 import { t } from '../../i18n'
 
+import { restOfDoubleClick } from './doubleClick'
 import { TaskRow } from './TaskRow'
 
 import type { Command, Item, List } from './contract'
@@ -54,6 +63,8 @@ export const TaskGroups = memo(function TaskGroups({
   openItem: (item: Item) => void
   send: (command: Command) => void
 }) {
+  const ticked = useRef<{ id: string; at: number; y: number }>(undefined)
+
   return (
     <>
       {groups.map(({ key, items: rows }) => {
@@ -68,13 +79,15 @@ export const TaskGroups = memo(function TaskGroups({
                 blocked={blocked}
                 selected={editing?.id === item.id}
                 open={() => openItem(item)}
-                change={() =>
+                change={(event) => {
+                  if (restOfDoubleClick(ticked.current, item.id, event)) return
+                  ticked.current = { id: item.id, at: event.timeStamp, y: event.clientY }
                   send({
                     kind: item.completedAt ? 'item.reopen' : 'item.complete',
                     id: item.id,
                     baseRev: item.rev,
                   })
-                }
+                }}
               />
             ))}
           </ul>
@@ -86,16 +99,16 @@ export const TaskGroups = memo(function TaskGroups({
           </>
         )
 
-        return key === 'later' ? (
-          <details key={key} className="personal-task-group">
-            <summary>{title}</summary>
+        return (
+          <details key={key} className="personal-task-group" open={key !== 'later'}>
+            <summary>
+              <h2>
+                {title}
+                <ChevronDown aria-hidden />
+              </h2>
+            </summary>
             {list}
           </details>
-        ) : (
-          <section key={key} className="personal-task-group">
-            <h2>{title}</h2>
-            {list}
-          </section>
         )
       })}
     </>

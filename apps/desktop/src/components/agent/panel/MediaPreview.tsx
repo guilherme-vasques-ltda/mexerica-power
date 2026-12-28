@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { FileText, Play } from 'lucide-react'
+import { FileText, Loader2, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../../api'
@@ -126,12 +127,14 @@ export function VideoThumb({
 
 /** Where a PDF's bytes live: the group's file record, not its presigned link. */
 export type PdfSource = {
+  channelId?: string
   teamId: string
   groupId: string
   fileId: string
   size: number | null
   /** Mexerica: the bytes when the caller already has them, and the page to open at. */
   bytes?: Uint8Array<ArrayBuffer>
+  fitWidth?: boolean
   page?: number
 }
 
@@ -151,7 +154,7 @@ export type PdfSource = {
  * is certain whoever wrote them.
  */
 export function PdfFrame({ source, name }: { source: PdfSource; name: string }) {
-  const { teamId, groupId, fileId, size, bytes: held, page } = source
+  const { teamId, groupId, fileId, channelId, size, bytes: held, page } = source
   // A size the record already rules out is failed from the start, never read.
   const tooBig = size !== null && size > PDF_PREVIEW_BYTES_MAX
   const [blob, setBlob] = useState<string | null>(null)
@@ -164,7 +167,13 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
 
     const reading = held
       ? Promise.resolve(held)
-      : api.fileTransferReadOne({ teamId, groupId, fileId, maxBytes: PDF_PREVIEW_BYTES_MAX })
+      : api.fileTransferReadOne({
+          teamId,
+          groupId,
+          fileId,
+          channelId,
+          maxBytes: PDF_PREVIEW_BYTES_MAX,
+        })
 
     void reading.then(
       (bytes) => {
@@ -189,11 +198,11 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
       active = false
       if (made) URL.revokeObjectURL(made)
     }
-  }, [teamId, groupId, fileId, held, size, tooBig])
+  }, [teamId, groupId, fileId, channelId, held, size, tooBig])
 
   if (failed)
     return (
-      <span role="status" className="text-[13px] text-white/80">
+      <span role="status" className="text-[13px] text-inherit">
         {t('Preview unavailable')}
       </span>
     )
@@ -201,11 +210,25 @@ export function PdfFrame({ source, name }: { source: PdfSource; name: string }) 
   if (blob)
     return (
       <iframe
-        src={page ? `${blob}#page=${String(page)}` : blob}
+        src={
+          source.fitWidth
+            ? `${blob}#navpanes=0&view=FitH`
+            : page
+              ? `${blob}#page=${String(page)}`
+              : blob
+        }
         title={name}
         className="h-full w-full rounded-lg bg-white shadow-2xl"
       />
     )
 
-  return <span role="status" aria-label={t('Loading {name}', { name })} />
+  return (
+    <span
+      className="flex h-full items-center justify-center"
+      role="status"
+      aria-label={t('Loading {name}', { name })}
+    >
+      <Loader2 className="h-5 w-5 animate-spin" />
+    </span>
+  )
 }

@@ -11,7 +11,7 @@ import type { Page } from 'playwright-core'
 
 /** The Computers page, wherever the way in led. */
 async function computersPage(page: Page) {
-  await page.getByRole('region', { name: 'Runtimes' }).waitFor({ timeout: 15_000 })
+  await page.getByRole('region', { name: 'AIs' }).waitFor({ timeout: 15_000 })
 }
 
 /** The team's name, which is what the sidebar's workspace menu is called. */
@@ -62,8 +62,8 @@ export const entryPointScenarios: Scenario[] = [
     // already in a chat and want the computer it runs on.
     name: "a chat's runtime picker reaches Computers & AI",
     run: async (page) => {
-      await page.getByRole('tab', { name: 'Tasks' }).click()
-      const runtime = page.getByRole('button', { name: /^Runtime: / }).first()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
+      const runtime = page.getByRole('button', { name: /^AI: / }).first()
 
       await runtime.waitFor({ timeout: 15_000 })
       await runtime.click()
@@ -86,7 +86,7 @@ export const entryPointScenarios: Scenario[] = [
       must(await toggle.isEnabled(), "the Bot chat's name to open its details")
       await setBotDetails(page, true)
       const panel = page.getByRole('complementary', { name: 'Bot details' })
-      const task = panel.getByRole('button', { name: 'Task', exact: true })
+      const task = panel.getByRole('button', { name: 'Job', exact: true })
 
       // A Bot still getting started has no Task to open yet, on purpose.
       await task.waitFor({ timeout: 30_000 })
@@ -99,7 +99,7 @@ export const entryPointScenarios: Scenario[] = [
     // meant for the button. A button that cannot be clicked is not a way in.
     name: "a sidebar row's More button takes the click, not its scrolling title",
     run: async (page) => {
-      await page.getByRole('tab', { name: 'Tasks' }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
       // A long title, so it is clipped and the marquee runs: #3910's condition.
       // The row's title is clipped, so only its first words are in the DOM.
       const row = page
@@ -123,7 +123,7 @@ export const entryPointScenarios: Scenario[] = [
     // scenario said which Tasks the list must show.
     name: 'the Tasks page lists a Task that is open in it',
     run: async (page) => {
-      await page.getByRole('tab', { name: 'Tasks' }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
       const row = page
         .locator('[data-sidebar-row]')
         .filter({ hasText: LONG_TASK.split(',')[0] ?? '' })
@@ -131,7 +131,7 @@ export const entryPointScenarios: Scenario[] = [
       await row.first().waitFor({ timeout: 15_000 })
       // Reload to rebuild the list, then check the same Task again.
       await page.reload()
-      await page.getByRole('tab', { name: 'Tasks' }).click({ timeout: 60_000 })
+      await page.getByRole('tab', { name: 'Jobs' }).click({ timeout: 60_000 })
       await row.first().waitFor({ timeout: 15_000 })
     },
   },

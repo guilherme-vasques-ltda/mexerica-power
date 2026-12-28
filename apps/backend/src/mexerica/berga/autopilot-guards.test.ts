@@ -13,7 +13,8 @@ import {
 } from './autopilot-settings'
 import { DEFAULT_PREFERENCES } from './brief-policy'
 
-import type { FinishClaimInput, SchedulerDeps } from './autopilot-scheduler'
+import type { SchedulerDeps } from './autopilot-scheduler'
+import type { FinishClaimInput } from './autopilot-scheduler-store'
 import type { AutopilotSettingsDoc } from './autopilot-settings'
 
 const now = new Date('2026-12-22T14:00:00Z')
@@ -82,7 +83,6 @@ describe('late rounds', () => {
     expect(finished[0]).toMatchObject({
       lateDueAt: minutesAgo(600),
       nextScanAt: new Date(now.getTime() + 30 * 60_000),
-      nextScansToday: 1,
     })
   })
 })

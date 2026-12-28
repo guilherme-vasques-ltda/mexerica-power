@@ -20,6 +20,8 @@ export async function enginePrompt(args: {
     args.teamId,
     args.userId,
     scope === 'answer' ? undefined : args.sessionId,
+    undefined,
+    true,
   )
   const core =
     scope === 'answer'

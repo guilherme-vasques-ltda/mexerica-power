@@ -28,7 +28,7 @@ export function parsePayloadFilters(
   value: unknown,
   composioEvent?: unknown,
 ): PayloadFilter[] {
-  if (triggerType === 'cron')
+  if (triggerType === 'cron' || triggerType === 'place')
     throw invalid('payloadFilters is only valid for webhook and composio triggers')
   if (!Array.isArray(value) || value.length > MAX_RULES) {
     throw invalid(`payloadFilters must be a list of at most ${String(MAX_RULES)} rules`)

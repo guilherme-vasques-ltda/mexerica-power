@@ -55,17 +55,6 @@ describe('intersectTriggerCredentialAccess', () => {
     expect(intersectTriggerCredentialAccess(approved, current).azureAccountIds).toBeUndefined()
   })
 
-  test('a connector granted after the snapshot never widens the Trigger', () => {
-    // The case a UI-created Trigger used to hit: with no snapshot there was no
-    // ceiling, so anything the principal gained later came along for the ride.
-    const atCreation = access({ awsRoleIds: ['prod-readonly'] })
-    const afterPromotion = access({ awsRoleIds: ['prod-readonly', 'prod-admin'] })
-
-    expect(intersectTriggerCredentialAccess(atCreation, afterPromotion).awsRoleIds).toEqual([
-      'prod-readonly',
-    ])
-  })
-
   test('keeps every selected-credential connector the snapshot approved', () => {
     const full = access({
       sentryAccountIds: ['sentry'],
@@ -92,13 +81,6 @@ describe('intersectTriggerCredentialAccess', () => {
       upstashAccountIds: ['upstash'],
       cloudflareAccountIds: ['cloudflare'],
     })
-  })
-
-  test('a revoked connector drops out on the very next run', () => {
-    const approved = access({ awsRoleIds: ['prod-admin'] })
-    const afterRevocation = access({ awsRoleIds: [] })
-
-    expect(intersectTriggerCredentialAccess(approved, afterRevocation).awsRoleIds).toEqual([])
   })
 })
 

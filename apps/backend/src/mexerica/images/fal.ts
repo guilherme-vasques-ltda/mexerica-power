@@ -192,8 +192,8 @@ function parsed<T>(schema: z.ZodType<T>, bytes: Uint8Array): T | null {
 const submitted = z.object({ request_id: z.string().regex(REQUEST_ID) })
 const status = z.object({
   status: z.enum(['IN_QUEUE', 'IN_PROGRESS', 'COMPLETED']),
-  error: z.unknown(),
-  error_type: z.unknown(),
+  error: z.unknown().optional(),
+  error_type: z.unknown().optional(),
 })
 const fileToken = z.object({ token: z.string().regex(/^[\x21-\x7e]{1,8192}$/u) })
 const result = z.object({

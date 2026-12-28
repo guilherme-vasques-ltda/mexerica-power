@@ -8,8 +8,7 @@ import {
 
 import type { CommentAnchor } from '../../../../../../packages/comment-anchor/src/anchor.ts'
 
-export const COMMENT_STATUSES = ['open', 'resolved'] as const
-export type CommentStatus = (typeof COMMENT_STATUSES)[number]
+export type CommentStatus = 'open' | 'resolved'
 export { COMMENT_LIMITS }
 
 export type DeliverableCommentsOperation =

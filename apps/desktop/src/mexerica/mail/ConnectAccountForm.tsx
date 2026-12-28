@@ -13,6 +13,7 @@ import { mailError } from './errors'
 import { GmailFields } from './GmailFields'
 import { isAddress, isHost, MAIL_PRESETS } from './model'
 import { mailKeys, useMailState } from './queries'
+import { SignIn } from './SignIn'
 
 import type { MailScope } from './client'
 import type { MailAccount, MailEndpoint } from '../../../shared/mexerica/mail-contract'
@@ -20,6 +21,11 @@ import type { FormEvent, ReactNode } from 'react'
 
 const OTHER = 'other'
 const GMAIL = 'gmail'
+/** Signing in on the provider's page, apart from Gmail through Connectors. */
+const SIGN_IN = [
+  { value: 'google', label: 'Gmail', provider: 'gmail' },
+  { value: 'microsoft', label: 'Outlook, Microsoft 365', provider: 'outlook' },
+] as const
 
 const imapEndpoint = (host: string, port: string): MailEndpoint =>
   port === '143' ? { host, port: 143, security: 'starttls' } : { host, port: 993, security: 'tls' }
@@ -95,8 +101,13 @@ export function ConnectAccountForm({
   onConnected: (account: MailAccount) => void
   onCancel?: () => void
 }) {
-  const gmailOffered = useMailState(scope).data?.mail.providers.includes(GMAIL) ?? false
-  const [preset, setPreset] = useState(gmailOffered ? GMAIL : MAIL_PRESETS[0].id)
+  const mail = useMailState(scope).data?.mail
+  const gmailOffered = mail?.providers.includes(GMAIL) ?? false
+  const signIns = SIGN_IN.filter(({ provider }) => mail?.signIn?.includes(provider))
+  const googleOffered = signIns.some(({ provider }) => provider === GMAIL)
+  const [preset, setPreset] = useState(
+    googleOffered || !gmailOffered ? (signIns[0]?.value ?? MAIL_PRESETS[0].id) : GMAIL,
+  )
   const [address, setAddress] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [password, setPassword] = useState('')
@@ -105,6 +116,7 @@ export function ConnectAccountForm({
   const [smtp, setSmtp] = useState<Server>({ host: '', port: '465' })
   const [busy, setBusy] = useState(false)
   const gmail = preset === GMAIL
+  const signIn = signIns.find(({ value }) => value === preset)
   const chosen = MAIL_PRESETS.find((item) => item.id === preset)
 
   const connect = async (request: () => Promise<MailAccount>) => {
@@ -127,7 +139,7 @@ export function ConnectAccountForm({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy) return
+    if (busy || signIn) return
     const email = address.trim()
 
     if (gmail) {
@@ -172,7 +184,10 @@ export function ConnectAccountForm({
           triggerClassName="w-full"
           value={preset}
           options={[
-            ...(gmailOffered ? [{ value: GMAIL, label: 'Gmail' }] : []),
+            ...signIns.map(({ value, label }) => ({ value, label })),
+            ...(gmailOffered
+              ? [{ value: GMAIL, label: googleOffered ? t('Gmail, through Connectors') : 'Gmail' }]
+              : []),
             ...MAIL_PRESETS.map((item) => ({ value: item.id, label: item.label })),
             { value: OTHER, label: t('Other provider') },
           ]}
@@ -182,7 +197,7 @@ export function ConnectAccountForm({
           }}
         />
       </div>
-      {gmail ? (
+      {signIn ? null : gmail ? (
         <GmailFields scope={scope} value={address} onChange={setAddress} />
       ) : (
         <Field label={t('Email address')}>
@@ -204,7 +219,7 @@ export function ConnectAccountForm({
           onChange={(event) => setDisplayName(event.target.value.replace(/[\r\n]/gu, ' '))}
         />
       </Field>
-      {!gmail && (
+      {!gmail && !signIn && (
         <>
           <Field label={t('App password')}>
             <input
@@ -223,7 +238,16 @@ export function ConnectAccountForm({
           </p>
         </>
       )}
-      {!chosen && !gmail && (
+      {signIn && (
+        <SignIn
+          key={signIn.provider}
+          scope={scope}
+          provider={signIn.provider}
+          displayName={displayName.trim()}
+          onCancel={onCancel}
+        />
+      )}
+      {!chosen && !gmail && !signIn && (
         <>
           <ServerFields
             title={t('Incoming server (IMAP)')}
@@ -257,16 +281,18 @@ export function ConnectAccountForm({
           </Field>
         </>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={busy || (gmail && !address)}>
-          {busy ? t('Connecting…') : t('Connect account')}
-        </Button>
-        {onCancel && (
-          <Button variant="ghost" onClick={onCancel}>
-            {t('Cancel')}
+      {!signIn && (
+        <div className="flex gap-2">
+          <Button type="submit" disabled={busy || (gmail && !address)}>
+            {busy ? t('Connecting…') : t('Connect account')}
           </Button>
-        )}
-      </div>
+          {onCancel && (
+            <Button variant="ghost" onClick={onCancel}>
+              {t('Cancel')}
+            </Button>
+          )}
+        </div>
+      )}
     </form>
   )
 }

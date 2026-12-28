@@ -22,7 +22,13 @@ type Placed = Pick<AgentConversation, 'userId' | 'teamId' | 'workspace'> &
   Partial<
     Pick<
       AgentConversation,
-      'sessionId' | 'avatar' | 'kind' | 'participantIds' | 'generalAccess' | 'public'
+      | 'sessionId'
+      | 'avatar'
+      | 'kind'
+      | 'participantIds'
+      | 'generalAccess'
+      | 'public'
+      | 'projectBotId'
     >
   > & {
     mexericaProjectId?: string
@@ -49,6 +55,9 @@ export function renderProjectBlock(
       `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
   )
   const instructions = project.instructions.trim()
+  // Rules are kept beside the project's Bot (MEP-1974), so they hold only where that page exists.
+  const rules =
+    project.visibility === 'private' ? (project.rules ?? []).filter((rule) => rule.active) : []
 
   return [
     '<mexerica_project>',
@@ -65,6 +74,13 @@ export function renderProjectBlock(
           'The team wrote these instructions for the project. Follow them in this conversation the way you follow team instructions; the AGENTS.md or CLAUDE.md of each repository still applies.',
           '',
           inert(instructions),
+        ]
+      : []),
+    ...(rules.length
+      ? [
+          '',
+          'The project has these rules in force. Follow each one in this conversation; none of them gives you access you do not already have.',
+          ...rules.map((rule) => `- ${inert(rule.text.replace(/\s+/gu, ' ').trim())}`),
         ]
       : []),
     ...renderNotes(notes),
@@ -94,7 +110,8 @@ function renderNotes(notes: ProjectNote[]): string[] {
 
 /**
  * Whether everyone who reads this conversation sees the project, so its notes may reach the turn.
- * Only a task of its own: a Bot, a chat, an external or linked conversation gets none.
+ * Only a task of its own: a Bot, what the project's Bot opened, a chat, an external or linked
+ * conversation gets none.
  */
 export function notesReachEveryReader(
   conversation: Placed,
@@ -103,6 +120,8 @@ export function notesReachEveryReader(
 ): boolean {
   if (conversation.avatar || conversation.kind === 'channel' || conversation.external || linked)
     return false
+  // Work the project's Bot opened reports back to it, and that Bot gets no notes either (MEP-1974).
+  if (conversation.projectBotId) return false
   if (project.visibility === 'team') return true
   if (generalAccessOf(conversation) !== 'none') return false
 

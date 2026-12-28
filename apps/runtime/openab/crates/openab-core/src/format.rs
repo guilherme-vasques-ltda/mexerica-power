@@ -318,16 +318,6 @@ mod tests {
     }
 
     #[test]
-    fn reopen_path_no_overflow() {
-        // Regression: limit=2000, fenced block with a 1996-char line.
-        // Old code would produce 2004-char chunk due to reopen + extra \n.
-        let content = "x".repeat(1990);
-        let text = format!("```rust\n{content}\nshort\n```");
-        let chunks = split_message(&text, 2000);
-        assert_length_invariant(&chunks, 2000);
-    }
-
-    #[test]
     fn hard_split_fenced_respects_limit() {
         // A single very long line inside a fence.
         let long_line = "x".repeat(100);

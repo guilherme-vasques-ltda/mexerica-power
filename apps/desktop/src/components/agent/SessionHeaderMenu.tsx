@@ -100,6 +100,7 @@ export function SessionHeaderMenu({
             ? t('Could not watch task')
             : t('Could not unwatch task'),
         err,
+        { fallback: t('Check your connection and try again.') },
       )
     })
   }
@@ -118,11 +119,7 @@ export function SessionHeaderMenu({
       what === 'Link' ? t('Link copied') : isBot ? t('Bot ID copied') : t('Task ID copied')
 
     void copyLinkWithFeedback(value, (text) => navigator.clipboard.writeText(text), {
-      onSuccess: () =>
-        toast.success(copied, undefined, {
-          timeoutMs: 1200,
-          dedupe: false,
-        }),
+      onSuccess: () => toast.success(copied, undefined, { timeoutMs: 1200, dedupe: false }),
       onError: () =>
         toast.error(
           what === 'Link'

@@ -16,16 +16,17 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { isUnnamedTask } from '@/lib/agent/title-fallback'
 import { turnPending } from '@/lib/agent/todos'
-import { COMPUTER_CARDS } from '@/lib/agent/tools-skilled/decision-tools'
 import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { agentBasePrompt } from '@/mexerica/agent-prompt'
+import { coordinationPreferences } from '@/mexerica/agent-prompt/mexerica-role'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { chatVisualsGuide } from '@/mexerica/chat-ui/visuals-guide'
 import { chromeExtNote, chromeExtTurnLine } from '@/mexerica/chrome-extension/tool-module'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import { enginePrompt } from '@/mexerica/engine/instructions'
 import { clientTimeBlockFor } from '@/mexerica/language-prompt'
+import { skybergaTurnLine } from '@/mexerica/skyberga/session-permission'
 import { visualContext, visualWorkGuide } from '@/mexerica/visual-work'
 import {
   buildDiagramMessage,
@@ -50,8 +51,8 @@ import {
 } from './preview-sandbox-notes'
 import { runtimeLabel } from './runtime-provider'
 
-import type { AgentConversation } from '@/lib/agent/db'
 import type { OpenAbProvider } from './runtime-provider'
+import type { AgentConversation } from '@/lib/agent/db'
 
 export type PreviewPromptArgs = {
   coordinationOnly?: boolean
@@ -75,8 +76,8 @@ const runtimeNote = (where: string) =>
     '## This runtime',
     '',
     `You are running as Claude Code ${where}. Use your own shell and file tools. Nuphos capabilities integrate through Claude Code native skills and two MCP servers:`,
-    '- Skills are installed in `.claude/skills` and discovered by Claude Code itself. Use their bundled scripts directly at the paths documented by each skill.',
-    '- Provider skills contain semantic setup scripts. In this native runtime their canonical path is `.claude/skills/<name>/scripts` (a `skills` compatibility link is also present). The runtime supplies a conversation-scoped NUPHOS_TOKEN compatibility credential automatically. Do not inspect, print, copy, or search for that token.',
+    '- Skills are installed in `.claude/skills` and discovered by Claude Code itself. Use their scripts at the paths each skill documents. A file missing there is beside the loaded `SKILL.md`, or in `~/.agents/skills/<name>`.',
+    '- Provider skills contain semantic setup scripts. Their path is `.claude/skills/<name>/scripts` (`skills` links to it). The runtime supplies a conversation-scoped NUPHOS_TOKEN compatibility credential automatically. Do not inspect, print, copy, or search for that token.',
     '- This is a conversation principal rather than a general user session, but it is accepted by the ordinary `/teams/...` APIs. The backend applies this conversation’s team and credential selection automatically. A 403 means that operation or resource is outside the conversation’s capabilities; do not test or search for another token.',
     '- `nuphos-credentials`: use `list_credentials` to refresh the live selection. Use `get_credential` only when a provider skill has no setup script; never put a returned secret on a command line. Selection is per conversation: a credential under `notSelected` is bound to the team but not enabled here. When a task needs one that is not selected or not connected, call `request_user_decision` with category `integration` and its provider in `providers` (for the member\'s own credential, provider `personal`, its (provider, id) pair in `credentials` instead, e.g. `{provider: "personal", id: "github"}`), rather than reporting it missing; in the Desktop app the user connects or selects it from a card below your message. Once it is selected, by the user or by a parent agent, the question is answered and a new message tells you to continue. Never ask in a free-text question to tick a credential in the picker.',
     '- `nuphos-tools`: host-control operations such as decisions, local Desktop actions, team-skill authoring, memory, charts, and channel replies. Nuphos Dashboards, architecture diagrams, triggers, one-shot schedules, databases, knowledge, and instructions use their native skills and canonical Nuphos REST APIs.',
@@ -112,16 +113,14 @@ async function runtimeWhere(runtimeId: string | null | undefined): Promise<strin
   // A Box, or a Linux host with a desktop pool (desktop-pool.ts), gives its sessions one desktop.
   const ownDesktop = device.box || (desktopOpen && !ownScreen)
   // Any other host has nothing to hand over.
-  const handOver =
-    ownDesktop || !COMPUTER_CARDS
-      ? ''
-      : desktopOpen
-        ? '; a sign-in, human check or other step only the user can do goes on this computer’s screen (a page with local_browser show), handed to them with a request_user_decision `computer` card so they can take over from wherever they are'
-        : '; this computer has no screen to hand over: for a sign-in or human check only the user can do, open it on another computer selected for this conversation that has one and hand it over with a request_user_decision `computer` card, its deviceId in `device`; with none, ask for what they can type with a `credential` card, or tell them plainly it cannot be shown to them'
+  const handOver = ownDesktop
+    ? ''
+    : desktopOpen
+      ? '; for a sign-in, human check or private input in the integrated browser, use local_browser handoff and wait for explicit return. Outside that browser, the screen can be handed to them with a request_user_decision `computer` card'
+      : '; this computer has no screen to hand over. For a sign-in or human check, ask before using another computer selected for this conversation. Use local_browser handoff with its deviceId in `device` only when authorized. Otherwise explain the limitation.'
 
-  const card = COMPUTER_CARDS
-    ? '; a sign-in or human check only the user can do is handed to them with a request_user_decision `computer` card for the computer its page is open on, this desktop or another'
-    : ''
+  const card =
+    '; use local_browser handoff for a private browser step. A step in a different app is handed to them with a request_user_decision `computer` card for the computer its page is open on, this desktop or another'
   const machineNote = device.box
     ? '; ignore MACHINE.md’s notes about display :1 and an instabox dashboard'
     : ''
@@ -186,8 +185,6 @@ async function channelsSection(sessionId: string): Promise<string | null> {
 async function credentialAndPermissionWallSections(
   args: PreviewPromptArgs,
 ): Promise<{ credentials: string; permissionWall: string }> {
-  // Parsed before any request is issued: throwing mid-array would leave the
-  // earlier promises unawaited.
   const [access, options] = await Promise.all([
     getAgentCredentialAccess(
       {
@@ -232,6 +229,8 @@ export async function withPageContext(
     sessionId?: string
     teamId?: string | null
     userId?: string
+    actorUserId?: string
+    humanTurn?: boolean
   },
 ): Promise<string | undefined> {
   if (args.restrictedEngineTopic) return turnContext
@@ -249,6 +248,7 @@ export async function withPageContext(
     !args.coordinationOnly &&
       args.provider !== 'mexerica-engine' &&
       (await chromeExtTurnLine(args)),
+    !args.coordinationOnly && args.provider !== 'mexerica-engine' && (await skybergaTurnLine(args)),
     args.teamId && args.sessionId && (await turnPending(args.teamId, args.sessionId)),
   ]
     .filter(Boolean)
@@ -261,12 +261,19 @@ export async function withPageContext(
 export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise<string> {
   if (args.provider === 'mexerica-engine') return enginePrompt(args)
   if (args.coordinationOnly) {
-    const [preferences, clientTime] = await Promise.all([
+    const [preferences, clientTime, coordinator] = await Promise.all([
       loadInstructionsBlock(args.teamId, args.userId),
       clientTimeBlockFor(args.teamId, args.userId).catch(() => ''),
+      args.conversation ?? getConversationBySessionId(args.sessionId).catch(() => null),
     ])
 
-    return [preferences, clientTime, bergaInstructions(false)].filter(Boolean).join('\n\n')
+    return [
+      preferences,
+      clientTime,
+      bergaInstructions(false) + coordinationPreferences(coordinator, args.teamId, args.userId),
+    ]
+      .filter(Boolean)
+      .join('\n\n')
   }
   const noAccess = { credentials: '', permissionWall: '' }
   const [base, cloudAccess, instructions, clientTime, where, taskName, channels, visuals] =
@@ -304,7 +311,7 @@ export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise
     taskName,
     channels,
     previewChannelPromptSection({ teamId: args.teamId, slackThread: args.slackThread }),
-    nativeText(buildNuphosLinksMessage(args.teamId, { nativeClaudeSkills: true })),
+    nativeText(buildNuphosLinksMessage(args.teamId)),
     clientTime,
     instructions,
   ]

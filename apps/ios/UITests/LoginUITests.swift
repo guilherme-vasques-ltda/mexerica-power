@@ -217,7 +217,6 @@ final class LoginUITests: XCTestCase {
         let app = launch()
         capture("Login entry")
         XCTAssertTrue(app.buttons["login.google"].isHittable)
-        XCTAssertFalse(app.buttons["login.email-option"].exists)
         let email = app.textFields["login.email"]
         if !email.isHittable { app.swipeUp() }
         XCTAssertTrue(email.waitForExistence(timeout: 5))

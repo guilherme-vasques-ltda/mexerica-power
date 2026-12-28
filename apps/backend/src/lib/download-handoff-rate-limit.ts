@@ -82,14 +82,7 @@ export function consumeLocal(windows: QuotaWindow[]): DownloadHandoffRateLimitRe
   return 'allowed'
 }
 
-/**
- * Consumes one unit from a single window. A rejected request increments
- * nothing, so retries cannot exhaust the quota. Shared by every backend
- * replica through Redis, so it bounds an attacker across pods too.
- *
- * This is the primitive the email-otp path already uses; exposing it lets the
- * password route apply the same IP-keyed cap instead of nothing.
- */
+/** Consumes one unit from a single window. */
 export async function consumeQuota(window: QuotaWindow): Promise<DownloadHandoffRateLimitResult> {
   if (!redisEnabled()) return consumeLocal([window])
   const result = await withRedis((client) =>

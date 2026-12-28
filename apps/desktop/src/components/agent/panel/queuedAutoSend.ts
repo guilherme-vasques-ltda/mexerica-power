@@ -195,12 +195,6 @@ export function runtimeSendRefusal(snapshot: RuntimeExecution | undefined): stri
   return takes ? null : shownRuntimeStateLabel(snapshot)
 }
 
-/** An unsaved fork has no server session to report a runtime state, so its first
- *  send goes out at once, like a new chat's; sends during that one queue. */
-export function sendsAsNewSession(tab: Pick<Tab, 'unsaved' | 'streaming'>): boolean {
-  return tab.unsaved === true && !tab.streaming
-}
-
 /** Show a message as waiting in the session queue. */
 export function showQueued(tab: Tab, draft: SendDraft): Tab {
   const queued = (tab.queued ?? []).filter((item) => item.id !== draft.id)
@@ -219,7 +213,6 @@ export function showTurnQueued(tab: Tab, draft: SendDraft | undefined): Tab {
     streamId: null,
     streamStartedAt: null,
     phase: null,
-    autoResumeAttempts: 0,
     error: null,
     agentSetupRequired: null,
   }

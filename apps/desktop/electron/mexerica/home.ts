@@ -3,6 +3,7 @@ import { FOLDER_NOT_FOUND } from '../../src/mexerica/trigger-editor/automationAc
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 
 import { withRealFolder } from './automation-folder.ts'
+import { failureText } from './failure-text.ts'
 
 import type { HomeOperation, HomeResponse } from '../../src/mexerica/home/contract.ts'
 
@@ -20,10 +21,11 @@ export async function runHome(teamId: string, asked: HomeOperation): Promise<Hom
 
     return { ok: true, value: await callJson(method, path, body, 30_000, account) }
   } catch (error) {
-    if (error instanceof AtlasHttpError)
-      return { ok: false, status: error.status, message: error.message }
-
-    return { ok: false, status: 0, message: 'Home unavailable' }
+    return {
+      ok: false,
+      status: error instanceof AtlasHttpError ? error.status : 0,
+      message: failureText(error, 'Home unavailable'),
+    }
   }
 }
 

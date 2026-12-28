@@ -47,7 +47,6 @@ export function openHeldConversation(ctx: HeldConversationCtx, prompt: string): 
     streamId: null,
     streamStartedAt: null,
     error: null,
-    autoResumeAttempts: 0,
     credentialAccess,
     readOnly: false,
     slackThread: null,

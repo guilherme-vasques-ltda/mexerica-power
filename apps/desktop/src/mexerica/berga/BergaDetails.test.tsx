@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-let offers = { botStorage: true, tools: true, privateRooms: true }
+let offers = { botStorage: true, tools: true }
 let bergaSections = false
 
 mock.module('../../components/channels/BotRuntimeSection', () => ({
@@ -24,9 +24,6 @@ mock.module('../files/use-bot-files', () => ({
 }))
 mock.module('../bot-tools/use-bot-tools', () => ({
   useBotToolsOffer: () => (offers.tools ? { translation: false } : null),
-}))
-mock.module('../private-room/use-private-room', () => ({
-  usePrivateCapabilities: () => ({ privateRooms: offers.privateRooms }),
 }))
 mock.module('./queries', () => ({ useBergaBotSections: () => bergaSections }))
 mock.module('./director/DirectorEntry', () => ({ DirectorEntry: () => null }))
@@ -52,18 +49,16 @@ const render = (onOpenSession?: (id: string) => void) =>
   )
 
 test("BERGA's details show a Bot's sections, with Runtime live for its owner", () => {
-  offers = { botStorage: true, tools: true, privateRooms: true }
+  offers = { botStorage: true, tools: true }
   const html = render()
 
   for (const title of ['Berga', 'Job', 'Desktop', 'Files', 'Bot tools'])
     assert.ok(html.includes(title), `${title} is shown`)
-  // Incognito opens from the chat's header, not from a card here.
-  assert.ok(!html.includes('Private conversation'))
   assert.match(html, /data-runtime="berga-1" data-owned="true"/)
 })
 
 test('what BERGA cannot do is shown off, with the reason, and opens nothing', () => {
-  offers = { botStorage: true, tools: true, privateRooms: true }
+  offers = { botStorage: true, tools: true }
   const html = render()
 
   const off = html.match(/<button[^>]*disabled=""[^>]*>/g) ?? []
@@ -83,7 +78,7 @@ test('what BERGA cannot do is shown off, with the reason, and opens nothing', ()
 })
 
 test('a section the server does not offer Bots stays out for BERGA too', () => {
-  offers = { botStorage: false, tools: false, privateRooms: false }
+  offers = { botStorage: false, tools: false }
   const html = render()
 
   for (const title of ['Files', 'Bot tools']) assert.ok(!html.includes(title), `${title} is hidden`)
@@ -91,7 +86,7 @@ test('a section the server does not offer Bots stays out for BERGA too', () => {
 })
 
 test('where the server lets BERGA use them, its Files and Bot tools work', () => {
-  offers = { botStorage: true, tools: true, privateRooms: true }
+  offers = { botStorage: true, tools: true }
   bergaSections = true
   const html = render()
 
@@ -103,7 +98,7 @@ test('where the server lets BERGA use them, its Files and Bot tools work', () =>
 })
 
 test('where the server lets BERGA work as a Bot, its card offers its Task and says nothing is off', () => {
-  offers = { botStorage: true, tools: true, privateRooms: true }
+  offers = { botStorage: true, tools: true }
   bergaSections = true
   const html = render(() => {})
 

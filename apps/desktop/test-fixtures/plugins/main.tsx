@@ -17,7 +17,7 @@ const { pluginKeys } = await import('../../src/mexerica/plugins/queries')
 const { ChatDemo } = await import('./chat')
 const { BotWhatsappSection } = await import('../../src/mexerica/whatsapp/WhatsappSection')
 const { chatSnapshot } = await import('./chatData')
-const { catalogApi } = await import('./catalog-fixture')
+const { catalogApi, mailAccountsApi } = await import('./catalog-fixture')
 
 await import('../../src/index.css')
 await import('../../src/mexerica/theme/classic.css')
@@ -158,6 +158,7 @@ const previewApi = {
   agentListConversations: () => Promise.resolve({ conversations: bots, nextCursor: null }),
   ...componentsApi(),
   mexericaPluginCatalog: catalogApi(params.get('catalog')),
+  mexericaMail: mailAccountsApi(),
   mexericaWhatsappCapabilities: async () => ({
     riskNoticeVersion: 1,
     pairing: ['qr', 'code'],
@@ -255,7 +256,7 @@ export function Demo() {
           <p className="text-xs text-secondary">Fim do painel</p>
         </main>
       ) : page === 'plugins' ? (
-        <PluginsPage teamId="demo" userId="demo" />
+        <PluginsPage teamId="demo" userId="demo" onSelectPage={() => {}} />
       ) : page === 'chat' ? (
         <ChatDemo />
       ) : (
