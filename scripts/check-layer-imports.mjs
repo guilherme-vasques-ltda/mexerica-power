@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -164,6 +165,19 @@ export function classifyEdge(fromFile, resolvedTarget, typeOnly, rules = LAYER_R
   return matched
 }
 
+const LOCAL_SPECIFIER = /['"`]((?:\.\.?|@)\/[^'"`\n]*)/gu
+
+/** Parsing is the slow part, so only a file that names some path across a layer is parsed. */
+function namesAnotherLayer(file, text, rules) {
+  const from = rules.filter((rule) => file.startsWith(rule.from))
+
+  return [...text.matchAll(LOCAL_SPECIFIER)].some(([, specifier]) => {
+    const target = resolveSpecifier(file, specifier)
+
+    return target !== null && from.some((rule) => target.startsWith(rule.to))
+  })
+}
+
 export function scanFiles(files, readSource, rules = LAYER_RULES) {
   const edges = Object.fromEntries(rules.map((rule) => [rule.id, []]))
 
@@ -171,6 +185,7 @@ export function scanFiles(files, readSource, rules = LAYER_RULES) {
     const normalizedFile = file.replaceAll('\\', '/')
     const text = readSource(normalizedFile)
 
+    if (!namesAnotherLayer(normalizedFile, text, rules)) continue
     for (const { specifier, typeOnly } of extractImports(text, normalizedFile)) {
       const resolved = resolveSpecifier(normalizedFile, specifier)
 
