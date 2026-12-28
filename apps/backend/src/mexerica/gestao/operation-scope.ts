@@ -3,6 +3,7 @@ import { supportChatOn } from '../support-chat/switch'
 import {
   gestaoMe,
   isPeopleCapability,
+  PAGES_READ,
   PEOPLE_PACKAGE_CAPABILITIES,
   restrictedCapabilities,
   TICKET_CAPABILITIES,
@@ -33,11 +34,15 @@ export const meOperation: Operation = {
 export function operationScope(
   operator: string | undefined,
   review: boolean,
-  people: boolean,
   tickets: boolean,
+  flags: { peopleEnabled?: () => boolean; pagesEnabled?: () => boolean },
 ) {
+  const people = flags.peopleEnabled?.() === true
+  const pagesGranted = Boolean(operator && people && flags.pagesEnabled?.() === true)
+
   return {
     includes(key: string, operation: Operation) {
+      if (operation.capability === PAGES_READ) return pagesGranted
       if (publicationReviewOperation(key)) return review
       if (people && PEOPLE_PACKAGE_CAPABILITIES.some((cap) => cap === operation.capability))
         return true
@@ -45,9 +50,13 @@ export function operationScope(
 
       return !isPeopleCapability(operation.capability) && managementOperationAllowed(key, operator)
     },
-    capabilities(current: GestaoCapability[]) {
+    capabilities(current: GestaoCapability[]): GestaoCapability[] {
       if (operator)
-        return [...restrictedCapabilities(review, people), ...(tickets ? TICKET_CAPABILITIES : [])]
+        return [
+          ...restrictedCapabilities(review, people),
+          ...(tickets ? TICKET_CAPABILITIES : []),
+          ...(pagesGranted ? ([PAGES_READ] as const) : []),
+        ]
 
       return people ? current : current.filter((cap) => !isPeopleCapability(cap))
     },

@@ -8,6 +8,7 @@ import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
 import { peopleOperations } from './people-operations'
+import { pageOperations } from './page-operations'
 import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { stockOperations } from './stock'
@@ -118,6 +119,7 @@ export function createOperations(deps: {
 
   return {
     ...peopleOperations(deps.termHmac, deps.people),
+    ...pageOperations(deps.termHmac),
     ...personActionOperations(deps.personActions),
     ...stockOperations(deps.stock),
     ...moderationOperations(),

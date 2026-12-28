@@ -62,6 +62,11 @@ bun run dev
 
 ## Environment Variables and Config Sync
 
+`MEXERICA_GESTAO_PAGES_ENABLED` defaults to `false`. It offers Pages in Gestão only to the
+designated moderation owner after enabling People and configuring the Pages gateway. It is
+independent of publication review. Update the Pages database, Worker and gateway for independent
+suspension sources before enabling it; disabling it does not lift any suspension.
+
 All backend environment variables are cataloged in [`.env.example`](.env.example)
 and read exclusively through [`src/config.ts`](src/config.ts) and the typed
 helpers in [`src/config/env.ts`](src/config/env.ts) (`required()`, `optional()`,

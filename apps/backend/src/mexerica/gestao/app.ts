@@ -27,6 +27,7 @@ type Deps = {
   moderationOperator?: () => string | undefined
   publicationReview?: () => boolean
   peopleEnabled?: () => boolean
+  pagesEnabled?: () => boolean
   authorize?: typeof authorizeGestao
   record?: typeof recordGestaoEntry
   endSession?: typeof endGestaoSession
@@ -152,7 +153,7 @@ export function createGestaoApp(deps: Deps) {
     const operator = deps.moderationOperator?.()
     const review = Boolean(operator && deps.publicationReview?.())
     const tickets = supportChatOn()
-    const scope = operationScope(operator, review, deps.peopleEnabled?.() === true, tickets)
+    const scope = operationScope(operator, review, tickets, deps)
     const candidate = exact ? operations[key] : undefined
     const operation = candidate && scope.includes(key, candidate) ? candidate : undefined
     const step = exact ? signIn[key] : undefined

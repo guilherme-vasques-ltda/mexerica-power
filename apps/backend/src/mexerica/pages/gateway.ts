@@ -36,7 +36,12 @@ export type ModeratedPage = {
   version: number
   visibility: 'private' | 'link'
   suspended: number
+  updated?: number
+  suspendedByPages?: number
+  suspendedByReports?: number
 }
+
+export type PageSuspensionSource = 'pages' | 'reports'
 
 export type PublishedPages = {
   stats: {
@@ -76,6 +81,8 @@ export type PageDecision = { id: string; pageId: string; version: number } & Pag
 type Actions = {
   find: [{ slug: string }, ModeratedPage]
   suspend: [{ suspended: boolean }, { owner: string; suspended: boolean }]
+  setSuspension: [{ source: PageSuspensionSource; suspended: boolean }, { owner: string }]
+  report: [object, { month: string; totals: Record<string, number> }]
   publish: [{ input: PageInput }, { pageId: string; version: number }]
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
@@ -121,6 +128,8 @@ export async function callPages<A extends keyof Actions>(
     throw new AppError(503, 'pages_unreachable', 'Published pages are not available right now')
   }
   if (status === 200 && body?.result !== undefined) return body.result
+  if (action === 'setSuspension' && status === 404 && body?.error === 'not_found')
+    throw new AppError(404, 'pages_not_found', 'Scoped suspensions are not available')
   const refusal = status === 503 ? undefined : REFUSALS[body?.error ?? '']
 
   if (refusal) throw new AppError(refusal[0], `pages_${String(body?.error)}`, refusal[1])

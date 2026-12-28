@@ -4,6 +4,7 @@
 export const GESTAO_CONTRACT_VERSION = 'v1'
 
 export const TICKET_CAPABILITIES = ['tickets.read', 'tickets.write'] as const
+export const PAGES_READ = 'pages.read'
 
 /** The ordinary management capabilities v1 knows. */
 export const GESTAO_CAPABILITIES = [
@@ -30,6 +31,7 @@ export type GestaoCapability =
   | (typeof GESTAO_CAPABILITIES)[number]
   | (typeof MODERATION_CAPABILITIES)[number]
   | (typeof PUBLICATION_CAPABILITIES)[number]
+  | typeof PAGES_READ
 
 export const restrictedCapabilities = (review: boolean, people = false): GestaoCapability[] => [
   'self.read',
@@ -103,6 +105,7 @@ export function readGestaoMe(body: unknown): { capabilities: GestaoCapability[] 
           ...GESTAO_CAPABILITIES,
           ...MODERATION_CAPABILITIES,
           ...PUBLICATION_CAPABILITIES,
+          PAGES_READ,
         ] as readonly unknown[]
       ).includes(item),
     ),

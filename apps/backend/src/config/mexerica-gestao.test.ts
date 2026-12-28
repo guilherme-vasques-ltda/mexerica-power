@@ -5,6 +5,7 @@ import { mexericaGestaoConfig } from './mexerica-gestao'
 const keys = [
   'MEXERICA_GESTAO_ENABLED',
   'MEXERICA_GESTAO_PEOPLE_ENABLED',
+  'MEXERICA_GESTAO_PAGES_ENABLED',
   'MEXERICA_GESTAO_ORIGIN',
   'MEXERICA_GESTAO_CHANNEL_SECRET',
   'MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS',
@@ -34,6 +35,7 @@ describe('mexericaGestaoConfig', () => {
     expect(mexericaGestaoConfig()).toEqual({
       enabled: false,
       peopleEnabled: false,
+      pagesEnabled: false,
       port: 3010,
       listenHost: undefined,
       entry: null,

@@ -13,7 +13,14 @@ import { operatorChallenge, verifyOperatorPasskey } from './login'
 import type { verifyAuthenticationResponse } from '@/lib/identity/webauthn'
 
 export const CONFIRMATION_TTL_MS = 2 * 60_000
-export const PERSON_ACTIONS = ['block', 'unblock', 'delete'] as const
+export const PERSON_ACTIONS = [
+  'block',
+  'unblock',
+  'delete',
+  'suspend-pages',
+  'restore-pages',
+  'restore-reported-pages',
+] as const
 export type PersonAction = (typeof PERSON_ACTIONS)[number]
 
 export type Asker = { userId: string; sessionId: string; clientIp?: string }
