@@ -48,6 +48,7 @@ describe.skipIf(!enabled)('private moderation actions', () => {
       role: 'user' as const,
       parts: [{ type: 'text', text: 'Another synthetic message' }],
     }
+
     await agentMessages().insertMany(
       [post, neighbour].map(({ id, role, parts }, index) => ({
         ...scope,
