@@ -29,8 +29,6 @@ import { lastTurnTooLong } from './reply-failed'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 
-export { remindUnanswered } from './channel-unanswered'
-
 /** Who a channel's wake notice is from: the channel, never a person. */
 export const channelNoticeSender = (
   teamId: string,
