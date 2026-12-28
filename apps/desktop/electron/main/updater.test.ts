@@ -15,9 +15,11 @@ const userData = mkdtempSync(join(tmpdir(), 'updater-test-'))
 const restartFile = join(userData, 'update-restart.json')
 /** Electron's autoUpdater, which is Squirrel.Mac on macOS. */
 let stagingFails = false
+let stagingHangs = false
 const squirrel = Object.assign(new EventEmitter(), {
   /** The separate channel hands the download over only when a restart is wanted. */
   checkForUpdates() {
+    if (stagingHangs) return
     setImmediate(() => {
       fake.log.push(`squirrel ${stagingFails ? 'failed' : 'staged'} ${fake.published}`)
       if (stagingFails) squirrel.emit('error', new Error('Squirrel.Mac could not stage the update'))
@@ -342,6 +344,32 @@ test('a staged update withdrawn meanwhile is said, and only a signed answer says
   await poll()
   assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
   assert.ok(!fake.log.includes('show checking'))
+})
+
+test('an update Squirrel.Mac finishes taking after the wait ran out is still known to be staged', async (t) => {
+  recovering = true
+  nextProof = 'slow'
+  const auto = await idleRestart()
+
+  stagingHangs = true
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    const install = auto.install('0.113.1', gateAnswering(true, true))
+
+    await settle()
+    t.mock.timers.tick(5 * 60_000)
+    await assert.rejects(install, /took too long/)
+  } finally {
+    t.mock.timers.reset()
+    stagingHangs = false
+  }
+  assert.ok(!fake.log.includes('quit'))
+  squirrel.emit('update-downloaded')
+  await settle()
+  fake.checkFails = true
+  fake.checkFailure = 'Desktop updates are temporarily revoked'
+  await poll()
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
 })
 
 test('an announcement that no longer offers the staged update says so', async () => {
