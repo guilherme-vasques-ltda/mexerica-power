@@ -195,7 +195,11 @@ export async function getNuphosUserForCredential(
 ): Promise<NuphosUser | null> {
   if (!MongoObjectId.isValid(userId)) return null
   const user = await users().findOne(
-    { _id: new MongoObjectId(userId), deletedAt: { $exists: false } },
+    {
+      _id: new MongoObjectId(userId),
+      deletedAt: { $exists: false },
+      moderationSuspendedAt: { $exists: false },
+    },
     { session },
   )
 

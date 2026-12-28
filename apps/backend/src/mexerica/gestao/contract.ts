@@ -21,7 +21,10 @@ export const GESTAO_CAPABILITIES = [
   'stock.write',
 ] as const
 
-export type GestaoCapability = (typeof GESTAO_CAPABILITIES)[number]
+const MODERATION_CAPABILITIES = ['moderation.read', 'moderation.decide'] as const
+
+export type GestaoCapability =
+  (typeof GESTAO_CAPABILITIES)[number] | (typeof MODERATION_CAPABILITIES)[number]
 
 export const GESTAO_ROLES = ['owner', 'viewer'] as const
 
@@ -73,7 +76,7 @@ export function readGestaoMe(body: unknown): { capabilities: GestaoCapability[] 
 
   return {
     capabilities: raw.filter((item): item is GestaoCapability =>
-      (GESTAO_CAPABILITIES as readonly unknown[]).includes(item),
+      ([...GESTAO_CAPABILITIES, ...MODERATION_CAPABILITIES] as readonly unknown[]).includes(item),
     ),
   }
 }

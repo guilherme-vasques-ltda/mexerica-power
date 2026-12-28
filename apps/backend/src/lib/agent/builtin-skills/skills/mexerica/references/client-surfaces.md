@@ -194,4 +194,4 @@ Support receives your reason and an account reference. A message report also inc
 
 In a direct conversation with another team member, open **More → Block member**. Neither of you can send the other direct messages or direct chat invites in this team, and alerts for each other's @mentions stop. This doesn't remove the chat history, hide shared group messages or change anyone's team role or administrative access. Select **Unblock member** in the same menu to remove your block. If the other person also blocked you, their block stays in place.
 
-Server operators can review reports in **Management → Support tickets**, via the same queue used for support. Its notification contains only a ticket reference. Reporting depends on the official server's existing support setup. In a blocked direct chat, neither person can add members or Bots.
+The designated Mexerica administrator reviews reports in the private **Management → Reports** queue. The alert contains only a report reference. After a decision, the report evidence is removed from the active database. In a blocked direct chat, neither person can add members or Bots.

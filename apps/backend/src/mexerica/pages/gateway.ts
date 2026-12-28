@@ -30,6 +30,14 @@ export type PublishedPage = {
   expiresAt?: number
 }
 
+export type ModeratedPage = {
+  id: string
+  owner: string
+  version: number
+  visibility: 'private' | 'link'
+  suspended: number
+}
+
 export type PublishedPages = {
   stats: {
     used: number
@@ -52,6 +60,8 @@ export type PageInput = {
 } & ({ slug: string; cloudUntil?: number } | { pageId: string; baseVersion: number })
 
 type Actions = {
+  find: [{ slug: string }, ModeratedPage]
+  suspend: [{ suspended: boolean }, { owner: string; suspended: boolean }]
   publish: [{ input: PageInput }, { pageId: string; version: number }]
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
