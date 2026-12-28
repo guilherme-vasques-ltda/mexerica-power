@@ -167,6 +167,7 @@ export function createProjectRoutes(
         commentsOn(),
         workflowsOn(),
         (deps.drive ?? (() => config.mexericaBotStorage.shared))(),
+        config.mexericaDeliverableApprovals,
       ),
     ),
   )

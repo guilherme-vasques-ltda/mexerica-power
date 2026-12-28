@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import clsx from 'clsx'
-import { History, MessageSquare } from 'lucide-react'
+import { History } from 'lucide-react'
 import { useState } from 'react'
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog'
@@ -13,12 +12,14 @@ import { queryClient } from '../../../lib/query/client'
 import { LoadFailed } from '../../../views/settings/shared'
 import { VersionDiff } from '../../text-compare/VersionDiff'
 
+import { useCapability } from '../../projects/queries'
+import { Approval, VersionList } from './VersionApproval'
 import { isDeliverableConflict, isDeliverableForbidden, isDeliverableMissing } from './client'
 import { DeliverableMissing, DeliverableSkeleton } from './DeliverableParts'
 import { DeliverableSubpage } from './DeliverableSubpage'
 import { DeliverableSummaryAction } from './DeliverySummary'
 import { listVersions, readVersion, restoreVersion } from './history'
-import { authorName, commentDateLabel } from './labels'
+import { authorName } from './labels'
 import { openDeliverablesPage } from './navigation'
 import {
   deliverableKeys,
@@ -133,8 +134,12 @@ function VersionHistory({
     { queryKey: keys, queryFn: () => listVersions(teamId, item.projectId, item.id) },
     queryClient,
   )
+  const approvals = useCapability(teamId, 'deliverableApprovals')
   const earlier = (versions.data ?? []).filter((row) => row.revision !== item.revision)
-  const chosen = picked ?? earlier.at(0)?.revision ?? null
+  const chosen =
+    picked ??
+    earlier.at(0)?.revision ??
+    (approvals ? (versions.data?.at(0)?.revision ?? null) : null)
   const version = useQuery(
     {
       queryKey: [...keys, chosen],
@@ -167,6 +172,7 @@ function VersionHistory({
   return (
     <div className="flex flex-col gap-5 text-sm text-main md:flex-row">
       <VersionList
+        approvals={approvals}
         rows={versions.data ?? []}
         current={item.revision}
         chosen={chosen}
@@ -181,8 +187,12 @@ function VersionHistory({
           <p className="text-secondary">{t('No earlier versions')}</p>
         )}
         {version.isError && <p className="text-error">{t('Could not load this version')}</p>}
-        {shown && (
+        {shown && !version.isError && approvals && (
+          <Approval teamId={teamId} item={item} version={shown} />
+        )}
+        {shown && !version.isError && shown.revision !== item.revision && (
           <VersionCompare
+            key={shown.revision}
             shown={shown}
             item={item}
             pending={restore.isPending}
@@ -191,60 +201,6 @@ function VersionHistory({
         )}
       </section>
     </div>
-  )
-}
-
-function VersionList({
-  rows,
-  current,
-  chosen,
-  who,
-  onPick,
-  onOpenConversation,
-}: {
-  rows: DeliverableVersion[]
-  current: number
-  chosen: number | null
-  who: (row: DeliverableVersion) => string
-  onPick: (revision: number) => void
-  onOpenConversation: (sessionId: string) => void
-}) {
-  return (
-    <ol className="shrink-0 space-y-1 md:w-[240px]" aria-label={t('Version history')}>
-      {rows.map((row) => (
-        <li key={row.revision}>
-          <button
-            type="button"
-            aria-current={row.revision === chosen ? 'true' : undefined}
-            disabled={row.revision === current}
-            onClick={() => onPick(row.revision)}
-            className={clsx(
-              'w-full rounded-lg px-2.5 py-2 text-left outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus disabled:cursor-default disabled:hover:bg-transparent',
-              row.revision === chosen && 'bg-state-selected',
-            )}
-          >
-            <span className="block text-[12.5px] font-medium">
-              {row.revision === current
-                ? t('Current version · v{n}', { n: row.revision })
-                : `v${String(row.revision)}`}
-            </span>
-            <span className="block text-[11.5px] text-tertiary">
-              {who(row)} · {commentDateLabel(row.createdAt)}
-            </span>
-          </button>
-          {row.author.sessionId && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => onOpenConversation(row.author.sessionId ?? '')}
-            >
-              <MessageSquare className="size-3" aria-hidden />
-              {t('Open conversation')}
-            </Button>
-          )}
-        </li>
-      ))}
-    </ol>
   )
 }
 

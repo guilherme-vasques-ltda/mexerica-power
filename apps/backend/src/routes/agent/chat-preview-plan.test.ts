@@ -248,7 +248,7 @@ test('a step is shortened, tidied and bounded before it is shown', async () => {
   )
   const [todos] = plans(frames) as { content: string }[][]
 
-  expect(todos).toHaveLength(50)
+  expect(todos).toHaveLength(82)
   expect(todos![0]!.content).toHaveLength(200)
   expect(todos![1]!.content).toBe('Two lines')
   expect(todos![2]!.content).toBe('Extra 0')
@@ -516,4 +516,36 @@ test('a step the app saw proven is saved as checked, and a helper or the agent i
 
   expect((await saved(false))?.checked).toMatchObject({ kind: 'command', callId: 'call-1' })
   expect(await saved(true)).toEqual({ content: 'Run `pnpm test`', status: 'completed' })
+})
+
+test('the stream and transcript keep the active and remaining steps beyond fifty', async () => {
+  const completed = Array<string>(50).fill('completed')
+  const frames = await turn((send) =>
+    send(claudePlan(...completed, 'in_progress', 'pending', 'pending', 'pending')),
+  )
+  const expected = { content: 'Step 51', status: 'in_progress' }
+
+  expect((plans(frames)[0] as unknown[])[50]).toEqual(expected)
+  const saved = finished.find(({ toolCallId }) => String(toolCallId).startsWith('acp-plan-'))
+
+  expect((saved?.input as { todos: unknown[] }).todos).toHaveLength(54)
+  expect((saved?.input as { todos: unknown[] }).todos[50]).toEqual(expected)
+})
+
+test('the server declares whether a list at the old limit or beyond the current limit is partial', async () => {
+  const frames = await turn((send) => {
+    send(claudePlan(...Array<string>(50).fill('completed')))
+    send(claudePlan(...Array<string>(250).fill('completed')))
+  })
+  const inputs = shown(frames)
+    .filter(({ type }) => type === 'tool-input-available')
+    .map(({ input }) => input as { todos: unknown[]; partial?: boolean })
+
+  expect(inputs.map(({ todos, partial }) => [todos.length, partial])).toEqual([
+    [50, false],
+    [200, true],
+  ])
+  expect(
+    finished.find(({ toolCallId }) => String(toolCallId).startsWith('acp-plan-'))?.input,
+  ).toMatchObject({ partial: true })
 })

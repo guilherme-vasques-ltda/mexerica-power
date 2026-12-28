@@ -1201,3 +1201,30 @@ test('the monthly question is read whole and answered only with keep or pause', 
       bergaRequest(team, { kind: 'autopilotReview', ...bad } as Parameters<typeof bergaRequest>[1]),
     )
 })
+
+test('only a running step may report a current usage hold', () => {
+  const steps = [
+    { status: 'running', usageHeld: true },
+    { status: 'running' },
+    { status: 'waiting', usageHeld: true },
+    { status: 'completed', usageHeld: true },
+    { status: 'running', usageHeld: 'true' },
+  ]
+  const [live, stopped] = parseTower({
+    items: [],
+    requests: [
+      { id: 'one', status: 'running', steps },
+      { id: 'two', status: 'stopped', steps },
+    ],
+  }).requests
+
+  assert.equal(stepLabel(live!.steps[0]!), 'Usage limit reached')
+  assert.deepEqual(
+    live!.steps.map((step) => !!step.usageHeld),
+    [true, false, false, false, false],
+  )
+  assert.equal(
+    stopped!.steps.some((step) => step.usageHeld),
+    false,
+  )
+})

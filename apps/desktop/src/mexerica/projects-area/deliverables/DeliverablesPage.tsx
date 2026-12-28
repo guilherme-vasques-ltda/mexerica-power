@@ -15,6 +15,7 @@ import { ProjectPageFrame } from '../../projects/PageFrame'
 import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
 
+import { ApprovedPackage } from './ApprovedPackage'
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
 import { DeliverablesZipBar } from './DeliverablesZipBar'
@@ -188,6 +189,15 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
               options={[{ value: '', label: t('All statuses|deliverable') }, ...statusOptions()]}
               onValueChange={setStatus}
             />
+            {list.isSuccess && visible.length > 0 && (
+              <ApprovedPackage
+                key={JSON.stringify([teamId, userId, projectId])}
+                teamId={teamId}
+                projectId={projectId}
+                items={visible}
+                zipName={zipName}
+              />
+            )}
             {(list.isLoading || list.isSuccess) && (
               <div className="sm:ml-auto">
                 <DeliverablesZipBar

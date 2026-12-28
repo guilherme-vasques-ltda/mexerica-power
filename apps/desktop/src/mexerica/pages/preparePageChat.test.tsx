@@ -113,3 +113,32 @@ test('discard both files on cancellation, lost access, or a different destinatio
   assert.deepEqual(finished.splice(0), [false, false, false, false])
   assert.equal(channelSeed('chat'), null)
 })
+
+test('one chat draft for a single viewed revision with two captures and no partial handoff', async () => {
+  let complete = false
+
+  window.api.mexericaStagePage = async (_id, _bytes, screens) => {
+    if (!Array.isArray(screens)) throw new Error('Expected a batch')
+    assert.deepEqual(
+      screens.map((s) => new Uint8Array(s)[0]),
+      [1, 3],
+    )
+
+    return { id: 'batch', files: complete ? ['page', 'first', 'third'] : ['page', 'first'] }
+  }
+  const batch = {
+    ...comment,
+    text: '1. Drive v2 · Title\n2. Drive v2 · Button',
+    screenshot: [Uint8Array.of(1).buffer, Uint8Array.of(3).buffer],
+  }
+  const send = () => preparePageChat(origin, 'Sales', bytes, open, 'owner', batch)
+
+  await assert.rejects(send(), /Incomplete page attachments/)
+  assert.equal(channelSeed('chat'), null)
+  complete = true
+  assert.equal(await send(), true)
+  assert.deepEqual(finished.splice(0), [false, true])
+  assert.deepEqual(channelSeed('chat')?.filePaths, ['page', 'first', 'third'])
+  assert.equal(channelSeed('chat')?.text, 'Sales: ' + batch.text)
+  consumeChannelSeed('chat')
+})

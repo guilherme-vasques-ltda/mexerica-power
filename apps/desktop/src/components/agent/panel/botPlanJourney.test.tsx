@@ -128,7 +128,7 @@ test('the strip follows the list as the server streams it, turn after turn', asy
     person('u1', 'Agora confira os valores'),
     { id: 'a2', role: 'assistant', parts: live(turns[1], firstPlan) },
   ]
-  const items = liveTurnPlan(midway)
+  const items = liveTurnPlan(midway)?.items
 
   assert.equal(items?.length, 4)
   const strip = await render(true, midway, createElement(PlanStrip, { items: items ?? [] }))
@@ -137,7 +137,7 @@ test('the strip follows the list as the server streams it, turn after turn', asy
   const later: Message[] = [midway[0], { id: 'a2', role: 'assistant', parts: live(turns[1]) }]
 
   assert.deepEqual(
-    liveTurnPlan(later)?.map((item) => item.status),
+    liveTurnPlan(later)?.items.map((item) => item.status),
     ['completed', 'in_progress', 'pending', 'dropped'],
   )
 })
@@ -157,7 +157,7 @@ test('the turn ends with its last list once, and a reload with history shows the
     assert.deepEqual(lineIds(container, '2 steps done'), ['a1'])
     assert.deepEqual(lineIds(container, '1 of 3 steps done'), ['a2'])
     assert.deepEqual(
-      endedTurnPlan(list, 'a2')?.map((item) => item.text),
+      endedTurnPlan(list, 'a2')?.items.map((item) => item.text),
       [
         'Conferir os valores',
         '[•••]',

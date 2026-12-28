@@ -34,16 +34,22 @@ export function createPreviewPlanDisplay(
 ) {
   const toolCallId = `${PLAN_TOOL_CALL_PREFIX}${randomUUID()}`
   const steps = createWorkSteps()
+  let partial: boolean | undefined
+  const input = (todos: ReturnType<typeof steps.list>) => ({
+    todos,
+    ...(partial === undefined ? {} : { partial }),
+  })
 
   return {
     show: (update: Update<'plan'>): string => {
+      partial = update.partial
       handlePreviewToolUpdate(emit, log, {
         kind: 'tool',
         toolCallId,
         title: PLAN_TOOL,
         status: 'completed',
         revealed: true,
-        rawInput: { todos: steps.report(update.entries) },
+        rawInput: input(steps.report(update.entries)),
       })
 
       return toolCallId
@@ -59,7 +65,7 @@ export function createPreviewPlanDisplay(
       if (!call || call.hidden || call.parentToolUseId) return
       steps.result(update, call.input)
       if (!steps.call(update.toolCallId)) return
-      log.record(toolCallId, PLAN_TOOL, { todos: steps.list() })
+      log.record(toolCallId, PLAN_TOOL, input(steps.list()))
     },
   }
 }

@@ -11,9 +11,11 @@ import { errorHandler } from '@/lib/errors'
 import { createProjectRoutes } from '@/mexerica/projects/routes'
 
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
+import { MAX_RUNNING_PER_TEAM } from './policy'
 import { reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
+import type { WorkflowRun } from './store'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/mexerica/projects/route-env'
 import type { ProjectDoc } from '@/mexerica/projects/schema'
@@ -300,6 +302,84 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
 
     expect(res.status).toBe(409)
     expect(await res.json()).toMatchObject({ error: { code: 'too_many_runs' } })
+  })
+
+  test('the project sees a reason only while the run is queued and capacity is full', async () => {
+    const { call, as } = await harness()
+    const created = await call(
+      'POST',
+      `/${projectA}/workflows`,
+      createBody({ maxConcurrentRuns: 1 }),
+    )
+    const workflowId = ((await created.json()) as { id: string }).id
+    const run = await startRun(
+      { teamId: teamA, projectId: projectA, workflowId, startedBy: ANA },
+      NOW,
+    )
+    const id = run._id.toHexString()
+    const { openSlot: _, ...base } = run
+    const occupied = (over: Partial<WorkflowRun>): WorkflowRun => ({
+      ...base,
+      _id: new ObjectId(),
+      status: 'running',
+      ...over,
+    })
+    const read = async () => {
+      const reply = await call('GET', `/${projectA}/workflows`)
+      const data = (await reply.json()) as {
+        runs: { id: string; status: string; queueWait?: string }[]
+      }
+
+      return data.runs.find((row) => row.id === id)
+    }
+    const otherWorkflow = new ObjectId()
+
+    await workflowRuns().insertMany(
+      Array.from({ length: MAX_RUNNING_PER_TEAM }, () => occupied({ teamId: teamB })),
+    )
+    const approval = occupied({ status: 'waiting_approval' })
+    const repair = occupied({
+      repair: {
+        automationId: 'other-work',
+        ownerUserId: ANA,
+        steps: [
+          { stageKey: 'work', action: 'automation_resume', phase: 'watching', preview: null },
+        ],
+      },
+    })
+
+    await workflowRuns().insertMany([approval, repair])
+    expect((await read())?.queueWait).toBeUndefined()
+
+    const sameWorkflow = occupied({})
+
+    await workflowRuns().insertOne(sameWorkflow)
+    expect((await read())?.queueWait).toBe('workflow_capacity')
+
+    await workflowRuns().insertMany(
+      Array.from({ length: MAX_RUNNING_PER_TEAM - 1 }, () =>
+        occupied({ workflowId: otherWorkflow, projectId: projectB }),
+      ),
+    )
+    expect((await read())?.queueWait).toBe('team_capacity')
+    await workflowRuns().deleteOne({ _id: sameWorkflow._id })
+    await workflowRuns().insertOne(occupied({ workflowId: otherWorkflow, projectId: projectB }))
+    expect((await read())?.queueWait).toBe('team_capacity')
+    expect(await workflowRuns().findOne({ _id: run._id })).toMatchObject({
+      status: 'queued',
+      version: run.version,
+    })
+
+    await workflowRuns().updateOne({ _id: run._id }, { $set: { status: 'running', attempt: 1 } })
+    expect(await read()).toMatchObject({ status: 'running' })
+    expect((await read())?.queueWait).toBeUndefined()
+    await workflowRuns().updateOne(
+      { _id: run._id },
+      { $set: { status: 'cancelled', endedAt: NOW } },
+    )
+    expect((await read())?.queueWait).toBeUndefined()
+    as(ANA, 'EDITOR', teamB)
+    expect((await call('GET', `/${projectA}/workflows`)).status).toBe(404)
   })
 
   test('contract: a run says when its cancelled stage may still finish, until its deadline', async () => {

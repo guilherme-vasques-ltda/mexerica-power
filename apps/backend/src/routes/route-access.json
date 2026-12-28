@@ -1943,6 +1943,8 @@
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/trash": "member",
+  "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/approval": "member",
+  "GET /teams/:teamId/mexerica-project-deliverables/:projectId/approvals": "member",
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore": "member",
   "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore": "member",
   "GET /teams/:teamId/box-accounts": "member",

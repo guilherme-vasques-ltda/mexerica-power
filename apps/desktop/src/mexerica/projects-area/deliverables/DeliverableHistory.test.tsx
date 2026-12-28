@@ -31,6 +31,8 @@ const note = (text: string) => messages.push(text)
 const conversations: string[] = []
 const opened: string[] = []
 let history = true
+let approvals = false
+let approved = false
 let canManage = true
 
 const item = (): Deliverable => ({
@@ -74,7 +76,12 @@ Object.assign(dom, {
       if (raw.kind === 'capabilities')
         return {
           ok: true,
-          value: { projects: 1, deliverables: 1, ...(history ? { deliverableHistory: 1 } : {}) },
+          value: {
+            projects: 1,
+            deliverables: 1,
+            ...(approvals ? { deliverableApprovals: 1 } : {}),
+            ...(history ? { deliverableHistory: 1 } : {}),
+          },
         }
       const op = raw as DeliverablesOperation
 
@@ -84,10 +91,20 @@ Object.assign(dom, {
           return { ok: true, value: { item: item() } }
         case 'deliverableVersions':
           return { ok: true, value: { items: [3, 2, 1].map((n) => version(n)) } }
+        case 'decideApproval':
+          approved = op.expectedApproval === null
+
+          return { ok: true, value: {} }
         case 'deliverableVersion':
           return {
             ok: true,
-            value: { item: { ...version(op.revision, 'bot'), content: 'um\ndois\ntrês' } },
+            value: {
+              item: {
+                ...version(op.revision, 'bot'),
+                ...(approved ? { approval: { id: 'approval', userId: 'owner', at } } : {}),
+                content: 'um\ndois\ntrês',
+              },
+            },
           }
         case 'restoreDeliverableVersion':
           return { ok: true, value: { item: { ...item(), revision: 4, title: 'Plano' } } }
@@ -205,12 +222,35 @@ async function within(
 
 afterEach(() => {
   queryClient.clear()
+  approvals = false
+  approved = false
   history = true
   canManage = true
   ops.length = 0
   messages.length = 0
   conversations.length = 0
   opened.length = 0
+})
+
+test('approve a displayed version and revoke its precise receipt without restoring it', async () => {
+  approvals = true
+  await within(historyPage(), async (view) => {
+    await settle(() => Boolean(find(view, 'Aprovar esta versão')), 'full review')
+    assert.match(text(view), /um\ndois\ntrês/u)
+    await act(async () => button(view, 'Aprovar esta versão').click())
+    await settle(() => Boolean(find(view, 'Revogar')), 'receipt')
+    await act(async () => button(view, 'Revogar').click())
+    await settle(() => Boolean(find(view, 'Aprovar esta versão')), 'revocation')
+    assert.deepEqual(
+      ops
+        .filter((op) => op.kind === 'decideApproval')
+        .map((op) => [op.revision, op.expectedApproval]),
+      [
+        [2, null],
+        [2, 'approval'],
+      ],
+    )
+  })
 })
 
 test('the history page lists who saved each version, compares one with the current text and restores it on top', () =>

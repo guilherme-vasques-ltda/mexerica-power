@@ -8,6 +8,8 @@ import { zv } from '@/lib/validate'
 import { PROJECT_ID } from '../schema'
 
 import {
+  approvedVersions,
+  decideApproval,
   listDeliverableVersions,
   listTrash,
   purgeFromTrash,
@@ -42,6 +44,21 @@ const version = zv('param', z.object({ projectId, deliverableId, revision }))
 export function createHistoryRoutes(deps: DeliverableDeps) {
   const app = new Hono<Env>()
 
+  app.get('/:projectId/approvals', project, async (c) =>
+    c.json({ items: await approvedVersions(deps, actor(c), c.req.valid('param').projectId) }),
+  )
+  app.post(
+    '/:projectId/:deliverableId/versions/:revision/approval',
+    version,
+    zv('json', z.object({ expectedApproval: z.string().uuid().nullable() }).strict()),
+    async (c) => {
+      const { projectId: id, deliverableId: item, revision: at } = c.req.valid('param')
+
+      await decideApproval(deps, actor(c), id, item, at, c.req.valid('json').expectedApproval)
+
+      return c.json({ ok: true })
+    },
+  )
   app.get('/:projectId/trash', project, async (c) =>
     c.json({ items: await listTrash(deps, actor(c), c.req.valid('param').projectId) }),
   )

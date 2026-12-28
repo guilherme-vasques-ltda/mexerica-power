@@ -1,6 +1,14 @@
 // The versions and the trash of a project's deliverables (MEP-1307): the operations and the
 // requests they make. Each value is checked before it leaves the app.
 export type DeliverableHistoryOperation =
+  | { kind: 'deliverableApprovals'; projectId: string }
+  | {
+      kind: 'decideApproval'
+      projectId: string
+      deliverableId: string
+      revision: number
+      expectedApproval: string | null
+    }
   | { kind: 'deliverableVersions'; projectId: string; deliverableId: string }
   | { kind: 'deliverableVersion'; projectId: string; deliverableId: string; revision: number }
   | {
@@ -15,6 +23,8 @@ export type DeliverableHistoryOperation =
   | { kind: 'purgeTrashedDeliverable'; projectId: string; deliverableId: string }
 
 export const HISTORY_OPERATION_KINDS = [
+  'deliverableApprovals',
+  'decideApproval',
   'deliverableVersions',
   'deliverableVersion',
   'restoreDeliverableVersion',
@@ -43,6 +53,15 @@ export function historyRequest(
   const project = `${base}/${uuid(op.projectId)}`
 
   switch (op.kind) {
+    case 'deliverableApprovals':
+      return { method: 'GET', path: `${project}/approvals` }
+    case 'decideApproval':
+      return {
+        method: 'POST',
+        path: `${project}/${uuid(op.deliverableId)}/versions/${String(revisionValue(op.revision))}/approval`,
+        body: { expectedApproval: op.expectedApproval === null ? null : uuid(op.expectedApproval) },
+      }
+
     case 'deliverableVersions':
       return { method: 'GET', path: `${project}/${uuid(op.deliverableId)}/versions` }
     case 'deliverableVersion':

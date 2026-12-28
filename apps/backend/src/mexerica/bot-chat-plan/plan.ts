@@ -7,7 +7,7 @@ import {
   chatOf,
   lastTurn,
   openedByChat,
-  reportedItems,
+  reportedPlan,
   runningOrigin,
   steeredByChat,
 } from './origin'
@@ -15,18 +15,20 @@ import { botChatPlanSource, FRAMES } from './source'
 
 import type { BotChatPlanSource, ChatRef, Reply } from './source'
 import type { AgentMessage } from '@/lib/agent/db/shared'
-import type { PlanEntry } from '@/lib/claude-code-preview/plan-update'
+import type { PlanReport } from '@/lib/claude-code-preview/plan-update'
 
 /**
  * The checklist of the Bot's turn in one private 1:1 chat, as the chat's owner may read it:
  * while the turn runs, or once it ended with `after`, the Bot's own post in the chat that the
  * server stamped with that turn.
  */
-export type BotChatPlan =
-  { state: 'live'; items: PlanEntry[] } | { state: 'ended'; items: PlanEntry[]; after: string }
+export type BotChatPlan = ({ state: 'live' } | { state: 'ended'; after: string }) & {
+  items: PlanReport['entries']
+  partial?: boolean
+}
 
 /** What was proven in one pass: which turn, what opened it, and its steps. */
-type Proof = { turn: string; opening: string[]; items: PlanEntry[]; after?: string }
+type Proof = { turn: string; opening: string[]; plan: PlanReport; after?: string }
 
 /**
  * The newest reported checklist of a run's frames. Null when the run settled, when more
@@ -37,7 +39,7 @@ async function itemsOfFrames(
   chat: ChatRef,
   viewerId: string,
   source: BotChatPlanSource,
-): Promise<PlanEntry[] | null> {
+): Promise<PlanReport | null> {
   if (frames.length >= FRAMES) return null
   const receipts = frames.flatMap((frame) => {
     const event = frameEvent(frame)
@@ -49,7 +51,7 @@ async function itemsOfFrames(
   const parts = liveTurnParts(frames) ?? []
 
   for (const part of parts.toReversed())
-    if (part.type === 'tool' && isReportedPlanId(part.id)) return reportedItems(part.input)
+    if (part.type === 'tool' && isReportedPlanId(part.id)) return reportedPlan(part.input)
 
   return null
 }
@@ -62,13 +64,13 @@ async function proveLive(
   const origin = await runningOrigin(chat, viewerId, source)
   const frames =
     origin && (await source.frames(origin.bot.userId, origin.bot.sessionId, origin.run.streamId))
-  const items = frames && (await itemsOfFrames(frames, origin.chat, viewerId, source))
+  const plan = frames && (await itemsOfFrames(frames, origin.chat, viewerId, source))
 
-  return origin && items?.length
+  return origin && plan?.entries.length
     ? {
         turn: origin.run.streamId,
         opening: origin.opening.map((message) => message.messageId),
-        items,
+        plan,
       }
     : null
 }
@@ -79,14 +81,14 @@ async function answerItems(
   chat: ChatRef,
   viewerId: string,
   source: BotChatPlanSource,
-): Promise<PlanEntry[] | null> {
+): Promise<PlanReport | null> {
   const parts = answer.flatMap((message) => message.parts as { type?: string; data?: unknown }[])
   const receipts = parts.flatMap((part) => (part.type === 'data-steering' ? [part.data] : []))
 
   if (!(await steeredByChat(receipts, chat, viewerId, source))) return null
   const plan = parts.findLast((part) => isReportedPlanPart(part))
 
-  return plan ? reportedItems((plan as { input?: unknown }).input) : null
+  return plan ? reportedPlan((plan as { input?: unknown }).input) : null
 }
 
 /** The one post of the Bot's own that the server stamped with the turn that opened with these messages. */
@@ -118,15 +120,15 @@ async function proveEnded(
 
   if (!turn?.answer.length || turn.answer.some((message) => message.turnOrigin)) return null
   if (!(await openedByChat(turn.opening, found.chat, viewerId, source))) return null
-  const items = await answerItems(turn.answer, found.chat, viewerId, source)
+  const plan = await answerItems(turn.answer, found.chat, viewerId, source)
   const opening = turn.opening.map((message) => message.messageId)
   const reply = ownReply(
     await source.replies(found.chat.sessionId, viewerId, found.botId, opening),
     found.botId,
   )
 
-  return items?.length && reply
-    ? { turn: reply.botReplyTurn!.turnKey, opening, items, after: reply.messageId }
+  return plan?.entries.length && reply
+    ? { turn: reply.botReplyTurn!.turnKey, opening, plan, after: reply.messageId }
     : null
 }
 
@@ -156,7 +158,10 @@ export async function botChatPlan(
 
   if (!first || !second || !sameProof(first, second)) return null
 
+  const { entries: items, partial } = second.plan
+  const checklist = { items, ...(partial === undefined ? {} : { partial }) }
+
   return second.after
-    ? { state: 'ended', items: second.items, after: second.after }
-    : { state: 'live', items: second.items }
+    ? { state: 'ended', after: second.after, ...checklist }
+    : { state: 'live', ...checklist }
 }

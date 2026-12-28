@@ -10,3 +10,7 @@ export function mexericaProjectDeliverablesEnabled(): boolean {
 export function mexericaDeliverableCommentsEnabled(): boolean {
   return bool('MEXERICA_DELIVERABLE_COMMENTS', true)
 }
+
+export function mexericaDeliverableApprovalsEnabled(): boolean {
+  return bool('MEXERICA_DELIVERABLE_APPROVALS', true)
+}

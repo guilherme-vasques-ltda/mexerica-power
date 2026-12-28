@@ -1,0 +1,110 @@
+import { MAX_PAGE_MARKS } from '../../../shared/mexerica/review-images'
+import { Button } from '../../components/ui/button'
+import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
+import { t } from '../../i18n'
+
+import type { PickedElement } from '../../lib/browserAnnotate'
+
+export type PageMark = { picked: PickedElement; note: string; image: ArrayBuffer }
+
+function Capture({ image }: { image: ArrayBuffer }) {
+  return (
+    <img
+      alt=""
+      className="h-12 w-16 rounded object-contain"
+      ref={(node) => {
+        if (!node) return
+        const src = URL.createObjectURL(new Blob([image], { type: 'image/png' }))
+
+        node.src = src
+
+        return () => URL.revokeObjectURL(src)
+      }}
+    />
+  )
+}
+
+export function ReviewNotes({
+  notes,
+  change,
+  disabled,
+  pick,
+  ready,
+}: {
+  notes: PageMark[] | null
+  change: (next: PageMark[] | null) => void
+  disabled: boolean
+  pick: () => void
+  ready: () => void
+}) {
+  if (!notes)
+    return (
+      <Button size="xs" variant="secondary" disabled={disabled} onClick={() => change([])}>
+        {t('Review')} · {t('Comments')}
+      </Button>
+    )
+
+  return (
+    <section className="w-full space-y-1" aria-label={t('Comments')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span aria-live="polite">
+          {t('Comments')} · {notes.length}/{MAX_PAGE_MARKS}
+        </span>
+        <Button
+          size="xs"
+          variant="secondary"
+          disabled={disabled || notes.length >= MAX_PAGE_MARKS}
+          onClick={pick}
+        >
+          {t('Comment on the page')}
+        </Button>
+        <Button
+          size="xs"
+          disabled={disabled || !notes.length || notes.some((n) => !n.note.trim())}
+          onClick={ready}
+        >
+          {t('Add to chat')}
+        </Button>
+        <Button size="xs" variant="ghost" disabled={disabled} onClick={() => change(null)}>
+          {t('Cancel')}
+        </Button>
+      </div>
+      <ol className="max-h-36 space-y-1 overflow-auto">
+        {notes.map(({ note, image }, index) => {
+          const label = t('Comment {number}', { number: String(index + 1) })
+
+          return (
+            <li key={index} className="flex items-center gap-2">
+              <span>{index + 1}</span>
+              <Capture image={image} />
+              <InputGroup className="min-w-0 flex-1">
+                <InputGroupInput
+                  render={<textarea rows={2} />}
+                  aria-label={label}
+                  value={note}
+                  disabled={disabled}
+                  onChange={(event) =>
+                    change(
+                      notes.map((row, i) =>
+                        i === index ? { ...row, note: event.target.value } : row,
+                      ),
+                    )
+                  }
+                />
+              </InputGroup>
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={disabled}
+                aria-label={`${t('Remove')} · ${label}`}
+                onClick={() => change(notes.filter((_, i) => i !== index))}
+              >
+                {t('Remove')}
+              </Button>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}

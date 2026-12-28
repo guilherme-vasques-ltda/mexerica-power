@@ -29,3 +29,7 @@ Microfone do CarPlay (iPhone, Conta › Ajustes › Voz): no topo da lista de Vo
 Diagnóstico da Voz Live (iPhone, Conta › Ajustes › Voz): só quando há um resumo da última tentativa na sessão atual, iniciada no iPhone ou no CarPlay, a lista de Voz mostra **Compartilhar diagnóstico**, com o ícone do sistema. O rodapé explica que o resumo não contém áudio, mensagens nem dados da conta e que compartilhar é opcional. Vale para todos os layouts de Voz; sem resumo, a seção some. A ação abre o compartilhamento nativo com o título **Diagnóstico da Voz Live**. Os detalhes técnicos ficam no resumo, que permanece apenas na memória do app e nunca é enviado automaticamente.
 
 Permissão dada antes de dirigir (iPhone, Ajustes → Voz → "Antes de dirigir"): só aparece em servidor anterior que ainda oferece a função. No servidor atual o pedido falado vale como o escrito, com as permissões do Bot, e a seção some sozinha.
+
+### Conferir antes do envio
+
+No computador, se o ditado curto contém uma frase repetida muitas vezes em relação à duração, o texto fica inteiro no rascunho, mesmo ao escolher enviar ao parar. Um aviso pede revisão. A pessoa pode editar, enviar como está ou apagar o texto e ditar de novo. Nada muda no envio de áudio como arquivo, na ligação ou no ditado em campos avulsos.

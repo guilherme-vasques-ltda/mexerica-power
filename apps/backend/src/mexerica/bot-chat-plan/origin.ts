@@ -2,13 +2,13 @@
 import { isBotChat } from '@/lib/agent/db/archive'
 import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import { parsePlanUpdate } from '@/lib/claude-code-preview/plan-update'
+import { parsePlanUpdate, reportedPlanPartial } from '@/lib/claude-code-preview/plan-update'
 
 import { TAIL } from './source'
 
 import type { BotChatPlanSource, BotRef, ChatRef, Run } from './source'
 import type { AgentMessage } from '@/lib/agent/db/shared'
-import type { PlanEntry } from '@/lib/claude-code-preview/plan-update'
+import type { PlanReport } from '@/lib/claude-code-preview/plan-update'
 
 /** The Bot of the viewer's own private chat with one Bot: no group, outside chat or other member. */
 export function privateBotOf(chat: ChatRef, viewerId: string): string | null {
@@ -103,10 +103,14 @@ export async function steeredByChat(
 }
 
 /** The checklist an agent reported, masked again here; null when it is not a readable list. */
-export function reportedItems(input: unknown): PlanEntry[] | null {
-  const todos = (input as { todos?: unknown } | null | undefined)?.todos
+export function reportedPlan(input: unknown): PlanReport | null {
+  const { todos, partial } = (input ?? {}) as { todos?: unknown; partial?: unknown }
+  const parsed = parsePlanUpdate({ entries: todos })?.update
 
-  return Array.isArray(todos) ? (parsePlanUpdate({ entries: todos })?.update.entries ?? null) : null
+  if (!parsed || !Array.isArray(todos)) return null
+  const cut = parsed.partial === true || reportedPlanPartial(partial, todos.length)
+
+  return { entries: parsed.entries, ...(cut === undefined ? {} : { partial: cut }) }
 }
 
 /** What stands behind a plan, a stamp or a read: this chat, its Bot and the Bot's running turn. */

@@ -12,7 +12,19 @@ export type PlanItem = { text: string; status: PlanStatus; callId?: string; chec
 /** What the server itself saw prove a finished step: a command that ended well, or a file written. */
 export type StepCheck = { kind: 'command' | 'file'; at: number }
 
-export const PLAN_ITEM_LIMIT = 50
+export type PlanSnapshot = { items: readonly PlanItem[]; partial?: true }
+
+export const PLAN_ITEM_LIMIT = 200
+const LEGACY_PLAN_LIMIT = 50
+
+/** A list saved by an older server at its limit may be incomplete. */
+export function planIsPartial(value: unknown, length: number, legacy: boolean): true | undefined {
+  return value === true ||
+    length > PLAN_ITEM_LIMIT ||
+    (legacy && value !== false && length === LEGACY_PLAN_LIMIT)
+    ? true
+    : undefined
+}
 export const PLAN_TEXT_LIMIT = 160
 
 const STATUSES = new Map<string, PlanStatus>([
@@ -61,7 +73,7 @@ function planStatus(entry: Record<string, unknown>): PlanStatus | null {
   return null
 }
 
-function planEntry(value: unknown): PlanItem | null | 'blank' {
+export function planEntry(value: unknown): PlanItem | null | 'blank' {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const entry = value as Record<string, unknown>
   const status = planStatus(entry)
@@ -81,7 +93,7 @@ function planEntry(value: unknown): PlanItem | null | 'blank' {
  * one: a step with no status or an unknown status is never guessed. An empty
  * list is a valid, cleared checklist.
  */
-export function normalizePlan(input: unknown): PlanItem[] | null {
+export function readPlan(input: unknown, legacy = false): PlanSnapshot | null {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null
   const record = input as Record<string, unknown>
   const list = [record.todos, record.plan, record.items].find(Array.isArray)
@@ -89,14 +101,16 @@ export function normalizePlan(input: unknown): PlanItem[] | null {
   if (!list) return null
   const items: PlanItem[] = []
 
-  for (const value of list) {
+  const partial = planIsPartial(record.partial, list.length, legacy)
+
+  for (const value of list.slice(0, PLAN_ITEM_LIMIT)) {
     const entry = planEntry(value)
 
     if (entry === null) return null
-    if (entry !== 'blank' && items.length < PLAN_ITEM_LIMIT) items.push(entry)
+    if (entry !== 'blank') items.push(entry)
   }
 
-  return items
+  return { items, ...(partial ? { partial } : {}) }
 }
 
 export type PlanProgress = {
@@ -107,9 +121,10 @@ export type PlanProgress = {
   step: number | null
   next: string | null
   finished: boolean
+  partial?: true
 }
 
-export function planProgress(items: readonly PlanItem[]): PlanProgress {
+export function planProgress(items: readonly PlanItem[], partial?: true): PlanProgress {
   const counted = items.filter((item) => item.status !== 'dropped')
   const done = counted.filter((item) => item.status === 'completed').length
   const index = counted.findIndex((item) => item.status === 'in_progress')
@@ -121,6 +136,7 @@ export function planProgress(items: readonly PlanItem[]): PlanProgress {
     done,
     step: at >= 0 ? at + 1 : null,
     next: next?.text ?? null,
-    finished: counted.length > 0 && done === counted.length,
+    finished: !partial && counted.length > 0 && done === counted.length,
+    ...(partial ? { partial } : {}),
   }
 }

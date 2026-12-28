@@ -9,13 +9,13 @@ import { planProgress } from '../bot-plan/plan'
 
 import { FreshPulls } from './FreshPulls'
 
-import type { PlanItem } from '../bot-plan/plan'
+import type { PlanSnapshot } from '../bot-plan/plan'
 import type { PullsOf } from './FreshPulls'
 import type { Brief } from './rule'
 import type { ReactNode } from 'react'
 
 /** The Bot's own checklist, from a message that arrived since. */
-export type FreshSteps = { items: readonly PlanItem[]; at: number }
+export type FreshSteps = PlanSnapshot & { at: number }
 
 export type WhereYouLeftOffFacts = {
   brief: Brief
@@ -55,9 +55,10 @@ function askLabel(count: number, approvals: boolean): string {
 }
 
 /** Done steps only, with who says so and when: the app vouches only when it checked every one. */
-function stepsLabel({ items, at }: FreshSteps): string | null {
-  const progress = planProgress(items)
+function stepsLabel({ items, at, partial }: FreshSteps): string | null {
+  const progress = planProgress(items, partial)
 
+  if (partial) return summaryLabel(progress)
   if (!progress.done) return null
   const done = items.filter(({ status }) => status === 'completed')
   const checked = done.every((item) => item.checked) ? done[0]?.checked : undefined
