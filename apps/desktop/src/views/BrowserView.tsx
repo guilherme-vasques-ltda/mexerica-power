@@ -286,7 +286,7 @@ export function BrowserView({
             <BrowserCommentBox
               key={comments.draft.selector}
               rect={comments.draft.rect}
-              version={comments.version}
+              {...comments.box}
               zoom={browserZoom ?? 1}
               saving={comments.saving}
               onSave={(note) => void comments.save(note)}

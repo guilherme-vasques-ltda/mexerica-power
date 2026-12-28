@@ -165,3 +165,7 @@ In a private chat, a Bot can keep dated numbers for you and add them up later: p
 Click a PDF attachment to read it beside the chat. Download remains available separately. When uploading a folder, compression stops if the ZIP exceeds the single-file limit of 100 MiB.
 
 In a project or group board, choose **Download HTML** for a static copy of the columns, task titles and names on screen. The file does not refresh or grant access to the project.
+
+### Review several areas of one private page on Desktop
+
+Choose **Review · Comments** in the private preview. Use **Comment on the page** and **Add comment** for each area. Review the numbered screenshots, edit the notes or remove a line. Up to five screenshots fit in 5 MB together. **Add to chat** appends the chosen page and captures to the private Bot draft. Check the version and send it yourself. The Bot should match each numbered note to its capture and keep the specified revision, even when a newer one exists. Closing or navigating away drops the unsent list. Cancel to choose another version. Nothing here changes the public page.
