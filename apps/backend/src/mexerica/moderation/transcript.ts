@@ -8,7 +8,11 @@ export async function withoutModeratedMessages(
   session?: ClientSession,
 ) {
   if (!data.messages.length) return data
-  const ids = data.messages.map(({ id }) => id)
+  const ids = data.messages.flatMap(({ id, metadata }) => {
+    const quoted = metadata?.replyTo?.id
+
+    return quoted ? [id, quoted] : [id]
+  })
   const row = await agentConversations().findOne(
     { sessionId: data.sessionId, userId: data.userId, moderatedMessageIds: { $in: ids } },
     { projection: { moderatedMessageIds: 1 }, session },
@@ -20,7 +24,16 @@ export async function withoutModeratedMessages(
 
   return {
     ...data,
-    messages: data.messages.filter(({ id }) => !denied.has(id)),
+    messages: data.messages
+      .filter(({ id }) => !denied.has(id))
+      .map((message) => {
+        const { metadata } = message
+
+        if (!metadata?.replyTo?.id || !denied.has(metadata.replyTo.id)) return message
+        const { replyTo: _quote, ...remaining } = metadata
+
+        return { ...message, metadata: remaining }
+      }),
     ...(firstWasRemoved ? { firstMessage: '', preserveTitle: true } : {}),
   }
 }

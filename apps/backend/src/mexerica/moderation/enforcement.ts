@@ -78,6 +78,10 @@ async function removeMessage(target: Extract<ModerationTarget, { kind: 'message'
       $set: { parts: [], moderationRemovedAt: at, updatedAt: at },
       $unset: { metadata: '', reactions: '', feedback: '', replyOrigin: '' },
     })
+    await agentMessages().updateMany(
+      { ...scope, 'metadata.replyTo.id': target.messageId },
+      { $unset: { 'metadata.replyTo': '' }, $set: { updatedAt: at } },
+    )
     await agentConversations().updateOne(scope, {
       $set: { transcriptUpdatedAt: at, ...(found?.index === 0 ? { firstMessage: '' } : {}) },
     })

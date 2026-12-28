@@ -43,19 +43,28 @@ describe.skipIf(!enabled)('private moderation actions', () => {
       role: 'user' as const,
       parts: [{ type: 'text', text: 'Synthetic reported message' }],
     }
-    const neighbour = {
+    const reply = {
       id: 'other',
       role: 'user' as const,
       parts: [{ type: 'text', text: 'Another synthetic message' }],
+      metadata: {
+        version: 1 as const,
+        sender: { type: 'user' as const, id: userId, displayName: 'Test sender' },
+        source: 'slack' as const,
+        sentAt: now.toISOString(),
+        replyTo: { id: post.id, authorName: 'Test author', text: post.parts[0]!.text },
+      },
     }
+    const { replyTo: _quote, ...attribution } = reply.metadata
 
     await agentMessages().insertMany(
-      [post, neighbour].map(({ id, role, parts }, index) => ({
+      ([post, reply] as const).map((message, index) => ({
         ...scope,
         _id: index === 0 ? rowId : new ObjectId(),
-        messageId: id,
-        role,
-        parts,
+        messageId: message.id,
+        role: message.role,
+        parts: message.parts,
+        ...('metadata' in message ? { metadata: message.metadata } : {}),
         index,
         createdAt: now,
         updatedAt: now,
@@ -72,17 +81,26 @@ describe.skipIf(!enabled)('private moderation actions', () => {
 
     await enforceDecision(target, 'remove_message', 'operator', now)
     expect((await agentMessages().findOne({ _id: rowId }))?.parts).toEqual([])
-    expect((await agentMessages().findOne({ ...scope, messageId: neighbour.id }))?.parts).toEqual(
-      neighbour.parts,
-    )
+    const storedReply = await agentMessages().findOne({ ...scope, messageId: reply.id })
+
+    expect(storedReply?.parts).toEqual(reply.parts)
+    expect(storedReply?.metadata).toEqual(attribution)
     const sync = await withoutModeratedMessages({
       ...scope,
       title: 'Synthetic conversation',
       firstMessage: 'Synthetic reported message',
-      messages: [post, neighbour],
+      messages: [post, reply],
     })
 
-    expect(sync.messages).toEqual([neighbour])
+    expect(sync.messages).toEqual([{ ...reply, metadata: attribution }])
     expect(sync.firstMessage).toBe('')
+    const append = await withoutModeratedMessages({
+      ...scope,
+      title: 'Synthetic conversation',
+      firstMessage: '',
+      messages: [reply],
+    })
+
+    expect(append.messages).toEqual([{ ...reply, metadata: attribution }])
   })
 })
