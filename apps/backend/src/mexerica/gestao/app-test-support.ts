@@ -32,7 +32,7 @@ export function setup(
     moderationOperator?: string
     publicationReview?: boolean
     peopleEnabled?: boolean
-    claimNonce?: () => Promise<boolean>
+    claimNonce?: NonNullable<Parameters<typeof createGestaoApp>[0]['claimNonce']>
   } = {},
 ) {
   const entries: GestaoAuditEntry[] = []
@@ -70,7 +70,7 @@ export function setup(
     moderationOperator: () => options.moderationOperator,
     publicationReview: () => options.publicationReview === true,
     peopleEnabled: () => options.peopleEnabled === true,
-    claimNonce: options.claimNonce ?? (() => Promise.resolve(true)),
+    claimNonce: options.claimNonce ?? (() => Promise.resolve('claimed')),
     authorize: (token, at) =>
       authorizeGestao(token, at, {
         findSession: (t) => Promise.resolve(t ? (sessions[t] ?? null) : null),

@@ -68,13 +68,21 @@ describe('people at the private entry', () => {
 
   test('People is not served without a shared nonce claim', async () => {
     const { app, entries } = setup({
-      claimNonce: () => Promise.resolve(false),
+      claimNonce: () => Promise.resolve('unavailable'),
       data: { people: { list: () => Promise.reject(new Error('read without a claim')) } },
     })
 
     expect((await app.fetch(post('/v1/people/list', {}))).status).toBe(404)
-    expect((await app.fetch(post('/v1/people/actions/confirm', {}))).status).toBe(404)
-    expect(entries).toEqual([])
+    const write = await app.fetch(post('/v1/people/actions/confirm', {}))
+
+    expect(write.status).toBe(503)
+    expect(await write.json()).toEqual({ error: { code: 'write_unavailable' } })
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({
+      action: 'people.action-confirm',
+      outcome: 'refused',
+      reason: 'write_unavailable',
+    })
   })
 
   test('a viewer reads nobody in full and changes nothing', async () => {
