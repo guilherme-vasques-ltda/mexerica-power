@@ -1,3 +1,5 @@
+import { trackDesktopCapture } from '../../desktop-updates/restartActivity.ts'
+
 const FPS = 30
 const WIDTH = 540
 const HEIGHT = 960
@@ -179,7 +181,7 @@ export async function recordMotion(
   const manual =
     typeof CanvasCaptureMediaStreamTrack !== 'undefined' &&
     typeof CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function'
-  const stream = canvas.captureStream(manual ? 0 : FPS)
+  const stream = trackDesktopCapture(canvas.captureStream(manual ? 0 : FPS))
   const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack
   let context: AudioContext | undefined
   let audio: AudioBufferSourceNode | undefined

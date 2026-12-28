@@ -159,7 +159,7 @@ export type WindowAppApi = MexericaWindowApi &
     updaterGetState(): Promise<UpdaterState>
     updaterCheck(): Promise<void>
     updaterInstall(): Promise<void>
-    updaterGetAutoInstall(): Promise<{ enabled: boolean }>
+    updaterGetAutoInstall(): Promise<{ enabled: boolean; supported?: boolean }>
     updaterSetAutoInstall(enabled: boolean): Promise<{ enabled: boolean }>
     onUpdaterStatus(cb: (state: UpdaterState) => void): () => void
     changelogGetState(): Promise<ChangelogState>

@@ -27,6 +27,13 @@ const MAX_TEXT_LENGTH = 100_000
 // it would come back with half a pasted-text block in it.
 const unsaved = new Map<string, ComposerDraft>()
 
+export function composerDraftPending() {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  const store = raw === null ? null : (JSON.parse(raw) as DraftStore | null)
+
+  return unsaved.size > 0 || Object.keys(store?.drafts ?? {}).length > 0
+}
+
 function defaultStorage(): Storage | undefined {
   try {
     return globalThis.localStorage

@@ -58,6 +58,7 @@ export type MfaSetup = { secret: string; otpauthUrl: string }
 export * from './personal-credentials.ts'
 
 export type UpdaterState =
+  | { kind: 'available'; version: string }
   | { kind: 'idle' }
   | { kind: 'checking' }
   | { kind: 'up-to-date' }

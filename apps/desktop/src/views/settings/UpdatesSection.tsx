@@ -25,6 +25,8 @@ function statusText(state: UpdaterState): string {
       return t('Checking for updates…')
     case 'up-to-date':
       return t("You're up to date.")
+    case 'available':
+      return t('Update available')
     case 'downloading':
       return t('Downloading Nuphos {version}…', { version: state.version })
     case 'ready':
@@ -48,13 +50,17 @@ export function UpdatesSection() {
   const installerUrl =
     state.kind === 'ready' || state.kind === 'error' ? (state.installerUrl ?? null) : null
   const [autoInstall, setAutoInstall] = useState<boolean | null>(null)
+  const [autoRestartSupported, setAutoRestartSupported] = useState(true)
   // A restart stops Bots and tasks on this computer, so ask first, as the sidebar does.
   const [asking, setAsking] = useState(false)
 
   useEffect(() => {
     api
       .updaterGetAutoInstall()
-      .then(({ enabled }) => setAutoInstall(enabled))
+      .then(({ enabled, supported }) => {
+        setAutoInstall(enabled)
+        setAutoRestartSupported(supported !== false)
+      })
       .catch(() => null)
     api
       .appGetVersion()
@@ -89,9 +95,10 @@ export function UpdatesSection() {
                   {t('Download installer')}
                 </Button>
               )}
-              <Button onClick={() => setAsking(true)}>{t('Restart')}</Button>
+              <Button onClick={() => setAsking(true)}>{t('Restart now')}</Button>
             </div>
           ) : (
+            state.kind !== 'available' &&
             state.kind !== 'downloading' && (
               <div className="flex shrink-0 gap-2">
                 {installerUrl && (
@@ -133,7 +140,12 @@ export function UpdatesSection() {
           </div>
         )}
       </div>
-      {autoInstall !== null && (
+      {autoInstall !== null && !autoRestartSupported && (
+        <p className="mt-3 text-xs text-secondary">
+          {t('Restart manually to install updates on this computer.')}
+        </p>
+      )}
+      {autoInstall !== null && autoRestartSupported && (
         <label className="mt-3 flex items-start justify-between gap-3 rounded-lg border border-line-control bg-surface p-4">
           <div>
             <div className="text-[13px] font-medium text-main">
@@ -141,7 +153,7 @@ export function UpdatesSection() {
             </div>
             <p className="mt-1 text-[12px] text-tertiary">
               {t(
-                'When an update is ready, restart to install it after 10 minutes without keyboard or mouse input, while no task is running on this computer.',
+                'Restart after 10 minutes away, only if no work is running and the update is still approved.',
               )}
             </p>
           </div>
@@ -166,8 +178,8 @@ export function UpdatesSection() {
             'Restart to finish installing Nuphos {version}. Bots and tasks on this computer stop, so replies still running there are cut off.',
             { version: state.version },
           )}
-          confirmLabel={t('Update')}
-          cancelLabel={t('Not now')}
+          confirmLabel={t('Restart now')}
+          cancelLabel={t('Later|desktop update')}
           icon={<ArrowDown className="h-4 w-4" strokeWidth={2} />}
           onConfirm={() => void api.updaterInstall()}
           onClose={() => setAsking(false)}

@@ -1,32 +1,30 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { once } from 'node:events'
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { app, autoUpdater as nativeUpdater, BrowserWindow } from 'electron'
+import { app, BrowserWindow } from 'electron'
 
 import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
 import { captureMain, captureMainException } from '../analytics.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
-import { olderDesktopVersion } from '../mexerica/desktop-feed-announcement.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
+import { canRestartInBackground, restartIntoUpdate, stagedByOs } from '../mexerica/restart-into-update.ts'
+import { reportFailedRestart } from '../mexerica/restart-state.ts'
 import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
 import { describeUpdateFailure } from '../mexerica/update-failure.ts'
 import { logUpdateFailure } from '../mexerica/update-log.ts'
 
-import { startAutoInstall } from './auto-update-electron.ts'
+import { startAutoInstall, stopAutoInstall } from './auto-update-electron.ts'
 import { isDev, packagedSmokeHome } from './env.ts'
-import { UPDATE_RELAUNCH_ENV } from './instance-lock.ts'
 import { checkedUpdate, configureStableUpdateChannel } from './updater-channel.ts'
 import {
   classifyUpdaterError,
   createUpdaterErrorDedupe,
   updaterTelemetryError,
 } from './updater-error.ts'
-import { markAppQuitting } from './window-session.ts'
 
 import type { UpdaterState } from '../../src/types/team.ts'
 import type { SignedFeedProof } from '../mexerica/signed-update-feed.ts'
+import type { IdleRestartGate } from '../mexerica/restart-gate.ts'
 import type { UpdatePhase } from '../mexerica/update-failure.ts'
 import type { AppUpdater } from 'electron-updater'
 
@@ -131,7 +129,8 @@ async function downloadNewest() {
     }
     if (version === ready && proof === readyProof) return
     phase = 'download'
-    setUpdaterState({ kind: 'downloading', version, transferred: 0, total: 0, bytesPerSecond: 0 })
+    lastProgressAt = 0
+    setUpdaterState({ kind: 'available', version })
     await Promise.all([autoUpdater.downloadUpdate(), signedFeed ? undefined : stagedByOs()])
     readyProof = proof
     captureMain('update_downloaded', { version })
@@ -154,76 +153,81 @@ async function downloadNewest() {
   }
 }
 
-/** Squirrel.Mac takes the download from electron-updater, so it holds it a moment later. */
-function stagedByOs() {
-  return process.platform === 'darwin'
-    ? once(nativeUpdater, 'update-downloaded')
-    : Promise.resolve()
-}
-
-const restartFile = () => join(app.getPath('userData'), 'update-restart.json')
-
 /** Restarts into the ready update. It is ready only once it is staged, so the
  * restart starts with no update work in flight. */
-export function installUpdate() {
+export async function installUpdate() {
   if (!updatesOn() || updaterState.kind !== 'ready' || !loadedUpdater) return
-  if (signedFeed) {
-    update ??= confirmInstall(loadedUpdater, signedFeed, updaterState.version).finally(() => {
+  const version = updaterState.version
+
+  if (update) await update
+  if (!updatesOn() || updaterState.kind !== 'ready' || updaterState.version !== version) return
+  if (!signedFeed) {
+    restartIntoUpdate(loadedUpdater, version, false)
+
+    return
+  }
+
+  await installVerified(version)
+}
+
+function autoReady() {
+  return updaterState.kind === 'ready' &&
+    updatesOn() &&
+    canRestartInBackground(signedFeed !== null) &&
+    (!signedFeed || readyProof)
+    ? { version: updaterState.version, failedBefore: updaterState.installerUrl !== null }
+    : null
+}
+
+function installVerified(version: string, gate?: IdleRestartGate): Promise<boolean> {
+  if (update || !loadedUpdater) return Promise.resolve(false)
+  if (gate && (autoReady()?.version !== version || !gate.stillIdle())) return Promise.resolve(false)
+  const install = confirmInstall(loadedUpdater, signedFeed, version, gate)
+
+  update = install
+    .then(
+      () => undefined,
+      () => undefined,
+    )
+    .finally(() => {
       update = null
     })
 
-    return
-  }
-  restartInto(loadedUpdater, updaterState.version)
+  return install
 }
 
-async function confirmInstall(updater: AppUpdater, feed: SignedFeedProof, version: string) {
+/** Asks the feed again, so a release withdrawn since the download is not installed. */
+async function confirmInstall(
+  updater: AppUpdater,
+  feed: SignedFeedProof | null,
+  version: string,
+  gate?: IdleRestartGate,
+) {
   const live = await checkedUpdate(updater, feed).catch(() => null)
 
-  if (updatesOn() && live?.version === version && live.proof && live.proof === readyProof) {
-    restartInto(updater, version)
+  if (
+    !updatesOn() ||
+    live?.version !== version ||
+    (feed && (!live.proof || live.proof !== readyProof))
+  ) {
+    if (feed) setUpdaterState({ kind: 'idle' })
 
-    return
+    return false
   }
-  setUpdaterState({ kind: 'idle' })
-}
+  if (gate && (!(await gate.verify()) || !gate.stillIdle() || !updatesOn())) return false
 
-function restartInto(updater: AppUpdater, version: string) {
-  // The installer runs after the app quits and can't report back. If the app
-  // comes back on its old version, the next launch says so.
-  try {
-    writeFileSync(restartFile(), JSON.stringify({ version }))
-  } catch {
-    // Only the failure notice depends on it; the restart goes ahead.
-  }
-  // quitAndInstall closes every window before before-quit fires.
-  markAppQuitting()
-  process.env[UPDATE_RELAUNCH_ENV] = '1'
-  updater.quitAndInstall()
-}
-
-/** The version the last restart was meant to install, if this app is older than
- * it. Read once: the record is gone after the first launch that reads it. */
-function readFailedRestart(): string | null {
-  try {
-    const { version } = JSON.parse(readFileSync(restartFile(), 'utf8')) as { version: string }
-
-    rmSync(restartFile())
-
-    return olderDesktopVersion(app.getVersion(), version) ? version : null
-  } catch {
-    return null
-  }
+  return restartIntoUpdate(updater, version, Boolean(gate))
 }
 
 export function startUpdatePolling() {
   if (isDev || isPackagedSmoke || updaterCheckTimer) return
   checkForUpdates()
   updaterCheckTimer = setInterval(checkForUpdates, 5 * 60 * 1000)
-  startAutoInstall({ ready: readyUpdate, install: installUpdate })
+  startAutoInstall({ ready: autoReady, install: installVerified })
 }
 
 export function stopUpdatePolling() {
+  stopAutoInstall()
   if (!updaterCheckTimer) return
   clearInterval(updaterCheckTimer)
   updaterCheckTimer = null
@@ -234,17 +238,7 @@ export function initAutoUpdaterEvents(): Promise<void> {
   eventsInitPromise ??= (async () => {
     const shouldCaptureError = createUpdaterErrorDedupe()
 
-    failedVersion = readFailedRestart()
-    if (failedVersion) {
-      captureMain('update_install_failed', {
-        version: failedVersion,
-        current_version: app.getVersion(),
-      })
-      logUpdateFailure('install', {
-        reason: 'install',
-        detail: `restart into ${failedVersion} came back on ${app.getVersion()}`,
-      })
-    }
+    failedVersion = reportFailedRestart()
     const autoUpdater = await loadAutoUpdater()
 
     configureStableUpdateChannel(autoUpdater)
@@ -259,10 +253,15 @@ export function initAutoUpdaterEvents(): Promise<void> {
       // Progress fires many times a second; about once a second is enough to read.
       const now = Date.now()
 
-      if (updaterState.kind !== 'downloading' || now - lastProgressAt < 1000) return
+      if (
+        (updaterState.kind !== 'available' && updaterState.kind !== 'downloading') ||
+        now - lastProgressAt < 1000
+      )
+        return
       lastProgressAt = now
       setUpdaterState({
-        ...updaterState,
+        kind: 'downloading',
+        version: updaterState.version,
         transferred: p.transferred,
         total: p.total,
         bytesPerSecond: p.bytesPerSecond,

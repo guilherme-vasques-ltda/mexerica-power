@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { before, beforeEach, mock, test } from 'node:test'
 
+import type { IdleRestartGate } from '../mexerica/restart-gate.ts'
 import type * as UpdaterModule from './updater.ts'
 
 const userData = mkdtempSync(join(tmpdir(), 'updater-test-'))
@@ -61,6 +62,7 @@ class FakeUpdater extends EventEmitter {
     const version = this.published
 
     this.log.push(`download ${version}`)
+    this.emit('download-progress', { transferred: 10, total: 100, bytesPerSecond: 50 })
     await new Promise((resolve) => setImmediate(resolve))
     this.emit('update-downloaded', { version })
     if (!this.autoInstallOnAppQuit) return []
@@ -142,7 +144,7 @@ before(() => {
   mock.module('./window-session.ts', { namedExports: { markAppQuitting: mock.fn() } })
   // The idle restart polls powerMonitor once a minute; these tests restart by hand.
   mock.module('./auto-update-electron.ts', {
-    namedExports: { startAutoInstall: startAutoInstallMock },
+    namedExports: { startAutoInstall: startAutoInstallMock, stopAutoInstall: mock.fn() },
   })
 })
 
@@ -208,6 +210,75 @@ test('same-version updates from different recovery policies are downloaded again
   assert.ok(fake.log.includes('quit'))
 })
 
+type AutoInstall = {
+  ready: () => { version: string } | null
+  install: (version: string, gate: IdleRestartGate) => Promise<boolean>
+}
+
+/** What the idle restart is given, with an update ready. */
+async function idleRestart() {
+  await launch()
+  updater.startUpdatePolling()
+  await settle()
+  updater.stopUpdatePolling()
+  fake.log = []
+
+  return startAutoInstallMock.mock.calls.at(-1)?.arguments[0] as unknown as AutoInstall
+}
+
+const idleGate = (verify = true, stillIdle = true): IdleRestartGate => ({
+  stillIdle: () => stillIdle,
+  verify: async () => verify,
+})
+
+test('an idle Mac restarts into an update staged on the legacy channel, after asking the feed', async () => {
+  const auto = await idleRestart()
+
+  assert.equal(auto.ready()?.version, '0.113.1')
+  assert.equal(await auto.install('0.113.1', idleGate()), true)
+  assert.deepEqual(fake.log, ['check', 'quit'])
+})
+
+test('work found after the feed answers, or no answer, keeps the app open and the update ready', async () => {
+  const auto = await idleRestart()
+
+  assert.equal(await auto.install('0.113.1', idleGate(false)), false)
+  assert.equal(await auto.install('0.113.1', idleGate(true, false)), false)
+  fake.checkFails = true
+  assert.equal(await auto.install('0.113.1', idleGate()), false)
+  assert.equal(fake.log.includes('quit'), false)
+  assert.equal(existsSync(restartFile), false)
+  assert.equal(updater.getUpdaterState().kind, 'ready')
+})
+
+test('a Mac on the separate channel never restarts by itself', async () => {
+  recovering = true
+  nextProof = 'policy and feed'
+  const auto = await idleRestart()
+
+  assert.equal(updater.getUpdaterState().kind, 'ready')
+  assert.equal(auto.ready(), null)
+  assert.equal(await auto.install('0.113.1', idleGate()), false)
+  assert.equal(fake.log.includes('quit'), false)
+})
+
+test('elsewhere, a separate-channel update revoked since the download is not installed', async () => {
+  Object.defineProperty(process, 'platform', { value: 'win32' })
+  try {
+    recovering = true
+    nextProof = 'policy and feed'
+    const auto = await idleRestart()
+
+    assert.equal(auto.ready()?.version, '0.113.1')
+    nextProof = null
+    assert.equal(await auto.install('0.113.1', idleGate()), false)
+    assert.equal(fake.log.includes('quit'), false)
+    assert.equal(updater.getUpdaterState().kind, 'idle')
+  } finally {
+    Object.defineProperty(process, 'platform', { value: 'darwin' })
+  }
+})
+
 const recordedRestart = () =>
   (JSON.parse(readFileSync(restartFile, 'utf8')) as { version: string }).version
 
@@ -253,8 +324,9 @@ test('an update is offered only once Squirrel.Mac has staged it', async () => {
   assert.deepEqual(fake.log, [
     'show checking',
     'check',
-    'show downloading',
+    'show available',
     'download 0.113.1',
+    'show downloading',
     'squirrel staged 0.113.1',
     'show ready',
   ])
@@ -326,8 +398,9 @@ test('a newer release downloads in the background, and the restart installs it',
 
   assert.deepEqual(fake.log, [
     'check',
-    'show downloading',
+    'show available',
     'download 0.113.2',
+    'show downloading',
     'squirrel staged 0.113.2',
     'show ready',
     'quit',
@@ -374,7 +447,7 @@ test('a poll and a click at once run one check', async () => {
   )
 })
 
-test('a restart that comes back older says the update did not install, once', async () => {
+test('a restart that comes back older keeps the failed version across launches', async () => {
   await launchWithReadyUpdate()
   updater.installUpdate()
   // The installer failed: the next launch still runs 0.113.0.
@@ -385,12 +458,12 @@ test('a restart that comes back older says the update did not install, once', as
     version: '0.113.1',
     installerUrl: 'https://www.mexerica.app',
   })
-  assert.equal(existsSync(restartFile), false)
+  assert.equal(existsSync(restartFile), true)
   await launch()
   assert.deepEqual(updater.getUpdaterState(), {
     kind: 'ready',
     version: '0.113.1',
-    installerUrl: null,
+    installerUrl: 'https://www.mexerica.app',
   })
 })
 
@@ -469,8 +542,9 @@ test('checkForUpdates before initAutoUpdaterEvents configures channel, signed fe
   assert.deepEqual(fake.log, [
     'show checking',
     'check',
-    'show downloading',
+    'show available',
     'download 0.113.1',
+    'show downloading',
     'squirrel staged 0.113.1',
     'show ready',
   ])
