@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #5183: this computer's Codex signs in with an API key from its card, a turned-down key says
 // so, and its custom provider is tested before it is saved, with each answer in the form.
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -110,7 +111,7 @@ export const runtimeSettingsScenarios: Scenario[] = [
         const dialog = page.getByRole('dialog', { name: /Connect Codex/ })
 
         await dialog.getByRole('radio', { name: 'Access key' }).click()
-        const key = dialog.getByLabel('OpenAI API key')
+        const key = dialog.getByLabel('OpenAI access key')
         const signIn = async (value: string) => {
           await key.fill(value)
           await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()

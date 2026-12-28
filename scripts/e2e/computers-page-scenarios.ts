@@ -131,7 +131,7 @@ export const computersPageScenarios: Scenario[] = [
       const height = await page.evaluate(() => window.innerHeight)
 
       await search.waitFor()
-      if ((await search.getAttribute('placeholder')) !== 'Runtimes')
+      if ((await search.getAttribute('placeholder')) !== 'AIs')
         throw new Error('The search does not say what it searches')
       await until('a runtime to be listed', async () => (await rows.count()) > 0)
       // The cards fade in; the picture is taken once they have.

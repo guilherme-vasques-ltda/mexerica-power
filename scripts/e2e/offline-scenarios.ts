@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about a conversation whose computer is offline, almost out of disk, or out of date.
 import { join } from 'node:path'
 
@@ -25,7 +26,7 @@ export const offlineScenarios: Scenario[] = [
       await page.getByRole('button', { name: /^AI:/ }).click()
       await pickInRow(page, LAPTOP, /Claude Code/)
       await page
-        .getByText(`moved this task from Claude Code in E2E fixture agent to`)
+        .getByText(`moved this job from Claude Code in E2E fixture agent to`)
         .filter({ visible: true })
         .waitFor()
       goOffline()
@@ -64,12 +65,12 @@ export const offlineScenarios: Scenario[] = [
         await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await page
-          .getByText(`moved this task from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
-        const banner = page
-          .getByRole('status')
-          .filter({ hasText: `Nuphos on ${LAPTOP} is out of date. Bots and tasks on it may fail.` })
+        const banner = page.getByRole('status').filter({
+          hasText: `Mexerica on ${LAPTOP} is out of date. Bots and jobs on it may fail.`,
+        })
 
         await banner.waitFor()
         await page.screenshot({ path: join(artifacts, 'outdated-banner.png') })
@@ -78,15 +79,15 @@ export const offlineScenarios: Scenario[] = [
         await page.getByText(OUTDATED_LINE).waitFor()
         await page.screenshot({ path: join(artifacts, 'outdated-turn-error.png') })
         await banner
-          .getByText('Quit Nuphos fully on it (⌘Q on a Mac) and reopen it.', { exact: false })
+          .getByText('Quit Mexerica fully on it (⌘Q on a Mac) and reopen it.', { exact: false })
           .waitFor()
         if (await banner.getByRole('button', { name: 'Update' }).count())
           throw new Error('The banner offered an Update that restarts a Desktop older than 0.133.2')
         await backOnFixture(page, 'after-outdated')
         await openComputers(page)
-        await page.getByText('Nuphos on this computer is out of date').waitFor()
+        await page.getByText('Mexerica on this computer is out of date').waitFor()
         await page
-          .getByText('Quit Nuphos fully on it (⌘Q on a Mac) and reopen it.', { exact: false })
+          .getByText('Quit Mexerica fully on it (⌘Q on a Mac) and reopen it.', { exact: false })
           .first()
           .waitFor()
         await page.screenshot({ path: join(artifacts, 'outdated-computer-card.png') })
@@ -159,7 +160,7 @@ export const offlineScenarios: Scenario[] = [
         // A teammate's computer asks first: its owner can see the work.
         await page.getByRole('button', { name: 'Move', exact: true }).click()
         await page
-          .getByText(`moved this task from Claude Code in E2E fixture agent to`)
+          .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
         // The device list is read once the runtime is picked; give it time to say anything.

@@ -54,7 +54,7 @@ export const modelRecoveryScenarios: Scenario[] = [
         // The move a person makes: the computer's row in the runtime menu, then its Codex.
         await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, LABEL, /^Codex\b/)
-        await page.getByText('moved this task from Claude Code in E2E fixture agent to').waitFor({
+        await page.getByText('moved this job from Claude Code in E2E fixture agent to').waitFor({
           timeout: 60_000,
         })
 
@@ -62,7 +62,7 @@ export const modelRecoveryScenarios: Scenario[] = [
         // or promising a list in a moment.
         await chip(page).click()
         await page
-          .getByText('Couldn’t load this runtime’s models', { exact: false })
+          .getByText('Couldn’t load this AI’s models', { exact: false })
           .waitFor({ timeout: 60_000 })
         await page.screenshot({ path: `${artifacts}/model-recovery-1-failed.png` })
         await page.keyboard.press('Escape')

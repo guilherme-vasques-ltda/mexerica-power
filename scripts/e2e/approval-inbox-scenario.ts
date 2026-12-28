@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #6026: a tool call a Bot's turn waits on is listed in the Inbox, answered there, and gone once answered.
 import { randomUUID } from 'node:crypto'
 
@@ -59,10 +60,11 @@ export const approvalInboxScenario: Scenario = {
       document.documentElement.classList.remove('dark')
       document.documentElement.classList.add('light')
     })
-    await page.getByRole('heading', { name: /^Authorization required/ }).waitFor()
+    await page
+      .getByRole('heading', { name: 'Authorization required — Clear build', exact: true })
+      .waitFor()
     const card = await page.locator('article[data-tool-approval]').innerText()
 
-    must(card.includes('mcp__e2e__clear_build'), `the call's title on the card, got ${card}`)
     must(card.includes('Clear the build cache'), `the call's description on the card, got ${card}`)
     must(
       card.includes('/srv/app/build') && card.includes('recursive'),

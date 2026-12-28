@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Runs on a disposable mounted filesystem, with the real Electron device metrics and backend.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, statfsSync } from 'node:fs'
@@ -85,7 +86,7 @@ try {
   console.log(`Real statfs after filling: ${usedPercent().toFixed(1)}% used`)
   await chooseLocal(page)
   await page
-    .getByText('moved this task from Claude Code in E2E fixture agent to')
+    .getByText('moved this job from Claude Code in E2E fixture agent to')
     .filter({ visible: true })
     .waitFor()
   await send(page, 'Check the fictional release on this computer')

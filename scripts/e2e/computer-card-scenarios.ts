@@ -1,6 +1,6 @@
-// #4977: an agent asks for its computer with a `computer` card. The card shows that computer's
-// desktop live, Take over hands the person its input, and I'm done hands it back and answers the
-// card. The computer is a stand-in speaking the Mac host's protocol (fake-mac-screen-host.mjs).
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// #4977: the computer card streams the desktop, hands over input, and takes it back on I'm done.
+// Its stand-in computer speaks the Mac host's protocol (fake-mac-screen-host.mjs).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -238,7 +238,7 @@ export const computerCardScenarios: Scenario[] = [
         await page.getByRole('textbox', { name: 'Bot name' }).fill('E2E Card Bot')
         await page.getByRole('button', { name: 'Create', exact: true }).click()
         await transcriptPost(page, 'POSTED E2E_DELIVERY:missing').waitFor({ timeout: 60_000 })
-        await (await settingButton(page, /^Runtime/u)).click()
+        await (await settingButton(page, /^AI/u)).click()
         await pickInRow(page, LABEL, /^Claude Code/u)
         await send(
           page,
