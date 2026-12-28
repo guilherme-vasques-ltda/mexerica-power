@@ -23,7 +23,11 @@ mock.module('electron', {
   namedExports: {
     app: { isPackaged: false, getPath: () => dir, getVersion: () => 'test' },
     BrowserWindow: { getAllWindows: () => [] },
+    autoUpdater: {},
+    ipcMain: {},
     powerMonitor: { on: () => {} },
+    screen: {},
+    webContents: {},
     shell: {},
   },
 })

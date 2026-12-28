@@ -9,6 +9,7 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { useUpdaterState } from '../../components/useReadyUpdate'
 import { t } from '../../i18n'
+import { withdrawnText } from '../../mexerica/desktop-updates/withdrawnText'
 import { UpdateErrorDetails } from '../../mexerica/UpdateErrorDetails'
 import { updateErrorText } from '../../mexerica/updateErrorText'
 
@@ -38,6 +39,8 @@ function statusText(state: UpdaterState): string {
             },
           )
         : t('Nuphos {version} is ready. Restart to finish updating.', { version: state.version })
+    case 'withdrawn':
+      return withdrawnText(state.version)
     case 'error':
       return updateErrorText(state)
   }

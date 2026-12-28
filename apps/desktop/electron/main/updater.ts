@@ -9,6 +9,7 @@ import { onDefaultServer } from '../mexerica/default-server.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
 import {
   canRestartInBackground,
+  replaceStaged,
   restartIntoUpdate,
   stagedByOs,
   stageForRestart,
@@ -17,6 +18,7 @@ import { reportFailedRestart } from '../mexerica/restart-state.ts'
 import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
 import { describeUpdateFailure } from '../mexerica/update-failure.ts'
 import { logUpdateFailure } from '../mexerica/update-log.ts'
+import { withdrawnUpdate } from '../mexerica/withdrawn-update.ts'
 
 import { startAutoInstall, stopAutoInstall } from './auto-update-electron.ts'
 import { isDev, packagedSmokeHome } from './env.ts'
@@ -115,7 +117,7 @@ async function downloadNewest() {
   const ready = updaterState.kind === 'ready' ? updaterState.version : null
 
   // An update that is ready stays on offer while the check runs.
-  if (!ready) setUpdaterState({ kind: 'checking' })
+  if (!ready && !withdrawnUpdate()) setUpdaterState({ kind: 'checking' })
   try {
     if (!eventsInitialized) await initAutoUpdaterEvents()
     const autoUpdater = loadedUpdater ?? (await loadAutoUpdater())
@@ -124,7 +126,7 @@ async function downloadNewest() {
     if (!updatesOn()) return
 
     if (!version || (signedFeed && !proof)) {
-      if (!ready || signedFeed) setUpdaterState({ kind: 'up-to-date' })
+      if (!ready || signedFeed) setUpdaterState(withdrawnUpdate() ?? { kind: 'up-to-date' })
 
       return
     }
@@ -133,6 +135,7 @@ async function downloadNewest() {
     lastProgressAt = 0
     setUpdaterState({ kind: 'available', version })
     await Promise.all([autoUpdater.downloadUpdate(), signedFeed ? undefined : stagedByOs()])
+    await replaceStaged(version, proof)
     readyProof = proof
     captureMain('update_downloaded', { version })
     setUpdaterState({
@@ -146,11 +149,13 @@ async function downloadNewest() {
     logUpdateFailure(phase, failure)
     // Only the legacy channel keeps a ready update when a check fails.
     if (signedFeed || updaterState.kind !== 'ready')
-      setUpdaterState({
-        kind: 'error',
-        installerUrl: unsignedFeed(err) ? PRODUCT_SITE_URL : null,
-        ...failure,
-      })
+      setUpdaterState(
+        withdrawnUpdate() ?? {
+          kind: 'error',
+          installerUrl: unsignedFeed(err) ? PRODUCT_SITE_URL : null,
+          ...failure,
+        },
+      )
   }
 }
 
@@ -216,13 +221,13 @@ async function confirmInstall(
     live?.version !== version ||
     (feed && (!live.proof || live.proof !== readyProof))
   ) {
-    if (feed) setUpdaterState({ kind: 'idle' })
+    if (feed) setUpdaterState(withdrawnUpdate() ?? { kind: 'idle' })
 
     return false
   }
   if (gate && !(await gate.verify())) return false
   if (live.proof) {
-    await stageForRestart(live.proof)
+    await stageForRestart(version, live.proof)
     if (gate && !(await gate.verify())) return false
   }
   if (!updatesOn() || (gate && !gate.stillIdle())) return false

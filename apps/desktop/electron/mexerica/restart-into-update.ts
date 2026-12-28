@@ -8,6 +8,7 @@ import { markAppQuitting } from '../main/window-session.ts'
 import { onDefaultServer } from './default-server.ts'
 import { UPDATES_ENABLED } from './release-channel.ts'
 import { rememberRestart } from './restart-state.ts'
+import { noteStaged, stagedProof } from './withdrawn-update.ts'
 
 import type { AppUpdater } from 'electron-updater'
 
@@ -19,19 +20,23 @@ export function stagedByOs() {
 }
 
 const STAGE_MS = 5 * 60_000
-let staged: string | null = null
 
 /** The separate channel leaves the download out of Squirrel.Mac until a restart is wanted. Taking it
  * here, before the restart, leaves time to call it off. Squirrel keeps what it took and installs it
  * when the app next quits, and electron-updater never notices a newer download replaced it, so each
  * `proof` is staged once, whoever asked for the restart. */
-export async function stageForRestart(proof: string) {
-  if (process.platform !== 'darwin' || staged === proof) return
+export async function stageForRestart(version: string, proof: string) {
+  if (process.platform !== 'darwin' || stagedProof() === proof) return
   const done = once(nativeUpdater, 'update-downloaded', { signal: AbortSignal.timeout(STAGE_MS) })
 
   nativeUpdater.checkForUpdates()
   await done
-  staged = proof
+  noteStaged({ version, proof })
+}
+
+/** A newer download takes the place of one already staged, so quitting installs the newer one. */
+export async function replaceStaged(version: string, proof: string | null) {
+  if (proof && stagedProof()) await stageForRestart(version, proof)
 }
 
 /** A Linux package asks for a password, so only the AppImage can restart unattended there. */

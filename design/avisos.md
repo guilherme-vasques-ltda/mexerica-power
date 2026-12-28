@@ -6,6 +6,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 Quando estiver pronta, aparece uma faixa discreta no topo da janela com a versão, o efeito de reiniciar sobre o trabalho em andamento e as ações **Reiniciar agora** (`Button` primário) e **Depois** (`ghost`). A faixa anuncia o estado sem tomar o foco. **Depois** dispensa a faixa só para essa versão, também nas outras janelas e após reabrir o app. O atalho no trilho continua disponível.
 
+No Mac, se uma versão já preparada for cancelada, a faixa diz que ela ainda será instalada ao sair, com **OK** (`ghost`). Falha de rede não mostra esse aviso.
+
 ## Não perturbe
 
 `mexerica/notice-silence/NoticeSilenceRow.tsx` (Desktop): **Não perturbe** é a primeira linha de **Avisos e foco**, com ou sem a Berga. Título de 13 px `text.main`, ajuda de 12 px `text.tertiary` e um `Button` `secondary` `sm` à direita. Desligado, o botão abre um `Menu` com 1 hora, 2 horas, até as 8h (sempre com a hora e, noutro dia, o dia da semana) e, depois de um separador, até eu desligar. Ligado, a linha ganha, em `text.secondary`, até quando vai, e o botão vira a volta imediata; o foco do teclado passa de um botão para o outro e o resultado é anunciado ao leitor de tela. Ela volta sozinha na hora marcada. Falha ao salvar vira toast e a linha continua no que valia; falha ao ler mostra "Tentar de novo"; servidor antigo não mostra a linha. Aviso novo do sistema no Desktop sai sempre por `openNotice` (`electron/mexerica/notice-gate.ts`), com o tipo dele, nunca por `new Notification` direto.

@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { before, beforeEach, mock, test } from 'node:test'
 
+import { noteStaged } from '../mexerica/withdrawn-update.ts'
+
 import type { IdleRestartGate } from '../mexerica/restart-gate.ts'
 import type * as UpdaterModule from './updater.ts'
 
@@ -144,6 +146,7 @@ before(() => {
     namedExports: {
       readSignedUpdateFeed: readSignedUpdateFeedMock,
       unsignedFeed: (err: Error) => err.message.includes('not signed'),
+      revokedUpdates: (err: Error) => err.message.includes('revoked'),
     },
   })
   // A build that has a release feed; the shipped switch is covered in mexerica/release-channel.test.ts.
@@ -171,6 +174,7 @@ beforeEach(() => {
 async function launch() {
   fake = new FakeUpdater()
   squirrel.removeAllListeners()
+  noteStaged(null)
   // Squirrel errors also reach electron-updater, as MacUpdater forwards them.
   squirrel.on('error', (error: Error) => fake.emit('error', error))
   loads += 1
@@ -299,9 +303,84 @@ test('a newer update replaces the one a Mac had already staged', async () => {
   nextProof = 'second'
   updater.checkForUpdates()
   await settle()
+  // Staged as soon as it is downloaded, so quitting never installs the older one.
+  assert.ok(fake.log.includes('squirrel staged 0.113.2'))
   fake.log = []
   await updater.installUpdate()
-  assert.deepEqual(fake.log, ['check', 'squirrel staged 0.113.2', 'quit'])
+  assert.deepEqual(fake.log, ['check', 'quit'])
+})
+
+/** The separate channel on a Mac that already handed 0.113.1 to Squirrel.Mac, with the app left open. */
+async function stagedAndOpen() {
+  recovering = true
+  nextProof = 'first'
+  const auto = await idleRestart()
+
+  assert.equal(await auto.install('0.113.1', gateAnswering(true, false)), false)
+  await settle()
+  fake.log = []
+}
+
+const poll = async () => {
+  updater.checkForUpdates()
+  await settle()
+}
+
+test('a staged update withdrawn meanwhile is said, and only a signed answer says it', async () => {
+  await stagedAndOpen()
+  fake.checkFails = true
+  await poll()
+  assert.equal(updater.getUpdaterState().kind, 'error')
+
+  fake.checkFailure = 'Desktop updates are temporarily revoked'
+  await poll()
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
+
+  // Losing the network later does not take the warning back.
+  fake.checkFailure = 'net::ERR_INTERNET_DISCONNECTED'
+  fake.log = []
+  await poll()
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
+  assert.ok(!fake.log.includes('show checking'))
+})
+
+test('an announcement that no longer offers the staged update says so', async () => {
+  await stagedAndOpen()
+  fake.published = running
+  nextProof = 'second'
+  await poll()
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
+})
+
+test('Restart on a withdrawn staged update does not restart, and says it was withdrawn', async () => {
+  await stagedAndOpen()
+  fake.checkFails = true
+  fake.checkFailure = 'Desktop updates are temporarily revoked'
+  await updater.installUpdate()
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
+  assert.ok(!fake.log.includes('quit'))
+})
+
+test('the right version takes the place of the staged one as soon as it is downloaded', async () => {
+  await stagedAndOpen()
+  fake.published = '0.113.2'
+  nextProof = 'second'
+  await poll()
+  assert.partialDeepStrictEqual(updater.getUpdaterState(), { kind: 'ready', version: '0.113.2' })
+  assert.ok(fake.log.includes('squirrel staged 0.113.2'))
+})
+
+test('opening the app asks at once, and offers only a version newer than the installed one', async () => {
+  recovering = true
+  nextProof = 'policy'
+  await launch()
+  updater.startUpdatePolling()
+  await settle()
+  updater.stopUpdatePolling()
+  assert.partialDeepStrictEqual(updater.getUpdaterState(), { kind: 'ready', version: '0.113.1' })
+  running = '0.113.2'
+  await launch()
+  assert.equal(updater.getUpdaterState().kind, 'up-to-date')
 })
 
 test('an update a Mac cannot stage leaves the app open, and Restart says so', async () => {

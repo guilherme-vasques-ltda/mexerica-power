@@ -27,6 +27,12 @@ export function updateRailStatus(state: UpdaterState) {
         }
 
       return { label: t('Update failed'), Icon: CircleAlert, error: true }
+    case 'withdrawn':
+      return {
+        label: t('Update {version} was withdrawn', { version: state.version }),
+        Icon: CircleAlert,
+        error: true,
+      }
     case 'error':
       return { label: t('Update failed'), Icon: CircleAlert, error: true }
     case 'idle':

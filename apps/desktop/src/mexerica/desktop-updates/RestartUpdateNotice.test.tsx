@@ -59,6 +59,7 @@ test('the rail distinguishes every update state, including a failed installation
     true,
   )
   assert.equal(updateRailStatus({ kind: 'error' })?.error, true)
+  assert.equal(updateRailStatus({ kind: 'withdrawn', version: '1.0.0' })?.error, true)
 })
 
 test('Later hides the same version without restarting; a new version can show again', async () => {
@@ -91,6 +92,11 @@ test('Later hides the same version without restarting; a new version can show ag
     await act(() => root.unmount())
     root = render()
     await update(ready)
+    assert.equal(host.textContent, '')
+    // Put away as ready, it is still said when it is withdrawn.
+    await update({ kind: 'withdrawn', version: ready.version })
+    assert.match(host.textContent, /no longer offered.*when you quit/)
+    await click('OK')
     assert.equal(host.textContent, '')
     await update({ ...ready, version: '1.0.1' })
     await click('Restart now')

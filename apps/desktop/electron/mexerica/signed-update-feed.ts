@@ -30,12 +30,18 @@ export const UPDATE_FEED_URL = desktopUpdates.url
 type Request = GenericProvider['httpRequest']
 
 const UNSIGNED = 'is not signed with the release key'
+const REVOKED = 'Desktop updates are temporarily revoked'
 
 export type SignedFeedProof = { clear: () => void; read: () => string | null }
 
 /** Whether an update failed because its feed lacks a valid release signature. */
 export function unsignedFeed(err: unknown): boolean {
   return err instanceof Error && err.message.includes(UNSIGNED)
+}
+
+/** Whether a signed policy says no update is approved now, unlike a check that failed. */
+export function revokedUpdates(err: unknown): boolean {
+  return err instanceof Error && err.message.includes(REVOKED)
 }
 
 /** The address of the signature published beside a feed file. */
@@ -100,7 +106,7 @@ export async function verifiedFeed(
     const policy = readDesktopRecovery(policyText, publicKey, recovery)
 
     options.highest.activate(policy)
-    if (policy.publicKey === null) throw new Error('Desktop updates are temporarily revoked')
+    if (policy.publicKey === null) throw new Error(REVOKED)
     const announcementPath = desktopAnnouncementPath(policy.epoch)
 
     announcement.pathname = `/${announcementPath}`
