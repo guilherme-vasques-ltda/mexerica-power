@@ -41,7 +41,7 @@ export const botImportRuntimeScenarios: Scenario[] = [
         const choose = dialog.getByRole('button', { name: 'Choose ZIP…' })
 
         must(
-          (await dialog.getByRole('button', { name: /^Runtime: / }).count()) === 0,
+          (await dialog.getByRole('button', { name: /^AI: / }).count()) === 0,
           'the import to ask for no runtime',
         )
         must(await choose.isEnabled(), 'Choose ZIP to be enabled with an offline computer around')

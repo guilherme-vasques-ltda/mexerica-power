@@ -121,7 +121,7 @@ enum Command {
         /// Create a Bot named NAME.
         #[arg(long, requires = "name")]
         create: bool,
-        /// Mint a token a script can use as Bot NAME: it reads and posts in its channels and drives its Jobs over MCP, until the Bot is archived. Shown once.
+        /// Mint a token that can only read and post in Bot NAME's channels. It does not work with MCP and stops working when the Bot is archived. Shown once.
         #[arg(long, requires = "name", conflicts_with = "create")]
         token: bool,
         /// The new Bot's face, such as 01-vermeer-girl (the desktop's Bot picker shows them).
@@ -1063,5 +1063,14 @@ mod vault_args {
         assert!(login.contains("mexerica bots NAME --token"), "{login}");
         assert!(!login.contains("settings/tokens"), "{login}");
         assert!(!login.contains("web.mexerica.app"), "{login}");
+    }
+
+    #[test]
+    fn bot_token_help_describes_channel_only_access() {
+        let mut command = <crate::Args as clap::CommandFactory>::command();
+        let help = command.find_subcommand_mut("bots").expect("bots").render_long_help().to_string();
+        let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(help.contains("can only read and post in Bot NAME's channels"), "{help}");
+        assert!(help.contains("does not work with MCP"), "{help}");
     }
 }

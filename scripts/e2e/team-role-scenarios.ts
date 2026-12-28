@@ -19,7 +19,7 @@ async function openMembers(page: Page) {
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
-  await page.getByRole('combobox', { name: 'Search Bots and tasks' }).fill('Team settings')
+  await page.getByRole('combobox', { name: 'Search Bots and jobs' }).fill('Team settings')
   await page.getByRole('option', { name: 'Team settings' }).first().click()
   await page.getByRole('searchbox', { name: 'Search settings' }).fill('Members')
   await page.keyboard.press('Enter')

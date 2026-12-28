@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Computers page's Subscription usage in the four states its design shows, on made-up
 // computers whose week of readings is written straight to the e2e database.
 import { execFileSync } from 'node:child_process'
@@ -36,7 +37,7 @@ const states: State[] = [
     used: 68,
     resetHoursAgo: 96,
     reading: (h) => (h > 96 ? ramp(70, 115, 72, h - 96) : ramp(0, 68, 96, h)),
-    says: /runs out .*Then its Bots and Tasks switch to the fallback\./u,
+    says: /runs out .*Then its Bots and Jobs switch to the fallback\./u,
   },
   {
     name: 'on-pace',
@@ -50,7 +51,7 @@ const states: State[] = [
     used: 100,
     resetHoursAgo: 120,
     reading: (h) => (h > 120 ? ramp(60, 90, 48, h - 120) : ramp(0, 120, 120, h)),
-    says: /Its Bots and Tasks use the fallback, .+, until the reset\./u,
+    says: /Its Bots and Jobs use the fallback, .+, until the reset\./u,
   },
   {
     name: 'too-few',
@@ -164,7 +165,7 @@ export const subscriptionUsageScenarios: Scenario[] = [
         await openComputers(page)
         for (const computer of computers) {
           const row = page
-            .getByRole('region', { name: 'Runtimes' })
+            .getByRole('region', { name: 'AIs' })
             .getByRole('button')
             .filter({ hasText: computer.label })
 
@@ -191,7 +192,7 @@ export const subscriptionUsageScenarios: Scenario[] = [
           if (computer.name === 'runs-out')
             await page
               .locator('aside[aria-label]')
-              .getByText('Bots and Tasks on this runtime')
+              .getByText('Bots and Jobs on this AI')
               .waitFor({ timeout: 30_000 })
           for (const [width, wide] of [
             [1920, true],

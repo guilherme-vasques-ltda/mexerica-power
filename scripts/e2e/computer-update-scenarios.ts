@@ -1,6 +1,6 @@
-// Scenarios about keeping a computer's Nuphos current from its card (#3521): the switch for
-// updating by itself, which the computer keeps and which waits for a turn (#5543), and Update on
-// a Box, which installs at once.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The computer card's auto-update switch waits for a turn (#5543) while using Update on
+// a Box installs at once (#3521).
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -50,13 +50,13 @@ export const computerUpdateScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${LAPTOP}` }).click()
+        await page.getByRole('button', { name: `New AI on ${LAPTOP}` }).click()
         await page.getByRole('menuitem', { name: /^Cursor/ }).click()
         await page.getByRole('button', { name: 'Continue' }).click()
         await page
           .getByRole('region', { name: 'Notifications' })
           .getByText(
-            'Nuphos on this computer is too old to add Cursor. Update it there, then try again.',
+            'Mexerica on this computer is too old to add Cursor. Update it there, then try again.',
           )
           .waitFor()
         await page.screenshot({ path: join(artifacts, 'add-cursor-too-old.png') })

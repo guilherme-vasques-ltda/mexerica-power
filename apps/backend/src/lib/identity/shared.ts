@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { db } from '@/lib/db'
 
@@ -46,6 +47,7 @@ export type NuphosUserDoc = {
 export type NuphosTeamDoc = {
   /** Approval claims serialize with team/member revocation on this document. */
   discordApprovalFence?: string
+  cloudCheckoutFence?: string
   _id: ObjectId
   name: string
   avatarUrl: string

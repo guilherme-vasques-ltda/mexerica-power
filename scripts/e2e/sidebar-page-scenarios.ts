@@ -42,8 +42,8 @@ export const sidebarPageScenarios: Scenario[] = [
 
       for (let round = 0; round < 3; round++) {
         // Tasks with nothing open: its New task page.
-        await page.getByRole('tab', { name: 'Tasks' }).click()
-        await page.getByRole('button', { name: 'New task', exact: true }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
+        await page.getByRole('button', { name: 'New job', exact: true }).click()
         await page.waitForTimeout(400)
         await page.getByRole('tab', { name: 'Bots' }).click()
         await page.locator('[data-sidebar-row]').filter({ hasText: 'Fold Bot' }).first().waitFor()

@@ -44,7 +44,7 @@ export const customRuntimeScenarios: Scenario[] = [
       mkdirSync(dir, { recursive: true })
       writeFileSync(program, PROGRAM, { mode: 0o755 })
       await openComputers(page)
-      await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+      await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
       await page.getByRole('menuitem', { name: 'Custom ACP' }).waitFor()
       await page.waitForTimeout(500)
       await page.screenshot({ path: join(artifacts, 'custom-runtime-0-menu.png') })
@@ -74,7 +74,7 @@ export const customRuntimeScenarios: Scenario[] = [
     name: 'a Task on the custom runtime runs the program',
     run: async (page) => {
       await newTask(page)
-      await page.getByRole('button', { name: /^Runtime:/ }).click()
+      await page.getByRole('button', { name: /^AI:/ }).click()
       await pickInRow(page, hostname(), /Custom ACP/)
       await send(page, 'Say hello, custom runtime')
       await page.getByText(REPLY).filter({ visible: true }).first().waitFor({ timeout: 120_000 })

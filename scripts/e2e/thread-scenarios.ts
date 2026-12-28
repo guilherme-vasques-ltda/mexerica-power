@@ -213,7 +213,7 @@ export const threadModeScenario: Scenario = {
     // #4602: finished, read and no longer open, the thread stays under its Task past the
     // session list's 4 s poll, and the Task's fold hides it and brings it back.
     await newTask(page)
-    const tasks = page.getByRole('tabpanel', { name: 'Tasks' })
+    const tasks = page.getByRole('tabpanel', { name: 'Jobs' })
     const thread = tasks.locator('[data-sidebar-row]').filter({ hasText: 'E2E thread' }).first()
     const light = () =>
       page.evaluate(() => {
@@ -228,10 +228,10 @@ export const threadModeScenario: Scenario = {
     await tasks.screenshot({ path: `${artifacts}/task-finished-thread-light.png` })
     // Its siblings have no children, so the nearest fold control above it is its Task's.
     await thread
-      .locator('xpath=preceding::*[@aria-label="Hide sub-tasks"][1]')
+      .locator('xpath=preceding::*[@aria-label="Hide helper jobs"][1]')
       .dispatchEvent('click')
     await thread.waitFor({ state: 'detached' })
-    const show = tasks.locator('[aria-label="Show sub-tasks"]')
+    const show = tasks.locator('[aria-label="Show helper jobs"]')
 
     await light()
     await show.first().scrollIntoViewIfNeeded()

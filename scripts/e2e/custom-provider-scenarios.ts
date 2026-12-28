@@ -83,9 +83,9 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         const card = await openCodexCard(page, 'Open Codex details', 'Set up')
         const save = async (baseUrl: string) => {
           await card.getByLabel('Base URL').fill(baseUrl)
-          await card.getByLabel('API key').fill('sk-e2e-provider')
+          await card.getByLabel('Access key').fill('sk-e2e-provider')
           // Codex takes several model IDs, each in its own model catalog entry (#5214).
-          await card.getByLabel('Model IDs').fill('model-a\nmodel-b')
+          await card.getByLabel('Model names').fill('model-a\nmodel-b')
           await card.getByRole('button', { name: 'Save', exact: true }).click()
         }
 
@@ -160,22 +160,22 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         await openComputers(page)
         const computer = (
           (await page
-            .getByRole('button', { name: `New runtime on ${hostname()}` })
+            .getByRole('button', { name: `New AI on ${hostname()}` })
             .getAttribute('aria-label')) ?? ''
-        ).replace('New runtime on ', '')
+        ).replace('New AI on ', '')
 
         await page.getByRole('button', { name: 'Open Antigravity details' }).first().click()
         const card = page.getByRole('complementary', { name: /Antigravity/ })
 
         await card.getByRole('button', { name: 'Set up', exact: true }).click()
         // It runs Antigravity's own Gemini models, so it takes no model IDs.
-        if ((await card.getByLabel('Model IDs').count()) > 0)
+        if ((await card.getByLabel('Model names').count()) > 0)
           throw new Error('Antigravity asks for model IDs')
         await card.getByLabel('Base URL').fill(base)
-        await card.getByLabel('API key').fill('gm-e2e-wrong')
+        await card.getByLabel('Access key').fill('gm-e2e-wrong')
         await card.getByRole('button', { name: 'Test connection' }).click()
         await card.getByText('The provider turned down this key.').waitFor()
-        await card.getByLabel('API key').fill('gm-e2e-fictional')
+        await card.getByLabel('Access key').fill('gm-e2e-fictional')
         await card.getByRole('button', { name: 'Test connection' }).click()
         await card.getByText('Key accepted').waitFor()
         await shots(page, 'antigravity-provider-1-tested')
@@ -201,7 +201,7 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         await page.getByText('Back to app', { exact: true }).waitFor({ state: 'detached' })
 
         await newTask(page)
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, computer, /Antigravity/u)
         await send(page, 'Say hello, Antigravity')
         await page

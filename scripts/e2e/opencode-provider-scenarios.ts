@@ -92,14 +92,14 @@ async function shot(page: Page, name: string) {
 /** Adds an OpenCode named `label` on this computer, its provider chosen in the same dialog. */
 async function addOpenCode(page: Page, label: string, baseUrl: string, model: string) {
   await openComputers(page)
-  await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+  await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
   await page.getByRole('menuitem', { name: 'OpenCode', exact: true }).click()
-  await page.getByLabel('Runtime name').fill(label)
+  await page.getByLabel('AI name').fill(label)
   await page.getByRole('combobox', { name: 'Provider' }).click()
   if (model === 'model-a') await shot(page, '1-provider-select')
-  await page.getByRole('option', { name: 'Custom endpoint' }).click()
+  await page.getByRole('option', { name: 'Local gateway without a key' }).click()
   await page.getByLabel('Base URL').fill(baseUrl)
-  await page.getByLabel('Model IDs').fill(model)
+  await page.getByLabel('Model names').fill(model)
   if (model === 'model-a') await shot(page, '2-new-runtime')
   await finishAdding(page)
 }
@@ -121,7 +121,7 @@ async function details(page: Page, label: string) {
   await card.getByLabel('Resource name').fill('acme-openai')
   // A saved provider's key is never shown; Replace opens a field for a new one.
   await card.getByRole('button', { name: 'Replace', exact: true }).click()
-  await card.getByLabel('API key').fill('e2e-fictional-key')
+  await card.getByLabel('Access key').fill('e2e-fictional-key')
   await shot(page, '6-details-azure')
   await card.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.keyboard.press('Escape')
@@ -176,19 +176,26 @@ export const opencodeProviderScenarios: Scenario[] = [
           throw new Error(`The stubs were asked for ${JSON.stringify(asked)}`)
         await details(page, 'Acme gateway B')
 
-        // OpenCode reads the key from the launch, never from its config file. The workspace is
-        // <data dir>/users/<user>/workspace; each added runtime is under instances.
+        // The workspace is <data dir>/users/<user>/workspace; added runtimes are under instances.
         const workspace =
           (await page.evaluate(() => window.api.localRuntimeGetState())).workspace ?? ''
         const instanceDir = (id: string) =>
           join(dirname(dirname(dirname(workspace))), 'instances', id)
-        const config = files(instanceDir(second))
+        const gateways = files(instanceDir(second))
           .filter((file) => file.endsWith('opencode.json'))
-          .map((file) => readFileSync(join(instanceDir(second), file), 'utf8'))
-          .join('')
+          .map((file) => {
+            const config = JSON.parse(readFileSync(join(instanceDir(second), file), 'utf8')) as {
+              provider?: Record<string, { options?: { baseURL?: string; apiKey?: unknown } }>
+            }
 
-        if (!config.includes(b.url) || !config.includes('{env:NUPHOS_OPENCODE_PROVIDER_KEY}'))
-          throw new Error(`B's opencode.json: ${config}`)
+            return config.provider?.['nuphos-custom']?.options
+          })
+          .filter((options) => options !== undefined)
+
+        if (!gateways.some(({ baseURL }) => baseURL === b.url))
+          throw new Error("B's opencode.json did not contain its gateway address")
+        if (gateways.some((options) => 'apiKey' in options))
+          throw new Error("B's keyless gateway unexpectedly configured an access key")
 
         await remove(first)
         added.shift()

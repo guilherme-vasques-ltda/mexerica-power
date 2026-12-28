@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { createHash, randomBytes } from 'node:crypto'
 
 import { config } from '@/config'
-import { canUseAllowList, isPrivateAccess } from '@/lib/byos/access'
+import { canUseAllowList, createBinderOnlyAccess, isPrivateAccess } from '@/lib/byos/access'
 import { initialBindingAccess } from '@/lib/byos/initial-access'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
@@ -215,7 +217,7 @@ export async function claimConnectorOAuth(input: {
   userId: string
   /** Narrows which grants this caller may take, e.g. by the role they hold now. */
   scope?: Record<string, unknown>
-}): Promise<ConnectorOAuthReady> {
+}): Promise<ConnectorOAuthReady & { access: BindingAccess }> {
   const ready = await connectorOAuthReady().findOneAndDelete({
     ...input.scope,
     _id: input.state,
@@ -229,7 +231,12 @@ export async function claimConnectorOAuth(input: {
     throw new AppError(404, 'oauth_not_ready', 'No approved connection is waiting for this request')
   }
 
-  return ready
+  return {
+    ...ready,
+    access: ready.access?.memberAllowList
+      ? ready.access
+      : createBinderOnlyAccess(ready.requesterUserId),
+  }
 }
 
 function sha256(value: string): string {
