@@ -1,10 +1,9 @@
-import { normalizePlan } from './plan.ts'
+import { readPlan } from './plan.ts'
 
-import type { PlanItem } from './plan.ts'
+import type { PlanSnapshot } from './plan.ts'
 
 /** The Bot's checklist in a private 1:1 chat, as the server projected it: steps only. */
-export type BotChatPlan =
-  { state: 'live'; items: PlanItem[] } | { state: 'ended'; items: PlanItem[]; after: string }
+export type BotChatPlan = ({ state: 'live' } | { state: 'ended'; after: string }) & PlanSnapshot
 
 /**
  * What the server answered, read as defensively as any list tool's input: the
@@ -16,12 +15,12 @@ export function readBotChatPlan(value: unknown): BotChatPlan | null {
   const plan = (value as { plan?: unknown } | null | undefined)?.plan
 
   if (!plan || typeof plan !== 'object') return null
-  const { state, items, after } = plan as { state?: unknown; items?: unknown; after?: unknown }
-  const steps = normalizePlan({ todos: items })
+  const { state, items, after, partial } = plan as Record<string, unknown>
+  const snapshot = readPlan({ todos: items, partial }, true)
 
-  if (!steps?.length) return null
-  if (state === 'live') return { state, items: steps }
-  if (state === 'ended' && typeof after === 'string' && after) return { state, items: steps, after }
+  if (!snapshot || (!snapshot.items.length && !snapshot.partial)) return null
+  if (state === 'live') return { state, ...snapshot }
+  if (state === 'ended' && typeof after === 'string' && after) return { state, after, ...snapshot }
 
   return null
 }

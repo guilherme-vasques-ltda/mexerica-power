@@ -7,7 +7,8 @@ import {
 } from '@/lib/agent/reported-plan'
 import { activeRunForSession, agentRuns } from '@/lib/agent/run-admission'
 import { readAgentRunFrames } from '@/lib/agent/run-store'
-import { reportedItems } from '@/mexerica/bot-chat-plan/origin'
+import { PLAN_ENTRY_LIMIT, reportedPlanPartial } from '@/lib/claude-code-preview/plan-update'
+import { reportedPlan } from '@/mexerica/bot-chat-plan/origin'
 
 import type { StepCheck } from './proof'
 import type { WorkStep } from './steps'
@@ -23,9 +24,10 @@ const FRAMES = 2_000
  * A conversation's last reported checklist. While a turn runs, `running` is true and `actions`
  * counts what it did so far; `steps` are that turn's own, or an older answer's with `earlier`.
  */
-export type WorkPlan = {
+type WorkChecklist = { steps: WorkStep[]; partial?: boolean }
+
+export type WorkPlan = WorkChecklist & {
   running: boolean
-  steps: WorkStep[]
   actions?: number
   /** The stored answer that holds the list; a running turn has none yet. */
   message?: { id: string; index: number }
@@ -88,11 +90,13 @@ function readCheck(value: unknown): StepCheck | null {
 }
 
 /** The steps of a reported list, masked again here, each with the call it was made for. */
-function stepsOf(input: unknown): WorkStep[] {
-  const todos = (input as { todos?: unknown } | null | undefined)?.todos
+function checklistOf(input: unknown): WorkChecklist {
+  const { todos, partial } = (input ?? {}) as { todos?: unknown; partial?: unknown }
 
-  return (Array.isArray(todos) ? todos : []).flatMap((todo: unknown) => {
-    const [entry] = reportedItems({ todos: [todo] }) ?? []
+  if (!Array.isArray(todos)) return { steps: [] }
+  const cut = todos.length > PLAN_ENTRY_LIMIT || reportedPlanPartial(partial, todos.length)
+  const steps = todos.slice(0, PLAN_ENTRY_LIMIT).flatMap((todo: unknown) => {
+    const entry = reportedPlan({ todos: [todo] })?.entries[0]
     const { callId, checked } = (todo ?? {}) as { callId?: unknown; checked?: unknown }
     const check = readCheck(checked)
 
@@ -106,12 +110,14 @@ function stepsOf(input: unknown): WorkStep[] {
         ]
       : []
   })
+
+  return { steps, ...(cut === undefined ? {} : { partial: cut }) }
 }
 
 type ToolFrame = { toolCallId: string; input?: unknown }
 
 /** The running turn's own list and how many calls it made; null once the turn settled. */
-function liveWork(frames: string[]): { steps: WorkStep[] | null; actions: number } | null {
+function liveWork(frames: string[]): { list: WorkChecklist | null; actions: number } | null {
   // Only the frames that matter are parsed: a long turn is mostly text.
   const relevant = frames.filter(
     (frame) => frame.includes('"tool-input-available"') || frame.includes('"atlas-'),
@@ -119,7 +125,7 @@ function liveWork(frames: string[]): { steps: WorkStep[] | null; actions: number
 
   if (!liveTurnParts(relevant)) return null
   const calls = new Set<string>()
-  let steps: WorkStep[] | null = null
+  let list: WorkChecklist | null = null
 
   for (const frame of relevant) {
     const event = frameEvent(frame)
@@ -127,11 +133,11 @@ function liveWork(frames: string[]): { steps: WorkStep[] | null; actions: number
     if (event?.type !== 'tool-input-available') continue
     const { toolCallId, input } = event as unknown as ToolFrame
 
-    if (isReportedPlanId(toolCallId)) steps = stepsOf(input)
+    if (isReportedPlanId(toolCallId)) list = checklistOf(input)
     else calls.add(toolCallId)
   }
 
-  return { steps, actions: calls.size }
+  return { list, actions: calls.size }
 }
 
 export async function latestWorkPlan(
@@ -142,8 +148,8 @@ export async function latestWorkPlan(
   const live = run && liveWork(run.frames)
 
   // Of a turn read in part, neither the count nor the lack of a list can be told.
-  if (live && run.cut) return { running: true, steps: live.steps ?? [] }
-  if (live?.steps) return { running: true, steps: live.steps, actions: live.actions }
+  if (live && run.cut) return { running: true, ...(live.list ?? { steps: [] }) }
+  if (live?.list) return { running: true, ...live.list, actions: live.actions }
   const stored = await from.stored(chat)
   const running = live ? { running: true, actions: live.actions } : { running: false }
 
@@ -153,7 +159,7 @@ export async function latestWorkPlan(
 
   return {
     ...running,
-    steps: stepsOf(part?.input),
+    ...checklistOf(part?.input),
     message: { id: stored.messageId, index: stored.index },
     ...(earlier ? { earlier: true } : {}),
   }

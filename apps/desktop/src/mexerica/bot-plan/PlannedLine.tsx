@@ -7,13 +7,13 @@ import { summaryLabel } from './labels'
 import { PlanChecklist } from './PlanChecklist'
 import { planProgress } from './plan'
 
-import type { PlanItem } from './plan'
+import type { PlanSnapshot } from './plan'
 
 /** Under the last answer of a turn that had a checklist: what it came to, and the list on demand. */
-export function PlannedLine({ items }: { items: readonly PlanItem[] }) {
-  const progress = planProgress(items)
+export function PlannedLine({ items, partial }: PlanSnapshot) {
+  const progress = planProgress(items, partial)
 
-  if (progress.total === 0) return null
+  if (progress.total === 0 && !partial) return null
 
   return (
     <div data-planned-line="" className="flex items-center gap-1.5 text-[12px] text-tertiary">
@@ -22,6 +22,7 @@ export function PlannedLine({ items }: { items: readonly PlanItem[] }) {
       <span aria-hidden>·</span>
       <PlanChecklist
         items={items}
+        partial={partial}
         trigger={
           <Button variant="ghost" size="xs">
             {t('View checklist')}

@@ -69,6 +69,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - No estúdio, só o pedido com prévia reserva o espaço dela. A imagem anterior permanece até a seguinte aparecer. O andamento vem do serviço e nunca avança por conta própria.
 - Sem visual nem texto alternativo, o bloco do Bot diz **Pré-visualização indisponível**. O conteúdo interno do bloco ou um erro da página interativa fica fora da conversa. A mensagem da pessoa continua intacta.
 
+### Listas longas de etapas no Desktop
+
+A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Bot para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.
+
 ### Rascunhos interativos no Desktop
 
 - A conversa direta com um Bot anuncia os visuais que o Desktop pode exibir. O Bot pode oferecer um rascunho quando a equipe usa **Visuais nas respostas**. Quem lê a resposta sem o cartão continua tendo o resumo em texto. O anúncio de uma conversa não habilita cartões em grupos nem em canais externos.

@@ -8,7 +8,7 @@ import { bashTerminalEvidence } from './bash-terminal-evidence'
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { BashTerminalEvidence } from './bash-terminal-evidence'
-import type { PlanEntry } from './plan-update'
+import type { PlanReport } from './plan-update'
 import type { ShownSignal } from '@/mexerica/outside-signals/detect'
 
 export type PreviewTextMetadata = {
@@ -23,7 +23,7 @@ export type PreviewAgentUpdate =
    * (Claude Code's TodoWrite, Codex's plan). It is data to show, never a call
    * the agent ran: no tool consumer sees it. Each one replaces the previous.
    */
-  | { kind: 'plan'; entries: PlanEntry[] }
+  | ({ kind: 'plan' } & PlanReport)
   | { kind: 'steering'; id: string; text: string; quiet?: true }
   | {
       kind: 'runtime-state'

@@ -7730,6 +7730,7 @@
   "Part of the file was not sent.": "Часть файла не была отправлена.",
   "Part of the history could not load: {parts}.": "Не удалось загрузить часть истории: {parts}.",
   "Partial": "Частичный",
+  "Partial checklist": "Неполный список задач",
   "Partial image preview": "Промежуточный вид изображения",
   "Partial result": "Частичный результат",
   "Partial tool list": "Неполный список инструментов",

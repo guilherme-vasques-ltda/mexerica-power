@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Preview of the Bot's step list, with made-up steps:
-// ?view=running|checklist|ended|checklist-ended, ?view=work&state=running|paused|completed|no-list (&done=open unfolds the finished steps), ?theme=light|dark and ?locale=pt-BR.
+// ?view=running|checklist|ended|checklist-ended, ?view=work&state=running|paused|completed|no-list|long|partial (&done=open unfolds the finished steps), ?theme=light|dark and ?locale=pt-BR.
 // ?source=server reads the lists from what the server streamed and stored (server-turns.json).
 import { useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -46,10 +46,10 @@ const streamed = (upTo: number): Message[] => [
 const reloaded = fromPersistedMessages([
   { id: 'a2', role: 'assistant', parts: turn.parts },
 ] as unknown as AgentPersistedMessage[])
-const serverRunning = liveTurnPlan(streamed(midway)) ?? []
-const serverFinished = endedTurnPlan(reloaded, 'a2') ?? []
+const serverRunning = liveTurnPlan(streamed(midway))?.items ?? []
+const serverFinished = endedTurnPlan(reloaded, 'a2')?.items ?? []
 
-const running: PlanItem[] = server
+const running: readonly PlanItem[] = server
   ? serverRunning
   : [
       { text: 'Ler o contrato do fornecedor', status: 'completed' },
@@ -58,7 +58,7 @@ const running: PlanItem[] = server
       { text: 'Escrever o resumo para a equipe', status: 'pending' },
       { text: 'Enviar o resumo ao Rui', status: 'pending' },
     ]
-const finished: PlanItem[] = server
+const finished: readonly PlanItem[] = server
   ? serverFinished
   : [
       ...running.slice(0, 3).map((item) => ({ ...item, status: 'completed' as const })),
@@ -111,6 +111,20 @@ export function Preview() {
 }
 
 const WORK = {
+  long: {
+    running: false,
+    items: Array.from({ length: 54 }, (_, i): PlanItem => ({
+      text: i === 50 ? 'Conferir os valores da proposta' : `Etapa ${i + 1}`,
+      status: i < 50 ? 'completed' : i === 50 ? 'in_progress' : 'pending',
+    })),
+    earlier: false,
+  },
+  partial: {
+    running: false,
+    items: running.slice(0, 2),
+    partial: true as const,
+    earlier: false,
+  },
   running: { running: true, items: running, actions: 9, earlier: false },
   paused: { running: false, items: running, earlier: false },
   completed: {

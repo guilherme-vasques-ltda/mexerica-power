@@ -8,15 +8,15 @@ import { stepLabel } from './labels'
 import { PlanChecklist } from './PlanChecklist'
 import { planProgress } from './plan'
 
-import type { PlanItem } from './plan'
+import type { PlanSnapshot } from './plan'
 
 /**
  * Where the bot is in its own checklist while a turn runs, above the composer.
  * It shows what the bot wrote and nothing the app decided; with every step
  * dropped there is nothing to show.
  */
-export function PlanStrip({ items }: { items: readonly PlanItem[] }) {
-  const progress = planProgress(items)
+export function PlanStrip({ items, partial }: PlanSnapshot) {
+  const progress = planProgress(items, partial)
   const opened = useRef(false)
 
   // The strip goes away when the turn ends; with the list open and the focus lost with it,
@@ -36,7 +36,7 @@ export function PlanStrip({ items }: { items: readonly PlanItem[] }) {
     [],
   )
 
-  if (progress.total === 0) return null
+  if (progress.total === 0 && !partial) return null
   const label = stepLabel(progress)
 
   return (
@@ -50,6 +50,7 @@ export function PlanStrip({ items }: { items: readonly PlanItem[] }) {
       </span>
       <PlanChecklist
         items={items}
+        partial={partial}
         onOpenChange={(open) => {
           opened.current = open
         }}
