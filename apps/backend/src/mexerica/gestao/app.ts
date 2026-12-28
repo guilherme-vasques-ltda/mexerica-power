@@ -12,9 +12,11 @@ import { authorizeGestao } from './authorize'
 import { readLimited } from './body'
 import { accountCodeFor } from './connector-report'
 import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
+import { restrictedCapabilities } from './contract'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
-import { managementOperationAllowed, MODERATION_DECIDE, MODERATION_READ } from './moderation'
+import { managementOperationAllowed } from './moderation'
 import { createOperations, termHmacFor } from './operations'
+import { publicationReviewOperation } from './publication-review'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
 import { WindowLimit } from './window-limit'
@@ -29,6 +31,7 @@ const MAX_BODY = 32 * 1024
 type Deps = {
   settings: () => GestaoEntrySettings | null
   moderationOperator?: () => string | undefined
+  publicationReview?: () => boolean
   authorize?: typeof authorizeGestao
   record?: typeof recordGestaoEntry
   endSession?: typeof endGestaoSession
@@ -154,8 +157,11 @@ export function createGestaoApp(deps: Deps) {
     const exact = raw === url.pathname && !url.search
     const key = `${c.req.method} ${url.pathname}`
     const operator = deps.moderationOperator?.()
-    const operation =
-      exact && managementOperationAllowed(key, operator) ? operations[key] : undefined
+    const review = Boolean(operator && deps.publicationReview?.())
+    const allowedOperation = publicationReviewOperation(key)
+      ? review
+      : managementOperationAllowed(key, operator)
+    const operation = exact && allowedOperation ? operations[key] : undefined
     const step = exact ? signIn[key] : undefined
 
     if (!operation && !step) return c.json({ error: { code: 'not_found' } }, 404)
@@ -238,7 +244,7 @@ export function createGestaoApp(deps: Deps) {
     if (operator) {
       if (operator !== decision.operator.userId || decision.operator.role !== 'owner')
         return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
-      decision.capabilities = ['self.read', MODERATION_READ, MODERATION_DECIDE]
+      decision.capabilities = restrictedCapabilities(review)
     }
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')

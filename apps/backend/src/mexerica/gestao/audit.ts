@@ -8,7 +8,7 @@ import type { GestaoRole } from './contract'
 import type { ObjectId } from 'mongodb'
 
 export type GestaoAuditTarget = {
-  kind: 'account' | 'team' | 'operator' | 'machine' | 'report'
+  kind: 'account' | 'team' | 'operator' | 'machine' | 'report' | 'publication_review'
   id: string
 }
 

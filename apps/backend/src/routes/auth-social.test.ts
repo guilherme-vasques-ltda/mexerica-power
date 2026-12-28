@@ -7,10 +7,12 @@ import { Hono } from 'hono'
 import { MongoServerError } from 'mongodb'
 
 import { config } from '@/config'
+import { sealers } from '@/lib/byos/secrets'
 import { issueEmailOtpCode, verifyEmailOtp } from '@/lib/email-otp'
 import { errorHandler } from '@/lib/errors'
 import { authenticateToken, signNuphosToken } from '@/lib/identity/auth'
 import { startDeviceLogin } from '@/lib/identity/device-login'
+import { base32Encode, totpCode } from '@/lib/identity/mfa-codes'
 import { createUserSession, revokeUserSession } from '@/lib/identity/sessions'
 import { signInSocial } from '@/lib/identity/social'
 import { registerNativeSession, redeemNativeSession } from '@/lib/native-auth'
@@ -18,12 +20,14 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useEmail } from '@/lib/test/doubles/email'
 import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff-rate-limit'
 import { completeGoogleLink, startGoogleLink } from '@/mexerica/google-link'
+import { auth } from '@/routes/auth'
 import { socialAuth } from '@/routes/auth-social'
 import { createCliAuthRoutes } from '@/routes/cli-auth'
 import { createDeviceApproval } from '@/routes/device-approval'
 
 type Doc = Record<string, unknown>
 const app = new Hono().onError(errorHandler).route('/', socialAuth)
+const nativeApp = new Hono().onError(errorHandler).route('/auth', auth)
 const docs = new Map<string, Doc[]>()
 const matches = (doc: Doc, filter: Doc) =>
   Object.entries(filter).every(([key, value]) => {
@@ -640,9 +644,9 @@ test('a provider identity connected to another account before confirmation is re
   )
 })
 
-test('old native clients keep the account-exists callback; opted-in clients receive native delivery after Apple confirmation', async () => {
+test('old native clients keep the Apple account-exists callback', async () => {
   emailAvailable = true
-  const { user } = await signInSocial('google', {
+  await signInSocial('google', {
     sub: 'existing-google',
     email: linkEmail,
     email_verified: true,
@@ -656,20 +660,103 @@ test('old native clients keep the account-exists callback; opted-in clients rece
     'account_exists',
   )
   expect(receivedMail).toHaveLength(0)
-  const current = await linkRegistration()
-  const pending = await linkCallback({ handle: current.handle, provider: 'apple', optIn: true })
-
-  expect(pending.response.status).toBe(200)
-  expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
-  const confirmed = await confirmLink(pending.cookie, pending.code)
-  const result = new URL(confirmed.headers.get('location')!)
-
-  expect(result.searchParams.get('state')).toBe('test-client-state')
-  expect(
-    (await redeemNativeSession(current.handle, verifier, result.searchParams.get('code'))).id,
-  ).toBe(user.id)
-  expect((await signInSocial('apple', { sub: 'new-provider-subject' })).user.id).toBe(user.id)
 })
+
+const nativePost = (path: string, input: unknown) =>
+  nativeApp.request(`/auth/${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+
+const nativeSignInCases = [
+  ['apple', 'mexerica://google-callback', true],
+  ['google', loopback, false],
+] as const
+
+for (const [provider, redirect, mfa] of nativeSignInCases) {
+  test(`native ${provider} confirmation returns to the original app and preserves sign-in factors`, async () => {
+    emailAvailable = true
+    const existing = provider === 'apple' ? 'google' : 'apple'
+    const { user } = await signInSocial(existing, {
+      sub: 'existing-provider',
+      email: linkEmail,
+      email_verified: true,
+    })
+    const totp = Buffer.alloc(20, 3)
+    const originalKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
+
+    process.env.LINODE_BYOK_ENCRYPTION_KEY = 'a'.repeat(64)
+    try {
+      if (mfa) {
+        const account = docs.get('users')?.[0]
+
+        if (!account) throw new Error('Expected the existing account')
+        account.mfa = {
+          enabledAt: new Date(),
+          totp: sealers.mfa.seal(base32Encode(totp)),
+          lastStep: 0,
+          recoveryCodes: [],
+        }
+      }
+      const { handle } = await linkRegistration(redirect)
+      const pending = await linkCallback({ handle, provider, optIn: true })
+
+      expect(pending.response.status).toBe(200)
+      expect((await returnLink(pending.cookie)).status).toBe(400)
+      const confirmed = await confirmLink(pending.cookie, pending.code)
+
+      expect(confirmed.status).toBe(200)
+      expect(confirmed.headers.get('content-security-policy')).toContain("form-action 'self'")
+      expect(confirmed.headers.get('refresh')).toBe('0; url=/auth/social/confirm-link/return')
+      const receipt = socialLinkCookie(confirmed)
+      const returned = await returnLink(receipt)
+      const target = new URL(returned.headers.get('location')!)
+
+      expect(returned.status).toBe(302)
+      expect(returned.headers.get('cache-control')).toBe('no-store')
+      expect(returned.headers.get('referrer-policy')).toBe('no-referrer')
+      expect(target.toString().split('?')[0]).toBe(redirect)
+      expect(target.searchParams.get('state')).toBe('test-client-state')
+      expect((await confirmLink(pending.cookie, pending.code)).status).toBe(400)
+      expect((await returnLink(receipt)).headers.get('location')).toBe(target.toString())
+      expect(docs.get('user_sessions') ?? []).toHaveLength(0)
+      const input = { handle, codeVerifier: verifier, code: target.searchParams.get('code') }
+
+      await expect(
+        redeemNativeSession(handle, verifier, input.code, 'social-link'),
+      ).rejects.toMatchObject({
+        code: 'invalid_handle',
+      })
+      const first = await nativePost('native/session/redeem', input)
+      let session = first
+
+      if (mfa) {
+        expect(first.status).toBe(401)
+        const { error } = (await first.json()) as {
+          error: { code: string; details: { mfaToken: string } }
+        }
+
+        expect(error.code).toBe('mfa_required')
+        expect(docs.get('user_sessions') ?? []).toHaveLength(0)
+        session = await nativePost('mfa/verify', {
+          mfaToken: error.details.mfaToken,
+          code: totpCode(totp, Math.floor(Date.now() / 30_000)),
+        })
+      }
+      expect(session.status).toBe(200)
+      expect(await session.json()).toMatchObject({ user: { id: user.id } })
+      expect((await nativePost('native/session/redeem', input)).status).toBe(400)
+      expect((await returnLink(receipt)).headers.get('location')).toBeNull()
+      expect(docs.get('users')).toHaveLength(1)
+      expect(docs.get('user_sessions')).toHaveLength(1)
+      expect((await signInSocial(provider, { sub: 'new-provider-subject' })).user.id).toBe(user.id)
+    } finally {
+      if (originalKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+      else process.env.LINODE_BYOK_ENCRYPTION_KEY = originalKey
+    }
+  })
+}
 
 test('a signed-in settings link needs email confirmation and can only finish as a link', async () => {
   const user = await existingLinkAccount()

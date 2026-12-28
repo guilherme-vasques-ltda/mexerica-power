@@ -15,6 +15,8 @@ data class NuphosUser(
     val language: String = "",
     /** A removed person (MEP-1272): the app's label and a neutral face. */
     val removed: Boolean = false,
+    val review: PublicationReview? = null,
+    val reviewsProfilePhotos: Boolean = false,
 ) {
     val displayName: String
         get() = if (removed) RemovedPerson.label else name.ifEmpty { username.ifEmpty { email } }
@@ -43,6 +45,9 @@ data class NuphosUser(
         )
     }
 }
+
+@Serializable
+data class PublicationReview(val status: String? = null, val reason: String? = null)
 
 @Serializable
 data class Team(

@@ -23,6 +23,7 @@ import { PageDeadline } from './PageDeadline'
 import { matchingPages } from './page-search'
 import { PageThumbnail } from './PageThumbnail'
 import { PAGES_KEY, refreshPages } from './refreshPages'
+import { ReviewNotice } from './ReviewNotice'
 import { SharePageDialog } from './SharePageDialog'
 import { TalkToBot } from './TalkToBot'
 
@@ -178,6 +179,7 @@ function PageRow({
             {chatTime(page.updatedAt)}
           </span>
         </span>
+        <ReviewNotice review={page.review} />
         <PageDeadline page={page} now={now} change={change} />
         {origin && shows !== null && origin.latest > shows && (
           <span className="text-[12.5px] text-secondary">

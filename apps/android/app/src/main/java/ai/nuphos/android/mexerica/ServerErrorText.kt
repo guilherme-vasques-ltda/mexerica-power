@@ -89,6 +89,7 @@ object ServerErrorText {
         "rate_limited" -> R.string.mx_server_error_rate_limited
         "user_not_found" -> R.string.mx_server_error_user_not_found
         "username_taken" -> R.string.mx_server_error_username_taken
+        "profile_name_offensive" -> R.string.publication_review_name
         "invalid_user_code" -> R.string.mx_server_error_invalid_user_code
         "email_not_configured" -> R.string.mx_server_error_email_not_configured
         "session_required" -> R.string.mx_server_error_session_required

@@ -33,6 +33,9 @@ function sameUserInfo(a: UserInfo, b: UserInfo): boolean {
     a.email === b.email &&
     a.username === b.username &&
     a.avatarURL === b.avatarURL &&
+    a.review?.status === b.review?.status &&
+    a.review?.reason === b.review?.reason &&
+    a.reviewsProfilePhotos === b.reviewsProfilePhotos &&
     a.language === b.language &&
     a.createdAt === b.createdAt
   )

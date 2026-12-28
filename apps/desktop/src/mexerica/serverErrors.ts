@@ -97,6 +97,8 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Your account no longer exists')
     case 'username_taken':
       return t('This username is already in use')
+    case 'profile_name_offensive':
+      return t('Choose a name and username without offensive language.')
     case 'invalid_user_code':
       return t('This code is wrong or has expired')
     case 'email_not_configured':
