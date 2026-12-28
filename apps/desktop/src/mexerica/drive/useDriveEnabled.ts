@@ -10,6 +10,7 @@ import {
   driveFoldersEnabled,
   driveMoveEnabled,
   driveOwnPlace,
+  driveApprovedCopiesEnabled,
   driveReviewsEnabled,
   reviewRequests,
   drivePublicLinksEnabled,
@@ -58,6 +59,8 @@ export const useDriveFolders = () => useDriveFlag('folders', driveFoldersEnabled
 export const useDriveCopy = () => useDriveFlag('copy', driveCopyEnabled)
 
 /** An older server, or one whose operator turned them off, has no public links. */
+export const useDriveApprovedCopies = () =>
+  useDriveFlag('approved-copies', driveApprovedCopiesEnabled)
 export const useDriveReviews = () => useDriveFlag('reviews', driveReviewsEnabled)
 export const useDrivePublicLinks = () => useDriveFlag('public-links', drivePublicLinksEnabled)
 

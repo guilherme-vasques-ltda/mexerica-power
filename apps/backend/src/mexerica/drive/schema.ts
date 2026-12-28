@@ -21,6 +21,15 @@ const fields = {
 export const createSchema = z
   .object({
     ...fields,
+    approvedSource: z
+      .object({
+        projectId: z.guid(),
+        deliverableId: z.guid(),
+        revision: z.number().int().positive(),
+        receipt: z.guid(),
+      })
+      .strict()
+      .optional(),
     scope: z.enum(['personal', 'team', 'bot', 'group']),
     ref: id.optional(),
     host: id.optional(),
