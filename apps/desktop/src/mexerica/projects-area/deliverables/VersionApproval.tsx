@@ -9,6 +9,7 @@ import { t } from '../../../i18n'
 import { useTeamMembers } from '../../../lib/bindingAccess'
 import { queryClient } from '../../../lib/query/client'
 
+import { ApprovedCopy } from './ApprovedCopy'
 import { decideApproval } from './history'
 import { authorName, commentDateLabel } from './labels'
 import { deliverableKeys } from './queries'
@@ -67,6 +68,9 @@ export function Approval({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {version.approval && <ApprovalLabel teamId={teamId} approval={version.approval} />}
+        {item.canManage && version.approval && !version.link && (
+          <ApprovedCopy key={version.approval.id} item={item} teamId={teamId} version={version} />
+        )}
         {version.link ? (
           <span>{t('External links may change and are left out.')}</span>
         ) : item.canManage ? (
