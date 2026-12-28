@@ -10,7 +10,7 @@ export type StorageWindowApi = {
   mexericaStagePage(
     id: string,
     html: Uint8Array,
-    png?: ArrayBuffer,
+    png?: ArrayBuffer | ArrayBuffer[],
   ): Promise<{ id: string; files: string[] }>
   mexericaFinishPage(id: string, keep: boolean): Promise<void>
   mexericaReportPdf(html: string): Promise<Uint8Array<ArrayBuffer>>

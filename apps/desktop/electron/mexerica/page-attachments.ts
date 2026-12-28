@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { pageImagesFit } from '../../shared/mexerica/review-images.ts'
 import { safeId } from '../../src/mexerica/files/contract.ts'
 
 import type { WebContents } from 'electron'
@@ -13,8 +14,11 @@ export async function stagePage(
   root: string,
   artifactId: string,
   html: Uint8Array,
-  screenshot?: ArrayBuffer,
+  screenshot?: ArrayBuffer | ArrayBuffer[],
 ) {
+  const images = Array.isArray(screenshot) ? screenshot : screenshot ? [screenshot] : []
+
+  if (screenshot !== undefined && !pageImagesFit(images)) throw new Error('Invalid page images')
   const name = safeId(artifactId)
   const id = randomUUID()
   const dir = join(root, 'pasted-attachments', id)
@@ -24,10 +28,13 @@ export async function stagePage(
   await mkdir(dir, { recursive: true, mode: 0o700 })
   try {
     await writeFile(files[0]!, html)
-    if (screenshot) {
-      const png = join(dir, `${name}.png`)
+    for (const [index, image] of images.entries()) {
+      const png = join(
+        dir,
+        images.length === 1 ? `${name}.png` : `${name}-${String(index + 1)}.png`,
+      )
 
-      await writeFile(png, new Uint8Array(screenshot))
+      await writeFile(png, new Uint8Array(image))
       files.push(png)
     }
     if (owner.isDestroyed()) throw new Error('Preview closed')

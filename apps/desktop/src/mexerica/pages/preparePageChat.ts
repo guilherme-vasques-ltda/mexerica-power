@@ -15,7 +15,7 @@ export async function preparePageChat(
   userId: string,
   comment?: {
     text: string
-    screenshot: ArrayBuffer
+    screenshot: ArrayBuffer | ArrayBuffer[]
     current: () => boolean
     verify: () => Promise<boolean>
   },
@@ -36,7 +36,9 @@ export async function preparePageChat(
 
   try {
     if (comment && !comment.current()) return false
-    if (files.length !== (comment ? 2 : 1)) throw new Error('Incomplete page attachments')
+    const count = Array.isArray(comment?.screenshot) ? comment.screenshot.length : comment ? 1 : 0
+
+    if (files.length !== count + 1) throw new Error('Incomplete page attachments')
     if (comment && !(await comment.verify())) throw new Error('Page changed')
     const destination = await privateDestination(teamId, userId, chatId)
 

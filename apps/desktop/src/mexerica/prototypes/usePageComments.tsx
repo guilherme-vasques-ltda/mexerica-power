@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import { MAX_PAGE_MARKS, pageImagesFit } from '../../../shared/mexerica/review-images'
 import { openInApp } from '../../app/workspace/openInApp'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -12,9 +13,11 @@ import { useBrowserComments } from '../../views/browser/useBrowserComments'
 import { preparePageChat } from '../pages/preparePageChat'
 import { PAGES_KEY } from '../pages/refreshPages'
 
+import { ReviewNotes } from './ReviewNotes'
 import { RevisionButtons } from './RevisionButtons'
 import { choices, mark, previewFor, previewLink, readPreviewFile } from './reference'
 
+import type { PageMark } from './ReviewNotes'
 import type { PageVersion } from './contract'
 import type { Reference } from './reference'
 import type { WebviewTag } from 'electron'
@@ -52,6 +55,7 @@ export function usePageComments(
         ...queryKeys.team(teamId),
         PAGES_KEY,
         'comments',
+        userId,
         ref?.botId,
         ref?.artifactId,
         ref?.fileId,
@@ -64,52 +68,115 @@ export function usePageComments(
     queryClient,
   )
   const options = query.data
+  const [notes, setNotes] = useState<PageMark[] | null>(null)
+  const [sending, setSending] = useState(false)
+  const scope = useMemo(() => ({ userId, ref, url }), [userId, ref, url])
+  const [prior, setPrior] = useState(scope)
+  const showing = useRef<typeof scope | null>(null)
+
+  if (prior !== scope) {
+    setPrior(scope)
+    setNotes(null)
+    setSending(false)
+  }
+  const valid = () => showing.current === scope && active.current && view.current?.getURL() === url
+
+  const transfer = async (rows: PageMark[], current: () => boolean) => {
+    if (!ref || !userId || !options || !current()) return false
+    const bytes = await readPreviewFile(ref)
+    const screenshots = rows.map((row) => row.image)
+
+    return preparePageChat(
+      ref,
+      ref.title,
+      bytes,
+      (chatId) =>
+        openInApp(
+          pageLocationForNavigation(
+            emptyNavigation({ kind: 'team', teamId }, 'team.agent', { agentSessionId: chatId }),
+          ).href,
+        ),
+      userId,
+      {
+        text: rows
+          .map(
+            ({ picked, note }, i) =>
+              (rows.length === 1 ? '' : `${String(i + 1)}. `) + mark(ref, picked, note),
+          )
+          .join(''),
+        screenshot: screenshots.length === 1 ? screenshots[0]! : screenshots,
+        current,
+        verify: async () => {
+          const fresh = await readChoices(ref)
+
+          if (
+            !fresh ||
+            options.latest.fileId !== fresh.latest.fileId ||
+            options.published !== fresh.published
+          ) {
+            void query.refetch()
+
+            return false
+          }
+
+          return true
+        },
+      },
+    )
+  }
+
   const comments = useBrowserComments(
     view,
     onComment,
     ref
-      ? async (picked, note, screenshot, current) => {
-          const valid = () => active.current && current() && view.current?.getURL() === url
+      ? async (picked, note, image, current) => {
+          if (!userId || !valid() || !current()) return false
+          const row = { picked, note, image }
 
-          if (!userId || !valid()) return false
-          const bytes = await readPreviewFile(ref)
+          if (!notes) return transfer([row], () => valid() && current())
+          const next = [...notes, row]
 
-          return preparePageChat(
-            ref,
-            ref.title,
-            bytes,
-            (chatId) => {
-              openInApp(
-                pageLocationForNavigation(
-                  emptyNavigation({ kind: 'team', teamId }, 'team.agent', {
-                    agentSessionId: chatId,
-                  }),
-                ).href,
-              )
-            },
-            userId,
-            {
-              text: mark(ref, picked, note),
-              screenshot,
-              current: valid,
-              verify: async () => {
-                const fresh = await readChoices(ref)
+          if (!pageImagesFit(next.map((entry) => entry.image))) {
+            toast.error(t('Too big to keep (over 5 MB).'))
 
-                return (
-                  !!options &&
-                  !!fresh &&
-                  options.latest.fileId === fresh.latest.fileId &&
-                  options.published === fresh.published
-                )
-              },
-            },
-          )
+            return false
+          }
+          setNotes(next)
+
+          return true
         }
       : undefined,
   )
 
+  const { reset } = comments
+
+  useLayoutEffect(() => {
+    showing.current = scope
+    reset()
+
+    return () => {
+      showing.current = null
+    }
+  }, [scope, reset])
+
+  const ready = async () => {
+    if (!notes?.length || sending || !valid()) return
+    setSending(true)
+    try {
+      if (await transfer(notes, valid)) setNotes(null)
+      else if (valid()) toast.error(t('Preview unavailable'))
+    } catch (error) {
+      if (valid())
+        toast.apiError(t('Could not get the page from the Bot’s Drive'), error, {
+          fallback: t('Try again.'),
+        })
+    } finally {
+      if (showing.current === scope) setSending(false)
+    }
+  }
+
   const change = async (revision: PageVersion) => {
-    if (!ref || comments.active) return
+    if (!ref || comments.active || notes) return
     try {
       const link = await previewLink(ref, revision)
 
@@ -131,12 +198,23 @@ export function usePageComments(
           </Button>
         </>
       ) : options ? (
-        <RevisionButtons
-          revision={ref.version}
-          options={options}
-          disabled={comments.active}
-          change={(next) => void change(next)}
-        />
+        <>
+          <RevisionButtons
+            revision={ref.version}
+            options={options}
+            disabled={comments.active || notes !== null}
+            change={(next) => void change(next)}
+          />
+          {userId && (
+            <ReviewNotes
+              notes={notes}
+              change={setNotes}
+              disabled={comments.active || sending}
+              pick={comments.toggle}
+              ready={() => void ready()}
+            />
+          )}
+        </>
       ) : (
         t('Loading…')
       )}
@@ -145,10 +223,11 @@ export function usePageComments(
 
   return {
     ...comments,
+    box: { version: ref?.version, collecting: notes !== null },
+    saving: comments.saving || sending,
     toolbar,
-    version: ref?.version,
     available: ref
-      ? !!userId && !!options && !query.isError
+      ? !!userId && !!options && !query.isError && (!notes || notes.length < MAX_PAGE_MARKS)
       : !!onComment && !url.includes('/mexerica-storage/objects/'),
   }
 }

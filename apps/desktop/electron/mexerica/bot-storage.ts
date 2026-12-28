@@ -121,8 +121,12 @@ async function readBytes(teamId: string | undefined, sessionId: string, fileId: 
 
 /** The bot files' IPC channels, spread into the app's (channels-app.ts). */
 export const botStorageChannels = {
-  'mexerica:stagePage': (e: IpcMainInvokeEvent, id: string, html: Uint8Array, png?: ArrayBuffer) =>
-    stagePage(e.sender, app.getPath('userData'), id, html, png),
+  'mexerica:stagePage': (
+    e: IpcMainInvokeEvent,
+    id: string,
+    html: Uint8Array,
+    png?: ArrayBuffer | ArrayBuffer[],
+  ) => stagePage(e.sender, app.getPath('userData'), id, html, png),
   'mexerica:finishPage': (e: IpcMainInvokeEvent, id: string, keep: boolean) =>
     finishPage(e.sender, id, keep),
   'mexerica:drive': driveHandler(savedName),
