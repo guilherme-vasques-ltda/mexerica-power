@@ -6,6 +6,7 @@ import { failureView } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
 
 import type { StageDef, WorkflowDefinition } from './policy'
+import type { QueueWait } from './queue-capacity'
 import type { RunViewer } from './recovery'
 import type { WorkflowRun } from './store'
 
@@ -33,7 +34,12 @@ export function presentWorkflow(definition: WorkflowDefinition) {
   }
 }
 
-export function presentRun(workflowRun: WorkflowRun, now: Date, viewer: RunViewer) {
+export function presentRun(
+  workflowRun: WorkflowRun,
+  now: Date,
+  viewer: RunViewer,
+  queueWait?: QueueWait,
+) {
   const viewerId = viewer.userId
   const hidden = isRepairPrivate(workflowRun, viewerId)
 
@@ -42,6 +48,7 @@ export function presentRun(workflowRun: WorkflowRun, now: Date, viewer: RunViewe
     projectId: workflowRun.projectId,
     workflowId: workflowRun.workflowId.toHexString(),
     status: workflowRun.status,
+    ...(workflowRun.status === 'queued' && queueWait ? { queueWait } : {}),
     stageIndex: workflowRun.stageIndex,
     attempt: workflowRun.attempt,
     input: hidden ? null : (workflowRun.input ?? null),

@@ -12453,6 +12453,8 @@
   "Waiting for Slack approval…": "正在等待 Slack 核准…",
   "Waiting for a local task": "正在等候本機工作",
   "Waiting for a response": "等待回覆",
+  "Waiting for a slot in this workflow": "正在等待此工作流程的空位",
+  "Waiting for a team slot": "正在等待團隊空位",
   "Waiting for a tool on your device": "等待你裝置上的工具",
   "Waiting for access approval": "等待存取核准",
   "Waiting for another team member.": "正在等待其他團隊成員。",

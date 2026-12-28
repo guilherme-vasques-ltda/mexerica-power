@@ -136,6 +136,14 @@ export function workflowStagesFromTemplate(template: WorkflowTemplate): Workflow
   })
 }
 
+export function queueWaitLabel(run: Pick<WorkflowRun, 'status' | 'queueWait'>): string | undefined {
+  if (run.status !== 'queued') return undefined
+  if (run.queueWait === 'workflow_capacity') return t('Waiting for a slot in this workflow')
+  if (run.queueWait === 'team_capacity') return t('Waiting for a team slot')
+
+  return undefined
+}
+
 export function runStatusLabel(status: WorkflowRunStatus): string {
   switch (status) {
     case 'queued':

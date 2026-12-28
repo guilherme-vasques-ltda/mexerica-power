@@ -466,3 +466,19 @@ test('starter templates keep only well-formed stages', () => {
     [repair],
   )
 })
+
+test('only a queued run with a confirmed cause retains a waiting reason', () => {
+  assert.equal(
+    parseWorkflowRun({ ...run, status: 'queued', queueWait: 'workflow_capacity' })?.queueWait,
+    'workflow_capacity',
+  )
+  assert.equal(
+    parseWorkflowRun({ ...run, status: 'queued', queueWait: 'team_capacity' })?.queueWait,
+    'team_capacity',
+  )
+  assert.equal(
+    parseWorkflowRun({ ...run, status: 'queued', queueWait: 'other-reason' })?.queueWait,
+    undefined,
+  )
+  assert.equal(parseWorkflowRun({ ...run, queueWait: 'team_capacity' })?.queueWait, undefined)
+})

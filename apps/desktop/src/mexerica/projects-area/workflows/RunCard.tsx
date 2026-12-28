@@ -12,7 +12,7 @@ import { useTeamConversations } from '../useTeamConversations'
 import { cancelWorkflowRun, decideWorkflowRun, pauseWorkflowRun, resumeWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
 import { FailurePanel } from './FailurePanel'
-import { runDateLabel } from './labels'
+import { queueWaitLabel, runDateLabel } from './labels'
 import { isOpenRun } from './model'
 import { refreshWorkflows } from './queries'
 import { repairStepOf } from './repair'
@@ -111,7 +111,7 @@ export function RunCard({
         ) : (
           <RunStatusChip
             status={run.status}
-            label={waitsForOther ? t('Waiting for approval') : undefined}
+            label={waitsForOther ? t('Waiting for approval') : queueWaitLabel(run)}
           />
         )}
         {when && <span className="text-[12px] text-tertiary">{when}</span>}

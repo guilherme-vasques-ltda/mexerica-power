@@ -12453,6 +12453,8 @@
   "Waiting for Slack approval…": "กำลังรอการอนุมัติจาก Slack…",
   "Waiting for a local task": "กำลังรอภารกิจในเครื่อง",
   "Waiting for a response": "กำลังรอคำตอบ",
+  "Waiting for a slot in this workflow": "รอคิวว่างในขั้นตอนการทำงานนี้",
+  "Waiting for a team slot": "รอคิวว่างของทีม",
   "Waiting for a tool on your device": "กำลังรอเครื่องมือบนอุปกรณ์ของคุณ",
   "Waiting for access approval": "กำลังรอการอนุมัติสิทธิ์เข้าถึง",
   "Waiting for another team member.": "กำลังรอสมาชิกทีมคนอื่น",

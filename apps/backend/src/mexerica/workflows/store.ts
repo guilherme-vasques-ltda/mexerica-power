@@ -83,6 +83,7 @@ export async function setupWorkflowIndexes(): Promise<void> {
     { teamId: 1, projectId: 1, status: 1 },
     { name: 'workflow_run_scope_status' },
   )
+  await workflowRuns().createIndex({ teamId: 1, status: 1 }, { name: 'workflow_run_team_status' })
   await workflowRuns().createIndex(
     { status: 1, stageDeadlineAt: 1 },
     { name: 'workflow_run_status_deadline' },

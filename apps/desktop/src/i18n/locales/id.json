@@ -12453,6 +12453,8 @@
   "Waiting for Slack approval…": "Menunggu persetujuan Slack…",
   "Waiting for a local task": "Menunggu pekerjaan lokal",
   "Waiting for a response": "Menunggu respons",
+  "Waiting for a slot in this workflow": "Menunggu slot di alur kerja ini",
+  "Waiting for a team slot": "Menunggu slot tim",
   "Waiting for a tool on your device": "Menunggu alat di perangkat Anda",
   "Waiting for access approval": "Menunggu persetujuan akses",
   "Waiting for another team member.": "Menunggu anggota tim lain.",

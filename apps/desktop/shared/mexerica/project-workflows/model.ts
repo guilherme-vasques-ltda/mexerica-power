@@ -153,11 +153,14 @@ export type StoppedAutomation = {
   stoppedAt: string | null
 }
 
+export type QueueWait = 'team_capacity' | 'workflow_capacity'
+
 export type WorkflowRun = {
   id: string
   projectId: string
   workflowId: string
   status: WorkflowRunStatus
+  queueWait?: QueueWait
   stageIndex: number
   attempt: number
   input: string | null
