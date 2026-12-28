@@ -4,12 +4,23 @@ import { appendFile } from 'node:fs/promises'
 import { readDesktopRecovery } from '../../electron/mexerica/desktop-feed-recovery.ts'
 import { DESKTOP_RECOVERY, desktopUpdates } from '../../electron/mexerica/desktop-update-channel.ts'
 
+import { desktopToolsApproval, githubApprovalApi } from './desktop-feed-approval.mjs'
 import { publishDesktopAnnouncement } from './desktop-feed-publication.mjs'
 import { makeReceipt } from './desktop-feed-release.mjs'
 import { desktopFeedStore } from './desktop-feed-store.mjs'
 
 const [command, dir] = process.argv.slice(2)
 const env = process.env
+
+if (env.GITHUB_RUN_ATTEMPT !== '1')
+  throw new Error('Dispatch a new run for another Desktop approval')
+const api = githubApprovalApi(env)
+const tools = await desktopToolsApproval({
+  ...api,
+  head: env.GITHUB_WORKFLOW_SHA,
+  runId: env.GITHUB_RUN_ID,
+  bootstrap: env.APPROVED_BASELINE,
+})
 const cut = {
   source: env.SOURCE_SHA,
   workflow: env.GITHUB_WORKFLOW_SHA,
@@ -18,6 +29,7 @@ const cut = {
   attempt: env.GITHUB_RUN_ATTEMPT,
   artifact: env.ARTIFACT_ID,
   artifactDigest: env.ARTIFACT_DIGEST,
+  previousTools: tools,
 }
 const store = desktopFeedStore({
   R2_ACCOUNT_ID: env.DESKTOP_FEED_R2_ACCOUNT_ID,
@@ -57,6 +69,11 @@ if (command === 'receipt') {
       `- Artifact: \`${cut.artifact}\` / SHA-256 \`${cut.artifactDigest}\``,
       `- Receipt SHA-256: \`${sha256}\``,
       `- Recovery policy epoch and SHA-256: \`${policy.epoch}\` / \`${policy.id}\``,
+      `- Last approved tools: \`${tools.sha}\` (${tools.run === 'bootstrap' ? 'first publication baseline' : `run [${tools.run}](${api.runUrl}${tools.run})`})`,
+      `- [Compare the exact tools commits](${api.repoUrl}/compare/${tools.sha}...${cut.workflow}); scoped diff SHA-256: \`${tools.digest}\``,
+      '',
+      'Release-sensitive paths changed since the last approval:',
+      ...(tools.files.length === 0 ? ['- None'] : tools.files.map((file) => `- \`${file}\``)),
       '',
     ].join('\n'),
   )

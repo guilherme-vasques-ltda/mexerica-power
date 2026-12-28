@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 
 import {
@@ -29,6 +30,7 @@ export const UPDATE_FEED_URL = desktopUpdates.url
 type Request = GenericProvider['httpRequest']
 
 const UNSIGNED = 'is not signed with the release key'
+export type SignedFeedProof = { clear: () => void; read: () => string | null }
 
 /** Whether an update failed because its feed lacks a valid release signature. */
 export function unsignedFeed(err: unknown): boolean {
@@ -70,6 +72,7 @@ export async function verifiedFeed(
     highest?: HighestVersion
     path?: string
     recovery?: DesktopRecoveryTrust
+    recordProof?: (proof: string) => void
   } = {},
 ): Promise<string> {
   const path = options.path ?? desktopUpdates.path
@@ -78,6 +81,7 @@ export async function verifiedFeed(
   if (!name) throw new Error(`Unexpected update feed path: ${url.pathname}`)
   const publicKey = options.publicKey ?? desktopUpdates.publicKey
   let text: string
+  let policyId: string | undefined
 
   if (path === DESKTOP_FEED_PATH) {
     const announcement = new URL(url.href)
@@ -88,6 +92,7 @@ export async function verifiedFeed(
     const policyUrl = new URL(url.href)
 
     policyUrl.pathname = `/${DESKTOP_RECOVERY}`
+    policyUrl.search = ''
     const policyText = await orMissing(request(policyUrl))
 
     if (policyText == null) throw new Error(`The Desktop recovery policy ${UNSIGNED}`)
@@ -102,6 +107,7 @@ export async function verifiedFeed(
 
     if (content == null) throw new Error(`The update feed ${url.pathname} ${UNSIGNED}`)
     text = readDesktopAnnouncement(content, policy.publicKey, announcementPath).feeds[name]
+    policyId = policy.id
   } else {
     const [body, signature] = await Promise.all([
       orMissing(request(url)),
@@ -124,6 +130,8 @@ export async function verifiedFeed(
   if (highest && olderDesktopVersion(version, highest))
     throw new Error(`The update feed ${url.pathname} names ${version}, older than ${highest}`)
   if (!highest || olderDesktopVersion(highest, version)) options.highest?.write(version)
+  if (policyId)
+    options.recordProof?.(`${policyId}:${createHash('sha256').update(text).digest('hex')}`)
 
   return text
 }
@@ -138,14 +146,25 @@ export function readSignedUpdateFeed(
   updater: AppUpdater,
   stateFile: string,
   channel: DesktopUpdateChannel = desktopUpdates,
-): void {
+): SignedFeedProof | null {
   const highest = highestVersionFile(stateFile)
+  let proof: string | null = null
   // Loaded at run time: electron-updater stays outside the bundle.
   const { GenericProvider: Generic } = createRequire(import.meta.url)(
     'electron-updater/out/providers/GenericProvider',
   ) as { GenericProvider: typeof GenericProvider }
 
   class SignedFeed extends Generic {
+    constructor(...[options, parent, runtime]: ConstructorParameters<typeof Generic>) {
+      super(
+        options,
+        parent,
+        channel.path === DESKTOP_FEED_PATH
+          ? { ...runtime, isUseMultipleRangeRequest: false }
+          : runtime,
+      )
+    }
+
     override httpRequest(...args: Parameters<Request>): ReturnType<Request> {
       const [url, headers, cancellation] = args
 
@@ -156,6 +175,9 @@ export function readSignedUpdateFeed(
         path: channel.path,
         publicKey: channel.publicKey,
         recovery: channel.recovery,
+        recordProof: (verified) => {
+          proof = verified
+        },
       })
     }
   }
@@ -164,4 +186,13 @@ export function readSignedUpdateFeed(
   const feed = { provider: 'custom', updateProvider: SignedFeed, url: channel.url }
 
   updater.setFeedURL(feed as unknown as Parameters<AppUpdater['setFeedURL']>[0])
+
+  return channel.recovery
+    ? {
+        clear: () => {
+          proof = null
+        },
+        read: () => proof,
+      }
+    : null
 }

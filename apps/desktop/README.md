@@ -123,15 +123,23 @@ release. The offline key can revoke the Desktop release key or select a new
 one and a new announcement path. It cannot sign an update on that channel.
 The app records the recovery policy before reading installers, so an earlier
 policy cannot re-enable a revoked key once the app has seen the change. The
-policy itself is not published by the release workflow.
+policy itself is not published by the release workflow. Keep
+`desktop-feed-trust.json` unchanged after the bridge; replacements go in a
+new policy, never by putting a revoked key back into service. The legacy
+publisher checks the live policy and first announcement before it signs the
+bridge. On the separate channel, restart or idle installation rechecks the
+policy just before installing; closing the app alone does not install an update.
 
 The separate channel uses one signed `current.json` containing the macOS,
 Windows and Linux feeds for the same version. The release workflow puts
 versioned files in place and verifies full downloads and byte ranges before
 conditionally replacing that announcement. In the protected publishing job,
 check the source, workflow, version, run attempt, artifact and receipt shown
-in the run summary before approving. Signing and publishing happen together;
-no unpublished signature is saved as a workflow artifact.
+in the run summary before approving. The receipt lists the release-sensitive
+files changed since the previous approval and pins the exact comparison.
+The first publication requires an explicit, already reviewed tools revision
+as its baseline. Signing and publishing happen together; no unpublished
+signature is saved as a workflow artifact.
 
 The workflow keeps a verified backup of the previous announcement. If it needs
 to restore that backup, clients that already saw a newer version will still

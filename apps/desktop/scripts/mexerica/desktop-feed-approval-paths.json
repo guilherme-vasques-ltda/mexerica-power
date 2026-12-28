@@ -1,13 +1,16 @@
 [
-  ".github/workflows/mexerica-envio-desktop.yml",
-  ".github/workflows/mexerica-prova-feed-desktop.yml",
+  ".github/workflows/**",
+  "apps/desktop/electron/main/updater*.ts",
   "apps/desktop/electron/mexerica/desktop-feed-*",
   "apps/desktop/electron/mexerica/desktop-update-channel.ts",
   "apps/desktop/electron/mexerica/release-signing.ts",
   "apps/desktop/electron/mexerica/signed-update-feed.ts",
   "apps/desktop/package.json",
+  "apps/desktop/pnpm-lock.yaml",
   "apps/desktop/scripts/mexerica/desktop-feed-*",
   "apps/desktop/scripts/mexerica/download-s3-request.mjs",
+  "apps/desktop/scripts/mexerica/openab-acp.mjs",
   "apps/desktop/scripts/mexerica/publicar-downloads.mjs",
-  "apps/desktop/scripts/mexerica/release-signature.mjs"
+  "apps/desktop/scripts/mexerica/release-signature.mjs",
+  "deploy/mexerica/desktop-downloads/worker.mjs"
 ]

@@ -166,6 +166,34 @@ test('the approved digest, run attempt, artifact, file bytes and trusted key all
   await assert.rejects(sign(approval), /release bytes/u)
 })
 
+test('signing refuses a receipt when the comparison with the previous approval changed', async (t) => {
+  const previousTools = {
+    sha: '7'.repeat(40),
+    run: '20',
+    digest: '8'.repeat(64),
+    files: ['tools.mjs'],
+  }
+  const { dir, key, trust, receipt, approval } = await signing(t, { ...cut, previousTools })
+
+  for (const changed of [
+    { ...previousTools, run: '21' },
+    { ...previousTools, digest: '9'.repeat(64) },
+    { ...previousTools, files: [] },
+    undefined,
+  ]) {
+    await assert.rejects(
+      signDesktopFeeds(
+        dir,
+        receipt,
+        { ...approval, cut: { ...approval.cut, previousTools: changed } },
+        key.privateKey,
+        trust,
+      ),
+      /approved cut/u,
+    )
+  }
+})
+
 test('inventory, duplicate entries, remote URLs, legacy path and blockmap mismatch stop the receipt', async (t) => {
   const dir = fixture(t)
   const path = join(dir, 'latest.yml')

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { setTimeout } from 'node:timers/promises'
 
 import { MAX_ANNOUNCEMENT_BYTES } from '../../electron/mexerica/desktop-feed-announcement.ts'
 import { DESKTOP_DOWNLOAD_ORIGIN } from '../../electron/mexerica/desktop-update-channel.ts'
@@ -9,6 +10,7 @@ export const DESKTOP_FEED_BUCKET = 'mexerica-desktop-releases'
 const WAIT = 300_000
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 const UNCACHED = 'no-store'
+const RETRYABLE = new Set([408, 429, 500, 502, 503, 504])
 
 function requireThat(ok, message) {
   if (!ok) throw new Error(message)
@@ -28,8 +30,25 @@ async function responseHash(response, limit) {
 }
 
 export function desktopFeedStore(env, send = fetch) {
-  const request = (url, options) =>
-    send(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(WAIT) })
+  const request = async (url, options) => {
+    const read = options.method !== 'PUT'
+
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const result = await send(url, {
+          ...options,
+          redirect: 'error',
+          signal: AbortSignal.timeout(WAIT),
+        })
+
+        if (!read || attempt === 2 || !RETRYABLE.has(result.status)) return result
+        await result.body?.cancel()
+      } catch (error) {
+        if (!read || attempt === 2) throw error
+      }
+      await setTimeout(250 * (attempt + 1))
+    }
+  }
   const origin = (method, key, headers = {}, bytes) => {
     const { url, init } = signedRequest({
       env,

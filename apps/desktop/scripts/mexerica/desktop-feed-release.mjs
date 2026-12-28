@@ -27,7 +27,16 @@ function requireThat(ok, message) {
   if (!ok) throw new Error(message)
 }
 
-function releaseCut({ source, workflow, version, run, attempt, artifact, artifactDigest }) {
+function releaseCut({
+  source,
+  workflow,
+  version,
+  run,
+  attempt,
+  artifact,
+  artifactDigest,
+  previousTools,
+}) {
   requireThat(
     exact(source, SHA) && exact(workflow, SHA) && exact(version, VERSION),
     'invalid release cut',
@@ -38,7 +47,17 @@ function releaseCut({ source, workflow, version, run, attempt, artifact, artifac
   )
   requireThat(exact(artifactDigest, SHA256), 'invalid artifact digest')
 
-  return { source, workflow, version, run, attempt, artifact, artifactDigest }
+  if (previousTools !== undefined)
+    requireThat(
+      exact(previousTools?.sha, SHA) &&
+        (previousTools.run === 'bootstrap' || exact(previousTools.run, ID)) &&
+        exact(previousTools.digest, SHA256) &&
+        Array.isArray(previousTools.files) &&
+        previousTools.files.every((file) => exact(file, /^[A-Za-z0-9/_.-]{1,300}$/u)),
+      'invalid approved tools comparison',
+    )
+
+  return { source, workflow, version, run, attempt, artifact, artifactDigest, previousTools }
 }
 
 function installers(version) {

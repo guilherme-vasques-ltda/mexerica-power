@@ -1,3 +1,6 @@
+import type { SignedFeedProof } from '../mexerica/signed-update-feed.ts'
+import type { AppUpdater } from 'electron-updater'
+
 type UpdateChannelTarget = {
   channel: string | null
   allowPrerelease: boolean
@@ -16,4 +19,14 @@ export function configureStableUpdateChannel(updater: UpdateChannelTarget): void
   updater.channel = 'latest'
   updater.allowPrerelease = false
   updater.allowDowngrade = false
+}
+
+export async function checkedUpdate(updater: AppUpdater, proof: SignedFeedProof | null) {
+  proof?.clear()
+  const check = await updater.checkForUpdates()
+
+  return {
+    version: check?.isUpdateAvailable ? check.updateInfo.version : null,
+    proof: proof?.read() ?? null,
+  }
 }

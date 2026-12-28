@@ -48,7 +48,16 @@ import { gunzipSync } from 'node:zlib'
 
 import yaml from 'js-yaml'
 
+import {
+  olderDesktopVersion,
+  readDesktopAnnouncement,
+} from '../../electron/mexerica/desktop-feed-announcement.ts'
+import {
+  desktopAnnouncementPath,
+  readDesktopRecovery,
+} from '../../electron/mexerica/desktop-feed-recovery.ts'
 import feedTrust from '../../electron/mexerica/desktop-feed-trust.json' with { type: 'json' }
+import { DESKTOP_RECOVERY, desktopUpdates } from '../../electron/mexerica/desktop-update-channel.ts'
 
 import { DOWNLOADS_BUCKET, signedRequest } from './download-s3-request.mjs'
 import { hasAcpGateway, openabInArchive } from './openab-acp.mjs'
@@ -736,6 +745,40 @@ async function readBack(item) {
     fail(`${PUBLIC_URL}/${item.key} differs from the local file`)
 }
 
+export async function checkDesktopBridgeChannel(
+  minVersion,
+  channel = desktopUpdates,
+  send = fetch,
+) {
+  if (!channel.recovery) fail('The Desktop bridge does not configure a recovery key')
+  const text = async (path) => {
+    const response = await send(`${PUBLIC_URL}/${path}`, {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15_000),
+    })
+
+    if (!response.ok) fail(`The separate Desktop channel is not ready: HTTP ${response.status}`)
+
+    return response.text()
+  }
+  const policy = readDesktopRecovery(
+    await text(DESKTOP_RECOVERY),
+    channel.publicKey,
+    channel.recovery,
+  )
+
+  if (!policy.publicKey) fail('Desktop updates are temporarily revoked')
+  const path = desktopAnnouncementPath(policy.epoch)
+  const live = readDesktopAnnouncement(await text(path), policy.publicKey, path)
+
+  if (
+    olderDesktopVersion(live.version, minVersion) ||
+    olderDesktopVersion(live.version, policy.minVersion)
+  )
+    fail('The separate Desktop channel needs an announcement at least as new as the bridge')
+}
+
 async function main([kind, dir, version]) {
   const here = fileURLToPath(new URL('.', import.meta.url))
   let plan
@@ -759,6 +802,7 @@ async function main([kind, dir, version]) {
     plan = desktopPlan(dir)
     if (feedTrust.bridgeVersion && plan.version !== feedTrust.bridgeVersion)
       fail('The legacy Desktop channel only publishes the bridge version')
+    if (feedTrust.bridgeVersion) await checkDesktopBridgeChannel(feedTrust.bridgeVersion)
     if (
       plan.feeds.some((feed) => feed.key.endsWith('/latest-mac.yml')) ||
       plan.files.some((item) => item.key.endsWith('.dmg'))

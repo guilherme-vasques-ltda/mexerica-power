@@ -32,6 +32,7 @@ import { publishDesktopAnnouncement } from './desktop-feed-publication.mjs'
 import { signRecovery } from './desktop-feed-recovery-sign.mjs'
 import { makeReceipt, signDesktopFeeds } from './desktop-feed-release.mjs'
 import { DESKTOP_FEED_BUCKET, desktopFeedStore } from './desktop-feed-store.mjs'
+import { checkDesktopBridgeChannel } from './publicar-downloads.mjs'
 
 const digest = (bytes, algorithm = 'sha256', encoding = 'hex') =>
   createHash(algorithm).update(bytes).digest(encoding)
@@ -156,6 +157,11 @@ async function site(t) {
       return res.writeHead(200).end()
     }
     if (!before || (!origin && name.startsWith('rollback/'))) return res.writeHead(404).end()
+    if (!origin && fail.temporaryRead === name) {
+      fail.temporaryRead = null
+
+      return res.writeHead(503).end()
+    }
     if (!origin && fail.edge === name && before.etag !== fail.prior) {
       fail.edge = null
 
@@ -269,12 +275,13 @@ test('an older client skips releases to the frozen bridge, then uses the separat
       { channel: 'latest', isAddNoCacheQuery: false },
       {
         platform,
-        isUseMultipleRangeRequest: false,
+        isUseMultipleRangeRequest: true,
         executor: { request: ({ path }) => read(new URL(path, channel.url)) },
       },
     )
     const update = await provider.getLatestVersion()
 
+    assert.equal(provider.isUseMultipleRangeRequest, false)
     assert.equal(update.version, '9.4.0', platform)
     assert.equal(highestVersionFile(stateFile).read(), '9.4.0', platform)
     assert.deepEqual(
@@ -436,6 +443,30 @@ test('a failed first announcement is closed to readers and can be published agai
   await assert.rejects(check(read), /not signed/u)
   await publishDesktopAnnouncement({ ...candidate, store })
   assert.match(await check(read), /^version: 9\.2\.0$/mu)
+})
+
+test('the bridge requires a live compatible announcement and retries a transient download read', async (t) => {
+  const { store, put, read, fail, requests } = await site(t)
+  const initial = keypair()
+  const candidate = await release(t, '9.3.0', initial)
+  const { trust, install, make } = recoveryFixture(put, initial.publicKey, keypair(), '9.2.0')
+  const channel = desktopUpdateChannel(initial.publicKey, trust)
+  const send = async (url) => {
+    const text = await read(new URL(url))
+
+    return text === null ? new Response(null, { status: 404 }) : new Response(text)
+  }
+
+  await assert.rejects(checkDesktopBridgeChannel('9.2.0', channel, send), /not ready/u)
+  const key = `${DESKTOP_FEED_PATH}/Mexerica-9.3.0-x64.exe`
+
+  fail.temporaryRead = key
+  await publishDesktopAnnouncement({ ...candidate, store })
+  assert.equal(requests.filter(({ method, name }) => method === 'GET' && name === key).length, 7)
+  await checkDesktopBridgeChannel('9.2.0', channel, send)
+  await assert.rejects(checkDesktopBridgeChannel('9.4.0', channel, send), /at least as new/u)
+  install(make(1, null))
+  await assert.rejects(checkDesktopBridgeChannel('9.2.0', channel, send), /revoked/u)
 })
 
 test('the offline policy can revoke and replace trust, but cannot publish or silently restore old trust', async (t) => {
