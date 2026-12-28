@@ -5,7 +5,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
+import { workState } from '@/mexerica/task-completion/work'
 
+import { withdrawQuestionsAbout } from './archive'
 import { listChannelMentions } from './channels'
 import { getConversations } from './conversations-list'
 import { setupAgentIndexes } from './events'
@@ -131,6 +133,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('sparse conversation lists', () =
     })
 
     expect(found).toBe(0)
+    expect(read).toBeLessThan(10)
+  })
+
+  test('archiving reads the questions about a chat, not the team history', async () => {
+    const chat = (name: string, extra = {}) => ({
+      sessionId: `${TEAM}-${name}`,
+      teamId: TEAM,
+      userId: VIEWER,
+      title: 'chat',
+      lastActiveAt: new Date(),
+      createdAt: new Date(),
+      ...extra,
+    })
+    const asked = chat('asked')
+    const free = chat('free')
+    const asker = chat('asker', {
+      inputRequests: [{ id: 'about', status: 'open', about: [asked.sessionId] }],
+    })
+
+    await agentConversations().insertMany([asked, free, asker] as never)
+    // Setup does not wait for this index; creations on a collection run in turn, so this one does.
+    await agentConversations().createIndex({ sessionId: 1 }, { unique: true })
+    const states: string[] = []
+    const read = await documentsRead(async () => {
+      for (const row of [asked, free]) states.push(await workState(row as never))
+      await withdrawQuestionsAbout(VIEWER, [free.sessionId])
+    })
+
+    expect(states).toEqual(['blocked', 'clear'])
     expect(read).toBeLessThan(10)
   })
 })
