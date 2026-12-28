@@ -15,7 +15,22 @@ normal remote MCP calls are marked as external data before reaching the agent.
 Packaged and older clients keep the existing behavior, and the public `/mcp`
 contract is unchanged.
 
-Connect an MCP client to `POST /mcp` using its authenticated session, MCP OAuth token or CLI token. A Bot's agent token (from `POST /auth/cli-tokens`) acts as that Bot and is held to its team, so its tools reach only that team and the prompts it sends are attributed to the Bot. A token bound to one Bot (`nuphos bots NAME --token`) drives that Bot's own Tasks only: it can ask, check, follow events, stop, manage the waiting queue, and list sessions, all held to Tasks under its Bot. New sessions start as Tasks of that Bot in its permission mode on the Bot's own agent, with no `runtime_id`, `model`, `effort`, `full_access` or `webhook_id`, and it answers questions but not approvals or credential asks. Changing a session, credentials, archiving, webhooks and files are not available to it. The token stops working when its Bot is archived or no longer a Bot. A personal CLI token acts as its person. An agent run's token, or an agent token not bound to a Bot, acts for its person but leaves their decisions to them: it does not answer their questions or tool approvals, change Full Access or change a session's credentials with `nuphos_update_credentials`, and a new session it starts with `nuphos_ask` starts without Full Access. `nuphos_list_teams` lists the teams the caller can access. Tools cannot grant access the caller does not have.
+Connect an MCP client to `POST /mcp` using an authenticated session, an MCP OAuth
+token or a CLI token that is not bound to a Bot. A personal CLI token acts as
+its person. A team agent token (created with `POST /auth/cli-tokens` without a
+Bot) reaches only its team and attributes its MCP prompts to the agent.
+
+A token bound to one Bot (`nuphos bots NAME --token`) can only read and post in
+that Bot's channels, and stops working if the Bot is archived or no longer a
+Bot. It cannot use `/mcp` or run Tasks through MCP. `/mcp` returns
+`403 insufficient_scope` for a valid Bot-bound token.
+
+An agent run's token or a team agent token leaves decisions to the person: it
+cannot answer their questions or tool approvals, change Full Access or change
+a session's credentials with `nuphos_update_credentials`. A new session it
+starts with `nuphos_ask` starts without Full Access. `nuphos_list_teams` lists
+the teams the caller can access. Tools cannot grant access the caller does not
+have.
 
 ## Select GitHub credentials and identity
 

@@ -100,7 +100,7 @@ echo "..." | "$MEXERICA_CLI" exec --session ID        # continue an agent
 "$MEXERICA_CLI" bots                                  # list your Bots in the team
 "$MEXERICA_CLI" bots NAME --create [--avatar A]       # create a Bot; it runs with Full Access
 "$MEXERICA_CLI" bots NAME --create --agent RUNTIME    # ... on a chosen runtime
-"$MEXERICA_CLI" bots NAME --token                     # a token that is NAME in its channels and its Jobs over MCP, until NAME is archived
+"$MEXERICA_CLI" bots NAME --token                     # read and post in NAME's channels, not on /mcp; stops when NAME is archived
 "$MEXERICA_CLI" model                                 # list the runtime's models
 "$MEXERICA_CLI" model [VALUE] [--effort E] --session ID
 "$MEXERICA_CLI" stop --session ID
