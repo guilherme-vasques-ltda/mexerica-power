@@ -110,7 +110,7 @@ function PackagePreview({
 
   return (
     <Modal open onClose={close} title={t('Download approved versions')} width={600}>
-      <div className="space-y-3 text-sm">
+      <div className="space-y-3 p-5 text-sm">
         <p>{t('External links may change and are left out.')}</p>
         {query.isLoading ? (
           <p role="status">{t('Loading…')}</p>
