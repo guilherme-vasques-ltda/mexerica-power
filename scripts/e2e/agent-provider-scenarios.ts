@@ -49,7 +49,7 @@ async function shot(page: Page, name: string) {
 /** Adds `agent` named `label` on this computer, its provider filled in by `fill`. */
 async function add(page: Page, agent: string, label: string, fill: () => Promise<void>) {
   await openComputers(page)
-  await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+  await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
   await page.getByRole('menuitem', { name: agent, exact: true }).click()
   await page.getByLabel('Runtime name').fill(label)
   await fill()
@@ -89,10 +89,10 @@ export async function removeRuntime(page: Page, teamId: string, instanceId: stri
 /** This computer's name as the Computers page, already open, shows it. */
 export async function computerName(page: Page): Promise<string> {
   const label = await page
-    .getByRole('button', { name: `New runtime on ${hostname()}` })
+    .getByRole('button', { name: `New AI on ${hostname()}` })
     .getAttribute('aria-label')
 
-  return (label ?? '').replace('New runtime on ', '')
+  return (label ?? '').replace('New AI on ', '')
 }
 
 /** An added runtime's provider in its details, opened for editing and never saved. */

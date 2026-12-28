@@ -160,9 +160,9 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         await openComputers(page)
         const computer = (
           (await page
-            .getByRole('button', { name: `New runtime on ${hostname()}` })
+            .getByRole('button', { name: `New AI on ${hostname()}` })
             .getAttribute('aria-label')) ?? ''
-        ).replace('New runtime on ', '')
+        ).replace('New AI on ', '')
 
         await page.getByRole('button', { name: 'Open Antigravity details' }).first().click()
         const card = page.getByRole('complementary', { name: /Antigravity/ })

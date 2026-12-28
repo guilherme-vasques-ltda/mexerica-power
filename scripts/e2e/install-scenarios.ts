@@ -63,7 +63,7 @@ export const installScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${label}` }).click()
+        await page.getByRole('button', { name: `New AI on ${label}` }).click()
         await page.getByRole('menuitem', { name: 'Claude Code', exact: true }).click()
         await shot(page, 'remote-1-settings')
         await page.getByRole('button', { name: 'Continue' }).click()
@@ -128,7 +128,7 @@ export const installScenarios: Scenario[] = [
     run: async (page) => {
       await page.setViewportSize({ width: 1280, height: 880 })
       await openComputers(page)
-      await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+      await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
       await page.getByRole('menuitem', { name: 'Claude Code', exact: true }).click()
       await shot(page, 'local-1-new-runtime')
       await page.getByRole('button', { name: 'Continue' }).click()
@@ -259,7 +259,7 @@ export const installScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${label}` }).click()
+        await page.getByRole('button', { name: `New AI on ${label}` }).click()
         // Antigravity asks for its name like any runtime: Continue adds it, which starts its install.
         await page.getByRole('menuitem', { name: 'Antigravity', exact: true }).click()
         await page.getByRole('button', { name: 'Continue' }).click()
