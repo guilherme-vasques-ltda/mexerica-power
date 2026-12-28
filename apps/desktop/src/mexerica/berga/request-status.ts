@@ -17,3 +17,13 @@ export function requestNeedsYou(request: BergaRequest): boolean {
 
   return pausedStepCount(request) > 0
 }
+
+/** An explicit pause or a question is what matters on the collapsed row. */
+export function hasUsageHold(request: BergaRequest): boolean {
+  return (
+    request.status === 'running' &&
+    (!request.pause || request.pause.state === 'running') &&
+    !request.steps.some((step) => step.status === 'waiting') &&
+    request.steps.some((step) => step.usageHeld)
+  )
+}

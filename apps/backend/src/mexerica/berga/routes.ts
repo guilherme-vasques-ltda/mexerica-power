@@ -33,7 +33,7 @@ import {
   listBergaOverviewRequests,
   stopBerga,
 } from './dispatch'
-import { pauseBerga, resumePausedBerga, towerPauseRequests } from './dispatch-pause'
+import { pauseBerga, resumePausedBerga, towerRequests } from './dispatch-pause'
 import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
@@ -162,7 +162,7 @@ export function createBergaRoutes(options?: {
     return c.json({
       ...work,
       ...pauseCapability,
-      requests: canResume ? await towerPauseRequests(owner, requests, canPause) : requests,
+      requests: await towerRequests(owner, requests, canResume, canPause),
       bots,
       ...proposalLists,
       autonomy,
