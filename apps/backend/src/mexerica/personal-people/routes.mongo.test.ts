@@ -16,6 +16,7 @@ import {
   eraseAccountPersonalPeople,
   eraseTeamPersonalPeople,
   mongoPersonalPeople,
+  hasPersonalDate,
   setupPersonalPeopleIndexes,
 } from './store'
 
@@ -167,6 +168,23 @@ describe.skipIf(!hasMongo)('personal people with real sessions, membership, and 
 
     expect([first.status, second.status]).toEqual([200, 200])
     expect(await json(first)).toEqual(await json(second))
+    const who = {
+      server: 'https://synthetic.invalid',
+      teamId: team.toHexString(),
+      userId: owner.toHexString(),
+    }
+
+    expect(await hasPersonalDate(who, 'Aniversário', id, 2, 29)).toBe(true)
+    expect(await hasPersonalDate(who, 'Aniversário', undefined, 2, 29)).toBe(true)
+    expect(await hasPersonalDate(who, 'Aniversário', crypto.randomUUID(), 2, 29)).toBe(false)
+    expect(await hasPersonalDate(who, 'Aniversário', id, 2, 28)).toBe(false)
+    expect(await hasPersonalDate(who, 'Pessoa A', id, 2, 29)).toBe(false)
+    expect(
+      await hasPersonalDate({ ...who, userId: colleague.toHexString() }, 'Aniversário', id, 2, 29),
+    ).toBe(false)
+    expect(
+      await hasPersonalDate({ ...who, teamId: otherTeam.toHexString() }, 'Aniversário', id, 2, 29),
+    ).toBe(false)
     const twin = {
       kind: 'person.create',
       id: crypto.randomUUID(),

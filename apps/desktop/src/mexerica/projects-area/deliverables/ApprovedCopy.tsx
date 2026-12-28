@@ -4,7 +4,7 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { CreateDocument } from '../../drive/CreateDocument'
 import { openDriveDocument } from '../../drive/open'
-import { useDriveEnabled } from '../../drive/useDriveEnabled'
+import { useDriveApprovedCopies } from '../../drive/useDriveEnabled'
 
 import { readVersion } from './history'
 
@@ -22,7 +22,7 @@ export function ApprovedCopy({
   item: Deliverable
   version: DeliverableVersion
 }) {
-  const enabled = useDriveEnabled()
+  const enabled = useDriveApprovedCopies()
   const [open, show] = useState(false)
   const mounted = useRef(true)
 
@@ -52,7 +52,15 @@ export function ApprovedCopy({
     )
       throw new Error('Approval changed')
 
-    return exact.content
+    return {
+      content: exact.content,
+      approvedSource: {
+        projectId: item.projectId,
+        deliverableId: item.id,
+        revision: version.revision,
+        receipt: version.approval.id,
+      },
+    }
   }
 
   return (

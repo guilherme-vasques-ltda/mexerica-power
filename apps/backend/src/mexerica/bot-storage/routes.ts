@@ -9,6 +9,7 @@ import { config } from '@/config'
 import { registerBotDeletionRoutes } from '../bot-deletion/routes'
 import { registerPublicLinks } from '../drive/public-links'
 import { registerGuestReview } from '../drive/review-page'
+import { approvalsOn } from '../drive/approved-source'
 import { registerPublicPages } from '../drive/public-page'
 import { registerDrive } from '../drive/routes'
 import { registerPrototypeRoutes } from '../prototypes/routes'
@@ -42,6 +43,7 @@ export function botStorageCapabilities(
     botDeletion?: boolean
     publicLinks?: boolean
     reviews?: boolean
+    approvedCopies?: boolean
     pages?: boolean
   },
 ) {
@@ -62,6 +64,7 @@ export function botStorageCapabilities(
           driveFolders: true,
           // The server copies a file, beside the original or into another folder of its space.
           driveCopy: true,
+          ...(settings.approvedCopies ? { driveApprovedCopies: true } : {}),
           ...(settings.publicLinks && settings.reviews ? { driveReviews: true } : {}),
           ...(settings.publicLinks ? { drivePublicLinks: true } : {}),
         }
@@ -113,7 +116,13 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   }
 
   app.get('/mexerica-storage/capabilities', (c) =>
-    c.json(botStorageCapabilities({ ...settings(), pages: config.mexericaPages !== null })),
+    c.json(
+      botStorageCapabilities({
+        ...settings(),
+        approvedCopies: approvalsOn(),
+        pages: config.mexericaPages !== null,
+      }),
+    ),
   )
 
   app.get('/mexerica-storage/usage', async (c) => {

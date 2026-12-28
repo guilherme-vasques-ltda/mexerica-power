@@ -39,6 +39,7 @@ function entry(role: GestaoRole, confirmEnrollment?: ConfirmEnrollment) {
       return Promise.resolve()
     },
     nonces: new NonceMemory(),
+    claimNonce: () => Promise.resolve('claimed'),
     now: () => NOW,
     data: { stock: { confirmEnrollment } },
   })

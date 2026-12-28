@@ -173,6 +173,9 @@ function respond(op: DriveOperation) {
         review: review
           ? {
               id: 'receipt',
+              source: { title: 'Original', revision: 4, approved: false, edited: true },
+              invitedAt: '2026-12-20T15:00:00Z',
+              openedAt: '2026-12-21T15:00:00Z',
               version: 2,
               expiresAt: '2026-12-31',
               url: 'https://server.example/review/once',
@@ -820,6 +823,10 @@ test('preview the exact document, explicitly create a review link, copy and revo
   await click('Preview · v2')
   assert.match(container.textContent, /# One/)
   await click('Create public link · v2')
+  assert.match(container.textContent, /Project v4 · Original · Edited · Not approved/u)
+  assert.match(container.textContent, /Invitation created/u)
+  assert.match(container.textContent, /Link accessed/u)
+  assert.match(container.textContent, /does not prove who read/u)
   await click('Copy link to version 2')
   assert.deepEqual(copied, ['https://server.example/review/once'])
   await click('Turn off link')

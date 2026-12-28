@@ -47,3 +47,9 @@ A mensagem mostra sempre o endereço do remetente, não só o nome. O HTML fica 
 **Responder** abre um menu com **Responder a todos**, quando há mais de um destinatário, e **Encaminhar**, quando o servidor oferece; só com uma opção, responde direto. Encaminhar traz os arquivos ao abrir: até lá **Enviar** fica desligado, e um aviso diz quais não couberam. Os filtros da busca ficam num botão dentro do campo, também só quando o servidor oferece.
 
 **Enviar** abre uma confirmação com De, Para, Cc, Cco, assunto e anexos da versão salva; qualquer mudança depois dela impede o envio. A senha de app fica só no campo e some assim que o pedido volta. Nome mostrado e cor da conta se mudam no Desktop.
+
+## Lembrete privado do Berga no computador
+
+Piloto desligado por padrão. No Gmail conectado diretamente, a mensagem entre duas pessoas oferece **Lembrete**. A pessoa confirma conta, destinatário, prazo, fuso e permissão para conferir aquela conversa nos enviados. O modo de resposta própria antecipa a conferência em uma hora. Para pedidos enviados, a pessoa escolhe entre receber uma resposta ou esperar a aprovação de um número que aparece no assunto. Uma resposta incerta pede revisão.
+
+Na Torre, **Abrir** mostra a mensagem com imagens externas bloqueadas. **Editar** substitui o prazo e pede autorização novamente. **Adiar** muda só a próxima consulta. **Dispensar** encerra o acompanhamento. O rascunho pode ser editado e copiado. Não há botão de envio.

@@ -23,6 +23,8 @@ Switch from **Week** to **Next 7 days** to see what your Bots and Berga will run
 
 ## Triggers (Automations)
 
+On Desktop, when People and checks by reads are available, edit a scheduled automation in your own private task. In **Check before waking**, choose **A date in People is today**. Enter the exact label, choose one person or everyone, allow the check and test it. It compares the day and month in the schedule's time zone. The Bot receives only a signal, at most once per matching day for this step. It cannot read a contact or the year through this check. A changed schedule or instruction needs fresh permission. To stop the check from reading and waking the Bot, withdraw consent. Removing the check instead lets the automation run unconditionally.
+
 Triggers wake an existing Bot or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
 ### Four trigger types

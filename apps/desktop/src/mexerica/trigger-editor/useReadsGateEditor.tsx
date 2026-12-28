@@ -5,7 +5,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { hasOtherGate, readsGateChanged, readsGateDraft, readsGatePatch } from './readsGate'
-import { gateReadsSupportedQuery } from './readsGateClient'
+import { gateReadsSupportedQuery, peopleDatesQuery } from './readsGateClient'
 import { TriggerReadsGateFields } from './TriggerReadsGateFields'
 
 import type { AgentTrigger, UpdateAgentTriggerInput } from '../../api/agent-trigger-types'
@@ -21,6 +21,10 @@ export function useReadsGateEditor(teamId: string, trigger: AgentTrigger, disabl
   const [problem, setProblem] = useState<GateProblem>()
   const supported = useQuery(gateReadsSupportedQuery(teamId)).data === true
   const shown = supported && trigger.triggerType === 'cron' && !hasOtherGate(trigger)
+
+  const peopleDates =
+    useQuery(peopleDatesQuery(teamId, trigger.userId, shown && Boolean(trigger.targetSessionId)))
+      .data === true
 
   return {
     changed: shown && readsGateChanged(baseline, draft),
@@ -43,6 +47,8 @@ export function useReadsGateEditor(teamId: string, trigger: AgentTrigger, disabl
       <TriggerReadsGateFields
         teamId={teamId}
         triggerId={trigger.id}
+        peopleDates={peopleDates}
+        userId={trigger.userId}
         draft={draft}
         problem={problem}
         disabled={disabled}
@@ -50,7 +56,15 @@ export function useReadsGateEditor(teamId: string, trigger: AgentTrigger, disabl
         removing={baseline !== null && draft === null}
         onChange={(next) => {
           setProblem(undefined)
-          setDraft(next)
+          const changed =
+            next &&
+            readsGateChanged(draft && { ...draft, consent: false }, { ...next, consent: false })
+
+          setDraft(
+            next && changed && next.steps.some((step) => step.op === 'people_date')
+              ? { ...next, consent: false }
+              : next,
+          )
         }}
       />
     ) : null,

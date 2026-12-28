@@ -18,6 +18,7 @@ import type {
   SignInProvider,
   UpdateAccountBody,
 } from './contract'
+import type { FollowUpState } from './follow-up-policy'
 import type { MailScope } from './plugin'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { Filter } from 'mongodb'
@@ -60,7 +61,7 @@ export type DirectGrant = {
  * Only the address: the connection, and what it may do, stay with the person's connected accounts.
  * With `direct` the account uses that sign-in and nothing else, so it never has two ways out.
  */
-export type GmailRow = CommonRow & { provider: 'gmail'; direct?: DirectGrant }
+export type GmailRow = CommonRow & FollowUpState & { provider: 'gmail'; direct?: DirectGrant }
 /** Only ever signed in to here. */
 export type OutlookRow = CommonRow & { provider: 'outlook'; direct: DirectGrant }
 export type AccountRow = ImapRow | GmailRow | OutlookRow
@@ -235,6 +236,7 @@ export async function saveAccount(row: AccountRow): Promise<AccountRow> {
         ...(row.displayName ? { displayName: row.displayName } : {}),
       },
       $inc: { revision: 1 },
+      $unset: { followUps: '', followUpVersion: '' },
     },
     { returnDocument: 'after' },
   )

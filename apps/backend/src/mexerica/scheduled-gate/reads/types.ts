@@ -39,7 +39,9 @@ export type TaskStatusStep = {
   to?: TaskStatus
 }
 
-export type ReadsStep = ConversationNewMessagesStep | NotesChangedStep | TaskStatusStep
+export type PeopleDateStep = { op: 'people_date'; label: string; personId?: string }
+export type ReadsStep =
+  PeopleDateStep | ConversationNewMessagesStep | NotesChangedStep | TaskStatusStep
 
 export type ReadsGate = {
   kind: 'reads'

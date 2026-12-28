@@ -5,6 +5,7 @@ import { ReadsFailure } from './failure'
 import { stepKey } from './state'
 
 import type {
+  PeopleDateStep,
   ReadsGateStateRecord,
   ReadsGate,
   ReadsStep,
@@ -14,6 +15,12 @@ import type {
 
 /** The product reads a step may make, all inside the owner's own team and account. */
 export type ReadsPort = {
+  peopleDate?: (
+    owner: ReadsOwner,
+    step: PeopleDateStep,
+    month: number,
+    day: number,
+  ) => Promise<boolean | null>
   /** Messages people wrote since `since`, up to `until`; null when the owner cannot read the chat. */
   conversationNewMessages: (
     owner: ReadsOwner,
@@ -27,7 +34,7 @@ export type ReadsPort = {
   taskStatus: (owner: ReadsOwner, taskId: string) => Promise<TaskStatus | null>
 }
 
-export type ReadsOwner = { userId: string; teamId: string }
+export type ReadsOwner = { userId: string; teamId: string; timeZone?: string }
 
 export type StepOutcome = {
   matched: boolean
@@ -53,6 +60,26 @@ async function evaluateStep(
   port: ReadsPort,
   now: Date,
 ): Promise<StepOutcome> {
+  if (step.op === 'people_date') {
+    const date = new Intl.DateTimeFormat('en-CA', {
+      timeZone: owner.timeZone ?? 'UTC',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now)
+    const part = (field: string) => date.find((p) => p.type === field)!.value
+    const today = [part('year'), part('month'), part('day')].join('-')
+    const found = await port.peopleDate?.(owner, step, Number(part('month')), Number(part('day')))
+
+    if (found == null) throw new ReadsFailure('area_disabled')
+
+    // Remember the local day only. Preserve a previous match if another condition still has to pass.
+    return {
+      matched: found && prev?.value !== today,
+      baseline: false,
+      next: found ? { value: today } : (prev ?? {}),
+    }
+  }
   if (step.op === 'task_status') {
     const status = await port.taskStatus(owner, step.taskId)
 
@@ -106,11 +133,17 @@ export async function evaluateSteps(
   const next: ReadsGateStateRecord = {}
 
   for (const [index, outcome] of outcomes.entries()) next[stepKey(index)] = outcome.next
-  if (outcomes.some((outcome) => outcome.baseline)) return { outcome: 'baseline', next, outcomes }
+  const baseline = outcomes.some((outcome) => outcome.baseline)
   const matched =
     gate.combine === 'all'
       ? outcomes.every((outcome) => outcome.matched)
       : outcomes.some((outcome) => outcome.matched)
+
+  if (baseline || !matched)
+    for (const [index, step] of gate.steps.entries()) {
+      if (step.op === 'people_date') next[stepKey(index)] = prev?.[stepKey(index)] ?? {}
+    }
+  if (baseline) return { outcome: 'baseline', next, outcomes }
 
   return { outcome: matched ? 'match' : 'no_match', next, outcomes }
 }

@@ -122,7 +122,7 @@ export function ChartPlot({
               syncId={syncId}
               syncMethod="value"
               data={data}
-              margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+              margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
             >
               <defs>
                 {visible.map((s, i) => (
@@ -141,7 +141,7 @@ export function ChartPlot({
               </defs>
               <CartesianGrid stroke={GRID_STROKE} vertical={false} />
               <XAxis dataKey={xKey} tick={AXIS_STYLE} tickLine={false} axisLine={false} />
-              <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={36} />
+              <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={68} />
               <Tooltip content={<TooltipContent />} cursor={{ stroke: GRID_STROKE }} />
               {visible.map((s, i) => (
                 <Area
@@ -163,11 +163,11 @@ export function ChartPlot({
               syncId={syncId}
               syncMethod="value"
               data={data}
-              margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+              margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
             >
               <CartesianGrid stroke={GRID_STROKE} vertical={false} />
               <XAxis dataKey={xKey} tick={AXIS_STYLE} tickLine={false} axisLine={false} />
-              <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={36} />
+              <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={68} />
               <Tooltip content={<TooltipContent />} cursor={{ fill: 'var(--color-state-hover)' }} />
               {visible.map((s) => (
                 <Bar
@@ -187,11 +187,11 @@ export function ChartPlot({
               syncId={syncId}
               syncMethod="value"
               data={data}
-              margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+              margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
             >
               <CartesianGrid stroke={GRID_STROKE} vertical={false} />
               <XAxis dataKey={xKey} tick={AXIS_STYLE} tickLine={false} axisLine={false} />
-              <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={36} />
+              <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={68} />
               <Tooltip content={<TooltipContent />} cursor={{ stroke: GRID_STROKE }} />
               {visible.map((s) => (
                 <Line

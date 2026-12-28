@@ -76,7 +76,8 @@ Object.assign(dom, {
   api: {
     mexericaDrive: async (team: string, op: { kind: string; input: unknown }) => {
       assert.equal(team === 'team-a' || team === '', true)
-      if (op.kind === 'capabilities') return { ok: true, value: { botStorageDocuments: drive } }
+      if (op.kind === 'capabilities')
+        return { ok: true, value: { botStorageDocuments: drive, driveApprovedCopies: drive } }
       if (op.kind === 'create') {
         copies.push(op.input)
 
@@ -249,7 +250,7 @@ afterEach(() => {
   opened.length = 0
 })
 
-test('only an explicit confirmation copies version two into personal Drive, with no project data or sharing', async () => {
+test('only an explicit confirmation copies version two into personal Drive, with private provenance and no sharing', async () => {
   drive = true
   approvals = true
   approved = true
@@ -263,6 +264,7 @@ test('only an explicit confirmation copies version two into personal Drive, with
     assert.deepEqual(copies, [
       {
         scope: 'personal',
+        approvedSource: { projectId, deliverableId, revision: 2, receipt: 'approval' },
         title: 'Cópia de Projeto v2 · Plano',
         folder: '',
         template: false,

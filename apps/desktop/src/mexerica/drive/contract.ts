@@ -76,7 +76,19 @@ export type DriveDoc = DriveEntry & {
   comments: DriveComment[]
   grants: DriveGrant[]
 }
+export type ApprovedSource = {
+  projectId: string
+  deliverableId: string
+  revision: number
+  receipt: string
+}
+export type ReviewRecord = {
+  invitedAt?: string
+  openedAt?: string
+  source?: { title: string; revision: number; approved: boolean; edited: boolean }
+}
 export type DriveInput = DriveTarget & {
+  approvedSource?: ApprovedSource
   title: string
   content: string
   folder: string
@@ -124,7 +136,7 @@ export type PublicLink = LinkedItem & { id?: string; url?: string }
 
 export type ReviewAction =
   { action: 'invite'; version: number } | { action: 'revoke' | 'accept' | 'decline'; id: string }
-export type DriveRequest = {
+export type DriveRequest = ReviewRecord & {
   id: string
   documentId: string
   title: string
@@ -134,8 +146,18 @@ export type DriveRequest = {
   createdAt: string
   unavailable: boolean
 }
-export type DriveReview = { id: string; version: number; url: string; expiresAt: string }
-export type ReviewDraft = { title: string; version: number; text: string; content: string }
+export type DriveReview = ReviewRecord & {
+  id: string
+  version: number
+  url: string
+  expiresAt: string
+}
+export type ReviewDraft = ReviewRecord & {
+  title: string
+  version: number
+  text: string
+  content: string
+}
 
 export type DriveOperation =
   | { kind: 'review'; id: string }

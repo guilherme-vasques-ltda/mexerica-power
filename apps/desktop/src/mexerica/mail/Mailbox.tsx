@@ -278,6 +278,7 @@ function Reading({
             key={messageKey(shown)}
             scope={scope}
             open={shown}
+            followUps={state.data?.mail.followUps}
             accounts={accounts}
             busy={actions.busy}
             onBack={() => setOpen(null)}

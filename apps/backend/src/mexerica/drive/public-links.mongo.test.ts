@@ -19,6 +19,12 @@ import { storageContext } from '../bot-storage/context'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
 import { storageFiles, storageSpaces, storageUsage } from '../bot-storage/store'
 
+import { mongoProjectStore, projects } from '../projects/store'
+import { deliverables, mongoDeliverableStore } from '../projects/deliverables/store'
+import { deliverableVersions } from '../projects/deliverables/history'
+import { decideApproval, readDeliverableVersion } from '../projects/deliverables/history-service'
+import { createDeliverable } from '../projects/deliverables/service'
+
 import { revokeDriveMembership } from './departure'
 import { publicLinks } from './public-link-store'
 import { documents } from './storage'
@@ -189,6 +195,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
 
   afterAll(async () => {
     if (!root) return
+    await deliverableVersions().deleteMany({ teamId: team })
+    await deliverables().deleteMany({ teamId: team })
+    await projects().deleteMany({ teamId: team })
     await teams().deleteMany({ _id: new ObjectId(team) })
     await userSessions().deleteMany({ userId: { $in: people } })
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
@@ -212,6 +221,102 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
     })
   const pending = (user: string) =>
     json<{ items: { id: string; text: string }[] }>(call(user, `/teams/${team}/drive/reviews`))
+
+  test('a renamed approved copy keeps the source while a changed body or revoked receipt loses approval', async () => {
+    const projectId = crypto.randomUUID()
+    const at = new Date()
+    const deps = { projects: mongoProjectStore, store: mongoDeliverableStore, now: () => at }
+    const actor = { teamId: team, userId: owner, role: 'ADMINISTRATOR' as const }
+
+    await mongoProjectStore.insert({
+      _id: projectId,
+      teamId: team,
+      name: 'Studio',
+      folder: 'studio',
+      repos: [],
+      instructions: '',
+      visibility: 'members',
+      memberIds: [],
+      createdBy: owner,
+      revision: 1,
+      createdAt: at,
+      updatedAt: at,
+    })
+    const item = await createDeliverable(deps, actor, projectId, {
+      kind: 'plan',
+      folder: '',
+      status: 'todo',
+      content: 'first',
+      title: 'Internal title',
+    })
+
+    await mongoDeliverableStore.update(team, projectId, item.id, 1, { content: 'agreed' }, at, {
+      by: 'person',
+      userId: owner,
+    })
+    await decideApproval(deps, actor, projectId, item.id, 2, null)
+    const saved = await readDeliverableVersion(deps, actor, projectId, item.id, 2)
+    const source = { projectId, deliverableId: item.id, revision: 2, receipt: saved.approval!.id }
+    const input = {
+      scope: 'personal' as const,
+      title: 'Copy',
+      content: 'agreed',
+      template: false,
+      folder: '',
+      approvedSource: source,
+    }
+
+    expect((await call(editor, docs, 'POST', input)).status).toBe(404)
+    expect((await call(owner, docs, 'POST', { ...input, content: 'not agreed' })).status).toBe(409)
+    expect((await call(owner, docs, 'POST', { ...input, scope: 'team' })).status).toBe(403)
+    const doc = await write(owner, input)
+
+    expect(doc).not.toHaveProperty('approvedSource')
+    const edit = (version: number, content: string) =>
+      json(
+        call(owner, `${docs}/${doc.id}`, 'PATCH', {
+          version,
+          change: { action: 'edit', title: 'Renamed', folder: '', content, template: false },
+        }),
+      )
+
+    await edit(1, 'agreed')
+    const first = await issue(doc.id, 2)
+    const details = () =>
+      json<{ review: { openedAt?: string; invitedAt: string } }>(call(owner, first.url))
+
+    expect((await details()).review.openedAt).toBeUndefined()
+    const html = await (await visit(first.path)).text()
+
+    for (const hidden of [projectId, item.id, source.receipt, saved.title])
+      expect(html).not.toContain(hidden)
+    expect(html).toContain('Renamed')
+    expect((await details()).review.openedAt).toBeString()
+    await edit(2, 'different')
+    expect((await feedback(first.path)).status).toBe(200)
+    const earlier = (await pending(owner)).items[0]
+
+    expect(earlier).toMatchObject({
+      version: 2,
+      current: 3,
+      source: { title: 'Internal title', revision: 2, approved: true, edited: false },
+    })
+    expect(earlier).toHaveProperty('openedAt')
+    expect(earlier).toHaveProperty('invitedAt')
+    const second = await issue(doc.id, 3)
+
+    expect((await feedback(second.path, 'More')).status).toBe(200)
+    expect((await pending(owner)).items[0]).toMatchObject({
+      version: 3,
+      source: { revision: 2, approved: false, edited: true },
+    })
+    await decideApproval(deps, actor, projectId, item.id, 2, source.receipt)
+    expect((await pending(owner)).items[1]).toMatchObject({
+      source: { approved: false, edited: false },
+    })
+    await projects().updateOne({ _id: projectId }, { $set: { createdBy: editor } })
+    expect((await pending(owner)).items[0]).not.toHaveProperty('source')
+  })
 
   test('one guest, one revision and one human decision, no internal comments or new draft exposed', async () => {
     const doc = await write(owner, { scope: 'team' })
