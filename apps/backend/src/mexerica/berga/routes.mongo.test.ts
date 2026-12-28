@@ -526,9 +526,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
 
     try {
       const read = async (client = app) => (await client.request('/berga/tower')).json()
+      const member = appFor({ userId: teammate.toHexString() })
 
       expect(await read()).toMatchObject({ chat: { sessionId: one.sessionId, responding: true } })
-      expect(await read(appFor(other))).toMatchObject({ chat: null })
+      expect(await read(member)).toMatchObject({ chat: null })
       expect(await towerPage(scope)).not.toHaveProperty('chat')
     } finally {
       runs.mockRestore()
