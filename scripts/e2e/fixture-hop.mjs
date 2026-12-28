@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // E2E_HOP: start a thread here, move it to the other agent, then message it there.
 import { shownCall } from './fixture-mcp.mjs'
 
@@ -64,17 +65,47 @@ export async function startThread({ call, log, sessionId, marker }) {
   const started = await call(sessionId, 'create_thread', {
     label: 'Start a thread',
     title: 'E2E thread',
-    prompt: 'Run a command E2E_PERMISSION E2E_DELIVERY:thread',
+    prompt: 'Run a command E2E_PERMISSION_SHELL E2E_DELIVERY:thread',
   })
-  const thread = threadIdOf(started)
+  const threadId = started.result?.structuredContent?.threadId
+
+  if (!threadId) {
+    log({ sessionId, marker, event: 'thread-not-created' })
+
+    return
+  }
   const change = await call(sessionId, 'update_task', {
     label: 'Move the thread to Auto Mode',
-    taskId: thread,
+    taskId: threadId,
     fullAccess: false,
   })
-  const refused = Boolean(change.error ?? change.result?.isError)
+  const refused =
+    change.result?.isError && change.result.content?.[0]?.text?.includes('permission mode')
 
-  log({ sessionId, marker, event: refused ? 'thread-mode-refused' : 'thread-mode-changed' })
+  log({
+    sessionId,
+    marker,
+    threadId,
+    event: refused ? 'thread-mode-refused' : 'thread-mode-unexpected',
+  })
+}
 
-  return thread
+export async function pokeThread({ call, log, sessionId, marker, text }) {
+  const threadId = /E2E_POKE:([\da-f-]{36})/u.exec(text)?.[1]
+
+  if (!threadId) return
+  const sent = await call(sessionId, 'send_message_to_thread', {
+    label: 'Message the thread',
+    threadId,
+    prompt: 'Run it again E2E_PERMISSION_SHELL E2E_DELIVERY:thread-again',
+  })
+
+  log({
+    sessionId,
+    marker,
+    event:
+      sent.result?.structuredContent?.threadId === threadId
+        ? 'thread-message-sent'
+        : 'thread-message-failed',
+  })
 }
