@@ -10,6 +10,7 @@ import { bool, optional } from './env'
 export function mexericaSupportTicketsConfig() {
   return {
     enabled: bool('MEXERICA_SUPPORT_TICKETS', true),
+    moderationEnabled: bool('MEXERICA_MODERATION', true),
     publicUrl: optional('MEXERICA_PUBLIC_BACKEND_URL'),
     linear: {
       apiKey: optional('MEXERICA_SUPPORT_LINEAR_API_KEY'),
@@ -30,7 +31,9 @@ export function isOfficialServer(publicUrl: string | undefined): boolean {
 }
 
 /** Whether this server takes reports: on, the official server, and the team's destination set. */
-export const supportTicketsAvailable = (settings: MexericaSupportTicketsSettings) =>
+export const supportTicketsAvailable = (
+  settings: Pick<MexericaSupportTicketsSettings, 'enabled' | 'publicUrl' | 'linear'>,
+) =>
   settings.enabled &&
   isOfficialServer(settings.publicUrl) &&
   Boolean(settings.linear.apiKey && settings.linear.teamId)

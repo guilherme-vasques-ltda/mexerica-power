@@ -18,6 +18,7 @@ import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
+import { memberBlocks } from '../moderation/blocks'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -103,6 +104,15 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_member_blocks',
+    holds: 'Blocks between people in a team',
+    exported: false,
+    why: 'A personal safety setting, not shared work',
+    eraseTeam: (teamId) => memberBlocks().deleteMany({ teamId }),
+    eraseAccount: (userId) =>
+      memberBlocks().deleteMany({ $or: [{ userId }, { memberId: userId }] }),
+  },
   ...PERSONAL_WORK_TEAM_DATA,
   PROTOTYPES_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,

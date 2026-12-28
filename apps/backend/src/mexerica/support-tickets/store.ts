@@ -8,6 +8,8 @@ import { db } from '@/lib/db'
 
 import { mongoImageMethods } from './image-store'
 
+import type { ModerationTarget } from '../moderation/targets'
+
 export const REPORT_KINDS = ['bug', 'feature'] as const
 export type ReportKind = (typeof REPORT_KINDS)[number]
 
@@ -17,7 +19,7 @@ export type TicketStatus = (typeof TICKET_STATUSES)[number]
 export type ReportStatus = 'proposed' | 'dismissed' | 'expired' | TicketStatus
 
 /** Where a report came from: the Bot offered it, or the person asked with @dev. */
-export type ReportOrigin = 'bot' | 'dev'
+export type ReportOrigin = 'bot' | 'dev' | 'moderation'
 
 export type IssueLink = { state: 'created'; identifier: string; url: string } | { state: 'failed' }
 
@@ -27,6 +29,7 @@ export type SupportReport = {
   teamId: string
   sessionId: string
   origin: ReportOrigin
+  moderationTarget?: ModerationTarget
   kind: ReportKind
   title: string
   description: string

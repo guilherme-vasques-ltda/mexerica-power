@@ -6,6 +6,7 @@ import type { MexericaSupportTicketsSettings } from './mexerica-support-tickets'
 
 const official: MexericaSupportTicketsSettings = {
   enabled: true,
+  moderationEnabled: true,
   publicUrl: 'https://api.mexerica.app',
   linear: { apiKey: 'key', teamId: 'team' },
 }

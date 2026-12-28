@@ -50,6 +50,7 @@ import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createBotInterviewRoutes } from '@/mexerica/bot-interview/routes'
 import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
 import { createPagesRoutes } from '@/mexerica/pages/routes'
+import { createModerationRoutes } from '@/mexerica/moderation/routes'
 import { createSupportTicketRoutes } from '@/mexerica/support-tickets/routes'
 import { createBotPackageRoutes } from '@/mexerica/bot-packages/routes'
 import { createBotPackRoutes } from '@/mexerica/bot-packs/routes'
@@ -149,6 +150,10 @@ agent.route('/', createBotPackRoutes())
 agent.route('/', createBotPackageRoutes())
 agent.route('/', createGmailReviewRoutes())
 agent.route('/', createSupportTicketRoutes())
+agent.route(
+  '/',
+  createModerationRoutes((c) => resolveVerifiedTeamId(c, readTeamIdCandidate(c))),
+)
 agent.route(
   '/',
   createBotInterviewRoutes({

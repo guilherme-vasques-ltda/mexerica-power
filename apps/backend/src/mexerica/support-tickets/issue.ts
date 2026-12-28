@@ -17,6 +17,11 @@ const KIND_LABEL = { bug: 'Defect', feature: 'Request' } as const
 
 /** The issue as the team reads it. */
 export function issueBody(stored: SupportReport): { title: string; description: string } {
+  if (stored.origin === 'moderation')
+    return {
+      title: '[Moderation] Content report',
+      description: `Open the report in Management → Support tickets.\n\nReport: ${stored._id.toHexString()}`,
+    }
   const report = maskReport(stored)
   const facts = [
     report.client ? `- App: ${report.client}` : null,
