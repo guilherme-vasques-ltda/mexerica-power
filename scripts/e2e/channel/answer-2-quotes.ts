@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // #3548: a teammate's reply in the Bot chat and a Slack reply in a Task quote their post
 // inside the bubble too, on the other bubble's tint.
 import { agentLog } from '../agent-log.ts'
 import { client } from '../binding-access-scenarios.ts'
 import { QUOTED, nameViewer, openBotChat, shoot, store } from '../channel-quotes.ts'
-import { newTask, openRow, send } from '../ui.ts'
+import { newTask, openRow, send, transcriptPost } from '../ui.ts'
 
 import type { Scenario } from '../ui.ts'
 
@@ -14,6 +16,8 @@ const scenario: Scenario = {
     const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail
 
     if (!channelId) throw new Error('The Bot has not answered in its chat yet')
+    const teammateReply = 'The standard one is fine; legal only needs the ones with edits.'
+
     store(
       stack,
       channelId,
@@ -24,15 +28,16 @@ const scenario: Scenario = {
         sender: { type: 'user', id: 'e2e-teammate', displayName: 'Mei Chen' },
         replyTo: { authorName: 'E2E Bot', text: QUOTED },
       },
-      'The standard one is fine; legal only needs the ones with edits.',
+      teammateReply,
     )
     // Stored behind the app's back: a reload reads it as a later visit would.
     await page.reload()
-    await openBotChat(page)
-    await page
-      .getByText(/^The standard one is fine/)
-      .first()
-      .waitFor()
+    const composer = page.locator('[aria-placeholder="Message E2E Bot"]:not([inert] *)')
+    const bots = page.getByRole('tab', { name: /^Bots(?: · \d+)?$/ })
+
+    await composer.or(bots).filter({ visible: true }).first().waitFor()
+    if (!(await composer.isVisible())) await openBotChat(page)
+    await transcriptPost(page, teammateReply).filter({ visible: true }).first().waitFor()
     await shoot(page, 'teammate-reply')
 
     // A Slack reply in a Task: the same quote, in your own bubble.
