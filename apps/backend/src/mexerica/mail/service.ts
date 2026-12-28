@@ -15,6 +15,8 @@ import {
 } from './accounts'
 import { byProvider } from './by-provider'
 import { createDraftService } from './draft-service'
+import type { FollowUpAction } from './follow-up-policy'
+import { followUps } from './follow-ups'
 import { mailErrors } from './errors'
 import { createGmailConnection, gmailAddresses } from './gmail-connection'
 import { createGmailMailbox } from './gmail-mailbox'
@@ -126,6 +128,7 @@ export function createMailService(
 
   return {
     ...createDraftService(mailbox, sender),
+    followUps: (scope: MailScope, action: FollowUpAction) => followUps(scope, action, connection),
 
     accounts: (scope: MailScope): Promise<MailAccount[]> =>
       runMail(scope, async () => views(scope, await listAccounts(scope))),

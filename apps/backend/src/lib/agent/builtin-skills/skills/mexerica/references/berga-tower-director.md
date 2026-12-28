@@ -81,6 +81,12 @@ In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only
 - **Turned on by default;** a self-hosted server can turn it off. Your guide goes when your account is deleted, and both go when the team is deleted.
 - **One request's model choice comes first:** if you pick a model with `@Model name` in the composer before asking Berga, that choice applies to the helper jobs of that request only and takes precedence over the guides. It never changes your chat's model, and a model that is unavailable or not allowed is still refused; Berga then uses the normal guide and tells you. Turn the suggestion off in **Settings → You → Suggest models in @** (on by default).
 
+## Private email follow-ups (Desktop preview, off by default)
+
+When the server offers this preview, turn on **Email** in Berga's notices and use **Reminder** on a one-to-one message in a directly connected Gmail account. Confirm the account, other person, local deadline and permission to read this conversation including Sent. Your own reply is checked one hour early. For a sent message, choose a reply or an approval by number in the subject. “I'll take a look” is a reply, not an approval.
+
+Open Berga's private side conversation for due reminders or the Control tower's notices for scheduled ones. Checks run only while these views are open, outside quiet hours and focus. A draft can be edited and copied. **Open** the source to **Edit** the reminder. **Snooze** defers a check by one hour. **Dismiss** ends it. Turning off Email, its notices or disconnecting the account ends its reminders. A check that cannot confirm the answer asks for review. No automatic sends, public notices or changes to project commitments. Bots cannot read this panel or set the reminder on someone's behalf.
+
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.

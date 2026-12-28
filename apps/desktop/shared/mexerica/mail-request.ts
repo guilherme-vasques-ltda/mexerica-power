@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The allowlisted routes and bodies of E-mail. Never takes a URL, a header or a method from IPC,
 // and never puts a value of the request in an error.
+import { followUpRequest } from './mail-follow-ups.ts'
 import { MAIL_ACCESS, MAIL_LIMITS, MESSAGE_ACTIONS, SIGN_IN_PROVIDERS } from './mail-contract.ts'
 
 import type {
@@ -102,6 +103,7 @@ const REQUESTS: { [K in MailOp['kind']]: Builder<K> } = {
   state: (base) => read(`${base}/state`),
   activate: (base) => write('POST', `${base}/activate`),
   deactivate: (base) => write('POST', `${base}/deactivate`),
+  followUps: (base, op) => write('POST', base + '/follow-ups', followUpRequest(op.body)),
   accounts: (base) => read(`${base}/accounts`),
   connect: (base, op) => {
     const { address, displayName, username, password, imap, smtp } = op.body
