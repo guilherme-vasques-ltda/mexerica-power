@@ -20,6 +20,8 @@ describe('legal-consent store helpers', () => {
     const status = buildLegalConsentStatus(undefined)
 
     expect(status.version).toBe(LEGAL_CONSENT_VERSION)
+    expect(status.terms.requiredVersion).toBe(status.version)
+    expect(status.privacy.requiredVersion).toBe(status.version)
     expect(status.allAccepted).toBe(false)
     expect(status.terms).toEqual({
       requiredVersion: LEGAL_TERMS_VERSION,
