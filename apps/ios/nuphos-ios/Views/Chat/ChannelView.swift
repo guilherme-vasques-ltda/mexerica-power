@@ -31,6 +31,7 @@ struct ChannelView: View {
     @State private var liveCallControl = BotDirectCallControl()
     #endif
     @State private var draft = ""
+    @State private var moderation = ModerationState()
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
     /// Raises the keyboard when a reply is chosen.
@@ -286,6 +287,8 @@ struct ChannelView: View {
                 }
             }
             .navigationTitle(channel.title)
+            .moderation(moderation, api: ModerationAPI(token: store.token, base: NuphosAPI.baseURL(for: store.token)),
+                        teamId: channel.teamId, directId: channel.channelId)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             .keepsNavigationBar()
@@ -296,7 +299,7 @@ struct ChannelView: View {
                 if let row = store.channels.first(where: { $0.sessionId == channel.channelId }) {
                     ToolbarItem(placement: .topBarTrailing) { pinButton(row) }
                 }
-                if (channel.botId != nil && canOpenTask) || desktopBot != nil {
+                if (channel.botId != nil && canOpenTask) || desktopBot != nil || moderation.direct != nil {
                     ToolbarItem(placement: .topBarTrailing) { more }
                 }
             }
@@ -458,6 +461,15 @@ struct ChannelView: View {
                     desktop = DesktopSession(teamId: channel.teamId, sessionId: bot, token: store.token)
                 } label: { Label("Desktop", image: "lucide-monitor") }
             }
+            if let direct = moderation.direct {
+                if moderation.features.reports {
+                    Button("Report member") { moderation.report(.member(direct.memberId)) }
+                }
+                Button(direct.blocked ? "Unblock member" : "Block member", role: direct.blocked ? nil : .destructive) {
+                    moderation.prompt = .block(!direct.blocked)
+                }
+                .accessibilityIdentifier("moderation.block")
+            }
         } label: {
             Label("More", image: "lucide-ellipsis")
         }
@@ -519,10 +531,15 @@ struct ChannelView: View {
                         onSwitchRuntime: owns(channel.botId) && botSession != nil ? { switchingBot = botSession } : nil)
                     .padding(.horizontal, 16)
             }
-            if let reply = channel.replying { ReplyChip(reply: reply) { channel.replying = nil } }
+            if moderation.direct?.blocked == true {
+                Text("Direct contact is blocked in this team.").foregroundStyle(Theme.muted)
+                    .font(Theme.Text.secondary).padding(.horizontal, 16)
+            } else if let reply = channel.replying {
+                ReplyChip(reply: reply) { channel.replying = nil }
+            }
             ChatComposerBar(
                 text: $draft,
-                canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed,
+                canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true,
                 editRequest: $channel.unsent,
                 replies: replyChat,
                 // `@` offers the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
@@ -643,7 +660,8 @@ struct ChannelView: View {
 
     /// Swiping a post right replies to it, where the viewer can post.
     private func replyAction(_ row: ChatRow) -> (() -> Void)? {
-        guard case .channel(_, .post(let post, _)) = row, !channel.readOnly, !post.sending else { return nil }
+        guard case .channel(_, .post(let post, _)) = row, !channel.readOnly, !post.sending,
+              moderation.direct?.blocked != true else { return nil }
         return { reply(to: post) }
     }
 
@@ -654,6 +672,10 @@ struct ChannelView: View {
             case .time(let date):
                 TimestampLabel(date: date)
             case .post(let post, let first):
+                let mine = post.isMine(viewerId: channel.viewerId)
+                let report = mine || post.isRecord || post.sending ? nil : moderation.messages(
+                    channel.channelId, post.id, member: post.isAgent || post.removed ? nil : post.senderId
+                )
                 VStack(spacing: 6) {
                     if channel.wakingPostId == post.id || (channel.wakeFailed && channel.lastSubmittedRowID == "post.\(post.id)") {
                         HStack(spacing: 8) {
@@ -670,13 +692,13 @@ struct ChannelView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     // A Bot's 1:1 chat names nobody: the header already says who answers.
-                    ChannelPostRow(post: post, first: first && post.senderId != channel.botId, mine: post.isMine(viewerId: channel.viewerId),
+                    ChannelPostRow(post: post, first: first && post.senderId != channel.botId, mine: mine,
                                    upload: channel.sendingUploads[post.id], channel: channel,
                                    onLink: open(link:),
                                    onOpenBot: post.isAgent ? openBot(post.senderId) : nil,
                                    flashed: flashed == post.id,
-                                   onReply: channel.readOnly || post.sending ? nil : { reply(to: post) },
-                                   onQuote: show)
+                                   onReply: channel.readOnly || post.sending || moderation.direct?.blocked == true ? nil : { reply(to: post) },
+                                   onQuote: show, report: report)
                 }
             case .paused(let text):
                 PausedLine(text: text)
@@ -853,6 +875,7 @@ private struct ChannelPostRow: View {
     /// The long-press menu and VoiceOver reply with it; nil where the viewer cannot post.
     var onReply: (() -> Void)?
     var onQuote: (ChannelReply) -> Void = { _ in }
+    var report: ModerationActions?
 
     @State private var selectionRequest = 0
     @State private var pickingReaction = false
@@ -916,6 +939,10 @@ private struct ChannelPostRow: View {
                     }
                     #endif
                     if post.isAgent { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
+                    if let report {
+                        Button("Report message", action: report.message).accessibilityIdentifier("moderation.reportMessage")
+                        if let member = report.member { Button("Report member", action: member) }
+                    }
                 }
                 MessageReactionsView(reactions: channel.reactions, messageId: post.id, server: post.reactions, trailing: mine,
                                      onAdd: canReact ? { pickingReaction = true } : nil)
@@ -933,6 +960,10 @@ private struct ChannelPostRow: View {
             if canReact { Button("Add reaction") { pickingReaction = true } }
             if !post.text.isEmpty { Button("Select Text") { selectionRequest += 1 } }
             if post.isAgent, !channel.rewinder.busy { RewindButton(rewinder: channel.rewinder, messageId: post.id) }
+            if let report {
+                Button("Report message", action: report.message)
+                if let member = report.member { Button("Report member", action: member) }
+            }
         }
     }
 

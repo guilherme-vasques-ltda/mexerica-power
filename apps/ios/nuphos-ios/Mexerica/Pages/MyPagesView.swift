@@ -47,6 +47,7 @@ struct MyPagesView: View {
     @State private var draft = ""
     @State private var deleting: OnlinePage?
     @State private var problem: PageProblem?
+    @State private var moderation = ModerationState()
 
     private var shared: OnlinePage? { list?.pages.first { $0.id == sharing } }
 
@@ -56,6 +57,10 @@ struct MyPagesView: View {
                 Text("Pages your Bots made and you published on the web.")
                     .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
                     .listRowBackground(Color.clear)
+                if moderation.features.pages {
+                    Button("Report page") { moderation.report(.page("")) }
+                        .accessibilityIdentifier("moderation.reportPageLink")
+                }
             }
             if loadFailed {
                 Section {
@@ -79,6 +84,7 @@ struct MyPagesView: View {
         .navigationTitle("My pages")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("mexerica-pages")
+        .moderation(moderation, api: ModerationAPI(token: api.token, base: api.base))
         .task { await load() }
         .refreshable { await load() }
         .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { sharing = nil } })) {
@@ -184,6 +190,9 @@ struct MyPagesView: View {
                 if !page.offline {
                     Button("Open") { open(page) }
                     Button("Share") { sharing = page.id }
+                    if moderation.features.pages && page.visibility == .link {
+                        Button("Report page") { moderation.report(.page(page.url.absoluteString)) }
+                    }
                 }
                 if page.expiresAt != nil && !page.deleting {
                     Button("Renew page") { change(nil) { try await api.renew(page) } }

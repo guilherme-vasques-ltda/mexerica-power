@@ -321,6 +321,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
         if let view = view as? ReactionMenuMarkdownTextView {
             view.addReaction = context.environment.addReaction
             view.rewind = context.environment.rewindMenu
+            view.report = context.environment.moderationActions
             if view.chips != chips {
                 view.chips = chips
                 view.invalidateInlineDecoration()
@@ -480,6 +481,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
 private final class ReactionMenuMarkdownTextView: MarkdownTextView {
     var addReaction: (() -> Void)?
     var rewind: RewindMenu?
+    var report: ModerationActions?
     /// See `AssistantMarkdown.chips`.
     var chips: [EntityRef: ResolvedEntity]?
 
@@ -529,20 +531,33 @@ private final class ReactionMenuMarkdownTextView: MarkdownTextView {
 
     override func textLabelView(_ textLabelView: TextLabelView, editMenuForSelection range: NSRange,
                                 suggestedActions: [UIMenuElement]) -> UIMenu? {
-        guard addReaction != nil || rewind != nil else {
+        guard addReaction != nil || rewind != nil || report != nil else {
             return super.textLabelView(textLabelView, editMenuForSelection: range, suggestedActions: suggestedActions)
         }
         let add = UIAction(title: String(localized: "Add reaction"), image: UIImage(named: "lucide-smile-plus")) { [weak self, weak textLabelView] _ in
             textLabelView?.selectionRange = nil
             self?.addReaction?()
         }
-        guard let rewind else { return UIMenu(children: [add] + suggestedActions) }
-        // Right after Copy, which the system groups with Select All: past that group it hides behind the bar's arrow.
-        let back = rewind.action(short: addReaction != nil) { [weak textLabelView] in textLabelView?.selectionRange = nil }
-        let own: [UIMenuElement] = suggestedActions.first.map { ($0 as? UIMenu)?.children ?? [$0] } ?? []
-        var items = own + Array(suggestedActions.dropFirst())
-        items.insert(back, at: min(1, own.count))
+        var items = suggestedActions
+        if let rewind {
+            let back = rewind.action(short: addReaction != nil) { [weak textLabelView] in textLabelView?.selectionRange = nil }
+            let own: [UIMenuElement] = suggestedActions.first.map { ($0 as? UIMenu)?.children ?? [$0] } ?? []
+            items = own + Array(suggestedActions.dropFirst())
+            items.insert(back, at: min(1, own.count))
+        }
         if addReaction != nil { items.insert(add, at: 0) }
+        if report != nil {
+            items.append(UIAction(title: String(localized: "Report message"), image: UIImage(systemName: "flag")) { [weak self, weak textLabelView] _ in
+                textLabelView?.selectionRange = nil
+                self?.report?.message()
+            })
+        }
+        if report?.member != nil {
+            items.append(UIAction(title: String(localized: "Report member"), image: UIImage(systemName: "person.crop.circle.badge.exclamationmark")) { [weak self, weak textLabelView] _ in
+                textLabelView?.selectionRange = nil
+                self?.report?.member?()
+            })
+        }
         return UIMenu(children: items)
     }
 }

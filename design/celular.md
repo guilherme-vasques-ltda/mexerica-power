@@ -39,4 +39,6 @@ Lugares (iPhone, Ajustes › Lugares, `apps/ios/nuphos-ios/Mexerica/Places/`): l
 
 ## Equipes e grupos
 
+- **Denúncia e bloqueio (iPhone):** use o menu da mensagem de outra pessoa ou da resposta do Bot para denunciar. **Ajustes → Minhas páginas** permite denunciar uma página por link. Em um chat direto, use **Mais** para bloquear ou desbloquear; o formulário mostra o efeito antes de aplicar. A folha nativa mantém o motivo se o envio falhar e confirma quando o suporte recebe a denúncia.
+
 No iPhone e no Android, convite e domínio para a mesma equipe dão lugar a uma escolha pelo convite. A confirmação da entrada independe da atualização da lista. Ao criar um grupo, uma inclusão parcial preserva a conversa para nova tentativa. O seletor de colegas diferencia erro de lista vazia. O perfil explica quais caracteres o nome de usuário aceita.
