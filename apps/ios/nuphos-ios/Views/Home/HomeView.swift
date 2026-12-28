@@ -738,17 +738,14 @@ struct HomeView: View {
     }
 
     private func leaveProjects() {
-        guard let exit = projectExit else { return }
+        guard let exit = projectExit else {
+            if scenePhase == .active, let session = openChat?.session { store?.follow(session) }
+            return
+        }
         projectExit = nil
         switch exit {
-        case .conversation(let id):
-            if let channel = openChat?.channel, let store, let row = store.historyById[id],
-               !row.isBot, !row.isChannel, channel.teamId == store.selectedTeam?.id {
-                botTask = store.session(for: row)
-                showBotTask = true
-            } else {
-                _ = openListed(id)
-            }
+        case .bot(let id):
+            _ = openListed(id)
         case .newTask(let chat):
             show(.agent)
             openChat = chat

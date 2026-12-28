@@ -371,13 +371,14 @@ final class BergaRowUITests: XCTestCase {
         let draft = "Check the meeting schedule"
         field.tap()
         field.typeText(draft)
+        XCTAssertEqual(field.value as? String, draft)
         app.navigationBars.buttons["BackButton"].tap()
         let avatar = app.buttons["berga.row"]
         XCTAssertTrue(avatar.waitForExistence(timeout: 10))
         avatar.tap()
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        let saved = expectation(for: NSPredicate(format: "value == %@", draft), evaluatedWith: field)
-        wait(for: [saved], timeout: 5)
+        let reopened = app.textViews["Ask Mexerica anything…"].firstMatch
+        XCTAssertTrue(reopened.waitForExistence(timeout: 10))
+        XCTAssertEqual(reopened.value as? String, draft)
     }
 
     func testTheRowOpensThePersonsConversation() throws {

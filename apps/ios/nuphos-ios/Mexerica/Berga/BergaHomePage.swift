@@ -36,7 +36,7 @@ struct BergaHomePage: View {
                     Spacer(minLength: 12)
                     avatar
                     spotlight(jobs)
-                        .padding(.top, 22)
+                        .padding(.top, 12)
                         .multilineTextAlignment(.center)
                     Spacer(minLength: 22)
                     if let step, decisions > 0 || question != nil || phase == .responding {
@@ -59,15 +59,16 @@ struct BergaHomePage: View {
 
     private var avatar: some View {
         Button { open("") } label: {
-            VStack(spacing: 4) {
+            HStack(spacing: 6) {
                 Image("mexeriquinha-berga")
-                    .resizable().scaledToFit().frame(width: 52, height: 52)
+                    .resizable().scaledToFit().frame(width: 32, height: 32)
                     .overlay {
                         if berga.opening { ProgressView().background(.regularMaterial, in: Circle()) }
                     }
                 Text(verbatim: bergaName).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.heading)
             }
             .padding(.horizontal, 10)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .disabled(!berga.enabled || berga.opening)
@@ -138,7 +139,7 @@ struct BergaHomePage: View {
 
     private func headline(_ title: String, _ detail: String? = nil) -> some View {
         VStack(spacing: 6) {
-            Text(verbatim: title).font(.title2.bold()).foregroundStyle(Theme.heading)
+            Text(verbatim: title).font(.title3.weight(.medium)).foregroundStyle(Theme.heading)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 .accessibilityAddTraits(.isHeader)
             if let detail, !detail.isEmpty {
@@ -254,33 +255,29 @@ struct BergaHomePage: View {
     private func counters(_ jobs: Jobs) -> some View {
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 20))
         return layout {
-            Button { select(.inbox) } label: {
-                HStack(spacing: 7) {
-                    MexericaIcon("inbox", size: 17).foregroundStyle(Theme.heading)
-                    if inboxCount > 0 { Text("\(inboxCount) waiting for you") } else { Text("Inbox") }
+            if inboxCount > 0 {
+                Button { select(.inbox) } label: {
+                    Text("\(inboxCount) waiting for you")
+                        .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .frame(minHeight: 44).contentShape(Rectangle())
+                .accessibilityHint("Inbox")
+                .accessibilityIdentifier("berga.home.inbox")
             }
-            .accessibilityHint("Inbox")
-            .accessibilityIdentifier("berga.home.inbox")
-            Button {
-                home.tasksView = .list
-                home.unreadTasks = false
-                select(.agent)
-            } label: {
-                HStack(spacing: 7) {
-                    MexericaIcon("tasks", size: 17).foregroundStyle(Theme.heading)
-                    if jobs.running > 0 { Text("\(jobs.running) active") }
-                    else if jobs.pending > 0 { Text("\(jobs.pending) waiting") }
-                    else if !jobs.uncertain, jobs.finished > 0 {
-                        Text(jobs.finished, format: .number)
-                        Text("Finished")
-                    } else { Text("Tasks") }
+            if jobs.running > 0 || jobs.pending > 0 {
+                Button {
+                    home.tasksView = .list
+                    home.unreadTasks = false
+                    select(.agent)
+                } label: {
+                    Group {
+                        if jobs.running > 0 { Text("\(jobs.running) active") }
+                        else { Text("\(jobs.pending) waiting") }
+                    }
+                    .frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .frame(minHeight: 44).contentShape(Rectangle())
+                .accessibilityHint("Tasks")
+                .accessibilityIdentifier("berga.home.tasks")
             }
-            .accessibilityHint("Tasks")
-            .accessibilityIdentifier("berga.home.tasks")
         }
         .font(.footnote).foregroundStyle(Theme.muted).monospacedDigit()
         .contentTransition(.numericText())
@@ -303,7 +300,6 @@ struct BergaHomePage: View {
             .frame(minHeight: 48)
             .background(Theme.raised, in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.outline))
-            .shadow(color: Theme.hairline, radius: 4, y: 1)
             .contentShape(Capsule())
         }
         .disabled(!berga.enabled || berga.opening)
@@ -319,7 +315,7 @@ struct BergaHomePage: View {
 
     private struct Jobs {
         var current: AgentConversation?
-        var running = 0, pending = 0, finished = 0
+        var running = 0, pending = 0
         var uncertain = false
 
         @MainActor init(store: AgentStore, excluding chatId: String?) {
@@ -333,7 +329,7 @@ struct BergaHomePage: View {
                     running += 1
                     if current == nil { current = job }
                 case .paused, .waiting: pending += 1
-                case .finished: finished += 1
+                case .finished: break
                 case .unavailable: uncertain = true
                 }
             }

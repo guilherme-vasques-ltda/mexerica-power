@@ -72,7 +72,7 @@ struct MexericaAccountSheet: View {
         .listSectionSpacing(.compact)
         #endif
         .scrollContentBackground(.hidden)
-        .background(Theme.canvas)
+        .background(Theme.surface)
     }
 
     private func shortcuts(team: String) -> some View {
@@ -108,45 +108,31 @@ struct MexericaAccountSheet: View {
         _ id: String, icon: String, title: Text, count: Int = 0, countColor: Color = Theme.muted,
         action: @escaping () -> Void
     ) -> some View {
-        let large = typeSize.isAccessibilitySize
-        let layout = large ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-        return Button(action: action) {
-            layout {
-                HStack(spacing: 5) {
-                    MexericaIcon(icon, size: 19).foregroundStyle(tint(id))
-                    if count > 0 {
-                        Text(count, format: .number)
-                            .font(Theme.Text.caption.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(countColor)
-                            .contentTransition(.numericText())
-                    }
-                }
+        Button(action: action) {
+            HStack(spacing: 7) {
+                MexericaIcon(icon, size: 17).foregroundStyle(Theme.body)
                 title
                     .font(Theme.Text.label.weight(.medium))
                     .multilineTextAlignment(.leading)
-                    .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
+                if count > 0 {
+                    Spacer(minLength: 0)
+                    Text(count, format: .number)
+                        .font(Theme.Text.caption.weight(.medium).monospacedDigit())
+                        .foregroundStyle(countColor)
+                        .contentTransition(.numericText())
+                }
             }
             .foregroundStyle(Theme.heading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: large ? 54 : 78, alignment: .leading)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.outline))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("areas.\(id)")
         .accessibilityLabel(title)
-    }
-
-    private func tint(_ id: String) -> Color {
-        switch id {
-        case "projects", "agenda": Theme.link
-        case "tasks": Theme.success
-        case "inbox": Theme.attention
-        default: Theme.actionPrimary
-        }
     }
 
     private func countValue(_ count: Int, for tab: MexericaBarTab) -> Text {

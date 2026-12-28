@@ -30,7 +30,7 @@ struct MexericaProjectsEntry: View {
 
 /// What the projects sheet asks the home to do once it is gone.
 enum MexericaProjectsExit {
-    case conversation(String)
+    case bot(String)
     case newTask(AgentPage.OpenChat)
 }
 
@@ -213,6 +213,7 @@ struct MexericaProjectDetail: View {
     @Environment(AgentStore.self) private var store
     @State private var editing = false
     @State private var members: [TeamMember] = []
+    @State private var selectedJob: ChatSession?
 
     var body: some View {
         if let project = home.projects.project(projectId) {
@@ -236,7 +237,9 @@ struct MexericaProjectDetail: View {
                 }
                 .accessibilityIdentifier("projects.newTask")
             }
-            ProjectWorkSection(project: project.id) { id in exit(.conversation(id)) }
+            ProjectWorkSection(project: project.id, openBot: { exit(.bot($0)) }, openJob: { row in
+                selectedJob = store.session(for: row)
+            })
             Section {
                 if project.repos.isEmpty {
                     Text("No repositories").foregroundStyle(Theme.muted)
@@ -268,6 +271,13 @@ struct MexericaProjectDetail: View {
         }
         .navigationTitle(project.name)
         .navigationBarTitleDisplayMode(.inline)
+        // Finished subtasks may be absent from the home list. Push here so Back returns to the project.
+        .navigationDestination(isPresented: Binding(get: { selectedJob != nil }, set: { if !$0 { selectedJob = nil } })) {
+            if let selectedJob {
+                ConversationView(session: selectedJob, sourcePage: "project")
+                    .readWhileShown(selectedJob)
+            }
+        }
         .refreshable { await store.reload() }
         .toolbar {
             if project.canEdit {

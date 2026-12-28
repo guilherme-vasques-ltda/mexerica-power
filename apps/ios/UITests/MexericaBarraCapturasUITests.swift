@@ -28,7 +28,8 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         try team(from: fixture).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
-        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
+        let baseBar = name.contains("testTheBotsPageGroupsPinsAndKeepsBergaSeparate")
+        app.launchArguments += ["-mexerica.home.bar.order", baseBar ? "berga,bots,areas" : "berga,bots,tasks,inbox,areas"]
         app.launch()
     }
 
@@ -68,7 +69,12 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertFalse(app.buttons["berga.row"].exists, "Berga is duplicated in the Bots list")
         berga.tap()
         XCTAssertTrue(app.buttons["berga.row"].waitForExistence(timeout: 10))
+        XCTAssertFalse(item("tasks").exists)
+        XCTAssertFalse(item("inbox").exists)
         shot("berga-inicio-\(style)")
+        item("areas").tap()
+        XCTAssertTrue(app.buttons["areas.tasks"].waitForExistence(timeout: 8))
+        shot("areas-inicio-\(style)")
         item("bots").tap()
         XCTAssertTrue(app.buttons["bots.grouping"].waitForExistence(timeout: 10))
         shot("bots-lista-\(style)")

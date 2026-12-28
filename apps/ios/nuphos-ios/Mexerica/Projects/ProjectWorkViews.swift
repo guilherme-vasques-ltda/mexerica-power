@@ -39,7 +39,8 @@ struct ProjectWorkCounts: View {
 /// Only a real job opens a job conversation. A Bot in this project opens its chat.
 struct ProjectWorkSection: View {
     let project: String
-    let open: (String) -> Void
+    let openBot: (String) -> Void
+    let openJob: (AgentConversation) -> Void
     @Environment(AgentStore.self) private var store
 
     var body: some View {
@@ -72,7 +73,7 @@ struct ProjectWorkSection: View {
                         .accessibilityIdentifier("projects.counts.\(project)")
                 }
                 ForEach(bots) { bot in
-                    Button { open(bot.sessionId) } label: {
+                    Button { openBot(bot.sessionId) } label: {
                         HStack(spacing: 12) {
                             AgentAvatar(agentId: bot.sessionId, runtime: bot.agentRuntime, size: 32, showBadge: false,
                                         avatarBackground: bot.avatarBackground)
@@ -94,7 +95,7 @@ struct ProjectWorkSection: View {
                 }
                 ForEach(jobs) { job in
                     if let state = work.states[job.id] {
-                        Button { open(job.id) } label: {
+                        Button { openJob(job.conversation) } label: {
                             ProjectJobRow(item: job, state: state)
                         }
                         .buttonStyle(.plain)

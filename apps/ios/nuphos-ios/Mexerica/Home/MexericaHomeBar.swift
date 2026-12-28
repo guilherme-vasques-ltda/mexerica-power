@@ -8,9 +8,16 @@ struct MexericaHomeBar: View {
     let automations: () -> Void
     @Environment(MexericaHome.self) private var home
     var bar = MexericaBarOrder()
-    @State private var dragPrefix = UUID().uuidString + ":"
-    @State private var target: MexericaBarTab?
+    @Namespace private var space
+    @State private var frames: [MexericaBarTab: CGRect] = [:]
+    @GestureState private var drag: Drag?
     @State private var editing = false
+
+    private struct Drag {
+        var tab: MexericaBarTab
+        var offset: CGFloat
+        var target: MexericaBarTab?
+    }
 
     private static let height: CGFloat = 50
     /// What a page leaves free at its bottom so its last row clears the bar.
@@ -30,31 +37,23 @@ struct MexericaHomeBar: View {
             ForEach(order, id: \.self) { tab in
                 button(tab, selected: !home.searchOpen && selected == tab, badge: tab == inboxTab ? inboxCount : 0)
                     .background {
-                        if target == tab {
-                            Capsule().strokeBorder(Theme.actionPrimary, lineWidth: 1.5).padding(.vertical, 3)
+                        if drag?.target == tab {
+                            Capsule().strokeBorder(Theme.actionPrimary, lineWidth: 1).padding(.vertical, 3)
                         }
                     }
-                    .draggable(dragPrefix + tab.rawValue)
-                    .dropDestination(for: String.self) { values, _ in
-                        target = nil
-                        guard values.count == 1, let value = values.first, value.hasPrefix(dragPrefix),
-                              let source = MexericaBarTab(rawValue: String(value.dropFirst(dragPrefix.count))),
-                              source != tab, order.contains(source) else { return false }
-                        bar.move(source, to: tab)
-                        return true
-                    } isTargeted: { over in
-                        if over { target = tab } else if target == tab { target = nil }
-                    }
-                    .contextMenu {
-                        customize(tab)
-                        Menu("Move to") { positions(for: tab, in: order) }
-                    }
+                    .opacity(drag?.target == tab ? 0.35 : 1)
+                    .offset(x: drag?.tab == tab ? drag?.offset ?? 0 : 0)
+                    .zIndex(drag?.tab == tab ? 1 : 0)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { frames[tab] = $0 }
+                    .highPriorityGesture(move(tab, in: order))
                     .accessibilityActions {
                         customize(tab)
                         positions(for: tab, in: order)
                     }
             }
         }
+        .coordinateSpace(name: space)
+        .sensoryFeedback(.selection, trigger: drag?.target) { _, to in to != nil }
         .padding(.horizontal, 4)
         .frame(maxWidth: width)
         .background {
@@ -70,6 +69,22 @@ struct MexericaHomeBar: View {
         .frame(maxWidth: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .sheet(isPresented: $editing) { MexericaBarEditor() }
+    }
+
+    // Keep the gesture inside the bar. The system drag interaction competes
+    // with the long-press menu and can open it before the finger starts moving.
+    private func move(_ tab: MexericaBarTab, in order: [MexericaBarTab]) -> some Gesture {
+        func destination(at point: CGPoint) -> MexericaBarTab? {
+            order.first { $0 != tab && frames[$0]?.contains(point) == true }
+        }
+
+        return DragGesture(minimumDistance: 10, coordinateSpace: .named(space))
+            .updating($drag) { value, state, _ in
+                state = Drag(tab: tab, offset: value.translation.width, target: destination(at: value.location))
+            }
+            .onEnded { value in
+                if let target = destination(at: value.location) { bar.move(tab, to: target) }
+            }
     }
 
     @ViewBuilder
@@ -101,7 +116,7 @@ struct MexericaHomeBar: View {
     private func button(_ tab: MexericaBarTab, selected: Bool, badge: Int) -> some View {
         Button { open(tab) } label: {
             VStack(spacing: 3) {
-                MexericaIcon(tab.icon, size: 19)
+                MexericaIcon(tab.icon, size: 18)
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             Text(badge > 99 ? "99+" : "\(badge)")
@@ -118,11 +133,11 @@ struct MexericaHomeBar: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(selected ? Theme.actionPrimary : Theme.muted)
+            .foregroundStyle(selected ? Theme.heading : Theme.muted)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: Self.height)
             .background {
-                if selected { Capsule().fill(Theme.actionPrimary.opacity(0.09)).padding(.vertical, 3) }
+                if selected { Capsule().fill(Theme.hairline).padding(.vertical, 3) }
             }
             .contentShape(Rectangle())
         }

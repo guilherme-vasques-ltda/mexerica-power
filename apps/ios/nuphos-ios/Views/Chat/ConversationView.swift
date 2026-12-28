@@ -13,7 +13,16 @@ struct ConversationView: View {
     var startWriting = false
     @State private var composerFocus = 0
 
-    @State private var draft = ""
+    @State private var editedDraft: String?
+    // The iOS editor lives in its own hosting controller. Read the saved text
+    // on its first render and persist edits before Back can remove the page.
+    private var draft: String {
+        get { editedDraft ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
+        nonmutating set {
+            editedDraft = newValue
+            ComposerDrafts.set(newValue, team: session.teamId, session: session.sessionId, identity: store.token)
+        }
+    }
     @State private var moderation = ModerationState()
     @State private var reactingTo: ReactionTarget?
     @State private var toolDetail: ChatPart.ToolPart?
@@ -304,10 +313,6 @@ struct ConversationView: View {
             UIEventLog.pageTransition(from: sourcePage, to: "chat")
             Analytics.shared.screen("chat", teamID: session.teamId)
             if startWriting, composerFocus == 0 { composerFocus = 1 }
-            if draft.isEmpty { draft = ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
-        }
-        .onChange(of: draft) { _, text in
-            ComposerDrafts.set(text, team: session.teamId, session: session.sessionId, identity: store.token)
         }
         .onDisappear {
             UIEventLog.pageTransition(from: "chat", to: sourcePage)
@@ -496,7 +501,8 @@ struct ConversationView: View {
 
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
-        VStack(spacing: 0) {
+        let text = Binding(get: { draft }, set: { draft = $0 })
+        return VStack(spacing: 0) {
             #if os(iOS)
             if bergaChat != nil { BotOptionsButton(open: openOptions) }
             #endif
@@ -516,11 +522,11 @@ struct ConversationView: View {
                     onSteer: { id in Task { await session.steerQueued(id) } },
                     onRemove: { id in Task { _ = await takeBack(id) } }
                 )
-                .mexericaQueue(session, draft: $draft, takeBack: takeBack)
+                .mexericaQueue(session, draft: text, takeBack: takeBack)
             }
             MexericaOfflineStrip(teamId: session.teamId, session: session)
             ChatComposerBar(
-                text: $draft,
+                text: text,
                 isStreaming: session.isStreaming,
                 canSend: session.canSubmit,
                 canStop: session.canCancel,

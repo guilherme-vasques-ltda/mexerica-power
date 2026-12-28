@@ -68,13 +68,16 @@ final class ProjectWorkUITests: XCTestCase {
         XCTAssertTrue(counts.label.contains("1 working"), counts.label)
         XCTAssertTrue(counts.label.contains("1 waiting"), counts.label)
         XCTAssertFalse(app.buttons["projects.job.t4"].exists)
+        XCTAssertTrue(finished.isHittable)
         finished.tap()
         let transcript = app.collectionViews["chat.transcript"]
-        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         // The transcript opens at the end. The first answer can be outside the collection's visible cells.
         let reply = transcript.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Três itens venderam menos de 5 unidades")).firstMatch
-        XCTAssertTrue(reply.waitForExistence(timeout: 5), transcript.debugDescription)
+        XCTAssertTrue(reply.waitForExistence(timeout: 15),
+                      "Missing final answer. Transcript visible: \(transcript.exists), project still open: \(finished.exists)")
+        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(finished.waitForExistence(timeout: 10), "Back did not return to the selected project")
     }
 
     func testProjectOpensTheBotInItsOwnChat() {
