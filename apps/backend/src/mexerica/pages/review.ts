@@ -10,6 +10,7 @@ import { prototypes } from '../prototypes/store'
 import { writePrototype } from '../prototypes/write'
 
 import { callPages } from './gateway'
+import { withoutDecidedShare } from './review-status'
 
 import type { Prototype } from '../prototypes/store'
 import type { PageReviewBase, PageState, PublishedPage } from './gateway'
@@ -115,7 +116,7 @@ export async function requestShare(
   if (inspected.title !== page.title || inspected.visibility !== page.visibility) throw conflict()
 
   return submit(
-    line,
+    await withoutDecidedShare(settings, line),
     id,
     {
       before: { title: inspected.title, visibility: inspected.visibility },

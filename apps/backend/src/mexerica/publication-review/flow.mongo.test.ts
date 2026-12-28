@@ -305,8 +305,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
       review: { status: 'pending' },
     })
     expect(await publicPage(slug, 1)).toBeNull()
+    const withdrawn = await awaiting('page')
+
+    stopAfter = '/v1/change'
+    expect((await change(id, 1, { visibility: 'private' })).status).toBe(503)
+    expect((await listing()).page).not.toHaveProperty('review')
+    expect(await (await change(id, 1, { visibility: 'link' })).json()).toMatchObject({
+      review: { status: 'pending' },
+    })
     const first = await awaiting('page')
 
+    expect(first.id).not.toBe(withdrawn.id)
     expect(await (await panel('read', first)).json()).toMatchObject({
       previewUrl: expect.stringContaining('https://review.mexerica.page/_review/'),
     })

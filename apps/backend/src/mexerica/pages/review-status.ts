@@ -4,6 +4,7 @@ import { callPages } from './gateway'
 
 import type { PageDecision, PublishedPage } from './gateway'
 import type { PageReview } from './review'
+import type { Prototype } from '../prototypes/store'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 
 export async function pageDecisions(
@@ -21,6 +22,18 @@ export async function pageDecisions(
   }
 
   return decisions
+}
+
+export async function withoutDecidedShare(
+  settings: NonNullable<MexericaPagesSettings>,
+  line: Prototype,
+) {
+  const review = line.publicationReview
+
+  if (review?.status !== 'pending' || review.candidate.action !== 'share') return line
+  const { size } = await pageDecisions(settings, [review.id.toHexString()])
+
+  return size ? { ...line, publicationReview: undefined } : line
 }
 
 export function pageReviewSummary(
