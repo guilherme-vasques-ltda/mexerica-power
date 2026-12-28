@@ -406,6 +406,10 @@ async function confirmLink(cookie: string, code: string, site = 'same-origin') {
   })
 }
 
+function returnLink(cookie: string, site = 'same-origin') {
+  return app.request('/confirm-link/return', { headers: { cookie, 'sec-fetch-site': site } })
+}
+
 async function existingLinkAccount() {
   emailAvailable = true
 
@@ -683,7 +687,8 @@ test('a signed-in settings link needs email confirmation and can only finish as 
     }),
   ).rejects.toMatchObject({ code: 'invalid_handle' })
   const response = await confirmLink(pending.cookie, pending.code)
-  const code = new URL(response.headers.get('location')!).searchParams.get('code')
+  const returned = await returnLink(socialLinkCookie(response))
+  const code = new URL(returned.headers.get('location')!).searchParams.get('code')
 
   expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
   await expect(redeemNativeSession(handle, verifier, code)).rejects.toMatchObject({
@@ -705,14 +710,21 @@ test('a repeated Apple confirmation from the signed-in app resumes the same hand
   expect((await confirmLink(pending.cookie, pending.code, 'cross-site')).status).toBe(403)
   const confirmed = await confirmLink(pending.cookie, pending.code)
 
-  expect(confirmed.status).toBe(302)
-  const target = new URL(confirmed.headers.get('location')!)
+  expect(confirmed.status).toBe(200)
+  expect(confirmed.headers.get('location')).toBeNull()
+  expect(confirmed.headers.get('refresh')).toBe('0; url=/auth/social/confirm-link/return')
+  expect(confirmed.headers.get('content-security-policy')).toContain("form-action 'self'")
   const retryCookie = socialLinkCookie(confirmed)
   const setCookie = confirmed.headers.get('set-cookie') ?? ''
+  const returned = await returnLink(retryCookie)
+  const target = new URL(returned.headers.get('location')!)
   const retry = await confirmLink(retryCookie, pending.code)
 
-  expect(retry.status).toBe(302)
-  expect(retry.headers.get('location')).toBe(target.toString())
+  expect(returned.status).toBe(302)
+  expect(retry.status).toBe(200)
+  expect(retry.headers.get('refresh')).toBe(confirmed.headers.get('refresh'))
+  expect((await returnLink(retryCookie)).headers.get('location')).toBe(target.toString())
+  expect(await confirmed.text()).not.toContain(target.searchParams.get('code')!)
   expect(`${target.origin}${target.pathname}`).toBe(loopback)
   expect(target.searchParams.get('state')).toBe('test-client-state')
   expect(setCookie).toContain('Secure')
@@ -726,6 +738,8 @@ test('a repeated Apple confirmation from the signed-in app resumes the same hand
   expect((await confirmLink(`${retryCookie}x`, pending.code)).status).toBe(400)
   expect((await confirmLink(retryCookie, pending.code, 'cross-site')).status).toBe(403)
   expect((await confirmLink(retryCookie, pending.code, 'same-site')).status).toBe(403)
+  expect((await returnLink(retryCookie, 'same-site')).status).toBe(403)
+  expect((await returnLink(pending.cookie)).status).toBe(400)
   expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
   const input = { handle, codeVerifier: verifier, code: target.searchParams.get('code') }
 
@@ -759,7 +773,7 @@ test('a repeated Apple confirmation from the signed-in app resumes the same hand
 
   expect(completed.status).toBe(200)
   expect(await completed.json()).toEqual({ linked: true })
-  const after = await confirmLink(retryCookie, pending.code)
+  const after = await returnLink(retryCookie)
 
   expect(after.status).toBe(200)
   expect(after.headers.get('location')).toBeNull()
@@ -786,19 +800,21 @@ test('a native link receipt fails closed without its key or after expiry', async
   const confirmed = await confirmLink(pending.cookie, pending.code)
   const receipt = socialLinkCookie(confirmed)
   const secret = config.auth.jwtSecret
+  const location = (await returnLink(receipt)).headers.get('location')
 
-  expect(confirmed.status).toBe(302)
+  expect(confirmed.status).toBe(200)
+  expect(location).toBeTruthy()
   try {
     config.auth.jwtSecret = undefined
     expect((await confirmLink(receipt, pending.code)).status).toBe(400)
+    expect((await returnLink(receipt)).status).toBe(400)
     config.auth.jwtSecret = 'another-test-key'
     expect((await confirmLink(receipt, pending.code)).status).toBe(400)
     config.auth.jwtSecret = secret
-    expect((await confirmLink(receipt, pending.code)).headers.get('location')).toBe(
-      confirmed.headers.get('location'),
-    )
+    expect((await returnLink(receipt)).headers.get('location')).toBe(location)
     setSystemTime(Date.now() + 61_000)
     expect((await confirmLink(receipt, pending.code)).status).toBe(400)
+    expect((await returnLink(receipt)).status).toBe(400)
   } finally {
     config.auth.jwtSecret = secret
     setSystemTime()
@@ -811,17 +827,19 @@ test('a fresh link request retires the previous native handoff', async () => {
   const { handle, session } = await startAppleLinkFromApp()
   const pending = await linkCallback({ provider: 'apple', handle })
   const confirmed = await confirmLink(pending.cookie, pending.code)
+  const receipt = socialLinkCookie(confirmed)
+  const original = await returnLink(receipt)
   const fresh = await linkRegistration(loopback)
 
   expect((await postAppleLink('start', session, { handle: fresh.handle })).status).toBe(200)
-  const retry = await confirmLink(socialLinkCookie(confirmed), pending.code)
+  const retry = await returnLink(receipt)
 
   expect(retry.status).toBe(200)
   expect(retry.headers.get('location')).toBeNull()
   const blocked = await postAppleLink('complete', session, {
     handle: fresh.handle,
     codeVerifier: verifier,
-    code: new URL(confirmed.headers.get('location')!).searchParams.get('code'),
+    code: new URL(original.headers.get('location')!).searchParams.get('code'),
   })
 
   expect(blocked.status).toBe(400)

@@ -17,19 +17,17 @@ function receiptKey() {
   return secret ? createHmac('sha256', secret).update(audience).digest() : null
 }
 
-export async function makeSocialLinkReceipt(handle: string, code: string, deadline: Date) {
+export async function makeSocialLinkReceipt(handle: string, code: string) {
   const key = receiptKey()
-  const now = Math.floor(Date.now() / 1000)
-  const expires = Math.min(now + retrySeconds, Math.floor(deadline.getTime() / 1000))
 
-  if (!key || expires <= now) return null
+  if (!key) return null
   const value = await new EncryptJWT({ handle, code })
     .setProtectedHeader(algorithms)
     .setAudience(audience)
-    .setExpirationTime(expires)
+    .setExpirationTime(Math.floor(Date.now() / 1000) + retrySeconds)
     .encrypt(key)
 
-  return { value, maxAge: expires - now }
+  return { value, maxAge: retrySeconds }
 }
 
 export async function readSocialLinkReceipt(token: string) {
