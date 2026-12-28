@@ -97,6 +97,14 @@ fn token_body(team: &str, bot: &Value) -> Value {
     json!({ "name": title.chars().take(64).collect::<String>(), "teamId": team, "botSessionId": bot["sessionId"] })
 }
 
+fn token_notice(bot: &Value, id: &str) -> String {
+    format!(
+        "This token can only read and post in {}'s channels. It does not work with MCP and stops working when the Bot is archived. The token is shown only once. Revoke it with: mexerica token revoke {}",
+        shared::conversation_title(bot),
+        clean(id)
+    )
+}
+
 /// Prints the secret alone on stdout, so `nuphos bots NAME --token > file` keeps only it.
 async fn mint_token(ctx: &Ctx, team: &str, name: &str) -> Result<()> {
     let (bots, _) = ctx.api.bots(team).await?;
@@ -108,9 +116,8 @@ async fn mint_token(ctx: &Ctx, team: &str, name: &str) -> Result<()> {
     }
     let secret = minted["token"].as_str().ok_or_else(|| anyhow!("The server returned no token."))?;
     eprintln!(
-        "A token that is Bot {} in its channels and its Jobs over MCP, until the Bot is archived; it is shown once. Revoke it with: mexerica token revoke {}",
-        shared::conversation_title(bot),
-        clean(minted["cliToken"]["id"].as_str().unwrap_or_default())
+        "{}",
+        token_notice(bot, minted["cliToken"]["id"].as_str().unwrap_or_default())
     );
     println!("{secret}");
     Ok(())
@@ -256,5 +263,13 @@ mod tests {
         assert_eq!(find_bot(&bots, "s2").unwrap()["sessionId"], "s2");
         assert!(find_bot(&bots, "Nobody").is_err());
         assert_eq!(token_body("t1", &bots[0]), json!({ "name": "Scout", "teamId": "t1", "botSessionId": "s1" }));
+    }
+
+    #[test]
+    fn bot_token_notice_describes_channel_only_access() {
+        let message = token_notice(&json!({ "title": "Scout" }), "key-id");
+        assert!(message.contains("can only read and post in Scout's channels"));
+        assert!(message.contains("does not work with MCP"));
+        assert!(message.contains("mexerica token revoke key-id"));
     }
 }
