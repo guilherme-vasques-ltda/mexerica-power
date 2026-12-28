@@ -1,6 +1,6 @@
-// Every change to a person's account is confirmed by the operator's passkey for that one change:
-// the challenge is tied to the action, the person, the operator's session and address, lasts two
-// minutes and is spent on the first answer, right or wrong.
+// Every change is confirmed by the operator's passkey for that one change: the challenge is tied to
+// the action, its target, what it carries, the operator's session and address, lasts two minutes and
+// is spent on the first answer, right or wrong.
 import { createHash, randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -21,8 +21,10 @@ export type Asker = { userId: string; sessionId: string; clientIp?: string }
 type Confirmation = {
   _id: ObjectId
   ticketHash: string
-  action: PersonAction
+  action: string
   targetId: string
+  /** What the change carries, hashed with the ticket, which is not stored: never the text itself. */
+  contentHash?: string
   operatorUserId: string
   sessionId: string
   addressHash: string
@@ -51,10 +53,12 @@ function ensureIndexes(): Promise<unknown> {
   return indexes
 }
 
-export async function askConfirmation(
+const contentHash = (ticket: string, content: string) => hash(`${ticket}:${content}`)
+
+/** Asks for the passkey for one change. With `content`, the change must carry exactly that. */
+export async function askChange(
   asker: Asker,
-  action: PersonAction,
-  targetId: string,
+  change: { action: string; targetId: string; content?: string },
   now = new Date(),
 ): Promise<{ ticket: string; options: unknown } | null> {
   const options = await operatorChallenge(asker.userId, now)
@@ -66,8 +70,9 @@ export async function askConfirmation(
   await confirmations().insertOne({
     _id: new ObjectId(),
     ticketHash: hash(ticket),
-    action,
-    targetId,
+    action: change.action,
+    targetId: change.targetId,
+    ...(change.content === undefined ? {} : { contentHash: contentHash(ticket, change.content) }),
     operatorUserId: asker.userId,
     sessionId: asker.sessionId,
     addressHash: addressHash(ticket, asker.clientIp),
@@ -78,15 +83,19 @@ export async function askConfirmation(
   return { ticket, options }
 }
 
-/** The change that was confirmed, as it was asked for: the answer cannot name another. */
-export async function takeConfirmation(
+/**
+ * Spends a confirmation. Each caller names the only actions it runs, so one asked for elsewhere is
+ * never taken for its own, and the content it is about to use.
+ */
+export async function takeChange<Action extends string>(
   asker: Asker,
-  ticket: unknown,
-  response: unknown,
-  origin: string,
+  answer: { ticket: unknown; response: unknown; origin: string },
+  expected: { actions: readonly Action[]; content?: string },
   now = new Date(),
   verify?: typeof verifyAuthenticationResponse,
-): Promise<{ action: PersonAction; targetId: string } | null> {
+): Promise<{ action: Action; targetId: string } | null> {
+  const { ticket } = answer
+
   if (typeof ticket !== 'string' || !TICKET.test(ticket)) return null
   const asked = await confirmations().findOneAndUpdate(
     {
@@ -94,18 +103,43 @@ export async function takeConfirmation(
       operatorUserId: asker.userId,
       sessionId: asker.sessionId,
       addressHash: addressHash(ticket, asker.clientIp),
+      action: { $in: [...expected.actions] },
       usedAt: { $exists: false },
       expiresAt: { $gt: now },
     },
     { $set: { usedAt: now } },
   )
+  const action = expected.actions.find((known) => known === asked?.action)
+  const content = expected.content === undefined ? undefined : contentHash(ticket, expected.content)
 
-  if (!asked) return null
+  if (!asked || !action || asked.contentHash !== content) return null
   const verified = await verifyOperatorPasskey(
-    { userId: asker.userId, challenge: asked.challenge, response, origin },
+    {
+      userId: asker.userId,
+      challenge: asked.challenge,
+      response: answer.response,
+      origin: answer.origin,
+    },
     now,
     verify,
   )
 
-  return verified ? { action: asked.action, targetId: asked.targetId } : null
+  return verified ? { action, targetId: asked.targetId } : null
 }
+
+export const askConfirmation = (
+  asker: Asker,
+  action: PersonAction,
+  targetId: string,
+  now = new Date(),
+) => askChange(asker, { action, targetId }, now)
+
+/** The change that was confirmed, as it was asked for: the answer cannot name another. */
+export const takeConfirmation = (
+  asker: Asker,
+  ticket: unknown,
+  response: unknown,
+  origin: string,
+  now = new Date(),
+  verify?: typeof verifyAuthenticationResponse,
+) => takeChange(asker, { ticket, response, origin }, { actions: PERSON_ACTIONS }, now, verify)

@@ -2,6 +2,8 @@ import { Hono } from 'hono'
 
 import { logError } from '@/lib/observability'
 
+import { supportChatOn } from '../support-chat/switch'
+
 import { recordGestaoEntry, wasRecorded } from './audit'
 import { authorizeGestao } from './authorize'
 import { operationBody } from './body'
@@ -42,18 +44,8 @@ type Deps = {
   searchesPer10Minutes?: number
   browsesPer10Minutes?: number
   readsPer10Minutes?: number
-  data?: Pick<
-    Parameters<typeof createOperations>[0],
-    | 'overview'
-    | 'list'
-    | 'find'
-    | 'account'
-    | 'team'
-    | 'connectors'
-    | 'people'
-    | 'personActions'
-    | 'stock'
-  >
+  /** Doubles for what the operations read. */
+  data?: Omit<Parameters<typeof createOperations>[0], 'endSession' | 'termHmac' | 'accountCode'>
 }
 
 type Vars = { correlationId: string }
@@ -76,6 +68,7 @@ export function createGestaoApp(deps: Deps) {
   const browses = new WindowLimit(deps.browsesPer10Minutes ?? 60, 10 * 60_000)
   const refreshes = new WindowLimit(60, 10 * 60_000)
   const reads = new WindowLimit(deps.readsPer10Minutes ?? 120, 10 * 60_000)
+  const ticketWrites = new WindowLimit(60, 10 * 60_000)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
   const signInLimit = new WindowLimit(deps.signInPerAddress ?? 20, 10 * 60_000)
@@ -159,7 +152,7 @@ export function createGestaoApp(deps: Deps) {
     const key = `${c.req.method} ${url.pathname}`
     const operator = deps.moderationOperator?.()
     const review = Boolean(operator && deps.publicationReview?.())
-    const scope = operationScope(operator, review, deps.peopleEnabled?.() === true)
+    const scope = operationScope(operator, review, deps.peopleEnabled?.() === true, supportChatOn())
     const candidate = exact ? operations[key] : undefined
     const operation = candidate && scope.includes(key, candidate) ? candidate : undefined
     const step = exact ? signIn[key] : undefined
@@ -237,7 +230,8 @@ export function createGestaoApp(deps: Deps) {
       (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime())) ||
       (operation.limit === 'browse' &&
         (auto ? refreshes : browses).hit(decision.operator.id, at.getTime())) ||
-      (operation.limit === 'read' && reads.hit(decision.operator.id, at.getTime()))
+      (operation.limit === 'read' && reads.hit(decision.operator.id, at.getTime())) ||
+      (operation.limit === 'ticket-write' && ticketWrites.hit(decision.operator.id, at.getTime()))
 
     if (limited) return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
     const correlationId = c.get('correlationId')

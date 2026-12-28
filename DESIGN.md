@@ -111,6 +111,8 @@ Nas [sugestões de mensagem](design/chat-compositor.md), a primeira opção ocup
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
 
+O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
+
 ## 7. Texto
 
 O app fala com quem não programa: frase curta, voz ativa, uma frase de explicação.

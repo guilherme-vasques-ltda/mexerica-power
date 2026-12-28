@@ -3,6 +3,8 @@
 
 export const GESTAO_CONTRACT_VERSION = 'v1'
 
+export const TICKET_CAPABILITIES = ['tickets.read', 'tickets.write'] as const
+
 /** The ordinary management capabilities v1 knows. */
 export const GESTAO_CAPABILITIES = [
   'self.read',
@@ -18,6 +20,7 @@ export const GESTAO_CAPABILITIES = [
   'connectors.read',
   'stock.read',
   'stock.write',
+  ...TICKET_CAPABILITIES,
 ] as const
 
 const MODERATION_CAPABILITIES = ['moderation.read', 'moderation.decide'] as const

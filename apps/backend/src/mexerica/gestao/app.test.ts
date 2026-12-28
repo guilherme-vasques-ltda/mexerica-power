@@ -19,9 +19,11 @@ describe('the private entry', () => {
     expect(body).toEqual({
       contract: 'v1',
       operator: { id: 'op-owner', role: 'owner' },
-      capabilities: [...GESTAO_CAPABILITIES],
+      capabilities: GESTAO_CAPABILITIES.filter((capability) => !capability.startsWith('tickets.')),
     })
-    expect(readGestaoMe(body).capabilities).toEqual([...GESTAO_CAPABILITIES])
+    expect(readGestaoMe(body).capabilities).toEqual(
+      GESTAO_CAPABILITIES.filter((capability) => !capability.startsWith('tickets.')),
+    )
     expect(entries).toEqual([
       expect.objectContaining({ action: 'me.read', operatorId: 'op-owner', outcome: 'allowed' }),
     ])
