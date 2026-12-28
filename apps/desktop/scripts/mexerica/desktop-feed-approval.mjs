@@ -6,6 +6,8 @@ import paths from './desktop-feed-approval-paths.json' with { type: 'json' }
 export const PUBLICATION_ENV = 'desktop-feed-release'
 const WORKFLOW_PATH = '.github/workflows/mexerica-envio-desktop.yml'
 const PUBLICATION_JOB = 'Sign and publish the approved Desktop update'
+const ROLLBACK_PATH = '.github/workflows/mexerica-voltar-feed-desktop.yml'
+const ROLLBACK_JOB = 'Restore the approved Desktop rollback'
 const SHA = /^[a-f0-9]{40}$/u
 const ID = /^[1-9]\d{0,19}$/u
 const PAGE_SIZE = 50
@@ -40,18 +42,29 @@ async function lastApproved(runId, get, runUrl) {
       if (previousRun === runId) continue
       const job = await get(`/actions/jobs/${jobId}`)
       const run = await get(`/actions/runs/${previousRun}`)
+      const rollback = run.path === ROLLBACK_PATH && job.name === ROLLBACK_JOB
 
-      if (run.path !== WORKFLOW_PATH || job.name !== PUBLICATION_JOB) continue
+      if (!rollback && (run.path !== WORKFLOW_PATH || job.name !== PUBLICATION_JOB))
+        throw new Error('Another workflow used the protected Desktop release environment')
       if (
         run.event !== 'workflow_dispatch' ||
         run.head_branch !== 'main' ||
-        job.run_attempt !== 1 ||
         String(job.run_id) !== previousRun ||
         job.head_sha !== run.head_sha ||
         deployment.sha !== run.head_sha ||
         !exact(run.head_sha, SHA)
       )
         throw new Error('Previous Desktop approval has unexpected provenance')
+      if (job.run_attempt !== 1) {
+        if (
+          Number.isSafeInteger(job.run_attempt) &&
+          job.run_attempt > 1 &&
+          job.conclusion === 'failure'
+        )
+          continue
+        throw new Error('Previous Desktop approval has an unexpected run attempt')
+      }
+      if (rollback) continue
 
       return { sha: run.head_sha, run: previousRun }
     }

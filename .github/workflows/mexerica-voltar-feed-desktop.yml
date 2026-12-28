@@ -1,0 +1,83 @@
+name: Restore the Desktop update announcement
+
+on:
+  workflow_dispatch:
+    inputs:
+      politica:
+        description: Base64 of the signed public Desktop recovery policy
+        required: true
+        type: string
+      anuncio:
+        description: SHA-256 of the announcement to replace
+        required: true
+        type: string
+      copia:
+        description: SHA-256 of the saved rollback copy
+        required: true
+        type: string
+
+concurrency:
+  group: mexerica-envio-desktop
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  revisar:
+    name: Check the proposed Desktop rollback
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && vars.DESKTOP_FEED_PUBLICATION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the protected destination and rollback digests
+        env:
+          LIVE_DIGEST: ${{ inputs.anuncio }}
+          BACKUP_DIGEST: ${{ inputs.copia }}
+          SIGNED_POLICY: ${{ inputs.politica }}
+        run: |
+          set -euo pipefail
+          [[ "$LIVE_DIGEST" =~ ^[a-f0-9]{64}$ && "$BACKUP_DIGEST" =~ ^[a-f0-9]{64}$ && "$LIVE_DIGEST" != "$BACKUP_DIGEST" ]] ||
+            { echo '::error::Supply the exact announcement and backup digests'; exit 1; }
+          [[ "$SIGNED_POLICY" =~ ^[A-Za-z0-9+/=]{1,6000}$ && "$GITHUB_RUN_ATTEMPT" = 1 ]] ||
+            { echo '::error::Dispatch a new rollback with the signed policy'; exit 1; }
+          environment="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/desktop-feed-release"
+          curl -fsS "$environment" | jq -e '
+            .can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies == true and
+            any(.protection_rules[]; .type == "required_reviewers" and .prevent_self_review == true)
+          ' > /dev/null
+          curl -fsS "$environment/deployment-branch-policies" | jq -e '
+            .total_count == 1 and .branch_policies[0].type == "branch" and .branch_policies[0].name == "main"
+          ' > /dev/null
+          printf 'Restore Desktop announcement `%s` over `%s` (tools `%s`).\n' \
+            "$BACKUP_DIGEST" "$LIVE_DIGEST" "$GITHUB_WORKFLOW_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  restaurar:
+    name: Restore the approved Desktop rollback
+    needs: revisar
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' && vars.DESKTOP_FEED_PUBLICATION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: desktop-feed-release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Restore the pinned bytes and check the origin
+        env:
+          LIVE_DIGEST: ${{ inputs.anuncio }}
+          BACKUP_DIGEST: ${{ inputs.copia }}
+          SIGNED_POLICY: ${{ inputs.politica }}
+          DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
+          DESKTOP_FEED_R2_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_R2_ACCESS_KEY_ID }}
+          DESKTOP_FEED_R2_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$GITHUB_WORKFLOW_SHA" ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]
+          node apps/desktop/scripts/mexerica/desktop-feed-restore.mjs

@@ -12,5 +12,5 @@
   "apps/desktop/scripts/mexerica/openab-acp.mjs",
   "apps/desktop/scripts/mexerica/publicar-downloads.mjs",
   "apps/desktop/scripts/mexerica/release-signature.mjs",
-  "deploy/mexerica/desktop-downloads/worker.mjs"
+  "deploy/mexerica/desktop-downloads/**"
 ]

@@ -1,0 +1,17 @@
+name = "mexerica-desktop-downloads"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "https://download.mexerica.app/desktop/releases/*", zone_name = "mexerica.app" },
+  { pattern = "https://download.mexerica.app/desktop/recovery/current.json", zone_name = "mexerica.app" }
+]
+
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "mexerica-desktop-releases"
+
+[[r2_buckets]]
+binding = "RECOVERY"
+bucket_name = "mexerica-desktop-recovery"

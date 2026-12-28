@@ -46,6 +46,10 @@ on:
         description: Full SHA of the previously approved release tools (required only on first publication)
         type: string
         required: false
+      politica:
+        description: Base64 of the signed public Desktop recovery policy
+        type: string
+        required: false
 
 concurrency:
   group: mexerica-envio-desktop
@@ -80,6 +84,7 @@ jobs:
           PROMOVER_FEEDS: ${{ inputs.promover_feeds }}
           WORKFLOW_SHA: ${{ github.workflow_sha }}
           ENABLED: ${{ vars.DESKTOP_FEED_PUBLICATION_ENABLED }}
+          SIGNED_POLICY: ${{ inputs.politica }}
         run: |
           set -euo pipefail
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
@@ -90,6 +95,8 @@ jobs:
               { echo '::error::Select only one Desktop publication mode'; exit 1; }
             [ "$GITHUB_RUN_ATTEMPT" = 1 ] ||
               { echo '::error::Dispatch a new run for another publication approval'; exit 1; }
+            [[ "$SIGNED_POLICY" =~ ^[A-Za-z0-9+/=]{1,6000}$ ]] ||
+              { echo '::error::Supply the signed public Desktop recovery policy'; exit 1; }
             key=$(jq -r '.publicKey // empty' "$trust")
             [ "$ENABLED" = true ] && [[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] && [ -n "$bridge" ] ||
               { echo '::error::Protected feed publication is not configured'; exit 1; }
@@ -104,6 +111,14 @@ jobs:
               .total_count == 1 and (.branch_policies | length) == 1 and
               .branch_policies[0].type == "branch" and .branch_policies[0].name == "main"
             ' > /dev/null || { echo '::error::Desktop publication environment must accept main only'; exit 1; }
+            staging_api="$repository_api/environments/desktop-feed-staging"
+            curl -fsS "$staging_api" | jq -e '
+              .can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies == true
+            ' > /dev/null || { echo '::error::Desktop staging environment must forbid bypass'; exit 1; }
+            curl -fsS "$staging_api/deployment-branch-policies" | jq -e '
+              .total_count == 1 and (.branch_policies | length) == 1 and
+              .branch_policies[0].type == "branch" and .branch_policies[0].name == "main"
+            ' > /dev/null || { echo '::error::Desktop staging environment must accept main only'; exit 1; }
           fi
           if [ "$ENSAIAR_FEEDS" = true ] || [ "$PROMOVER_FEEDS" = true ]; then
             [ "$ENVIAR" != true ] || { echo '::error::The feed rehearsal cannot publish'; exit 1; }
@@ -138,6 +153,7 @@ jobs:
                 { echo '::error::The selected app does not use the separate Desktop channel'; exit 1; }
               git diff --exit-code "$COMMIT" "$WORKFLOW_SHA" -- "$trust" \
                 apps/desktop/electron/mexerica/{desktop-update-channel,desktop-feed-announcement,desktop-feed-recovery,desktop-feed-state,signed-update-feed,release-signing}.ts \
+                'apps/desktop/electron/main/updater*.ts' \
                 > /dev/null || { echo '::error::The selected app has different Desktop update trust'; exit 1; }
             fi
           fi
@@ -524,7 +540,6 @@ jobs:
       artifact_digest: ${{ steps.artifact.outputs.artifact-digest }}
       receipt: ${{ steps.receipt.outputs.receipt }}
       receipt_digest: ${{ steps.receipt.outputs.digest }}
-      policy: ${{ steps.receipt.outputs.policy }}
     defaults:
       run:
         shell: bash
@@ -619,15 +634,73 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           APPROVED_BASELINE: ${{ inputs.base_aprovada }}
+          SIGNED_POLICY: ${{ inputs.politica }}
           SOURCE_SHA: ${{ needs.fonte.outputs.sha }}
           VERSION: ${{ needs.fonte.outputs.version }}
           ARTIFACT_ID: ${{ steps.artifact.outputs.artifact-id }}
           ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
         run: node scripts/mexerica/desktop-feed-actions.mjs receipt release
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: inputs.promover_feeds
+        with:
+          name: desktop-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/desktop-receipt.json
+          if-no-files-found: error
+          retention-days: 30
+
+  preparar_feeds:
+    name: Stage only versioned Desktop files
+    needs: [fonte, conferir]
+    if: inputs.promover_feeds && !inputs.enviar && !inputs.ensaiar_feeds && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: desktop-feed-staging
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          artifact-ids: ${{ needs.conferir.outputs.artifact }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/desktop-candidate
+      - name: Verify the receipt and stage the versioned objects
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          APPROVED_BASELINE: ${{ inputs.base_aprovada }}
+          SIGNED_POLICY: ${{ inputs.politica }}
+          SOURCE_SHA: ${{ needs.fonte.outputs.sha }}
+          VERSION: ${{ needs.fonte.outputs.version }}
+          ARTIFACT_ID: ${{ needs.conferir.outputs.artifact }}
+          ARTIFACT_DIGEST: ${{ needs.conferir.outputs.artifact_digest }}
+          APPROVED_RECEIPT: ${{ needs.conferir.outputs.receipt }}
+          APPROVED_DIGEST: ${{ needs.conferir.outputs.receipt_digest }}
+          DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
+          DESKTOP_FEED_R2_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_R2_ACCESS_KEY_ID }}
+          DESKTOP_FEED_R2_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$GITHUB_WORKFLOW_SHA" ]
+          node scripts/mexerica/desktop-feed-actions.mjs stage "$RUNNER_TEMP/desktop-candidate"
 
   publicar_feeds:
     name: Sign and publish the approved Desktop update
-    needs: [fonte, conferir]
+    needs: [fonte, conferir, preparar_feeds]
     if: inputs.promover_feeds && !inputs.enviar && !inputs.ensaiar_feeds && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -660,13 +733,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           APPROVED_BASELINE: ${{ inputs.base_aprovada }}
+          SIGNED_POLICY: ${{ inputs.politica }}
           SOURCE_SHA: ${{ needs.fonte.outputs.sha }}
           VERSION: ${{ needs.fonte.outputs.version }}
           ARTIFACT_ID: ${{ needs.conferir.outputs.artifact }}
           ARTIFACT_DIGEST: ${{ needs.conferir.outputs.artifact_digest }}
           APPROVED_RECEIPT: ${{ needs.conferir.outputs.receipt }}
           APPROVED_DIGEST: ${{ needs.conferir.outputs.receipt_digest }}
-          APPROVED_POLICY: ${{ needs.conferir.outputs.policy }}
           DESKTOP_RELEASE_ED25519_PKCS8_B64: ${{ secrets.DESKTOP_RELEASE_ED25519_PKCS8_B64 }}
           DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
           DESKTOP_FEED_R2_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_R2_ACCESS_KEY_ID }}

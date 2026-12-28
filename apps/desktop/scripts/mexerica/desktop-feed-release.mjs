@@ -36,6 +36,7 @@ function releaseCut({
   artifact,
   artifactDigest,
   previousTools,
+  policyDigest,
 }) {
   requireThat(
     exact(source, SHA) && exact(workflow, SHA) && exact(version, VERSION),
@@ -46,6 +47,8 @@ function releaseCut({
     'invalid artifact provenance',
   )
   requireThat(exact(artifactDigest, SHA256), 'invalid artifact digest')
+  if (policyDigest !== undefined)
+    requireThat(exact(policyDigest, SHA256), 'invalid Desktop recovery policy digest')
 
   if (previousTools !== undefined)
     requireThat(
@@ -57,7 +60,17 @@ function releaseCut({
       'invalid approved tools comparison',
     )
 
-  return { source, workflow, version, run, attempt, artifact, artifactDigest, previousTools }
+  return {
+    source,
+    workflow,
+    version,
+    run,
+    attempt,
+    artifact,
+    artifactDigest,
+    previousTools,
+    policyDigest,
+  }
 }
 
 function installers(version) {
@@ -228,6 +241,14 @@ function readReceipt(receipt, approval) {
   )
 
   return { cut, files }
+}
+
+export function verifiedDesktopReceipt(receipt, sha256) {
+  if (receipt.length > 32 * 1024 || digest(receipt) !== sha256)
+    throw new Error('Receipt does not match the approved digest')
+  const { cut } = JSON.parse(receipt)
+
+  return readReceipt(receipt, { cut, sha256 })
 }
 
 function checkPair(name, bytes, signature, trust) {

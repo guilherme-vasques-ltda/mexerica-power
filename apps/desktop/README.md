@@ -130,19 +130,28 @@ publisher checks the live policy and first announcement before it signs the
 bridge. On the separate channel, restart or idle installation rechecks the
 policy just before installing; closing the app alone does not install an update.
 
-The separate channel uses one signed `current.json` containing the macOS,
-Windows and Linux feeds for the same version. The release workflow puts
-versioned files in place and verifies full downloads and byte ranges before
-conditionally replacing that announcement. In the protected publishing job,
-check the source, workflow, version, run attempt, artifact and receipt shown
-in the run summary before approving. The receipt lists the release-sensitive
-files changed since the previous approval and pins the exact comparison.
-The first publication requires an explicit, already reviewed tools revision
-as its baseline. Signing and publishing happen together; no unpublished
-signature is saved as a workflow artifact.
+The separate channel uses one signed announcement containing the macOS,
+Windows and Linux feeds for the same version. The staging job uploads
+versioned installers and checks their bytes at the origin without signing.
+Use the exact tools commit and receipt from the run summary to check full
+downloads and byte ranges from outside Actions:
 
-The workflow keeps a verified backup of the previous announcement. If it needs
-to restore that backup, clients that already saw a newer version will still
+```bash
+node apps/desktop/scripts/mexerica/desktop-feed-external.mjs before desktop-receipt.json RECEIPT_SHA256
+```
+
+Check the source, tools, version, run attempt, artifact and receipt. The
+receipt lists the release-sensitive files changed since the previous
+approval. The first publication needs an explicit, already reviewed tools
+revision as its baseline. Paste the check's line into the approval. Actions
+signs, conditionally replaces the announcement and verifies the origin; no
+unpublished signature leaves that job. Then run the same command with
+`after` to verify the public announcement and its downloads.
+
+The workflow saves a verified backup and its SHA-256 in the run summary. A
+failed check does not automatically undo the release. To restore the backup,
+dispatch the separate rollback workflow with the exact announcement and
+backup digests and approve it. Clients that already saw a newer version still
 refuse to downgrade. Publish a corrected version with a higher number. A key
 rotation starts a separate record of the highest announced version, with the
 minimum stated in the offline policy. It never enables downgrades of an

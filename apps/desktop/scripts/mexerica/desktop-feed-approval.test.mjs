@@ -93,3 +93,28 @@ test('an approval with mismatched provenance fails closed instead of choosing a 
   entries['/actions/jobs/89'].head_sha = head
   await assert.rejects(desktopToolsApproval(input), /unexpected provenance/u)
 })
+
+test('an unrelated workflow approved in the protected environment stops the release', async () => {
+  const { entries, input } = history()
+
+  entries['/actions/runs/79'].path = '.github/workflows/another.yml'
+  await assert.rejects(desktopToolsApproval(input), /Another workflow used/u)
+})
+
+test('a separately approved rollback and a rejected rerun do not replace the last cut', async () => {
+  const { entries, input } = history()
+
+  entries['/actions/runs/79'].path = '.github/workflows/mexerica-voltar-feed-desktop.yml'
+  entries['/actions/jobs/89'].name = 'Restore the approved Desktop rollback'
+  assert.equal((await desktopToolsApproval({ ...input, bootstrap: base })).run, 'bootstrap')
+  entries['/actions/runs/79'].path = changed
+  entries['/actions/jobs/89'].name = 'Sign and publish the approved Desktop update'
+  entries['/actions/jobs/89'].run_attempt = 2
+  entries['/actions/jobs/89'].conclusion = 'failure'
+  assert.equal((await desktopToolsApproval({ ...input, bootstrap: base })).run, 'bootstrap')
+  entries['/actions/jobs/89'].conclusion = 'success'
+  await assert.rejects(
+    desktopToolsApproval({ ...input, bootstrap: base }),
+    /unexpected run attempt/u,
+  )
+})

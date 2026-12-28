@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/mexerica-prova-feed-desktop.yml'
       - '.github/workflows/mexerica-envio-desktop.yml'
+      - '.github/workflows/mexerica-voltar-feed-desktop.yml'
       - 'apps/desktop/electron/mexerica/*feed*'
       - 'apps/desktop/electron/mexerica/desktop-update-channel.ts'
       - 'apps/desktop/electron/mexerica/release-signing.ts'
@@ -51,20 +52,4 @@ jobs:
       - name: Verify the signed channel against loopback origin and edge
         env:
           TEST_UPDATER_ARCH: x64
-        run: node --test scripts/mexerica/desktop-feed-publication.test.mjs scripts/mexerica/desktop-feed-approval.test.mjs ../../deploy/mexerica/desktop-downloads/worker.test.mjs
-      - name: Check runner access to the separate download paths
-        if: runner.os == 'Linux'
-        run: |
-          node --input-type=module <<'JS'
-          for (const path of ['releases/current.json', 'recovery/current.json']) {
-            const response = await fetch(`https://download.mexerica.app/desktop/${path}`, {
-              headers: { 'cache-control': 'no-cache', 'accept-encoding': 'identity' },
-              redirect: 'error',
-              signal: AbortSignal.timeout(15_000),
-            })
-            if (![200, 404].includes(response.status) || response.headers.get('cache-control') !== 'no-store') {
-              throw new Error(`Desktop channel ${path}: unexpected HTTP ${response.status} or cache policy`)
-            }
-            await response.body?.cancel()
-          }
-          JS
+        run: node --test scripts/mexerica/desktop-feed-publication.test.mjs scripts/mexerica/desktop-feed-approval.test.mjs scripts/mexerica/envio-desktop-workflow.test.mjs ../../deploy/mexerica/desktop-downloads/worker.test.mjs

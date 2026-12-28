@@ -16,39 +16,61 @@ function requireThat(ok, message) {
   if (!ok) throw new Error(message)
 }
 
+async function retryRead(read) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await read()
+    } catch (error) {
+      const retry =
+        error?.retryable ||
+        error instanceof TypeError ||
+        ['AbortError', 'TimeoutError'].includes(error?.name)
+
+      if (!retry || attempt === 2) throw error
+    }
+    await setTimeout(250 * (attempt + 1))
+  }
+}
+
+async function requireStatus(response, expected, key) {
+  if (response.status === expected) return
+  await response.body?.cancel()
+  const error = new Error(`Cannot read ${key}: HTTP ${response.status}`)
+
+  error.retryable = RETRYABLE.has(response.status)
+  throw error
+}
+
 async function responseHash(response, limit) {
   let size = 0
+  let firstByte
   const hash = createHash('sha256')
 
   for await (const chunk of response.body) {
+    if (size === 0) firstByte = chunk[0]
     size += chunk.length
     requireThat(size <= limit, 'Download exceeds the approved size')
     hash.update(chunk)
   }
 
-  return { size, sha256: hash.digest('hex') }
+  return { size, sha256: hash.digest('hex'), firstByte }
+}
+
+async function verifyBytes(key, approved, response) {
+  await requireStatus(response, 200, key)
+  const file = await responseHash(response, approved.size)
+
+  requireThat(
+    file.size === approved.size && file.sha256 === approved.sha256,
+    `Remote file differs from the approved receipt: ${key}`,
+  )
+
+  return file.firstByte
 }
 
 export function desktopFeedStore(env, send = fetch) {
-  const request = async (url, options) => {
-    const read = options.method !== 'PUT'
-
-    for (let attempt = 0; ; attempt++) {
-      try {
-        const result = await send(url, {
-          ...options,
-          redirect: 'error',
-          signal: AbortSignal.timeout(WAIT),
-        })
-
-        if (!read || attempt === 2 || !RETRYABLE.has(result.status)) return result
-        await result.body?.cancel()
-      } catch (error) {
-        if (!read || attempt === 2) throw error
-      }
-      await setTimeout(250 * (attempt + 1))
-    }
-  }
+  const request = (url, options) =>
+    send(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(WAIT) })
   const origin = (method, key, headers = {}, bytes) => {
     const { url, init } = signedRequest({
       env,
@@ -66,26 +88,27 @@ export function desktopFeedStore(env, send = fetch) {
       headers: { 'cache-control': 'no-cache', 'accept-encoding': 'identity', ...headers },
     })
 
-  const read = async (key, answer, allowMissing) => {
-    const response = await answer
+  const read = (key, answer, allowMissing) =>
+    retryRead(async () => {
+      const response = await answer()
 
-    if (response.status === 404 && allowMissing) return null
-    requireThat(response.status === 200, `Cannot read ${key}: HTTP ${response.status}`)
-    const chunks = []
-    let length = 0
+      if (response.status === 404 && allowMissing) return null
+      await requireStatus(response, 200, key)
+      const chunks = []
+      let length = 0
 
-    for await (const chunk of response.body) {
-      length += chunk.length
-      requireThat(length <= MAX_ANNOUNCEMENT_BYTES, `Announcement exceeds the limit: ${key}`)
-      chunks.push(chunk)
-    }
+      for await (const chunk of response.body) {
+        length += chunk.length
+        requireThat(length <= MAX_ANNOUNCEMENT_BYTES, `Announcement exceeds the limit: ${key}`)
+        chunks.push(chunk)
+      }
 
-    return { bytes: Buffer.concat(chunks), etag: response.headers.get('etag') }
-  }
+      return { bytes: Buffer.concat(chunks), etag: response.headers.get('etag') }
+    })
 
   return {
-    read: (key) => read(key, origin('GET', key), true),
-    readEdge: async (key) => (await read(key, edge(key), false)).bytes,
+    read: (key) => read(key, () => origin('GET', key), true),
+    readEdge: async (key) => (await read(key, () => edge(key), false)).bytes,
     async put(key, bytes, expected, immutable = false) {
       const response = await origin(
         'PUT',
@@ -103,30 +126,24 @@ export function desktopFeedStore(env, send = fetch) {
 
       return true
     },
-    async verifyFile(key, approved, firstByte) {
-      for (const result of [() => origin('GET', key), () => edge(key)]) {
-        const response = await result()
+    verifyOriginFile: (key, approved) =>
+      retryRead(async () => verifyBytes(key, approved, await origin('GET', key))),
+    verifyPublicFile: (key, approved) =>
+      retryRead(async () => {
+        const firstByte = await verifyBytes(key, approved, await edge(key))
+        const range = await edge(key, { range: 'bytes=0-0' })
 
-        requireThat(response.status === 200, `Cannot verify ${key}: HTTP ${response.status}`)
-        const file = await responseHash(response, approved.size)
+        await requireStatus(range, 206, key)
+        requireThat(
+          range.headers.get('content-range') === `bytes 0-0/${approved.size}`,
+          `Invalid range response: ${key}`,
+        )
+        const bytes = await range.arrayBuffer()
 
         requireThat(
-          file.size === approved.size && file.sha256 === approved.sha256,
-          `Remote file differs from the approved receipt: ${key}`,
+          bytes.byteLength === 1 && new Uint8Array(bytes)[0] === firstByte,
+          `Range byte differs: ${key}`,
         )
-      }
-      const range = await edge(key, { range: 'bytes=0-0' })
-
-      requireThat(
-        range.status === 206 && range.headers.get('content-range') === `bytes 0-0/${approved.size}`,
-        `Invalid range response: ${key}`,
-      )
-      const bytes = await range.arrayBuffer()
-
-      requireThat(
-        bytes.byteLength === 1 && new Uint8Array(bytes)[0] === firstByte,
-        `Range byte differs: ${key}`,
-      )
-    },
+      }),
   }
 }
