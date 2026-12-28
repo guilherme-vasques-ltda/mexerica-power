@@ -4,6 +4,79 @@ import XCTest
 /// A backend that answers with the notice before this build's must not lock the
 /// app out: the user reads the notice this build shows and agreeing goes through.
 final class AIConsentUITests: XCTestCase {
+    func testAnOldLegalReceiptNeedsBothNewDocumentsAndReturnsToTheApp() throws {
+        let original = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "tests/fixtures/ai-consent-older-notice-responses.json")
+        let fixture = FileManager.default.temporaryDirectory.appending(path: "legal-\(UUID().uuidString).json")
+        let requests = FileManager.default.temporaryDirectory.appending(path: "legal-\(UUID().uuidString).jsonl")
+        let app = XCUIApplication()
+        defer {
+            app.terminate()
+            try? FileManager.default.removeItem(at: fixture)
+            try? FileManager.default.removeItem(at: requests)
+        }
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: original)) as? [String: Any])
+        func response(_ body: [String: Any]) -> [String: Any] { ["status": 200, "body": body] }
+        func document(_ title: String, _ path: String, _ marker: String) -> [String: Any] {
+            response([
+                "url": "https://www.mexerica.app/\(path)/", "title": title,
+                "updatedLabel": "Last updated: December 28, 2026",
+                "sections": [["heading": marker, "paragraphs": ["Synthetic text only."]]],
+            ])
+        }
+        let version = "2026-12-28"
+        let stale: [String: Any] = ["requiredVersion": version, "version": "2026-12-19", "accepted": false]
+        let accepted: [String: Any] = ["requiredVersion": version, "version": version, "accepted": true]
+        entries["GET /auth/ai-consent"] = response(["version": "2026-11-23", "accepted": true])
+        entries["GET /auth/legal-consent"] = response(["terms": stale, "privacy": stale, "allAccepted": false])
+        entries["GET /auth/legal-consent/document/terms"] = document("Terms of Service", "terms", "Fixture terms document")
+        entries["GET /auth/legal-consent/document/privacy"] = document("Privacy Policy", "privacy", "Fixture privacy document")
+        entries["PUT /auth/legal-consent"] = response(["terms": accepted, "privacy": accepted, "allAccepted": true])
+        try JSONSerialization.data(withJSONObject: entries).write(to: fixture)
+        app.launchArguments = ["-preview-login", "-preview-no-push", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path, "NUPHOS_PREVIEW_REQUESTS": requests.path]
+        app.launch()
+        let email = app.textFields["login.email"]
+        XCTAssertTrue(email.waitForExistence(timeout: 20))
+        type("alex@example.com", into: email)
+        app.buttons["login.submit"].tap()
+        let code = app.textFields["login.code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 10))
+        code.tap()
+        code.typeText("123456")
+        let accept = app.buttons["Accept and continue"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 20))
+        XCTAssertFalse(accept.isEnabled)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "v\(version)").count, 2)
+        for (index, marker) in ["Fixture terms document", "Fixture privacy document"].enumerated() {
+            app.buttons.matching(identifier: "Read").element(boundBy: index).tap()
+            let content = app.staticTexts[marker]
+            XCTAssertTrue(content.waitForExistence(timeout: 10))
+            let close = app.buttons["Close"].firstMatch
+            XCTAssertTrue(close.exists)
+            close.tap()
+            XCTAssertTrue(content.waitForNonExistence(timeout: 8))
+        }
+        app.buttons["I read and accept the Terms of Service"].tap()
+        XCTAssertFalse(accept.isEnabled)
+        app.buttons["I read and accept the Privacy Policy"].tap()
+        XCTAssertTrue(accept.isEnabled)
+        accept.tap()
+        XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 20))
+        XCTAssertFalse(accept.exists)
+        let records = try String(contentsOf: requests, encoding: .utf8).split(separator: "\n").compactMap {
+            (try? JSONSerialization.jsonObject(with: Data($0.utf8))) as? [String: Any]
+        }
+        let saves = records.filter { ($0["request"] as? String) == "PUT /auth/legal-consent" }
+        XCTAssertEqual(saves.count, 1)
+        let payload = try XCTUnwrap(saves.first?["body"] as? [String: [String: Any]])
+        for doc in ["terms", "privacy"] {
+            XCTAssertEqual(payload[doc]?["version"] as? String, version)
+            XCTAssertEqual(payload[doc]?["accepted"] as? Bool, true)
+        }
+    }
+
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
