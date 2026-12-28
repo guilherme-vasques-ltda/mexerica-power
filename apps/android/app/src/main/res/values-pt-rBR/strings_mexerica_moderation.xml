@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">Denunciar mensagem</string>
+    <string name="moderation_report_member">Denunciar membro</string>
+    <string name="moderation_report_page">Denunciar página</string>
+    <string name="moderation_reason">Motivo</string>
+    <string name="moderation_send">Enviar denúncia</string>
+    <string name="moderation_received">Denúncia recebida</string>
+    <string name="moderation_block">Bloquear membro</string>
+    <string name="moderation_unblock">Desbloquear membro</string>
+    <string name="moderation_blocked">O contato direto está bloqueado nesta equipe.</string>
+    <string name="moderation_page_link">Link público da página</string>
+    <string name="moderation_message_info">O suporte recebe seu motivo, um trecho da mensagem e as referências da conta e da conversa. Nenhum anexo ou histórico é enviado.</string>
+    <string name="moderation_member_info">O suporte recebe seu motivo e as referências do membro, da equipe e da sua conta. Nenhuma mensagem é enviada.</string>
+    <string name="moderation_page_info">O suporte recebe seu motivo, o link público e a referência da sua conta.</string>
+    <string name="moderation_block_info">Nesta equipe, vocês não poderão trocar mensagens diretas, enviar convites de conversa direta nem receber alertas das @menções um do outro. O histórico, os grupos e os papéis na equipe não mudam. Não dá para adicionar pessoas ou Bots à conversa bloqueada.</string>
+    <string name="moderation_unblock_info">Remove seu bloqueio. Mensagens diretas, convites e alertas de @menção só voltam se a outra pessoa não tiver bloqueado você.</string>
+    <string name="moderation_unavailable">Este item não está mais disponível.</string>
+    <string name="moderation_rate_limit">Muitas denúncias. Tente mais tarde.</string>
+    <string name="moderation_failed">Não foi possível concluir. Tente de novo.</string>
+    <string name="moderation_close">Fechar</string>
+</resources>

@@ -660,6 +660,8 @@ class ChannelSession(
         @Volatile internal var wakeChecks = 45
         /** The server's own reason, as iOS shows it; never a raw page or payload. */
         internal fun postFailureMessage(e: Exception): String {
+            if (e is NuphosApi.Failure.Http && e.errorCode == "direct_contact_blocked")
+                return Words(R.string.moderation_blocked)
             val message = when (e) {
                 is NuphosApi.Failure.Http, is AgentChatApi.Conflict -> e.message
                 else -> null

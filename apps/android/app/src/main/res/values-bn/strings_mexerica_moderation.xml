@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">বার্তার অভিযোগ করুন</string>
+    <string name="moderation_report_member">সদস্যের অভিযোগ করুন</string>
+    <string name="moderation_report_page">পেজের অভিযোগ করুন</string>
+    <string name="moderation_reason">কারণ</string>
+    <string name="moderation_send">অভিযোগ পাঠান</string>
+    <string name="moderation_received">অভিযোগ পাওয়া গেছে</string>
+    <string name="moderation_block">সদস্যকে ব্লক করুন</string>
+    <string name="moderation_unblock">সদস্যকে আনব্লক করুন</string>
+    <string name="moderation_blocked">এই টিমে সরাসরি যোগাযোগ ব্লক করা হয়েছে।</string>
+    <string name="moderation_page_link">পেজের পাবলিক লিংক</string>
+    <string name="moderation_message_info">সহায়তা দল আপনার কারণ, বার্তার কিছু অংশ এবং অ্যাকাউন্ট ও কথোপকথনের পরিচয় পাবে। কোনো সংযুক্তি বা কথোপকথনের ইতিহাস পাঠানো হবে না।</string>
+    <string name="moderation_member_info">সহায়তা দল আপনার কারণ এবং সদস্য, টিম ও অ্যাকাউন্টের পরিচয় পাবে। কোনো বার্তা পাঠানো হবে না।</string>
+    <string name="moderation_page_info">সহায়তা দল আপনার কারণ, পাবলিক লিংক ও অ্যাকাউন্টের পরিচয় পাবে।</string>
+    <string name="moderation_block_info">এই টিমে আপনারা একে অপরকে সরাসরি বার্তা বা সরাসরি কথোপকথনের আমন্ত্রণ পাঠাতে পারবেন না এবং একে অপরের @উল্লেখের নোটিফিকেশন পাবেন না। ইতিহাস, গ্রুপ ও টিমের ভূমিকা বদলাবে না। ব্লক করা সরাসরি চ্যাটে কাউকে বা Bot-কে যোগ করা যাবে না।</string>
+    <string name="moderation_unblock_info">আপনার ব্লক সরবে। অন্য ব্যক্তি আপনাকে ব্লক না করলে তবেই সরাসরি বার্তা, আমন্ত্রণ ও @উল্লেখের নোটিফিকেশন আবার চালু হবে।</string>
+    <string name="moderation_unavailable">এই আইটেমটি আর পাওয়া যাচ্ছে না।</string>
+    <string name="moderation_rate_limit">অনেক বেশি অভিযোগ পাঠানো হয়েছে। পরে আবার চেষ্টা করুন।</string>
+    <string name="moderation_failed">এই কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="moderation_close">বন্ধ করুন</string>
+</resources>

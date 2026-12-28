@@ -77,6 +77,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Participação e menções em grupos
 
+- **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Bot abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.
+
 **Novo grupo** mantém o grupo mesmo com um único Bot. Ao incluir apenas parte da seleção, informe quem falta e repita as tentativas na mesma conversa. Antes de sair, confira quem assumirá o grupo ou se a conversa será arquivada. Se os participantes mudarem, atualize a confirmação.
 
 Quando o servidor permitir, a menção identifica o Bot pelo responsável. **Apenas mencionar** registra a referência sem solicitar resposta. **Chamar Bot** pede a participação. O Bot convidado que ficou privado aparece inativo.

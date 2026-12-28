@@ -103,6 +103,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsApi
 import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsEntry
 import ai.nuphos.android.mexerica.instructionversions.InstructionVersionsModel
+import ai.nuphos.android.mexerica.moderation.LocalModeration
+import ai.nuphos.android.mexerica.moderation.ModerationDialogs
+import ai.nuphos.android.mexerica.moderation.ReportTarget
+import ai.nuphos.android.mexerica.moderation.rememberModeration
+import androidx.compose.runtime.CompositionLocalProvider
 import ai.nuphos.android.model.BotChatFallback
 import ai.nuphos.android.model.ChatFace
 import ai.nuphos.android.model.EntityRef
@@ -158,6 +163,8 @@ fun ChannelScreen(
     val teamId = store.selectedTeam?.id
     val session = remember(store, teamId, store.workspaceRevision, AiAccess.revision, sessionId) { store.channelSession(sessionId) }
     if (session == null) { LaunchedEffect(Unit) { onBack() }; return }
+    val moderation = rememberModeration(session.teamId, session.channelId)
+    ModerationDialogs(moderation)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // Only while on screen and in the foreground: polled every 4 s like Desktop and iOS, and read
     // up to its newest activity. Coming back reads it at once and marks what arrived meanwhile.
@@ -427,7 +434,8 @@ fun ChannelScreen(
                 actions = {
                     // One ⋯ for the Bot's own Task and its desktop, as on iOS. The Dock opens from Work tools in the Task's own menu.
                     val canDesktop = bot?.canOpenDesktop == true
-                    if (openBotTask != null || canDesktop) Box {
+                    val direct = moderation.direct
+                    if (openBotTask != null || canDesktop || direct != null) Box {
                         var more by remember { mutableStateOf(false) }
                         IconButton(onClick = { more = true }, modifier = Modifier.testTag("chat-more")) {
                             Icon(painterResource(R.drawable.chat_lucide_ellipsis), stringResource(R.string.chats_more_actions))
@@ -439,6 +447,15 @@ fun ChannelScreen(
                             if (canDesktop) DropdownMenuItem(text = { Text(stringResource(R.string.chats_desktop)) },
                                 leadingIcon = { Icon(painterResource(R.drawable.dock_lucide_monitor), null, Modifier.size(18.dp)) },
                                 onClick = { more = false; desktopBot = bot }, modifier = Modifier.testTag("chat-desktop"))
+                            if (direct != null && moderation.features.reports) DropdownMenuItem(
+                                text = { Text(stringResource(R.string.moderation_report_member)) },
+                                onClick = { more = false; moderation.report(ReportTarget.Member(direct.memberId)) },
+                            )
+                            if (direct != null) DropdownMenuItem(
+                                text = { Text(stringResource(if (direct.blocked) R.string.moderation_unblock else R.string.moderation_block)) },
+                                onClick = { more = false; moderation.askBlock() },
+                                modifier = Modifier.testTag("moderation-block"),
+                            )
                         }
                     }
                 },
@@ -463,11 +480,13 @@ fun ChannelScreen(
                     modifier = Modifier.align(Alignment.CenterStart))
                 else -> {
                     val consent = AiAccess.revision
+                    CompositionLocalProvider(LocalModeration provides moderation) {
                     ChannelTranscript(session, items, viewerId, openLink, allowed = {
                         AiAccess.revision == consent && store.selectedTeam?.id == session.teamId && auth.aiAllowed
                     }, viewer = auth.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) },
                         workOf = { id -> openBotTask?.takeIf { id == botFace?.id } },
                         pageOf = { ai.nuphos.android.mexerica.pages.BotPage.of(it, botMessages, session.teamId) }, sendScope = store.workScope)
+                    }
                 }
             }
             // A word as the chat opens, as when a new group chat couldn't bring everyone in; gone after 5 s.
@@ -487,7 +506,13 @@ fun ChannelScreen(
         // The composer is always there, as on iOS (ChannelView.swift:383-395, 461): while the chat loads,
         // or when it is read-only, it is shown with Send turned off rather than hidden.
         key(session) {
-            val writable = session.loaded && session.loadError == null && !session.readOnly
+            val blocked = moderation.direct?.blocked == true
+            val writable = session.loaded && session.loadError == null && !session.readOnly && !blocked
+            if (blocked) Text(
+                stringResource(R.string.moderation_blocked),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             // A Bot whose computer is offline: the strip a Task shows, with its Switch for the Bot's owner.
             // Not while its paused computer is woken by a post instead, nor, for the Bot's owner, before the devices say which it is.
             val wakeShown = pausedBox != null || session.wakingPostId != null || session.wakeFailed
@@ -1116,7 +1141,12 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
     var selecting by remember(post.id) { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
     val clipboard = LocalClipboardManager.current
-    val canReply = !session.readOnly && !post.sending
+    val moderation = LocalModeration.current
+    val report = !mine && !post.sending && !post.isRecord && moderation?.features?.reports == true
+    val canReportMember = report && !post.isAgent && !post.removed
+    val reportMessage = stringResource(R.string.moderation_report_message)
+    val reportMember = stringResource(R.string.moderation_report_member)
+    val canReply = !session.readOnly && !post.sending && moderation?.direct?.blocked != true
     val selectText = stringResource(R.string.chats_select_text)
     // Whoever may post may react, as on Desktop; a record Nuphos left is not a post to react to.
     val canReact = canReply && viewer != null && ai.nuphos.android.mexerica.reactions.rememberMexericaReactionsOn(session.teamId)
@@ -1140,7 +1170,11 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
             }
             .combinedClickable(enabled = !selecting, interactionSource = null, indication = null, onClick = {},
                 onLongClickLabel = stringResource(R.string.chats_post_actions), onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
-            .semantics { if (post.text.isNotEmpty()) customActions = listOf(CustomAccessibilityAction(selectText) { selecting = true; true }) },
+            .semantics { customActions = listOfNotNull(
+                if (post.text.isNotEmpty()) CustomAccessibilityAction(selectText) { selecting = true; true } else null,
+                if (report) CustomAccessibilityAction(reportMessage) { moderation?.report(ReportTarget.Message(session.channelId, post.id)); true } else null,
+                if (canReportMember) CustomAccessibilityAction(reportMember) { moderation?.report(ReportTarget.Member(post.senderId)); true } else null,
+            ) },
             horizontalAlignment = if (mine) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 if (canReply) DropdownMenuItem(text = { Text(stringResource(R.string.chats_reply)) }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Reply, null) },
@@ -1152,6 +1186,11 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
                 if (post.text.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.chats_copy)) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) },
                     onClick = { menu = false; clipboard.setText(AnnotatedString(post.text)) })
                 if (post.isAgent) ai.nuphos.android.mexerica.rewind.RewindMenuItem(session.rewinder, post.id) { menu = false }
+                if (report) DropdownMenuItem(text = { Text(reportMessage) },
+                    onClick = { menu = false; moderation?.report(ReportTarget.Message(session.channelId, post.id)) },
+                    modifier = Modifier.testTag("moderation-report-message"))
+                if (canReportMember) DropdownMenuItem(text = { Text(reportMember) },
+                    onClick = { menu = false; moderation?.report(ReportTarget.Member(post.senderId)) })
             }
             // Name 12 medium in the body color; the Bot tag 10 medium, muted, as iOS (ChannelView.swift:742-761).
             if (first && !mine) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
