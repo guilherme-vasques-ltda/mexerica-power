@@ -82,7 +82,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
       (
         await request('/auth/legal-consent', {
           current: true,
-          body: { terms: { version: '2026-12-28', accepted: true } },
+          body: { terms: { version: '2026-12-28.2', accepted: true } },
         })
       ).status,
     ).toBe(400)
@@ -119,7 +119,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('legal consent HTTP contract with
     )
     expect((await put(terms)).status).toBe(200)
 
-    await users().updateOne({ _id: id }, { $set: { 'legalConsent.terms.version': '2026-12-28' } })
+    await users().updateOne(
+      { _id: id },
+      { $set: { 'legalConsent.privacy.version': '2026-12-28.2' } },
+    )
     expect((await request('/workspace', { current: true })).status).toBe(403)
     expect((await request('/workspace')).status).toBe(200)
   })

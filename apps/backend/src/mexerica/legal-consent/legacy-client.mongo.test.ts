@@ -20,7 +20,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('versioned legal consent and lega
   const accountIds: ObjectId[] = []
   const teamIds: ObjectId[] = []
   const receipt = {
-    version: '2026-12-28',
+    version: '2026-12-28.2',
     accepted: true,
     acceptedAt: new Date('2026-12-20T00:00:00Z'),
     updatedAt: new Date('2026-12-20T00:00:00Z'),
