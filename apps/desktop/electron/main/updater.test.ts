@@ -14,7 +14,6 @@ import type * as UpdaterModule from './updater.ts'
 const userData = mkdtempSync(join(tmpdir(), 'updater-test-'))
 const restartFile = join(userData, 'update-restart.json')
 
-/** Electron's autoUpdater, which is Squirrel.Mac on macOS. */
 class SignedRefusal extends Error {
   offers: string | null
 
@@ -23,8 +22,10 @@ class SignedRefusal extends Error {
     this.offers = offers
   }
 }
+
 let stagingFails = false
 let stagingHangs = false
+/** Electron's autoUpdater, which is Squirrel.Mac on macOS. */
 const squirrel = Object.assign(new EventEmitter(), {
   /** The separate channel hands the download over only when a restart is wanted. */
   checkForUpdates() {

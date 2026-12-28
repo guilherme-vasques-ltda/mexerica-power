@@ -75,8 +75,8 @@ function RestartActions({ version }: { version: string }) {
     <div className="titlebar-no-drag flex flex-wrap items-center gap-x-3 gap-y-2 bg-surface-muted px-3 py-2">
       <div role="status" className="flex min-w-0 flex-1 items-center gap-2 text-sm text-main">
         <CircleArrowDown aria-hidden className="size-4 shrink-0 text-action-primary" />
-        <span>
-          {t('Update ready — version {version}', { version })}{' '}
+        <span className="flex min-w-0 flex-wrap gap-x-3">
+          <span>{t('Update ready — version {version}', { version })}</span>
           <span className="text-secondary">
             {t('Restarting now stops work running on this computer.')}
           </span>
