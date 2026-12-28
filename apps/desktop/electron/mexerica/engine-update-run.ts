@@ -4,8 +4,8 @@ import { installAgentCli } from '../main/local-runtime/agent-cli-install.ts'
 import { latestAgentCliVersions, updateAgentCli } from '../main/local-runtime/agent-cli-update.ts'
 import { readCliVersion } from '../main/local-runtime/agent-cli.ts'
 
-import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 import type { EngineMode } from './engine-updates.ts'
+import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
 export const ANSI = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;?]*[A-Za-z]`, 'gu')
 /** A release number from the registry, possibly with a prerelease tag. */

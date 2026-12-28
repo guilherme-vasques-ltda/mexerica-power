@@ -11,8 +11,8 @@ import { LOCALES } from '../../src/i18n/languages.ts'
 
 import { ComponentStore } from './plugin-components.ts'
 import { signedMessage } from './release-signing.ts'
-import { WHATSAPP_BRIDGE_SPEC } from './whatsapp-bridge-component.ts'
 import { WhatsappBridgeStream } from './whatsapp-bridge-stream.ts'
+import { WHATSAPP_BRIDGE_SPEC } from './whatsapp-bridge-component.ts'
 import { whatsappNotice } from './whatsapp-cli-copy.ts'
 import { cliWhatsappProgram } from './whatsapp-cli-update.ts'
 

@@ -1,4 +1,5 @@
 import feedTrust from './desktop-feed-trust.json' with { type: 'json' }
+
 import { RELEASE_SIGNING_PUBLIC_KEY } from './release-signing.ts'
 
 export const DESKTOP_DOWNLOAD_ORIGIN = 'https://download.mexerica.app'
