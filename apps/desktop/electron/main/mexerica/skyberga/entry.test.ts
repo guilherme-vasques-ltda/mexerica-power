@@ -19,7 +19,7 @@ import { desktopRequest } from './session-link.ts'
 import type { createSkybergaRuntime } from './runtime.ts'
 import { SETTINGS_IPC } from './settings-wire.ts'
 
-test('Skyberga defaults on on Mac and Windows only and honors the override', (t) => {
+test('Skyberga defaults on on Mac, requires opt-in on Windows and honors the override', (t) => {
   const previous = process.env.MEXERICA_SKYBERGA_ENABLED
 
   t.after(() => {
@@ -28,7 +28,9 @@ test('Skyberga defaults on on Mac and Windows only and honors the override', (t)
   })
   delete process.env.MEXERICA_SKYBERGA_ENABLED
   for (const platform of ['win32', 'linux', 'darwin'] as const) {
-    for (const flag of [undefined, 'true', '1', 'TRUE', ''])
+    for (const flag of [undefined, ''])
+      assert.equal(skybergaEnabled(platform, flag), platform === 'darwin')
+    for (const flag of ['true', '1', 'TRUE', 'yes', 'ON'])
       assert.equal(skybergaEnabled(platform, flag), platform !== 'linux')
     for (const flag of ['false', '0', 'FALSE', 'invalid'])
       assert.equal(skybergaEnabled(platform, flag), false)
