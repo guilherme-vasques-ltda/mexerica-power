@@ -47,13 +47,17 @@ async function runSteps(steps, fix) {
     results.push(result)
   }
 
-  // Fixers write files, so they finish before anything reads them.
-  const writes = steps.filter((step) => fix && /^(?:lint|format)/u.test(step.name))
+  // Fixers write files, so they finish before anything reads them. Each lint step has its own
+  // folder and they run together; the format covers all of them, so it comes after.
+  const lints = steps.filter((step) => fix && step.name.startsWith('lint'))
+  const formats = steps.filter((step) => fix && step.name === 'format')
+  const writes = [...lints, ...formats]
 
   const last = steps.filter((step) => step.last)
   const rest = steps.filter((step) => !writes.includes(step) && !step.last)
 
-  for (const step of writes) settle(await run(step))
+  await Promise.all(lints.map((step) => run(step).then(settle)))
+  for (const step of formats) settle(await run(step))
   await Promise.all(rest.map((step) => run(step).then(settle)))
   // Timing-sensitive tests get the machine to themselves.
   for (const step of last) settle(await run(step))
