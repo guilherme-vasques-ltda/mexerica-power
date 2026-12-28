@@ -11,17 +11,25 @@ const audience = 'mexerica-native-social-link-handoff-v1'
 const algorithms = { alg: 'dir', enc: 'A256GCM' } as const
 const retrySeconds = 60
 
+export type NativeConfirmationFlow = 'sign-in' | 'social-link'
+
+type SocialLinkReceipt = { handle: string; code: string; flow: NativeConfirmationFlow }
+
 function receiptKey() {
   const secret = config.auth.jwtSecret
 
   return secret ? createHmac('sha256', secret).update(audience).digest() : null
 }
 
-export async function makeSocialLinkReceipt(handle: string, code: string) {
+export async function makeSocialLinkReceipt(
+  handle: string,
+  code: string,
+  flow: NativeConfirmationFlow,
+) {
   const key = receiptKey()
 
   if (!key) return null
-  const value = await new EncryptJWT({ handle, code })
+  const value = await new EncryptJWT({ handle, code, flow })
     .setProtectedHeader(algorithms)
     .setAudience(audience)
     .setExpirationTime(Math.floor(Date.now() / 1000) + retrySeconds)
@@ -30,7 +38,7 @@ export async function makeSocialLinkReceipt(handle: string, code: string) {
   return { value, maxAge: retrySeconds }
 }
 
-export async function readSocialLinkReceipt(token: string) {
+export async function readSocialLinkReceipt(token: string): Promise<SocialLinkReceipt | null> {
   const key = receiptKey()
 
   if (!key || token.length > 1024 || !token.includes('.')) return null
@@ -41,9 +49,14 @@ export async function readSocialLinkReceipt(token: string) {
       contentEncryptionAlgorithms: [algorithms.enc],
       requiredClaims: ['exp'],
     })
-    const { handle, code } = payload
+    const { handle, code, flow = 'social-link' } = payload
 
-    if (typeof handle === 'string' && typeof code === 'string') return { handle, code }
+    if (
+      typeof handle === 'string' &&
+      typeof code === 'string' &&
+      (flow === 'sign-in' || flow === 'social-link')
+    )
+      return { handle, code, flow }
   } catch {
     return null
   }
@@ -51,18 +64,24 @@ export async function readSocialLinkReceipt(token: string) {
   return null
 }
 
-export async function findSocialLinkHandoff({ handle, code }: { handle: string; code: string }) {
-  const link = await findAccountSocialLink(handle)
+export async function findSocialLinkHandoff({ handle, code, flow }: SocialLinkReceipt) {
   const now = new Date()
+  const criteria = {
+    _id: hashToken(handle),
+    status: 'ready' as const,
+    deliveryCodeHash: hashToken(code),
+    expiresAt: { $gt: now },
+  }
+
+  if (flow === 'sign-in')
+    return nativeAuthSessions().findOne({ ...criteria, purpose: { $exists: false } })
+  const link = await findAccountSocialLink(handle)
 
   if (link?.status !== 'ready' || !link.expiresAt || link.expiresAt <= now) return null
 
   return nativeAuthSessions().findOne({
-    _id: hashToken(handle),
-    status: 'ready',
+    ...criteria,
     purpose: 'social-link',
     userId: link.userId,
-    deliveryCodeHash: hashToken(code),
-    expiresAt: { $gt: now },
   })
 }
