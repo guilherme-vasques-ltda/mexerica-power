@@ -17,7 +17,6 @@ import { pagesChannels } from './pages'
 import { checkpointChannels } from './checkpoints/channels'
 import { chatConnectChannels } from './chat-connect-channels'
 import { clockChannels } from './clock-format'
-import { listCatalogPage, readCatalogCounts } from './composio-catalog-reads'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { appWindow } from './app-window'
@@ -170,10 +169,6 @@ export const mexericaAppChannels = {
     _e: unknown,
     query: { q?: string; cursor?: string; team?: string; all?: true },
   ) => catalog.listCatalogServices(query),
-  'atlas:catalogPage': (_e: unknown, query: Parameters<typeof listCatalogPage>[0]) =>
-    listCatalogPage(query),
-  'atlas:catalogCounts': (_e: unknown, query: Parameters<typeof readCatalogCounts>[0]) =>
-    readCatalogCounts(query),
   'atlas:catalogConnections': (_e: unknown, teamId: string) =>
     catalog.listCatalogConnections(teamId),
   'atlas:startCatalogConnection': (

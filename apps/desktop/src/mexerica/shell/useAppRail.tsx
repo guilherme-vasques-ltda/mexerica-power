@@ -14,6 +14,7 @@ import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/qu
 import { useBergaSession } from '../berga/shell'
 import { useHiddenAreas } from '../areas/visibility'
 import { catalogTabOf } from '../catalog-hub/tabs'
+import { useCatalogAhead } from '../composio/use-catalog-list'
 import { useDriveBrowser } from '../drive/browser'
 import { DRIVE_BROWSER } from '../drive/contract'
 import { usePersonalNotesEnabled } from '../personal-notes/client'
@@ -115,6 +116,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const fullWidth = isFullWidthTeamPage(active)
   const calendarActive = active === 'team.schedule'
   const archive = useSidebarArchive(teamId, teamView && !fullWidth)
+
+  useCatalogAhead(teamId)
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const chatActive =
     props.chatShown !== false && Boolean(bergaSession) && props.agentSessionId === bergaSession

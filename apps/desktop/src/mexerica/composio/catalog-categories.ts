@@ -5,6 +5,8 @@ import type { ConnectorCategoryId } from '../../lib/connectorCategories.ts'
 type ExtraCategoryId =
   'meetings' | 'sales' | 'research' | 'social' | 'media' | 'maps' | 'finance' | 'ai' | 'yours'
 export type PluginCategoryId = ConnectorCategoryId | ExtraCategoryId
+/** A pick of the category filter: one of the grid's categories, or the services none takes. */
+export type CategoryPick = PluginCategoryId | 'more'
 
 /** Categories the native grid has no place for, each shown right after a native one. */
 const EXTRA_CATEGORIES: { id: ExtraCategoryId; title: string; after: ConnectorCategoryId }[] = [
