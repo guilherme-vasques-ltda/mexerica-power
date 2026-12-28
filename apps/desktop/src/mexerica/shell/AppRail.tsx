@@ -23,6 +23,7 @@ import { MailFailedMark } from '../mail/MailFailedMark'
 import { RailButton } from './RailButton'
 import { ProfileNews } from './ProfileNews'
 import { ResourceUseMenuItem } from './ResourceUseMenuItem'
+import { loadTeamToolPages } from './team-tool-pages'
 import { SkybergaControl } from '../skyberga/SkybergaControl'
 import { SkybergaEntry } from './SkybergaEntry'
 import { StatsMenuItem } from './StatsMenuItem'
@@ -237,6 +238,8 @@ export function AppRail({
           label={t('Catalog')}
           icon={<Blocks strokeWidth={1.8} aria-hidden />}
           aria-pressed={catalog.active}
+          onPointerEnter={() => void loadTeamToolPages()}
+          onFocus={() => void loadTeamToolPages()}
           onClick={catalog.onOpen}
         />
       )}
