@@ -31,6 +31,8 @@ const note = (text: string) => messages.push(text)
 const conversations: string[] = []
 const opened: string[] = []
 let history = true
+let drive = false
+const copies: unknown[] = []
 let approvals = false
 let approved = false
 let canManage = true
@@ -72,6 +74,16 @@ const trashed = () => ({
 
 Object.assign(dom, {
   api: {
+    mexericaDrive: async (team: string, op: { kind: string; input: unknown }) => {
+      assert.equal(team === 'team-a' || team === '', true)
+      if (op.kind === 'capabilities') return { ok: true, value: { botStorageDocuments: drive } }
+      if (op.kind === 'create') {
+        copies.push(op.input)
+
+        return { ok: true, value: { id: 'copy' } }
+      }
+      throw new Error('No other Drive action expected')
+    },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities')
         return {
@@ -143,6 +155,9 @@ mock.module('./DeliverableSubpage', () => ({
       ),
       props.children,
     ),
+}))
+mock.module('../../../components/Modal', () => ({
+  Modal: ({ children }: { children: ReactNode }) => children,
 }))
 mock.module('../../../components/ConfirmDialog', () => ({
   ConfirmDialog: (props: {
@@ -224,12 +239,51 @@ afterEach(() => {
   queryClient.clear()
   approvals = false
   approved = false
+  drive = false
+  copies.length = 0
   history = true
   canManage = true
   ops.length = 0
   messages.length = 0
   conversations.length = 0
   opened.length = 0
+})
+
+test('only an explicit confirmation copies version two into personal Drive, with no project data or sharing', async () => {
+  drive = true
+  approvals = true
+  approved = true
+  await within(historyPage(), async (view) => {
+    await settle(() => Boolean(find(view, 'Salvar no Drive')), 'approval')
+    await act(async () => button(view, 'Salvar no Drive').click())
+    assert.deepEqual(copies, [])
+    assert.match(text(view), /Documento do Drive pessoal/u)
+    await act(async () => button(view, 'Criar').click())
+    await settle(() => copies.length === 1, 'copy')
+    assert.deepEqual(copies, [
+      {
+        scope: 'personal',
+        title: 'Cópia de Projeto v2 · Plano',
+        folder: '',
+        template: false,
+        content: 'um\ndois\ntrês',
+      },
+    ])
+  })
+})
+
+test('an approval revoked while the dialog was open blocks the private copy', async () => {
+  drive = true
+  approvals = true
+  approved = true
+  await within(historyPage(), async (view) => {
+    await settle(() => Boolean(find(view, 'Salvar no Drive')), 'approval')
+    await act(async () => button(view, 'Salvar no Drive').click())
+    approved = false
+    await act(async () => button(view, 'Criar').click())
+    await settle(() => Boolean(view.container.querySelector('[role=alert]')), 'blocked')
+    assert.deepEqual(copies, [])
+  })
 })
 
 test('approve a displayed version and revoke its precise receipt without restoring it', async () => {
