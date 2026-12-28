@@ -40,9 +40,9 @@ const targetDeps = (
     sessionId: chat.sessionId,
     userId: chat.userId,
     messageId: message.messageId,
-      index: 0,
-      createdAt: time,
-      updatedAt: time,
+    index: 0,
+    createdAt: time,
+    updatedAt: time,
     role: 'user' as const,
     parts: [
       { type: 'reasoning', text: 'Private reasoning' },
