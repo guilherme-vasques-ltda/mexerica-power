@@ -33,6 +33,8 @@ struct HomeView: View {
     @State private var showProfile = false
     @State private var resumeTwoFactor = false
     @State private var showNewBot = false
+    @State private var showPrivateRoom = false
+    @State private var privateRoomEnabled = false
     @State private var showNewTask = false
     @State private var showNewGroupChat = false
     @State private var openAfterSheet: AgentPage.OpenChat?
@@ -171,6 +173,11 @@ struct HomeView: View {
             #if DEBUG
             .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-app-icons") { showProfile = true } }
             #endif
+            .sheet(isPresented: $showPrivateRoom) {
+                if let store {
+                    MexericaPrivateRoomView(token: store.token, ownerId: store.userId, bots: store.botsList)
+                }
+            }
             .sheet(isPresented: $showNewTask, onDismiss: {
                 if let openAfterSheet {
                     openChat = openAfterSheet
@@ -406,6 +413,12 @@ struct HomeView: View {
                 try? await Task.sleep(for: .seconds(15))
             }
         }
+        // This capability belongs to the account. Read it once instead of on each tab.
+        .task(id: store != nil) {
+            guard let store else { return }
+            let enabled = await MexericaPrivateRoomAPI.capabilities(token: store.token)
+            if !Task.isCancelled { privateRoomEnabled = enabled }
+        }
         // The workspace loads with the shell, not with one tab: a page opened first needs it too (#4040).
         .task(id: store != nil) {
             guard let store else { return }
@@ -498,7 +511,7 @@ struct HomeView: View {
 
     private var pageTitle: LocalizedStringKey {
         if usesMexericaBar, home.searchOpen { return "Search" }
-        return page == .chats ? "My Agents" : page.title
+        return page.title
     }
 
     /// DEBUG: allow UI checks to open a specific tab.
@@ -525,31 +538,40 @@ struct HomeView: View {
                 .disabled(store?.canStartTask != true)
             } else {
                 Menu {
-                    // The sheet lives on the Bots page, where the new Bot is listed (#3947).
-                    Button { show(.chats); showNewBot = true } label: {
-                        Label("New Bot", image: "home-tab-bots")
+                    if page == .chats, privateRoomEnabled {
+                        Button { showPrivateRoom = true } label: {
+                            Label("Nova conversa privada", systemImage: "lock")
+                        }
+                        .accessibilityIdentifier("home.new-private-chat")
                     }
-                    if home.showsSections, home.sections.count < BotSections.maxSections {
-                        Button { home.searchOpen = false; show(.chats); home.sheet = .create(withSessionId: nil) } label: {
-                            Label("New Session", image: "mx-session-add")
+                    Group {
+                        // The sheet lives on the Bots page, where the new Bot is listed (#3947).
+                        Button { show(.chats); showNewBot = true } label: {
+                            Label("New Bot", image: "home-tab-bots")
+                        }
+                        if home.showsSections, home.sections.count < BotSections.maxSections {
+                            Button { home.searchOpen = false; show(.chats); home.sheet = .create(withSessionId: nil) } label: {
+                                Label("New Session", image: "mx-session-add")
+                            }
+                        }
+                        // As on Desktop, a team with no Bot yet starts with one.
+                        if store?.botsList.isEmpty == false {
+                            Button { showNewGroupChat = true } label: {
+                                Label("New Group Chat", image: "lucide-users")
+                            }
+                        }
+                        if page == .inbox || usesMexericaBar {
+                            Button { showNewTask = true } label: {
+                                Label("New Task", image: "home-tab-tasks")
+                            }
                         }
                     }
-                    // As on Desktop, a team with no Bot yet starts with one.
-                    if store?.botsList.isEmpty == false {
-                        Button { showNewGroupChat = true } label: {
-                            Label("New Group Chat", image: "lucide-users")
-                        }
-                    }
-                    if page == .inbox || usesMexericaBar {
-                        Button { showNewTask = true } label: {
-                            Label("New Task", image: "home-tab-tasks")
-                        }
-                    }
+                    .disabled(store?.canStartTask != true)
                 } label: {
                     LucideIcon("plus", size: 16).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Create")
-                .disabled(store?.canStartTask != true)
+                .disabled(store?.canStartTask != true && !(page == .chats && privateRoomEnabled))
             }
             // On an iPhone both live in the account, in the floating bar.
             if !usesMexericaBar {

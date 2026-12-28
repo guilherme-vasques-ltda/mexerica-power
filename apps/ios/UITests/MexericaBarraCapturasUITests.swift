@@ -57,13 +57,12 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         shot("ajustes-\(style)")
     }
 
-    func testTheBotsPageGroupsPinsAndFolds() {
-        let berga = app.buttons["berga.toggle"]
+    func testTheBotsPageGroupsPinsAndShowsBergaInTheList() {
+        let berga = app.buttons["berga.row"]
         XCTAssertTrue(berga.waitForExistence(timeout: 25), "Berga is not on the Bots page")
-        berga.tap()
-        XCTAssertTrue(app.buttons["berga.row"].exists, "Folded, Berga can no longer be asked")
-        shot("bots-recolhido-\(style)")
-        berga.tap()
+        XCTAssertTrue(berga.isHittable)
+        XCTAssertFalse(app.buttons["berga.toggle"].exists)
+        shot("bots-lista-\(style)")
         group("bots.grouping", by: "Por status")
         for state in ["Trabalhando agora", "Prontos para ver", "Sem novidade"] {
             XCTAssertTrue(app.staticTexts[state].waitForExistence(timeout: 5), "No group for \(state)")

@@ -66,7 +66,6 @@ function TeamSessionPane({
     sessionId,
     channel,
     readOnly: ws.selectedSessionReadOnly,
-    companionId: ws.companion?.visible ? ws.companion.panel?.sessionId : undefined,
   })
 
   if (views !== retained) setRetained(views)

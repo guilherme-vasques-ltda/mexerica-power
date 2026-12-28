@@ -22,20 +22,76 @@ extension AgentStore {
     }
 }
 
-/// "All | Unread", the first row of a list.
+/// Keep the conversations close to the top, even when grouping is available.
 struct UnreadFilterRow: View {
+    let bots: Bool
     @Binding var unread: Bool
+    @Environment(MexericaHome.self) private var home: MexericaHome?
+    @Environment(AgentStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(BotGrouping.key) private var botGrouping = BotGrouping.section
+    @AppStorage(WorkGrouping.key) private var workGrouping = WorkGrouping.status
+    @Namespace private var filter
 
     var body: some View {
         HStack(spacing: 8) {
-            MexericaChip(title: Text("All"), selected: !unread) { unread = false }
-            MexericaChip(title: Text("Unread"), selected: unread) { unread = true }
+            option("All", value: false)
+            option("Unread", value: true)
             Spacer(minLength: 0)
+            if !unread {
+                if bots, home?.showsSections == true {
+                    groupMenu("Group Bots", id: "bots.grouping", selection: $botGrouping,
+                              options: [(.status, "By status"), (.section, "By section")])
+                } else if !bots, store.canGroupWork(in: home) {
+                    groupMenu("Group jobs", id: "work.grouping", selection: $workGrouping,
+                              options: [(.status, "By status"), (.project, "By project")])
+                }
+            }
         }
-        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("unread-filter")
+    }
+
+    private func option(_ label: LocalizedStringKey, value: Bool) -> some View {
+        let selected = unread == value
+        return Button { unread = value } label: {
+            Text(label)
+                .font(.subheadline.weight(selected ? .semibold : .medium))
+                .foregroundStyle(selected ? Theme.heading : Theme.muted)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background {
+                    if selected {
+                        Capsule().fill(Theme.sunken)
+                            .matchedGeometryEffect(id: "selection", in: filter)
+                    }
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: unread)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func groupMenu<Value: Hashable>(_ name: LocalizedStringKey, id: String,
+                                             selection: Binding<Value>, options: [(Value, LocalizedStringKey)]) -> some View {
+        Menu {
+            Picker(name, selection: selection) {
+                ForEach(options.indices, id: \.self) { i in Text(options[i].1).tag(options[i].0) }
+            }
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.body.weight(.medium))
+                .foregroundStyle(Theme.body)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text(name))
+        .accessibilityValue(Text(options.first { $0.0 == selection.wrappedValue }?.1 ?? name))
+        .accessibilityIdentifier(id)
     }
 }

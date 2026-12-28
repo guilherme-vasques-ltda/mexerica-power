@@ -38,7 +38,7 @@ export function isBotDetailsOpen(bot: string): boolean {
   return peek === bot || (!narrow.has(bot) && saved() && dismissedFor !== bot)
 }
 
-/** A manual peek stays open when the companion yields space, without saving a new preference. */
+/** A manual peek stays open when the chat widens, without saving a new preference. */
 export function setBotDetailsNarrow(bot: string, next: boolean): void {
   if (next === narrow.has(bot)) return
   if (next) narrow.add(bot)

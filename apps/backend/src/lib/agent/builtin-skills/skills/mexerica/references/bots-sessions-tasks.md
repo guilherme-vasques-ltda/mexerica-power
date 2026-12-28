@@ -42,6 +42,13 @@
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
 
+**Conversations on iPhone and iPad**
+
+- In **Bots** or **Jobs**, tap **Unread** to see new messages and **All** to return. The grouping menu sits beside the filters when sections or projects are available.
+- In **Bots**, tap **+** to create a Bot or group. If private conversations are available, you can start one here too.
+- In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
+- A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
+
 ## Commands on Desktop
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Bot or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.

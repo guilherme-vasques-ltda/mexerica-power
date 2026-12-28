@@ -71,7 +71,7 @@ test('with no room beside, the details close and open only as a look, keeping th
 test('making room for requested details keeps them open without changing the saved preference', () => {
   for (const preference of [false, true]) {
     setBotDetailsOpen('ana', preference)
-    // At 1280 px the Berga companion makes the chat narrow. Opening details hides it.
+    // A preview opened in a narrow chat stays visible as the chat widens.
     if (preference) dismissBotDetails('ana')
     setBotDetailsNarrow('ana', true)
     setBotDetailsOpen('ana', true)

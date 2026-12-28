@@ -192,11 +192,11 @@ struct MexericaBergaTests {
         check(none == nil && berga.needsComputer && berga.failure == .needsComputer && !berga.opening, "without a computer it says so and opens nothing")
         fake.chat = .success("berga-chat")
         let opened = await berga.open(locale: "pt-BR")
-        check(opened == "berga-chat" && !berga.needsComputer, "opening returns the person's conversation")
+        check(opened == "berga-chat" && berga.chatId == opened && !berga.needsComputer, "opening returns the person's conversation")
 
         let other = Fake()
         berga.use(other, scope: "b")
-        check(!berga.enabled && berga.waiting.count == 0 && berga.failure == nil, "another team starts over")
+        check(!berga.enabled && berga.chatId == nil && berga.waiting.count == 0 && berga.failure == nil, "another team starts over")
 
         let last = Fake()
         last.waitingNow = BergaWaiting(proposals: [all.proposals[1]])

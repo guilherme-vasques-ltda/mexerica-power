@@ -4,6 +4,7 @@ import UIKit
 /// `message-draft@1` (MEP-1742): recipient, subject and text, and a button that only copies.
 struct MessageDraftView: View {
     let draft: MessageDraft
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copies = 0
     @State private var copied = false
 
@@ -62,10 +63,14 @@ struct MessageDraftView: View {
                 LucideIcon(copied ? "check" : "copy", size: 14)
             }
             .font(Theme.Text.label.weight(.medium))
-            .frame(minHeight: 30)
+            .foregroundStyle(Theme.heading)
+            .padding(.horizontal, Theme.Space.medium)
+            .frame(minWidth: 44, minHeight: 44)
+            .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.button))
+            .contentTransition(.opacity)
         }
-        .buttonStyle(.bordered)
-        .tint(Theme.heading)
+        .buttonStyle(.plain)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: copied)
         .accessibilityIdentifier("chat.messageDraft.copy")
     }
 
@@ -90,6 +95,7 @@ struct MessageDraftView: View {
 /// `status-list@1` (MEP-1742): each item with its situation in words, problems first.
 struct StatusListView: View {
     let list: StatusList
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -100,19 +106,25 @@ struct StatusListView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            let layout = textSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Theme.Space.small))
             ForEach(Array(list.items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     LucideIcon(item.status.icon, size: 14).foregroundStyle(item.status.color)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: item.label).font(.subheadline).foregroundStyle(Theme.heading)
-                        if let detail = item.detail {
-                            Text(verbatim: detail).font(.footnote).foregroundStyle(Theme.body)
+                    layout {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: item.label).font(.subheadline).foregroundStyle(Theme.heading)
+                            if let detail = item.detail {
+                                Text(verbatim: detail).font(.footnote).foregroundStyle(Theme.body)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: item.status.word).font(.caption.weight(.medium)).foregroundStyle(item.status.color)
+                            .layoutPriority(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(verbatim: item.status.word).font(.caption.weight(.medium)).foregroundStyle(item.status.color)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -148,12 +160,12 @@ private extension StatusList.Status {
     }
 }
 
-private extension View {
-    /// The same surface as `InfoCardView`.
+extension View {
     func replyCard() -> some View {
-        padding(16)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+        return padding(Theme.Space.large)
             .frame(maxWidth: 520, alignment: .leading)
-            .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.outline))
+            .background(Theme.raised, in: shape)
+            .overlay(shape.strokeBorder(Theme.outline))
     }
 }

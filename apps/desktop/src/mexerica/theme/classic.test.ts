@@ -161,7 +161,6 @@ test('no fixed brand orange is left in our stylesheets', () => {
     '../projects-area/projects-area.css',
     '../plugins/plugins.css',
     '../shell/ardosia.css',
-    '../berga/berga-row.css',
     './states.css',
   ]
   // The Mexerica values themselves, which classic.css overrides.

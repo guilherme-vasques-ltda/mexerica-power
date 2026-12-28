@@ -41,13 +41,10 @@ struct AssistantMarkdown: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
-
-    private var rendered: String {
-        streaming ? StreamingMarkdown.closingOpenMarkers(in: text) : text
-    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let segments = MarkdownImages.segments(of: rendered, visualize: MexericaVisualize.enabled && !streaming)
+        let segments = MarkdownImages.segments(of: text, visualize: MexericaVisualize.enabled && !streaming)
         let firstText = segments.firstIndex { if case .markdown = $0 { return true }; return false }
         if segments.count == 1, case .markdown(let text) = segments[0] {
             markdownWithBlocks(text, selectionRequest: selectionRequest)
@@ -106,9 +103,16 @@ struct AssistantMarkdown: View {
                             }
                     case .block(let block):
                         UIBlockView(block: block, onLink: onLink)
+                            .transition(.opacity)
+                    case .incomplete where streaming:
+                        Text("Loading…").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                            .accessibilityIdentifier("chat.blockLoading")
+                    case .incomplete, .unavailable:
+                        Text("Item unavailable").font(Theme.Text.secondary).foregroundStyle(Theme.muted)
                     }
                 }
             }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: parts.last == .incomplete)
         }
     }
 
@@ -116,7 +120,7 @@ struct AssistantMarkdown: View {
     private func markdownWithCallouts(_ text: String, selectionRequest: Int) -> some View {
         let parts = MarkdownCallouts.segments(of: text)
         if parts.count == 1, case .markdown(let plain) = parts[0] {
-            markdown(plain, selectionRequest: selectionRequest)
+            markdownWithTaskLists(plain, selectionRequest: selectionRequest)
         } else {
             VStack(alignment: .leading, spacing: theme.spacings.paragraph) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
@@ -135,7 +139,7 @@ struct AssistantMarkdown: View {
 
     @ViewBuilder
     private func markdownWithTaskLists(_ text: String, selectionRequest: Int) -> some View {
-        let parts = MarkdownTaskLists.segments(of: text)
+        let parts = drawsBlocks ? MarkdownTaskLists.segments(of: text) : [.markdown(text)]
         if parts.count == 1, case .markdown(let plain) = parts[0] {
             markdown(plain, selectionRequest: selectionRequest)
         } else {
@@ -145,7 +149,9 @@ struct AssistantMarkdown: View {
                     case .markdown(let chunk):
                         markdown(chunk, selectionRequest: index == 0 ? selectionRequest : 0)
                     case .taskList(let items):
-                        ReadOnlyTaskListView(items: items)
+                        ReadOnlyTaskListView(items: items, showProgress: !streaming) { offset, item in
+                            markdown(item.text, selectionRequest: index == 0 && offset == 0 ? selectionRequest : 0)
+                        }
                     }
                 }
             }
@@ -153,7 +159,9 @@ struct AssistantMarkdown: View {
     }
 
     private func markdown(_ text: String, selectionRequest: Int) -> some View {
-        MarkdownTextRepresentable(text: text, theme: theme, typeSize: typeSize, plain: false, keepsLineBreaks: keepsLineBreaks, selectable: true, selectionRequest: selectionRequest, onLink: onLink, chips: chips)
+        // Complete markers only in prose. A synthetic fence must never finish a UI block.
+        let rendered = streaming ? StreamingMarkdown.closingOpenMarkers(in: text) : text
+        return MarkdownTextRepresentable(text: rendered, theme: theme, typeSize: typeSize, plain: false, keepsLineBreaks: keepsLineBreaks, selectable: true, selectionRequest: selectionRequest, onLink: onLink, chips: chips)
     }
 
     static var theme: MarkdownTheme {
@@ -168,9 +176,9 @@ struct AssistantMarkdown: View {
         theme.fonts.largeTitle = Theme.Text.uiFont(.title3, weight: .bold)
         theme.fonts.title = Theme.Text.uiFont(.body, weight: .semibold)
         theme.fonts.footnote = Theme.Text.uiFont(.footnote)
-        theme.spacings.paragraph = 22
-        theme.spacings.headingBefore = 24
-        theme.spacings.list = 12
+        theme.spacings.paragraph = Theme.Space.medium
+        theme.spacings.headingBefore = Theme.Space.page
+        theme.spacings.list = Theme.Space.small
         return theme
     }
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Testing
 @testable import nuphos_ios
@@ -569,6 +570,9 @@ enum ChatRowTests {
         #expect(answer == ["text:Here it is.", "tool.card", "text:Anything else?"], "\(answer)")
         let folded = rows([tool("a"), block(), tool("b"), text("Done.")])
         #expect(folded == ["work[run:tool.a run:tool.b]", "tool.card", "text:Done."], "\(folded)")
+        let fence = "```mexerica-ui\n" + #"{"v":1,"type":"message-draft","props":{"body":"Oi!"}}"# + "\n```"
+        let inline = rows([tool("a"), text(fence), tool("b"), text("Done.")])
+        #expect(inline == ["work[run:tool.a run:tool.b]", "text:\(fence)", "text:Done."])
         let failed = rows([text("Here it is."), block(.outputError), text("Sorry.")])
         #expect(failed == ["text:Here it is.", "run:tool.card", "text:Sorry."], "\(failed)")
     }

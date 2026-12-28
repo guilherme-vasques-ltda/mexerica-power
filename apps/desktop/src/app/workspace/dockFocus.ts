@@ -22,9 +22,8 @@ function composerBox(dock: HTMLElement) {
     candidates &&
     [...candidates].find(
       (el) =>
-        !el.closest('[data-berga-companion]') &&
-        (!el.checkVisibility ||
-          el.checkVisibility({ opacityProperty: true, visibilityProperty: true })),
+        !el.checkVisibility ||
+        el.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
     )
   )
 }
@@ -50,9 +49,6 @@ export function moveFocusWithDock(dock: HTMLElement | null, opening: boolean) {
 /** F6 / ⇧F6 move the caret between the sidebar, the conversation and the open dock. */
 export function cycleFocusRegion(dock: HTMLElement | null, dockOpen: boolean, step: 1 | -1) {
   const sidebar = document.querySelector<HTMLElement>('[data-focus-region="sidebar"]')
-  const side = dock
-    ?.closest('.berga-workspace')
-    ?.querySelector<HTMLElement>('[data-berga-companion]')
   const box = dock && composerBox(dock)
   const regions: { root: Element; focus: () => void }[] = []
 
@@ -64,23 +60,11 @@ export function cycleFocusRegion(dock: HTMLElement | null, dockOpen: boolean, st
       focus: () => (row ?? sidebar.querySelector<HTMLElement>('nav button'))?.focus(),
     })
   }
-  if (box && !side?.contains(box)) {
+  if (box) {
     const session = box.closest('[data-workspace-focus-surface="session"]') ?? box
 
     regions.push({ root: session, focus: () => focusAtEnd(box) })
   }
-  if (side)
-    regions.push({
-      root: side,
-      focus: () => {
-        const editor = [
-          ...side.querySelectorAll<HTMLElement>('[contenteditable="true"].atlas-composer'),
-        ].find((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-
-        if (editor) focusAtEnd(editor)
-        else side.focus()
-      },
-    })
   if (dock && dockOpen) regions.push({ root: dock, focus: () => focusDockContent(dock) })
   const active = document.activeElement
   const current = regions.findIndex((region) => active && region.root.contains(active))

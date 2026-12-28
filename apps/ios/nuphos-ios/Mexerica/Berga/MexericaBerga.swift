@@ -201,6 +201,7 @@ final class MexericaBergaStore {
     private(set) var lastReadFailed = false
     private(set) var needsComputer = false
     private(set) var opening = false
+    private(set) var chatId: String?
     /// The proposal being answered, so its buttons wait.
     private(set) var answering: String?
     private(set) var changing = false
@@ -226,6 +227,7 @@ final class MexericaBergaStore {
         lastReadFailed = false
         needsComputer = false
         opening = false
+        chatId = nil
         answering = nil
         requestsOpen = false
         confirming = nil
@@ -301,6 +303,7 @@ final class MexericaBergaStore {
             let sessionId = try await source.openChat(locale: locale)
             guard asked == scope else { return nil }
             needsComputer = false
+            chatId = sessionId
             return sessionId
         } catch BergaSourceError.needsComputer {
             guard asked == scope else { return nil }

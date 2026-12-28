@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Offline copies only. Capture actual list/header/empty-chat ancestors; never send a push.
@@ -96,16 +97,16 @@ final class BotRuntimeAvatarUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Release notes"].firstMatch.waitForExistence(timeout: 10))
         app.staticTexts["Release notes"].firstMatch.tap()
         let group = app.staticTexts["Everyone here sees each message and decides for themselves whether to reply, as in any group chat."]
-        let intro = app.staticTexts["This is where you and Release notes get things done. Talk about what you want help with, and shape how you work together."]
+        let intro = app.staticTexts["What do you need today?"]
         if typing {
             // A Bot typing its first message hides the intro (#5748).
             XCTAssertTrue(app.otherElements["Release notes is thinking"].firstMatch.waitForExistence(timeout: 10))
             XCTAssertFalse(intro.exists)
             XCTAssertFalse(group.exists)
         } else if faces.count == 1, faces[0]["agent"] != nil {
-            // A Bot's own chat (its one face is the Bot) introduces the Bot, as on Desktop and Android (#4578).
+            // A private chat starts with a single question, instead of the group notice.
             XCTAssertTrue(intro.waitForExistence(timeout: 10))
-            XCTAssertTrue(app.staticTexts["You can start by telling Release notes what you would like to do."].exists)
+            XCTAssertFalse(app.staticTexts["You can start by telling Release notes what you would like to do."].exists)
             XCTAssertFalse(group.exists)
         } else {
             XCTAssertTrue(group.waitForExistence(timeout: 10))

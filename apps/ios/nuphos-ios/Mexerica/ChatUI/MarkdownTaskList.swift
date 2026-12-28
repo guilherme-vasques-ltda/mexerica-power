@@ -7,7 +7,7 @@ struct MarkdownTaskItem: Equatable, Sendable {
 }
 
 /// Detects GFM task list blocks (`- [ ]` / `- [x]`) outside fenced code blocks
-/// so iOS renders them as clean read-only checklists with SF Symbols and a count header.
+/// so iOS renders them as clean read-only checklists with a count header.
 enum MarkdownTaskLists {
     enum Segment: Equatable, Sendable {
         case markdown(String)
@@ -28,14 +28,15 @@ enum MarkdownTaskLists {
         let afterMark = box.dropFirst()
         guard afterMark.hasPrefix("] ") else { return nil }
         let label = String(afterMark.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+        guard !label.isEmpty else { return nil }
         return MarkdownTaskItem(checked: mark == "x" || mark == "X", text: label, depth: spaces / 2)
     }
 
     static func segments(of text: String) -> [Segment] {
-        guard text.contains("[ ]") || text.contains("[x]") || text.contains("[X]") else {
+        guard text.contains(" ["), text.contains("[ ]") || text.contains("[x]") || text.contains("[X]") else {
             return [.markdown(text)]
         }
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         var result: [Segment] = []
         var buffer: [Substring] = []
         var items: [MarkdownTaskItem] = []
@@ -57,19 +58,12 @@ enum MarkdownTaskLists {
         }
 
         for line in lines {
-            let trimmed = line.drop(while: { $0 == " " })
-            if let open = fence {
-                buffer.append(line)
-                if trimmed.hasPrefix(open) { fence = nil }
-                continue
-            }
-            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+            if MarkdownFence.consume(line, open: &fence) {
                 flushTasks()
-                fence = trimmed.prefix(3)
                 buffer.append(line)
                 continue
             }
-            if let item = parseItemLine(line) {
+            if let item = parseItemLine(line), item.depth < 2 || !items.isEmpty {
                 flushMarkdown()
                 items.append(item)
             } else {
@@ -83,42 +77,40 @@ enum MarkdownTaskLists {
     }
 }
 
-struct ReadOnlyTaskListView: View {
+/// A checklist belongs to the reply. Each label uses the same formatting, links and
+/// text selection as a paragraph. The count only appears after the stream settles.
+struct ReadOnlyTaskListView<Label: View>: View {
     let items: [MarkdownTaskItem]
-
-    private var doneCount: Int { items.filter(\.checked).count }
+    let showProgress: Bool
+    @ViewBuilder let label: (Int, MarkdownTaskItem) -> Label
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if items.count >= 3 {
-                HStack(spacing: 8) {
-                    Text(String(localized: "\(doneCount) of \(items.count)"))
-                        .font(.caption.weight(.medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    ProgressView(value: Double(doneCount), total: Double(items.count))
-                        .tint(.green)
+        VStack(alignment: .leading, spacing: Theme.Space.small) {
+            if showProgress, items.count >= 3 {
+                let done = items.count { $0.checked }
+                HStack(spacing: Theme.Space.small) {
+                    Text(String(localized: "\(done) of \(items.count)"))
+                        .font(Theme.Text.label.weight(.medium).monospacedDigit())
+                        .foregroundStyle(Theme.muted)
+                        .layoutPriority(1)
+                    ProgressView(value: Double(done), total: Double(items.count))
+                        .tint(Theme.success)
+                        .accessibilityHidden(true)
                 }
             }
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: item.checked ? "checkmark.circle.fill" : "circle")
-                        .font(.subheadline)
-                        .foregroundStyle(item.checked ? Color.green : Color.secondary)
+            ForEach(Array(items.enumerated()), id: \.offset) { offset, item in
+                HStack(alignment: .top, spacing: Theme.Space.small) {
+                    LucideIcon(item.checked ? "circle-check" : "circle")
+                        .foregroundStyle(item.checked ? Theme.success : Theme.muted)
                         .padding(.top, 2)
-                        .accessibilityHidden(true)
-                    Text(item.text)
-                        .font(.body)
-                        .strikethrough(item.checked, color: .secondary)
-                        .foregroundStyle(item.checked ? .secondary : .primary)
+                    label(offset, item)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.leading, CGFloat(min(item.depth, 4)) * 20)
+                .padding(.leading, CGFloat(min(item.depth, 3)) * Theme.Space.large)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(item.checked ? String(localized: "Done") : String(localized: "Pending")): \(item.text)")
+                .accessibilityValue(item.checked ? String(localized: "Done") : String(localized: "Pending"))
             }
         }
-        .padding(10)
-        .background(Color.secondary.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityIdentifier("chat.taskList")
     }
 }

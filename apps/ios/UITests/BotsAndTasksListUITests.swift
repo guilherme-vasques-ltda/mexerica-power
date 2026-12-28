@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Bots and Tasks list what the Desktop sidebar lists (#2703): a Bot's chat
@@ -243,7 +244,7 @@ final class BotsAndTasksListUITests: XCTestCase {
     private func teammatesTask(_ title: String) -> XCUIElement {
         launch(page: "agent")
         let row = app.staticTexts[title].firstMatch
-        XCTAssertTrue(app.buttons["work.grouping"].waitForExistence(timeout: 10) || app.staticTexts["Your jobs"].exists, "Tasks did not load")
+        XCTAssertTrue(app.descendants(matching: .any)["unread-filter"].firstMatch.waitForExistence(timeout: 10), "Tasks did not load")
         for _ in 0..<5 where !row.exists || row.frame.maxY > app.buttons["home.dock.bots"].frame.minY - 40 { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.isHittable, "\(title) is not listed")
         return row

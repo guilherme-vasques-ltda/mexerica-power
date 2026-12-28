@@ -46,7 +46,7 @@ enum SessionMention {
 
     /// The sessions whose title or first message answers the query, newest first, as desktop matches them.
     static func sessions(_ rows: [any MentionTarget], matching query: String) -> [any MentionTarget] {
-        Array(rows.filter { matches($0.title, query) || matches($0.firstMessage, query) }.prefix(5))
+        Array(rows.lazy.filter { matches($0.title, query) || matches($0.firstMessage, query) }.prefix(5))
     }
 
     /// What an `@` in a chat offers, as desktop (#6254): the chat's own agents first,

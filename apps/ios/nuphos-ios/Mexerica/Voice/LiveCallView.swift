@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// How the composer starts a live call; set on a chat that can take one wherever voice is on.
@@ -148,10 +149,10 @@ struct LiveCallComposerButton: View {
         if let entry, !LiveCallCenter.shared.active {
             Button { tap(entry) } label: {
                 Image(systemName: "waveform")
-                    .font(.system(size: 15, weight: .bold))
-                    .frame(width: 34, height: 34)
-                    .foregroundStyle(Theme.chatCanvas)
-                    .background(Theme.heading.opacity(entry.blocker == nil ? 1 : 0.3), in: Circle())
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(entry.blocker == nil ? Theme.body : Theme.muted)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Call the Bot")

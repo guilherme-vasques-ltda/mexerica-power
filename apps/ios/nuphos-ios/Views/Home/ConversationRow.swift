@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A Task row: its runtime on a tile, the title, then a dot-separated meta line,
@@ -98,16 +99,14 @@ extension ConversationRow where Accessory == EmptyView {
     }
 }
 
-/// The Bots and Tasks row, laid out as Messages lays out a chat: the state in a
-/// leading gutter, so the time and chevron never move; the avatar; then the title
-/// with its time and chevron over the detail. Bots and Tasks share its columns.
+/// The same columns for Bots and Tasks, including conversations with no last activity yet.
 struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View {
     let title: String
     /// A Bot's function, as a tag after its name.
     var tag: String?
-    let time: Date
+    var time: Date? = nil
     var depth = 0
-    /// A spinner in place of the chevron while the row's chat is made.
+    /// A spinner while the chat is made.
     var busy = false
     @ViewBuilder var gutter: Gutter
     @ViewBuilder var avatar: Avatar
@@ -134,18 +133,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                                 .foregroundStyle(Theme.heading)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let tag { BotRoleTag(title: tag) }
-                            HStack(spacing: 6) {
-                                Text(HistoryTime.stamp(time))
-                                    .font(.footnote.monospacedDigit())
-                                    .foregroundStyle(Theme.stamp)
-                                    .lineLimit(1)
-                                Group {
-                                    if busy { ProgressView().controlSize(.mini) } else { Image(systemName: "chevron.forward") }
-                                }
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Theme.stamp)
-                                .accessibilityHidden(true)
-                            }
+                            stamp
                         }
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -156,19 +144,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                                 .layoutPriority(1)
                             if let tag { BotRoleTag(title: tag).padding(.leading, 7) }
                             Spacer(minLength: 8)
-                            Text(HistoryTime.stamp(time))
-                                .font(.footnote.monospacedDigit())
-                                .foregroundStyle(Theme.stamp)
-                                .lineLimit(1)
-                                // A long title is cut before its time.
-                                .fixedSize()
-                            Group {
-                                if busy { ProgressView().controlSize(.mini) } else { Image(systemName: "chevron.forward") }
-                            }
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.stamp)
-                            .padding(.leading, 11.2)
-                            .accessibilityHidden(true)
+                            stamp.fixedSize()
                         }
                     }
                     HStack(spacing: 8) {
@@ -182,9 +158,21 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
             }
             .padding(.leading, CGFloat(depth) * ThreadTree.indent)
         }
-        .padding(.top, 12)
-        .padding(.bottom, 14.5)
+        .frame(minHeight: ListRowMetrics.avatar)
+        .padding(.vertical, 12)
         .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var stamp: some View {
+        if busy {
+            ProgressView().controlSize(.small)
+        } else if let time {
+            Text(HistoryTime.stamp(time))
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(Theme.stamp)
+                .lineLimit(1)
+        }
     }
 }
 

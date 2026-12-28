@@ -15,10 +15,25 @@ enum MarkdownTaskListTests {
         ])
     }
 
+    @Test static func keepsFormattedLabelsAndProseOnEitherSide() {
+        let text = "Hoje\n- [x] **Pedido**\n- [ ] [Abrir](https://example.com)\nFim"
+        #expect(MarkdownTaskLists.segments(of: text) == [
+            .markdown("Hoje"),
+            .taskList([
+                MarkdownTaskItem(checked: true, text: "**Pedido**", depth: 0),
+                MarkdownTaskItem(checked: false, text: "[Abrir](https://example.com)", depth: 0),
+            ]),
+            .markdown("Fim"),
+        ])
+    }
+
     @Test static func ignoresFencedCodeAndOrdinaryBullets() {
         let fenced = "```md\n- [x] Inside code\n```"
         #expect(MarkdownTaskLists.segments(of: fenced) == [.markdown(fenced)])
 
+        for example in ["````md\n```\n- [x] Example\n````", "    - [x] Code", "- [ ] "] {
+            #expect(MarkdownTaskLists.segments(of: example) == [.markdown(example)])
+        }
         let bullets = "- Plain bullet\n- Another bullet"
         #expect(MarkdownTaskLists.segments(of: bullets) == [.markdown(bullets)])
     }

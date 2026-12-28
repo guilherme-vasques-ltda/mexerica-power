@@ -11,6 +11,7 @@ import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposa
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
+import { FollowUps } from '../../../mexerica/mail/FollowUps'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 import { HistoryExcerpt } from '../../../mexerica/search/HistoryExcerpt'
 import { useSearchHistory } from '../../../mexerica/search/historyPage'
@@ -143,7 +144,9 @@ export function Conversation({
 
   const hasHeaderOverlay = Boolean(onDockToSidebar)
   const responseRevision = `${String(tab.messages.length)}:${lastMsg?.id ?? ''}:${String(tab.streaming)}`
-  const showAddons = Boolean(teamId && visible && !tab.foreign && !tab.readOnly && !tab.unsaved)
+  const showAddons = visible && !tab.foreign && !tab.readOnly && !tab.unsaved
+  const berga =
+    tab.berga && showAddons && teamId && currentUserId ? { teamId, userId: currentUserId } : null
 
   return (
     <div className="relative flex-1 min-h-0">
@@ -209,25 +212,22 @@ export function Conversation({
               onMessageFeedback={onMessageFeedback}
               onRequestFeedbackComment={setFeedbackCommentFor}
             />
-            {tab.berga && showAddons && teamId && currentUserId && (
+            {berga && (
               <>
+                <FollowUps key={tab.sessionId} scope={berga} compact />
                 <BergaInlineProposals
                   key={`proposals:${teamId}:${tab.sessionId}`}
-                  teamId={teamId}
-                  userId={currentUserId}
+                  {...berga}
                   sessionId={tab.sessionId}
                   visible={visible}
                   responseRevision={responseRevision}
                   onOpenSession={
-                    onOpenNuphosLink ? (id) => onOpenNuphosLink(sessionHref(teamId, id)) : undefined
+                    onOpenNuphosLink
+                      ? (id) => onOpenNuphosLink(sessionHref(berga.teamId, id))
+                      : undefined
                   }
                 />
-                <BergaVisualGuide
-                  teamId={teamId}
-                  userId={currentUserId}
-                  visible={visible}
-                  onAskBerga={onSendPrompt}
-                />
+                <BergaVisualGuide {...berga} visible={visible} onAskBerga={onSendPrompt} />
               </>
             )}
             {showAddons && teamId && !tab.slackThread && (

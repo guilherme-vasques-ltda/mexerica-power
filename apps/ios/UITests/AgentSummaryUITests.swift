@@ -49,6 +49,22 @@ final class AgentSummaryUITests: XCTestCase {
         app.buttons["Close summary"].tap()
     }
 
+    func testOpeningSummaryWhileWritingKeepsTheDraft() {
+        continueAfterFailure = false
+        let app = launch(empty: true)
+        let editor = app.textViews["Ask Mexerica anything…"].firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        editor.typeText("Still writing")
+        app.buttons["agent-summary-button"].tap()
+        let close = app.buttons["Close summary"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertEqual(editor.value as? String, "Still writing")
+    }
+
     /// A question answered from the summary closes, and leaves the summary's list.
     func testAnAnswerClosesTheQuestion() throws {
         continueAfterFailure = false

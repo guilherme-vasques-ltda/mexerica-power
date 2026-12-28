@@ -207,6 +207,8 @@ enum MexericaUIBlocks {
     enum Segment: Equatable, Sendable {
         case markdown(String)
         case block(UIBlock)
+        case incomplete
+        case unavailable
     }
 
     static func segments(of text: String) -> [Segment] {
@@ -216,27 +218,20 @@ enum MexericaUIBlocks {
         var fence: (mark: Character, run: Int)?
         var other: (mark: Character, run: Int)?
         var body: [Substring] = []
-        var opener: Substring = ""
         func flush() {
             let chunk = prose.joined(separator: "\n")
             if !chunk.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { segments.append(.markdown(chunk)) }
             prose = []
         }
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+        for line in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             let mark = trimmed.first.flatMap { $0 == "`" || $0 == "~" ? $0 : nil }
             let run = mark.map { m in trimmed.prefix { $0 == m }.count } ?? 0
             if let open = fence {
                 if mark == open.mark, run >= open.run, trimmed.allSatisfy({ $0 == open.mark }) {
                     let code = body.joined(separator: "\n")
-                    if let block = UIBlock.fromFence(code) {
-                        flush()
-                        segments.append(.block(block))
-                    } else {
-                        prose.append(opener)
-                        prose.append(contentsOf: body)
-                        prose.append(line)
-                    }
+                    flush()
+                    segments.append(UIBlock.fromFence(code).map(Segment.block) ?? .unavailable)
                     fence = nil
                     body = []
                 } else {
@@ -252,7 +247,6 @@ enum MexericaUIBlocks {
             if let mark, run >= 3 {
                 if trimmed.dropFirst(run).trimmingCharacters(in: .whitespaces) == UIBlock.fence {
                     fence = (mark, run)
-                    opener = line
                     continue
                 }
                 other = (mark, run)
@@ -260,6 +254,8 @@ enum MexericaUIBlocks {
             prose.append(line)
         }
         flush()
-        return segments.isEmpty ? [.markdown("")] : segments
+        // Never render an unfinished payload as source or make its draft available to copy.
+        if fence != nil { segments.append(.incomplete) }
+        return segments.isEmpty ? [.markdown(text)] : segments
     }
 }

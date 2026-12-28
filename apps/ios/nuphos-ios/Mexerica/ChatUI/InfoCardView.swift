@@ -18,6 +18,8 @@ struct UIBlockView: View {
 struct InfoCardView: View {
     let card: InfoCard
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ScaledMetric(relativeTo: .title2) private var columnWidth: CGFloat = 130
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -29,7 +31,8 @@ struct InfoCardView: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .topLeading)], alignment: .leading, spacing: 12) {
+            let size: GridItem.Size = textSize.isAccessibilitySize ? .flexible() : .adaptive(minimum: columnWidth)
+            LazyVGrid(columns: [GridItem(size, alignment: .topLeading)], alignment: .leading, spacing: Theme.Space.medium) {
                 ForEach(Array(card.stats.enumerated()), id: \.offset) { _, stat in
                     StatView(stat: stat, locale: locale)
                 }
@@ -39,10 +42,7 @@ struct InfoCardView: View {
                 Text(footer.joined(separator: " · ")).font(.caption).foregroundStyle(Theme.muted)
             }
         }
-        .padding(16)
-        .frame(maxWidth: 520, alignment: .leading)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.outline))
+        .replyCard()
         .accessibilityIdentifier("chat.infoCard")
     }
 }
@@ -54,11 +54,16 @@ private struct StatView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(stat.label).font(.footnote).foregroundStyle(Theme.muted)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(InfoCardFormat.value(stat.value, locale: locale)).font(.title2.weight(.bold)).foregroundStyle(Theme.heading)
-                if let unit = stat.unit {
-                    Text(unit).font(.footnote).foregroundStyle(Theme.muted)
+            let value = Text(InfoCardFormat.value(stat.value, locale: locale))
+                .font(.title2.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.heading)
+            if let unit = stat.unit {
+                let suffix = Text(unit).font(.footnote).foregroundStyle(Theme.muted)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) { value; suffix }
+                    VStack(alignment: .leading, spacing: 2) { value; suffix }
                 }
+            } else {
+                value
             }
             if let delta = stat.delta { DeltaBadge(delta: delta) }
         }
