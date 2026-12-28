@@ -176,19 +176,26 @@ export const opencodeProviderScenarios: Scenario[] = [
           throw new Error(`The stubs were asked for ${JSON.stringify(asked)}`)
         await details(page, 'Acme gateway B')
 
-        // OpenCode reads the key from the launch, never from its config file. The workspace is
-        // <data dir>/users/<user>/workspace; each added runtime is under instances.
+        // The workspace is <data dir>/users/<user>/workspace; added runtimes are under instances.
         const workspace =
           (await page.evaluate(() => window.api.localRuntimeGetState())).workspace ?? ''
         const instanceDir = (id: string) =>
           join(dirname(dirname(dirname(workspace))), 'instances', id)
-        const config = files(instanceDir(second))
+        const gateways = files(instanceDir(second))
           .filter((file) => file.endsWith('opencode.json'))
-          .map((file) => readFileSync(join(instanceDir(second), file), 'utf8'))
-          .join('')
+          .map((file) => {
+            const config = JSON.parse(readFileSync(join(instanceDir(second), file), 'utf8')) as {
+              provider?: Record<string, { options?: { baseURL?: string; apiKey?: unknown } }>
+            }
 
-        if (!config.includes(b.url) || !config.includes('{env:NUPHOS_OPENCODE_PROVIDER_KEY}'))
-          throw new Error(`B's opencode.json: ${config}`)
+            return config.provider?.['nuphos-custom']?.options
+          })
+          .filter((options) => options !== undefined)
+
+        if (!gateways.some(({ baseURL }) => baseURL === b.url))
+          throw new Error("B's opencode.json did not contain its gateway address")
+        if (gateways.some((options) => 'apiKey' in options))
+          throw new Error("B's keyless gateway unexpectedly configured an access key")
 
         await remove(first)
         added.shift()
