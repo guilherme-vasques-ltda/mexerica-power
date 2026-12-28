@@ -540,6 +540,7 @@ jobs:
       artifact_digest: ${{ steps.artifact.outputs.artifact-digest }}
       receipt: ${{ steps.receipt.outputs.receipt }}
       receipt_digest: ${{ steps.receipt.outputs.digest }}
+      receipt_attempt: ${{ steps.receipt.outputs.attempt }}
     defaults:
       run:
         shell: bash
@@ -677,6 +678,8 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           artifact-ids: ${{ needs.conferir.outputs.artifact }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
           digest-mismatch: error
           path: ${{ runner.temp }}/desktop-candidate
       - name: Verify the receipt and stage the versioned objects
@@ -690,9 +693,10 @@ jobs:
           ARTIFACT_DIGEST: ${{ needs.conferir.outputs.artifact_digest }}
           APPROVED_RECEIPT: ${{ needs.conferir.outputs.receipt }}
           APPROVED_DIGEST: ${{ needs.conferir.outputs.receipt_digest }}
+          APPROVED_RECEIPT_ATTEMPT: ${{ needs.conferir.outputs.receipt_attempt }}
           DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
-          DESKTOP_FEED_R2_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_R2_ACCESS_KEY_ID }}
-          DESKTOP_FEED_R2_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_R2_SECRET_ACCESS_KEY }}
+          DESKTOP_FEED_FILES_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_FILES_ACCESS_KEY_ID }}
+          DESKTOP_FEED_FILES_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_FILES_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$GITHUB_WORKFLOW_SHA" ]
@@ -727,6 +731,8 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           artifact-ids: ${{ needs.conferir.outputs.artifact }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
           digest-mismatch: error
           path: ${{ runner.temp }}/desktop-candidate
       - name: Verify the receipt, sign and promote
@@ -740,10 +746,13 @@ jobs:
           ARTIFACT_DIGEST: ${{ needs.conferir.outputs.artifact_digest }}
           APPROVED_RECEIPT: ${{ needs.conferir.outputs.receipt }}
           APPROVED_DIGEST: ${{ needs.conferir.outputs.receipt_digest }}
+          APPROVED_RECEIPT_ATTEMPT: ${{ needs.conferir.outputs.receipt_attempt }}
           DESKTOP_RELEASE_ED25519_PKCS8_B64: ${{ secrets.DESKTOP_RELEASE_ED25519_PKCS8_B64 }}
           DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
-          DESKTOP_FEED_R2_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_R2_ACCESS_KEY_ID }}
-          DESKTOP_FEED_R2_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_R2_SECRET_ACCESS_KEY }}
+          DESKTOP_FEED_FILES_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_FILES_ACCESS_KEY_ID }}
+          DESKTOP_FEED_FILES_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_FILES_SECRET_ACCESS_KEY }}
+          DESKTOP_FEED_ANNOUNCEMENT_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_ANNOUNCEMENT_ACCESS_KEY_ID }}
+          DESKTOP_FEED_ANNOUNCEMENT_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_ANNOUNCEMENT_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$GITHUB_WORKFLOW_SHA" ]

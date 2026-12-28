@@ -56,7 +56,7 @@ export async function stageDesktopFiles({ dir, receipt, approval, store }) {
       bytes.length === approved.size && desktopDigest(bytes) === approved.sha256,
       `Local file differs: ${name}`,
     )
-    await store.put(key, bytes, null, true)
+    await store.stageFile(key, bytes)
     await store.verifyOriginFile(key, approved)
   }
 }

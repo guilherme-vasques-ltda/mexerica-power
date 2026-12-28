@@ -5,11 +5,11 @@ import { join } from 'node:path'
 import { desktopUpdates } from '../../electron/mexerica/desktop-update-channel.ts'
 
 import {
+  desktopReceiptAttempt,
   desktopToolsApproval,
   githubApprovalApi,
-  PUBLICATION_ENV,
 } from './desktop-feed-approval.mjs'
-import { approvedRecoveryInput, requirePublicCheckApproval } from './desktop-feed-external.mjs'
+import { approvedRecoveryInput } from './desktop-feed-external.mjs'
 import { publishDesktopAnnouncement, stageDesktopFiles } from './desktop-feed-publication.mjs'
 import { makeReceipt } from './desktop-feed-release.mjs'
 import { desktopFeedStore } from './desktop-feed-store.mjs'
@@ -17,8 +17,11 @@ import { desktopFeedStore } from './desktop-feed-store.mjs'
 const [command, dir] = process.argv.slice(2)
 const env = process.env
 
-if (env.GITHUB_RUN_ATTEMPT !== '1')
-  throw new Error('Dispatch a new run for another Desktop approval')
+const receiptAttempt = desktopReceiptAttempt(
+  command,
+  env.GITHUB_RUN_ATTEMPT,
+  env.APPROVED_RECEIPT_ATTEMPT,
+)
 const api = githubApprovalApi(env)
 const policy = approvedRecoveryInput(env.SIGNED_POLICY, desktopUpdates)
 
@@ -34,22 +37,32 @@ const cut = {
   workflow: env.GITHUB_WORKFLOW_SHA,
   version: env.VERSION,
   run: env.GITHUB_RUN_ID,
-  attempt: env.GITHUB_RUN_ATTEMPT,
+  attempt: receiptAttempt,
   artifact: env.ARTIFACT_ID,
   artifactDigest: env.ARTIFACT_DIGEST,
   previousTools: tools,
   policyDigest: policy.id,
 }
 const store = desktopFeedStore({
-  R2_ACCOUNT_ID: env.DESKTOP_FEED_R2_ACCOUNT_ID,
-  R2_DOWNLOADS_ACCESS_KEY_ID: env.DESKTOP_FEED_R2_ACCESS_KEY_ID,
-  R2_DOWNLOADS_SECRET_ACCESS_KEY: env.DESKTOP_FEED_R2_SECRET_ACCESS_KEY,
+  files: {
+    R2_ACCOUNT_ID: env.DESKTOP_FEED_R2_ACCOUNT_ID,
+    R2_DOWNLOADS_ACCESS_KEY_ID: env.DESKTOP_FEED_FILES_ACCESS_KEY_ID,
+    R2_DOWNLOADS_SECRET_ACCESS_KEY: env.DESKTOP_FEED_FILES_SECRET_ACCESS_KEY,
+  },
+  announcements: {
+    R2_ACCOUNT_ID: env.DESKTOP_FEED_R2_ACCOUNT_ID,
+    R2_DOWNLOADS_ACCESS_KEY_ID: env.DESKTOP_FEED_ANNOUNCEMENT_ACCESS_KEY_ID,
+    R2_DOWNLOADS_SECRET_ACCESS_KEY: env.DESKTOP_FEED_ANNOUNCEMENT_SECRET_ACCESS_KEY,
+  },
 })
 if (command === 'receipt') {
   const { receipt, sha256 } = await makeReceipt(dir, cut)
 
   await writeFile(join(env.RUNNER_TEMP, 'desktop-receipt.json'), receipt)
-  await appendFile(env.GITHUB_OUTPUT, `receipt=${receipt.toString('base64')}\ndigest=${sha256}\n`)
+  await appendFile(
+    env.GITHUB_OUTPUT,
+    `receipt=${receipt.toString('base64')}\ndigest=${sha256}\nattempt=${receiptAttempt}\n`,
+  )
   await appendFile(
     env.GITHUB_STEP_SUMMARY,
     [
@@ -61,7 +74,7 @@ if (command === 'receipt') {
       `- Run / attempt: \`${cut.run}\` / \`${cut.attempt}\``,
       `- Artifact: \`${cut.artifact}\` / SHA-256 \`${cut.artifactDigest}\``,
       `- Receipt SHA-256: \`${sha256}\``,
-      `- Download artifact \`desktop-receipt-${cut.run}-${cut.attempt}\`; run the public \`before\` check after staging and use its line in the approval.`,
+      `- Download artifact \`desktop-receipt-${cut.run}-${cut.attempt}\` and review the full public \`before\` check before approving.`,
       `- Recovery policy epoch and SHA-256: \`${policy.epoch}\` / \`${policy.id}\``,
       `- Last approved tools: \`${tools.sha}\` (${tools.run === 'bootstrap' ? 'first publication baseline' : `run [${tools.run}](${api.runUrl}${tools.run})`})`,
       `- [Compare the exact tools commits](${api.repoUrl}/compare/${tools.sha}...${cut.workflow}); scoped diff SHA-256: \`${tools.digest}\``,
@@ -83,10 +96,9 @@ if (command === 'receipt') {
     )
     process.exit(0)
   }
-  requirePublicCheckApproval(
-    await api.get(`/actions/runs/${cut.run}/approvals`),
-    PUBLICATION_ENV,
-    approval.sha256,
+  await appendFile(
+    env.GITHUB_STEP_SUMMARY,
+    `Publication attempt \`${env.GITHUB_RUN_ATTEMPT}\` uses the original receipt and artifact.\n`,
   )
   const key = Buffer.from(env.DESKTOP_RELEASE_ED25519_PKCS8_B64 ?? '', 'base64')
 
