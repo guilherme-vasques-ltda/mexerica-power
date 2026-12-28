@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.pages
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.Http
 import ai.nuphos.android.mexerica.files.BotStorageApi
+import ai.nuphos.android.mexerica.moderation.ModerationApi
 import ai.nuphos.android.mexerica.files.BotStoragePaths
 import ai.nuphos.android.mexerica.files.BotStoragePaths.safeId
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -19,6 +20,7 @@ import java.util.concurrent.TimeUnit
 /** The pages the signed-in person published; every change names the version it was made on. */
 class PagesApi(token: String, client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token)) {
     private val storage = BotStorageApi(token, null, "", client, origin)
+    internal val moderation = ModerationApi(token, client, origin)
 
     /** The server fetches what the page loads before it answers these. */
     private val slow by lazy { BotStorageApi(token, null, "", client.newBuilder().readTimeout(90, TimeUnit.SECONDS).build(), origin) }

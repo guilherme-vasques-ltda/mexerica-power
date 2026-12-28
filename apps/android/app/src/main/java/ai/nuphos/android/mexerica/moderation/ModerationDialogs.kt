@@ -138,9 +138,15 @@ internal class ModerationState(
 internal fun rememberModeration(teamId: String? = null, directId: String? = null): ModerationState {
     val auth = LocalAuthSession.current
     val token = auth.token
+    val api = remember(token, auth.generation) { token?.let { ModerationApi(it) } }
+    return rememberModeration(api, teamId, directId)
+}
+
+@Composable
+internal fun rememberModeration(api: ModerationApi?, teamId: String? = null, directId: String? = null): ModerationState {
     val scope = rememberCoroutineScope()
-    val state = remember(token, teamId, directId, scope, auth.generation) {
-        ModerationState(token?.let { ModerationApi(it) }, teamId, directId, scope)
+    val state = remember(api, teamId, directId, scope) {
+        ModerationState(api, teamId, directId, scope)
     }
     LaunchedEffect(state) { state.load() }
     return state

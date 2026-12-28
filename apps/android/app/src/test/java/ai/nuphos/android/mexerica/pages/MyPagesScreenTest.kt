@@ -40,6 +40,7 @@ class MyPagesScreenTest {
 
     private val asked = Collections.synchronizedList(mutableListOf<String>())
     private val opened = mutableListOf<String>()
+    @Volatile private var askedForModeration = false
     @Volatile private var failing = false
     @Volatile private var version = 1
     @Volatile private var title: String? = "Loja"
@@ -48,7 +49,11 @@ class MyPagesScreenTest {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { exchange ->
             val body = exchange.requestBody.readBytes().decodeToString()
-            asked += "${exchange.requestMethod} ${exchange.requestURI} $body".trim()
+            if (exchange.requestURI.path == "/agent/mexerica-moderation/capabilities") {
+                askedForModeration = true
+            } else {
+                asked += "${exchange.requestMethod} ${exchange.requestURI} $body".trim()
+            }
             val (status, answer) = answer(exchange.requestMethod, exchange.requestURI.toString(), body)
             val bytes = answer.toByteArray()
             exchange.sendResponseHeaders(status, bytes.size.toLong())
@@ -61,6 +66,7 @@ class MyPagesScreenTest {
     @After fun stop() = server.stop(0)
 
     private fun answer(method: String, uri: String, body: String): Pair<Int, String> = when {
+        uri == "/agent/mexerica-moderation/capabilities" -> 404 to """{"error":{"code":"not_found"}}"""
         failing -> 502 to """{"error":{"code":"pages_unreachable"}}"""
         method == "POST" -> 200 to """{"url":"$origin/mexerica-pages/open#loja.ticket"}"""
         method == "PATCH" -> {
@@ -97,6 +103,8 @@ class MyPagesScreenTest {
     @Test fun showsThePagesAndTheMonth() {
         open()
         waitForText("Loja")
+        compose.waitUntil(10_000) { askedForModeration }
+        compose.onNodeWithTag("moderation-report-page-link").assertDoesNotExist()
         listOf("3 de 10 páginas novas neste mês", "Renova em 1 de janeiro", "loja.mexerica.page", "Só você", "O Drive tem uma versão mais nova. Atualize no Mexerica do computador, pelo cartão no chat.")
             .forEach(::waitForText)
         compose.onNode(hasSetTextAction()).performTextInput("outra")
