@@ -85,7 +85,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
 function WorkflowsHeader({ canCreate, onCreate }: { canCreate: boolean; onCreate: () => void }) {
   return (
     <header className="mb-5 flex flex-wrap items-start gap-3">
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 grow basis-56 space-y-1">
         <h1 className="text-[22px] font-semibold text-main">{t('Workflows')}</h1>
         <p className="text-[13px] text-secondary">
           {t('Sequences of steps a Bot runs in this project, with your approval when needed.')}

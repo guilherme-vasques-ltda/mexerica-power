@@ -12,7 +12,7 @@ import { useTeamConversations } from '../useTeamConversations'
 import { cancelWorkflowRun, decideWorkflowRun, pauseWorkflowRun, resumeWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
 import { FailurePanel } from './FailurePanel'
-import { queueWaitLabel, runDateLabel } from './labels'
+import { queueWaitLabel, runDateLabel, runDurationLabel } from './labels'
 import { isOpenRun } from './model'
 import { refreshWorkflows } from './queries'
 import { repairStepOf } from './repair'
@@ -45,7 +45,14 @@ export function RunCard({
   run: WorkflowRun
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const current = workflow.stages.at(run.stageIndex)
+  const stages = run.stages ?? workflow.stages
+  const current = stages.at(run.stageIndex)
+  const unavailable =
+    !current ||
+    (run.status === 'waiting_approval' &&
+      current.kind !== 'repair_action' &&
+      (current.kind !== 'human_approval' || !current.prompt.trim())) ||
+    (run.failure && current.key !== run.failure.stageKey)
   const sessions = useTeamConversations(teamId, Boolean(run.stepBots?.length))
   const botNames = Object.fromEntries((sessions ?? []).map((row) => [row.sessionId, row.title]))
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
@@ -98,6 +105,7 @@ export function RunCard({
   const { failure } = run
   const open = isOpenRun(run.status)
   const when = runDateLabel(run.createdAt)
+  const duration = runDurationLabel(run)
 
   return (
     <div className="space-y-3">
@@ -115,24 +123,26 @@ export function RunCard({
           />
         )}
         {when && <span className="text-[12px] text-tertiary">{when}</span>}
+        {duration && <span className="text-[12px] tabular-nums text-tertiary">{duration}</span>}
         {run.cancelledStage === 'finished' && run.tokens > 0 && (
           <span className="text-[12px] text-tertiary">
             {t('{tokens} tokens', { tokens: formatTokens(run.tokens, locale) })}
           </span>
         )}
-        {open && !failure && (
-          <div className="ml-auto flex items-center gap-1">
-            {run.status === 'paused' ? (
-              <Button size="xs" variant="ghost" disabled={busy} onClick={() => resume.mutate()}>
-                {t('Resume|workflow')}
-              </Button>
-            ) : (
-              (!phase || phase === 'awaiting') && (
-                <Button size="xs" variant="ghost" disabled={busy} onClick={() => pause.mutate()}>
-                  {t('Pause')}
+        {open && (!failure || unavailable) && (
+          <div className="ms-auto flex items-center gap-1">
+            {!unavailable &&
+              (run.status === 'paused' ? (
+                <Button size="xs" variant="ghost" disabled={busy} onClick={() => resume.mutate()}>
+                  {t('Resume|workflow')}
                 </Button>
-              )
-            )}
+              ) : (
+                (!phase || phase === 'awaiting') && (
+                  <Button size="xs" variant="ghost" disabled={busy} onClick={() => pause.mutate()}>
+                    {t('Pause')}
+                  </Button>
+                )
+              ))}
             <Button
               size="xs"
               variant="ghost"
@@ -144,7 +154,18 @@ export function RunCard({
           </div>
         )}
       </div>
-      <StageLine stages={workflow.stages} run={run} botNames={botNames} />
+      {unavailable ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-[12.5px] text-secondary">
+            {t('The original steps are unavailable. Try again before reviewing this run.')}
+          </p>
+          <Button size="xs" variant="secondary" onClick={() => void refresh()}>
+            {t('Try again')}
+          </Button>
+        </div>
+      ) : (
+        <StageLine stages={stages} run={run} botNames={botNames} />
+      )}
       {run.status === 'paused' && run.reason === 'conversation_shared' && (
         <p className="text-[12.5px] text-secondary">
           {t(
@@ -152,19 +173,19 @@ export function RunCard({
           )}
         </p>
       )}
-      {failure && (
+      {!unavailable && failure && (
         <FailurePanel
           teamId={teamId}
           userId={userId}
           projectId={projectId}
-          workflow={workflow}
+          workflow={{ ...workflow, stages }}
           run={run}
           failure={failure}
           busy={busy}
           onCancel={() => setConfirmCancel(true)}
         />
       )}
-      {approvalPrompt && (
+      {!unavailable && approvalPrompt && (
         <div className="space-y-2">
           <p className="text-[13px] text-main">{approvalPrompt}</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -186,7 +207,7 @@ export function RunCard({
           </div>
         </div>
       )}
-      {run.repair && (
+      {!unavailable && run.repair && (
         <RepairPanel
           repair={run.repair}
           status={run.status}
@@ -194,7 +215,7 @@ export function RunCard({
           onDecide={(decision, version) => decide.mutate({ decision, version })}
         />
       )}
-      <RunResult run={run} open={phase === 'awaiting'} />
+      {!unavailable && <RunResult run={run} open={phase === 'awaiting'} />}
       <AppAlertDialog
         open={confirmCancel}
         destructive

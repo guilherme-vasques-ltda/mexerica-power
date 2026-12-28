@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { workflowRuns } from './store'
 
 import type { RunState } from './machine'
+import type { StageReceipt } from './receipts'
 import type { RepairState } from './repair/types'
 import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
@@ -13,7 +14,8 @@ type TransitionExtra = {
   tokens?: number
   lastOutput?: string
   lastOutputStage?: string
-  lastVerdict?: LoopVerdictRecord
+  receipts?: StageReceipt[]
+  lastVerdict?: LoopVerdictRecord | null
   repair?: RepairState
   askedByOthers?: true
 }
@@ -51,12 +53,14 @@ export function transitionUpdate(
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
-    ...(extra.lastVerdict === undefined ? {} : { lastVerdict: extra.lastVerdict }),
+    ...(extra.receipts ? { receipts: extra.receipts } : {}),
+    ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),
   }
   const unset: Record<string, ''> = {}
 
+  if (extra.lastVerdict === null) unset.lastVerdict = ''
   if (state.stageDeadlineAt === null) unset.stageDeadlineAt = ''
   if (state.reason === null) unset.reason = ''
   if (state.endedAt === null) unset.endedAt = ''

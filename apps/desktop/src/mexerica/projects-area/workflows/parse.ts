@@ -13,6 +13,7 @@ import { parseVerdict } from './verdict.ts'
 import type {
   Workflow,
   WorkflowList,
+  WorkflowReceipt,
   WorkflowRun,
   WorkflowStage,
   WorkflowTemplate,
@@ -121,6 +122,43 @@ export function parseWorkflow(value: unknown): Workflow | null {
   }
 }
 
+function parseReceipts(value: unknown, stages: WorkflowStage[]): WorkflowReceipt[] {
+  if (!Array.isArray(value)) return []
+
+  return stages.flatMap((stage): WorkflowReceipt[] => {
+    if (stage.kind !== 'agent_step') return []
+    const stageKey = stage.key
+    const rows = value.filter((row: unknown) => RECORD(row)?.stageKey === stageKey)
+    const row = rows.length === 1 ? RECORD(rows[0]) : null
+
+    if (!row || !text(row.at) || !Number.isFinite(Date.parse(row.at))) return []
+    const { at, status, output } = row
+
+    if (status === 'recorded' && nonEmpty(output)) return [{ stageKey, at, status, output }]
+    if (status === 'withheld' || status === 'empty') return [{ stageKey, at, status, output: null }]
+
+    return []
+  })
+}
+
+/** Only a legacy response may use the current definition. Never guess a missing original. */
+function runDetails(run: Record<string, unknown>, privateRepair: boolean) {
+  if (!('workflowRevision' in run || 'stages' in run || 'receipts' in run)) return {}
+  const stages = parseStages(run.stages)
+
+  if (
+    !positive(run.workflowRevision) ||
+    new Set(stages.map((stage) => stage.key)).size !== stages.length
+  )
+    return { stages: [] }
+
+  return {
+    workflowRevision: run.workflowRevision,
+    stages,
+    ...(privateRepair ? {} : { receipts: parseReceipts(run.receipts, stages) }),
+  }
+}
+
 /** A run as the server sent it, or null when it does not fit. */
 export function parseWorkflowRun(value: unknown): WorkflowRun | null {
   const run = RECORD(value)
@@ -158,6 +196,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     id: run.id,
     projectId: run.projectId,
     workflowId: run.workflowId,
+    ...runDetails(run, repair?.mine === false),
     status: run.status,
     ...(run.status === 'queued' &&
     (run.queueWait === 'team_capacity' || run.queueWait === 'workflow_capacity')

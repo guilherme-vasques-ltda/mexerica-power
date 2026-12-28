@@ -1,14 +1,16 @@
+import { Collapsible } from '@base-ui/react/collapsible'
 import clsx from 'clsx'
-import { Check, Loader2, UserCheck, X } from 'lucide-react'
+import { Check, ChevronDown, Loader2, UserCheck, X } from 'lucide-react'
 
 import { t } from '../../../i18n'
 
-import { stageStateLabel } from './labels'
+import { runDateLabel, stageStateLabel } from './labels'
 import { isOpenRun } from './model'
 import { stageStates } from './stage-state'
 
-import type { WorkflowRun, WorkflowStage } from './model'
+import type { WorkflowReceipt, WorkflowRun, WorkflowStage } from './model'
 import type { StageState } from './stage-state'
+import type { ReactNode } from 'react'
 
 const DONE: readonly StageState[] = ['done', 'confirmed', 'repair_confirmed']
 const FAILED: readonly StageState[] = [
@@ -61,6 +63,54 @@ function stateTextClass(state: StageState): string {
   return 'text-tertiary'
 }
 
+function missingText(receipt?: WorkflowReceipt): string {
+  if (!receipt) return t('Result not recorded')
+
+  return receipt.status === 'withheld' ? t('Result withheld') : t('No output.')
+}
+
+/** Expand inside the step, without changing the run or requesting the result again. */
+function StepResult({ receipt, children }: { receipt?: WorkflowReceipt; children: ReactNode }) {
+  const when = receipt && (
+    <time dateTime={receipt.at} className="text-[12px] tabular-nums text-tertiary">
+      {runDateLabel(receipt.at)}
+    </time>
+  )
+
+  if (receipt?.status !== 'recorded')
+    return (
+      <>
+        {children}
+        {when}
+        <span className="text-[12px] text-tertiary">{missingText(receipt)}</span>
+      </>
+    )
+
+  return (
+    <Collapsible.Root className="min-w-0 flex-1">
+      <Collapsible.Trigger className="group flex w-full cursor-pointer flex-wrap items-baseline gap-x-2 rounded text-start outline-none hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus">
+        {children}
+        {when}
+        <span className="inline-flex items-center gap-1 text-[12px] font-medium">
+          {t('View result')}
+          <ChevronDown
+            aria-hidden
+            className="size-3.5 transition-transform group-data-[panel-open]:rotate-180 motion-reduce:transition-none"
+          />
+        </span>
+      </Collapsible.Trigger>
+      <Collapsible.Panel className="t-acc-collapsible">
+        <p
+          dir="auto"
+          className="mt-1.5 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-secondary"
+        >
+          {receipt.output}
+        </p>
+      </Collapsible.Panel>
+    </Collapsible.Root>
+  )
+}
+
 /** A run's stages in order: what is done, where it is, what waits for a person and what failed. */
 export function StageLine({
   stages,
@@ -70,12 +120,20 @@ export function StageLine({
   stages: readonly WorkflowStage[]
   run: Pick<
     WorkflowRun,
-    'status' | 'stageIndex' | 'cancelledStage' | 'repair' | 'failure' | 'setAside' | 'stepBots'
+    | 'status'
+    | 'stageIndex'
+    | 'cancelledStage'
+    | 'repair'
+    | 'failure'
+    | 'setAside'
+    | 'stepBots'
+    | 'receipts'
   >
   /** The titles of the person's own Bot conversations, by id. */
   botNames?: Readonly<Record<string, string | undefined>>
 }) {
   const states = stageStates(stages, run)
+  const receipts = run.repair?.mine === false ? undefined : run.receipts
 
   return (
     <ol aria-label={t('Steps')} className="space-y-0">
@@ -85,6 +143,22 @@ export function StageLine({
         const name = handed?.sessionId ? botNames[handed.sessionId] : undefined
         const current = index === run.stageIndex && isOpenRun(run.status)
         const highlighted = current || FAILED.includes(state) || state === 'may_finish'
+
+        const label = (
+          <>
+            <span className={clsx('min-w-0 break-words', highlighted && 'font-medium')}>
+              {stage.title}
+            </span>
+            <span className={clsx('text-[12px]', stateTextClass(state))}>
+              {stageStateLabel(state, run.status === 'paused')}
+            </span>
+            {handed && (
+              <span className="min-w-0 break-words text-[12px] text-tertiary">
+                {name ? t('Handed to {name}', { name }) : t('Handed to another Bot')}
+              </span>
+            )}
+          </>
+        )
 
         return (
           <li
@@ -101,22 +175,20 @@ export function StageLine({
                 <span className="my-0.5 w-px flex-1 bg-line-control" aria-hidden />
               )}
             </span>
-            <span
+            <div
               className={clsx(
                 'flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 pb-3 text-[13px]',
                 highlighted ? 'text-main' : 'text-secondary',
               )}
             >
-              <span className={clsx(highlighted && 'font-medium')}>{stage.title}</span>
-              <span className={clsx('text-[12px]', stateTextClass(state))}>
-                {stageStateLabel(state, run.status === 'paused')}
-              </span>
-              {handed && (
-                <span className="min-w-0 break-words text-[12px] text-tertiary">
-                  {name ? t('Handed to {name}', { name }) : t('Handed to another Bot')}
-                </span>
+              {state === 'done' && stage.kind === 'agent_step' && receipts ? (
+                <StepResult receipt={receipts.find((row) => row.stageKey === stage.key)}>
+                  {label}
+                </StepResult>
+              ) : (
+                label
               )}
-            </span>
+            </div>
           </li>
         )
       })}

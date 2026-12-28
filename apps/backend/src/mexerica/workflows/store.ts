@@ -14,6 +14,7 @@ import type {
   StepBot,
   WorkflowDefinition,
 } from './policy'
+import type { StageReceipt } from './receipts'
 import type { RepairState } from './repair/types'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { ObjectId } from 'mongodb'
@@ -55,6 +56,7 @@ export type WorkflowRun = {
   stepBots?: StepBot[]
   /** What a person asked of the Bot when trying the current step again. */
   guidance?: string
+  receipts?: StageReceipt[]
   lastOutput?: string
   /** The step `lastOutput` came from; absent on runs older than this field. */
   lastOutputStage?: string

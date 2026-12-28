@@ -27,8 +27,8 @@ import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 import * as agentRoutes from '@/routes/agent'
 
 import { removeAccess, seedProject } from './access-test-support'
-import { resetStageRunners, setStageRunners } from './ports'
 import { STAGE_REPORT_TOOL } from './policy'
+import { resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, startRun } from './service'
@@ -37,8 +37,8 @@ import { sweepWorkflows } from './sweeper'
 import { START_TOOL } from './tools'
 
 import type { StageDef } from './policy'
-import type { Snapshot } from '@/mexerica/plugins/contract'
 import type { ToolHandler } from '@/lib/mcp/protocol'
+import type { Snapshot } from '@/mexerica/plugins/contract'
 import type { UIMessage } from 'ai'
 
 type Tools = Record<string, ToolHandler>
@@ -67,7 +67,7 @@ useClaudeCodePreviewRuntime({
 
     return { stopReason: 'end_turn' }
   },
-} as never)
+})
 
 const { conversationTurnInFlight } = await import('@/lib/agent/run-admission')
 const { runClaudeCodePreviewChatTurn } = await import('@/routes/agent/chat-preview-turn')
@@ -211,11 +211,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
     await connectDb()
     await setupReminderIndexes()
     await setupWorkflowIndexes()
-    configureTurnRunner(agentRoutes as never)
+    configureTurnRunner(agentRoutes)
     resetTurnRunner()
     setStageRunners(workflowStageRunners())
     spies.push(
-      spyOn(requestStore, 'runtimeRequestStore').mockResolvedValue({ waits: [] } as never),
+      spyOn(requestStore, 'runtimeRequestStore').mockResolvedValue({ waits: [] }),
       spyOn(execution, 'conversationExecutionState').mockResolvedValue({ state: 'idle' } as never),
     )
     services.adapters.capy = {
@@ -333,6 +333,37 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
       ).not.toContain(SECRET)
       expect(JSON.stringify(saved)).not.toContain(SECRET)
     }
+  }, 30_000)
+
+  test('a withheld result clears the previous verdict and leaves only its own empty receipt', async () => {
+    const run = await start([agent('first'), agent('second'), approval])
+
+    await stage(run._id, async (tools, effectKey) => {
+      await tools[STAGE_REPORT_TOOL]!(
+        report(run._id, effectKey, {
+          summary: 'First step\n\n## Verdict\n- FIRST: PASS - verified',
+        }),
+      )
+    })
+    expect((await read(run._id)).lastVerdict?.items[0]?.item).toBe('FIRST')
+    await readsPlugin()
+    await stage(run._id, async (tools, effectKey) => {
+      await tools[STAGE_REPORT_TOOL]!(report(run._id, effectKey))
+    })
+    const saved = await read(run._id)
+    const presented = presentRun(saved, now(), { userId, canDecide: true })
+
+    expect(presented.status).toBe('waiting_approval')
+    expect(presented.lastVerdict).toBeNull()
+    expect(presented.lastOutput).toBe('')
+    expect(presented.receipts).toHaveLength(2)
+    expect(presented.receipts[0]?.status).toBe('recorded')
+    expect(presented.receipts[1]).toMatchObject({
+      stageKey: 'second',
+      status: 'withheld',
+      output: null,
+    })
+    expect(JSON.stringify(saved)).not.toContain(SECRET)
   }, 30_000)
 
   test('what follows still waits for a person', async () => {

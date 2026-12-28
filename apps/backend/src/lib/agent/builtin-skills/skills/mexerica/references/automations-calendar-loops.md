@@ -157,6 +157,10 @@ At the end of that section, **What was left out** shows the latest runs (up to 5
 - What you denied yourself is not listed.
 - **There is no way to redo only that step.** **Run now** repeats the whole job, including what already worked, so check first whether that would send or save something twice.
 
+### Preview instructions on Desktop
+
+In **Edit**, choose **Insert field** to insert the automation name or start time at the cursor. **View example** uses the draft and sample data without saving, reading an account, running the Bot or granting permissions. For new Gmail messages, insert **Message code** and compare **One message** with **Several messages together**. A group has no single message code. Underlined values are missing from the example. Close the preview to keep editing. **Run now** and **Rehearse** do real work.
+
 ### Rehearse an automation
 
 **Rehearse**, in **Edit** next to **Run now**, runs a scheduled automation once with you there to answer. If the form has changes, it says **Save and rehearse** and saves first.

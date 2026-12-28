@@ -73,7 +73,7 @@ type LateResult = {
   outcome: StageOutcome
   output?: string
   tokens?: number
-  lastVerdict?: LoopVerdictRecord
+  lastVerdict?: LoopVerdictRecord | null
 }
 
 /** What a stage already started reports after the cancel: kept once, the run stays cancelled. */
@@ -104,8 +104,9 @@ export async function recordLateResult(
           outcome: late.outcome,
         }),
         ...(late.output === undefined ? {} : { lastOutput: late.output.slice(0, MAX_OUTPUT) }),
-        ...(late.lastVerdict === undefined ? {} : { lastVerdict: late.lastVerdict }),
+        ...(late.lastVerdict ? { lastVerdict: late.lastVerdict } : {}),
       },
+      ...(late.lastVerdict === null ? { $unset: { lastVerdict: '' as const } } : {}),
       $inc: { version: 1, tokens: late.tokens ?? 0 },
     },
     { returnDocument: 'after' },

@@ -12,6 +12,7 @@ import { askMark } from '@/mexerica/chrome-extension/asker'
 import { checkTurnTokens } from '@/mexerica/loops/advance'
 import { parseVerdictRecord } from '@/mexerica/loops/verdict'
 
+import { WITHHELD_SUMMARY } from './after-read'
 import { getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT, STAGE_REPORT_TOOL } from './policy'
 import { reportAgentResult, startRun } from './service'
@@ -107,7 +108,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           data.data.runId,
           data.data.effectKey,
           data.data.outcome,
-          summary,
+          WITHHELD_SUMMARY in args ? null : summary,
           tokens,
           undefined,
           now,

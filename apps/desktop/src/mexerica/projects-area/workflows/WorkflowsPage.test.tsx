@@ -574,7 +574,7 @@ test('a cancelled run names the step that may still finish, then its result and 
   try {
     await settle(() => shows(sentence), 'the step still under way')
     Object.assign(active, { cancelledStage: 'finished', tokens: 1200, lastOutput: 'Relato final' })
-    await queryClient.invalidateQueries()
+    await act(() => queryClient.invalidateQueries())
     await settle(() => !shows(sentence), 'the finished step')
     assert.ok(shows('Terminou depois do cancelamento'))
     assert.ok(shows('Relato final'))
@@ -596,7 +596,7 @@ test('a run paused because its conversation was shared says why and what to do',
     await settle(() => view.container.querySelectorAll('article').length === 2, 'workflows')
     assert.equal(shows(), false)
     Object.assign(paused, { reason: 'conversation_shared' })
-    await queryClient.invalidateQueries()
+    await act(() => queryClient.invalidateQueries())
     await settle(shows, 'why it paused')
   } finally {
     await view.close()
@@ -1241,6 +1241,155 @@ test('queued runs say which capacity is full and release the notice when they mo
     )
     assert.match(view.container.textContent ?? '', /Em andamento|Executando/)
     assert.match(view.container.textContent ?? '', /Aguardando sua aprovação/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('only the finished runs show elapsed time, including time in the queue', async () => {
+  const endedAt = '2026-12-20T12:47:00.000Z'
+  const stageStartedAt = '2026-12-20T12:46:00.000Z'
+
+  runs = [
+    makeRun(runDone, w1, { status: 'completed', stageIndex: 2, endedAt, stageStartedAt }),
+    makeRun(runActive, w1, { status: 'running', endedAt }),
+    makeRun(runFailed, w1, { status: 'failed', endedAt: '2026-12-20T11:00:00.000Z' }),
+    makeRun(runPaused, w1, { status: 'cancelled', endedAt: at }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => view.container.querySelector('article') !== null, 'runs')
+    const page = view.container.textContent ?? ''
+
+    assert.equal(page.match(/Tempo total:/gu)?.length, 2)
+    assert.match(page, /Tempo total: 47min/u)
+    assert.match(page, /Tempo total: 0 s/u)
+  } finally {
+    await view.close()
+  }
+})
+
+test('each result opens locally on its own original step while approval keeps its old prompt', async () => {
+  const originalAgent = { ...stageAgent, title: 'Conferir inscrições' }
+  const next = { ...stageAgent, key: 'places', title: 'Conferir vagas' }
+
+  workflows = [makeWorkflow(w1, 'Feira', { revision: 2 })]
+  runs = [
+    makeRun(runWaiting, w1, {
+      status: 'waiting_approval',
+      stageIndex: 2,
+      workflowRevision: 1,
+      stages: [originalAgent, next, { ...stageApproval, prompt: 'Confirmar as vagas?' }],
+      receipts: [
+        { stageKey: 'work', at, status: 'recorded', output: '42 inscrições' },
+        { stageKey: 'places', at, status: 'recorded', output: '38 vagas confirmadas' },
+      ],
+    }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Aprovar') !== undefined, 'original approval')
+    const [first, secondStep] = view.container.querySelectorAll('[data-stage-state="done"]')
+
+    assert.ok(first && secondStep)
+    assert.match(first.textContent ?? '', /Conferir inscrições/u)
+    assert.match(secondStep.textContent ?? '', /Conferir vagas/u)
+    assert.match(view.container.textContent ?? '', /Confirmar as vagas\?/u)
+    assert.doesNotMatch(view.container.textContent ?? '', /Aprovar o deploy/u)
+    assert.equal(first.querySelector('time')?.getAttribute('datetime'), at)
+
+    const countBefore = ops.length
+    const trigger = first.querySelector('button')
+
+    assert.ok(trigger)
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    await click(trigger)
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+    assert.match(first.textContent ?? '', /42 inscrições/u)
+    assert.doesNotMatch(secondStep.textContent ?? '', /42 inscrições/u)
+    await click(secondStep.querySelector('button') ?? undefined)
+    assert.match(secondStep.textContent ?? '', /38 vagas confirmadas/u)
+    await click(trigger)
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    assert.equal(ops.length, countBefore)
+  } finally {
+    await view.close()
+  }
+})
+
+test('missing original steps can be reloaded, without asking for approval on current steps', async () => {
+  workflows = [makeWorkflow(w1, 'Feira', { revision: 2 })]
+  runs = [
+    makeRun(runWaiting, w1, { status: 'waiting_approval', stageIndex: 1, workflowRevision: 1 }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(
+      () => button(view.container, 'Tentar de novo') !== undefined,
+      'retry original steps',
+    )
+    assert.equal(button(view.container, 'Aprovar'), undefined)
+    assert.equal(button(view.container, 'Pedir alterações'), undefined)
+    assert.doesNotMatch(view.container.textContent ?? '', /Aprovar o deploy/u)
+    const original = runs[0]
+
+    assert.ok(original)
+    original.stages = [stageAgent, { ...stageApproval, prompt: 'Confirmar as vagas?' }]
+    await click(button(view.container, 'Tentar de novo'))
+    await settle(
+      () => button(view.container, 'Aprovar') !== undefined,
+      'restored original approval',
+    )
+    assert.match(view.container.textContent ?? '', /Confirmar as vagas\?/u)
+    assert.match(view.container.textContent ?? '', /Resultado não registrado/u)
+    assert.equal(
+      ops.some((op) => op.kind === 'decideWorkflowRun'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('withheld, empty, skipped and late results are distinct and never reuse the prior text', async () => {
+  const stages = [
+    stageAgent,
+    ...['empty', 'skipped', 'late'].map((key) => ({ ...stageAgent, key, title: key })),
+  ]
+
+  runs = [
+    makeRun(runDone, w1, {
+      status: 'cancelled',
+      stageIndex: 3,
+      cancelledStage: 'finished',
+      workflowRevision: 1,
+      stages,
+      receipts: [
+        { stageKey: 'work', at, status: 'withheld', output: null },
+        { stageKey: 'empty', at, status: 'empty', output: null },
+        { stageKey: 'skipped', at, status: 'recorded', output: 'Obsoleto' },
+        { stageKey: 'late', at, status: 'recorded', output: 'Indevido' },
+      ],
+      setAside: [{ stageKey: 'skipped', choice: 'skip' }],
+      lastOutput: 'Retorno tardio',
+    }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => view.container.querySelector('article') !== null, 'receipt states')
+    const steps = view.container.querySelector('ol')
+
+    assert.ok(steps)
+    assert.match(steps.textContent ?? '', /Resultado retido/u)
+    assert.match(steps.textContent ?? '', /Nenhuma saída/u)
+    assert.match(steps.textContent ?? '', /Pulada por uma pessoa/u)
+    assert.match(steps.textContent ?? '', /Terminou depois do cancelamento/u)
+    assert.doesNotMatch(steps.textContent ?? '', /Obsoleto|Indevido|Retorno tardio/u)
+    assert.equal(steps.querySelectorAll('button').length, 0)
   } finally {
     await view.close()
   }

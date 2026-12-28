@@ -7,6 +7,9 @@ import { workflowRuns } from './store'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
+// In-process only: this mark cannot come from a Bot's JSON tool arguments.
+export const WITHHELD_SUMMARY = Symbol('withheld workflow summary')
+
 /**
  * What a held turn may report: how the stage its own conversation is on now ended, and no text of
  * its own. What was read belongs to the Bot's owner, while a run is read by everyone who sees the
@@ -33,6 +36,6 @@ export async function stageEndAfterRead(
   if (!run || stepRoom(run).sessionId !== ctx.sessionId) return null
 
   return run.definitionSnapshot.stages[run.stageIndex]?.kind === 'agent_step'
-    ? { runId, effectKey, outcome, summary: '' }
+    ? { runId, effectKey, outcome, summary: '', [WITHHELD_SUMMARY]: true }
     : null
 }
