@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Suspense, lazy } from 'react'
 
+import { useTeamToolPages } from '../../mexerica/shell/team-tool-pages'
+
 import type { ScopeRenderContext, ScopeSectionRenderer } from './context'
 import type { ScopeSectionKey } from './sectionDispatch'
 import type { ComponentType, LazyExoticComponent } from 'react'
@@ -21,13 +23,14 @@ function lazySection(
   })
 }
 
+const FALLBACK = <div className="h-full min-w-0 flex-1" />
+
+const TeamToolPagesSection = ({ ctx }: SectionProps) => useTeamToolPages()?.(ctx) ?? FALLBACK
+
 const SshTerminalSection = lazySection(() =>
   import('./sshTerminalPage').then((m) => m.renderSshTerminalPage),
 )
 const TeamPagesSection = lazySection(() => import('./teamPages').then((m) => m.renderTeamPages))
-const TeamToolPagesSection = lazySection(() =>
-  import('./teamToolPages').then((m) => m.renderTeamToolPages),
-)
 const AwsComputeSection = lazySection(() =>
   import('./awsComputePages').then((m) => m.renderAwsComputePages),
 )
@@ -68,7 +71,7 @@ export function ScopeSectionView({
   ctx: ScopeRenderContext
 }) {
   return (
-    <Suspense fallback={<div className="h-full min-w-0 flex-1" />}>
+    <Suspense fallback={FALLBACK}>
       {section === 'sshTerminal' && <SshTerminalSection ctx={ctx} />}
       {section === 'teamPages' && <TeamPagesSection ctx={ctx} />}
       {section === 'teamToolPages' && <TeamToolPagesSection ctx={ctx} />}
