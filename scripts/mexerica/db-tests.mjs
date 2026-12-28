@@ -87,8 +87,9 @@ const SLOW_SECONDS = {
 
 export const secondsOf = (suite) => SLOW_SECONDS[relative(BACKEND, suite)] ?? USUAL_SECONDS
 
-const PART_SECONDS = 120
-const MOST_PARTS = 6
+/** Each machine runs two lanes of 120 s at a time (mexerica-db-tests.yml). */
+const PART_SECONDS = 240
+const MOST_PARTS = 3
 
 /** The parts worth a machine each: none without a suite, more as there is more to run. */
 export function planParts(suites) {
