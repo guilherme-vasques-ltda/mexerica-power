@@ -110,7 +110,7 @@ export const runtimeSettingsScenarios: Scenario[] = [
         const dialog = page.getByRole('dialog', { name: /Connect Codex/ })
 
         await dialog.getByRole('radio', { name: 'Access key' }).click()
-        const key = dialog.getByLabel('OpenAI API key')
+        const key = dialog.getByLabel('OpenAI access key')
         const signIn = async (value: string) => {
           await key.fill(value)
           await dialog.getByRole('button', { name: 'Sign in', exact: true }).click()

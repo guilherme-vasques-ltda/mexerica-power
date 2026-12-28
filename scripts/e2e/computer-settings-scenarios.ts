@@ -1,5 +1,5 @@
 // This computer's own settings live in its card's Settings…, now that Settings has no Local
-// runtime page: Open Nuphos at login, Prevent Mac auto-sleep and the workspace folder.
+// runtime page: Open Mexerica at login, Prevent Mac auto-sleep and the workspace folder.
 import { existsSync, readFileSync } from 'node:fs'
 import { hostname } from 'node:os'
 import { join } from 'node:path'
@@ -63,8 +63,10 @@ export const computerSettingsScenarios: Scenario[] = [
 
       await openSettings(page)
       // Each setting shows where its computer supports it: login items need a packaged app.
-      if ((await page.getByText('Open Nuphos at login').count()) !== (login.supported ? 1 : 0))
-        throw new Error(`Open Nuphos at login shown though supported is ${String(login.supported)}`)
+      if ((await page.getByText('Open Mexerica at login').count()) !== (login.supported ? 1 : 0))
+        throw new Error(
+          `Open Mexerica at login shown though supported is ${String(login.supported)}`,
+        )
       if (state.workspace)
         await page.getByText(state.workspace, { exact: true }).waitFor({ timeout: 10_000 })
       const sleep = state.sleepPrevention
@@ -81,7 +83,7 @@ export const computerSettingsScenarios: Scenario[] = [
       const kept = () =>
         existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as typeof sleep) : undefined
       const mode = sleep.mode === 'host' ? 'tasks' : 'host'
-      const name = { host: 'While signed in to Nuphos', tasks: 'While local tasks are running' }
+      const name = { host: 'While signed in to Mexerica', tasks: 'While local jobs are running' }
 
       try {
         await page.getByRole('combobox', { name: SLEEP }).click()

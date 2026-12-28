@@ -230,7 +230,7 @@ export const dashboardUiScenarios: Scenario[] = [
         .click()
       await page.getByText(NO_RUNTIME).waitFor()
       await shot(page, '10-no-agent-panel')
-      const rent = page.getByRole('button', { name: 'Rent a computer from Nuphos' })
+      const rent = page.getByRole('button', { name: 'Rent a computer from Mexerica' })
       const notShown = await rent.waitFor({ timeout: 5_000 }).catch(() => true)
 
       if (notShown !== true) throw new Error('A backend without Boxes offered a computer to rent')
@@ -292,7 +292,7 @@ export const dashboardUiScenarios: Scenario[] = [
       // The app learned its teams before joining this one, as a member's would.
       await page.getByRole('button', { name: 'Reload teams' }).click()
       await page.getByText('Ask a team admin to rent one, then refresh.').waitFor()
-      if ((await page.getByRole('button', { name: 'Rent a computer from Nuphos' }).count()) > 0)
+      if ((await page.getByRole('button', { name: 'Rent a computer from Mexerica' }).count()) > 0)
         throw new Error('A member was offered a computer to rent')
       await shot(page, '12-no-agent-member')
     },

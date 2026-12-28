@@ -12,7 +12,7 @@ import type { StubMachine } from './instabox-stub.ts'
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 
-const NOTICE = 'Paused by the provider (host out of memory). It resumes when you use it.'
+const NOTICE = 'Paused by the provider because it ran out of memory. It resumes when you use it.'
 const KILL_REFUSED =
   "Its machine on instabox couldn't be stopped and may still be running. Check your team's instabox account."
 

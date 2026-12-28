@@ -238,7 +238,7 @@ export const computerCardScenarios: Scenario[] = [
         await page.getByRole('textbox', { name: 'Bot name' }).fill('E2E Card Bot')
         await page.getByRole('button', { name: 'Create', exact: true }).click()
         await transcriptPost(page, 'POSTED E2E_DELIVERY:missing').waitFor({ timeout: 60_000 })
-        await (await settingButton(page, /^Runtime/u)).click()
+        await (await settingButton(page, /^AI/u)).click()
         await pickInRow(page, LABEL, /^Claude Code/u)
         await send(
           page,
