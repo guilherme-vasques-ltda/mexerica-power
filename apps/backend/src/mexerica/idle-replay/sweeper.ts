@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { setImmediate } from 'node:timers/promises'
+
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentRuns } from '@/lib/agent/run-admission'
@@ -43,15 +45,14 @@ const defaults = {
     agentRuns.get(run.key) === run && !localAdmissionBlocked(run.userId, run.sessionId),
 }
 
-function candidate(run: AgentRun, cutoff: number) {
+function settled(run: AgentRun) {
   return (
-    run.done &&
-    run.lastAccessAt <= cutoff &&
-    !run.awaitingDecision &&
-    !run.awaitingAuthorization &&
-    run.subscribers.size === 0 &&
-    run.idleReplay?.candidate()
+    run.done && !run.awaitingDecision && !run.awaitingAuthorization && run.subscribers.size === 0
   )
+}
+
+function candidate(run: AgentRun, cutoff: number) {
+  return settled(run) && run.lastAccessAt <= cutoff && run.idleReplay?.candidate()
 }
 
 export async function relieveIdleRun(run: AgentRun, cutoff: number, deps = defaults) {
@@ -61,6 +62,17 @@ export async function relieveIdleRun(run: AgentRun, cutoff: number, deps = defau
 
   if (!apply || !(await deps.idle(run, cutoff)) || !(await deps.clear(run))) return
   if (deps.current(run) && candidate(run, cutoff)) return apply()
+}
+
+/** A saved turn's replay shrinks as soon as it ends, once its last frames are on their way out. */
+export async function relieveFinishedRun(run: AgentRun) {
+  if (!config.mexericaIdleMemoryMinutes) return
+  await setImmediate()
+  if (!settled(run)) return
+  run.idleReplay?.trim()
+  const yes = () => Promise.resolve(true)
+
+  return relieveIdleRun(run, run.lastAccessAt, { ...defaults, idle: yes, clear: yes })
 }
 
 export function startIdleReplaySweeper() {

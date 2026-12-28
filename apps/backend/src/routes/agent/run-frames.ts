@@ -12,6 +12,7 @@ import {
   wakeConversationForRun,
   wakeConversationLifecycle,
 } from '@/mexerica/conversation-lifecycle/wake'
+import { relieveFinishedRun } from '@/mexerica/idle-replay/sweeper'
 
 import {
   AGENT_STREAM_DONE_EVENT,
@@ -176,6 +177,9 @@ export function finishAgentRun(run: AgentRun, terminalPauseReason = 'stream-ende
   })
   for (const subscriber of run.subscribers) subscriber.poke()
   scheduleAgentRunCleanup(run)
+  void relieveFinishedRun(run).catch((err: unknown) => {
+    logError('mexerica.idle_memory.finished_run_failed', err, { stream_id: run.streamId })
+  })
   if (run.notStored) return
   wakeConversationForRun(run)
   notifyAgentRunEnded(run)
