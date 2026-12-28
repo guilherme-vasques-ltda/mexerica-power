@@ -12,6 +12,8 @@ test('task motion survives status renders and retargets from its visible positio
   const dom = new Window()
   let shift = 0
   let pageTop = 0
+  let banner = 0
+  let reads = 0
   let reduced = false
   const moves: { frames: Keyframe[]; canceled: boolean }[] = []
   const values = {
@@ -37,7 +39,9 @@ test('task motion survives status renders and retargets from its visible positio
     value(this: HTMLElement) {
       const index = this.parentElement ? Array.from(this.parentElement.children).indexOf(this) : 0
 
-      return { top: pageTop + (this.dataset.taskReflowKey ? index * 40 + shift : 0) }
+      if (this.dataset.taskReflowKey) reads++
+
+      return { top: pageTop + (this.dataset.taskReflowKey ? banner + index * 40 + shift : 0) }
     },
   })
   Object.defineProperty(dom.HTMLElement.prototype, 'animate', {
@@ -102,6 +106,15 @@ test('task motion survives status renders and retargets from its visible positio
     assert.equal(moves[3].canceled, true, 'reduced motion cancels in-flight motion')
     await render(['b', 'a'])
     assert.equal(moves.length, 4)
+    reduced = false
+    await render(['b', 'a', 'c', 'd'])
+    assert.equal(moves.length, 4)
+    reads = 0
+    await render(['b', 'a', 'c', 'd'])
+    assert.equal(reads, 1, 'a poll that moved nothing must not measure every row')
+    banner = 30
+    await render(['b', 'a', 'c', 'd'])
+    assert.equal(moves.length, 8, 'rows pushed down by something that is not a row still slide')
     await act(() => root.unmount())
   } finally {
     for (const [key, descriptor] of original) {

@@ -231,6 +231,7 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
       className={clsx(
         't-collapse t-sidebar-session t-stagger relative transition-opacity duration-150',
         item.taskDivider && 'mt-2 border-t border-line-control/60 pt-2',
+        twoLine && '[--sidebar-row-height:70px]',
         archiving ? 'is-hiding' : 'is-shown',
       )}
       title={item.task && !item.bot && item.taskState === 'working' ? t('Working') : undefined}
