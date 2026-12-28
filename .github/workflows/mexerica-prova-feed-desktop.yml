@@ -1,0 +1,55 @@
+name: Desktop update channel rehearsal
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/mexerica-prova-feed-desktop.yml'
+      - '.github/workflows/mexerica-envio-desktop.yml'
+      - '.github/workflows/mexerica-voltar-feed-desktop.yml'
+      - 'apps/desktop/electron/mexerica/*feed*'
+      - 'apps/desktop/electron/mexerica/desktop-update-channel.ts'
+      - 'apps/desktop/electron/mexerica/release-signing.ts'
+      - 'apps/desktop/scripts/mexerica/desktop-feed-*'
+      - 'apps/desktop/scripts/mexerica/download-s3-request.mjs'
+      - 'deploy/mexerica/desktop-downloads/**'
+
+permissions: {}
+
+concurrency:
+  group: desktop-feed-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  protocol:
+    name: Update channel (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-26]
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install test dependencies without hooks
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify the signed channel against loopback origin and edge
+        env:
+          TEST_UPDATER_ARCH: x64
+        run: node --test scripts/mexerica/desktop-feed-publication.test.mjs scripts/mexerica/desktop-feed-approval.test.mjs scripts/mexerica/envio-desktop-workflow.test.mjs ../../deploy/mexerica/desktop-downloads/worker.test.mjs

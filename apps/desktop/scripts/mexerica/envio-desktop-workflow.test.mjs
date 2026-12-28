@@ -54,13 +54,74 @@ test('the Mac jobs build the product commit and run the release tools of the wor
 })
 
 test('the jobs after the build check out only the workflow revision, so no product code runs there', () => {
-  for (const job of ['conferir', 'enviar']) {
+  for (const job of ['conferir', 'enviar', 'preparar_feeds', 'publicar_feeds']) {
     const [only, ...rest] = checkouts(job)
 
     assert.equal(only.with.ref, WORKFLOW_SHA, job)
     assert.equal(only.with.path, undefined, job)
     assert.deepEqual(rest, [], job)
   }
+})
+
+test('the separate publication pins the artifact and exposes release credentials only in the approved job', () => {
+  const { fonte, conferir, preparar_feeds: stage, publicar_feeds: publish } = workflow.jobs
+  const source = fonte.steps.find((step) => step.id === 'fonte').run
+
+  assert.match(source, /git rev-list --first-parent "\$WORKFLOW_SHA"/u)
+  assert.match(source, /Protected feed publication is not configured/u)
+  assert.match(source, /The legacy channel stops at the Desktop bridge/u)
+  assert.match(source, /\.can_admins_bypass == false/u)
+  assert.match(source, /\.prevent_self_review == true/u)
+  assert.match(source, /\.branch_policies\[0\]\.name == "main"/u)
+  assert.doesNotMatch(source, /rules\/branches|require_code_owner_review/u)
+  assert.match(source, /\$GITHUB_RUN_ATTEMPT/u)
+  assert.equal(workflow.on.workflow_dispatch.inputs.promover_feeds.default, false)
+  assert.equal(workflow.on.workflow_dispatch.inputs.base_aprovada.required, false)
+  assert.equal(typeof workflow.on.pull_request, 'undefined')
+  assert.equal(publish.environment, 'desktop-feed-release')
+  assert.deepEqual(publish.needs, ['fonte', 'conferir', 'preparar_feeds'])
+  assert.deepEqual(stage.needs, ['fonte', 'conferir'])
+  assert.equal(stage.environment, 'desktop-feed-staging')
+  assert.match(stage.if, /github\.ref == 'refs\/heads\/main'/u)
+  assert.match(stage.steps.at(-1).run, /desktop-feed-actions\.mjs stage/u)
+  assert.deepEqual(publish.permissions, { actions: 'read', contents: 'read', deployments: 'read' })
+  assert.match(publish.if, /github\.ref == 'refs\/heads\/main'/u)
+  assert.match(publish.if, /!inputs\.enviar && !inputs\.ensaiar_feeds/u)
+  assert.equal(conferir.steps.find((step) => step.id === 'receipt').if, 'inputs.promover_feeds')
+  const [, , download, promote] = publish.steps
+
+  assert.equal(publish.steps.length, 4)
+  assert.equal(download.with['artifact-ids'], '${{ needs.conferir.outputs.artifact }}')
+  assert.equal(download.with['digest-mismatch'], 'error')
+  assert.equal(promote.env.APPROVED_DIGEST, '${{ needs.conferir.outputs.receipt_digest }}')
+  assert.equal(promote.env.APPROVED_RECEIPT, '${{ needs.conferir.outputs.receipt }}')
+  assert.equal(promote.env.SIGNED_POLICY, '${{ inputs.politica }}')
+  assert.equal(promote.env.APPROVED_BASELINE, '${{ inputs.base_aprovada }}')
+  assert.match(promote.run, /desktop-feed-actions\.mjs publish/u)
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (name === 'publicar_feeds') continue
+    if (name === 'preparar_feeds') {
+      assert.doesNotMatch(JSON.stringify(job), /secrets\.DESKTOP_RELEASE_/u)
+      continue
+    }
+    assert.doesNotMatch(JSON.stringify(job), /secrets\.(?:DESKTOP_RELEASE_|DESKTOP_FEED_)/u)
+  }
+})
+
+test('rollback is a distinct approved main workflow with no feed signing credential', () => {
+  const rollback = yaml.load(
+    readFileSync(
+      new URL('../../../../.github/workflows/mexerica-voltar-feed-desktop.yml', import.meta.url),
+      'utf8',
+    ),
+  )
+
+  assert.equal(typeof rollback.on.pull_request, 'undefined')
+  assert.equal(rollback.jobs.restaurar.environment, 'desktop-feed-release')
+  assert.equal(rollback.jobs.restaurar.needs, 'revisar')
+  assert.match(rollback.jobs.restaurar.if, /github\.ref == 'refs\/heads\/main'/u)
+  assert.equal(rollback.concurrency.group, workflow.concurrency.group)
+  assert.doesNotMatch(JSON.stringify(rollback), /secrets\.DESKTOP_RELEASE_/u)
 })
 
 test('each DMG is notarized while the key is there, and checked before its feed and hashes are kept', () => {

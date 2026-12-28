@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { desktopUpdates } from '../../electron/mexerica/desktop-update-channel.ts'
+
 test('the Desktop package publishes updates only to the Mexerica download site', () => {
   const manifest: { build: { publish: unknown } } = JSON.parse(
     readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
@@ -11,7 +13,7 @@ test('the Desktop package publishes updates only to the Mexerica download site',
 
   assert.deepEqual(manifest.build.publish, {
     provider: 'generic',
-    url: 'https://download.mexerica.app/desktop/stable',
+    url: desktopUpdates.url,
   })
 })
 

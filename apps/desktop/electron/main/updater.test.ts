@@ -15,6 +15,9 @@ const squirrel = new EventEmitter()
 /** The version of the app that is running. */
 let cloud = true
 let running = '0.113.0'
+let checkedProof: string | null = null
+let nextProof: string | null = null
+let recovering = false
 
 /** electron-updater as far as the app uses it. Like the real one, a check with
  * autoDownload on also downloads, and on macOS every finished download goes to
@@ -41,6 +44,7 @@ class FakeUpdater extends EventEmitter {
       this.emit('error', error)
       throw error
     }
+    checkedProof = nextProof
     const updateInfo = { version: this.published }
     const isUpdateAvailable = this.published.localeCompare(running, 'en', { numeric: true }) > 0
 
@@ -59,6 +63,7 @@ class FakeUpdater extends EventEmitter {
     this.log.push(`download ${version}`)
     await new Promise((resolve) => setImmediate(resolve))
     this.emit('update-downloaded', { version })
+    if (!this.autoInstallOnAppQuit) return []
     setImmediate(() => {
       if (this.stagingFails) {
         this.log.push(`squirrel failed ${version}`)
@@ -83,7 +88,16 @@ class FakeUpdater extends EventEmitter {
 let fake: FakeUpdater
 let updater: typeof UpdaterModule
 let loads = 0
-const readSignedUpdateFeedMock = mock.fn()
+const readSignedUpdateFeedMock = mock.fn(() =>
+  recovering
+    ? {
+        clear: () => {
+          checkedProof = null
+        },
+        read: () => checkedProof,
+      }
+    : null,
+)
 const startAutoInstallMock = mock.fn()
 
 before(() => {
@@ -135,6 +149,9 @@ before(() => {
 beforeEach(() => {
   cloud = true
   running = '0.113.0'
+  recovering = false
+  checkedProof = null
+  nextProof = null
   rmSync(restartFile, { force: true })
 })
 
@@ -160,6 +177,36 @@ async function launchWithReadyUpdate() {
   assert.partialDeepStrictEqual(updater.getUpdaterState(), { kind: 'ready', version: '0.113.1' })
   fake.log = []
 }
+
+test('a staged update requires a fresh check before an explicit or automatic install', async () => {
+  recovering = true
+  nextProof = 'initial policy and feed'
+  await launch()
+  assert.equal(updater.getUpdaterState().kind, 'ready')
+  assert.equal(fake.autoInstallOnAppQuit, false)
+  assert.ok(!fake.log.some((line) => line.startsWith('squirrel staged')))
+  fake.checkFails = true
+  fake.checkFailure = 'Desktop updates are temporarily revoked'
+  updater.installUpdate()
+  await settle()
+  assert.equal(updater.getUpdaterState().kind, 'idle')
+  assert.ok(!fake.log.includes('quit'))
+  assert.ok(!existsSync(restartFile))
+})
+
+test('same-version updates from different recovery policies are downloaded again', async () => {
+  recovering = true
+  nextProof = 'initial policy and feed'
+  await launch()
+  nextProof = 'replacement policy and feed'
+  updater.checkForUpdates()
+  await settle()
+  assert.equal(fake.log.filter((line) => line === 'download 0.113.1').length, 2)
+  assert.equal(updater.getUpdaterState().kind, 'ready')
+  updater.installUpdate()
+  await settle()
+  assert.ok(fake.log.includes('quit'))
+})
 
 const recordedRestart = () =>
   (JSON.parse(readFileSync(restartFile, 'utf8')) as { version: string }).version

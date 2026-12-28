@@ -8,6 +8,7 @@ import { app, autoUpdater as nativeUpdater, BrowserWindow } from 'electron'
 import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
 import { captureMain, captureMainException } from '../analytics.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
+import { olderDesktopVersion } from '../mexerica/desktop-feed-announcement.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
 import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
 import { describeUpdateFailure } from '../mexerica/update-failure.ts'
@@ -16,7 +17,7 @@ import { logUpdateFailure } from '../mexerica/update-log.ts'
 import { startAutoInstall } from './auto-update-electron.ts'
 import { isDev, packagedSmokeHome } from './env.ts'
 import { UPDATE_RELAUNCH_ENV } from './instance-lock.ts'
-import { configureStableUpdateChannel } from './updater-channel.ts'
+import { checkedUpdate, configureStableUpdateChannel } from './updater-channel.ts'
 import {
   classifyUpdaterError,
   createUpdaterErrorDedupe,
@@ -25,12 +26,15 @@ import {
 import { markAppQuitting } from './window-session.ts'
 
 import type { UpdaterState } from '../../src/types/team.ts'
+import type { SignedFeedProof } from '../mexerica/signed-update-feed.ts'
 import type { UpdatePhase } from '../mexerica/update-failure.ts'
 import type { AppUpdater } from 'electron-updater'
 
 const isPackagedSmoke = packagedSmokeHome() !== undefined
 
 let loadedUpdater: AppUpdater | null = null
+let signedFeed: SignedFeedProof | null = null
+let readyProof: string | null = null
 let updaterPromise: Promise<AppUpdater> | null = null
 let eventsInitPromise: Promise<void> | null = null
 let eventsInitialized = false
@@ -116,35 +120,35 @@ async function downloadNewest() {
   try {
     if (!eventsInitialized) await initAutoUpdaterEvents()
     const autoUpdater = loadedUpdater ?? (await loadAutoUpdater())
-    const check = await autoUpdater.checkForUpdates()
+    const { version, proof } = await checkedUpdate(autoUpdater, signedFeed)
 
     if (!updatesOn()) return
-    const version = check?.isUpdateAvailable ? check.updateInfo.version : null
 
-    if (!version) {
-      if (!ready) setUpdaterState({ kind: 'up-to-date' })
+    if (!version || (signedFeed && !proof)) {
+      if (!ready || signedFeed) setUpdaterState({ kind: 'up-to-date' })
 
       return
     }
-    if (version === ready) return
+    if (version === ready && proof === readyProof) return
     phase = 'download'
     setUpdaterState({ kind: 'downloading', version, transferred: 0, total: 0, bytesPerSecond: 0 })
-    await Promise.all([autoUpdater.downloadUpdate(), stagedByOs()])
+    await Promise.all([autoUpdater.downloadUpdate(), signedFeed ? undefined : stagedByOs()])
+    readyProof = proof
     captureMain('update_downloaded', { version })
     setUpdaterState({
       kind: 'ready',
       version,
-      installerUrl: version === failedVersion ? installerUrl() : null,
+      installerUrl: version === failedVersion ? PRODUCT_SITE_URL : null,
     })
   } catch (err) {
     const failure = describeUpdateFailure(err, phase)
 
     logUpdateFailure(phase, failure)
-    // A failed check leaves a ready update on offer; a failed download leaves none.
-    if (updaterState.kind !== 'ready')
+    // Only the legacy channel keeps a ready update when a check fails.
+    if (signedFeed || updaterState.kind !== 'ready')
       setUpdaterState({
         kind: 'error',
-        installerUrl: unsignedFeed(err) ? installerUrl() : null,
+        installerUrl: unsignedFeed(err) ? PRODUCT_SITE_URL : null,
         ...failure,
       })
   }
@@ -163,17 +167,39 @@ const restartFile = () => join(app.getPath('userData'), 'update-restart.json')
  * restart starts with no update work in flight. */
 export function installUpdate() {
   if (!updatesOn() || updaterState.kind !== 'ready' || !loadedUpdater) return
+  if (signedFeed) {
+    update ??= confirmInstall(loadedUpdater, signedFeed, updaterState.version).finally(() => {
+      update = null
+    })
+
+    return
+  }
+  restartInto(loadedUpdater, updaterState.version)
+}
+
+async function confirmInstall(updater: AppUpdater, feed: SignedFeedProof, version: string) {
+  const live = await checkedUpdate(updater, feed).catch(() => null)
+
+  if (updatesOn() && live?.version === version && live.proof && live.proof === readyProof) {
+    restartInto(updater, version)
+
+    return
+  }
+  setUpdaterState({ kind: 'idle' })
+}
+
+function restartInto(updater: AppUpdater, version: string) {
   // The installer runs after the app quits and can't report back. If the app
   // comes back on its old version, the next launch says so.
   try {
-    writeFileSync(restartFile(), JSON.stringify({ version: updaterState.version }))
+    writeFileSync(restartFile(), JSON.stringify({ version }))
   } catch {
     // Only the failure notice depends on it; the restart goes ahead.
   }
   // quitAndInstall closes every window before before-quit fires.
   markAppQuitting()
   process.env[UPDATE_RELAUNCH_ENV] = '1'
-  loadedUpdater.quitAndInstall()
+  updater.quitAndInstall()
 }
 
 /** The version the last restart was meant to install, if this app is older than
@@ -184,26 +210,10 @@ function readFailedRestart(): string | null {
 
     rmSync(restartFile())
 
-    return isOlder(app.getVersion(), version) ? version : null
+    return olderDesktopVersion(app.getVersion(), version) ? version : null
   } catch {
     return null
   }
-}
-
-/** Whether release `a` is older than `b`; Nuphos ships plain major.minor.patch. */
-function isOlder(a: string, b: string): boolean {
-  const [x, y] = [a, b].map((v) => v.split('.').map(Number))
-
-  for (let i = 0; i < 3; i++) {
-    if (x[i] !== y[i]) return x[i] < y[i]
-  }
-
-  return false
-}
-
-/** Where a failed update sends the person for the installer: the Mexerica site. */
-function installerUrl(): string {
-  return PRODUCT_SITE_URL
 }
 
 export function startUpdatePolling() {
@@ -238,9 +248,13 @@ export function initAutoUpdaterEvents(): Promise<void> {
     const autoUpdater = await loadAutoUpdater()
 
     configureStableUpdateChannel(autoUpdater)
-    readSignedUpdateFeed(autoUpdater, join(app.getPath('userData'), 'mexerica-update-feed.json'))
+    signedFeed =
+      readSignedUpdateFeed(
+        autoUpdater,
+        join(app.getPath('userData'), 'mexerica-update-feed.json'),
+      ) ?? null
     autoUpdater.autoDownload = false
-    autoUpdater.autoInstallOnAppQuit = true
+    autoUpdater.autoInstallOnAppQuit = signedFeed === null
     autoUpdater.on('download-progress', (p) => {
       // Progress fires many times a second; about once a second is enough to read.
       const now = Date.now()

@@ -111,6 +111,52 @@ Update the publish target in `apps/desktop/package.json` (currently configured
 with the generic provider at `https://download.mexerica.app/desktop/stable`) and
 configure your signing credentials before publishing a Mexerica build.
 
+### Mexerica update channels
+
+The legacy channel keeps its signed `latest*.yml` files and installers. After a
+bridge is published there, leave it available for clients that skipped older
+releases. The bridge's built-in Desktop public key and package publish URL
+select `/desktop/releases`; there is no fallback to the legacy signing key.
+
+The bridge reads a separately served recovery policy before checking for a
+release. The offline key can revoke the Desktop release key or select a new
+one and a new announcement path. It cannot sign an update on that channel.
+The app records the recovery policy before reading installers, so an earlier
+policy cannot re-enable a revoked key once the app has seen the change. The
+policy itself is not published by the release workflow. Keep
+`desktop-feed-trust.json` unchanged after the bridge; replacements go in a
+new policy, never by putting a revoked key back into service. The legacy
+publisher checks the live policy and first announcement before it signs the
+bridge. On the separate channel, restart or idle installation rechecks the
+policy just before installing; closing the app alone does not install an update.
+
+The separate channel uses one signed announcement containing the macOS,
+Windows and Linux feeds for the same version. The staging job uploads
+versioned installers and checks their bytes at the origin without signing.
+Use the exact tools commit and receipt from the run summary to check full
+downloads and byte ranges from outside Actions:
+
+```bash
+node apps/desktop/scripts/mexerica/desktop-feed-external.mjs before desktop-receipt.json RECEIPT_SHA256
+```
+
+Check the source, tools, version, run attempt, artifact and receipt. The
+receipt lists the release-sensitive files changed since the previous
+approval. The first publication needs an explicit, already reviewed tools
+revision as its baseline. Paste the check's line into the approval. Actions
+signs, conditionally replaces the announcement and verifies the origin; no
+unpublished signature leaves that job. Then run the same command with
+`after` to verify the public announcement and its downloads.
+
+The workflow saves a verified backup and its SHA-256 in the run summary. A
+failed check does not automatically undo the release. To restore the backup,
+dispatch the separate rollback workflow with the exact announcement and
+backup digests and approve it. Clients that already saw a newer version still
+refuse to downgrade. Publish a corrected version with a higher number. A key
+rotation starts a separate record of the highest announced version, with the
+minimum stated in the offline policy. It never enables downgrades of an
+installed app.
+
 ### One-time setup
 
 1. **Apple Developer Program** ($99/yr) — enroll at

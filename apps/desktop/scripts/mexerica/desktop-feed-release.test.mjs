@@ -18,7 +18,11 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 
-import { signedByRelease, signedMessage } from '../../electron/mexerica/release-signing.ts'
+import {
+  RELEASE_SIGNING_PUBLIC_KEY,
+  signedByRelease,
+  signedMessage,
+} from '../../electron/mexerica/release-signing.ts'
 import { verifiedFeed } from '../../electron/mexerica/signed-update-feed.ts'
 import { makeReceipt, promoteDesktopFeeds, signDesktopFeeds } from './desktop-feed-release.mjs'
 import { receiveFeedTransfer, writeFeedTransfer } from './desktop-feed-transfer.mjs'
@@ -107,6 +111,7 @@ test('the published updater format accepts all three disposable pairs, never und
   const request = async (url) => pairs.get(url.pathname.split('/').pop())?.toString('utf8') ?? null
   let highest
   const options = {
+    path: 'desktop/stable',
     publicKey: trust,
     highest: {
       read: () => highest,
@@ -120,7 +125,10 @@ test('the published updater format accepts all three disposable pairs, never und
     const url = new URL(`https://release.invalid/${prefix}${feed}`)
 
     assert.equal(await verifiedFeed(request, url, options), readFileSync(join(dir, feed), 'utf8'))
-    await assert.rejects(verifiedFeed(request, url), /is not signed/u)
+    await assert.rejects(
+      verifiedFeed(request, url, { path: 'desktop/stable', publicKey: RELEASE_SIGNING_PUBLIC_KEY }),
+      /is not signed/u,
+    )
   }
   assert.equal(highest, cut.version)
   const mac = new URL(`https://release.invalid/${prefix}latest-mac.yml`)
@@ -156,6 +164,34 @@ test('the approved digest, run attempt, artifact, file bytes and trusted key all
   await assert.rejects(signDesktopFeeds(dir, receipt, approval, key.privateKey), /trust root/u)
   writeFileSync(join(dir, `Mexerica-${cut.version}-x64.exe`), 'different installer')
   await assert.rejects(sign(approval), /release bytes/u)
+})
+
+test('signing refuses a receipt when the comparison with the previous approval changed', async (t) => {
+  const previousTools = {
+    sha: '7'.repeat(40),
+    run: '20',
+    digest: '8'.repeat(64),
+    files: ['tools.mjs'],
+  }
+  const { dir, key, trust, receipt, approval } = await signing(t, { ...cut, previousTools })
+
+  for (const changed of [
+    { ...previousTools, run: '21' },
+    { ...previousTools, digest: '9'.repeat(64) },
+    { ...previousTools, files: [] },
+    undefined,
+  ]) {
+    await assert.rejects(
+      signDesktopFeeds(
+        dir,
+        receipt,
+        { ...approval, cut: { ...approval.cut, previousTools: changed } },
+        key.privateKey,
+        trust,
+      ),
+      /approved cut/u,
+    )
+  }
 })
 
 test('inventory, duplicate entries, remote URLs, legacy path and blockmap mismatch stop the receipt', async (t) => {
@@ -467,18 +503,18 @@ test('a pinned legacy bridge can leave the old channel with its original root', 
     url.pathname.endsWith('.sig') ? nextSignature : next.toString('utf8')
 
   assert.equal(
-    await verifiedFeed(oldReader, legacyURL, { publicKey: bridge.trust }),
+    await verifiedFeed(oldReader, legacyURL, { path: 'desktop/stable', publicKey: bridge.trust }),
     bridge.pairs.get('latest.yml').toString('utf8'),
   )
   assert(signedByRelease(nextPath, next, nextSignature, dedicated.trust))
   assert(!signedByRelease(nextPath, next, nextSignature, bridge.trust))
   assert(!signedByRelease(`${prefix}latest.yml`, next, nextSignature, dedicated.trust))
   await assert.rejects(
-    verifiedFeed(nextReader, legacyURL, { publicKey: bridge.trust }),
+    verifiedFeed(nextReader, legacyURL, { path: 'desktop/stable', publicKey: bridge.trust }),
     /is not signed/u,
   )
   assert.equal(
-    await verifiedFeed(oldReader, legacyURL, { publicKey: bridge.trust }),
+    await verifiedFeed(oldReader, legacyURL, { path: 'desktop/stable', publicKey: bridge.trust }),
     bridge.pairs.get('latest.yml').toString('utf8'),
   )
 })
