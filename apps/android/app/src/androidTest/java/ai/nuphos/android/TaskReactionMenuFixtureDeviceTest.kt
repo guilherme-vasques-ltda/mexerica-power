@@ -81,6 +81,7 @@ class TaskReactionMenuFixtureDeviceTest {
             val request = chain.request()
             val path = request.url.encodedPath
             val body = when {
+                path == "/agent/mexerica-reactions/capabilities" -> """{"reactions":true}"""
                 path.contains("/reactions/") -> { synchronized(sent) { sent += "${request.method} ${path.substringAfterLast("/messages/")}" }; "{}" }
                 path.endsWith("/agent/conversations/task-react") -> conversation(readOnly)
                 path.endsWith("/agent/conversations/task-react/queue") -> """{"messages":[]}"""
@@ -136,6 +137,7 @@ class TaskReactionMenuFixtureDeviceTest {
     @Test fun missingModerationKeepsTheChatMenuWithoutReport() {
         open()
         compose.waitUntil(10_000) { moderationRead }
+        compose.waitUntil(10_000) { store.session("task-react", "Release notes").canReact }
         compose.onNodeWithText(answer).performTouchInput { longClick() }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("message-copy-text").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("message-copy-text").assertIsDisplayed()
