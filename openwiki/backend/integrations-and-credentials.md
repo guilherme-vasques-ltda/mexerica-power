@@ -297,9 +297,8 @@ Clouds use identity federation rather than stored long-lived keys where possible
 
 - **AWS** (`lib/byos/aws-sts.ts`, `aws-oidc.ts`): the backend is an OIDC issuer
   (`/.well-known` routes in `index-app.ts`) and calls
-  `sts:AssumeRoleWithWebIdentity` with a Mexerica-issued token for the team. An
-  optional inline session policy narrows the role, and the session name encodes
-  agent/member/grant provenance for CloudTrail. A role not yet bound with OIDC
+  `sts:AssumeRoleWithWebIdentity` with a Mexerica-issued token for the team. The
+  session name encodes agent/member/grant provenance for CloudTrail. A role not yet bound with OIDC
   is refused with instructions to configure its trust.
 - **GCP** (`lib/byos/gcp-wif.ts`): workload identity federation where the pool
   lives in Mexerica's own project, so the customer only grants Token Creator to
@@ -416,7 +415,7 @@ the policy layer checks which connections a conversation may use. See
 Open **Connectors** from the Desktop sidebar, not Settings. Source tags
 distinguish **Mexerica Native** from **Mexerica Plugins**. Desktop loads
 logos on demand. The grid has tabs for all, connected and shared connectors,
-and a category side list. Cards sort by name, or show connected ones first.
+and category filters. Cards sort by name, or show connected ones first.
 Connectors load one page at a time with server totals, and selecting a category
 shows its whole list. Catalog descriptions are in English.
 
@@ -453,12 +452,8 @@ the query asks for it. The server keeps a custom toolkit's provider auth
 configuration for at most ten minutes, so a replaced or disabled configuration
 stops being used and the next connection reads it again.
 
-The Plugins page shows a grid with logos and tabs. A downloadable component,
-such as WhatsApp, can be installed from the page when the server offers it.
-WhatsApp appears in a Bot's panel only after its plugin is installed.
+The Plugins page shows a grid with logos and tabs.
 The Plugins grid also lists the app areas, in place of a temporary section under Settings.
-Six official MCP connectors appear as cards in the catalog. Bot editing is hidden
-for them, and the sign-in host is checked before sign-in starts.
 
 ### Downloadable plugin components
 
@@ -540,8 +535,7 @@ on the next call and clears saved pagination positions.
 After reading project data, the turn may read, present a review card and
 reply privately to the owner. It cannot write that data to shared memory,
 documents, Bot instructions or another chat. Review cards flag the external
-context and highlight links outside GitHub. Read markers for the turn and its
-conversations expire after seven days. Until the owner sends a standalone
+context and highlight links outside GitHub. Until the owner sends a standalone
 typed request from a signed-in app, a later
 runtime-initiated turn in a marked conversation also requires
 [confirmation for native and MCP calls](acp-runtime-bridge.md#permission-requests).
