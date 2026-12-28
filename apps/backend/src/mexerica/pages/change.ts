@@ -5,6 +5,7 @@ import { reviewSummary } from '@/mexerica/publication-review/state'
 
 import { prototypes } from '../prototypes/store'
 import { writePrototype } from '../prototypes/write'
+import { requirePublicationReviewReady } from '../moderation/readiness'
 
 import { pageCloudUntil } from './cloud-expiry'
 import { allPages, callPages, findPage } from './gateway'
@@ -49,11 +50,24 @@ export async function changePage(settings: Settings, owner: string, change: Chan
       return { id: page.id, ...reviewSummary(line?.publicationReview) }
     if (wantsLink || publicRename) {
       if (!line) throw conflict()
+      await requirePublicationReviewReady()
       const review = await requestShare(settings, line, page, wantsLink ? undefined : change.value)
 
       return { id: page.id, ...reviewSummary(review) }
     }
-    const result = await applyChange(settings, owner, change)
+    const ongoing = line?.publicationReview
+
+    if (
+      change.action === 'visibility' &&
+      change.value === 'private' &&
+      ongoing?.status === 'pending'
+    ) {
+      await callPages(settings, 'rejectReview', owner, {
+        id: page.id,
+        reference: ongoing.id.toHexString(),
+        reason: 'withdrawn',
+      })
+    }
 
     if (
       line &&
@@ -61,10 +75,14 @@ export async function changePage(settings: Settings, owner: string, change: Chan
       change.value &&
       line.publicationReview?.status === 'pending'
     ) {
+      await requirePublicationReviewReady()
+      const result = await applyChange(settings, owner, change)
       const review = await requestShare(settings, line, { ...page, title: change.value })
 
       return { ...result, ...reviewSummary(review) }
     }
+    const result = await applyChange(settings, owner, change)
+
     if (line) await clearPageReview(line)
 
     return result

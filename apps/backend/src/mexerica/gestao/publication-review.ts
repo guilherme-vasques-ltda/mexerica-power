@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { publishVersion } from '../pages/publish'
 import { decidePage, pendingPages, previewPage } from '../pages/review'
+import { pageDecisions } from '../pages/review-status'
 import { decideAvatar, pendingAvatars, previewAvatar } from '../publication-review/avatars'
 import { REJECTION_REASONS } from '../publication-review/state'
 
@@ -29,6 +30,7 @@ const PAGE_SIZE = 30
 const invalid = { status: 400 as const, body: { error: { code: 'bad_request' } } }
 const missing = { status: 404 as const, body: { error: { code: 'not_found' } } }
 const stale = { status: 400 as const, body: { error: { code: 'review_target_changed' } } }
+const unavailable = { status: 503 as const, body: { error: { code: 'review_unavailable' } } }
 const target: Operation['target'] = (body) => {
   const ref = subject.safeParse({ id: body.id, kind: body.kind })
 
@@ -59,6 +61,7 @@ function decision(action: 'approve' | 'reject'): Operation {
       } catch (error) {
         if (error instanceof AppError && (error.status === 404 || error.status === 409))
           return stale
+        if (error instanceof AppError && error.status === 503) return unavailable
         throw error
       }
     },
@@ -76,14 +79,31 @@ export function publicationReviewOperations(): Record<string, Operation> {
 
         if (!input.success) return invalid
         const { before } = input.data
+        const settings = config.mexericaPages
         const [pages, avatars] = await Promise.all([
-          config.mexericaPages ? pendingPages(before, PAGE_SIZE + 1) : [],
+          settings ? pendingPages(before, PAGE_SIZE + 1) : [],
           pendingAvatars(before, PAGE_SIZE + 1),
         ])
         const rows = [...pages, ...avatars].sort((a, b) => b.id.localeCompare(a.id))
-        const items = rows.slice(0, PAGE_SIZE)
+        const current = rows.slice(0, PAGE_SIZE)
 
-        return { body: { items, next: rows.length > PAGE_SIZE ? items.at(-1)?.id : undefined } }
+        try {
+          const decisions = settings
+            ? await pageDecisions(
+                settings,
+                current.filter(({ kind }) => kind === 'page').map(({ id: reference }) => reference),
+              )
+            : new Map<string, never>()
+          const items = current.map((item) => ({
+            ...item,
+            decision: decisions.get(item.id)?.state,
+          }))
+
+          return { body: { items, next: rows.length > PAGE_SIZE ? items.at(-1)?.id : undefined } }
+        } catch (error) {
+          if (error instanceof AppError && error.status === 503) return unavailable
+          throw error
+        }
       },
     },
     'POST /v1/publication-review/read': {
@@ -97,12 +117,18 @@ export function publicationReviewOperations(): Record<string, Operation> {
 
         if (!input.success) return invalid
         const { id: reference, kind } = input.data
-        const preview =
-          kind === 'page'
-            ? config.mexericaPages && (await previewPage(config.mexericaPages, reference))
-            : await previewAvatar(reference)
 
-        return preview ? { body: { id: reference.toHexString(), kind, ...preview } } : missing
+        try {
+          const preview =
+            kind === 'page'
+              ? config.mexericaPages && (await previewPage(config.mexericaPages, reference))
+              : await previewAvatar(reference)
+
+          return preview ? { body: { id: reference.toHexString(), kind, ...preview } } : missing
+        } catch (error) {
+          if (error instanceof AppError && error.status === 503) return unavailable
+          throw error
+        }
       },
     },
     'POST /v1/publication-review/approve': decision('approve'),

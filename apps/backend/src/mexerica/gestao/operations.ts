@@ -24,7 +24,7 @@ import type { StockDeps } from './stock'
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
 export type OperationResult = {
-  status?: 200 | 400 | 404
+  status?: 200 | 400 | 404 | 503
   body: unknown
   /** What the access record keeps about it, besides who and what. */
   target?: GestaoAuditTarget

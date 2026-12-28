@@ -5,6 +5,7 @@ import { Binary, ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { requirePublicationReviewReady } from '@/mexerica/moderation/readiness'
 import { publicationReviewEnabled } from '@/mexerica/publication-review/names'
 import { reviewSummary } from '@/mexerica/publication-review/state'
 
@@ -79,6 +80,7 @@ export async function uploadAvatar(userId: string, input: Uint8Array) {
   // A deletion request already removed the photo; a new one would outlive it.
   if (await deletionPending(userId))
     throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
+  if (publicationReviewEnabled()) await requirePublicationReviewReady()
   const _id = new ObjectId(userId)
   const avatarURL = await storeAvatar(userId, input)
   const review = publicationReviewEnabled()

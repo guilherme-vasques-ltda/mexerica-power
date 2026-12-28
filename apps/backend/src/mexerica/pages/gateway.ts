@@ -59,10 +59,19 @@ export type PageInput = {
   source: string
 } & (
   | { slug: string; cloudUntil?: number }
-  | { pageId: string; baseVersion: number; reviewBase?: PageState }
+  | { pageId: string; baseVersion: number; reviewBase?: PageReviewBase }
 )
 
 export type PageState = Pick<PublishedPage, 'title' | 'visibility'>
+export type PageReviewBase = PageState & { reference: string }
+export type PageDecision = { id: string; pageId: string; version: number } & PageState &
+  (
+    | { state: 'approved'; reason: null }
+    | {
+        state: 'rejected'
+        reason: 'unsafe_preview' | 'offensive_content' | 'private_information' | 'withdrawn'
+      }
+  )
 
 type Actions = {
   find: [{ slug: string }, ModeratedPage]
@@ -71,6 +80,12 @@ type Actions = {
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
   inspect: [{ id: string; version: number }, PageState & { html: string }]
+  preview: [{ html: string; panelOrigin: string }, { url: string }]
+  reviewStatus: [{ refs: string[] }, PageDecision[]]
+  rejectReview: [
+    { id: string; reference: string; reason: NonNullable<PageDecision['reason']> },
+    { reason: NonNullable<PageDecision['reason']> },
+  ]
   review: [
     { id: string; version: number; before: PageState; title: string; requestId: string },
     { id: string },

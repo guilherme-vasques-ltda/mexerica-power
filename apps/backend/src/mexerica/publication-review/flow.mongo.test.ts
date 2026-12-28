@@ -16,13 +16,16 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { avatarsRoutes } from '@/routes/avatars'
 
 import { EXPORT_POLICY, withPageHead } from '../../../../../packages/page-export/src/assemble.ts'
-import { OWNER_TOKEN, setup, signedRequest } from '../gestao/app-test-support'
+import { KEY, OWNER_TOKEN, setup, signedRequest } from '../gestao/app-test-support'
+import { gestaoOperators, grantOperator } from '../gestao/operators'
+import { setModerationListener } from '../moderation/readiness'
 import { createPagesRoutes } from '../pages/routes'
 import { prototypes } from '../prototypes/store'
 
 import { ownAvatarReview } from './avatars'
 
 import type { AgentConversation } from '@/lib/agent/db'
+import type { NuphosUserDoc } from '@/lib/identity/shared'
 
 const owner = new ObjectId()
 const userId = owner.toHexString()
@@ -50,13 +53,24 @@ const fixture = {
   updated: Math.floor(now.getTime() / 1000),
   html: '',
 }
+const decisions = new Map<string, { id: string; state: string; reason: string | null }>()
+let stopAfter: string | undefined
 
-const gateway = () =>
+const gateway = (upstream?: string) =>
   Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
     async fetch(request) {
       const path = new URL(request.url).pathname
+      const answer = async (response: Response) => {
+        if (stopAfter !== path) return response
+        stopAfter = undefined
+        await response.arrayBuffer()
+
+        return Response.json({ error: 'failed' }, { status: 503 })
+      }
+
+      if (upstream) return answer(await fetch(`${upstream}${path}`, request))
       const body = (await request.json()) as {
         owner: string
         before: { title: string; visibility: string }
@@ -64,9 +78,23 @@ const gateway = () =>
         title: string
         action: string
         value: string
-        input: { title: string; html: string }
+        input: { title: string; html: string; reviewBase?: { reference: string } }
+        requestId: string
+        reference: string
+        refs: string[]
+        reason: string
       }
 
+      if (path === '/v1/reviewStatus')
+        return Response.json({
+          result: body.refs.flatMap((reference) => decisions.get(reference) ?? []),
+        })
+      if (path === '/v1/preview')
+        return Response.json({
+          result: {
+            url: `https://review.mexerica.page/_review/${crypto.randomUUID()}${crypto.randomUUID()}`,
+          },
+        })
       if (body.owner !== userId) return Response.json({ error: 'unavailable' }, { status: 404 })
       if (path === '/v1/list')
         return Response.json({
@@ -80,6 +108,8 @@ const gateway = () =>
           result: { title: fixture.title, html: fixture.html, visibility: fixture.visibility },
         })
       if (path === '/v1/review') {
+        if (decisions.get(body.requestId)?.state === 'approved')
+          return answer(Response.json({ result: { id: pageId } }))
         if (
           fixture.visibility !== body.before.visibility ||
           fixture.version !== body.version ||
@@ -88,6 +118,15 @@ const gateway = () =>
           return Response.json({ error: 'conflict' }, { status: 409 })
         fixture.title = body.title
         fixture.visibility = 'link'
+        decisions.set(body.requestId, { id: body.requestId, state: 'approved', reason: null })
+      }
+      if (path === '/v1/rejectReview') {
+        if (decisions.get(body.reference)?.state === 'approved') fixture.visibility = 'private'
+        const reason = decisions.get(body.reference)?.reason ?? body.reason
+
+        decisions.set(body.reference, { id: body.reference, state: 'rejected', reason })
+
+        return answer(Response.json({ result: { reason } }))
       }
       if (path === '/v1/change') {
         if (body.action === 'visibility') fixture.visibility = body.value
@@ -97,11 +136,14 @@ const gateway = () =>
         fixture.version++
         fixture.title = body.input.title
         fixture.html = body.input.html
+        const ref = body.input.reviewBase?.reference
 
-        return Response.json({ result: { pageId, version: fixture.version } })
+        if (ref) decisions.set(ref, { id: ref, state: 'approved', reason: null })
+
+        return answer(Response.json({ result: { pageId, version: fixture.version } }))
       }
 
-      return Response.json({ result: { id: pageId } })
+      return answer(Response.json({ result: { id: pageId } }))
     },
   })
 
@@ -132,7 +174,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
       ({ sessionId: botId, userId, teamId, avatar: 'a' }) as AgentConversation,
   })
   const previousFlag = config.mexericaModeration.publicationReview
+  const previousOperator = config.mexericaModeration.operator
   const previousPages = config.mexericaPages
+  const previousEntry = config.mexericaGestao.entry
   let service: ReturnType<typeof gateway>
   const worker = process.env.TEST_PUBLICATION_WORKER_URL
   const publicPage = async (slug: string, version: number) => {
@@ -173,9 +217,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
 
   beforeAll(async () => {
     config.mexericaModeration.publicationReview = true
-    if (!worker) service = gateway()
+    config.mexericaModeration.operator = userId
+    config.mexericaGestao.entry = { origin: 'https://panel.example.test', channelKeys: [KEY] }
+    setModerationListener(true)
+    service = gateway(worker)
     config.mexericaPages = {
-      url: worker ?? `http://127.0.0.1:${service.port}`,
+      url: `http://127.0.0.1:${service.port}`,
       key: 'fixture-key-for-publication-review-tests',
     }
     await connectDb()
@@ -184,8 +231,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
       ...authProfile,
       email: 'profile@example.test',
       language: 'pt-BR',
+      mfa: { passkeys: [{}] } as NuphosUserDoc['mfa'],
       createdAt: now,
       updatedAt: now,
+    })
+    await grantOperator({
+      userId,
+      role: 'owner',
+      expiresAt: new Date(Date.now() + 60 * 60_000),
+      grantedBy: 'fixture',
     })
     await prototypes().insertOne({
       _id: source,
@@ -210,10 +264,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
 
   afterAll(async () => {
     config.mexericaModeration.publicationReview = previousFlag
+    config.mexericaModeration.operator = previousOperator
     config.mexericaPages = previousPages
+    config.mexericaGestao.entry = previousEntry
+    setModerationListener(false)
     await Promise.all([
       users().deleteOne({ _id: owner }),
       users().deleteMany({ appleID: `fixture-${userId}` }),
+      gestaoOperators().deleteOne({ userId }),
       prototypes().deleteOne({ _id: source }),
       userAvatars().deleteMany({ userId: owner }),
     ])
@@ -230,6 +288,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
       (await (await app.request(url)).json()) as { page: { slug: string } }
     const { slug } = (await listing()).page
 
+    config.mexericaModeration.operator = undefined
+    try {
+      expect((await change(id, 1, { visibility: 'link' })).status).toBe(503)
+      expect((await listing()).page).not.toHaveProperty('review')
+      expect(await publicPage(slug, 1)).toBeNull()
+    } finally {
+      config.mexericaModeration.operator = userId
+    }
     expect(await (await change(id, 1, { visibility: 'link' })).json()).toMatchObject({
       review: { status: 'pending' },
     })
@@ -241,14 +307,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
     expect(await publicPage(slug, 1)).toBeNull()
     const first = await awaiting('page')
 
-    expect(await (await panel('read', first)).json()).toMatchObject({ html: htmlOne })
-    expect(await (await panel('approve', { ...first, confirmed: true })).json()).toEqual({
-      done: true,
+    expect(await (await panel('read', first)).json()).toMatchObject({
+      previewUrl: expect.stringContaining('https://review.mexerica.page/_review/'),
     })
+    stopAfter = '/v1/review'
+    expect((await panel('approve', { ...first, confirmed: true })).status).toBe(503)
     expect(await publicPage(slug, 1)).toBe(htmlOne)
     expect((await listing()).page).toMatchObject({
       visibility: 'link',
       review: { status: 'approved' },
+    })
+    expect(await (await panel('read', first)).json()).toMatchObject({
+      decision: { state: 'approved' },
+    })
+    expect(await (await panel('approve', { ...first, confirmed: true })).json()).toEqual({
+      done: true,
     })
 
     const requestId = crypto.randomUUID()
@@ -261,7 +334,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
     const next = await awaiting('page')
 
     expect(next.id).not.toBe(first.id)
-    expect(await (await panel('read', next)).json()).toMatchObject({ html: htmlTwo })
+    expect(await (await panel('read', next)).json()).toMatchObject({
+      previewUrl: expect.any(String),
+    })
     expect(
       await (
         await panel('reject', { ...next, reason: 'offensive_content', confirmed: true })
@@ -287,12 +362,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
     expect(await publicPage(slug, 1)).toBeNull()
     expect((await listing()).page).toMatchObject({ shows: 3, review: { status: 'approved' } })
 
-    expect(
-      await (
-        await publish('<details><summary>Amostra</summary></details>', 3, { id, version: 2 })
-      ).json(),
-    ).toMatchObject({ review: { status: 'rejected', reason: 'unsafe_preview' } })
+    const interactive =
+      '<style>h1{color:blue}</style><h1>Outra versão</h1><a href="#info">Veja</a><p id="info">Informação</p><script>document.title="Amostra"</script>'
+
+    expect(await (await publish(interactive, 3, { id, version: 2 })).json()).toMatchObject({
+      review: { status: 'pending' },
+    })
     expect(await publicPage(slug, 2)).toBe(htmlThree)
+    const interrupted = await awaiting('page')
+
+    stopAfter = '/v1/publish'
+    expect((await panel('approve', { ...interrupted, confirmed: true })).status).toBe(503)
+    expect(await publicPage(slug, 3)).toBe(interactive)
+    expect((await listing()).page).toMatchObject({ review: { status: 'approved' } })
+
+    const refusal = { ...interrupted, reason: 'unsafe_preview', confirmed: true }
+
+    stopAfter = '/v1/rejectReview'
+    expect((await panel('reject', refusal)).status).toBe(503)
+    expect(await publicPage(slug, 3)).toBeNull()
+    expect((await listing()).page).toMatchObject({
+      visibility: 'private',
+      review: { status: 'rejected', reason: 'unsafe_preview' },
+    })
+    expect(await (await panel('read', interrupted)).json()).toMatchObject({
+      decision: { state: 'rejected', reason: 'unsafe_preview' },
+    })
+    expect((await panel('approve', { ...interrupted, confirmed: true })).status).toBe(400)
+    expect(await (await panel('reject', refusal)).json()).toEqual({ done: true })
+    expect(await publicPage(slug, 3)).toBeNull()
   })
 
   test('a photo is not readable until approved, and a superseded or refused photo stays hidden', async () => {
@@ -310,6 +408,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publication review', () => {
       return hostedAvatarPath(userId, review.candidate.hash).replace('/avatars', '')
     }
 
+    config.mexericaModeration.operator = undefined
+    try {
+      await expect(uploadAvatar(userId, inputs[0]!)).rejects.toMatchObject({
+        code: 'server_not_configured',
+      })
+      expect(await userAvatars().countDocuments({ userId: owner })).toBe(0)
+    } finally {
+      config.mexericaModeration.operator = userId
+    }
     expect(await uploadAvatar(userId, inputs[0]!)).toMatchObject({
       avatarURL: '',
       review: { status: 'pending' },

@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { reviewed, UNSAFE_PREVIEW } from '@/mexerica/publication-review/state'
-import { reviewablePage } from '@/mexerica/publication-review/static-page'
 
 import { prototypes } from '../prototypes/store'
 import { writePrototype } from '../prototypes/write'
@@ -12,7 +12,7 @@ import { writePrototype } from '../prototypes/write'
 import { callPages } from './gateway'
 
 import type { Prototype } from '../prototypes/store'
-import type { PageState, PublishedPage } from './gateway'
+import type { PageReviewBase, PageState, PublishedPage } from './gateway'
 import type { MexericaPagesSettings } from '@/config/mexerica-pages'
 import type { RejectionReason, ReviewState } from '@/mexerica/publication-review/state'
 
@@ -46,6 +46,8 @@ export async function clearPageReview(line: Prototype) {
   if (line.publicationReview)
     await prototypes().updateOne(reference(line), { $unset: { publicationReview: '' } })
 }
+
+const previewable = (html: string) => Boolean(html.trim()) && Buffer.byteLength(html) <= 2_000_000
 
 export function replayUpdate(line: Prototype, input: Publication) {
   const state = line.publicationReview
@@ -89,7 +91,7 @@ async function submit(
   const submittedAt = new Date()
   const id = new ObjectId()
   const base = { pageId, id, submittedAt, ...(request ? { request } : {}) }
-  const state: PageReview = (await reviewablePage(html))
+  const state: PageReview = previewable(html)
     ? { ...base, status: 'pending', candidate }
     : { ...base, status: 'rejected', reason: UNSAFE_PREVIEW, decidedAt: submittedAt }
   const result = await prototypes().updateOne(reference(line), {
@@ -203,9 +205,15 @@ export async function previewPage(settings: Settings, id: ObjectId) {
   const review = line?.publicationReview
 
   if (!line || review?.status !== 'pending') return null
+  const results = await callPages(settings, 'reviewStatus', '', { refs: [id.toHexString()] })
   const html = await fetchCandidate(settings, line, review)
+  const panelOrigin = config.mexericaGestao.entry?.origin
+  const preview =
+    html && previewable(html) && panelOrigin
+      ? await callPages(settings, 'preview', line.userId, { html, panelOrigin })
+      : null
 
-  return { title: review.candidate.title, html: html && (await reviewablePage(html)) ? html : null }
+  return { title: review.candidate.title, previewUrl: preview?.url ?? null, decision: results[0] }
 }
 
 type PublishVersion = (
@@ -213,7 +221,7 @@ type PublishVersion = (
   owner: string,
   line: Prototype,
   input: Publication,
-  reviewBase: PageState,
+  reviewBase: PageReviewBase,
 ) => Promise<{ id: string; version: number }>
 
 export async function decidePage(
@@ -233,30 +241,49 @@ export async function decidePage(
 
     if (!line || review?.status !== 'pending') return false
     const { candidate, pageId, request } = review
+    const reference = id.toHexString()
 
     await verify()
+    let refusal = reason
+
     if (reason === undefined) {
+      const status = await callPages(settings, 'reviewStatus', '', { refs: [reference] })
+
+      if (status[0]?.state === 'rejected') return false
       if (candidate.action === 'update') {
         const kept = line.versions.find(({ version }) => version === candidate.input.version)
 
-        if (kept?.title !== candidate.title || !(await reviewablePage(candidate.input.html)))
-          return false
+        if (kept?.title !== candidate.title || !previewable(candidate.input.html)) return false
         await verify()
-        await publishVersion(settings, line.userId, line, candidate.input, candidate.before)
+        await publishVersion(settings, line.userId, line, candidate.input, {
+          ...candidate.before,
+          reference,
+        })
       } else {
         const { version, before, title } = candidate
 
+        await verify()
         await callPages(settings, 'review', line.userId, {
           id: pageId,
           version,
           before,
           title,
-          requestId: id.toHexString(),
+          requestId: reference,
         })
       }
+    } else {
+      const result = await callPages(settings, 'rejectReview', line.userId, {
+        id: pageId,
+        reference,
+        reason,
+      })
+
+      if (result.reason === 'withdrawn') return false
+      refusal = result.reason
     }
+    await verify()
     const state: PageReview = {
-      ...reviewed(review, reason, now),
+      ...reviewed(review, refusal, now),
       pageId,
       ...(request ? { request } : {}),
     }

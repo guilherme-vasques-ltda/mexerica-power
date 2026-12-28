@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { isOfficialServer } from '@/config/mexerica-support-tickets'
+import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 
 import { findActiveOperator } from '../gestao/operators'
@@ -51,3 +52,18 @@ export const moderationReportsReady = () =>
     config.mexericaSupportTickets.publicUrl,
     operatorCanSignIn,
   )
+
+export async function publicationReviewReady() {
+  const operator = moderationOperator()
+
+  return Boolean(listening && operator && (await operatorCanSignIn(operator)))
+}
+
+export async function requirePublicationReviewReady() {
+  if (!(await publicationReviewReady()))
+    throw new AppError(
+      503,
+      'server_not_configured',
+      'Publication review needs an active operator with a passkey',
+    )
+}

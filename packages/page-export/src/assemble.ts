@@ -40,10 +40,10 @@ const LIVE_FETCH = /\b(?:fetch|EventSource|WebSocket)\s*\(\s*["'`](?:https?|wss?
 // artifact's rules win. The downloaded file (artifactExport.ts) gets them too.
 const VIEWPORT =
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-export const RESPONSIVE_DEFAULTS_CSS =
-  ':where(html){-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
+const RESPONSIVE_DEFAULTS =
+  '<style>:where(html){-webkit-text-size-adjust:100%;text-size-adjust:100%}' +
   ':where(img,video,canvas){max-width:100%;height:auto}' +
-  ':where(svg,iframe,embed,object,table){max-width:100%}:where(pre){overflow-x:auto}'
+  ':where(svg,iframe,embed,object,table){max-width:100%}:where(pre){overflow-x:auto}</style>'
 const META = /<meta\b[^>]*/gi
 const NAMED_VIEWPORT = /\bname\s*=\s*["']?viewport\b/i
 
@@ -56,7 +56,7 @@ const NAMED_VIEWPORT = /\bname\s*=\s*["']?viewport\b/i
 export function withPageHead(html: string, head: string): string {
   const viewport = html.match(META)?.some((tag) => NAMED_VIEWPORT.test(tag)) ? '' : VIEWPORT
 
-  return `<!doctype html><html><head>${head}<meta charset="utf-8">${viewport}<style>${RESPONSIVE_DEFAULTS_CSS}</style></head>${html}`
+  return `<!doctype html><html><head>${head}<meta charset="utf-8">${viewport}${RESPONSIVE_DEFAULTS}</head>${html}`
 }
 
 export async function assemblePage(
