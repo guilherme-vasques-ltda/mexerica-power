@@ -6,7 +6,7 @@ import { errorHandler } from '@/lib/errors'
 
 import { issueBody } from '../support-tickets/issue'
 
-import { directPeer } from './blocks'
+import { assertChatInvitation, assertDirectChannelContact, directPeer } from './blocks'
 import { createModerationRoutes } from './routes'
 import { validateTarget } from './targets'
 
@@ -36,16 +36,22 @@ const targetDeps = (
   channel: AgentConversation | null = chat,
 ) => ({
   readConversation: async () => channel,
-  readMessage: async () =>
-    ({
-      role: 'user',
-      parts: [
-        { type: 'reasoning', text: 'Private reasoning' },
-        { type: 'file', url: 'https://example.test/' },
-        { type: 'text', text: 'Test text from sender' },
-      ],
-      ...stored,
-    }) as AgentMessage,
+  readMessage: async () => ({
+    sessionId: chat.sessionId,
+    userId: chat.userId,
+    messageId: message.messageId,
+      index: 0,
+      createdAt: time,
+      updatedAt: time,
+    role: 'user' as const,
+    parts: [
+      { type: 'reasoning', text: 'Private reasoning' },
+      { type: 'file', url: 'https://example.test/' },
+      { type: 'text', text: 'Test text from sender' },
+    ],
+    ...stored,
+    _id: reportId,
+  }),
   readMember: async (id: string, team: string) =>
     id === peer && team === teamId ? ({} as never) : null,
   readPage: async (url: string) => url === page.url,
@@ -227,10 +233,12 @@ describe('direct member blocks', () => {
     expect(directPeer(chat, 'admin-who-is-not-in-the-conversation')).toBeUndefined()
     expect(directPeer({ ...chat, group: true }, me)).toBeUndefined()
     expect(directPeer({ ...chat, participantIds: [me, 'other'] }, me)).toBeUndefined()
-    expect(directPeer({ ...chat, agentSessionIds: ['bot'] }, me)).toBeUndefined()
+    expect(
+      directPeer({ ...chat, participantIds: [], agentSessionIds: ['bot'] }, peer),
+    ).toBeUndefined()
 
     for (const conversation of [
-      { ...chat, group: true },
+      { ...chat, group: true as const },
       { ...chat, teamId: 'other-team' },
     ])
       expect(
@@ -242,5 +250,29 @@ describe('direct member blocks', () => {
           )
         ).status,
       ).toBe(404)
+  })
+
+  test('a Bot or another person cannot turn a blocked direct chat into an unblocked group', async () => {
+    const allowed = async (team: string, actor: string, others: string[]) =>
+      team === teamId && actor === peer ? others.filter((id) => id !== me) : others
+    const withBot = { ...chat, agentSessionIds: ['bot'] }
+
+    expect(directPeer(withBot, me)).toBe(peer)
+    await expect(assertDirectChannelContact(chat, allowed)).rejects.toMatchObject({ status: 403 })
+    await expect(assertDirectChannelContact(withBot, allowed)).rejects.toMatchObject({
+      status: 403,
+    })
+    await expect(
+      assertChatInvitation(withBot, peer, ['third-person'], allowed),
+    ).rejects.toMatchObject({ status: 403 })
+    await expect(
+      assertChatInvitation({ ...withBot, participantIds: [] }, peer, [me], allowed),
+    ).rejects.toMatchObject({ status: 403 })
+    await expect(
+      assertDirectChannelContact({ ...chat, group: true }, allowed),
+    ).resolves.toBeUndefined()
+    await expect(
+      assertDirectChannelContact({ ...chat, teamId: 'another-team' }, allowed),
+    ).resolves.toBeUndefined()
   })
 })

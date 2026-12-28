@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { namedRecipients } from '@/mexerica/channel-mentions'
-import { allowedMembers, assertDirectContact, isHumanChat } from '@/mexerica/moderation/blocks'
+import { allowedMembers, assertChatInvitation } from '@/mexerica/moderation/blocks'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { notificationIdentity } from '@/lib/push/notification-identity'
@@ -193,12 +193,9 @@ export async function inviteToConversation(
   userIds: readonly string[],
 ): Promise<AgentConversation | null> {
   if (userIds.length === 0) return await agentConversations().findOne({ sessionId })
-  if (userIds.length === 1) {
-    const channel = await agentConversations().findOne({ sessionId, teamId })
+  const channel = await agentConversations().findOne({ sessionId, teamId })
 
-    if (channel?.userId === actorId && !channel.participantIds?.length && isHumanChat(channel))
-      await assertDirectContact(teamId, actorId, userIds[0])
-  }
+  if (channel) await assertChatInvitation(channel, actorId, userIds)
   const actor = (await getTeamMembers(teamId)).find((member) => member.id === actorId)
   const name = (actor && mentionName(actor)) || 'Someone'
 

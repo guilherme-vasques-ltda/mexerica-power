@@ -55,7 +55,7 @@ export function parseTicket(value: unknown): SupportTicket | null {
   return {
     id: row.id,
     kind: row.kind === 'feature' ? 'feature' : 'bug',
-    origin: row.origin === 'dev' ? 'dev' : 'bot',
+    origin: row.origin === 'dev' || row.origin === 'moderation' ? row.origin : 'bot',
     title: str(row.title),
     description: str(row.description),
     steps: optional(row.steps),

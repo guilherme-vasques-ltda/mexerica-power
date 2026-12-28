@@ -18,7 +18,7 @@ import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
-import { MEMBER_BLOCK_COLLECTION, memberBlocks } from '../moderation/blocks'
+import { memberBlocks } from '../moderation/blocks'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -105,7 +105,7 @@ export const identityGone = async (userId: string) =>
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   {
-    collection: MEMBER_BLOCK_COLLECTION,
+    collection: 'mexerica_member_blocks',
     holds: 'Blocks between people in a team',
     exported: false,
     why: 'A personal safety setting, not shared work',

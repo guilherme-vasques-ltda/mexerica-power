@@ -5,11 +5,9 @@ import { AppError } from '@/lib/errors'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
-export const MEMBER_BLOCK_COLLECTION = 'mexerica_member_blocks'
-
 export const memberBlocks = () =>
   db().collection<{ _id: string; teamId: string; userId: string; memberId: string }>(
-    MEMBER_BLOCK_COLLECTION,
+    'mexerica_member_blocks',
   )
 
 const key = (teamId: string, userId: string, memberId: string) =>
@@ -17,19 +15,18 @@ const key = (teamId: string, userId: string, memberId: string) =>
 
 export const moderationEnabled = () => config.mexericaSupportTickets.moderationEnabled
 
-export function isHumanChat(channel: AgentConversation) {
+function canBeDirect(channel: AgentConversation) {
   return (
     channel.kind === 'channel' &&
     !channel.group &&
     !channel.external &&
     !channel.externalBotDirectLink &&
-    !channel.externalBotPrivateRoom &&
-    !channel.agentSessionIds?.length
+    !channel.externalBotPrivateRoom
   )
 }
 
 export function directPeer(channel: AgentConversation, userId: string) {
-  if (!isHumanChat(channel)) return undefined
+  if (!canBeDirect(channel)) return undefined
   const people = conversationParticipantIds(channel)
 
   return people.length === 2 && people.includes(userId)
@@ -70,11 +67,43 @@ export async function allowedMembers(teamId: string, userId: string, memberIds: 
   return memberIds.filter((id) => !excluded.has(id))
 }
 
-export async function assertDirectContact(
+async function assertDirectContact(
   teamId: string,
   userId: string,
   peer: string | undefined,
+  allowed: typeof allowedMembers,
 ) {
-  if (peer && (await allowedMembers(teamId, userId, [peer])).length === 0)
+  if (peer && (await allowed(teamId, userId, [peer])).length === 0)
     throw new AppError(403, 'direct_contact_blocked', 'Direct contact is blocked in this team')
+}
+
+export async function assertDirectChannelContact(
+  channel: AgentConversation,
+  allowed = allowedMembers,
+) {
+  if (channel.teamId)
+    await assertDirectContact(
+      channel.teamId,
+      channel.userId,
+      directPeer(channel, channel.userId),
+      allowed,
+    )
+}
+
+export async function assertChatInvitation(
+  channel: AgentConversation,
+  actorId: string,
+  invitees: readonly string[],
+  allowed = allowedMembers,
+) {
+  if (!channel.teamId || !canBeDirect(channel)) return
+  await assertDirectChannelContact(channel, allowed)
+  const others = invitees.filter((id) => id !== channel.userId)
+
+  if (
+    actorId === channel.userId &&
+    conversationParticipantIds(channel).length === 1 &&
+    others.length === 1
+  )
+    await assertDirectContact(channel.teamId, actorId, others[0], allowed)
 }
