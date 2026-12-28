@@ -151,7 +151,8 @@ export function createGestaoApp(deps: Deps) {
     const key = `${c.req.method} ${url.pathname}`
     const operator = deps.moderationOperator?.()
     const review = Boolean(operator && deps.publicationReview?.())
-    const scope = operationScope(operator, review, deps.peopleEnabled?.() === true, supportChatOn())
+    const tickets = supportChatOn()
+    const scope = operationScope(operator, review, deps.peopleEnabled?.() === true, tickets)
     const candidate = exact ? operations[key] : undefined
     const operation = candidate && scope.includes(key, candidate) ? candidate : undefined
     const step = exact ? signIn[key] : undefined
@@ -222,7 +223,7 @@ export function createGestaoApp(deps: Deps) {
     decision.capabilities = scope.capabilities(decision.capabilities)
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
-    if (requiresWriteNonce(operation.capability)) {
+    if (requiresWriteNonce(operation.capability, tickets)) {
       const claim = await claimNonce(nonce)
 
       if (claim === 'repeated') return c.json({ error: { code: 'request_repeated' } }, 409)

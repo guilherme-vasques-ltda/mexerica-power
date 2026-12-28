@@ -75,6 +75,28 @@ describe('the shared write guard', () => {
     }
   })
 
+  test('disabled support refuses writes without asking the shared guard', async () => {
+    let claims = 0
+    const { app } = setup({
+      claimNonce: () => {
+        claims += 1
+
+        return Promise.resolve('unavailable')
+      },
+    })
+
+    config.mexericaSupportTickets.chatEnabled = false
+    try {
+      const answer = await app.fetch(post('/v1/tickets/ask'))
+
+      expect(answer.status).toBe(409)
+      expect(await answer.json()).toEqual({ error: { code: 'support_disabled' } })
+      expect(claims).toBe(0)
+    } finally {
+      config.mexericaSupportTickets.chatEnabled = true
+    }
+  })
+
   test('two replicas share the decision and only one can make the change', async () => {
     const claims = new Set<string>()
     const writes: string[] = []

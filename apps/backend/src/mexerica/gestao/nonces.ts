@@ -7,13 +7,13 @@ import type { GestaoCapability } from './contract'
 
 const WRITE: readonly GestaoCapability[] = [
   'people.act',
-  'tickets.write',
   'moderation.decide',
   'publication_review.decide',
   'stock.write',
 ]
 
-export const requiresWriteNonce = (capability: GestaoCapability) => WRITE.includes(capability)
+export const requiresWriteNonce = (capability: GestaoCapability, ticketsEnabled: boolean) =>
+  WRITE.includes(capability) || (ticketsEnabled && capability === 'tickets.write')
 
 export async function claimNonce(nonce: string): Promise<'claimed' | 'repeated' | 'unavailable'> {
   const result = await withRedis<'claimed' | 'repeated'>(async (client) => {
