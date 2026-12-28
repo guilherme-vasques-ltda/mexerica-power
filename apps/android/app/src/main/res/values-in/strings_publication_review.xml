@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">Sedang ditinjau</string>
+    <string name="publication_review_approved">Disetujui untuk dipublikasikan</string>
+    <string name="publication_review_rejected">Ditolak untuk publikasi</string>
+    <string name="publication_review_unsafe">Pratinjau tidak dapat ditampilkan dengan aman.</string>
+    <string name="publication_review_offensive">Konten menyinggung.</string>
+    <string name="publication_review_private">Mengungkap informasi pribadi.</string>
+    <string name="publication_review_public_changes">Perubahan publik ditinjau sebelum diterbitkan.</string>
+    <string name="publication_review_photo">Foto profil ditinjau sebelum dapat dilihat orang lain.</string>
+    <string name="publication_review_name">Pilih nama dan nama pengguna tanpa kata-kata yang menyinggung.</string>
+    <string name="publication_review_cancel">Batalkan permintaan</string>
+</resources>

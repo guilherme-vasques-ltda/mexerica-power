@@ -11,10 +11,11 @@ import { failed, json, parsed, personOnly, unavailable } from '../bot-storage/ht
 
 import { assembleVersion, confirmedVersion } from './assemble'
 import { cdnFiles } from './cdn-files'
+import { changePage } from './change'
 import { deletePage } from './delete'
 import { callPages } from './gateway'
 import { openerUrl } from './opener'
-import { changePage, prototypeOf, publicationOf, publicationsOf, publish } from './publish'
+import { prototypeOf, publicationOf, publicationsOf, publish } from './publish'
 
 import type { FetchAsset } from '../../../../../packages/page-export/src/assemble.ts'
 import type { AuthedEnv } from '../bot-storage/access'

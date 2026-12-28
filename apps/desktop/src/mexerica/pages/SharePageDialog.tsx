@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { showPage } from './openPage'
+import { ReviewNotice } from './ReviewNotice'
 
 import type { OnlinePage, PageVisibility } from '../../../shared/mexerica/pages'
 import type { OpenLink } from '../../components/agent/panel/LocalUrlChip'
@@ -45,6 +46,7 @@ export function SharePageDialog({
 }) {
   const [saving, setSaving] = useState<PageVisibility | null>(null)
   const chosen = saving ?? page.visibility
+  const waiting = page.visibility === 'private' && page.review?.status === 'pending'
 
   const choose = async (visibility: PageVisibility) => {
     setSaving(visibility)
@@ -86,10 +88,12 @@ export function SharePageDialog({
             <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
             {t('Open')}
           </Button>
-          <Button size="sm" onClick={() => void copy()}>
-            <Copy aria-hidden className="size-3.5" strokeWidth={1.75} />
-            {t('Copy link')}
-          </Button>
+          {(!page.reviewsPublicChanges || page.visibility === 'link') && (
+            <Button size="sm" onClick={() => void copy()}>
+              <Copy aria-hidden className="size-3.5" strokeWidth={1.75} />
+              {t('Copy link')}
+            </Button>
+          )}
         </ModalFooter>
       }
     >
@@ -97,6 +101,7 @@ export function SharePageDialog({
         <p dir="ltr" className="m-0 mb-3 select-text break-all text-[12.5px] text-secondary">
           {page.url}
         </p>
+        <ReviewNotice review={page.review} />
         <div role="radiogroup" aria-label={t('Who can open it')} className="flex flex-col gap-1">
           {choices().map(({ value, Icon, label, hint }) => (
             <label
@@ -117,7 +122,11 @@ export function SharePageDialog({
               <Icon aria-hidden className="size-4 shrink-0 text-secondary" strokeWidth={1.75} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[13px] font-medium text-main">{label}</span>
-                <span className="text-[12px] leading-5 text-secondary">{hint}</span>
+                <span className="text-[12px] leading-5 text-secondary">
+                  {value === 'link' && page.reviewsPublicChanges
+                    ? t('Public changes are reviewed before they go live.')
+                    : hint}
+                </span>
               </span>
               {chosen === value && (
                 <Check aria-hidden className="size-4 shrink-0 text-main" strokeWidth={1.75} />
@@ -125,6 +134,16 @@ export function SharePageDialog({
             </label>
           ))}
         </div>
+        {waiting && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={saving !== null}
+            onClick={() => void choose('private')}
+          >
+            {t('Cancel request')}
+          </Button>
+        )}
       </ModalBody>
     </Modal>
   )

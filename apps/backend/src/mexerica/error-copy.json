@@ -1,5 +1,29 @@
 {
   "codes": {
+    "profile_name_offensive": {
+      "match": "any",
+      "en": "Choose a name and username without offensive language.",
+      "pt-BR": "Escolha um nome e um nome de usuário sem ofensas.",
+      "pt-PT": "Escolha um nome e um nome de utilizador sem ofensas.",
+      "es": "Elige un nombre y un nombre de usuario sin expresiones ofensivas.",
+      "es-AR": "Elegí un nombre y un nombre de usuario sin expresiones ofensivas.",
+      "de": "Wähle einen Namen und einen Benutzernamen ohne beleidigende Ausdrücke.",
+      "fr": "Choisissez un nom et un nom d’utilisateur sans termes offensants.",
+      "it": "Scegli un nome e un nome utente senza espressioni offensive.",
+      "pl": "Wybierz imię i nazwę użytkownika bez obraźliwych wyrażeń.",
+      "ru": "Выберите имя и имя пользователя без оскорбительных выражений.",
+      "uk": "Виберіть ім’я та ім’я користувача без образливих висловів.",
+      "ja": "他の人を侮辱する表現を含まない名前とユーザー名を選んでください。",
+      "ko": "모욕적인 표현이 없는 이름과 사용자 이름을 선택하세요.",
+      "id": "Pilih nama dan nama pengguna tanpa kata-kata yang menyinggung.",
+      "th": "เลือกชื่อและชื่อผู้ใช้ที่ไม่มีคำหยาบคาย",
+      "zh-Hans": "请选择不含冒犯性用语的姓名和用户名。",
+      "zh-Hant": "請選擇不含冒犯性用語的姓名和使用者名稱。",
+      "hi": "ऐसा नाम और उपयोगकर्ता नाम चुनें जिसमें आपत्तिजनक शब्द न हों।",
+      "bn": "আপত্তিকর শব্দ ছাড়া একটি নাম ও ব্যবহারকারীর নাম বেছে নিন।",
+      "ur": "ایسا نام اور صارف نام چنیں جس میں توہین آمیز الفاظ نہ ہوں۔",
+      "gn": "Eiporavo peteĩ téra ha puruhára réra oñe’ẽ vai’ỹva."
+    },
     "queued_message_started": {
       "match": "any",
       "en": "The message that already started keeps its place. You can move the ones after it.",

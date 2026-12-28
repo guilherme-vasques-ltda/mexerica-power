@@ -5,9 +5,13 @@ import { Binary, ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { publicationReviewEnabled } from '@/mexerica/publication-review/names'
+import { reviewSummary } from '@/mexerica/publication-review/state'
 
 import { hostedAvatarOwner, hostedAvatarPath } from './avatar-url'
 import { mapTeam, mapUser, teams, users } from './shared'
+
+import type { NuphosUserDoc } from './shared'
 
 export const MAX_AVATAR_UPLOAD_BYTES = 2 * 1024 * 1024
 export const AVATAR_SIZE = 256
@@ -29,6 +33,8 @@ type UserAvatarDoc = {
 
 /** One document per (user, image hash); unique index in models/indexes-core. */
 export const userAvatars = () => db().collection<UserAvatarDoc>('user_avatars')
+export const uploadedAvatarURL = (id: string, hash: string) =>
+  `${config.auth.publicBaseUrl}${hostedAvatarPath(id, hash)}`
 
 /** Decodes an uploaded PNG/JPEG/WebP and re-encodes it as a bounded WebP. */
 export async function renderAvatar(input: Uint8Array, size = AVATAR_SIZE): Promise<Uint8Array> {
@@ -66,7 +72,7 @@ export async function storeAvatar(ownerId: string, input: Uint8Array): Promise<s
     { upsert: true },
   )
 
-  return `${config.auth.publicBaseUrl}${hostedAvatarPath(ownerId, hash)}`
+  return uploadedAvatarURL(ownerId, hash)
 }
 
 export async function uploadAvatar(userId: string, input: Uint8Array) {
@@ -75,19 +81,31 @@ export async function uploadAvatar(userId: string, input: Uint8Array) {
     throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
   const _id = new ObjectId(userId)
   const avatarURL = await storeAvatar(userId, input)
-  const user = await setAvatarURL(_id, avatarURL)
+  const review = publicationReviewEnabled()
+    ? {
+        id: new ObjectId(),
+        submittedAt: new Date(),
+        status: 'pending' as const,
+        candidate: { hash: avatarHash(avatarURL) },
+      }
+    : undefined
+  const user = await setAvatarURL(_id, review ? '' : avatarURL, review)
 
   // A deletion request is recorded before its one-time purge, and this photo
   // was stored before this check. So either that purge ran after the photo
   // was stored and removed it, or this check sees the request and takes the
   // photo back down.
   if (await deletionPending(userId)) {
-    await withdrawAvatar(_id, avatarURL)
+    if (review) await clearAvatarReview(userId)
+    else await withdrawAvatar(_id, avatarURL)
     throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
   }
   await pruneAvatars(userId)
 
-  return user
+  return {
+    ...mapUser(user),
+    ...(review ? { reviewsProfilePhotos: true, ...reviewSummary(review) } : {}),
+  }
 }
 
 /** Unpublishes `avatarURL` if it is still current, then deletes every stored photo. */
@@ -104,7 +122,7 @@ export async function removeAvatar(userId: string) {
 
   await pruneAvatars(userId)
 
-  return user
+  return { ...mapUser(user), ...(publicationReviewEnabled() ? { reviewsProfilePhotos: true } : {}) }
 }
 
 /**
@@ -125,19 +143,31 @@ export async function setTeamAvatar(teamId: string, input: Uint8Array | null) {
   return mapTeam(team)
 }
 
-async function setAvatarURL(_id: ObjectId, avatarURL: string) {
+async function setAvatarURL(
+  _id: ObjectId,
+  avatarURL: string,
+  review?: NuphosUserDoc['avatarReview'],
+) {
   const user = await users().findOneAndUpdate(
     { _id, deletedAt: { $exists: false } },
-    { $set: { avatarURL, profileEdited: true, updatedAt: new Date() } },
+    {
+      $set: {
+        avatarURL,
+        profileEdited: true,
+        updatedAt: new Date(),
+        ...(review ? { avatarReview: review } : {}),
+      },
+      ...(!review ? { $unset: { avatarReview: '' } } : {}),
+    },
     { returnDocument: 'after' },
   )
 
   if (!user) throw new AppError(404, 'user_not_found', 'Your account no longer exists')
 
-  return mapUser(user)
+  return user
 }
 
-async function deletionPending(userId: string): Promise<boolean> {
+export async function deletionPending(userId: string): Promise<boolean> {
   const request = await db()
     .collection<{ _id: string; status: string }>('account_deletion_requests')
     .findOne({ _id: userId, status: { $ne: 'completed' } })
@@ -173,13 +203,16 @@ async function currentAvatarURL(_id: ObjectId): Promise<unknown> {
 
 /** The image hash in the owner's current avatar URL, if it is one this backend serves. */
 async function currentAvatarHash(_id: ObjectId): Promise<string | null> {
-  const owned = await currentAvatarURL(_id)
+  return ownedAvatarHash(await currentAvatarURL(_id), _id)
+}
+
+function ownedAvatarHash(owned: unknown, _id: ObjectId): string | null {
   const url = typeof owned === 'string' ? owned : ''
 
-  return url && hostedAvatarOwner(url) === _id.toHexString()
-    ? (url.split('/').pop() ?? '').slice(0, 64)
-    : null
+  return url && hostedAvatarOwner(url) === _id.toHexString() ? avatarHash(url) : null
 }
+
+const avatarHash = (url: string) => (url.split('/').pop() ?? '').slice(0, 64)
 
 /**
  * Deletes the owner's stored photos except the current one. A photo stored
@@ -189,11 +222,19 @@ async function currentAvatarHash(_id: ObjectId): Promise<string | null> {
  */
 export async function pruneAvatars(userId: string) {
   const _id = new ObjectId(userId)
-  const current = await currentAvatarHash(_id)
+  const user = publicationReviewEnabled()
+    ? await users().findOne({ _id }, { projection: { avatarURL: 1, avatarReview: 1 } })
+    : null
+  const current = user ? ownedAvatarHash(user.avatarURL, _id) : await currentAvatarHash(_id)
+  const pending = user?.avatarReview?.status === 'pending' ? user.avatarReview.candidate.hash : null
 
   await userAvatars().deleteMany({
     userId: _id,
-    ...(current ? { hash: { $ne: current } } : {}),
+    ...(pending
+      ? { hash: { $nin: current ? [current, pending] : [pending] } }
+      : current
+        ? { hash: { $ne: current } }
+        : {}),
     updatedAt: { $lt: new Date(Date.now() - PRUNE_GRACE_MS) },
   })
 }
@@ -201,6 +242,10 @@ export async function pruneAvatars(userId: string) {
 /** Account deletion: the photo is personal data and must not outlive the request. */
 export async function deleteUserAvatars(userId: string) {
   await userAvatars().deleteMany({ userId: new ObjectId(userId) })
+}
+
+export async function clearAvatarReview(userId: string) {
+  await users().updateOne({ _id: new ObjectId(userId) }, { $unset: { avatarReview: '' } })
 }
 
 /** Returns the stored WebP only while `hash` is the user's current avatar. */
@@ -212,7 +257,12 @@ export async function readAvatar(
   const _id = new ObjectId(userId)
 
   if ((await currentAvatarHash(_id)) !== hash) return null
-  const doc = await userAvatars().findOne({ userId: _id, hash })
+
+  return storedAvatar(_id, hash)
+}
+
+export async function storedAvatar(userId: ObjectId, hash: string) {
+  const doc = await userAvatars().findOne({ userId, hash })
 
   return doc ? Uint8Array.from(doc.bytes.buffer) : null
 }

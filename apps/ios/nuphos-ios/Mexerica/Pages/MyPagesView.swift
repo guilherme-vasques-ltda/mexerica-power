@@ -164,6 +164,7 @@ struct MyPagesView: View {
                             LucideIcon(page.visibility.icon, size: 13)
                             Text(verbatim: [page.visibility.label, page.updatedAt.map { HistoryTime.stamp($0) }].compactMap { $0 }.joined(separator: " · "))
                         }
+                        PublicationReviewNotice(status: page.reviewStatus, reason: page.reviewReason)
                         if page.deleting {
                             Text("Deletion incomplete").foregroundStyle(Theme.warning)
                         } else if page.expired {
@@ -284,18 +285,24 @@ struct SharePageSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: page.title).foregroundStyle(Theme.heading)
                         Text(verbatim: page.url.absoluteString).font(Theme.Text.secondary).foregroundStyle(Theme.muted).textSelection(.enabled)
+                        PublicationReviewNotice(status: page.reviewStatus, reason: page.reviewReason)
                     }
                 }
                 Section("Who can open it") {
                     ForEach(PageVisibility.allCases, id: \.self) { option in choice(option) }
+                    if page.visibility == .private && page.reviewStatus == "pending" {
+                        Button("Cancel request") { onVisibility(.private) }.disabled(busy)
+                    }
                 }
                 Section {
-                    ShareLink(item: page.url) { Text("Share link") }
-                    Button(copied ? "Link copied" : "Copy link") {
-                        UIPasteboard.general.string = page.url.absoluteString
-                        copied = true
+                    if !page.reviewsPublicChanges || page.visibility == .link {
+                        ShareLink(item: page.url) { Text("Share link") }
+                        Button(copied ? "Link copied" : "Copy link") {
+                            UIPasteboard.general.string = page.url.absoluteString
+                            copied = true
+                        }
+                        .accessibilityIdentifier("mexerica-pages-copy-link")
                     }
-                    .accessibilityIdentifier("mexerica-pages-copy-link")
                     Button("Open", action: onOpen).disabled(busy)
                 }
             }
@@ -317,7 +324,9 @@ struct SharePageSheet: View {
                 LucideIcon(option.icon, size: 18).foregroundStyle(Theme.muted)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: option.label).foregroundStyle(Theme.heading)
-                    Text(verbatim: option.help).font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                    Text(verbatim: option == .link && page.reviewsPublicChanges
+                         ? String(localized: "Public changes are reviewed before they go live.") : option.help)
+                        .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 if option == page.visibility { LucideIcon("check", size: 18).foregroundStyle(Theme.heading) }
@@ -327,5 +336,37 @@ struct SharePageSheet: View {
         .disabled(busy)
         .accessibilityAddTraits(option == page.visibility ? .isSelected : [])
         .accessibilityIdentifier("mexerica-pages-access-\(option.rawValue)")
+    }
+}
+
+struct PublicationReviewNotice: View {
+    let status: String?
+    let reason: String?
+
+    var body: some View {
+        if let label {
+            Text(verbatim: [label, detail].compactMap { $0 }.joined(separator: " · "))
+                .font(Theme.Text.secondary)
+                .foregroundStyle(Theme.muted)
+        }
+    }
+
+    private var label: String? {
+        switch status {
+        case "pending": String(localized: "In review")
+        case "approved": String(localized: "Approved for publication")
+        case "rejected": String(localized: "Rejected for publication")
+        default: nil
+        }
+    }
+
+    private var detail: String? {
+        guard status == "rejected" else { return nil }
+        switch reason {
+        case "unsafe_preview": return String(localized: "Cannot preview safely.")
+        case "offensive_content": return String(localized: "Offensive content.")
+        case "private_information": return String(localized: "Exposes private information.")
+        default: return nil
+        }
     }
 }

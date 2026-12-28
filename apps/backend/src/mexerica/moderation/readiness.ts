@@ -15,7 +15,7 @@ export const setModerationListener = (ready: boolean) => {
 export const moderationOperator = () => config.mexericaModeration.operator
 
 export async function canOfferReports(
-  settings: typeof config.mexericaModeration,
+  settings: Pick<typeof config.mexericaModeration, 'operator' | 'reports' | 'linear'>,
   canReachPanel: boolean,
   publicUrl: string | undefined,
   operatorCanSignIn: (id: string) => Promise<boolean>,

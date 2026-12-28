@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica.pages
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.home.SearchText
+import ai.nuphos.android.model.PublicationReview
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -33,6 +34,8 @@ data class OnlinePage(
     val shows: Int? = null,
     val expiresAt: Long? = null,
     val deleting: Boolean = false,
+    val reviewsPublicChanges: Boolean = false,
+    val review: PublicationReview? = null,
 ) {
     val expired get() = expiresAt?.let { it <= Instant.now().epochSecond } ?: false
     val offline get() = deleting || expired
@@ -93,6 +96,9 @@ private fun pageOf(raw: JsonElement): OnlinePage? {
     val origin = page["origin"] as? JsonObject
     val latest = origin?.get("latest").int()
     val shows = page["shows"].int()
+    val review = (page["review"] as? JsonObject)?.let {
+        PublicationReview(it["status"].text(), it["reason"].text())
+    }
     return OnlinePage(
         id = page["id"].text() ?: return null,
         slug = page["slug"].text() ?: return null,
@@ -106,6 +112,8 @@ private fun pageOf(raw: JsonElement): OnlinePage? {
         shows = shows,
         expiresAt = (page["expiresAt"] as? JsonPrimitive)?.longOrNull,
         deleting = (page["deleting"] as? JsonPrimitive)?.booleanOrNull == true,
+        reviewsPublicChanges = (page["reviewsPublicChanges"] as? JsonPrimitive)?.booleanOrNull == true,
+        review = review,
     )
 }
 

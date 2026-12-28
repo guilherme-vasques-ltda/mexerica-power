@@ -12,6 +12,7 @@ import { readGestaoAudit } from './audit-read'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { stockOperations } from './stock'
 import { moderationOperations } from './moderation'
+import { publicationReviewOperations } from './publication-review'
 import { usageOf } from './usage'
 
 import type { GestaoAuditTarget } from './audit'
@@ -103,6 +104,7 @@ export function createOperations(deps: {
   return {
     ...stockOperations(deps.stock),
     ...moderationOperations(),
+    ...publicationReviewOperations(),
     'GET /v1/me': {
       action: 'me.read',
       capability: 'self.read',

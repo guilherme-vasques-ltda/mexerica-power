@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">กำลังตรวจสอบ</string>
+    <string name="publication_review_approved">อนุมัติให้เผยแพร่</string>
+    <string name="publication_review_rejected">ไม่อนุมัติให้เผยแพร่</string>
+    <string name="publication_review_unsafe">ไม่สามารถแสดงตัวอย่างได้อย่างปลอดภัย</string>
+    <string name="publication_review_offensive">เนื้อหาไม่เหมาะสม</string>
+    <string name="publication_review_private">เปิดเผยข้อมูลส่วนตัว</string>
+    <string name="publication_review_public_changes">การเปลี่ยนแปลงสำหรับสาธารณะจะได้รับการตรวจสอบก่อนเผยแพร่</string>
+    <string name="publication_review_photo">รูปโปรไฟล์จะได้รับการตรวจสอบก่อนที่คนอื่นจะเห็น</string>
+    <string name="publication_review_name">เลือกชื่อและชื่อผู้ใช้ที่ไม่มีคำหยาบคาย</string>
+    <string name="publication_review_cancel">ยกเลิกคำขอ</string>
+</resources>

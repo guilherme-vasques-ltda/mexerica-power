@@ -1,6 +1,8 @@
 // The pages a person publishes at mexerica.page, asked of the server that holds the key (MEP-2209).
 import { safeId } from '../../src/mexerica/files/contract.ts'
 
+import type { PublicationReview } from './publication-review'
+
 /** One page of a Bot, named the way its Drive names it. */
 export type PageOrigin = { teamId: string; botId: string; artifactId: string }
 
@@ -16,6 +18,8 @@ export type OnlinePage = {
   /** The version of the Bot's Drive that is online; null when the server does not know. */
   shows: number | null
   expiresAt?: number
+  reviewsPublicChanges?: true
+  review?: PublicationReview
 }
 
 export type Publication = { used: number; limit: number; page: OnlinePage | null }

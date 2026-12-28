@@ -7,6 +7,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { LegalConsentAccountCard } from '../../mexerica/legal-consent/LegalConsentAccountCard'
+import { ReviewNotice } from '../../mexerica/pages/ReviewNotice'
 
 import { AvatarPicker } from './AvatarPicker'
 import { Field, SectionHeader } from './shared'
@@ -67,9 +68,16 @@ export function ProfileSection({
         <AvatarPicker
           src={trustedAvatarURL(user.avatarURL)}
           name={name || username}
+          canRemovePending={user.review?.status === 'pending'}
           onUpload={async (image) => onUserUpdated(await api.authUploadAvatar(image))}
           onRemove={async () => onUserUpdated(await api.authRemoveAvatar())}
         />
+        {user.reviewsProfilePhotos && (
+          <p className="text-[12.5px] text-secondary">
+            {t('Profile photos are reviewed before others can see them.')}
+          </p>
+        )}
+        <ReviewNotice review={user.review} />
         <fieldset disabled={saving} className="space-y-4">
           <Field label={t('Name')}>
             <input

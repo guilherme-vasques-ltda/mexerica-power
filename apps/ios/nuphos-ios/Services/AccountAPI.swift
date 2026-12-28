@@ -67,6 +67,7 @@ enum AccountAPI {
         case "invalid_mfa_code": String(localized: "That code is not valid. Check it and try again.")
         case "mfa_too_many_attempts": String(localized: "Too many wrong codes. Wait a while, then try again.")
         case "mfa_challenge_expired": String(localized: "This sign-in has expired. Sign in again.")
+        case "profile_name_offensive": String(localized: "Choose a name and username without offensive language.")
         default: nil
         }
     }

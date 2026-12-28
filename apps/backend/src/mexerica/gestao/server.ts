@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { logError, logEvent } from '@/lib/observability'
 
 import { moderationOperator, setModerationListener } from '../moderation/readiness'
+import { publicationReviewEnabled } from '../publication-review/names'
 
 import { createGestaoApp } from './app'
 
@@ -30,6 +31,7 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
   const { app } = createGestaoApp({
     settings: () => config.mexericaGestao.entry,
     moderationOperator,
+    publicationReview: publicationReviewEnabled,
   })
 
   try {

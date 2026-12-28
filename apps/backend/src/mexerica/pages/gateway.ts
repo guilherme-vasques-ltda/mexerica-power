@@ -57,7 +57,12 @@ export type PageInput = {
   requestId: string
   /** The page this comes from; an account has one live publication of each. */
   source: string
-} & ({ slug: string; cloudUntil?: number } | { pageId: string; baseVersion: number })
+} & (
+  | { slug: string; cloudUntil?: number }
+  | { pageId: string; baseVersion: number; reviewBase?: PageState }
+)
+
+export type PageState = Pick<PublishedPage, 'title' | 'visibility'>
 
 type Actions = {
   find: [{ slug: string }, ModeratedPage]
@@ -65,6 +70,11 @@ type Actions = {
   publish: [{ input: PageInput }, { pageId: string; version: number }]
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
+  inspect: [{ id: string; version: number }, PageState & { html: string }]
+  review: [
+    { id: string; version: number; before: PageState; title: string; requestId: string },
+    { id: string },
+  ]
   change: [
     { id: string; version: number; action: string; value?: string; cloudUntil?: number },
     { id: string; expiresAt?: number },

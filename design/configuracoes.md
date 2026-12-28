@@ -2,6 +2,8 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+**Análise prévia (quando o servidor oferece):** o perfil e **Minhas páginas** mostram o estado em texto secundário: **Em análise**, **Aprovada** ou **Recusada**, com motivo da recusa. A foto pendente usa o avatar padrão e pode ser removida. Em **Compartilhar**, o aviso separa o pedido de análise do acesso que já vale. O botão para copiar ou compartilhar aparece quando o link já pode ser aberto sem entrar.
+
 ## 5.11 Modo privacidade para compartilhamento de tela (Broadcast Mode)
 
 `mexerica/broadcast-mode/*` (Desktop por ora; iOS, Android, extensão e CLI não têm compartilhamento de tela local). Mascara visualmente e-mails, IPs, chaves/tokens e valores monetários via CSS Custom Highlight API (`::highlight(broadcast)`) usando só tokens semânticos (`text.tertiary` no preenchimento da máscara, `text.primary` no cursor de campos), sem alterar o texto real, o rascunho nem o que é copiado ou enviado. Num texto muito longo, a parte ainda não verificada fica toda mascarada até a verificação chegar nela.
