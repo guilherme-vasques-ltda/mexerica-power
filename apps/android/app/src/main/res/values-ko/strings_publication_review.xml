@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">검토 중</string>
+    <string name="publication_review_approved">공개 승인됨</string>
+    <string name="publication_review_rejected">공개 거절됨</string>
+    <string name="publication_review_unsafe">안전하게 미리 볼 수 없습니다.</string>
+    <string name="publication_review_offensive">불쾌감을 주는 콘텐츠입니다.</string>
+    <string name="publication_review_private">비공개 정보를 노출합니다.</string>
+    <string name="publication_review_public_changes">공개 변경 사항은 게시 전에 검토합니다.</string>
+    <string name="publication_review_photo">프로필 사진은 다른 사람이 볼 수 있게 되기 전에 검토합니다.</string>
+    <string name="publication_review_name">모욕적인 표현이 없는 이름과 사용자 이름을 선택하세요.</string>
+    <string name="publication_review_cancel">요청 취소</string>
+</resources>

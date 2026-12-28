@@ -2,6 +2,8 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+**Páginas de Bot:** quando o servidor oferece análise prévia, o cartão mostra o estado da versão pedida para publicação, em texto secundário e com o motivo se for recusada. A confirmação de atualizar uma página pública diz que a mudança passa por análise, sem prometer que a versão nova já está no ar.
+
 ## 5.5 Chat
 
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Bot e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.

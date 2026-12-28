@@ -31,6 +31,8 @@
 - **Import ZIP:** always creates a **new team**; accounts and computers must be reconnected.
 
 ## Your profile and language
+
+- If the server enables review, your profile photo stays hidden and people see the default avatar until it is approved. Open your profile to check the decision or cancel a pending photo by removing it. Choose a name and username without offensive language.
 Your display name can include accents. A username uses 1–40 letters A–Z or a–z, digits, underscores or hyphens. For example, `ana_silva` is valid. Changing your language saves only the language. If saving fails, the local choice can differ from your other devices.
 
 ## Authentication & Security (`Settings → Security`)

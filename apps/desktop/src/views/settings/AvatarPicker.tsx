@@ -32,6 +32,7 @@ export function AvatarPicker({
   kind = 'photo',
   onUpload,
   onRemove,
+  canRemovePending = false,
   disabled = false,
 }: {
   /** The current image, already checked by the caller; empty shows initials. */
@@ -42,6 +43,7 @@ export function AvatarPicker({
   onUpload: (image: Uint8Array) => Promise<void>
   /** Absent when there is nothing to go back to by removing, as for a Bot's face. */
   onRemove?: () => Promise<void>
+  canRemovePending?: boolean
   /** Something else is saving this image (a team's icon picker beside it). */
   disabled?: boolean
 }) {
@@ -133,7 +135,7 @@ export function AvatarPicker({
             >
               {icon ? t('Upload icon') : t('Upload photo')}
             </Button>
-            {src && onRemove && (
+            {(src || canRemovePending) && onRemove && (
               <Button
                 type="button"
                 size="sm"

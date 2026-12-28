@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">審核中</string>
+    <string name="publication_review_approved">已核准發布</string>
+    <string name="publication_review_rejected">未獲准發布</string>
+    <string name="publication_review_unsafe">無法安全預覽。</string>
+    <string name="publication_review_offensive">含有冒犯性內容。</string>
+    <string name="publication_review_private">洩露私人資訊。</string>
+    <string name="publication_review_public_changes">公開內容的變更須經審核後才能發布。</string>
+    <string name="publication_review_photo">大頭貼經審核後才會對其他人顯示。</string>
+    <string name="publication_review_name">請選擇不含冒犯性用語的姓名和使用者名稱。</string>
+    <string name="publication_review_cancel">取消申請</string>
+</resources>

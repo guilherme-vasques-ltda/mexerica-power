@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">زیرِ جائزہ</string>
+    <string name="publication_review_approved">اشاعت کی منظوری مل گئی</string>
+    <string name="publication_review_rejected">اشاعت کی منظوری نہیں ملی</string>
+    <string name="publication_review_unsafe">مواد کو محفوظ طریقے سے نہیں دکھایا جا سکا۔</string>
+    <string name="publication_review_offensive">توہین آمیز مواد۔</string>
+    <string name="publication_review_private">نجی معلومات ظاہر کرتا ہے۔</string>
+    <string name="publication_review_public_changes">عوامی تبدیلیوں کا اشاعت سے پہلے جائزہ لیا جاتا ہے۔</string>
+    <string name="publication_review_photo">دوسروں کو دکھانے سے پہلے پروفائل تصویر کا جائزہ لیا جاتا ہے۔</string>
+    <string name="publication_review_name">ایسا نام اور صارف نام چنیں جس میں توہین آمیز الفاظ نہ ہوں۔</string>
+    <string name="publication_review_cancel">درخواست منسوخ کریں</string>
+</resources>

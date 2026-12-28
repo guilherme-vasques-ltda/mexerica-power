@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
+import { offensiveProfileName, publicationReviewEnabled } from '@/mexerica/publication-review/names'
 
 import { pruneAvatars } from './avatar-upload'
 import { hostedAvatarOwner, trustedAvatarURL } from './avatar-url'
@@ -66,8 +67,16 @@ export async function updateProfile(userId: string, input: unknown) {
   // URL, leaves the avatar as stored: republishing an outdated photo here could
   // race the prune that deletes it.
   const { avatarURL, language, ...fields } = parsed.data
+  const review = publicationReviewEnabled()
+
+  if (review && (offensiveProfileName(fields.name) || offensiveProfileName(fields.username)))
+    throw new AppError(
+      400,
+      'profile_name_offensive',
+      'Choose a name and username without offensive language.',
+    )
   const changes = {
-    ...(owner ? fields : { ...fields, avatarURL }),
+    ...(owner || review ? fields : { ...fields, avatarURL }),
     ...(language ? { language } : {}),
   }
 

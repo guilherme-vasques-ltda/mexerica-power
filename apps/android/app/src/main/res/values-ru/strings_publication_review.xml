@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">На проверке</string>
+    <string name="publication_review_approved">Одобрено к публикации</string>
+    <string name="publication_review_rejected">Публикация отклонена</string>
+    <string name="publication_review_unsafe">Не удаётся безопасно показать содержимое.</string>
+    <string name="publication_review_offensive">Оскорбительный контент.</string>
+    <string name="publication_review_private">Раскрывает личную информацию.</string>
+    <string name="publication_review_public_changes">Публичные изменения проверяются перед публикацией.</string>
+    <string name="publication_review_photo">Фото профиля проверяются, прежде чем их увидят другие.</string>
+    <string name="publication_review_name">Выберите имя и имя пользователя без оскорбительных выражений.</string>
+    <string name="publication_review_cancel">Отменить запрос</string>
+</resources>

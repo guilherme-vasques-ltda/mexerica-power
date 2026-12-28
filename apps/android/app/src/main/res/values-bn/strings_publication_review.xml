@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">পর্যালোচনা চলছে</string>
+    <string name="publication_review_approved">প্রকাশের অনুমোদন পেয়েছে</string>
+    <string name="publication_review_rejected">প্রকাশের অনুমোদন পায়নি</string>
+    <string name="publication_review_unsafe">নিরাপদে পূর্বরূপ দেখানো যাচ্ছে না।</string>
+    <string name="publication_review_offensive">আপত্তিকর বিষয়বস্তু।</string>
+    <string name="publication_review_private">ব্যক্তিগত তথ্য প্রকাশ করে।</string>
+    <string name="publication_review_public_changes">সবার জন্য প্রকাশের আগে পরিবর্তনগুলো পর্যালোচনা করা হয়।</string>
+    <string name="publication_review_photo">অন্যরা দেখার আগে প্রোফাইলের ছবি পর্যালোচনা করা হয়।</string>
+    <string name="publication_review_name">আপত্তিকর শব্দ ছাড়া একটি নাম ও ব্যবহারকারীর নাম বেছে নিন।</string>
+    <string name="publication_review_cancel">অনুরোধ বাতিল করুন</string>
+</resources>

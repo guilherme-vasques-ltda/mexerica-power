@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 
 import { pageExpired } from '../../../shared/mexerica/pages'
 
+import { ReviewNotice } from './ReviewNotice'
 import { SharePageDialog } from './SharePageDialog'
 
 import type { Publication } from '../../../shared/mexerica/pages'
@@ -31,6 +32,7 @@ export function PageActions({
   return (
     <>
       {expired && <span className="text-[12.5px] text-warning">{t('Expired')}</span>}
+      <ReviewNotice review={page?.review} />
       {page && !expired && (
         <Button variant="secondary" size="sm" onClick={() => setSharing(true)}>
           <Users aria-hidden className="size-3.5" strokeWidth={1.75} />
@@ -78,7 +80,9 @@ function Consequences({ ready, publication }: { ready: ReadyPage; publication: P
         {!page
           ? t('It gets its own address on the web. Only you can open it until you share it.')
           : page.visibility === 'link'
-            ? t('The address stays the same. Anyone with the link will see this version.')
+            ? page.reviewsPublicChanges
+              ? t('Public changes are reviewed before they go live.')
+              : t('The address stays the same. Anyone with the link will see this version.')
             : t('The address stays the same. Only you can open it.')}
       </p>
       <p className="m-0">
