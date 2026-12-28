@@ -277,8 +277,6 @@ export function initAutoUpdaterEvents(): Promise<void> {
       })
     })
     reportUpdaterErrors(autoUpdater)
-      }
-    })
     eventsInitialized = true
   })().catch((err: unknown) => {
     eventsInitPromise = null
