@@ -2,6 +2,9 @@
 import { promisify } from 'node:util'
 import { gzip, gunzipSync } from 'node:zlib'
 
+import { replayFrame } from '@/lib/agent/run-store/mirror'
+import { frameType, RUN_STREAM_FRAME_MAX_BYTES } from '@/lib/agent/run-store/shared'
+
 const MIN_BYTES = 16 * 1024
 const MAX_BYTES = 4 * 1024 * 1024
 const zip = promisify(gzip)
@@ -22,6 +25,17 @@ export function createIdleReplay() {
       }
 
       return frames
+    },
+    /**
+     * Large tool inputs and results go, as in the Redis copy: the transcript-tail frame, kept
+     * whole, replaces them in the client. Every frame keeps its place.
+     */
+    trim() {
+      if (!this.persisted || packed) return
+      for (const [index, frame] of frames.entries()) {
+        if (frame.length <= RUN_STREAM_FRAME_MAX_BYTES) continue
+        if (frameType(frame)?.startsWith('tool-')) frames[index] = replayFrame(frame)
+      }
     },
     candidate() {
       if (packed || tooLittleSaved || !this.persisted) return false
