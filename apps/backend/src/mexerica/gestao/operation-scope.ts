@@ -1,4 +1,7 @@
+import { supportChatOn } from '../support-chat/switch'
+
 import {
+  gestaoMe,
   isPeopleCapability,
   PEOPLE_PACKAGE_CAPABILITIES,
   restrictedCapabilities,
@@ -9,6 +12,23 @@ import { publicationReviewOperation } from './publication-review'
 
 import type { GestaoCapability } from './contract'
 import type { Operation } from './operations'
+
+const isTicketCapability = (capability: GestaoCapability) =>
+  TICKET_CAPABILITIES.some((ticket) => ticket === capability)
+
+export const meOperation: Operation = {
+  action: 'me.read',
+  capability: 'self.read',
+  run: ({ decision }) =>
+    Promise.resolve({
+      body: {
+        ...gestaoMe(decision.operator),
+        capabilities: supportChatOn()
+          ? decision.capabilities
+          : decision.capabilities.filter((capability) => !isTicketCapability(capability)),
+      },
+    }),
+}
 
 export function operationScope(
   operator: string | undefined,
@@ -21,7 +41,7 @@ export function operationScope(
       if (publicationReviewOperation(key)) return review
       if (people && PEOPLE_PACKAGE_CAPABILITIES.some((cap) => cap === operation.capability))
         return true
-      if (tickets && TICKET_CAPABILITIES.some((cap) => cap === operation.capability)) return true
+      if (tickets && isTicketCapability(operation.capability)) return true
 
       return !isPeopleCapability(operation.capability) && managementOperationAllowed(key, operator)
     },
