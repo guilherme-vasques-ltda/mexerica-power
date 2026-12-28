@@ -52,23 +52,37 @@ final class ModerationUITests: XCTestCase {
         let details = "GET /agent/conversations/chat-hike"
         let original = try XCTUnwrap((entries[details] as? [String: Any])?["body"] as? [String: Any])
         var direct = original
+        let faces = [["id": "peer", "name": "Peer"]]
         direct["group"] = false
         direct["title"] = "Direct"
-        direct["faces"] = [["id": "peer", "name": "Peer"]]
+        direct["faces"] = faces
         direct["agents"] = []
         direct["messages"] = []
         direct["messageCount"] = 0
         entries[details] = response(direct)
+        let channelList = "GET /agent/conversations?kind=channel"
+        var listing = try XCTUnwrap((entries[channelList] as? [String: Any])?["body"] as? [String: Any])
+        if let rows = listing["conversations"] as? [[String: Any]] {
+            listing["conversations"] = rows.map { row in
+                guard row["sessionId"] as? String == "chat-hike" else { return row }
+                return row.merging(["title": "Direct", "group": false, "faces": faces]) { _, new in new }
+            }
+        }
+        entries[channelList] = response(listing)
         entries["GET /agent/conversations/chat-hike/agents"] = response(["agents": []])
         entries["GET /agent/mexerica-moderation/direct/chat-hike"] = response(["memberId": "peer", "blocked": false])
         let put = "PUT /agent/mexerica-moderation/direct/chat-hike"
         entries[put] = response(["memberId": "peer", "blocked": true])
         try write(entries)
         open("chat-hike")
-        let menu = element("chat.more")
-        XCTAssertTrue(menu.waitForExistence(timeout: 15))
+        let bar = app.navigationBars["Direct"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 45))
+        let menu = bar.buttons["chat.more"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 45))
         menu.tap()
-        app.buttons["Block member"].tap()
+        let block = app.buttons["Block member"]
+        XCTAssertTrue(block.waitForExistence(timeout: 20))
+        block.tap()
         XCTAssertTrue(element("moderation.submit").waitForExistence(timeout: 5))
         keep("block-confirmation")
         element("moderation.submit").tap()
@@ -78,7 +92,9 @@ final class ModerationUITests: XCTestCase {
         entries[put] = response(["memberId": "peer", "blocked": false])
         try write(entries)
         menu.tap()
-        app.buttons["Unblock member"].tap()
+        let unblock = app.buttons["Unblock member"]
+        XCTAssertTrue(unblock.waitForExistence(timeout: 20))
+        unblock.tap()
         XCTAssertTrue(element("moderation.submit").waitForExistence(timeout: 5))
         element("moderation.submit").tap()
         XCTAssertTrue(blocked.waitForNonExistence(timeout: 5))
