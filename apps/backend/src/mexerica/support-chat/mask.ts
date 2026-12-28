@@ -7,7 +7,10 @@ const PASSWORD =
 const PASSWORD_RULES = [
   // "senha: x", "senha do wifi: x"
   {
-    pattern: new RegExp(`(${PASSWORD}[^\\n:：=]{0,30}[:：=][ \\t]*)\\S+`, 'giu'),
+    pattern: new RegExp(
+      `(${PASSWORD}[^\\n:：=]{0,30}[:：=][ \\t]*)(?:"[^"\\r\\n]*"|'[^'\\r\\n]*'|\\S+)`,
+      'giu',
+    ),
     label: '$1[•••]',
   },
   // "minha senha é x1": a value with a digit or symbol, so "my password is not accepted" stays.
@@ -21,10 +24,8 @@ const PASSWORD_RULES = [
 ]
 
 export function maskChatText(text: string): string {
-  const masked = PASSWORD_RULES.reduce(
+  return PASSWORD_RULES.reduce(
     (value, { pattern, label }) => value.replace(pattern, label),
-    text,
+    maskReportText(text),
   )
-
-  return maskReportText(masked)
 }
