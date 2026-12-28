@@ -6,7 +6,7 @@ import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
 import type { GestaoRole } from './contract'
-import type { ObjectId } from 'mongodb'
+import type { ClientSession, ObjectId } from 'mongodb'
 
 export type GestaoAuditTarget = {
   kind: 'account' | 'team' | 'operator' | 'machine' | 'report' | 'publication_review' | 'ticket'
@@ -77,8 +77,13 @@ export const wasRecorded = (writing: Promise<unknown>): Promise<boolean> =>
   )
 
 /** The person or team is gone: the record keeps the access, not who it was about. */
-export const forgetGestaoTarget = (kind: GestaoAuditTarget['kind'], id: string) =>
+export const forgetGestaoTarget = (
+  kind: GestaoAuditTarget['kind'],
+  id: string,
+  session?: ClientSession,
+) =>
   gestaoAudit().updateMany(
     { 'target.kind': kind, 'target.id': id },
     { $unset: { target: '' }, $set: { targetErased: true } },
+    { session },
   )

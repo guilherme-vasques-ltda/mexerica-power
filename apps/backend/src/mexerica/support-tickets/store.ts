@@ -111,7 +111,12 @@ export const SENDS_PER_DAY = 5
 const DAY_MS = 86_400_000
 const SENT_STATUSES: ReportStatus[] = [...TICKET_STATUSES]
 /** What a person wrote in the support chat is read and answered only in the management area. */
-const FROM_CARD = { origin: { $in: ['bot', 'dev'] satisfies ReportOrigin[] } }
+const FROM_CARD = {
+  $or: [
+    { origin: { $in: ['bot', 'dev'] satisfies ReportOrigin[] } },
+    { origin: { $exists: false } },
+  ],
+}
 
 export const supportReports = () => db().collection<SupportReport>('mexerica_support_tickets')
 
@@ -178,7 +183,7 @@ export const mongoSupportReportStore: SupportReportStore = {
   async get(id) {
     const _id = objectId(id)
 
-    return _id ? await supportReports().findOne({ _id }) : null
+    return _id ? await supportReports().findOne({ _id, ...FROM_CARD }) : null
   },
   async decide(id, userId, to, facts, now) {
     const _id = objectId(id)

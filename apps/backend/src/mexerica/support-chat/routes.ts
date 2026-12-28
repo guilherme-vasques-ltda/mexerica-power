@@ -8,7 +8,6 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { maskReportText } from '../support-tickets/mask'
 import { requireSignedInPerson } from '../support-tickets/session'
 import { PLATFORMS, reportClient } from '../support-tickets/view'
 
@@ -22,6 +21,7 @@ import {
   openTicket,
   ticketsOf,
 } from './store'
+import { maskChatText } from './mask'
 import { supportChatOn } from './switch'
 import { personTicket, personTicketRow } from './view'
 
@@ -78,7 +78,7 @@ export function createSupportChatRoutes(deps: { now?: () => Date } = {}) {
     const body = openBody.safeParse(await c.req.json().catch(() => null))
 
     if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid request')
-    const description = maskReportText(body.data.text)
+    const description = maskChatText(body.data.text)
     const client = reportClient(c.req.header('X-Atlas-Client'))
     const opened = await openTicket(
       {
@@ -121,7 +121,7 @@ export function createSupportChatRoutes(deps: { now?: () => Date } = {}) {
       throw new AppError(429, 'rate_limited', 'Too many messages: try again later')
     const added = await addMessage(
       ticket,
-      { from: 'person', clientId, text: maskReportText(body.data.text) },
+      { from: 'person', clientId, text: maskChatText(body.data.text) },
       at,
     )
 

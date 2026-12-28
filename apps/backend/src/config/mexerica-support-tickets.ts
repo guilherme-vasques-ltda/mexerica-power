@@ -1,6 +1,6 @@
 import { OFFICIAL_API_URL } from '@/mexerica/product-urls'
 
-import { bool, optional } from './env'
+import { bool, boundedInt, optional } from './env'
 
 /**
  * Problems a person sends to the Mexerica team from a chat (MEP-991). On by default, with a switch
@@ -11,6 +11,7 @@ export function mexericaSupportTicketsConfig() {
   return {
     enabled: bool('MEXERICA_SUPPORT_TICKETS', true),
     chatEnabled: bool('MEXERICA_SUPPORT_CHAT_ENABLED', false),
+    retentionMonths: boundedInt('MEXERICA_SUPPORT_CHAT_RETENTION_MONTHS', 12, { min: 1, max: 120 }),
     moderationEnabled: bool('MEXERICA_MODERATION', true),
     publicUrl: optional('MEXERICA_PUBLIC_BACKEND_URL'),
     linear: {

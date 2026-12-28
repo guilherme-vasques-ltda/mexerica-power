@@ -23,6 +23,7 @@ import { SUPPORT_TICKET_DATA } from '../team-data/support-ticket-data'
 import { TICKETS_PER_DAY } from './allowance'
 import { sendNotice, SENDING_TIMEOUT_MS } from './notice'
 import { ticketOperations } from './operations'
+import { expireSupportConversations, retentionCutoff } from './retention'
 import { createSupportChatRoutes } from './routes'
 import { addMessage, findTicket, supportMessages, supportTickets } from './store'
 
@@ -461,6 +462,78 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
       capabilities: ['self.read', 'moderation.read', 'moderation.decide'],
     })
     expect((await post('list', {})).status).toBe(404)
+  })
+
+  test('only idle conversations expire; existing Bot reports survive, and turning chat off stops cleanup', async () => {
+    config.mexericaSupportTickets.retentionMonths = 2
+    const cutoff = retentionCutoff(NOW, 2)
+    const inactive = new Date(cutoff.getTime() - 1)
+    const active = new Date(cutoff.getTime() + 1)
+
+    clock = inactive
+    const expired = await open(ANA, 'Expired conversation')
+    const kept = await open(BIA, 'Still active')
+    const legacy = await open(ANA, 'Original Bot report')
+    const untouched = await open(BIA, 'Untouched Bot report')
+
+    for (const ticket of [legacy, untouched]) {
+      await supportTickets().updateOne(
+        { _id: new ObjectId(ticket.id) },
+        { $set: { origin: 'bot' } },
+      )
+    }
+    await supportTickets().updateOne(
+      { _id: new ObjectId(untouched.id) },
+      { $unset: { lastMessageAt: '' } },
+    )
+    for (const [ticket, at] of [
+      [expired, cutoff],
+      [kept, active],
+      [legacy, inactive],
+    ] as const) {
+      await addMessage(
+        (await findTicket(ticket.id))!,
+        { from: 'person', clientId: randomUUID(), text: 'Follow-up' },
+        at,
+      )
+    }
+    const correlationId = randomUUID()
+
+    await gestaoAudit().insertOne({
+      at: NOW,
+      correlationId,
+      operatorId: 'operator',
+      role: 'owner',
+      action: 'tickets.read',
+      target: { kind: 'ticket', id: expired.id },
+      outcome: 'allowed',
+    })
+    try {
+      config.mexericaSupportTickets.chatEnabled = false
+      expect(await expireSupportConversations(NOW)).toBe(0)
+      expect(await findTicket(expired.id)).not.toBeNull()
+      config.mexericaSupportTickets.chatEnabled = true
+      expect(await expireSupportConversations(NOW)).toBe(2)
+      expect(await expireSupportConversations(NOW)).toBe(0)
+      expect(await findTicket(expired.id)).toBeNull()
+      expect(await findTicket(kept.id)).toMatchObject({ lastMessageAt: active })
+      expect(await findTicket(legacy.id)).toMatchObject({
+        origin: 'bot',
+        description: 'Original Bot report',
+      })
+      expect(await findTicket(untouched.id)).toMatchObject({ origin: 'bot' })
+      expect(
+        await supportMessages().countDocuments({
+          userId: { $in: [ANA.toHexString(), BIA.toHexString()] },
+        }),
+      ).toBe(1)
+      const access = await gestaoAudit().findOne({ correlationId })
+
+      expect(access?.target).toBeUndefined()
+      expect(access?.targetErased).toBe(true)
+    } finally {
+      await gestaoAudit().deleteOne({ correlationId })
+    }
   })
 
   test('each reason a notice fails is told apart, and a try cut short can be repeated', async () => {

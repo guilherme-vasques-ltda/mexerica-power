@@ -29,7 +29,7 @@ export const SUPPORT_TICKET_DATA: TeamDataEntry[] = [
     holds: 'Problems a person reported to the Mexerica team from a chat, and their state',
     exported: false,
     why: 'A report to the team that runs this server, not the team’s own work',
-    expiresWithin: 'A day for a report that was never sent',
+    expiresWithin: 'A day for an unsent report; configured inactivity period for support chats',
     eraseTeam: (teamId) => eraseTickets({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => eraseTickets({ userId }),
   },
@@ -38,6 +38,7 @@ export const SUPPORT_TICKET_DATA: TeamDataEntry[] = [
     holds: 'What a person and the Mexerica team wrote to each other about a ticket',
     exported: false,
     why: 'A conversation with the team that runs this server, not the team’s own work',
+    expiresWithin: 'Configured inactivity period after the last message',
     eraseTeam: (teamId) =>
       collection('mexerica_support_ticket_messages').deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) => collection('mexerica_support_ticket_messages').deleteMany({ userId }),
