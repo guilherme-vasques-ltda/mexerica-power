@@ -25,13 +25,31 @@ const sealer = createSealer({
   recovery: 'Paste the Grok routine key again.',
 })
 
+export class BellSetupError extends AppError {}
+
 export async function setBell(scope: Scope, id: string, rawUrl: string, rawKey: string) {
   const url = bellUrl(rawUrl)
   const key = bellKey(rawKey)
 
-  if (!url || !key) throw new AppError(400, 'bridge_invalid', 'Entrada inválida.')
-  if (!sealer.available()) throw unavailable()
+  if (!url)
+    throw new BellSetupError(
+      400,
+      'bridge_bell_invalid_url',
+      'Copie o endereço do webhook da rotina do Grok.',
+    )
+  if (!key)
+    throw new BellSetupError(
+      400,
+      'bridge_bell_invalid_key',
+      'Copie a chave do webhook da rotina do Grok.',
+    )
   await member(scope)
+  if (!sealer.available())
+    throw new BellSetupError(
+      503,
+      'bridge_bell_encryption_unavailable',
+      'O servidor não está configurado para guardar a chave da rotina.',
+    )
   const bell: Bell = { url, key: sealer.seal(key) }
   const changed = await bridgeLinks().updateOne(
     {

@@ -27,8 +27,11 @@ export type Bell = {
   hour?: { start: Date; count: number }
 }
 
-/** The hosts a Grok routine webhook may live on: Grok's own, nothing else. */
 export const BELL_HOSTS = ['grok.com', 'x.ai'] as const
+const AUTOMATION_ORIGIN = 'https://api2.cursor.sh'
+const AUTOMATION_PATH =
+  /^\/automations\/webhook\/[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/u
+
 /**
  * Minutes after each ring before checking whether Grok came. They add up to less than the half hour
  * a message waits, so "rung and did not come" is said while the message still waits.
@@ -39,9 +42,10 @@ export const RING_GAP_MS = 60_000
 /** Rings per connection per hour, well under Grok's 200 runs per routine. */
 export const RINGS_PER_HOUR = 20
 
-/** The address, if it is a Grok routine webhook: https, Grok's host, no login, port or fragment. */
+/** The address, if it is a Grok routine webhook: https, no login, port or fragment. */
 export function bellUrl(raw: string): string | undefined {
-  const url = URL.parse(raw.trim())
+  const trimmed = raw.trim()
+  const url = URL.parse(trimmed)
 
   if (
     !url ||
@@ -50,16 +54,25 @@ export function bellUrl(raw: string): string | undefined {
     url.username ||
     url.password ||
     url.port ||
-    url.hash ||
-    !BELL_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))
+    url.hash
   )
     return undefined
 
-  return url.href
+  if (url.origin === AUTOMATION_ORIGIN) {
+    const authority = trimmed.slice(0, AUTOMATION_ORIGIN.length).toLowerCase()
+    const path = trimmed.slice(AUTOMATION_ORIGIN.length)
+
+    return authority === AUTOMATION_ORIGIN && AUTOMATION_PATH.test(path) ? url.href : undefined
+  }
+
+  return BELL_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))
+    ? url.href
+    : undefined
 }
 
 /** Grok's key, alone or as the whole "Authorization: Bearer …" line it offers to copy. */
 export function bellKey(raw: string): string | undefined {
+  if (raw.length > 600) return undefined
   const key = raw
     .trim()
     .replace(/^authorization:\s*/iu, '')

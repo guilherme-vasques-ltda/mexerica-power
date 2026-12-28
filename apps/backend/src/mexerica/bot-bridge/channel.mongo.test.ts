@@ -15,7 +15,7 @@ import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
 import * as outbound from '@/lib/net/safe-outbound'
 
-import { ringDueBells } from './bell'
+import { bellSealer, ringDueBells } from './bell'
 import { bridgeLinks } from './store'
 import { createBotBridge } from './routes'
 
@@ -457,11 +457,35 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const life = (await bridgeLinks().findOne({ _id: offer.id }))!.expiresAt.getTime()
 
       expect(life - Date.now()).toBeGreaterThan(29 * 86_400_000)
-      const routineKey = 'gk_' + 'Q7w6'.repeat(8)
-      const bell = { kind: 'bell', id: offer.id, url: 'https://grok.com/r/abc', key: routineKey }
+      const routineKey = 'Q7w6'.repeat(17)
+      const path = `/automations/webhook/${randomUUID()}`
+      const bell = {
+        kind: 'bell',
+        id: offer.id,
+        url: `https://api2.cursor.sh${path}`,
+        key: routineKey,
+      }
 
-      expect((await mutate({ ...bell, url: 'https://example.com/r' })).status).toBe(400)
-      expect((await mutate({ ...bell, key: 'short' })).status).toBe(400)
+      const badAddress = await mutate({ ...bell, url: `https://other.cursor.sh${path}` })
+
+      expect(badAddress.status).toBe(400)
+      expect(await badAddress.json()).toMatchObject({ error: { code: 'bridge_bell_invalid_url' } })
+      const badKey = await mutate({ ...bell, key: 'short' })
+
+      expect(badKey.status).toBe(400)
+      expect(await badKey.json()).toMatchObject({ error: { code: 'bridge_bell_invalid_key' } })
+      const available = spyOn(bellSealer, 'available').mockReturnValue(false)
+
+      try {
+        const unconfigured = await mutate(bell)
+
+        expect(unconfigured.status).toBe(503)
+        expect(await unconfigured.json()).toMatchObject({
+          error: { code: 'bridge_bell_encryption_unavailable' },
+        })
+      } finally {
+        available.mockRestore()
+      }
       expect((await mutate(bell, foreign)).status).toBe(404)
       expect((await mutate({ ...bell, key: `Authorization: Bearer ${routineKey}` })).status).toBe(
         200,
@@ -472,11 +496,11 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const listedBell = await (await mutate({ kind: 'list' })).text()
 
       expect(listedBell).not.toContain(routineKey)
-      expect(listedBell).not.toContain('/r/abc')
+      expect(listedBell).not.toContain(path)
       expect(JSON.parse(listedBell)[0].bell).toEqual({
         configured: true,
         on: true,
-        host: 'grok.com',
+        host: 'api2.cursor.sh',
         state: 'idle',
       })
       expect((await mutate({ kind: 'bell-switch', id: offer.id, on: false })).status).toBe(200)
@@ -527,7 +551,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       })
       const ownerView = await (await mutate({ kind: 'list' })).text()
 
-      for (const privateValue of [ask.text, ask.request, credential, routineKey, '/r/abc'])
+      for (const privateValue of [ask.text, ask.request, credential, routineKey, path])
         expect(ownerView).not.toContain(privateValue)
 
       expect(await retries[1]!.json()).toEqual(privateTurn)

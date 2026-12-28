@@ -1,6 +1,17 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 
-import { RING_CHECKS, RINGS_PER_HOUR, bellKey, bellUrl, bellView, nextStep } from './bell'
+import * as outbound from '@/lib/net/safe-outbound'
+
+import {
+  RING_CHECKS,
+  RINGS_PER_HOUR,
+  bellKey,
+  bellSealer,
+  bellUrl,
+  bellView,
+  nextStep,
+  ring,
+} from './bell'
 
 import type { Bell } from './bell'
 
@@ -37,6 +48,66 @@ test('the key is read alone or from the header line Grok offers to copy', () => 
   expect(bellKey('short')).toBeUndefined()
   expect(bellKey(`${value} with space`)).toBeUndefined()
   expect(bellKey(`${value}\n`)).toBe(value)
+})
+
+const cursorPath = '/automations/webhook/12345678-1234-4234-8234-123456789abc'
+const cursorUrl = `https://api2.cursor.sh${cursorPath}`
+
+test('accepts the generated automation address and its copied auth header', () => {
+  const value = 'A1b2'.repeat(17)
+
+  expect(bellKey(`Authorization: Bearer ${value}`)).toBe(value)
+  expect(bellUrl(cursorUrl)).toBe(cursorUrl)
+})
+
+test('does not allow alternate automation hosts, paths or URL components', () => {
+  for (const refused of [
+    `https://cursor.sh${cursorPath}`,
+    `https://api.cursor.sh${cursorPath}`,
+    `https://hooks.api2.cursor.sh${cursorPath}`,
+    `https://api2.cursor.sh.example.com${cursorPath}`,
+    `http://api2.cursor.sh${cursorPath}`,
+    `https://api2.cursor.sh:443${cursorPath}`,
+    `https://api2.cursor.sh:8443${cursorPath}`,
+    `https://user:pass@api2.cursor.sh${cursorPath}`,
+    `https://@api2.cursor.sh${cursorPath}`,
+    `https://api2.cursor.sh/ignored/..${cursorPath}`,
+    'https://api2.cursor.sh/',
+    'https://api2.cursor.sh/automations/webhook/not-a-uuid',
+    `${cursorUrl}/`,
+    `${cursorUrl}?extra=1`,
+    `${cursorUrl}#`,
+  ])
+    expect(bellUrl(refused)).toBeUndefined()
+})
+
+test('sends only the automation notice with bearer auth and treats 200 as accepted', async () => {
+  const secret = 'A1b2'.repeat(17)
+  const open = spyOn(bellSealer, 'open').mockReturnValue(secret)
+  const fetch = spyOn(outbound, 'pinnedFetch')
+    .mockResolvedValueOnce(Response.json({ backgroundComposerId: 'fixture-agent' }))
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+
+  try {
+    expect(await ring({ url: cursorUrl, key }, 2)).toEqual({ ok: true })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const [url, init] = fetch.mock.calls[0]!
+
+    expect(url).toBe(cursorUrl)
+    expect(init?.method).toBe('POST')
+    const headers = new Headers(init?.headers)
+
+    expect(headers.get('authorization')).toBe(`Bearer ${secret}`)
+    expect(headers.get('content-type')).toBe('application/json')
+    expect(JSON.parse(String(init?.body))).toEqual({
+      event: 'mexerica.message_waiting',
+      waiting: 2,
+    })
+    expect(await ring({ url: cursorUrl, key }, 2)).toEqual({ ok: false, failed: 'rejected' })
+  } finally {
+    fetch.mockRestore()
+    open.mockRestore()
+  }
 })
 
 test('the app sees the host and the state, never the path nor the key', () => {
