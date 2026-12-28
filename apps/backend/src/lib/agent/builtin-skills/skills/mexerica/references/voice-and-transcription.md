@@ -109,3 +109,7 @@ On Desktop, if you can connect ElevenLabs and have no working connection, open *
 - **Who transcribes:** in **Settings → Voice → Transcription and translation**, pick **Mamute** (default; Mamute Cloud, may use the minutes this server includes) or **Deepgram** (uses only your own Deepgram account and key, saved in **Add connection** via **Get a Deepgram key**). Nothing falls back to the other provider: with Deepgram picked and no key saved, nothing is transcribed until you save the key.
 - **One switch per source:** **WhatsApp**, **Files in chats**, and **Meetings**. On WhatsApp, Deepgram transcribes only audio and video your Bot keeps in its files. Meeting text comes live from the meeting bot service (see the WhatsApp & meetings doc), so the provider choice does not change it; turning meetings off makes Bots refuse to join meetings for you. Anyone who changes nothing keeps Mamute with every source on.
 - **Limits & retention:** default max **60 minutes** (server-configurable 1–360 min), **100 MiB** (1–2,048 MiB), up to **200,000 chars** transcript / **500,000 chars** translation. Mamute keeps audio and text for **7 days**. Transcription and translation are available when the server administrator turns them on.
+
+### Repeated dictation on Desktop
+
+If the person asks to send a short dictation immediately and a phrase appears unusually often, the original text stays in the draft for review. Edit it, send it as written or clear it and dictate again. This does not send a second recording to the provider.

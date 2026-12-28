@@ -315,3 +315,40 @@ test('cleans up MediaStream tracks and AudioContext on cancel and pagehide', asy
   assert.equal(stoppedTracks, 2)
   assert.equal(closedAudioContexts, 2)
 })
+
+test('suspect automatic dictation stays editable, without changing its words', async () => {
+  const phrase = 'O prazo é sexta. '.repeat(15)
+  const given: string[] = []
+  let sent = 0
+  const unregister = registerDictationPresenter('t1:dictated', {
+    draftKey: 't1:dictated',
+    visible: true,
+    insertText: (text) => given.push(text),
+    send: () => {
+      sent++
+    },
+  })
+  const clock = Date.now
+
+  try {
+    await startDictationSession({
+      target: {
+        ownerKey: 't1:dictated',
+        draftKey: 't1:dictated',
+        teamId: 't1',
+        label: 'Dictation',
+      },
+      canSubscribe: true,
+      transcribe: async () => ({ text: phrase, language: 'pt' }),
+    })
+    Date.now = () => clock() + 6000
+    stopDictationSession({ send: true })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.equal(sent, 0)
+    assert.deepEqual(given, [phrase])
+    assert.match(String(toastInfoCalls.at(-1)?.description), /repeated/u)
+  } finally {
+    Date.now = clock
+    unregister()
+  }
+})

@@ -88,3 +88,9 @@ A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento*
 **Novo grupo** mantém o grupo mesmo com um único Bot. Ao incluir apenas parte da seleção, informe quem falta e repita as tentativas na mesma conversa. Antes de sair, confira quem assumirá o grupo ou se a conversa será arquivada. Se os participantes mudarem, atualize a confirmação.
 
 Quando o servidor permitir, a menção identifica o Bot pelo responsável. **Apenas mencionar** registra a referência sem solicitar resposta. **Chamar Bot** pede a participação. O Bot convidado que ficou privado aparece inativo.
+
+### Perguntar por um indicador e comparar datas no computador
+
+Na conversa editável, o número de um indicador tem a ação **Citar**. Clique ou use o teclado para levar nome, valor e contexto disponível à caixa de mensagem, mantendo o rascunho. Em uma mesma resposta, gráficos de linha, área e barras com dias completos e únicos acompanham a mesma data. Sem data correspondente, não destaque outro valor. A tabela continua disponível.
+
+Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.

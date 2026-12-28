@@ -1,3 +1,5 @@
+import { useId } from 'react'
+import { ResponseCharts } from '../chat-ui/chartDates'
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { AssistantMessage } from '../../components/agent/panel/AssistantMessage'
 
@@ -83,7 +85,9 @@ export function BergaAssistantMessage({
       provider={props.message.metadata?.sender.agentRuntime}
       skip={props.activityHistory}
     >
-      <AssistantMessage {...props} />
+      <ResponseCharts.Provider value={useId()}>
+        <AssistantMessage {...props} />
+      </ResponseCharts.Provider>
     </BergaSpeech>
   )
 }

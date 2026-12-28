@@ -591,3 +591,7 @@ A team administrator can change this in **Settings → Team → General → In c
 - A Bot stops waking itself to check its to-do notes while one is waiting for sign-in, or after two automatic check-ins in a row without using a tool. You can still send a message to resume. Reminders you explicitly scheduled and responses to approvals still work as before.
 
 A single-Bot export can carry instructions, skills and routines. Routines arrive paused. Bundles containing chats, memories, working files or a greeting are rejected for this format. When you rename a Bot on mobile, edits made elsewhere to other fields are preserved.
+
+### Numbers and charts in Desktop replies
+
+Choose the number on an indicator to quote it in an editable conversation. The draft stays in place. The person decides when to send. To compare two inline line, bar or area charts in one answer, use unique YYYY-MM-DD values for both date axes. Point to a date or move with the keyboard. The other chart only highlights a matching day. If an enlarged video has sound but no picture, the viewer says so. Use the existing download action if available.
