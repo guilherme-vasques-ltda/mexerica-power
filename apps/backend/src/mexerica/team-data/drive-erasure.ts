@@ -39,6 +39,10 @@ export async function eraseTeamDrive(teamId: string) {
 }
 
 export async function eraseAccountDrive(userId: string) {
+  await documents().updateMany(
+    { 'review.createdBy': userId },
+    { $unset: { review: '' }, $inc: { sequence: 1 } },
+  )
   const privateDocs = { ownerId: userId, scope: { $in: ['personal', 'bot'] as const } }
 
   // Keep the ownership metadata until every byte is gone, so a failed removal is retryable.

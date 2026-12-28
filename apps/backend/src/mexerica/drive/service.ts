@@ -85,7 +85,13 @@ async function metadata(
     ...(!limited && view === undefined ? { sequence: row.sequence } : {}),
     ...(wiki && live.teamAdmin && !actor.botId ? { withdrawKey: row.publicationId } : {}),
     grants: !limited && rights.canManage ? row.grants : [],
-    comments: limited ? [] : await readComments(ctx, actor.teamId, row.comments),
+    comments: limited
+      ? []
+      : await readComments(
+          ctx,
+          actor.teamId,
+          row.comments.filter((c) => !c.external),
+        ),
     versions: limited
       ? []
       : [...row.history, row.head].map(({ title, version, createdAt, author }) => ({
@@ -210,6 +216,7 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
     case 'unpublish':
     case 'archive':
     case 'restore':
+      if (change.action === 'archive') delete row.review
       if (change.action !== 'unpublish') row.archived = change.action === 'archive'
       delete row.publicationId
       delete row.published

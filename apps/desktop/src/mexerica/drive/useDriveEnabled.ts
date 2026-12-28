@@ -10,6 +10,8 @@ import {
   driveFoldersEnabled,
   driveMoveEnabled,
   driveOwnPlace,
+  driveReviewsEnabled,
+  reviewRequests,
   drivePublicLinksEnabled,
 } from './client'
 
@@ -56,6 +58,7 @@ export const useDriveFolders = () => useDriveFlag('folders', driveFoldersEnabled
 export const useDriveCopy = () => useDriveFlag('copy', driveCopyEnabled)
 
 /** An older server, or one whose operator turned them off, has no public links. */
+export const useDriveReviews = () => useDriveFlag('reviews', driveReviewsEnabled)
 export const useDrivePublicLinks = () => useDriveFlag('public-links', drivePublicLinksEnabled)
 
 /** Whether to say where documents are kept and to offer a computer; an old server never says. */
@@ -65,4 +68,24 @@ export function useDriveEnabled(enabled = true) {
   const check = useDriveAvailability(enabled)
 
   return enabled && check.data === true
+}
+
+export const reviewKey = (teamId: string, user: string) => ['user', user, 'drive-requests', teamId]
+
+export function useDriveRequests(teamId: string) {
+  const enabled = useDriveReviews()
+  const user = useCurrentUser()?.id ?? ''
+  const query = useQuery(
+    {
+      queryKey: reviewKey(teamId, user),
+      queryFn: () => reviewRequests(teamId),
+      enabled: enabled && Boolean(user),
+      gcTime: 0,
+      refetchInterval: 30000,
+      retry: false,
+    },
+    queryClient,
+  )
+
+  return { query, items: enabled && !query.isError ? (query.data ?? []) : [], user }
 }

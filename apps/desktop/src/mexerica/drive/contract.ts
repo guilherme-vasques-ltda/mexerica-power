@@ -122,7 +122,25 @@ export type LinkedItem = { kind: 'file' | 'document' | 'folder'; item: string }
 /** Without `id` and `url`, the person only sees that the item is public. */
 export type PublicLink = LinkedItem & { id?: string; url?: string }
 
+export type ReviewAction =
+  { action: 'invite'; version: number } | { action: 'revoke' | 'accept' | 'decline'; id: string }
+export type DriveRequest = {
+  id: string
+  documentId: string
+  title: string
+  version: number
+  current: number
+  text: string
+  createdAt: string
+  unavailable: boolean
+}
+export type DriveReview = { id: string; version: number; url: string; expiresAt: string }
+export type ReviewDraft = { title: string; version: number; text: string; content: string }
+
 export type DriveOperation =
+  | { kind: 'review'; id: string }
+  | { kind: 'reviewRequests' }
+  | { kind: 'reviewAction'; id: string; change: ReviewAction }
   | { kind: 'access'; id: string; wiki: boolean }
   | { kind: 'capabilities' }
   | { kind: 'choices' }

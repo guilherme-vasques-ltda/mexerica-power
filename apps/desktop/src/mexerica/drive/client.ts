@@ -11,6 +11,10 @@ import type {
   DriveHost,
   DriveInput,
   DriveOperation,
+  DriveRequest,
+  DriveReview,
+  ReviewAction,
+  ReviewDraft,
   DriveRecovery,
   DriveTarget,
   LinkedItem,
@@ -39,6 +43,7 @@ async function driveFlag(
     | 'driveOwnPlace'
     | 'driveFolders'
     | 'driveCopy'
+    | 'driveReviews'
     | 'drivePublicLinks',
 ) {
   try {
@@ -77,6 +82,15 @@ export function driveCopyEnabled() {
 /** Whether the server opens an item to anyone who has its public link. */
 export function drivePublicLinksEnabled() {
   return driveFlag('drivePublicLinks')
+}
+
+export const driveReviewsEnabled = () => driveFlag('driveReviews')
+export const driveReview = async (teamId: string, id: string) =>
+  (await request<{ review: DriveReview | null }>(teamId, { kind: 'review', id })).review
+export const reviewRequests = async (teamId: string) =>
+  (await request<{ items: DriveRequest[] }>(teamId, { kind: 'reviewRequests' })).items
+export function reviewAction(teamId: string, id: string, change: ReviewAction) {
+  return request<ReviewDraft | { ok: true }>(teamId, { kind: 'reviewAction', id, change })
 }
 
 export async function listPublicLinks(teamId: string, target: DriveTarget) {

@@ -13,6 +13,7 @@ import { actorFor, choices } from './access'
 import { registerDriveBrowser } from './browser'
 import { listFor, recoveryFor, searchFor } from './catalog'
 import { confirmMoveFor, moveFor } from './move'
+import { registerReviews } from './reviews'
 import { registerPublicLinks } from './public-links'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
@@ -27,6 +28,7 @@ export function registerDrive(
   ready: () => BotStorageContext,
   requireShared: () => void,
   linksOn: () => void,
+  reviewsOn: () => void,
 ) {
   const base = '/teams/:teamId/drive'
   const authorize = (c: Context<Env>) => {
@@ -42,6 +44,11 @@ export function registerDrive(
     return { ctx, actor }
   }
 
+  registerReviews(app, base, (c) => {
+    reviewsOn()
+
+    return enter(c)
+  })
   registerDriveBrowser(app, base, async (c) => {
     requireShared()
     const [actor, session] = await Promise.all([

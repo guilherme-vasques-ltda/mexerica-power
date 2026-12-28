@@ -4,146 +4,209 @@
     "download": "Download",
     "empty": "Nothing in this folder",
     "gone": "This link is not available",
-    "offline": "Not available now. Try again later."
+    "offline": "Not available now. Try again later.",
+    "sent": "Request received",
+    "send": "Send message",
+    "adjust": "Ask for changes"
   },
   "pt-BR": {
     "back": "Voltar",
     "download": "Baixar",
     "empty": "Nada nesta pasta",
     "gone": "Este link não está disponível",
-    "offline": "Não disponível agora. Tente de novo mais tarde."
+    "offline": "Não disponível agora. Tente de novo mais tarde.",
+    "sent": "Pedido recebido",
+    "send": "Enviar mensagem",
+    "adjust": "Pedir alterações"
   },
   "pt-PT": {
     "back": "Voltar",
     "download": "Transferir",
     "empty": "Nada nesta pasta",
     "gone": "Esta ligação não está disponível",
-    "offline": "Não disponível agora. Tente novamente mais tarde."
+    "offline": "Não disponível agora. Tente novamente mais tarde.",
+    "sent": "Pedido recebido",
+    "send": "Enviar mensagem",
+    "adjust": "Pedir alterações"
   },
   "es": {
     "back": "Atrás",
     "download": "Descargar",
     "empty": "No hay nada en esta carpeta",
     "gone": "Este enlace no está disponible",
-    "offline": "No disponible ahora. Inténtalo más tarde."
+    "offline": "No disponible ahora. Inténtalo más tarde.",
+    "sent": "Solicitud recibida",
+    "send": "Enviar mensaje",
+    "adjust": "Pedir cambios"
   },
   "es-AR": {
     "back": "Atrás",
     "download": "Descargar",
     "empty": "No hay nada en esta carpeta",
     "gone": "Este enlace no está disponible",
-    "offline": "No disponible ahora. Probá de nuevo más tarde."
+    "offline": "No disponible ahora. Probá de nuevo más tarde.",
+    "sent": "Solicitud recibida",
+    "send": "Enviar mensaje",
+    "adjust": "Pedir cambios"
   },
   "fr": {
     "back": "Retour",
     "download": "Télécharger",
     "empty": "Rien dans ce dossier",
     "gone": "Ce lien n’est pas disponible",
-    "offline": "Pas disponible pour le moment. Réessayez plus tard."
+    "offline": "Pas disponible pour le moment. Réessayez plus tard.",
+    "sent": "Demande reçue",
+    "send": "Envoyer le message",
+    "adjust": "Demander des modifications"
   },
   "it": {
     "back": "Indietro",
     "download": "Scarica",
     "empty": "Niente in questa cartella",
     "gone": "Questo link non è disponibile",
-    "offline": "Non disponibile al momento. Riprova più tardi."
+    "offline": "Non disponibile al momento. Riprova più tardi.",
+    "sent": "Richiesta ricevuta",
+    "send": "Invia messaggio",
+    "adjust": "Chiedi modifiche"
   },
   "de": {
     "back": "Zurück",
     "download": "Herunterladen",
     "empty": "Nichts in diesem Ordner",
     "gone": "Dieser Link ist nicht verfügbar",
-    "offline": "Gerade nicht verfügbar. Versuche es später noch einmal."
+    "offline": "Gerade nicht verfügbar. Versuche es später noch einmal.",
+    "sent": "Anfrage erhalten",
+    "send": "Nachricht senden",
+    "adjust": "Änderungen anfordern"
   },
   "pl": {
     "back": "Powrót",
     "download": "Pobierz",
     "empty": "Nic w tym folderze",
     "gone": "Ten link jest niedostępny",
-    "offline": "Teraz niedostępne. Spróbuj ponownie później."
+    "offline": "Teraz niedostępne. Spróbuj ponownie później.",
+    "sent": "Otrzymano prośbę",
+    "send": "Wyślij wiadomość",
+    "adjust": "Poproś o zmiany"
   },
   "ru": {
     "back": "Назад",
     "download": "Скачать",
     "empty": "В этой папке ничего нет",
     "gone": "Эта ссылка недоступна",
-    "offline": "Сейчас недоступно. Попробуйте позже."
+    "offline": "Сейчас недоступно. Попробуйте позже.",
+    "sent": "Запрос получен",
+    "send": "Отправить сообщение",
+    "adjust": "Запросить изменения"
   },
   "uk": {
     "back": "Назад",
     "download": "Завантажити",
     "empty": "У цій папці нічого немає",
     "gone": "Це посилання недоступне",
-    "offline": "Зараз недоступно. Спробуйте пізніше."
+    "offline": "Зараз недоступно. Спробуйте пізніше.",
+    "sent": "Запит отримано",
+    "send": "Надіслати повідомлення",
+    "adjust": "Попросити зміни"
   },
   "hi": {
     "back": "वापस",
     "download": "डाउनलोड करें",
     "empty": "इस फ़ोल्डर में कुछ भी नहीं",
     "gone": "यह लिंक उपलब्ध नहीं है",
-    "offline": "अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।"
+    "offline": "अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
+    "sent": "अनुरोध मिला",
+    "send": "संदेश भेजें",
+    "adjust": "बदलाव माँगें"
   },
   "bn": {
     "back": "ফিরে",
     "download": "ডাউনলোড করুন",
     "empty": "এই ফোল্ডারে কিছুই নেই",
     "gone": "এই লিংকটি পাওয়া যাচ্ছে না",
-    "offline": "এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।"
+    "offline": "এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।",
+    "sent": "অনুরোধ পাওয়া গেছে",
+    "send": "বার্তা পাঠান",
+    "adjust": "পরিবর্তন চান"
   },
   "ur": {
     "back": "پیچھے",
     "download": "ڈاؤن لوڈ کریں",
     "empty": "اس فولڈر میں کچھ نہیں ہے",
     "gone": "یہ لنک دستیاب نہیں ہے",
-    "offline": "ابھی دستیاب نہیں۔ بعد میں دوبارہ کوشش کریں۔"
+    "offline": "ابھی دستیاب نہیں۔ بعد میں دوبارہ کوشش کریں۔",
+    "sent": "درخواست موصول ہوئی",
+    "send": "پیغام بھیجیں",
+    "adjust": "تبدیلیاں مانگیں"
   },
   "gn": {
     "back": "Ojevy jey",
     "download": "Emboguejy",
     "empty": "Mba’eve ko carpeta-pe",
     "gone": "Ko joaju ndaipóri",
-    "offline": "Ndaipóri ko’ág̃a. Eha’ã jey ag̃amieve."
+    "offline": "Ndaipóri ko’ág̃a. Eha’ã jey ag̃amieve.",
+    "sent": "Oñeg̃uahẽ pe jerure",
+    "send": "Emondo marandu",
+    "adjust": "Ejerure ñemoambue"
   },
   "id": {
     "back": "Kembali",
     "download": "Unduh",
     "empty": "Tidak ada apa pun di folder ini",
     "gone": "Tautan ini tidak tersedia",
-    "offline": "Belum tersedia sekarang. Coba lagi nanti."
+    "offline": "Belum tersedia sekarang. Coba lagi nanti.",
+    "sent": "Permintaan diterima",
+    "send": "Kirim pesan",
+    "adjust": "Minta perubahan"
   },
   "ja": {
     "back": "戻る",
     "download": "ダウンロード",
     "empty": "このフォルダには何もありません",
     "gone": "このリンクは利用できません",
-    "offline": "今は利用できません。後でもう一度お試しください。"
+    "offline": "今は利用できません。後でもう一度お試しください。",
+    "sent": "リクエストを受け取りました",
+    "send": "メッセージを送信",
+    "adjust": "変更を依頼"
   },
   "ko": {
     "back": "뒤로",
     "download": "다운로드",
     "empty": "이 폴더에 아무것도 없습니다",
     "gone": "이 링크를 사용할 수 없습니다",
-    "offline": "지금은 사용할 수 없습니다. 나중에 다시 시도하세요."
+    "offline": "지금은 사용할 수 없습니다. 나중에 다시 시도하세요.",
+    "sent": "요청을 받았습니다",
+    "send": "메시지 보내기",
+    "adjust": "변경 요청"
   },
   "th": {
     "back": "ย้อนกลับ",
     "download": "ดาวน์โหลด",
     "empty": "ไม่มีอะไรในโฟลเดอร์นี้",
     "gone": "ลิงก์นี้ใช้งานไม่ได้",
-    "offline": "ตอนนี้ยังใช้งานไม่ได้ ลองอีกครั้งในภายหลัง"
+    "offline": "ตอนนี้ยังใช้งานไม่ได้ ลองอีกครั้งในภายหลัง",
+    "sent": "ได้รับคำขอแล้ว",
+    "send": "ส่งข้อความ",
+    "adjust": "ขอแก้ไข"
   },
   "zh-Hans": {
     "back": "后退",
     "download": "下载",
     "empty": "此文件夹中没有内容",
     "gone": "此链接不可用",
-    "offline": "现在不可用。请稍后再试。"
+    "offline": "现在不可用。请稍后再试。",
+    "sent": "已收到请求",
+    "send": "发送消息",
+    "adjust": "要求修改"
   },
   "zh-Hant": {
     "back": "上一頁",
     "download": "下載",
     "empty": "此資料夾中沒有內容",
     "gone": "此連結無法使用",
-    "offline": "目前無法使用。請稍後再試。"
+    "offline": "目前無法使用。請稍後再試。",
+    "sent": "已收到請求",
+    "send": "傳送訊息",
+    "adjust": "要求修改"
   }
 }

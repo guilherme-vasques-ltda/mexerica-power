@@ -2,6 +2,7 @@
 // to a file next to the revisions, in the same place.
 import { randomUUID } from 'node:crypto'
 
+import { actorFor, permissions } from './access'
 import { conflict, documents, readText, saveObject } from './storage'
 
 import type { Actor } from './access'
@@ -20,10 +21,12 @@ export async function writeComment(
   payerUserId: string,
   row: DocumentRow,
   { version, text, quote }: { version: number; text: string; quote?: string },
+  invitation?: string,
 ) {
   const meta = {
     id: randomUUID(),
-    author: actor.userId,
+    author: invitation ? 'external' : actor.userId,
+    ...(invitation ? { external: 'pending' as const } : {}),
     version,
     createdAt: new Date().toISOString(),
   }
@@ -36,9 +39,21 @@ export async function writeComment(
     row,
     { bytes, contentType: 'application/json', comment: true },
     async (file, session) => {
+      if (
+        invitation &&
+        !(await permissions(await actorFor(actor.teamId, actor.userId))(row))?.canManage
+      )
+        conflict()
       row.comments.push({ ...meta, fileId: file._id })
       const updated = await documents().replaceOne(
-        { _id: row._id, teamId: actor.teamId, sequence: row.sequence - 1 },
+        {
+          _id: row._id,
+          teamId: actor.teamId,
+          sequence: row.sequence - 1,
+          ...(invitation
+            ? { 'review.token': invitation, 'review.expiresAt': { $gt: new Date() } }
+            : {}),
+        },
         row,
         { session },
       )
