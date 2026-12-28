@@ -79,6 +79,9 @@ test('only the right account, private destination and confirmed scheduled read c
     userId: 'ana',
   })
   expect((await invoke({ conversationOwnerUserId: 'other' })).isError).toBe(true)
+  expect((await invoke({ callerTurnOrigin: 'trigger', callerTurnKey: 'previous' })).isError).toBe(
+    true,
+  )
   membership = false
   expect((await invoke()).isError).toBe(true)
 })

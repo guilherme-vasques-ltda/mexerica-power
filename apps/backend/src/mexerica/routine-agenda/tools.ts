@@ -1,11 +1,14 @@
+import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { isStaleTurnBoundContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { parseUtcCron } from '@/lib/cron'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
+import { postedInOwnChat, typedToBot } from '@/mexerica/own-bot-turn'
 import { redactReportText } from '@/mexerica/redaction'
 import { liveOwnerReadsAlone } from '@/mexerica/scheduled-gate/reads/destination'
 
@@ -61,11 +64,26 @@ type AgendaAccess = {
 const live: AgendaAccess = {
   member: async ({ userId, teamId }) => Boolean(await getTeamMembership(userId, teamId)),
   privateChat: ({ userId, teamId, sessionId }) => liveOwnerReadsAlone(userId, teamId, sessionId),
-  ownerPost: ownerDmTurn,
-  scheduled: async (ctx) =>
-    Boolean(
+  ownerPost: (ctx) => (ctx.turnOrigin === 'user' ? typedToBot(ctx) : postedInOwnChat(ctx)),
+  scheduled: async (ctx) => {
+    const conversation = await agentConversations().findOne(
+      {
+        ...scopeOf(ctx),
+        sessionId: ctx.sessionId,
+        avatar: { $exists: true },
+        'claudeCodePreviewContext.activeTurnKey': ctx.turnKey,
+        'claudeCodePreviewContext.activeTurnOrigin': 'trigger',
+      },
+      { projection: { 'claudeCodePreviewContext.activeScheduledTriggerId': 1 } },
+    )
+    const id = conversation?.claudeCodePreviewContext?.activeScheduledTriggerId
+
+    if (!id || !ObjectId.isValid(id)) return false
+
+    return Boolean(
       await agentTriggers().findOne(
         {
+          _id: new ObjectId(id),
           ...scopeOf(ctx),
           targetSessionId: ctx.sessionId,
           triggerType: 'cron',
@@ -75,7 +93,8 @@ const live: AgendaAccess = {
         },
         { projection: { _id: 1 } },
       ),
-    ),
+    )
+  },
   rows: (ctx) =>
     agentTriggers()
       .find(
@@ -87,13 +106,18 @@ const live: AgendaAccess = {
 }
 
 async function allowed(ctx: PreviewToolContext, deps: AgendaAccess): Promise<boolean> {
-  if (!ctx.turnKey || ctx.slackThread || (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId)
+  if (
+    !ctx.turnKey ||
+    ctx.slackThread ||
+    isStaleTurnBoundContext(ctx, { requireActiveTurn: true }) ||
+    (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId
+  )
     return false
   if (!(await deps.member(ctx)) || !(await deps.privateChat(ctx))) return false
-  if (ctx.turnHuman === true && ctx.turnOrigin === 'user') return true
+  if (ctx.turnOrigin === 'user') return deps.ownerPost(ctx)
   if (ctx.turnOrigin !== 'trigger') return false
 
-  // Only a signed owner post or a private Bot opted in by the owner's agenda schedule can read.
+  // Only a signed owner post or the owner's agenda schedule firing this turn can read.
   return (await deps.ownerPost(ctx)) || deps.scheduled(ctx)
 }
 

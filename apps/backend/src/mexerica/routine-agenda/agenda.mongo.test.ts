@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers, setupTriggerIndexes } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
@@ -20,8 +21,10 @@ const { createTrigger } = await import('@/lib/agent/trigger-service')
 const { routineAgendaModule } = await import('./tools')
 
 test.skipIf(!process.env.TEST_MONGODB_URI)(
-  'concurrent confirmations schedule once and the agenda read follows the Bot privacy',
+  'concurrent confirmations schedule once and only the agenda routine can read its private Bot',
   async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
+      throw new Error('Use an isolated test database')
     const teamId = new ObjectId().toHexString()
     const userId = new ObjectId().toHexString()
     const sessionId = `agenda-private-${userId}`
@@ -56,6 +59,21 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         bergaRole: 'specialist' as const,
       }
       const read = () => routineAgendaModule().handlers(scope).read_automation_agenda!({})
+      const wakeBy = async (triggerId: string | undefined) => {
+        if (!triggerId) throw new Error('The fixture needs a stored routine')
+        await agentConversations().updateOne(
+          { sessionId },
+          {
+            $set: {
+              claudeCodePreviewContext: {
+                activeTurnKey: scope.turnKey,
+                activeTurnOrigin: scope.turnOrigin,
+                activeScheduledTriggerId: triggerId,
+              },
+            },
+          },
+        )
+      }
 
       expect((await read()).isError).toBe(true)
       const request = {
@@ -75,7 +93,17 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(scheduled.at(0)).toBe(first.id)
       expect(scheduled).toHaveLength(1)
       expect(await agentTriggers().countDocuments({ teamId, userId, dedupeKey })).toBe(1)
+      expect((await read()).isError).toBe(true)
 
+      const unrelated = await createTrigger(
+        { ...request, name: 'Another routine', dedupeKey: undefined, cronExpression: '0 10 * * 2' },
+        { teamId, userId, source: 'user' },
+      )
+
+      await wakeBy(unrelated.id)
+      expect((await read()).isError).toBe(true)
+
+      await wakeBy(first.id)
       const allowed = await read()
 
       expect(allowed.isError).not.toBe(true)
