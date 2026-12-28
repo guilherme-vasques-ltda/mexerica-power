@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -104,5 +105,20 @@ test('ratchet fails when a rule has no ceiling in the baseline', () => {
 
   assert.deepEqual(result.failures, [
     { id: 'x->y', actual: 0, ceiling: null, reason: 'missing baseline ceiling' },
+  ])
+})
+
+test('finds a crossing import wherever its quote falls, and ignores one inside a comment', () => {
+  const sources = {
+    'packages/a/src/one.ts': "const text = \"it's\"; await import('../../../apps/backend/src/x')",
+    'packages/a/src/two.ts': "import {\n  a,\n} from\n  '../../../apps/desktop/src/y'",
+    'packages/a/src/three.ts': "// import '../../../apps/backend/src/z'",
+    'packages/a/src/four.ts': "import './five'",
+  }
+  const { edges } = scanFiles(Object.keys(sources), (file) => sources[file])
+
+  assert.deepEqual(edges['packages->apps'], [
+    'packages/a/src/one.ts -> apps/backend/src/x',
+    'packages/a/src/two.ts -> apps/desktop/src/y',
   ])
 })
