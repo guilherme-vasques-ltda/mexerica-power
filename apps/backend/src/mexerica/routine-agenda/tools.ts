@@ -87,12 +87,7 @@ const live: AgendaAccess = {
 }
 
 async function allowed(ctx: PreviewToolContext, deps: AgendaAccess): Promise<boolean> {
-  if (
-    !ctx.turnKey ||
-    ctx.slackThread ||
-    ctx.bergaRole === 'specialist' ||
-    (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId
-  )
+  if (!ctx.turnKey || ctx.slackThread || (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId)
     return false
   if (!(await deps.member(ctx)) || !(await deps.privateChat(ctx))) return false
   if (ctx.turnHuman === true && ctx.turnOrigin === 'user') return true

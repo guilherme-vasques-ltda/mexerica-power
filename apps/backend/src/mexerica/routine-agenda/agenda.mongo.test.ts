@@ -52,6 +52,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         turnKey: 'active',
         locale: 'pt-BR',
         turnOrigin: 'trigger' as const,
+        bergaRole: 'specialist' as const,
       }
       const read = () => routineAgendaModule().handlers(scope).read_automation_agenda!({})
 

@@ -58,12 +58,19 @@ test('with full access off, the coordinator MCP offers and handles the coordinat
     'workflow_stage_report',
     'workflow_start',
   ]
-  const own = new Set([...Object.keys(PERSONAL_AREA_TOOLS), 'save_memory', 'memory_get'])
+  const own = new Set([
+    ...Object.keys(PERSONAL_AREA_TOOLS),
+    'save_memory',
+    'memory_get',
+    'read_automation_agenda',
+  ])
   const handled = Object.keys(tools).sort((a, b) => a.localeCompare(b))
   const offered = surface.toolDefinitions
     .map((d) => (d as { name: string }).name)
     .sort((a, b) => a.localeCompare(b))
 
+  expect(offered).toContain('read_automation_agenda')
+  expect((await tools.read_automation_agenda!({})).isError).toBe(true)
   expect(offered).toEqual(handled)
   expect(handled.filter((name) => !own.has(name))).toEqual(coordination)
   expect(surface.instructions).not.toContain('create_thread')

@@ -60,7 +60,12 @@ const REVIEWED_BLOCKED = new Set([
   ...['chrome_extension', 'skyberga_show', 'skyberga_act', 'skyberga_browser', 'skyberga_ink'],
   'skyberga_steps',
   ...['loop_schedule', 'loop_list', 'loop_report', 'loop_resolve'],
-  ...['one_time_check_propose', 'workflow_start', 'workflow_stage_report'],
+  ...[
+    'one_time_check_propose',
+    'read_automation_agenda',
+    'workflow_start',
+    'workflow_stage_report',
+  ],
   ...PERSONAL_AREA_TOOLS,
   ...['web_search', 'web_fetch', 'social_search', 'local_data'],
 ])
