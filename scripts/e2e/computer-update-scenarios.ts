@@ -50,7 +50,7 @@ export const computerUpdateScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${LAPTOP}` }).click()
+        await page.getByRole('button', { name: `New AI on ${LAPTOP}` }).click()
         await page.getByRole('menuitem', { name: /^Cursor/ }).click()
         await page.getByRole('button', { name: 'Continue' }).click()
         await page

@@ -222,7 +222,7 @@ export const computerScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${label}` }).click()
+        await page.getByRole('button', { name: `New AI on ${label}` }).click()
         await page.getByRole('menu').waitFor()
         // The menu fades in.
         await page.waitForTimeout(500)

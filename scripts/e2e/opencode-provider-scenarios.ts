@@ -92,7 +92,7 @@ async function shot(page: Page, name: string) {
 /** Adds an OpenCode named `label` on this computer, its provider chosen in the same dialog. */
 async function addOpenCode(page: Page, label: string, baseUrl: string, model: string) {
   await openComputers(page)
-  await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+  await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
   await page.getByRole('menuitem', { name: 'OpenCode', exact: true }).click()
   await page.getByLabel('Runtime name').fill(label)
   await page.getByRole('combobox', { name: 'Provider' }).click()
