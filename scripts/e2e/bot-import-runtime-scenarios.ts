@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #5926: the Grok Bot import asks for no runtime, so "Choose ZIP…" never greys out
 // because no computer can run, whatever computers the person has.
 import { randomUUID } from 'node:crypto'
@@ -35,11 +36,16 @@ export const botImportRuntimeScenarios: Scenario[] = [
         )
         await page.getByRole('tab', { name: /^Bots/ }).click()
         await page.getByRole('button', { name: 'New', exact: true }).click()
-        await page.getByRole('menuitem', { name: 'New Bot' }).click()
-        await page.getByRole('button', { name: 'Import from Grok Bot…' }).click()
-        const dialog = page.getByRole('dialog', { name: 'Import from Grok Bot' })
-        const choose = dialog.getByRole('button', { name: 'Choose ZIP…' })
+        await page.getByRole('menuitem', { name: 'New Bot', exact: true }).click()
+        await page
+          .getByRole('dialog', { name: 'New Bot', exact: true })
+          .getByRole('button', { name: 'Import Bots', exact: true })
+          .click()
+        const dialog = page.getByRole('dialog', { name: 'Import Bots', exact: true })
+        const choose = dialog.getByRole('button', { name: 'Choose ZIP…', exact: true })
 
+        await dialog.getByRole('heading', { name: 'Grok Bot', exact: true }).waitFor()
+        await choose.waitFor()
         must(
           (await dialog.getByRole('button', { name: /^AI: / }).count()) === 0,
           'the import to ask for no runtime',
