@@ -14,6 +14,7 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { requeueTurnQueue } from '@/lib/agent/session-released'
+import { TURN_HISTORY_TAIL } from '@/lib/agent/turn-history'
 import { resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
@@ -175,10 +176,13 @@ export async function nuphosAsk(
       ? `\n\n<context>\n${JSON.stringify(args.context).replaceAll('<', '\\u003c')}\n</context>`
       : ''
 
-  // runAgentForTrigger syncs the DB transcript to exactly the messages it is
-  // given, so a multi-turn continuation must replay the prior turns.
+  // The recent turns are the prompt's context; storing the turn only appends to them.
   const prior = existing
-    ? (await getConversationWithMessages(sessionId, ctx.userId, teamId))?.messages
+    ? (
+        await getConversationWithMessages(sessionId, ctx.userId, teamId, {
+          tail: TURN_HISTORY_TAIL,
+        })
+      )?.messages
         .map(persistedMessageToUiMessage)
         .filter((message): message is UIMessage => message !== null)
     : undefined

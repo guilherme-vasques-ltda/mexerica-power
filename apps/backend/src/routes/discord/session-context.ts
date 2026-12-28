@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { agentMessages } from '@/lib/agent/db'
 import { db } from '@/lib/db'
 
 import type { DiscordMessageCreate } from './mention'
@@ -50,6 +52,19 @@ export async function recordDiscordSessionMessage(
     { $setOnInsert: { ...message, recordedAt: new Date() } },
     { upsert: true },
   )
+}
+
+/** The Discord message ids the session transcript holds, in transcript order. */
+export async function syncedDiscordIds(sessionId: string, userId: string): Promise<string[]> {
+  const stored = await agentMessages()
+    .find(
+      { userId, sessionId, messageId: /^discord-\d+$/ },
+      { projection: { messageId: 1, _id: 0 } },
+    )
+    .sort({ index: 1 })
+    .toArray()
+
+  return stored.map((message) => message.messageId.slice('discord-'.length))
 }
 
 /**
