@@ -37,7 +37,28 @@ export async function trashFile(ctx: BotStorageContext, file: StorageFile) {
   return trashed ?? file
 }
 
+export async function holdUnverifiedFile(ctx: BotStorageContext, file: StorageFile) {
+  const at = now(ctx)
+
+  await storageFiles().updateOne({ _id: file._id, spaceId: file.spaceId }, [
+    {
+      $set: {
+        safetyHeld: true,
+        state: { $cond: [{ $eq: ['$state', 'ready'] }, 'unavailable', '$state'] },
+        trashedAt: { $ifNull: ['$trashedAt', at] },
+        updatedAt: at,
+      },
+    },
+    { $unset: 'purgeAfter' },
+  ])
+}
+
+const held = (): never => {
+  throw new BotStorageError(409, 'storage_file_unavailable', 'This file is not available')
+}
+
 export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
+  if (file.safetyHeld) return held()
   if (!file.trashedAt) return file
   await dropItemLinks('file', [file._id])
   const name = await freeName(file.spaceId, file.folder, file.name)
@@ -46,6 +67,7 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
       _id: file._id,
       trashedAt: { $exists: true },
       purgingAt: { $exists: false },
+      safetyHeld: { $exists: false },
       // An upload whose bytes the clean-up is taking stays in the trash until it is gone.
       state: { $ne: 'discarding' },
     },
@@ -58,6 +80,7 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
   const current = await storageFiles().findOne({ _id: file._id })
 
   if (!current) throw new BotStorageError(404, 'not_found', 'File not found')
+  if (current.safetyHeld) return held()
   if (current.purgingAt || current.state === 'discarding')
     throw new BotStorageError(409, 'storage_being_deleted', 'This file is already being deleted')
 

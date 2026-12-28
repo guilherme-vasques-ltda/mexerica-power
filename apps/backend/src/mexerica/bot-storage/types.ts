@@ -107,6 +107,7 @@ export type StorageFile = {
   /** Set while the file is in the trash; it still counts against the quota. */
   trashedAt?: Date
   purgeAfter?: Date
+  safetyHeld?: true
   /** Set while the file is being deleted for good; it can no longer be restored. */
   purgingAt?: Date
   /** Room held against the payer's limit until the bytes are in or the upload is dropped. */

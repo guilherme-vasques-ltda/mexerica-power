@@ -180,10 +180,10 @@ export function mongoImageOrderStore(
         { $set: { leaseUntil: now }, $unset: { leaseId: '' } },
       )
     },
-    async saving(id, leaseId, file) {
+    async savingVerified(id, leaseId, file) {
       const kept = await orders().updateOne(
         { _id: id, state: 'running', leaseId },
-        { $set: { file } },
+        { $set: { file, verifiedFileId: file.id } },
       )
 
       return kept.matchedCount === 1

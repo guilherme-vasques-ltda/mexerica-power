@@ -35,6 +35,7 @@ export type ImageFiles = {
   ): Promise<ImageFile | 'no_space' | null>
   /** Whether a file whose saving began is whole. */
   saved(bot: StorageBot, file: ImageFile): Promise<boolean>
+  holdUnverified(bot: StorageBot, file: ImageFile): Promise<void>
   /** Puts a file nobody will be shown in the trash. */
   drop(bot: StorageBot, file: ImageFile): Promise<void>
 }
@@ -66,7 +67,6 @@ export type ImageRefusal =
   | 'image_secret'
   | 'image_one_per_message'
 
-/** How long the person has to confirm a card. */
 export const CARD_TTL_MS = 60 * 60_000
 /** Longer than sending may take, so an order still `sending` after it lost its sender. */
 export const SENDING_MS = 60_000

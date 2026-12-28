@@ -9,7 +9,7 @@ import {
 } from '@/mexerica/bot-storage/files'
 import { counts, userUsage } from '@/mexerica/bot-storage/quota'
 import { storageFiles } from '@/mexerica/bot-storage/store'
-import { trashFile } from '@/mexerica/bot-storage/trash'
+import { holdUnverifiedFile, trashFile } from '@/mexerica/bot-storage/trash'
 
 import { IMAGE_MAX_BYTES } from './fal'
 
@@ -68,7 +68,16 @@ export function botImageFiles(
         throw error
       }
     },
-    saved: async (bot, file) => (await find(bot, file))?.state === 'ready',
+    async saved(bot, file) {
+      const found = await find(bot, file)
+
+      return found?.state === 'ready' && !found.safetyHeld
+    },
+    async holdUnverified(bot, file) {
+      const found = await find(bot, file)
+
+      if (found) await holdUnverifiedFile(context(), found)
+    },
     async drop(bot, file) {
       const found = await find(bot, file)
 
