@@ -149,3 +149,5 @@ Confira só na tela que mudou. No PR basta uma linha dizendo que seguiu o DESIGN
 - Mudou token: altere o código, espelhe nas plataformas, rode `node design/gerar-tokens.mjs` e atualize a tabela 3.2 ou `tokens.md`. `scripts/design-md.test.mjs` confere.
 - Regra nova substitui a antiga, em uma linha, no arquivo da área. Aqui só entra o que vale para toda tela.
 - Corrigiu um item de `inventario.md`: tire-o da lista.
+
+As orientações de prévia de PDF, exportação de quadros e controles da equipe ficam em [Arquivos](design/arquivos.md), [Projetos](design/projetos.md) e [Configurações](design/configuracoes.md).

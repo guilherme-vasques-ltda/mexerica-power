@@ -185,7 +185,7 @@ The **Plugins** page (`Installed`, `Available`, `Updates`; Desktop) lists, in `A
 ### Outbound Team Webhooks (Admin only)
 
 - Triggered only on conversations started via the Bot ask API with a `webhook_id` (and non-Bot child jobs) — not a global broadcast of every chat.
-- **4 events:** `session.turn.completed`, `session.turn.failed`, `session.input_required`, `task.reported` (plus `webhook.test`).
+- **5 events:** `session.started` (once on creation with the endpoint selected), `session.turn.completed`, `session.turn.failed`, `session.input_required`, `task.reported` (plus `webhook.test`).
 - Requires `https://` URL (SSRF-protected, 10 s timeout). **No HMAC body signature** — authenticate using encrypted custom headers (write-only; changing the URL clears headers).
 - Each POST comes with the `User-Agent: Mexerica-Webhooks/1.0` header. In session events, `data.next.check` and `data.next.reply` say how to follow up: `action` (`check` or `reply`), `session_id`, and `tool`, the name of the API tool to call (kept for existing integrations).
 - Retries exponentially for **24 hours**; HTTP `410 Gone` disables the webhook automatically. Delivery logs expire after **7 days**. Limits: **20 webhooks/team**, **10 headers/webhook**.
@@ -195,3 +195,9 @@ The **Plugins** page (`Installed`, `Available`, `Updates`; Desktop) lists, in `A
 - **Trigger webhooks** (`POST /webhooks/:triggerId`): secret in `X-Webhook-Secret` or `?secret=`, plus AWS SNS signature verification.
 - A delivery that reads like an order planted for the Bot is accepted with `202` and `reason: "needs_review"`, and waits in the owner's **Inbox** instead of waking the Bot (see Automations → Held messages).
 - **Mexerica Plugins events:** events from connected accounts reach the server signed and verified (max 1 MB body, 10 min replay window); nothing to set up on your side.
+
+### Connection details
+
+For a team Google client, copy the redirect URLs shown in its settings into Google Cloud Console. Official MCP connectors with a server callback show the OAuth redirect URL on their details page. Desktop-only loopback connections choose their port at sign-in.
+
+A linked GitHub issue wakes its Task on assignment, closing and reopening. A closed issue stays quiet until it reopens. The app ignores its own events.

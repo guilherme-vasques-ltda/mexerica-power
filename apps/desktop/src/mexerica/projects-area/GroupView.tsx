@@ -3,6 +3,7 @@ import { ArrowUp, Pencil, Trash2 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { BoardDownload } from './BoardDownload'
 import { t } from '../../i18n'
 import { startNextTaskIn } from '../../lib/taskProjects'
 import { BergaFace } from '../berga/Welcome'
@@ -138,6 +139,7 @@ export function GroupView({
       )}
       <div className="projects-toolbar">
         <ViewSwitch view={view} onChange={onView} />
+        {view === 'board' && <BoardDownload title={group.name} tasks={tasks} />}
         {lifecycleOn && (
           <LifecycleFilterSwitch value={lifecycleFilter} onChange={setLifecycleFilter} />
         )}

@@ -8,7 +8,12 @@ import { roomForBot } from '../account-bots'
 import { normalizeName } from '../connection-name-text'
 
 import { accountsOf, otherNames } from './accounts'
-import { availableProvider, privateMediaEnabled, providerAvailable } from './availability'
+import {
+  callbackUri,
+  availableProvider,
+  privateMediaEnabled,
+  providerAvailable,
+} from './availability'
 import { closeConnection, connectionView, discardPending } from './grants'
 import { currentEntry } from './membership'
 import { freeName } from './names'
@@ -81,6 +86,7 @@ export async function listForPerson(input: Person) {
         id,
         name: provider.name,
         available: offered,
+        ...(offered && !provider.loopback && { redirectUri: callbackUri(provider) ?? undefined }),
         broadOnly: provider.broadOnly,
         /** A new account asks which Bots use it. */
         botAccess: true as const,

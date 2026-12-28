@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { bundlePath } from '@/mexerica/bot-packages/bundle-path'
 import { z } from 'zod'
 
 import { isMigration, migrationSource, validMigration } from '@/mexerica/bot-migration/contract'
@@ -27,23 +28,7 @@ const semver = z
 const needs = z.array(key).max(16).optional()
 const memory = z.string().trim().min(1).max(500)
 
-export function bundlePath(path: string): boolean {
-  const parts = path.split('/')
-
-  return (
-    path.length > 0 &&
-    path.length <= 512 &&
-    !/[\\:]/u.test(path) &&
-    !/\p{Cc}/u.test(path) &&
-    parts.every((part) => part !== '' && part !== '.' && part !== '..') &&
-    !parts.some(
-      (part) =>
-        /[. ]$/u.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/iu.test(part),
-    ) &&
-    !parts.some((part) => /^(?:\.env.*|\.git|node_modules)$/iu.test(part)) &&
-    !/(?:private.*key|\.(?:zip|tar|tgz|gz|7z|rar|pem|key))$/iu.test(path)
-  )
-}
+export { bundlePath } from '@/mexerica/bot-packages/bundle-path'
 
 const path = z.string().refine(bundlePath, 'Unsafe bundle path')
 const timeZone = z
@@ -167,25 +152,23 @@ const chat = z
   })
   .strict()
 
+const exportedBot = <T extends string>(application: T) =>
+  z
+    .object({
+      application: z.literal(application),
+      exportedAt: z.string().datetime({ offset: true }),
+    })
+    .strict()
+
 export const botBundleSchema = z
   .object({
     format: z.literal('nuphos-bot-bundle'),
     version: z.literal(1),
     source: z.discriminatedUnion('application', [
       migrationSource,
-      z
-        .object({
-          application: z.literal('grok-bot'),
-          exportedAt: z.string().datetime({ offset: true }),
-        })
-        .strict(),
-      // Mexerica: a bot's own backup, kept in its storage (MEP-180).
-      z
-        .object({
-          application: z.literal('mexerica-backup'),
-          exportedAt: z.string().datetime({ offset: true }),
-        })
-        .strict(),
+      exportedBot('nuphos-bot'),
+      exportedBot('grok-bot'),
+      exportedBot('mexerica-backup'),
       // Mexerica (MEP-1935): a complete Bot package. An older server refuses it whole.
       z
         .object({ application: z.literal('mexerica-package'), packageId: key, version: semver })
@@ -218,6 +201,20 @@ export const botBundleSchema = z
   })
   .strict()
   .superRefine((value, context) => {
+    if (value.source.application === 'nuphos-bot') {
+      const [entry] = value.bots
+
+      if (
+        !entry ||
+        value.bots.length !== 1 ||
+        value.chats.length ||
+        entry.files.length ||
+        entry.memories.length ||
+        entry.greeting
+      ) {
+        context.addIssue({ code: 'custom', message: 'Expected one Bot without private data' })
+      }
+    }
     if (value.source.application === 'nuphos-template') {
       if (value.bots.length !== 1 || value.chats.length)
         context.addIssue({
@@ -290,6 +287,7 @@ export type BotBundle = z.infer<typeof botBundleSchema>
 /** Catalog and migrated routines always arrive paused. */
 export const shipsRoutinesOff = (bundle: BotBundle) =>
   isMigration(bundle) ||
+  bundle.source.application === 'nuphos-bot' ||
   bundle.source.application === 'nuphos-template' ||
   bundle.source.application === 'mexerica-package'
 export type ImportedBot = BotBundle['bots'][number]

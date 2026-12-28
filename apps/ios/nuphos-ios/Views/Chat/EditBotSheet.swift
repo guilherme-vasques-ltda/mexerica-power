@@ -1,11 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A Bot's owner edits what Desktop's Edit Bot does: name, character, the tint
 /// it sits on, and its instructions. Save sends only what changed.
 struct EditBotSheet: View {
-    let title: String
-    let avatar: String
-    let background: String
+    @State private var title: String
+    @State private var avatar: String
+    @State private var background: String
     let versions: InstructionVersionsServer?
     let onRestored: (String) -> Void
     /// What the server has: a restored version takes its place without Save.
@@ -25,9 +26,9 @@ struct EditBotSheet: View {
     init(title: String, avatar: String, background: String?, instructions: String?,
          versions: InstructionVersionsServer? = nil, onRestored: @escaping (String) -> Void = { _ in },
          save: @escaping (String?, (avatar: String, background: String)?, String?) async throws -> Void) {
-        self.title = title
-        self.avatar = avatar
-        self.background = background ?? "none"
+        _title = State(initialValue: title)
+        _avatar = State(initialValue: avatar)
+        _background = State(initialValue: background ?? "none")
         self.versions = versions
         self.onRestored = onRestored
         _instructions = State(initialValue: instructions ?? "")

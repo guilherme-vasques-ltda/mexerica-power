@@ -6,6 +6,7 @@
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { admitToProject } from '@/lib/identity/token-team-scope'
+import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
 
 import { fallbackTitle } from '../title-fallback'
@@ -144,6 +145,9 @@ export async function upsertConversationShell(
     await agentConversations().deleteOne({ _id: result.upsertedId }, { session })
     throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
   }
+
+  if (result.upsertedCount > 0 && data.webhookId)
+    queueWebhookEvents(data.sessionId, 'session.started')
 
   return { isNew: result.upsertedCount > 0 }
 }

@@ -2,12 +2,15 @@
 import { ipcRenderer } from 'electron'
 
 import type {
+  ContextChange,
   CreateInstructionInput,
   InstructionContextEdit,
   UpdateInstructionInput,
 } from '../../src/types/instructions'
 
 export const instructionsApi = {
+  atlasContextPolicy: (teamId: string, change?: ContextChange) =>
+    ipcRenderer.invoke('atlas:contextPolicy', teamId, change),
   atlasInstructionContext: (teamId: string) =>
     ipcRenderer.invoke('atlas:instructionContext', teamId),
   atlasSaveInstructionContext: (teamId: string, input: InstructionContextEdit) =>

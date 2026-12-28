@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
+import { contextPolicy } from '@/mexerica/context-policy'
 import { renderBot } from '@/mexerica/agent-prompt/identity'
 import type { BotSelf } from '@/mexerica/agent-prompt/identity'
 import { isDelegatedTask } from '@/mexerica/agent-prompt/roles'
@@ -86,15 +87,16 @@ async function renderFor(
       : null
   const bot = topicRoot ?? conversation
   const task = !topicRoot && !isBerga(conversation) && isDelegatedTask(conversation)
-  const [team, personal, style] = await Promise.all([
+  const [team, personal, style, policy] = await Promise.all([
     findScopeInstructions(teamOid, 'team', ''),
     userId ? findScopeInstructions(teamOid, 'personal', userId) : Promise.resolve([]),
     readResponseStyle(teamOid.toHexString()),
+    contextPolicy(teamOid.toHexString(), userId),
   ])
 
   const block = renderInstructionsBlock(
-    team.filter((doc) => doc.enabled),
-    personal.filter((doc) => doc.enabled),
+    team.filter((doc) => policy.teamInstructions && doc.enabled),
+    personal.filter((doc) => policy.teamInstructions && policy.personalInstructions && doc.enabled),
     bot?.avatar && !task && !isBerga(bot)
       ? {
           name: bot.title,

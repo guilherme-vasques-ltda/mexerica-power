@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -10,6 +11,7 @@ import type { WebhookDeliveryVia, WebhookScope } from '@/mexerica/webhooks/subsc
 import type { Collection, ObjectId } from 'mongodb'
 
 export const WEBHOOK_EVENTS = [
+  'session.started',
   'session.turn.completed',
   'session.turn.failed',
   'session.input_required',

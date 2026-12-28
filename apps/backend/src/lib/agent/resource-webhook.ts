@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { pullStateSet } from '@/mexerica/linked-resource-state'
 import { z } from 'zod'
 
 import { getGithubAppSlug } from '@/lib/byos/github-app-auth'
@@ -50,7 +51,7 @@ const payloadSchema = z.object({
       head: pullHead.optional(),
     })
     .optional(),
-  issue: pr.extend({ pull_request: z.unknown().optional() }).optional(),
+  issue: pr.extend({ state: z.string().optional() }).optional(),
   check_suite: z
     .object({ pull_requests: z.array(pr), status: z.string(), conclusion: z.string().nullable() })
     .optional(),
@@ -71,7 +72,7 @@ function ownEvent(body: Payload) {
 }
 
 /**
- * Only route PR-related events; ignore edits and intermediate CI churn.
+ * Only route PR and issue events; ignore edits and intermediate CI churn.
  * `commitPulls` are the PRs a status or a fork's check suite names only by commit.
  */
 export function githubResourceEvents(event: string, payload: unknown, commitPulls: string[] = []) {
@@ -112,6 +113,8 @@ export function githubResourceEvents(event: string, payload: unknown, commitPull
       numbers = [body.pull_request.number]
       actor = { login: body.sender.login, repository: body.repository.full_name }
     }
+  } else if (event === 'issues' && ['assigned', 'closed', 'reopened'].includes(action)) {
+    if (body.issue) numbers = [body.issue.number]
   } else if (event === 'issue_comment' && action === 'created' && body.issue) {
     // A comment on a pull request or on an issue: only a linked one has a session to wake.
     // Bot comments stay out so bots replying to each other cannot loop a session.
@@ -152,7 +155,7 @@ export function githubStatusCommit(event: string, payload: unknown) {
 const PULL_STATE_ACTIONS = new Set(['closed', 'reopened', 'converted_to_draft', 'ready_for_review'])
 
 /**
- * The PR state a linked tag should show after an open, close or draft change.
+ * The state a linked PR or issue tag should show after an open, close or draft change.
  * Unlike wakeups this includes our own events: agents merge through the App,
  * and a tag that only refreshed on a wake would stay "open" after every such
  * merge.
@@ -160,8 +163,9 @@ const PULL_STATE_ACTIONS = new Set(['closed', 'reopened', 'converted_to_draft', 
 export function githubPullState(event: string, payload: unknown) {
   const parsed = payloadSchema.safeParse(payload)
 
-  if (event !== 'pull_request' || !parsed.success) return null
-  const { action, installation, repository, pull_request: pull } = parsed.data
+  if (!['pull_request', 'issues'].includes(event) || !parsed.success) return null
+  const { action, installation, repository, pull_request, issue } = parsed.data
+  const pull: Payload['pull_request'] = event === 'issues' ? issue : pull_request
 
   if (!pull?.state || !PULL_STATE_ACTIONS.has(action ?? '')) return null
 
@@ -170,15 +174,6 @@ export function githubPullState(event: string, payload: unknown) {
     state: pull.merged ? 'merged' : pull.state,
     draft: Boolean(pull.draft),
     ...(pull.merged && mergedAtOf(pull.merged_at) ? { mergedAt: mergedAtOf(pull.merged_at) } : {}),
-  }
-}
-
-function pullStateSet(pullState: NonNullable<ReturnType<typeof githubPullState>>) {
-  return {
-    state: pullState.state,
-    draft: pullState.draft,
-    ...(pullState.state === 'open' ? {} : { health: null }),
-    ...(pullState.mergedAt ? { mergedAt: pullState.mergedAt } : {}),
   }
 }
 

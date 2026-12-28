@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -28,6 +29,10 @@ type Draft = {
 type EventLabel = { label: string; description: string }
 
 const EVENT_LABELS: Record<WebhookEvent, EventLabel> = {
+  'session.started': {
+    label: t('Conversation started'),
+    description: t('A conversation was started for this endpoint.'),
+  },
   'session.turn.completed': {
     label: t('Reply finished'),
     description: t('A conversation finished replying and has an answer.'),

@@ -19,6 +19,7 @@ export type OfficialMcpConnection = {
 }
 
 export type OfficialMcpProvider = {
+  redirectUri?: string
   privateMedia?: true
   /** The server takes which Bots use a new account with the sign-in. */
   botAccess?: true

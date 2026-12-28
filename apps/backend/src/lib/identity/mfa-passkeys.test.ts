@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
+import * as notices from '@/lib/identity/mfa-notify'
 import { useDb } from '@/lib/test/doubles/db'
 import { useEmailOtp } from '@/lib/test/doubles/email-otp'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -142,6 +144,18 @@ beforeEach(() => {
 })
 
 describe('adding a passkey', () => {
+  test('notifies the account owner after a passkey is saved', async () => {
+    await enroll()
+    const notice = spyOn(notices, 'notify').mockResolvedValue(undefined)
+
+    try {
+      expect((await addPasskey()).status).toBe(200)
+      expect(notice).toHaveBeenCalledWith(USER.email, { kind: 'passkey' }, USER_ID)
+      expect(notice).toHaveBeenCalledTimes(1)
+    } finally {
+      notice.mockRestore()
+    }
+  })
   test('needs two-factor authentication on first', async () => {
     const res = await call('POST', '/auth/mfa/passkeys/options')
 

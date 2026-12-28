@@ -2,12 +2,15 @@
 import * as atlas from '../atlas'
 
 import type {
+  ContextChange,
   CreateInstructionInput,
   InstructionContextEdit,
   UpdateInstructionInput,
 } from '../../src/types/instructions'
 
 export const instructionsChannels = {
+  'atlas:contextPolicy': (_e: unknown, teamId: string, change?: ContextChange) =>
+    atlas.contextPolicy(teamId, change),
   'atlas:instructionContext': (_e: unknown, teamId: string) => atlas.instructionContext(teamId),
   'atlas:saveInstructionContext': (_e: unknown, teamId: string, input: InstructionContextEdit) =>
     atlas.saveInstructionContext(teamId, input),

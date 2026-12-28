@@ -589,3 +589,5 @@ A team administrator can change this in **Settings → Team → General → In c
 - In a Bot conversation on Desktop, a step can show **Needs your sign-in** while the Bot waits for you. Sign in through the usual prompt or the service itself, never by sending a password or code in the conversation.
 - After three actions without an open checklist or plan, the conversation can remind you to organize the next steps. It is only a suggestion and does not approve any action.
 - A Bot stops waking itself to check its to-do notes while one is waiting for sign-in, or after two automatic check-ins in a row without using a tool. You can still send a message to resume. Reminders you explicitly scheduled and responses to approvals still work as before.
+
+A single-Bot export can carry instructions, skills and routines. Routines arrive paused. Bundles containing chats, memories, working files or a greeting are rejected for this format. When you rename a Bot on mobile, edits made elsewhere to other fields are preserved.

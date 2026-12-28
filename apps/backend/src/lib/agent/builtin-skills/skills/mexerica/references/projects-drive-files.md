@@ -158,3 +158,9 @@ In a private chat, a Bot can keep dated numbers for you and add them up later: p
 - **Needs:** the latest Mexerica Desktop, open and signed in, on Mac, Windows or Linux. From a phone or the browser you can chat with the Bot as usual while that computer is on, but the screen exists only on Desktop. It does not work in groups, on schedules, or on a rented computer. If you turned off a Bot's memory, it cannot use these records in your one-to-one chat with it.
 - **Not for** passwords, texts or documents: those go to the Vault, Notes and Drive.
 - Signing out or deleting the Bot keeps the records on that computer; another account there does not see them. If you are going to delete your account, delete them on that computer first.
+
+### Files and boards on Desktop
+
+Click a PDF attachment to read it beside the chat. Download remains available separately. When uploading a folder, compression stops if the ZIP exceeds the single-file limit of 100 MiB.
+
+In a project or group board, choose **Download HTML** for a static copy of the columns, task titles and names on screen. The file does not refresh or grant access to the project.
