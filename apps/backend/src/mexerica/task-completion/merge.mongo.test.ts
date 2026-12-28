@@ -7,6 +7,8 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
 import { verifiedMergedPull } from '@/lib/agent/github-pull-health'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
+import { routeResourceWebhook } from '@/lib/agent/resource-webhook'
+import { viewerLifecycle } from '@/mexerica/conversation-lifecycle/view'
 import { wakeConversationLifecycle } from '@/mexerica/conversation-lifecycle/wake'
 import { teamByosBindings, userTeamSidebarFavorites } from '@/models'
 
@@ -146,6 +148,53 @@ describe.skipIf(!enabled)('protected personal completion in Mongo', () => {
     mergeVerification.failedChecks = false
     await deliver()
     expect(await list(memberId, 'active', 'shared')).toEqual([session])
+  })
+
+  test('a polled list keeps a proof until an event about it, and never past a lost permission', async () => {
+    const session = await task()
+    const polled = async (viewer = userId) =>
+      (await viewerLifecycle((await get(session))!, viewer, true, true)).automaticCompletion
+
+    await deliver()
+    expect(await polled()).toBeDefined()
+    mergeVerification.failedChecks = true
+    expect(await polled()).toBeDefined()
+    await teamByosBindings().updateOne(
+      { _id: team },
+      { $set: { 'githubInstallations.0.access.memberAllowList': [userId] } },
+    )
+    try {
+      expect(await polled(memberId)).toBeUndefined()
+      expect(await polled()).toBeDefined()
+    } finally {
+      await teamByosBindings().updateOne(
+        { _id: team },
+        { $unset: { 'githubInstallations.0.access': '' } },
+      )
+    }
+    await routeResourceWebhook(
+      'check_suite',
+      {
+        action: 'completed',
+        installation: { id: 12 },
+        repository: { id: 34, full_name: 'acme/example' },
+        check_suite: { pull_requests: [], status: 'completed', conclusion: 'failure' },
+      },
+      'late-failure-fixture',
+    )
+    expect(await polled()).toBeUndefined()
+    expect((await get(session))?.taskCompletion?.members).toEqual([])
+  })
+
+  test('GitHub out of quota shows the Task again but keeps its completion for later', async () => {
+    const session = await task()
+
+    await deliver()
+    mergeVerification.limited = true
+    expect(await list(userId, 'active')).toEqual([session])
+    expect((await get(session))?.taskCompletion?.members).toEqual([userId, memberId])
+    mergeVerification.limited = false
+    expect(await list(userId, 'settled')).toEqual([session])
   })
 
   test('revoking a shared member’s GitHub access does not uncomplete the owner', async () => {

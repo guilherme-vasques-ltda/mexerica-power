@@ -1,10 +1,10 @@
 import { agentConversations } from '@/lib/agent/db/shared'
-import { verifiedMergedPull } from '@/lib/agent/github-pull-health'
 import { getTeamMembership } from '@/lib/identity'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 
 import { completionAllowedSince } from './account'
 import { clearAutomaticMembers } from './attention'
+import { mergeProof } from './merge-proof'
 import {
   activityFilter,
   isCompletionTask,
@@ -19,9 +19,12 @@ import type { TaskCompletionMark } from './policy'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { SessionResource } from '@/lib/agent/session-resources'
 
-const activeProofs = new Map<string, Promise<boolean>>()
-
-export async function confirmMerge(row: AgentConversation, pull: SessionResource, mergedAt: Date) {
+export async function confirmMerge(
+  row: AgentConversation,
+  pull: SessionResource,
+  mergedAt: Date,
+  recent = false,
+) {
   const installationId = Number(pull.integrationId)
 
   if (
@@ -35,28 +38,13 @@ export async function confirmMerge(row: AgentConversation, pull: SessionResource
     !(await resourceCredentialAllowed(row, pull))
   )
     return false
-  const key = JSON.stringify([
+
+  return mergeProof(
     installationId,
-    pull.repository,
-    pull.number,
-    pull.resourceId,
-    +mergedAt,
-  ])
-  let pending = activeProofs.get(key)
-
-  if (!pending) {
-    pending = verifiedMergedPull(
-      installationId,
-      pull.repository,
-      pull.number,
-      pull.resourceId,
-      mergedAt,
-      AbortSignal.timeout(2_500),
-    ).finally(() => activeProofs.delete(key))
-    activeProofs.set(key, pending)
-  }
-
-  return pending
+    { ...pull, repository: pull.repository, number: pull.number },
+    mergedAt,
+    recent,
+  )
 }
 
 export async function canAutomaticallySettle(
@@ -78,7 +66,12 @@ export async function canAutomaticallySettle(
   )
 }
 
-export async function verifiedAutomaticCompletion(row: AgentConversation, userId: string) {
+/** `recent` is for a polled list: see `mergeProof`. */
+export async function verifiedAutomaticCompletion(
+  row: AgentConversation,
+  userId: string,
+  recent = false,
+) {
   const mark = row.taskCompletion
 
   if (!mark?.members.includes(userId) || row.archivedAt) return null
@@ -103,7 +96,7 @@ export async function verifiedAutomaticCompletion(row: AgentConversation, userId
       (await pinnedMembers(row, [userId])).has(userId)
     )
       return null
-    if (!(await confirmMerge(row, current.pull, mark.mergedAt))) {
+    if (!(await confirmMerge(row, current.pull, mark.mergedAt, recent))) {
       await clearAutomaticMembers(row, mark)
 
       return null
