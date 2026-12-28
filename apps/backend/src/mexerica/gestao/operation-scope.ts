@@ -50,12 +50,12 @@ export function operationScope(
 
       return !isPeopleCapability(operation.capability) && managementOperationAllowed(key, operator)
     },
-    capabilities(current: GestaoCapability[]) {
+    capabilities(current: GestaoCapability[]): GestaoCapability[] {
       if (operator)
         return [
           ...restrictedCapabilities(review, people),
           ...(tickets ? TICKET_CAPABILITIES : []),
-          ...(pagesGranted ? [PAGES_READ] : []),
+          ...(pagesGranted ? ([PAGES_READ] as const) : []),
         ]
 
       return people ? current : current.filter((cap) => !isPeopleCapability(cap))

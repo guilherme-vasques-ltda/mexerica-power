@@ -60,6 +60,7 @@ async function apply(action: PersonAction, targetId: string, now: Date): Promise
         return refused(409, 'pages_off')
       throw error
     }
+
     return { body: { done: action }, changed: true }
   } else if (action === 'delete') {
     const result = await removeAccount(targetId, now)

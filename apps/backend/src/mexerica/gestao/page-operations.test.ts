@@ -6,12 +6,16 @@ import { OWNER_TOKEN, setup, signedRequest } from './app-test-support'
 import { slugOf } from './page-operations'
 import { personActionOperations } from './person-actions'
 
+import type { GestaoMe } from './contract'
+
 const TARGET = 'a'.repeat(24)
 const VIEWER_TOKEN = 'v'.repeat(43)
 const original = config.mexericaPages
 const sent: { url: string; body: unknown }[] = []
 const enabled = { moderationOperator: 'u-owner', peopleEnabled: true, pagesEnabled: true }
 const me = (session = OWNER_TOKEN) => signedRequest('/v1/me', { session })
+const capabilitiesOf = async (response: Response) =>
+  ((await response.json()) as GestaoMe).capabilities
 
 /** The gateway, answering `status` and `body` to every call. */
 const gateway = (status: number, body: unknown) => {
@@ -88,13 +92,13 @@ describe('published pages at the private entry', () => {
     expect(await (await app.fetch(find('ninguem'))).json()).toEqual({ page: null })
     config.mexericaPages = null
     expect((await app.fetch(find('ninguem'))).status).toBe(404)
-    expect((await (await app.fetch(me())).json()).capabilities).not.toContain('pages.read')
+    expect(await capabilitiesOf(await app.fetch(me()))).not.toContain('pages.read')
   })
 
   test('the configured owner gets both areas, but ordinary owners and either missing grant do not', async () => {
     fetched = gateway(200, { result: {} })
     const allowed = setup(enabled).app
-    const offered = (await (await allowed.fetch(me())).json()).capabilities
+    const offered = await capabilitiesOf(await allowed.fetch(me()))
 
     expect(offered).toContain('pages.read')
     expect(offered).toContain('moderation.read')
@@ -107,7 +111,7 @@ describe('published pages at the private entry', () => {
     ]) {
       const { app } = setup(flags)
 
-      expect((await (await app.fetch(me())).json()).capabilities).not.toContain('pages.read')
+      expect(await capabilitiesOf(await app.fetch(me()))).not.toContain('pages.read')
       expect((await app.fetch(find('uma-pagina'))).status).toBe(404)
     }
     expect(sent).toEqual([])
@@ -146,6 +150,7 @@ describe('published pages at the private entry', () => {
 
 test('each successful confirmation maps to one scoped write; no legacy write is used', async () => {
   const capabilities = ['pages.read', 'moderation.decide']
+
   for (const [action, source, suspended] of [
     ['suspend-pages', 'pages', true],
     ['restore-pages', 'pages', false],

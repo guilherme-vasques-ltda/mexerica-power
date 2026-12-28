@@ -51,7 +51,8 @@ export function pageOperations(
               slug,
               accountId: found.owner,
               visibility: found.visibility,
-              updatedAt: new Date(found.updated * 1000).toISOString(),
+              updatedAt:
+                found.updated === undefined ? null : new Date(found.updated * 1000).toISOString(),
               suspended: found.suspended === 1,
               ...([0, 1].includes(found.suspendedByPages ?? -1) &&
               [0, 1].includes(found.suspendedByReports ?? -1)

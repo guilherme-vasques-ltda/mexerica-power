@@ -36,7 +36,7 @@ export type ModeratedPage = {
   version: number
   visibility: 'private' | 'link'
   suspended: number
-  updated: number
+  updated?: number
   suspendedByPages?: number
   suspendedByReports?: number
 }
