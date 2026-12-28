@@ -133,6 +133,10 @@ import ai.nuphos.android.model.ComposerSubmission
 import ai.nuphos.android.model.ChatTime
 import ai.nuphos.android.model.MessageAttribution
 import ai.nuphos.android.session.ChatSession
+import ai.nuphos.android.mexerica.moderation.LocalModeration
+import ai.nuphos.android.mexerica.moderation.ModerationDialogs
+import ai.nuphos.android.mexerica.moderation.ReportTarget
+import ai.nuphos.android.mexerica.moderation.rememberModeration
 import ai.nuphos.android.mexerica.reactions.BotSticker
 import ai.nuphos.android.mexerica.reactions.BotStickerView
 import ai.nuphos.android.ui.LocalAuthSession
@@ -166,6 +170,8 @@ fun ConversationScreen(
         else conversation?.let { store.session(it) } ?: store.session(sessionId, taskTitle)
     }
     val auth = LocalAuthSession.current
+    val moderation = rememberModeration(session.teamId)
+    ModerationDialogs(moderation)
     ai.nuphos.android.mexerica.reactions.rememberMexericaReactionsOn(session.teamId)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var resumed by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
@@ -379,7 +385,10 @@ fun ConversationScreen(
                     session.loadError != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         ChatLoadFailed(stringResource(R.string.chat_load_failed_title), session.loadError.orEmpty())
                     }
-                    else -> CompositionLocalProvider(LocalVisualizePrompt provides { triggerEditDraft = it }) { key(session) {
+                    else -> CompositionLocalProvider(
+                        LocalVisualizePrompt provides { triggerEditDraft = it },
+                        LocalModeration provides moderation,
+                    ) { key(session) {
                         TranscriptList(
                             rows = rows,
                             latestRequest = session.scrollToLatestRevision,
@@ -671,26 +680,38 @@ internal fun ChatRowView(
     onEditRejected: () -> Unit = {},
     onOpenConnectors: (() -> Unit)? = null,
 ) {
+    val moderation = LocalModeration.current
+    val reports = moderation?.features?.reports == true
+    val viewerId = if (reports) LocalAuthSession.current.user?.id else null
     when (row) {
         is ChatRow.Timestamp -> TimestampLabel(row.date)
         is ChatRow.Event -> AgentEventRow(row, onLink, onOpenChannel) {
             UserAttachments(row.content, session)
         }
         is ChatRow.Answered -> AnsweredLine(row, onLink)
-        is ChatRow.User -> if (row.reactable) MessageActions(row.messageId, session, selectable = row.text.isNotEmpty()) { selecting ->
-            UserMessageContent(row.sender, row.text, selectable = selecting) { UserAttachments(row, session) }
-        } else UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
+        is ChatRow.User -> {
+            val other = viewerId != null && (row.sender?.let { it.type == "user" && it.id != viewerId } ?: !session.isOwner)
+            val report = reports && other
+            val member = row.sender?.takeIf { report && !it.removed && session.teamId != null }?.id
+            if (row.reactable || report) MessageActions(
+                row.messageId, session, selectable = row.text.isNotEmpty(), reactable = row.reactable,
+                reportable = report, member = member,
+            ) { selecting ->
+                UserMessageContent(row.sender, row.text, selectable = selecting) { UserAttachments(row, session) }
+            } else UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
+        }
         is ChatRow.AssistantText -> Column {
             val closing = BotSticker.closing(row.id, row.messageId, session.shownMessages)
             val text = closing?.text ?: row.text
             if (closing == null || text.isNotBlank()) {
-                if (row.reactable || session.rewinder.offers(row.messageId)) MessageActions(
+                if (row.reactable || session.rewinder.offers(row.messageId) || (reports && !row.streaming)) MessageActions(
                     messageId = row.messageId,
                     session = session,
                     reactable = row.reactable,
                     rewindable = true,
                     selectable = !row.streaming && text.isNotBlank(),
                     copyText = text.takeIf { !row.streaming && it.isNotBlank() },
+                    reportable = reports && !row.streaming,
                 ) { selecting ->
                     CompositionLocalProvider(ai.nuphos.android.mexerica.chatui.LocalVisualizeUiBlocks provides true) {
                         MarkdownText(text, streaming = row.streaming, onLink = onLink, selectable = selecting)
@@ -846,6 +867,8 @@ private fun MessageActions(
     copyText: String? = null,
     reactable: Boolean = true,
     rewindable: Boolean = false,
+    reportable: Boolean = false,
+    member: String? = null,
     content: @Composable (selecting: Boolean) -> Unit,
 ) {
     val viewer = LocalAuthSession.current.user?.let { ai.nuphos.android.model.Reactor("user", it.id, it.name) }
@@ -859,6 +882,9 @@ private fun MessageActions(
     val selectText = stringResource(R.string.chats_select_text)
     val copy = stringResource(R.string.chats_copy)
     val rewind = stringResource(R.string.mexerica_rewind_action)
+    val reportMessage = stringResource(R.string.moderation_report_message)
+    val reportMember = stringResource(R.string.moderation_report_member)
+    val moderation = LocalModeration.current
     val rewinds = rewindable && session.rewinder.offers(messageId)
     val copyToClipboard = {
         copyText?.let { text ->
@@ -886,6 +912,8 @@ private fun MessageActions(
                 if (copyText != null) CustomAccessibilityAction(copy) { copyToClipboard(); true } else null,
                 if (selectable) CustomAccessibilityAction(selectText) { selecting = true; true } else null,
                 if (rewinds && !session.rewinder.busy) CustomAccessibilityAction(rewind) { session.rewinder.ask(messageId); true } else null,
+                if (reportable) CustomAccessibilityAction(reportMessage) { moderation?.report(ReportTarget.Message(session.sessionId, messageId)); true } else null,
+                member?.let { CustomAccessibilityAction(reportMember) { moderation?.report(ReportTarget.Member(it)); true } },
             )
         }
         .testTag("message-actions:$messageId")) {
@@ -903,6 +931,11 @@ private fun MessageActions(
             if (selectable) DropdownMenuItem(text = { Text(selectText) }, leadingIcon = { Icon(Icons.Outlined.TextFields, null) },
                 onClick = { menu = false; selecting = true }, modifier = Modifier.testTag("message-select-text"))
             if (rewinds) ai.nuphos.android.mexerica.rewind.RewindMenuItem(session.rewinder, messageId) { menu = false }
+            if (reportable) DropdownMenuItem(text = { Text(reportMessage) },
+                onClick = { menu = false; moderation?.report(ReportTarget.Message(session.sessionId, messageId)) },
+                modifier = Modifier.testTag("moderation-report-message"))
+            if (member != null) DropdownMenuItem(text = { Text(reportMember) },
+                onClick = { menu = false; moderation?.report(ReportTarget.Member(member)) })
         }
     }
     if (picking && viewer != null) ReactionPicker(onPick = { emoji ->

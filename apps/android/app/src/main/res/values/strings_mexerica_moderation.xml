@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">Report message</string>
+    <string name="moderation_report_member">Report member</string>
+    <string name="moderation_report_page">Report page</string>
+    <string name="moderation_reason">Reason</string>
+    <string name="moderation_send">Send report</string>
+    <string name="moderation_received">Report received</string>
+    <string name="moderation_block">Block member</string>
+    <string name="moderation_unblock">Unblock member</string>
+    <string name="moderation_blocked">Direct contact is blocked in this team.</string>
+    <string name="moderation_page_link">Public page link</string>
+    <string name="moderation_message_info">Support gets your reason, a text excerpt and account and chat references. No attachments or chat history.</string>
+    <string name="moderation_member_info">Support gets your reason and member, team and account references. No messages.</string>
+    <string name="moderation_page_info">Support gets your reason, the public link and your account reference.</string>
+    <string name="moderation_block_info">Neither of you can send direct messages or direct chat invites to the other in this team, or get alerts for each other’s @mentions. History, groups and team roles stay the same. You can’t add people or Bots to a blocked direct chat.</string>
+    <string name="moderation_unblock_info">Removes your block. Direct messages, invites and @mention alerts resume only if the other person hasn’t blocked you.</string>
+    <string name="moderation_unavailable">This item is no longer available.</string>
+    <string name="moderation_rate_limit">Too many reports. Try again later.</string>
+    <string name="moderation_failed">Could not complete this action. Try again.</string>
+    <string name="moderation_close">Close</string>
+</resources>
