@@ -17,6 +17,7 @@ import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
 import { markOutsideTools } from '@/mexerica/act-alone/outside'
+import { routineAgendaModule } from '@/mexerica/routine-agenda/tools'
 import { withRenameUndo } from '@/mexerica/act-alone/rename'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
@@ -229,6 +230,7 @@ export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(chatSettingsToolModule()),
   () => Promise.resolve(deviceAppsToolModule()),
   () => Promise.resolve(calendarToolModule()),
+  () => Promise.resolve(routineAgendaModule()),
   (ctx) => ottoToolModuleFor(ctx),
   () => Promise.resolve(calendlyToolModule()),
   () => Promise.resolve(todoistToolModule()),
@@ -295,6 +297,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             followUpToolModule(),
             await newsOnlyToolModule(ctx),
             await personalAreasToolModule(ctx),
+            routineAgendaModule(),
             personalMemoryOnly(await memoryTools(ctx)),
           ],
           ctx,

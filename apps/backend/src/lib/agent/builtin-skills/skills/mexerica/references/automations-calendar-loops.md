@@ -64,6 +64,12 @@ Open the automation in the conversation's side panel, in **Edit Bot → Automati
 - **Limits:** the Bot chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Bot does by itself, without opening a job, is not in the list.
 - **Where it works:** the switch and the list are on **Desktop**, for automations that run in a Bot's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
 
+### Try your next automation runs in a private Bot chat (Desktop)
+
+When you ask for the same automation agenda twice, Desktop may offer a weekly summary. **Try once** lets you confirm a preview that reads your Power automation schedule for the next seven days. The preview uses no Bot balance. It shows the next time each enabled scheduled automation runs.
+
+After the preview, **Choose a schedule** opens the editor. Check the Bot, instructions, time zone and next run. **Create automation** saves the schedule. If the same routine already exists, Desktop opens it. Future runs may use the Bot’s balance. A Bot running this routine can read names and times in its owner's private internal conversation while access continues. No connector contents are part of the agenda. Turning off chat suggestions hides the offer.
+
 ### Create an automation in the calendar
 
 On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and click an empty time. Choose **Every week** (on that day), **Weekdays**, or **Every day**, and the short form opens with the time filled in. **New automation** at the top opens the same form, starting at 09:00 every day.

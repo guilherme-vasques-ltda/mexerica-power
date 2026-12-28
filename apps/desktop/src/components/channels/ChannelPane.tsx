@@ -38,6 +38,7 @@ import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
+import { useAgendaSuggestion } from '../../mexerica/routine-suggestion/useAgendaSuggestion'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
 import {
@@ -482,6 +483,25 @@ export function ChannelPane({
     enabled: Boolean(visible && bot && botOwned && detail && !detail.readOnly),
     active: preparingFirstReply,
   })
+  const agendaOffer = useAgendaSuggestion({
+    teamId,
+    userId: user.id,
+    channelId,
+    botId: bot ?? '',
+    botName: title,
+    messages: stored,
+    enabled: Boolean(
+      visible &&
+      bot &&
+      botOwned &&
+      detail &&
+      !detail.readOnly &&
+      !replying &&
+      !preparingFirstReply &&
+      pending.length === 0 &&
+      !methodProposal,
+    ),
+  })
   // Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
   const [readyDraft, setReadyDraft] = useState<string>()
   const draftKey = composerDraftKey(teamId, channelId)
@@ -491,6 +511,7 @@ export function ChannelPane({
       Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
       !replying &&
       !methodProposal &&
+      !agendaOffer &&
       !pluginPlans.pinned &&
       approvals.length === 0 &&
       topicQuestions.length === 0 &&
@@ -686,7 +707,7 @@ export function ChannelPane({
                       )}
                     </>
                   }
-                  queued={methodProposal}
+                  queued={methodProposal ?? agendaOffer}
                   replies={replies}
                   onSend={send}
                   onStop={() => {}}

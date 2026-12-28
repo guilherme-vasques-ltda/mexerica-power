@@ -2,6 +2,12 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Experimentar a agenda no chat privado
+
+Quando a pessoa repete um pedido sobre as próximas automações para o próprio Bot no Desktop, o Power pode oferecer a agenda da semana na conversa. **Experimentar uma vez** abre uma confirmação. **Consultar agenda** lê apenas a agenda de automações do Power para a conta e equipe da conversa. Mostra o próximo horário de cada automação dos próximos sete dias, sem usar a IA ou criar uma automação. Falhas permitem tentar de novo.
+
+Depois da prévia, **Escolher horário** abre o formulário com Bot, pedido e horário sugeridos. A pessoa pode editar e conferir o fuso, a próxima execução e o aviso de saldo. Só **Criar automação** agenda. Quando a mesma rotina já existe, abrir a existente. **Dispensar** fecha a sugestão de leitura. Quem desliga as sugestões do chat deixa de receber a oferta.
+
 ## Caixa de entrada e Calendário no Desktop
 
 A Caixa de entrada usa uma coluna de leitura de até 734 px. O cabeçalho reúne rosto, origem, hora, edição, **Adiar** quando disponível e **Abrir conversa**. Abrir a origem não responde ao pedido. Menções, mensagens retidas e avisos ficam acima da decisão. **Histórico** reúne as mensagens retidas que o servidor devolve como lidas. Falha ao consultar perguntas ou menções mantém os itens disponíveis e oferece nova tentativa.

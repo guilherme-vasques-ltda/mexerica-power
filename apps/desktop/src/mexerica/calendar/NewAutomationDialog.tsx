@@ -15,6 +15,7 @@ import { TriggerScheduleFields } from '../trigger-editor/TriggerScheduleFields'
 import { dedupeKeys, newAutomationInput } from './newAutomation'
 import { nextRunLine } from './nextRunLine'
 
+import type { AgentTrigger, CreateAgentTriggerInput } from '../../api/agent-trigger-types'
 import type { NewAutomationDraft, NewAutomationProblem } from './newAutomation'
 import type { SyntheticEvent } from 'react'
 
@@ -42,15 +43,27 @@ function reportRefusal(error: unknown) {
 }
 
 /** The short form of a new scheduled automation; what it wrote stays until it is saved or closed. */
+type SuggestedAutomation = {
+  name: string
+  instructions: string
+  prepare: (
+    input: Omit<CreateAgentTriggerInput, 'dedupeKey'>,
+  ) => Promise<{ dedupeKey: string; existing?: AgentTrigger }>
+  onOpen: (id: string) => void
+  onSaved: () => void
+}
+
 export function NewAutomationDialog({
   teamId,
   expression,
   conversations,
+  suggested,
   onClose,
 }: {
   teamId: string
   expression: string
   conversations: { sessionId: string; title: string }[]
+  suggested?: SuggestedAutomation
   onClose: () => void
 }) {
   const id = useId()
@@ -58,15 +71,25 @@ export function NewAutomationDialog({
   const [keyOf] = useState(() => dedupeKeys())
   const [problem, setProblem] = useState<NewAutomationProblem>()
   const [draft, setDraft] = useState<NewAutomationDraft>(() => ({
-    name: '',
-    instructions: '',
+    name: suggested?.name ?? '',
+    instructions: suggested?.instructions ?? '',
     // With several, the person says which: it will write there on its own.
     sessionId: conversations.length === 1 ? conversations[0].sessionId : '',
     expression,
     zone: viewerTimeZone(),
   }))
   const saving = useRef(false)
+  const present = useRef(false)
+  const [preparing, setPreparing] = useState(false)
   const create = useCreateTrigger(teamId)
+
+  useEffect(() => {
+    present.current = true
+
+    return () => {
+      present.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (problem) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
@@ -77,7 +100,7 @@ export function NewAutomationDialog({
     setDraft({ ...draft, ...next })
   }
 
-  function submit(event: SyntheticEvent) {
+  async function submit(event: SyntheticEvent) {
     event.preventDefault()
     event.stopPropagation()
     if (saving.current) return
@@ -89,41 +112,61 @@ export function NewAutomationDialog({
       return
     }
     saving.current = true
-    create.mutate(
-      { ...result.input, dedupeKey: keyOf(result.input) },
-      {
-        onSuccess: (made) => {
-          toast.success(t('Automation created'), nextRunLine(made))
-          onClose()
-        },
-        onError: reportRefusal,
-        onSettled: () => {
-          saving.current = false
-        },
-      },
-    )
+
+    try {
+      if (suggested) setPreparing(true)
+      const { dedupeKey, existing } = suggested
+        ? await suggested.prepare(result.input)
+        : { dedupeKey: keyOf(result.input), existing: undefined }
+
+      if (!present.current) return
+      const made = existing ?? (await create.mutateAsync({ ...result.input, dedupeKey }))
+
+      if (!present.current) return
+      if (existing) suggested?.onOpen(existing.id)
+      else toast.success(t('Automation created'), nextRunLine(made))
+      onClose()
+      suggested?.onSaved()
+    } catch (error) {
+      if (present.current) reportRefusal(error)
+    } finally {
+      saving.current = false
+      if (present.current) setPreparing(false)
+    }
   }
+
+  const busy = preparing || create.isPending
+  const next = nextRunLine(
+    { triggerType: 'cron', cronExpression: draft.expression, timeZone: draft.zone },
+    draft.zone,
+  )
 
   return (
     <Modal
       open
       title={t('New automation')}
       width={540}
-      onClose={create.isPending ? undefined : onClose}
+      onClose={busy ? undefined : onClose}
       footer={
         <ModalFooter>
-          <Button variant="ghost" disabled={create.isPending} onClick={onClose}>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
             {t('Cancel')}
           </Button>
-          <Button type="submit" form={`${id}-form`} disabled={create.isPending}>
-            {create.isPending ? t('Creating…') : t('Create automation')}
+          <Button type="submit" form={`${id}-form`} disabled={busy}>
+            {busy ? t('Creating…') : t('Create automation')}
           </Button>
         </ModalFooter>
       }
     >
       <ModalBody>
-        <form ref={form} id={`${id}-form`} noValidate onSubmit={submit} className="text-sm">
-          <fieldset className="space-y-4" disabled={create.isPending}>
+        <form
+          ref={form}
+          id={`${id}-form`}
+          noValidate
+          onSubmit={(event) => void submit(event)}
+          className="text-sm"
+        >
+          <fieldset className="space-y-4" disabled={busy}>
             <label className="block space-y-1 text-secondary">
               <span>{t('Name')}</span>
               <input
@@ -164,6 +207,12 @@ export function NewAutomationDialog({
               invalid={problem === 'schedule'}
               onChange={(next, zone) => change({ expression: next, zone })}
             />
+            {next && <p className="text-xs text-secondary">{next}</p>}
+            {suggested && (
+              <p className="text-xs text-secondary">
+                {t('Scheduled runs can use your Bot balance.')}
+              </p>
+            )}
             {problem && (
               <p role="alert" className="text-xs text-status-danger">
                 {PROBLEM[problem]}
