@@ -12450,6 +12450,8 @@
   "Waiting for Slack approval…": "Slack 승인을 기다리는 중…",
   "Waiting for a local task": "로컬 작업 대기 중",
   "Waiting for a response": "응답 대기 중",
+  "Waiting for a slot in this workflow": "이 워크플로에 빈자리가 나기를 기다리는 중",
+  "Waiting for a team slot": "팀에 빈자리가 나기를 기다리는 중",
   "Waiting for a tool on your device": "기기의 도구를 기다리는 중",
   "Waiting for access approval": "접근 승인을 기다리는 중",
   "Waiting for another team member.": "다른 팀 멤버를 기다리는 중입니다.",

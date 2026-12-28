@@ -16,6 +16,7 @@ import {
   setWorkflowEnabled,
 } from './management'
 import { presentRun, presentWorkflow } from './present'
+import { queueWaits } from './queue-capacity'
 import { mayGuide, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
@@ -88,15 +89,21 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const viewer = { userId: who.userId, canDecide: canDecideOnRun(doc, who.userId, who.role) }
     const now = live.now()
     const list = await listProjectWorkflows(who.teamId, projectId, now)
+    const waits = await queueWaits(who.teamId, list)
 
     return c.json({
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
         list.runs.map(async (row) =>
-          presentRun(row, now, {
-            ...viewer,
-            canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
-          }),
+          presentRun(
+            row,
+            now,
+            {
+              ...viewer,
+              canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
+            },
+            waits.get(row._id.toHexString()),
+          ),
         ),
       ),
     })

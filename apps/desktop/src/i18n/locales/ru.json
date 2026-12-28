@@ -12450,6 +12450,8 @@
   "Waiting for Slack approval…": "Ожидание одобрения Slack…",
   "Waiting for a local task": "Ожидание локальной работы",
   "Waiting for a response": "Ожидание ответа",
+  "Waiting for a slot in this workflow": "Ожидание свободного места в этом процессе",
+  "Waiting for a team slot": "Ожидание свободного места в команде",
   "Waiting for a tool on your device": "Ожидание инструмента на вашем устройстве",
   "Waiting for access approval": "Ожидание подтверждения доступа",
   "Waiting for another team member.": "Ждем еще одного члена команды.",

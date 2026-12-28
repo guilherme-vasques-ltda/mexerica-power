@@ -12450,6 +12450,8 @@
   "Waiting for Slack approval…": "Slack অনুমোদনের জন্য অপেক্ষা করা হচ্ছে...",
   "Waiting for a local task": "একটি স্থানীয় জবের জন্য অপেক্ষা করছি",
   "Waiting for a response": "একটি প্রতিক্রিয়া জন্য অপেক্ষা",
+  "Waiting for a slot in this workflow": "এই কাজের ধারায় খালি জায়গার অপেক্ষায়",
+  "Waiting for a team slot": "দলে খালি জায়গার অপেক্ষায়",
   "Waiting for a tool on your device": "আপনার ডিভাইসে একটি টুলের জন্য অপেক্ষা করা হচ্ছে",
   "Waiting for access approval": "অ্যাক্সেস অনুমোদনের জন্য অপেক্ষা করা হচ্ছে",
   "Waiting for another team member.": "দলের অন্য সদস্যের জন্য অপেক্ষা করছি।",

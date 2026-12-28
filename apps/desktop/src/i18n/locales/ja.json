@@ -12450,6 +12450,8 @@
   "Waiting for Slack approval…": "Slack の承認を待っています…",
   "Waiting for a local task": "ローカルジョブを待機中",
   "Waiting for a response": "応答待ち",
+  "Waiting for a slot in this workflow": "このワークフローの空き枠を待っています",
+  "Waiting for a team slot": "チームの空き枠を待っています",
   "Waiting for a tool on your device": "デバイス上のツールを待っています",
   "Waiting for access approval": "アクセスの承認を待っています",
   "Waiting for another team member.": "他のチームメンバーを待っています。",

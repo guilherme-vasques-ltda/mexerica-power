@@ -12450,6 +12450,8 @@
   "Waiting for Slack approval…": "Esperando la aprobación de Slack…",
   "Waiting for a local task": "Esperando un trabajo local",
   "Waiting for a response": "Esperando respuesta",
+  "Waiting for a slot in this workflow": "Esperando un turno en este flujo",
+  "Waiting for a team slot": "Esperando un turno en el equipo",
   "Waiting for a tool on your device": "Esperando una herramienta en tu dispositivo",
   "Waiting for access approval": "Esperando la aprobación de acceso",
   "Waiting for another team member.": "Esperando a otro miembro del equipo.",

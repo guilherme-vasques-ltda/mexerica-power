@@ -1214,3 +1214,34 @@ test('first use shows an empty state whose action opens New workflow', async () 
     await view.close()
   }
 })
+
+test('queued runs say which capacity is full and release the notice when they move on', async () => {
+  const queued = runs.find(({ id }) => id === runActive)!
+
+  queued.queueWait = 'workflow_capacity'
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.textContent?.includes('Aguardando vaga neste fluxo') === true,
+      'workflow capacity',
+    )
+    assert.match(view.container.textContent ?? '', /Aguardando sua aprovação/)
+    queued.queueWait = 'team_capacity'
+    await act(async () => queryClient.invalidateQueries())
+    await settle(
+      () => view.container.textContent?.includes('Aguardando vaga na equipe') === true,
+      'team capacity',
+    )
+    queued.status = 'running'
+    await act(async () => queryClient.invalidateQueries())
+    await settle(
+      () => !view.container.textContent?.includes('Aguardando vaga na equipe'),
+      'notice removed after promotion',
+    )
+    assert.match(view.container.textContent ?? '', /Em andamento|Executando/)
+    assert.match(view.container.textContent ?? '', /Aguardando sua aprovação/)
+  } finally {
+    await view.close()
+  }
+})
