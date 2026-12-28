@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -17,7 +17,7 @@ import { registerNativeSession, redeemNativeSession } from '@/lib/native-auth'
 import { useDb } from '@/lib/test/doubles/db'
 import { useEmail } from '@/lib/test/doubles/email'
 import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff-rate-limit'
-import { startGoogleLink, completeGoogleLink } from '@/mexerica/google-link'
+import { completeGoogleLink, startGoogleLink } from '@/mexerica/google-link'
 import { socialAuth } from '@/routes/auth-social'
 import { createCliAuthRoutes } from '@/routes/cli-auth'
 import { createDeviceApproval } from '@/routes/device-approval'
@@ -307,13 +307,26 @@ afterEach(() => {
 
 const linkEmail = 'account@gmail.com'
 const verifier = 'v'.repeat(43)
+const loopback = 'http://127.0.0.1:39121/callback'
 
-async function linkRegistration() {
+async function linkRegistration(redirectUri = 'mexerica://google-callback') {
   return registerNativeSession({
-    redirectUri: 'mexerica://google-callback',
+    redirectUri,
     codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
     codeChallengeMethod: 'S256',
     clientState: 'test-client-state',
+  })
+}
+
+function configureTestApple() {
+  Object.assign(config.auth.apple, {
+    clientId: 'test-client',
+    teamId: 'TEAM',
+    keyId: 'KEY',
+    privateKey: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({
+      format: 'pem',
+      type: 'pkcs8',
+    }),
   })
 }
 
@@ -325,22 +338,13 @@ async function linkCallback(
     language?: string
     provider?: 'google' | 'apple'
     next?: string
+    email?: string
   } = {},
 ) {
   const provider = options.provider ?? 'google'
   const url = new URL(`https://example.test/${provider}/start`)
 
-  if (provider === 'apple') {
-    Object.assign(config.auth.apple, {
-      clientId: 'test-client',
-      teamId: 'TEAM',
-      keyId: 'KEY',
-      privateKey: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({
-        format: 'pem',
-        type: 'pkcs8',
-      }),
-    })
-  }
+  if (provider === 'apple' && !config.auth.apple.clientId) configureTestApple()
   if (options.handle) url.searchParams.set('handle', options.handle)
   if (options.optIn) url.searchParams.set('confirm_link', '1')
   if (options.next) url.searchParams.set('next', options.next)
@@ -353,7 +357,7 @@ async function linkCallback(
     iss: provider === 'apple' ? 'https://appleid.apple.com' : 'https://accounts.google.com',
     aud: 'test-client',
     sub: 'new-provider-subject',
-    email: linkEmail,
+    email: options.email ?? linkEmail,
     email_verified: options.verified ?? true,
     nonce: authorization.searchParams.get('nonce'),
     iat: Math.floor(Date.now() / 1000),
@@ -377,24 +381,33 @@ async function linkCallback(
     provider === 'apple'
       ? await app.request('/apple/callback', { method: 'POST', headers, body: form })
       : await app.request(`/google/callback?${form.toString()}`, { headers })
-  const cookie = response.headers
-    .getSetCookie()
-    .find((item) => item.startsWith('__Host-mexerica-social-link='))
-    ?.split(';')[0]
 
   return {
     response,
-    cookie: cookie ?? '',
+    cookie: socialLinkCookie(response),
     code: receivedMail.at(-1)?.text.match(/\b\d{6}\b/)?.[0] ?? '',
   }
 }
 
-async function confirmLink(cookie: string, code: string) {
+function socialLinkCookie(response: Response) {
+  return (
+    response.headers
+      .getSetCookie()
+      .find((item) => item.startsWith('__Host-mexerica-social-link='))
+      ?.split(';')[0] ?? ''
+  )
+}
+
+async function confirmLink(cookie: string, code: string, site = 'same-origin') {
   return app.request('/confirm-link', {
     method: 'POST',
-    headers: { cookie },
+    headers: { cookie, 'sec-fetch-site': site },
     body: new URLSearchParams({ code }),
   })
+}
+
+function returnLink(cookie: string, site = 'same-origin') {
+  return app.request('/confirm-link/return', { headers: { cookie, 'sec-fetch-site': site } })
 }
 
 async function existingLinkAccount() {
@@ -403,6 +416,34 @@ async function existingLinkAccount() {
   return (
     await signInSocial('apple', { sub: 'existing-apple', email: linkEmail, email_verified: true })
   ).user
+}
+
+function postAppleLink(step: 'start' | 'complete', session: string, input: unknown) {
+  return app.request(`/account-links/apple/${step}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${session}`, 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  })
+}
+
+async function startAppleLinkFromApp() {
+  emailAvailable = true
+  configureTestApple()
+  const { user } = await signInSocial('google', {
+    sub: 'existing-google',
+    email: linkEmail,
+    email_verified: true,
+  })
+  const account = docs.get('users')?.[0]
+
+  if (!account) throw new Error('Expected the existing account')
+  account.mfa = { enabledAt: new Date() }
+  const session = await createUserSession(user.id)
+  const { handle } = await linkRegistration(loopback)
+
+  expect((await postAppleLink('start', session, { handle })).status).toBe(200)
+
+  return { user, handle, session }
 }
 
 test('confirmed social link opens the existing browser session and the code cannot be reused', async () => {
@@ -646,7 +687,8 @@ test('a signed-in settings link needs email confirmation and can only finish as 
     }),
   ).rejects.toMatchObject({ code: 'invalid_handle' })
   const response = await confirmLink(pending.cookie, pending.code)
-  const code = new URL(response.headers.get('location')!).searchParams.get('code')
+  const returned = await returnLink(socialLinkCookie(response))
+  const code = new URL(returned.headers.get('location')!).searchParams.get('code')
 
   expect(docs.get('users')?.[0]?.googleID).toBeUndefined()
   await expect(redeemNativeSession(handle, verifier, code)).rejects.toMatchObject({
@@ -657,6 +699,182 @@ test('a signed-in settings link needs email confirmation and can only finish as 
   ).resolves.toEqual({ linked: true })
   expect(docs.get('users')?.[0]?.googleID).toBe('new-provider-subject')
 })
+
+test('a repeated Apple confirmation from the signed-in app resumes the same handoff', async () => {
+  const { user, handle, session } = await startAppleLinkFromApp()
+  const otherSession = await createUserSession(user.id)
+  const pending = await linkCallback({ provider: 'apple', handle })
+
+  expect(pending.response.status).toBe(200)
+  expect(receivedMail.map(({ to }) => to)).toEqual([linkEmail])
+  expect((await confirmLink(pending.cookie, pending.code, 'cross-site')).status).toBe(403)
+  const confirmed = await confirmLink(pending.cookie, pending.code)
+
+  expect(confirmed.status).toBe(200)
+  expect(confirmed.headers.get('location')).toBeNull()
+  expect(confirmed.headers.get('refresh')).toBe('0; url=/auth/social/confirm-link/return')
+  expect(confirmed.headers.get('content-security-policy')).toContain("form-action 'self'")
+  const retryCookie = socialLinkCookie(confirmed)
+  const setCookie = confirmed.headers.get('set-cookie') ?? ''
+  const returned = await returnLink(retryCookie)
+  const target = new URL(returned.headers.get('location')!)
+  const retry = await confirmLink(retryCookie, pending.code)
+
+  expect(returned.status).toBe(302)
+  expect(retry.status).toBe(200)
+  expect(retry.headers.get('refresh')).toBe(confirmed.headers.get('refresh'))
+  expect((await returnLink(retryCookie)).headers.get('location')).toBe(target.toString())
+  expect(await confirmed.text()).not.toContain(target.searchParams.get('code')!)
+  expect(`${target.origin}${target.pathname}`).toBe(loopback)
+  expect(target.searchParams.get('state')).toBe('test-client-state')
+  expect(setCookie).toContain('Secure')
+  expect(setCookie).toContain('HttpOnly')
+  expect(setCookie).toContain('SameSite=Strict')
+  expect(setCookie).toContain('Max-Age=60')
+  expect(setCookie).not.toContain('Domain=')
+  expect(retryCookie).not.toBe(pending.cookie)
+  expect((await confirmLink('', pending.code)).status).toBe(400)
+  expect((await confirmLink(pending.cookie, pending.code)).status).toBe(400)
+  expect((await confirmLink(`${retryCookie}x`, pending.code)).status).toBe(400)
+  expect((await confirmLink(retryCookie, pending.code, 'cross-site')).status).toBe(403)
+  expect((await confirmLink(retryCookie, pending.code, 'same-site')).status).toBe(403)
+  expect((await returnLink(retryCookie, 'same-site')).status).toBe(403)
+  expect((await returnLink(pending.cookie)).status).toBe(400)
+  expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
+  const input = { handle, codeVerifier: verifier, code: target.searchParams.get('code') }
+
+  await expect(redeemNativeSession(handle, verifier, input.code)).rejects.toMatchObject({
+    code: 'invalid_handle',
+  })
+  expect((await postAppleLink('complete', '', input)).status).toBe(401)
+  expect((await postAppleLink('complete', otherSession, input)).status).toBe(403)
+  const appSession = docs.get('user_sessions')?.[0]
+
+  if (!appSession) throw new Error('Expected the app session')
+  const verifiedAt = appSession.createdAt
+
+  appSession.createdAt = new Date(Date.now() - 610_000)
+  const stale = await postAppleLink('complete', session, input)
+
+  appSession.createdAt = verifiedAt
+  expect(stale.status).toBe(403)
+  expect(await stale.json()).toMatchObject({
+    error: { code: 'reauth_required', details: { method: 'mfa' } },
+  })
+  expect(
+    (
+      await postAppleLink('complete', session, {
+        ...input,
+        codeVerifier: 'w'.repeat(43),
+      })
+    ).status,
+  ).toBe(400)
+  const completed = await postAppleLink('complete', session, input)
+
+  expect(completed.status).toBe(200)
+  expect(await completed.json()).toEqual({ linked: true })
+  const after = await returnLink(retryCookie)
+
+  expect(after.status).toBe(200)
+  expect(after.headers.get('location')).toBeNull()
+  const page = await after.text()
+
+  expect(page).toContain('Abrir o Mexerica')
+  expect(page).not.toContain('Forma de entrar conectada')
+  expect((await postAppleLink('complete', session, input)).status).toBe(403)
+  expect(docs.get('users')).toHaveLength(1)
+  expect(docs.get('users')?.[0]).toMatchObject({
+    googleID: 'existing-google',
+    appleID: 'new-provider-subject',
+  })
+  expect(docs.get('mexerica_google_links')).toMatchObject([{ kind: 'event', action: 'linked' }])
+  expect(docs.get('native_auth_sessions')).toHaveLength(0)
+  expect(docs.get('mexerica_social_link_confirmations')).toHaveLength(0)
+  expect(docs.get('user_sessions')).toHaveLength(2)
+  expect(receivedMail).toHaveLength(1)
+})
+
+test('a native link receipt fails closed without its key or after expiry', async () => {
+  const { handle } = await startAppleLinkFromApp()
+  const pending = await linkCallback({ provider: 'apple', handle })
+  const confirmed = await confirmLink(pending.cookie, pending.code)
+  const receipt = socialLinkCookie(confirmed)
+  const secret = config.auth.jwtSecret
+  const location = (await returnLink(receipt)).headers.get('location')
+
+  expect(confirmed.status).toBe(200)
+  expect(location).toBeTruthy()
+  try {
+    config.auth.jwtSecret = undefined
+    expect((await confirmLink(receipt, pending.code)).status).toBe(400)
+    expect((await returnLink(receipt)).status).toBe(400)
+    config.auth.jwtSecret = 'another-test-key'
+    expect((await confirmLink(receipt, pending.code)).status).toBe(400)
+    config.auth.jwtSecret = secret
+    expect((await returnLink(receipt)).headers.get('location')).toBe(location)
+    setSystemTime(Date.now() + 61_000)
+    expect((await confirmLink(receipt, pending.code)).status).toBe(400)
+    expect((await returnLink(receipt)).status).toBe(400)
+  } finally {
+    config.auth.jwtSecret = secret
+    setSystemTime()
+  }
+  expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
+  expect(docs.get('native_auth_sessions')).toMatchObject([{ status: 'ready' }])
+})
+
+test('a fresh link request retires the previous native handoff', async () => {
+  const { handle, session } = await startAppleLinkFromApp()
+  const pending = await linkCallback({ provider: 'apple', handle })
+  const confirmed = await confirmLink(pending.cookie, pending.code)
+  const receipt = socialLinkCookie(confirmed)
+  const original = await returnLink(receipt)
+  const fresh = await linkRegistration(loopback)
+
+  expect((await postAppleLink('start', session, { handle: fresh.handle })).status).toBe(200)
+  const retry = await returnLink(receipt)
+
+  expect(retry.status).toBe(200)
+  expect(retry.headers.get('location')).toBeNull()
+  const blocked = await postAppleLink('complete', session, {
+    handle: fresh.handle,
+    codeVerifier: verifier,
+    code: new URL(original.headers.get('location')!).searchParams.get('code'),
+  })
+
+  expect(blocked.status).toBe(400)
+  expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
+})
+
+test('a signed-in Apple link does not start without the provider key', async () => {
+  const { session } = await startAppleLinkFromApp()
+  const fresh = await linkRegistration(loopback)
+
+  config.auth.apple.privateKey = undefined
+  expect((await postAppleLink('start', session, { handle: fresh.handle })).status).toBe(503)
+  expect(receivedMail).toHaveLength(0)
+  expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
+})
+
+test('an Apple relay address cannot connect to a signed-in account with a different email', async () => {
+  const { handle } = await startAppleLinkFromApp()
+  const { response } = await linkCallback({
+    provider: 'apple',
+    handle,
+    email: 'private@privaterelay.appleid.com',
+  })
+
+  expect(response.status).toBe(302)
+  expect(new URL(response.headers.get('location')!).searchParams.get('error')).toBe(
+    'social_email_mismatch',
+  )
+  expect(receivedMail).toHaveLength(0)
+  expect(docs.get('users')).toHaveLength(1)
+  expect(docs.get('users')?.[0]?.appleID).toBeUndefined()
+  expect(docs.get('native_auth_sessions')).toHaveLength(0)
+  expect(docs.get('mexerica_google_links')).toHaveLength(0)
+})
+
 for (const native of [true, false]) {
   test(
     native

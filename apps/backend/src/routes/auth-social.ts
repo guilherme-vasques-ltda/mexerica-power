@@ -28,7 +28,13 @@ import {
 } from '@/mexerica/google-link'
 import { googleLink, accountSocialLinks } from '@/mexerica/google-link-routes'
 import { GOOGLE_SIGNUP_NEEDS_CODE } from '@/mexerica/google-signup'
-import { beginConfirmation, confirmSocialLink, finishSignIn } from '@/mexerica/social-link-browser'
+import {
+  beginConfirmation,
+  confirmSocialLink,
+  finishSignIn,
+  returnNativeSocialLink,
+  socialBrowserHeaders,
+} from '@/mexerica/social-link-browser'
 import { SOCIAL_LINK_CAPABILITY, socialLinkPage } from '@/mexerica/social-link-page'
 import { logSocialFailure, SIGN_IN_CANCELLED, socialFailurePage } from '@/mexerica/social-failure'
 import {
@@ -54,15 +60,7 @@ const TOLD_CODES = new Set([
 ])
 
 export const socialAuth = new Hono()
-socialAuth.use('*', async (c, next) => {
-  c.header('Cache-Control', 'no-store')
-  c.header('Referrer-Policy', 'no-referrer')
-  c.header(
-    'Content-Security-Policy',
-    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
-  )
-  await next()
-})
+socialAuth.use('*', socialBrowserHeaders)
 
 socialAuth.get('/login', async (c) => {
   const handle = c.req.query('handle')
@@ -106,6 +104,7 @@ socialAuth.route('/device', deviceApproval)
 socialAuth.route('/google/link', googleLink)
 socialAuth.route('/account-links', accountSocialLinks)
 socialAuth.post('/confirm-link', confirmSocialLink)
+socialAuth.get('/confirm-link/return', returnNativeSocialLink)
 socialAuth.post('/second-factor', confirmSecondFactor)
 socialAuth.route('/vault-restart', vaultRestartBrowserRoutes())
 

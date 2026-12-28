@@ -417,6 +417,7 @@
   "GET /auth/social/:provider/start": "public",
   "GET /auth/social/vault-restart/begin": "public",
   "GET /auth/social/account-links": "user",
+  "GET /auth/social/confirm-link/return": "public",
   "GET /auth/social/device": "public",
   "GET /auth/social/google/link": "user",
   "GET /auth/social/login": "public",
