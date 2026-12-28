@@ -1,6 +1,8 @@
 # Sourced by tests/run.sh. Its lines stay "swiftc … -o binary" then "binary args", but the compiles,
 # nearly all of the time, share this computer's cores. The suites then run one at a time, in the
 # order written, once the script has read its last line. Works in the Mac's own bash 3.2.
+# Each compile is one process (-wmo): by default swiftc starts one per core and each reads every
+# file again, so a suite per core meant cores times cores of them, more than a hosted Mac's memory.
 suites_dir=$(mktemp -d)
 suites_max=$(getconf _NPROCESSORS_ONLN)
 : > "$suites_dir/order"
@@ -24,7 +26,7 @@ swiftc() {
   while [ "$(jobs -rp | wc -l)" -ge "$suites_max" ]; do sleep 0.2; done
   (
     status=0
-    command swiftc "${args[@]}" > "$suites_dir/$name.log" 2>&1 || status=$?
+    command swiftc -wmo "${args[@]}" > "$suites_dir/$name.log" 2>&1 || status=$?
     echo "$status" > "$suites_dir/$name.status"
   ) &
   printf '#!/bin/bash\n{ printf "%%q " "$0" "$@"; echo; } >> %q\n' "$suites_dir/order" > "$out"
