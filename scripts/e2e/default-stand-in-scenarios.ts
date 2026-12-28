@@ -26,7 +26,7 @@ export const defaultStandInScenarios: Scenario[] = [
         await pickAgent(page, 'E2E second agent')
         await page
           .getByText(
-            'moved this task from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
+            'moved this job from Claude Code in E2E fixture agent to Claude Code in E2E second agent',
           )
           .filter({ visible: true })
           .waitFor()
