@@ -100,6 +100,7 @@ export function mergeAttachmentTexts(
       ...(match.mimeType && !entry.mimeType ? { mimeType: match.mimeType } : {}),
       extractedText: match.extractedText,
       extractedAt: match.extractedAt,
+      missingPages: match.missingPages,
       extractorVersion: match.extractorVersion,
       ...(match.fileId && !entry.fileId ? { fileId: match.fileId } : {}),
       ...(match.uploadedBy ? { uploadedBy: match.uploadedBy } : {}),
@@ -117,6 +118,7 @@ export function mergeAttachmentTexts(
       ...(stored.mimeType ? { mimeType: stored.mimeType } : {}),
       extractedText: stored.extractedText,
       extractedAt: stored.extractedAt,
+      missingPages: stored.missingPages,
       extractorVersion: stored.extractorVersion,
       ...(stored.uploadedBy ? { uploadedBy: stored.uploadedBy } : {}),
     })
@@ -175,6 +177,7 @@ export async function recordAttachmentExtractedText(
     ...(record.mimeType ? { mimeType: record.mimeType } : {}),
     extractedText,
     truncated: truncated || record.partial === true,
+    missingPages: record.missingPages ?? [],
     extractorVersion,
     extractedAt,
     updatedAt: now,

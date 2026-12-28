@@ -2924,6 +2924,7 @@
   "Could not read the skill": "无法读取该技能",
   "Could not read the skill pack": "无法读取技能包",
   "Could not read the tokens shared with {computer}.": "无法读取共享给 {computer} 的 token。",
+  "Could not read these pages: {pages}": "无法读取以下页面：{pages}",
   "Could not read this ZIP. Export it again.": "无法读取此 ZIP 文件。请重新导出。",
   "Could not read this computer’s setup": "无法读取此电脑的配置",
   "Could not read this computer’s skills": "无法读取此电脑的技能",

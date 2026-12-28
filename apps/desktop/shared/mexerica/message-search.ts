@@ -29,6 +29,7 @@ export type MessageSearchHit = {
     mimeType?: string
     /** Set when the words were found inside the file: the page the excerpt is on. */
     page?: number
+    missingPages?: number[]
     /** Set when the words were found inside a .zip: the file in it the excerpt is on. */
     inside?: string
   }

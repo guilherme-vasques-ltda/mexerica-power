@@ -2924,6 +2924,7 @@
   "Could not read the skill": "스킬을 읽을 수 없습니다",
   "Could not read the skill pack": "스킬 팩을 읽을 수 없습니다",
   "Could not read the tokens shared with {computer}.": "{computer}에 공유된 토큰을 읽지 못했습니다.",
+  "Could not read these pages: {pages}": "다음 페이지를 읽지 못했습니다: {pages}",
   "Could not read this ZIP. Export it again.": "이 ZIP 파일을 읽을 수 없습니다. 다시 내보내세요.",
   "Could not read this computer’s setup": "이 컴퓨터의 설정을 읽을 수 없습니다",
   "Could not read this computer’s skills": "이 컴퓨터의 스킬을 읽을 수 없습니다",

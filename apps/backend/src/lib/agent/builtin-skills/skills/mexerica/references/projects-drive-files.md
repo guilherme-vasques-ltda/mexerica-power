@@ -167,6 +167,8 @@ Click a PDF attachment to read it beside the chat. Download remains available se
 
 In a project or group board, choose **Download HTML** for a static copy of the columns, task titles and names on screen. The file does not refresh or grant access to the project.
 
+When searching attachments on Desktop, a PDF can still have useful text after an unreadable page. Results keep the original page numbers and indicate which pages could not be read. Never conclude that a missing clause does not exist from a partial search. Ask for a legible copy when the missing page matters.
+
 ### Review several areas of one private page on Desktop
 
 Choose **Review · Comments** in the private preview. Use **Comment on the page** and **Add comment** for each area. Review the numbered screenshots, edit the notes or remove a line. Up to five screenshots fit in 5 MB together. **Add to chat** appends the chosen page and captures to the private Bot draft. Check the version and send it yourself. The Bot should match each numbered note to its capture and keep the specified revision, even when a newer one exists. Closing or navigating away drops the unsent list. Cancel to choose another version. Nothing here changes the public page.

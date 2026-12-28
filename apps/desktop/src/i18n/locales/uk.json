@@ -2924,6 +2924,7 @@
   "Could not read the skill": "Не зміг прочитати навик",
   "Could not read the skill pack": "Не вдалося прочитати пакет навичок",
   "Could not read the tokens shared with {computer}.": "Не вдалося прочитати tokens, наданий спільно з {computer}.",
+  "Could not read these pages: {pages}": "Не вдалося прочитати сторінки: {pages}",
   "Could not read this ZIP. Export it again.": "Не вдалося прочитати цей ZIP-архів. Повторіть експорт.",
   "Could not read this computer’s setup": "Не вдалося прочитати налаштування цього комп’ютера",
   "Could not read this computer’s skills": "Не вдалося прочитати навички цього комп’ютера",

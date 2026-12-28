@@ -2924,6 +2924,7 @@
   "Could not read the skill": "ไม่สามารถอ่านสกิลได้",
   "Could not read the skill pack": "อ่านแพ็กสกิลไม่ได้",
   "Could not read the tokens shared with {computer}.": "อ่านโทเค็นที่แชร์กับ {computer} ไม่ได้",
+  "Could not read these pages: {pages}": "ไม่สามารถอ่านหน้าต่อไปนี้ได้: {pages}",
   "Could not read this ZIP. Export it again.": "อ่านไฟล์ ZIP นี้ไม่ได้ โปรดส่งออกอีกครั้ง",
   "Could not read this computer’s setup": "ไม่สามารถอ่านการตั้งค่าของคอมพิวเตอร์นี้",
   "Could not read this computer’s skills": "อ่านทักษะของคอมพิวเตอร์เครื่องนี้ไม่ได้",
