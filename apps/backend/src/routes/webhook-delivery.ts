@@ -5,6 +5,7 @@ import { claimWindow } from '@/lib/agent/trigger-held-claim'
 import { holdDelivery } from '@/lib/agent/trigger-held-deliveries'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { ACCOUNT_DISABLED, isAccountDisabled } from '@/mexerica/account-standing'
 import { holdSuspicious } from '@/mexerica/held-messages/hold'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -82,6 +83,8 @@ export async function deliverToTrigger(
       logError('webhook.trigger_execution_failed', err, { trigger_id: triggerId })
     })
   } catch (error) {
+    // The account it runs as is blocked: the Trigger stays on, and the sender is not told to retry.
+    if (isAccountDisabled(error)) return { kind: 'paused', reason: ACCOUNT_DISABLED }
     logError('webhook.trigger_execution_failed', error, { trigger_id: triggerId })
     // The conversation's queue is unavailable: the sender retries, so nothing is lost.
     if (error instanceof AppError && error.status === 429)

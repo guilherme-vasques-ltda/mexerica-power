@@ -13,6 +13,7 @@
 // so the session cutoff (archiving) still reaches them.
 import { db } from '@/lib/db'
 import { logEvent } from '@/lib/observability'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 type RevokedToken = { _id: string; expiresAt: Date; reason: string; revokedAt: Date }
 type TokenLink = { _id: string; parentJti: string; expiresAt: Date }
@@ -168,24 +169,25 @@ export async function revokeSessionTokens(sessionIds: string[], reason: string):
   })
 }
 
-type RevocableClaims = { jti?: string; sid: string; iat: number }
+type RevocableClaims = { jti?: string; sid: string; iat: number; sub?: string; own?: string }
 
 const jtiRevoked = async (jti: string) => (await revokedTokens().countDocuments({ _id: jti })) > 0
 const sessionCutoff = async (sid: string) =>
   (await revokedSessions().findOne({ _id: sid }))?.before ?? null
 
 /**
- * Whether a verified conversation token has been revoked. `fresh` skips the
- * per-replica cache, for checks that must not act on a stale answer.
+ * Whether a verified conversation token has been revoked, or the account it acts for blocked.
+ * `fresh` skips the per-replica cache, for checks that must not act on a stale answer.
  */
 export async function isTokenRevoked(claims: RevocableClaims, fresh = false): Promise<boolean> {
   const { jti, sid } = claims
-  const [byJti, cutoff] = await Promise.all([
+  const [blocked, byJti, cutoff] = await Promise.all([
+    anyAccountBlocked([claims.sub, claims.own], claims.iat),
     jti ? (fresh ? jtiRevoked(jti) : cached(`jti:${jti}`, () => jtiRevoked(jti))) : false,
     fresh ? sessionCutoff(sid) : cached(`sid:${sid}`, () => sessionCutoff(sid)),
   ])
 
-  return byJti || (cutoff !== null && claims.iat <= cutoff)
+  return blocked || byJti || (cutoff !== null && claims.iat <= cutoff)
 }
 
 /**

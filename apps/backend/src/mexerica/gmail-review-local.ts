@@ -27,7 +27,10 @@ export async function originStillValid(origin: OriginBinding, nowMs = Date.now()
   let revoked: boolean
 
   try {
-    revoked = await isTokenRevoked({ jti: origin.jti, sid: origin.sid, iat: origin.iat }, true)
+    revoked = await isTokenRevoked(
+      { jti: origin.jti, sid: origin.sid, iat: origin.iat, own: origin.own },
+      true,
+    )
   } catch {
     throw new ReviewUnavailable('revocation_unavailable')
   }

@@ -9,7 +9,7 @@ import type { ActiveOperator } from './operators'
 
 describe('the private entry', () => {
   test('an operator with a session and a grant reads who they are, recorded first', async () => {
-    const { app, entries } = setup()
+    const { app, entries } = setup({ peopleEnabled: true })
     const response = await app.fetch(signedRequest('/v1/me', { session: OWNER_TOKEN }))
     const body = await response.json()
 

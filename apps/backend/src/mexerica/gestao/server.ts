@@ -41,6 +41,7 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
   }
   const { app } = createGestaoApp({
     settings: () => config.mexericaGestao.entry,
+    peopleEnabled: () => settings.peopleEnabled,
     moderationOperator,
     publicationReview: publicationReviewEnabled,
   })

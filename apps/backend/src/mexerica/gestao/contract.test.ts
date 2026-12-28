@@ -9,10 +9,12 @@ import {
 } from './contract'
 
 describe('contract v1', () => {
-  test('every capability only reads, except the change to the machine stock', () => {
+  test('ordinary management writes are limited to stock and People, and a viewer cannot use People', () => {
     expect(
       GESTAO_CAPABILITIES.filter((capability) => !/\.(read|search)$/.test(capability)),
-    ).toEqual(['stock.write'])
+    ).toEqual(['people.act', 'stock.write'])
+    expect(capabilitiesFor('viewer')).not.toContain('people.act')
+    expect(capabilitiesFor('viewer')).not.toContain('people.read')
   })
 
   test('the owner gets every capability; a viewer does not read the access record', () => {

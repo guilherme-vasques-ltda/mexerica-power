@@ -1,12 +1,16 @@
 // The management area's own sign-in sessions. Not the app's: a session here is made only after the
 // passkey, keeps only a hash of its token, ends after 30 idle minutes or 8 hours, and is refused
-// the moment the account loses its grant or is cut off the way the app cuts its own sessions.
+// the moment the account loses its grant or is cut off the way the app cuts its own sessions. It is
+// good only from the network it began at: from another one, the operator signs in again, passkey
+// included.
 import { createHash, randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { getNuphosUserForCredential } from '@/lib/identity/auth'
+
+import { addressHash } from './address'
 
 export const SESSION_IDLE_MS = 30 * 60_000
 export const SESSION_MAX_MS = 8 * 60 * 60_000
@@ -21,6 +25,8 @@ export type GestaoSessionRow = {
   passkeyAt: Date
   lastSeenAt: Date
   expiresAt: Date
+  /** The network it began at (address.ts), salted by the token, which is never stored. */
+  addressHash?: string
   endedAt?: Date
 }
 
@@ -53,6 +59,7 @@ export async function startGestaoSession(
   userId: string,
   passkeyAt: Date,
   now = new Date(),
+  clientIp?: string,
 ): Promise<{ token: string; expiresAt: Date }> {
   await ensureIndexes()
   const token = randomBytes(32).toString('base64url')
@@ -66,18 +73,21 @@ export async function startGestaoSession(
     passkeyAt,
     lastSeenAt: now,
     expiresAt,
+    addressHash: addressHash(token, clientIp),
   })
 
   return { token, expiresAt }
 }
 
 /**
- * The live session behind a token, or null: unknown, ended, idle too long, past its end, or its
- * account deleted, disabled, asked to be deleted, or with its sessions cut after this one began.
+ * The live session behind a token, or null: unknown, ended, idle too long, past its end, used from
+ * another network, or its account deleted, disabled, asked to be deleted, or with its sessions cut
+ * after this one began.
  */
 export async function findGestaoSession(
   token: string | undefined,
   now = new Date(),
+  clientIp?: string,
 ): Promise<LiveGestaoSession | null> {
   if (!token || !TOKEN.test(token)) return null
   const row = await gestaoSessions().findOne({ tokenHash: hash(token) })
@@ -86,6 +96,7 @@ export async function findGestaoSession(
     !row ||
     row.endedAt ||
     row.expiresAt <= now ||
+    row.addressHash !== addressHash(token, clientIp) ||
     now.getTime() - row.lastSeenAt.getTime() >= SESSION_IDLE_MS
   )
     return null

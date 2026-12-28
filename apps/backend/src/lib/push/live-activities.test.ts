@@ -115,6 +115,7 @@ const store: LiveActivityStore = {
 
     return [...new Map(tokens.map((t) => [t.token, t])).values()]
   },
+  unblocked: async (tokens) => tokens,
   async tokensForUser(userId) {
     const tokens = [...sessions.values()]
       .flatMap((s) => s.tokens)

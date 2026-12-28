@@ -7,7 +7,7 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 
-import { findGestaoAccount } from './accounts'
+import { findGestaoAccount, MASKED } from './accounts'
 import { maskEmail, maskName } from './masking'
 
 import type { GestaoAccountRow } from './accounts'
@@ -46,9 +46,10 @@ const deletionRequests = () =>
 export async function accountProfile(
   id: string,
   now = new Date(),
+  shown = MASKED,
 ): Promise<GestaoAccountProfile | null> {
   if (!isRecordId(id)) return null
-  const row = await findGestaoAccount({ id }, now)
+  const row = await findGestaoAccount({ id }, now, shown)
 
   if (!row) return null
   const _id = new ObjectId(id)
@@ -82,7 +83,7 @@ export async function accountProfile(
 
       return {
         id: team._id.toHexString(),
-        name: maskName(team.name),
+        name: shown.name(team.name),
         role: member?.role ?? 'member',
         joinedAt: iso(member?.joinedAt),
       }

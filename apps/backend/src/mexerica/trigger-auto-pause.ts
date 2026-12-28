@@ -11,6 +11,7 @@ import { notifyNudge } from '@/lib/push/notify-entry'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { Collection } from 'mongodb'
 
+import { isAccountDisabled } from './account-standing'
 import { accountLanguage, fillTemplate, pushTemplate } from './push-copy'
 import { AUTO_PAUSE_AFTER_FAILURES } from './trigger-guard'
 
@@ -107,7 +108,7 @@ export async function countingTriggerFailures<T>(
   try {
     return await fire()
   } catch (error) {
-    if (!(error instanceof Object && counted.has(error)))
+    if (!isAccountDisabled(error) && !(error instanceof Object && counted.has(error)))
       await recordTriggerFailures([triggerId], undefined, deps)
     throw error
   }

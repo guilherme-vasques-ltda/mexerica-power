@@ -9,6 +9,7 @@ import {
 } from '@/lib/slack/agent-bot'
 import { resolveSlackBotForWorkspace } from '@/lib/slack/installations'
 
+import { anyAccountBlocked } from './account-standing'
 import {
   DECISION_CHOICE_ACTION_PREFIX,
   hasActiveSlackTeamAccess,
@@ -194,6 +195,8 @@ export async function authorizeDecisionClick(
   })
 
   if (!mapping) return null
+  if (await anyAccountBlocked([mapping.nuphosUserId]))
+    return failDecisionClick(repliers, 'account_disabled', 'This account has been disabled.')
   if (!(await getTeamMembership(mapping.nuphosUserId, thread.teamId)))
     return failDecisionClick(
       repliers,

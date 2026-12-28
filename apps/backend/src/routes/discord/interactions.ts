@@ -13,6 +13,7 @@ import { discordDecisions, discordUserMappings } from '@/lib/discord/store'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import { claimDiscordApproval } from './approval-claim'
 import { invalidateDiscordApprovals } from './approval'
@@ -191,7 +192,11 @@ export async function processDiscordInteraction(
     enabled: true,
   })
 
-  if (!mapping || !(await getTeamMembership(mapping.nuphosUserId, decision.teamId))) {
+  if (
+    !mapping ||
+    !(await getTeamMembership(mapping.nuphosUserId, decision.teamId)) ||
+    (await anyAccountBlocked([mapping.nuphosUserId]))
+  ) {
     return ephemeral('Only the person whose credentials this turn is using can decide it.')
   }
   const wait = await findPreviewWaitByRef('agent-permission', decision.ref)

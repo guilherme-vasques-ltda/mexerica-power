@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 
 import type { SlackAgentThread, SlackUserMapping } from '@/lib/slack/agent-bot'
 
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
@@ -17,7 +18,7 @@ const TEAM = '64b5f1c2e4b0a1d2c3e4f5a6'
 const SESSION = 'session-1'
 const TOOL_CALL = 'tool-1'
 
-const state = { mappedUserId: NUPHOS_USER }
+const state = { mappedUserId: NUPHOS_USER, blocked: false }
 const responses: Record<string, unknown>[] = []
 
 const thread: SlackAgentThread = {
@@ -66,6 +67,12 @@ useSlackApi({
   },
   postSlackEphemeral: async () => ({ ok: true }),
 })
+// The only thing asked of the database here: whether the account is blocked.
+useDb({
+  db: () => ({
+    collection: () => ({ findOne: async () => (state.blocked ? { _id: 'blocked' } : null) }),
+  }),
+})
 useIdentity({
   getTeamMembership: async (userId, teamId) =>
     teamId === TEAM && userId === NUPHOS_USER ? { role: 'MEMBER' } : null,
@@ -78,6 +85,7 @@ const { handleToolApprovalInteraction } = await import('./slack')
 beforeEach(() => {
   resetLocalPreviewWaits()
   state.mappedUserId = NUPHOS_USER
+  state.blocked = false
   responses.length = 0
 })
 
@@ -115,6 +123,14 @@ describe('Slack OpenAB tool approval', () => {
     expect(responses).toContainEqual(
       expect.objectContaining({ replace_original: true, text: 'Tool approved once.' }),
     )
+  })
+
+  test('a blocked account cannot allow it', async () => {
+    const wait = await openWait()
+
+    state.blocked = true
+    await click('allow')
+    expect(await takePreviewDecision(NUPHOS_USER, SESSION, wait.waitId)).toBeNull()
   })
 
   test('a different member cannot authorize use of the original principal credentials', async () => {

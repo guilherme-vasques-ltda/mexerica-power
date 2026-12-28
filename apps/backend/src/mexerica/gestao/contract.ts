@@ -3,10 +3,7 @@
 
 export const GESTAO_CONTRACT_VERSION = 'v1'
 
-/**
- * Every capability v1 knows. All of them only read, except `stock.write`, which changes the cloud
- * machine stock. Acting on an account is not part of v1.
- */
+/** The ordinary management capabilities v1 knows. */
 export const GESTAO_CAPABILITIES = [
   'self.read',
   'overview.read',
@@ -16,6 +13,8 @@ export const GESTAO_CAPABILITIES = [
   'usage.read',
   'sessions.read',
   'audit.read',
+  'people.read',
+  'people.act',
   'connectors.read',
   'stock.read',
   'stock.write',
@@ -29,11 +28,22 @@ export type GestaoCapability =
   | (typeof MODERATION_CAPABILITIES)[number]
   | (typeof PUBLICATION_CAPABILITIES)[number]
 
-export const restrictedCapabilities = (review: boolean): GestaoCapability[] => [
+export const restrictedCapabilities = (review: boolean, people = false): GestaoCapability[] => [
   'self.read',
   ...MODERATION_CAPABILITIES,
   ...(review ? PUBLICATION_CAPABILITIES : []),
+  ...(people ? PEOPLE_PACKAGE_CAPABILITIES : []),
 ]
+
+export const PEOPLE_PACKAGE_CAPABILITIES = [
+  'overview.read',
+  'accounts.search',
+  'people.read',
+  'people.act',
+] as const
+
+export const isPeopleCapability = (capability: GestaoCapability) =>
+  capability === 'people.read' || capability === 'people.act'
 
 export const GESTAO_ROLES = ['owner', 'viewer'] as const
 

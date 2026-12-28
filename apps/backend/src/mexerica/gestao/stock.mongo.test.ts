@@ -26,7 +26,14 @@ const operations = stockOperations()
 const teamId = new ObjectId()
 
 const run = (key: string, body: Record<string, unknown>, now = NOW) =>
-  operations[key]!.run({ body, now, token: '', decision: { operator } as never })
+  operations[key]!.run({
+    body,
+    now,
+    token: '',
+    decision: { operator } as never,
+    origin: 'https://panel.example.test',
+    record: () => Promise.resolve(true),
+  })
 
 const read = async (now = NOW) =>
   (await run('GET /v1/stock', {}, now)).body as ReturnType<typeof stockView>

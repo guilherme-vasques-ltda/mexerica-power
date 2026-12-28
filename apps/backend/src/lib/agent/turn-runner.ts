@@ -121,6 +121,11 @@ export type TurnRunner = {
     item: PendingUserMessage & { chat: QueuedChatTurn },
     release: () => void,
   ) => Promise<void>
+  /** Mexerica (MEP-1969): a conversation's Stop, for code below the routes. */
+  stopConversationTurn: (
+    conversation: AgentConversation,
+    options?: { human?: boolean },
+  ) => Promise<unknown>
 }
 
 let defaults: TurnRunner | undefined
@@ -151,6 +156,7 @@ export const turnRunner: TurnRunner = {
   claimAgentRunForSession: (...args) => resolve('claimAgentRunForSession')(...args),
   hasActiveAgentRunForSession: (...args) => resolve('hasActiveAgentRunForSession')(...args),
   launchQueuedChatTurn: (...args) => resolve('launchQueuedChatTurn')(...args),
+  stopConversationTurn: (...args) => resolve('stopConversationTurn')(...args),
 }
 
 /** Legacy suite overrides. Prefer passing a runner directly to the consumer. */

@@ -19,6 +19,7 @@ import { runJob } from './executor'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
 import { countPendingRows } from './pending-rows'
+import { finishRemovedUse } from './removed-use'
 import { BLOCKED, ensureJob, jobId, jobs } from './store'
 import { teamBindings } from './team-bindings'
 import { teamChats } from './team-chats'
@@ -76,7 +77,10 @@ async function due(now: Date) {
   const requests = await deletionRequests()
     .find({
       dueAt: { $lte: now },
-      requestedAt: { $lte: new Date(now.getTime() - TEAM_RETENTION_MS) },
+      $or: [
+        { requestedAt: { $lte: new Date(now.getTime() - TEAM_RETENTION_MS) } },
+        { immediate: true },
+      ],
       status: { $ne: 'completed' },
     })
     .toArray()
@@ -178,6 +182,9 @@ export async function eraseOriginData(
 export async function originErasurePass(now = new Date()) {
   const { enabled, apply } = config.mexericaOriginErasure
 
+  await finishRemovedUse().catch((error: unknown) => {
+    logError('gestao.removal.cleanup_failed', error)
+  })
   if (!enabled) return
   try {
     if (!apply) {

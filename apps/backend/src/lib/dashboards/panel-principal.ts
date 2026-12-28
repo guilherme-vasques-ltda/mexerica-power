@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { signClaims, signedPayload } from '@/lib/claude-code-preview/mcp-token'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 import { dashboardPanels } from '@/models'
 
 import type { AgentRef } from '@/lib/agents/identity'
@@ -63,6 +64,7 @@ export function dashboardPanelIdFromSessionId(sessionId: string): ObjectId | nul
 
 /** The agent identity a live panel token acts as; null once the panel is gone. */
 export async function dashboardPanelAgent(claims: DashboardPanelClaims): Promise<AgentRef | null> {
+  if (await anyAccountBlocked([claims.sub], claims.iat)) return null
   const panel = await dashboardPanels().findOne(
     { _id: new ObjectId(claims.pid), teamId: new ObjectId(claims.tid) },
     { projection: { _id: 1 } },

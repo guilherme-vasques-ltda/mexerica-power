@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { config } from '@/config'
 import { getTeamMembership } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 import { nuphosDashboards, dashboardPanels, dashboardPanelSnapshots } from '@/models'
 
 import { evaluatePanelAlert } from '../alert-service'
@@ -45,6 +46,12 @@ function authorUnavailable(stillMember: boolean): PanelExecError {
     `This panel runs with its author’s access, and its author ${why}. An Administrator or Editor can take it over by editing and saving its script, or remove the panel.`,
   )
 }
+
+const authorDisabled = () =>
+  new PanelExecError(
+    'author_unavailable',
+    'This panel runs with its author’s access, and its author’s account is disabled. An Administrator or Editor can take it over by editing and saving its script, or remove the panel.',
+  )
 
 type Run = {
   snapshot: DashboardPanelSnapshot
@@ -96,6 +103,11 @@ export async function scheduleSnapshot(snapshotId: ObjectId): Promise<void> {
 
   if (!canExecute) {
     await failSnapshot({ snapshot }, authorUnavailable(Boolean(membership)))
+
+    return
+  }
+  if (await anyAccountBlocked([userId])) {
+    await failSnapshot({ snapshot }, authorDisabled())
 
     return
   }

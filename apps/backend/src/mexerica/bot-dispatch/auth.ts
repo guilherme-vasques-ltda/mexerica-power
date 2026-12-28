@@ -1,6 +1,8 @@
 import { getTeamMembership } from '@/lib/identity'
 import { personalCredentials } from '@/models/personal-credentials'
 
+import { anyAccountBlocked } from '../account-standing'
+
 import type { AgentConversation } from '@/lib/agent/db'
 
 export type VerifiedActorLookup = {
@@ -13,7 +15,7 @@ export type VerifiedActorLookup = {
 /**
  * Resolve an external provider's stable immutable user ID to an active member
  * of `teamId` via verified personal OAuth credentials. Fail closed on missing,
- * unlinked, or ambiguous mappings.
+ * unlinked, or ambiguous mappings, and on an account the operators blocked.
  */
 export async function resolveVerifiedActorUserId(
   input: VerifiedActorLookup,
@@ -37,7 +39,13 @@ export async function resolveVerifiedActorUserId(
     if (await getTeamMembership(row.userId, input.teamId)) memberIds.push(row.userId)
   }
 
-  return memberIds.length === 1 ? (memberIds[0] ?? null) : null
+  const [memberId] = memberIds
+
+  // Asked only once the match is known to be the one: leaving a blocked account out of the count
+  // would make somebody else's shared link the only one.
+  return memberIds.length === 1 && !(await anyAccountBlocked([memberId]))
+    ? (memberId ?? null)
+    : null
 }
 
 /**

@@ -3,6 +3,7 @@ import { getTeamMembers } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 import { getSlackUserMapping, insertAutoSlackUserMapping } from '@/lib/slack/agent-bot'
 import { slackApiGet } from '@/lib/slack/api'
+import { anyAccountBlocked } from '@/mexerica/account-standing'
 
 import type { SlackUserMapping } from '@/lib/slack/agent-bot'
 
@@ -29,7 +30,12 @@ export async function resolveSlackUserMapping(
 ): Promise<{ mapping: SlackUserMapping | null; email: string | null }> {
   const existing = await getSlackUserMapping(slackWorkspaceId, teamId, slackUserId)
 
-  if (existing) return { mapping: existing, email: null }
+  // A blocked account's link stays, and is as good as none until the block is lifted.
+  if (existing)
+    return {
+      mapping: (await anyAccountBlocked([existing.nuphosUserId])) ? null : existing,
+      email: null,
+    }
 
   const email = await fetchSlackUserEmail(botToken, slackUserId)
 
@@ -39,6 +45,7 @@ export async function resolveSlackUserMapping(
   const match = members.find((member) => member.email.trim().toLowerCase() === email)
 
   if (!match) return { mapping: null, email }
+  if (await anyAccountBlocked([match.id])) return { mapping: null, email: null }
 
   const mapping = await insertAutoSlackUserMapping({
     slackWorkspaceId,

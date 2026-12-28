@@ -17,6 +17,7 @@ import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { assertNotBlocked } from '@/mexerica/account-standing'
 import { assertTopicModelReady } from '@/mexerica/bot-topics/preflight'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { offerComputerWait } from '@/mexerica/computer-wait/admission'
@@ -219,6 +220,7 @@ export async function launchQueuedChatTurn(
   const signedIn = voiceOriginOf(item.metadata) !== undefined && item.chat.signedIn === true
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
+  await assertNotBlocked(actorUserId, conversation.userId)
   if (
     conversation.botTopicOf &&
     (conversation.archivedAt ||

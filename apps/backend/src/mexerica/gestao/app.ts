@@ -1,22 +1,17 @@
-// The management area's private entry: a Hono app of its own, on its own port, never mounted on
-// the public API. In order, every request must carry the panel Worker's signature (checked before
-// the body or the database), name an operation from the closed list, hold a live session of an
-// account with a live grant and the operation's capability, stay under the operator's limit, and
-// be recorded before anything is answered.
 import { Hono } from 'hono'
 
 import { logError } from '@/lib/observability'
 
-import { recordGestaoEntry } from './audit'
+import { recordGestaoEntry, wasRecorded } from './audit'
 import { authorizeGestao } from './authorize'
-import { readLimited } from './body'
+import { operationBody } from './body'
 import { accountCodeFor } from './connector-report'
-import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
-import { restrictedCapabilities } from './contract'
+import { CHANNEL_HEADERS, NonceMemory, verifyChannel } from './channel'
+import { isPeopleCapability } from './contract'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
-import { managementOperationAllowed } from './moderation'
+import { claimNonce as claimSharedNonce } from './nonces'
+import { operationScope } from './operation-scope'
 import { createOperations, termHmacFor } from './operations'
-import { publicationReviewOperation } from './publication-review'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
 import { WindowLimit } from './window-limit'
@@ -26,12 +21,11 @@ import type { Operation } from './operations'
 import type { GestaoEntrySettings } from '@/config/mexerica-gestao'
 import type { Context } from 'hono'
 
-const MAX_BODY = 32 * 1024
-
 type Deps = {
   settings: () => GestaoEntrySettings | null
   moderationOperator?: () => string | undefined
   publicationReview?: () => boolean
+  peopleEnabled?: () => boolean
   authorize?: typeof authorizeGestao
   record?: typeof recordGestaoEntry
   endSession?: typeof endGestaoSession
@@ -40,20 +34,25 @@ type Deps = {
     verifyCode?: typeof verifyGestaoCode
     finishPasskey?: typeof finishGestaoPasskey
   }
-  /** Sign-in requests per forwarded address per 10 minutes. */
   signInPerAddress?: number
   nonces?: NonceMemory
+  claimNonce?: typeof claimSharedNonce
   now?: () => Date
-  /** Requests per operator per minute. */
   perMinute?: number
-  /** Searches per operator per 10 minutes. */
   searchesPer10Minutes?: number
-  /** Reads by id (records, usage, access) per operator per 10 minutes. */
+  browsesPer10Minutes?: number
   readsPer10Minutes?: number
-  /** Doubles for what the operations read. */
   data?: Pick<
     Parameters<typeof createOperations>[0],
-    'overview' | 'list' | 'find' | 'account' | 'team' | 'connectors' | 'stock'
+    | 'overview'
+    | 'list'
+    | 'find'
+    | 'account'
+    | 'team'
+    | 'connectors'
+    | 'people'
+    | 'personActions'
+    | 'stock'
   >
 }
 
@@ -70,9 +69,12 @@ export function createGestaoApp(deps: Deps) {
   const record = deps.record ?? recordGestaoEntry
   const endSession = deps.endSession ?? endGestaoSession
   const nonces = deps.nonces ?? new NonceMemory()
+  const claimNonce = deps.claimNonce ?? claimSharedNonce
   const now = deps.now ?? (() => new Date())
   const general = new WindowLimit(deps.perMinute ?? 120, 60_000)
   const searches = new WindowLimit(deps.searchesPer10Minutes ?? 30, 10 * 60_000)
+  const browses = new WindowLimit(deps.browsesPer10Minutes ?? 60, 10 * 60_000)
+  const refreshes = new WindowLimit(60, 10 * 60_000)
   const reads = new WindowLimit(deps.readsPer10Minutes ?? 120, 10 * 60_000)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
@@ -84,7 +86,6 @@ export function createGestaoApp(deps: Deps) {
     endSession,
   })
 
-  /** The closed list. Keys are method and exact path; nothing else is served. */
   const operations: Record<string, Operation> = createOperations({
     endSession,
     termHmac: (term) => {
@@ -106,7 +107,7 @@ export function createGestaoApp(deps: Deps) {
 
   const refuse = async (
     c: Context<{ Variables: Vars }>,
-    status: 400 | 401 | 403 | 429,
+    status: 400 | 401 | 403 | 409 | 429 | 503,
     entry: Omit<GestaoAuditEntry, 'at' | 'correlationId' | 'outcome'>,
     code: string,
   ) => {
@@ -158,41 +159,21 @@ export function createGestaoApp(deps: Deps) {
     const key = `${c.req.method} ${url.pathname}`
     const operator = deps.moderationOperator?.()
     const review = Boolean(operator && deps.publicationReview?.())
-    const allowedOperation = publicationReviewOperation(key)
-      ? review
-      : managementOperationAllowed(key, operator)
-    const operation = exact && allowedOperation ? operations[key] : undefined
+    const scope = operationScope(operator, review, deps.peopleEnabled?.() === true)
+    const candidate = exact ? operations[key] : undefined
+    const operation = candidate && scope.includes(key, candidate) ? candidate : undefined
     const step = exact ? signIn[key] : undefined
 
     if (!operation && !step) return c.json({ error: { code: 'not_found' } }, 404)
-    // A read carries no body: the signed hash must be the empty one, and nothing may follow.
     if (
-      c.req.method === 'GET' &&
-      (channel.bodyHash !== EMPTY_BODY_HASH || Number(c.req.header('Content-Length') ?? '0') !== 0)
+      operation &&
+      isPeopleCapability(operation.capability) &&
+      !(await claimNonce(c.req.header(CHANNEL_HEADERS.nonce) ?? ''))
     )
-      return c.json({ error: { code: 'bad_request' } }, 400)
-    let parsed: Record<string, unknown> = {}
+      return c.json({ error: { code: 'not_found' } }, 404)
+    const parsed = await operationBody(c.req.raw, channel.bodyHash)
 
-    if (c.req.method !== 'GET') {
-      const type = c.req.header('Content-Type') ?? ''
-      const length = Number(c.req.header('Content-Length') ?? '0')
-
-      if (!type.startsWith('application/json') || !Number.isFinite(length) || length > MAX_BODY)
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      const body = await readLimited(c.req.raw, MAX_BODY)
-
-      if (!body || !bodyMatches(body, channel.bodyHash))
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      try {
-        const value: unknown = JSON.parse(new TextDecoder().decode(body))
-
-        if (!value || typeof value !== 'object' || Array.isArray(value))
-          throw new TypeError('not an object')
-        parsed = value as Record<string, unknown>
-      } catch {
-        return c.json({ error: { code: 'bad_request' } }, 400)
-      }
-    }
+    if (!parsed) return c.json({ error: { code: 'bad_request' } }, 400)
     const at = now()
 
     if (step) {
@@ -230,7 +211,12 @@ export function createGestaoApp(deps: Deps) {
     }
     if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
     const base = { action: operation.action }
-    const decision = await authorize(channel.session, at)
+    // The page refreshing by itself is not the operator at work: it must not hold off the idle end.
+    const auto = operation.limit === 'browse' && parsed.auto === true && parsed.cursor === undefined
+    const decision = await authorize(channel.session, at, {
+      clientIp: channel.clientIp,
+      ...(auto ? { touchSession: () => Promise.resolve() } : {}),
+    })
 
     if (!decision.ok)
       return refuse(
@@ -241,39 +227,41 @@ export function createGestaoApp(deps: Deps) {
       )
     const who = { operatorId: decision.operator.id, role: decision.operator.role }
 
-    if (operator) {
-      if (operator !== decision.operator.userId || decision.operator.role !== 'owner')
-        return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
-      decision.capabilities = restrictedCapabilities(review)
-    }
+    if (operator && (operator !== decision.operator.userId || decision.operator.role !== 'owner'))
+      return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
+    decision.capabilities = scope.capabilities(decision.capabilities)
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
     const limited =
       general.hit(decision.operator.id, at.getTime()) ||
       (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime())) ||
+      (operation.limit === 'browse' &&
+        (auto ? refreshes : browses).hit(decision.operator.id, at.getTime())) ||
       (operation.limit === 'read' && reads.hit(decision.operator.id, at.getTime()))
 
     if (limited) return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
     const correlationId = c.get('correlationId')
-    const allowed = async (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
-      try {
-        // Only what the read found: no empty fields in the record.
-        const found = {
-          ...(extra.target ? { target: extra.target } : {}),
-          ...(extra.termHmac ? { termHmac: extra.termHmac } : {}),
-        }
-
-        await record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' })
-
-        return true
-      } catch (error) {
-        logError('gestao.audit.unavailable', error)
-
-        return false
+    const allowed = (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
+      // Only what the read found: no empty fields in the record.
+      const found = {
+        ...(extra.target ? { target: extra.target } : {}),
+        ...(extra.termHmac ? { termHmac: extra.termHmac } : {}),
       }
+
+      return wasRecorded(
+        record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' }),
+      )
     }
     const unavailable = () => c.json({ error: { code: 'audit_unavailable' } }, 503)
-    const input = { decision, token: channel.session ?? '', body: parsed, now: at }
+    const input: Parameters<Operation['run']>[0] = {
+      decision,
+      token: channel.session ?? '',
+      body: parsed,
+      now: at,
+      clientIp: channel.clientIp,
+      origin: settings!.origin,
+      record: (entry) => wasRecorded(record({ ...who, ...entry, at, correlationId })),
+    }
 
     // A change is recorded before it runs; a read runs first, so the record can say what it was
     // about, and nothing it found leaves before the record is written.
@@ -286,11 +274,22 @@ export function createGestaoApp(deps: Deps) {
 
       return c.json(result.body, 400)
     }
+    if (result.status === 409 || result.status === 503) {
+      const about = { ...base, ...who, ...(result.target ? { target: result.target } : {}) }
+      const reason = (result.body as { error?: { code?: string } }).error?.code ?? 'refused'
+
+      await refuse(c, result.status, { ...about, reason }, '')
+
+      return c.json(result.body, result.status)
+    }
     if (
       !operation.recordFirst &&
       !(await allowed({ target: result.target, termHmac: result.termHmac }))
     )
-      return unavailable()
+      // A change that ran is never answered as if nothing had: its own line was written before it.
+      return result.changed
+        ? c.json({ ...(result.body as object), recordIncomplete: true })
+        : unavailable()
 
     return c.json(result.body, result.status ?? 200)
   })

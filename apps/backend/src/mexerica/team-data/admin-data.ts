@@ -1,13 +1,23 @@
 // What the server's own operators leave behind, for the registry: the admin access record and
 // who may open the management area (MEP-557).
 import { forgetGestaoTarget } from '../gestao/audit'
+import { confirmations } from '../gestao/confirmations'
 import { gestaoLogins } from '../gestao/login'
 import { forgetOperator } from '../gestao/operators'
 import { forgetAccountGestaoSessions } from '../gestao/sessions'
+import { signInEvents } from '../sign-in-events/store'
 
 import type { TeamDataEntry } from './registry'
 
 export const ADMIN_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_sign_in_events',
+    holds: 'When each account signed in and with which app; no address and no place',
+    exported: false,
+    why: 'Belongs to a person, not a team',
+    expiresWithin: '180 days',
+    eraseAccount: (userId) => signInEvents().deleteMany({ userId }),
+  },
   {
     collection: 'mexerica_admin_audit',
     holds: 'Which server admin opened which admin route, when, and its status',
@@ -47,6 +57,16 @@ export const ADMIN_DATA: TeamDataEntry[] = [
     why: 'Sign-in sessions of the server operators',
     expiresWithin: '8 hours',
     eraseAccount: (userId) => forgetAccountGestaoSessions(userId),
+  },
+  {
+    collection: 'mexerica_gestao_confirmations',
+    holds:
+      "Changes to an account waiting for the operator's passkey: hashes, internal ids and a challenge",
+    exported: false,
+    why: 'Confirmation in progress of a server operator',
+    expiresWithin: '2 minutes',
+    eraseAccount: (userId) =>
+      confirmations().deleteMany({ $or: [{ operatorUserId: userId }, { targetId: userId }] }),
   },
   {
     collection: 'mexerica_gestao_logins',

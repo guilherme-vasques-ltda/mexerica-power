@@ -4,6 +4,7 @@ import { canPush } from '@/lib/agent/github-pull-autobind'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { getTeamMembership } from '@/lib/identity'
 
+import { anyAccountBlocked } from '../account-standing'
 import { canActorDispatchBot, resolveVerifiedActorUserId } from './auth'
 import { hasAcceptedDeliveryForSession } from './idempotency'
 
@@ -228,6 +229,8 @@ async function revalidateHumanBotActor(
   data: ResourceTurn & { actorUserId: string },
 ): Promise<boolean> {
   if (!(await getTeamMembership(data.actorUserId, conversation.teamId))) return false
+  // On its own: a queued wake without its sender's id skips the identity check below.
+  if (await anyAccountBlocked([data.actorUserId])) return false
   if (
     !(await revalidateVerifiedGithubSender(
       conversation.teamId,
