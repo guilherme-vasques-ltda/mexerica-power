@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
-/// MEP-1285: "Tirar foto" in the composer's attach row, and a photo sent in a chat with the Bot's
+/// MEP-1285: "Tirar foto" in the composer's attachment menu, and a photo sent in a chat with the Bot's
 /// answer, in Brazilian Portuguese, light and dark, on the offline fixture `mexerica-home-responses.json`.
 /// Nothing here reaches a server. Skipped unless `NUPHOS_SHOTS` names the folder that receives them.
 final class MexericaCameraCapturasUITests: XCTestCase {
@@ -21,16 +22,18 @@ final class MexericaCameraCapturasUITests: XCTestCase {
         style = ProcessInfo.processInfo.environment["NUPHOS_SHOTS_STYLE"] ?? "claro"
     }
 
-    func testTakePhotoInTheAttachRow() throws {
+    func testTakePhotoInTheAttachmentMenu() throws {
         try launch(["-focus-composer"])
-        let take = app.buttons["Tirar foto"]
-        XCTAssertTrue(take.waitForExistence(timeout: 25), "Take photo is not in the attach row")
+        let attach = app.buttons["composer.attach"]
+        XCTAssertTrue(attach.waitForExistence(timeout: 25))
         // The system keyboard's first-use tip covers the screen; it is not the app's.
         let tip = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
         if tip.waitForExistence(timeout: 3) { tip.tap() }
         if app.buttons["Continuar"].exists { app.buttons["Continuar"].tap() }
+        attach.tap()
+        let take = app.buttons["Tirar foto"]
         shot("ios-menu-tirar-foto-\(style)", after: take)
-        XCTAssertTrue(app.buttons["Fotos"].exists, "Photos left the attach row")
+        XCTAssertTrue(app.buttons["Fotos"].exists, "Photos left the attachment menu")
     }
 
     func testPhotoSentWithTheBotsAnswer() throws {

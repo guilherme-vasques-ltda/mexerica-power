@@ -42,9 +42,9 @@ No [chat direto](design/chat.md) do [Bot Mexerica Motion](design/bots.md), o Est
 
 Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.
 
-O centro é para a conversa ou o app em uso. Quando o Berga acompanha a pessoa em outra tela, a conversa mantém o destinatário visível e a mesma sessão ao expandir. A [barra lateral](design/barra-lateral.md), o [Berga](design/berga.md) e o [campo de mensagem](design/chat-compositor.md) seguem essa regra juntos.
+O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Bots](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
-Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado. Ambos preservam a leitura com o Berga ao lado.
+Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado.
 
 ## 1. Princípios
 

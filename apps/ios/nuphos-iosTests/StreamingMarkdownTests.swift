@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Testing
 @testable import nuphos_ios
@@ -26,6 +27,10 @@ enum StreamingMarkdownTests {
 
     private static func closesAnOpenCodeSpanAndFence() {
         #expect(closed("run `bun test") == "run `bun test`")
+        let complete = "```swift\nlet x = 1\n```"
+        #expect(closed(complete) == complete)
+        #expect(closed("~~~md\n**literal") == "~~~md\n**literal\n~~~")
+        #expect(closed("````md\n```\n**literal") == "````md\n```\n**literal\n````")
         #expect(closed("```swift\nlet x = 1") == "```swift\nlet x = 1\n```")
         #expect(closed("```swift\nlet x = 1\n```\ndone") == "```swift\nlet x = 1\n```\ndone")
     }

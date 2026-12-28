@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// The composer is see-through and rows scroll on under it, so it needs a backing:
@@ -5,6 +6,39 @@ import XCTest
 /// Uses a copy of the offline chats fixture with release-planning's posts
 /// replaced by a mix of video, words, an image, words and a file.
 final class ChatComposerLayoutUITests: XCTestCase {
+    func testAttachmentMenuIsAvailableBeforeTypingAndKeepsTheDraft() throws {
+        let app = try launch()
+        let editor = app.textViews["Message release-planning"].firstMatch
+        let attach = app.buttons["composer.attach"]
+        let send = app.buttons["Send"].firstMatch
+        func checkMenu() {
+            attach.tap()
+            XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 5))
+            for item in ["Photos", "Files", "Paste"] { XCTAssertTrue(app.buttons[item].isHittable) }
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.1)).tap()
+            XCTAssertTrue(app.buttons["Take photo"].waitForNonExistence(timeout: 5))
+        }
+
+        XCTAssertTrue(attach.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(attach.frame.width, 44)
+        XCTAssertFalse(send.exists)
+        XCTAssertFalse(app.buttons["Take photo"].exists)
+        checkMenu()
+
+        // Opening a menu may dismiss the keyboard and fold an empty editor.
+        editor.tap()
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        XCTAssertFalse(send.isEnabled)
+        checkMenu()
+
+        editor.tap()
+        editor.typeText("Keep this draft")
+        XCTAssertTrue(send.isEnabled)
+        XCTAssertGreaterThanOrEqual(send.frame.width, 44)
+        checkMenu()
+        XCTAssertEqual(editor.value as? String, "Keep this draft")
+    }
+
     func testNothingShowsBehindTheComposer() throws {
         let app = try launch()
         let transcript = app.collectionViews["chat.transcript"]

@@ -28,6 +28,12 @@ enum WorkStatus: CaseIterable {
 }
 
 extension AgentStore {
+    /// A folder on a task also allows grouping, even on a server without projects.
+    func canGroupWork(in home: MexericaHome?) -> Bool {
+        if let home, home.projects.available, !home.projects.projects.isEmpty { return true }
+        return conversations.contains { $0.workspace?.path != nil }
+    }
+
     func workStatus(of row: AgentConversation) -> WorkStatus {
         WorkStatus(indicator(for: row, team: row.teamId ?? selectedTeam?.id ?? ""))
     }
@@ -74,16 +80,7 @@ struct WorkList<Row: View>: View {
     }
 
     var body: some View {
-        // A task in a folder is grouped too, on a server with no projects.
-        let canGroup = !projects.isEmpty || store.conversations.contains { $0.workspace?.path != nil }
-        Section {
-            MexericaGroupHeader(title: "Your jobs", menu: "Group jobs", identifier: "work.grouping", selection: $grouping,
-                                options: canGroup ? [(.status, "By status"), (.project, "By project")] : [])
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-        }
-        if grouping == .project, canGroup { byProject } else { byStatus }
+        if grouping == .project, store.canGroupWork(in: home) { byProject } else { byStatus }
     }
 
     @ViewBuilder

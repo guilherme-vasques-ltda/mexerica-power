@@ -5,14 +5,9 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 ## Berga no Desktop
 
 - Sem especialistas, a página de Bots apresenta o Berga no centro. Conversar abre o chat principal. Criar um Bot é opcional. Se faltar um computador, a pessoa pode conectá-lo ou acompanhar pedidos na Torre.
-- Na lista, o Berga fica acima da busca. O rosto em cores dá lugar a uma linha compacta em cinza enquanto ele está aberto. A contagem de pedidos continua disponível. Com a lista fechada, use o atalho da barra superior.
-- Em outra conversa ou app, o painel reúne Conversa e Torre de controle. Fixar mantém o painel ao navegar no mesmo espaço, pessoa e equipe. Recolher encerra a fixação. Expandir leva a conversa para o centro. Só um editor por sessão recebe o rascunho. Modelo, esforço e contexto ficam com o campo. A tela em uso não é anexada automaticamente.
-- O painel começa com 394 px, ajustável de 344 a 510 px e limitado à largura disponível. Até 780 px de área de trabalho, fica sobre o conteúdo. Detalhes, Incógnito, Resumo e ferramentas têm prioridade quando abertos. O Berga pode voltar ao fechá-los.
-- F6 percorre as áreas. Esc respeita menus, edição e a interrupção de uma resposta antes de recolher o painel. A abertura leva 180 ms e dispensa animação com movimento reduzido.
-
-![Conversa com a Ana e painel do Berga lado a lado no tema claro, com dados de exemplo](desktop-berga.png)
-
-Quando a área de trabalho tem até 780 px, o cabeçalho do Berga reserva o espaço do botão do painel de trabalho à direita. **Recolher** permanece clicável com ou sem o chat fixado.
+- O Berga fica acima da busca, em uma linha de 36 px com rosto de 24 px e a mesma marca de seleção dos outros Bots. O tamanho da linha e a cor do rosto permanecem estáveis ao trocar de conversa.
+- Escolher o Berga na lista ou usar o atalho da barra superior leva à aba Bots e abre a conversa na área principal. O histórico e o rascunho pertencem à mesma conversa em ambos os caminhos.
+- Para acompanhar pedidos, use a contagem ao lado do nome ou a ação **Torre de controle**. A Torre pode aparecer ao lado da conversa do Berga. Sem computador disponível, a pessoa ainda pode abrir a Torre ou conectar um computador.
 
 ## Berga no chat e na Torre de controle
 

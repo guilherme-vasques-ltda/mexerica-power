@@ -150,21 +150,37 @@ extension ChatRow {
         }
         func foldable(_ row: ChatRow) -> Bool {
             switch row {
-            case .reasoning, .assistantText: return true
+            case .reasoning: return true
+            case .assistantText(_, _, let text, _):
+                // A fenced visual belongs beside the answer, just like render_ui.
+                return !text.contains(UIBlock.fence) || MexericaUIBlocks.segments(of: text).allSatisfy {
+                    if case .markdown = $0 { return true }
+                    return false
+                }
             case .tool(_, _, let t, _): return t.kind != .plan && t.kind != .question && t.state != .approvalRequested && ThreadReference(t) == nil && ToolCard(t) == nil && t.input?["mexericaDeviceApp"] == nil && UIBlock(tool: t) == nil && ActedItem(t) == nil
             case .toolRun(_, _, let items, _): return !items.contains { $0.tool?.state == .approvalRequested }
             default: return false
             }
         }
-        let intermediate = body[..<foldEnd].filter(foldable)
-        guard intermediate.reduce(0, { $0 + workSteps($1) }) >= 2 else { return body }
+        // Classify each row once: checking a visual can require parsing the whole payload.
+        var intermediate: [ChatRow] = []
+        var visible: [ChatRow] = []
+        var start = 0
+        for row in body[..<foldEnd] {
+            if foldable(row) {
+                if intermediate.isEmpty { start = visible.count }
+                intermediate.append(row)
+            } else {
+                visible.append(row)
+            }
+        }
+        guard let first = intermediate.first, intermediate.reduce(0, { $0 + workSteps($1) }) >= 2 else { return body }
 
-        // One fold per turn, like the desktop: rows that stay visible (thread
-        // badges, plans, questions) are lifted out below it instead of
-        // splitting it into several folds that each claim the whole duration.
-        let start = body.firstIndex(where: foldable)!
-        let work = ChatRow.work(id: "work.\(message.id).\(body[start].id)", rows: intermediate, duration: workDuration(message))
-        return Array(body[..<start]) + [work] + body[start..<foldEnd].filter { !foldable($0) } + body[foldEnd...]
+        // One fold per turn, with the visuals and other visible rows in their original order.
+        let work = ChatRow.work(id: "work.\(message.id).\(first.id)", rows: intermediate, duration: workDuration(message))
+        visible.insert(work, at: start)
+        visible.append(contentsOf: body[foldEnd...])
+        return visible
     }
 
     /// Where the fold ends. A turn that finished folds up to its answer; a turn

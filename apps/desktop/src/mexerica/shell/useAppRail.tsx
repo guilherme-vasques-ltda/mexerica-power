@@ -1,8 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useContext } from 'react'
-import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
-import { BergaActions } from '../berga/BergaActions'
-import { CompanionContext } from '../berga/companion'
 import { withChatSections } from '../../components/sidebar/chat-sections'
 import { teamSections } from '../../components/sidebar/sections-services'
 import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarModeNavigation'
@@ -10,6 +6,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { isDrivePage, isFullWidthTeamPage } from '../../lib/teamOverviewNav'
+import { BergaActions } from '../berga/BergaActions'
 import { BergaRail } from '../berga/BergaRail'
 import { BergaRow } from '../berga/BergaRow'
 import { BERGA_TOWER_PAGE } from '../berga/page'
@@ -89,7 +86,6 @@ export type RailSidebarProps = Pick<
  */
 export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const { scope, active, onSelect } = props
-  const companion = useContext(CompanionContext)
   const { teamView, listProps } = context
   const teamId = scope.teamId
   // In an open scope the list shows that scope; the tabs still count the team's chats.
@@ -122,16 +118,6 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const chatActive =
     props.chatShown !== false && Boolean(bergaSession) && props.agentSessionId === bergaSession
-  const beside = Boolean(
-    companion && !chatActive && (props.agentSessionId || props.chatShown === false),
-  )
-  const openSession = (sessionId: string) => {
-    if (beside && companion) companion.show('chat', sessionId)
-    else {
-      setSidebarMode(teamId, 0)
-      onSelect(`agent-session:${sessionId}`)
-    }
-  }
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
   const tabs = { page: context.page, onPage: pickTab, counts, panels: teamView && !calendarActive }
   const calendar = hiddenAreas.has('agenda')
@@ -231,13 +217,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           userId,
           chatActive,
           pending,
-          beside,
-          onCollapse: companion?.visible ? companion.close : undefined,
-          onOpenSession: openSession,
-          onOpenTower: () => {
-            if (companion && !chatActive && active !== BERGA_TOWER_PAGE) companion.show('tower')
-            else onSelect(BERGA_TOWER_PAGE)
-          },
+          onSelect,
+          onOpenTower: () => onSelect(BERGA_TOWER_PAGE),
           onOpenComputers: props.onOpenComputers,
         }
       : undefined

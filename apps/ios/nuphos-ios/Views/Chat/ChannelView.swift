@@ -420,30 +420,26 @@ struct ChannelView: View {
         store.channels.first(where: { $0.sessionId == channel.channelId })?.faces ?? channel.faces
     }
 
-    /// The chat's face and name on a floating capsule: a Bot's opens its
-    /// details, a group chat's lists its Bots.
+    /// The title opens a Bot's details or a group's members.
     private var header: some View {
         Button(action: openDetails) {
             HStack(spacing: 8) {
                 ChatIcon(faces: headerFaces, title: channel.title, size: 32, groupPhoto: channel.groupPhoto)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(channel.title)
-                        .font(Theme.Text.label.weight(.semibold))
+                        .font(Theme.Text.body.weight(.semibold))
                         .foregroundStyle(Theme.heading)
                         .lineLimit(1)
                     if let state {
                         Text(state)
-                            .font(.caption2)
+                            .font(Theme.Text.micro)
                             .foregroundStyle(Theme.attention)
                             .lineLimit(1)
                     }
                 }
             }
-            .padding(.leading, 6)
-            .padding(.trailing, 16)
-            .frame(height: 44)
-            .background { Color.clear.glass(interactive: true, in: Capsule()) }
-            .contentShape(Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(channel.botId == nil && !channel.loaded)
@@ -485,13 +481,17 @@ struct ChannelView: View {
         } else if rows.isEmpty {
             // Only a truly empty chat: a Bot already typing, an event or a question has started it.
             VStack(alignment: .leading, spacing: 12) {
-                ChatIcon(faces: channel.faces, title: channel.title, size: 44)
-                Text(channel.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.heading)
-                // A Bot's own chat introduces the Bot, in Desktop's words.
+                HStack(spacing: 12) {
+                    ChatIcon(faces: channel.faces, title: channel.title, size: 44)
+                    Text(channel.title)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Theme.heading)
+                        .lineLimit(3)
+                }
                 Group {
                     if channel.botId != nil {
-                        Text("This is where you and \(channel.title) get things done. Talk about what you want help with, and shape how you work together.")
-                        Text("You can start by telling \(channel.title) what you would like to do.")
+                        Text("What do you need today?")
+                            .font(Theme.Text.body)
                         // The Bot's earlier work is in its Task, not in this chat.
                         if let bot = channel.botId, canOpenTask,
                            store.bots.first(where: { $0.sessionId == bot })?.messageCount ?? 0 > 0 {

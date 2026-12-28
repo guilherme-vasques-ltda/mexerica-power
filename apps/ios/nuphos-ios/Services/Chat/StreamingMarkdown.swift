@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// Markdown arrives one piece at a time, so a marker is unmatched for as long
@@ -13,21 +14,28 @@ enum StreamingMarkdown {
         guard !text.isEmpty else { return text }
         var closers = ""
 
-        let lines = text.components(separatedBy: "\n")
-        let fences = lines.filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("```") }.count
-        if fences % 2 == 1 {
-            // Inside a fence everything is literal, so nothing else applies.
-            return text + (text.hasSuffix("\n") ? "" : "\n") + "```"
+        // Most deltas contain only prose. Avoid allocating every line of the reply
+        // and re-scanning its paragraphs for emphasis at each update.
+        if text.contains("```") || text.contains("~~~") {
+            var fence: Substring?
+            for line in text.split(whereSeparator: \.isNewline) {
+                MarkdownFence.consume(line, open: &fence)
+            }
+            if let fence { return text + (text.hasSuffix("\n") ? "" : "\n") + String(fence) }
         }
 
-        guard let last = lines.last, !last.isEmpty else { return text }
+        let start = text.lastIndex(where: \.isNewline).map { text.index(after: $0) } ?? text.startIndex
+        let last = text[start...]
+        guard last.contains("*") || last.contains("`") else { return text }
+        if last.drop(while: \.isWhitespace).hasPrefix("```") { return text }
         // Inside a code span even `**` is literal, so emphasis is read only
         // from what lies outside one: a half-written span must not collect an
         // emphasis closer on its way out.
-        let (prose, openCodeSpan) = outsideCodeSpans(last)
+        let (prose, openCodeSpan) = outsideCodeSpans(String(last))
         if openCodeSpan { closers += "`" }
-        if emphasis(prose, marker: "**") { closers += "**" }
-        if emphasis(prose, marker: "*") { closers += "*" }
+        let runs = markerRuns(in: prose)
+        if emphasis(runs, width: 2) { closers += "**" }
+        if emphasis(runs, width: 1) { closers += "*" }
 
         return closers.isEmpty ? text : text + closers
     }
@@ -44,8 +52,8 @@ enum StreamingMarkdown {
     /// Whether the line has an opener of this marker with no closer. A `*`
     /// followed by a space is a bullet or punctuation rather than emphasis,
     /// so only a run with text right after it counts as an opener.
-    private static func emphasis(_ line: String, marker: String) -> Bool {
-        let runs = markerRuns(in: line).filter { $0.width == marker.count }
+    private static func emphasis(_ markers: [Run], width: Int) -> Bool {
+        let runs = markers.filter { $0.width == width }
         guard runs.count % 2 == 1 else { return false }
         return runs.last?.opensText == true
     }

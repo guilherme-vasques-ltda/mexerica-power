@@ -22,8 +22,6 @@ struct AgentPage: View {
     @State private var renaming: AgentConversation?
     @State private var archivingBot: AgentConversation?
     @State private var showArchived = false
-    @State private var showPrivateRoom = false
-    @State private var privateRoomEnabled = false
     @State private var ownBerga = MexericaBergaStore()
     /// The Bots page shares it with the Inbox, which lists its proposals.
     private var berga: MexericaBergaStore { page == .chats ? home?.berga ?? ownBerga : ownBerga }
@@ -103,9 +101,6 @@ struct AgentPage: View {
                 guard page == .chats, scenePhase == .active else { return }
                 await berga.poll(token: store.token, teamId: store.selectedTeam?.id)
             }
-            .sheet(isPresented: $showPrivateRoom) {
-                MexericaPrivateRoomView(token: store.token, ownerId: store.userId, bots: store.botsList)
-            }
             .alert(
                 LocalizedStringKey(store.rowActionFailure?.title ?? ""),
                 isPresented: Binding(get: { store.rowActionFailure != nil && !refreshing }, set: { if !$0 { store.rowActionFailure = nil } }),
@@ -145,7 +140,7 @@ struct AgentPage: View {
             // swipe would show this composer gliding down from it.
             .ignoresSafeArea(ownsKeyboard ? [] : .keyboard, edges: .bottom)
             .onPreferenceChange(ComposerOwnsKeyboard.self) { ownsKeyboard = $0 }
-            .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions(); await refreshPrivateRoomCapability() }
+            .task(id: store.selectedTeam?.id) { await store.loadCredentialOptions() }
             .task(id: store.selectedTeam?.id) { await loadInvitations() }
             // A runtime that joined while the app was away shows when it comes back.
             .onChange(of: scenePhase) { _, phase in
@@ -359,12 +354,11 @@ struct AgentPage: View {
         let row = Group {
             if conversation.isChannel {
                 NavigationLink(value: conversation.sessionId) { ChannelRow(channel: conversation) }
-                    // The row draws its chevron on the title's line, after the time.
                     .navigationLinkIndicatorVisibility(.hidden)
             } else if conversation.isBot {
                 // A Bot with no 1:1 chat yet: the list stays while it is made.
                 // A Button, not a link: picking a link would show the chat before it exists, and
-                // hide the list that reports a failure (#1738). It ends with the links' chevron (#3614).
+                // hide the list that reports a failure (#1738).
                 Button { Task { await openBotChat(conversation.sessionId) } } label: {
                     ChannelRow(channel: conversation, busy: store.creatingBot)
                 }
@@ -384,22 +378,7 @@ struct AgentPage: View {
                 .navigationLinkIndicatorVisibility(.hidden)
             }
         }
-        // A custom row background hides the system selection
-        // highlight, so the open chat's row draws its own.
-        .listRowBackground(Group {
-            if openChat?.id == conversation.sessionId {
-                if insetSelection {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Theme.muted.opacity(0.12))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 2)
-                } else {
-                    Theme.muted.opacity(0.12)
-                }
-            } else {
-                Color.clear
-            }
-        })
+        .listRowBackground(selectionBackground(for: conversation.sessionId))
         // The state gutter starts at the screen's edge; the row's own metrics place the rest.
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
         .listSectionSeparator(.hidden, edges: .top)
@@ -555,19 +534,35 @@ struct AgentPage: View {
         }
     }
 
+    @ViewBuilder
+    private func selectionBackground(for id: String?) -> some View {
+        if let id, openChat?.id == id {
+            if insetSelection {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Theme.muted.opacity(0.12))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 2)
+            } else {
+                Theme.muted.opacity(0.12)
+            }
+        } else {
+            Color.clear
+        }
+    }
+
     private var list: some View {
         List(selection: selection) {
             // Mexerica (MEP-1743): "All | Unread" over the rows.
             if let home, store.search.isEmpty, unreadOnly || page != .chats || !store.botsList.isEmpty {
-                Section { UnreadFilterRow(unread: Binding { unreadOnly } set: { on in
+                Section { UnreadFilterRow(bots: page == .chats, unread: Binding { unreadOnly } set: { on in
                     if page == .chats { home.unreadBots = on } else { home.unreadTasks = on }
                 }) }
             }
             if page == .chats, berga.enabled, store.search.isEmpty, !unreadOnly {
                 Section {
                     MexericaBergaRow(berga: berga) { openBerga() }
-                        .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 12))
-                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
+                        .listRowBackground(selectionBackground(for: berga.chatId))
                         .listRowSeparator(.hidden)
                 }
             }
@@ -583,25 +578,7 @@ struct AgentPage: View {
                 }
                 .listRowInsets(EdgeInsets())
             }
-            if page == .chats, store.search.isEmpty, !unreadOnly, !store.nestedBots.isEmpty {
-                Section {
-                    BotsHeader(canSection: home?.showsSections == true)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-            }
             if page == .chats {
-                if privateRoomEnabled, !unreadOnly {
-                    Section {
-                        Button { showPrivateRoom = true } label: {
-                            Label { Text("Nova conversa privada") } icon: { LucideIcon("lock") }
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .foregroundStyle(Theme.heading)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
                 BotSectionsList(rows: unreadOnly ? unreadRows : store.nestedBots, title: { store.title(of: $0) }, searching: !store.search.isEmpty || unreadOnly) { item in
                     agentRow(item)
                 }
@@ -641,15 +618,6 @@ struct AgentPage: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
-    /// Whether the server offers private rooms (MEP-396); an older server
-    /// (capabilities route absent or `{}`) reads as off. Kept out of the
-    /// body chain so the type-checker stays within its budget.
-    private func refreshPrivateRoomCapability() async {
-        let token: String = store.token
-        let enabled: Bool = await MexericaPrivateRoomAPI.capabilities(token: token)
-        privateRoomEnabled = enabled
-    }
-
     /// Mexerica (MEP-1743): the list shows only what is unread.
     private var unreadOnly: Bool {
         guard let home, store.search.isEmpty else { return false }
@@ -670,11 +638,14 @@ struct AgentPage: View {
         page == .chats && store.nestedBots.isEmpty && (store.pins.isEmpty || !store.search.isEmpty) && !(berga.enabled && store.search.isEmpty)
     }
 
-    /// Berga's conversation opens as a Task's does: it is the person's own, never listed with the Bots.
+    /// A slow reply must not replace a conversation selected in the meantime.
     private func openBerga() {
         endEditing()
+        let previous = openChat?.id
+        guard previous == nil || previous != berga.chatId else { return }
         Task {
-            guard let sessionId = await berga.open(locale: Locale.current.identifier(.bcp47)) else { return }
+            guard let sessionId = await berga.open(locale: Locale.current.identifier(.bcp47)),
+                  openChat?.id == previous else { return }
             openChat = OpenChat(session: store.session(sessionId: sessionId, title: bergaName))
         }
     }

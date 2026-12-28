@@ -245,6 +245,32 @@ final class BergaRowUITests: XCTestCase {
         app.alerts.buttons["Cancel"].tap()
     }
 
+    func testFilteringAndReturningToTheFullListKeepsBergaOneTapAway() {
+        launch()
+        let row = app.buttons["berga.row"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["berga.toggle"].exists)
+        app.buttons["Unread"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        app.buttons["All"].firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertFalse(requests().contains { ($0["request"] as? String)?.hasSuffix("/berga/chat") == true })
+    }
+
+    func testPrivateConversationOpensFromCreateWhenAvailable() throws {
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
+        responses["GET /mexerica-private/capabilities"] = ["status": 200, "body": ["privateRooms": true]]
+        try JSONSerialization.data(withJSONObject: responses).write(to: live)
+        launch()
+        XCTAssertTrue(app.buttons["berga.row"].waitForExistence(timeout: 10))
+        let entry = app.buttons["home.new-private-chat"]
+        XCTAssertFalse(entry.exists)
+        app.buttons["Create"].tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 5))
+        entry.tap()
+        XCTAssertTrue(app.navigationBars["New private conversation"].waitForExistence(timeout: 5))
+    }
+
     func testTheRowOpensThePersonsConversation() throws {
         launch()
         let row = app.buttons["berga.row"]

@@ -10,13 +10,11 @@ private func waitingText(_ count: Int) -> String {
         : String(localized: "\(count) requests waiting for your decision")
 }
 
-/// Berga over the Bots: the brand's orange in light, graphite in dark. Open, it greets and offers to
-/// be asked; closed, it is one line. Tapping opens the person's conversation; the count opens what
-/// waits on their decision.
+/// One tap opens the chat. Requests are a separate target so opening them never starts a conversation.
 struct MexericaBergaRow: View {
     let berga: MexericaBergaStore
     let open: () -> Void
-    @AppStorage("mexerica.berga.expanded") private var expanded = true
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var support: String {
@@ -25,98 +23,52 @@ struct MexericaBergaRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 4) {
-                if expanded { greeting } else { ask }
-                requests
-                Button {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { expanded.toggle() }
-                } label: {
-                    MexericaIcon("chev-d", size: 18)
-                        .rotationEffect(.degrees(expanded ? 180 : 0))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+        HStack(spacing: 8) {
+            Button(action: open) {
+                ListRow(title: bergaName, busy: berga.opening) {
+                    EmptyView()
+                } avatar: {
+                    Image(bergaFace).resizable().scaledToFit()
+                } detail: {
+                    Text(support)
+                        .foregroundStyle(Theme.preview)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                } accessory: {
+                    EmptyView()
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? "Collapse Berga" : "Expand Berga")
-                .accessibilityIdentifier("berga.toggle")
             }
-            if expanded { ask }
+            .buttonStyle(.plain)
+            .disabled(berga.opening)
+            .accessibilityLabel(Text("Chat with Berga"))
+            .accessibilityValue(Text(support))
+            .accessibilityIdentifier("berga.row")
+            if berga.waiting.hasContent { requests }
         }
-        .foregroundStyle(Theme.bergaInk)
-        .padding(.leading, 12)
-        .padding(.trailing, expanded ? 12 : 4)
-        .padding(.vertical, expanded ? 12 : 6)
-        .background(Theme.bergaCard, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.hairline, lineWidth: 0.75))
     }
 
-    private var face: some View {
-        Image(bergaFace).resizable().scaledToFit().frame(width: expanded ? 56 : 36, height: expanded ? 56 : 36)
-    }
-
-    private var greeting: some View {
-        HStack(spacing: 12) {
-            face
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: bergaName).font(.subheadline.weight(.medium))
-                Text("What do you need today?")
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
+    private var requests: some View {
+        let pending = berga.waiting.count
+        return Button { berga.requestsOpen = true } label: {
+            Group {
+                if pending > 0 {
+                    Text(pending > 99 ? "99+" : "\(pending)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Theme.textInverse)
+                        .padding(.horizontal, 7)
+                        .frame(minWidth: 24, minHeight: 24)
+                        .background(Theme.attention, in: Capsule())
+                        .contentTransition(.numericText())
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: pending)
+                } else {
+                    Image(systemName: "list.bullet").foregroundStyle(Theme.muted)
+                }
             }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Reads as a field, and opens the conversation where the message is written.
-    private var ask: some View {
-        Button(action: open) {
-            HStack(spacing: 10) {
-                if !expanded { face }
-                Text("Ask Berga").font(.body)
-                Spacer(minLength: 0)
-                if berga.opening { ProgressView().controlSize(.small).tint(expanded ? Theme.muted : Theme.bergaInk) }
-            }
-            .foregroundStyle(expanded ? Theme.muted : Theme.bergaInk)
-            .padding(.horizontal, expanded ? 14 : 0)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background {
-                if expanded { RoundedRectangle(cornerRadius: 12).fill(Theme.surface) }
-            }
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(berga.opening)
-        .accessibilityLabel(Text("Chat with Berga"))
-        .accessibilityValue(Text(support))
-        .accessibilityIdentifier("berga.row")
-    }
-
-    @ViewBuilder
-    private var requests: some View {
-        let pending = berga.waiting.count
-        if pending > 0 {
-            Button { berga.requestsOpen = true } label: {
-                Text(pending > 99 ? "99+" : "\(pending)")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Theme.bergaCard)
-                    .padding(.horizontal, 7)
-                    .frame(minWidth: 24, minHeight: 24)
-                    .background(Capsule().fill(Theme.bergaInk))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(support))
-            .accessibilityIdentifier("berga.count")
-        } else if !berga.waiting.requests.isEmpty {
-            Button("Requests") { berga.requestsOpen = true }
-                .buttonStyle(.plain)
-                .font(.subheadline.weight(.medium))
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("berga.orders")
-        }
+        .accessibilityLabel(pending > 0 ? Text(support) : Text("Requests"))
+        .accessibilityIdentifier(pending > 0 ? "berga.count" : "berga.orders")
     }
 }
 

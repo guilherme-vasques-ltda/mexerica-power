@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useBergaCompanion } from '../../mexerica/berga/companion'
 import { useStarredPanelLinkOpeners } from '../../mexerica/favorite-panel/open'
 
 import { useWorkspaceAccounts } from './useWorkspaceAccounts'
@@ -68,18 +67,8 @@ export function useWorkspaceController(props: WorkspaceProps) {
   const s18 = useWorkspaceTabLifecycle(acc17)
   const acc18 = { ...acc17, ...s18 }
   const s19 = useWorkspaceShortcuts(acc18)
-  const acc19 = { ...acc18, ...s19 }
 
-  const companion = useBergaCompanion({
-    teamId: acc19.scope?.teamId,
-    userId: props.user.id,
-    sessionId: acc19.selectedSessionId,
-    page: acc19.mainPageTab?.active ?? acc19.taskSessionId ?? undefined,
-    dockOpen: acc19.dockOpen,
-    closeDock: () => acc19.workspaceActions.setDockOpen(false),
-  })
-
-  return { ...acc19, companion }
+  return { ...acc18, ...s19 }
 }
 
 export type WorkspaceController = ReturnType<typeof useWorkspaceController>

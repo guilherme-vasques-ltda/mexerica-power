@@ -40,6 +40,9 @@ struct ChatComposerBar<Controls: View>: View {
     @ViewBuilder var controls: () -> Controls
 
     @Environment(AuthSession.self) private var auth
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.verticalSizeClass) private var heightClass
     @Environment(\.openURL) private var openURL
     @AppStorage(ComposerSendKeyMode.storageKey) private var sendKeyRaw = ComposerSendKeyMode.enterToSend.rawValue
     @FocusState private var focused: Bool
@@ -97,17 +100,19 @@ struct ChatComposerBar<Controls: View>: View {
         false
         #endif
     }
-    private var expanded: Bool { focused || hasPayload }
-    private var hasControls: Bool { Controls.self != EmptyView.self }
-    private var mentionQuery: String? { mentions == nil ? nil : SessionMention.query(in: text) }
-    /// Nothing until the sessions are listed, so the list never opens part-filled.
-    private var mentionResults: [any MentionTarget] {
-        guard let query = mentionQuery, let sessions = mentions?.sessions else { return [] }
-        return SessionMention.sessions(sessions, matching: query)
+    private var expanded: Bool { focused || hasPayload || importingAttachments > 0 }
+    private var canSubmitDraft: Bool {
+        canSend && !preparingSubmission && importingAttachments == 0 && hasPayload && (allowsAttachments || attachments.isEmpty)
     }
-    private var mentionDevices: [CredentialCatalog.Item] {
-        guard let query = mentionQuery, let mentions else { return [] }
-        return Array(mentions.devices.filter { SessionMention.matches($0.label, query) }.prefix(3))
+    private var editorLines: Int { typeSize.isAccessibilitySize || heightClass == .compact ? 3 : 8 }
+    private var composerAnimation: Animation? { reduceMotion ? nil : .easeOut(duration: 0.18) }
+    private var hasControls: Bool { Controls.self != EmptyView.self }
+    /// Resolve the query once for the list and its transition.
+    private var mentionMatches: ([any MentionTarget], [CredentialCatalog.Item]) {
+        guard let mentions, let query = SessionMention.query(in: text) else { return ([], []) }
+        let sessions = SessionMention.sessions(mentions.sessions ?? [], matching: query)
+        let devices = mentions.devices.lazy.filter { SessionMention.matches($0.label, query) }.prefix(3)
+        return (sessions, Array(devices))
     }
 
     var body: some View {
@@ -202,12 +207,13 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private var composerSurface: some View {
+        let (sessions, devices) = mentionMatches
         // One TextField, always in the same place in the hierarchy: moving
         // it between branches re-creates it, which drops and re-acquires
         // focus in a loop.
         // Collapsed, the controls row is zero high; spacing around it would
         // stay, so a collapsed composer has none.
-        VStack(alignment: .leading, spacing: expanded ? 8 : 0) {
+        return VStack(alignment: .leading, spacing: expanded ? 4 : 0) {
             // The controls own the sheets they present (agent setup, pickers).
             // A text field in one of those sheets takes focus from the
             // composer, so the row stays mounted while collapsed; removing it
@@ -223,12 +229,12 @@ struct ChatComposerBar<Controls: View>: View {
                 .accessibilityHidden(!expanded)
             }
 
-            if expanded, !mentionResults.isEmpty || !mentionDevices.isEmpty {
-                mentionList
+            if expanded, !sessions.isEmpty || !devices.isEmpty {
+                mentionList(sessions: sessions, devices: devices)
                     .transition(.opacity)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 // While dictating, the bar takes the input's place; the
                 // field stays in the hierarchy so it keeps its identity.
                 ZStack {
@@ -245,14 +251,15 @@ struct ChatComposerBar<Controls: View>: View {
                 if !expanded, dictation == nil {
                     micButton
                         .transition(.opacity)
-                    trailingButton
-                        .transition(.opacity)
+                    if action == .stop {
+                        primaryButton.transition(.opacity)
+                    }
                 }
             }
-            .padding(.leading, expanded ? 16 : 18)
-            .padding(.trailing, expanded ? 16 : 6)
-            .padding(.top, expanded ? 0 : 4)
-            .padding(.bottom, expanded ? 0 : 4)
+            .frame(minHeight: expanded ? nil : 44)
+            .padding(.leading, expanded || dictation != nil ? 16 : 52)
+            .padding(.trailing, expanded || dictation != nil ? 16 : 6)
+            .padding(.vertical, expanded ? 0 : 4)
 
             if expanded, !attachments.isEmpty {
                 attachmentStrip
@@ -260,18 +267,17 @@ struct ChatComposerBar<Controls: View>: View {
             }
 
             if expanded, dictation == nil {
-                HStack(spacing: 8) {
-                    attachButtons
-                    Spacer(minLength: 0)
+                HStack(spacing: 4) {
+                    Spacer(minLength: 44)
                     micButton
                     trailingButton
                 }
                 .padding(.horizontal, 6)
-                .padding(.bottom, 6)
+                .padding(.bottom, 4)
                 .transition(.opacity)
             }
         }
-        .padding(.top, expanded ? 12 : 0)
+        .padding(.top, expanded ? 8 : 0)
         // The glass answers a touch anywhere on it, so anywhere on it opens
         // the input; the buttons inside still take their own.
         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -282,11 +288,20 @@ struct ChatComposerBar<Controls: View>: View {
             focused = false
         }
         .glass(interactive: true, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .animation(.snappy(duration: 0.28), value: expanded)
-        .animation(.snappy(duration: 0.25), value: attachments)
-        .animation(.easeOut(duration: 0.15), value: isStreaming)
-        .animation(.snappy(duration: 0.25), value: dictation == nil)
-        .animation(.snappy(duration: 0.25), value: mentionResults.map(\.sessionId))
+        // A menu can take focus away from the editor. Anchor it to the
+        // surface so it stays mounted even when an empty editor folds.
+        .overlay(alignment: .bottomLeading) {
+            if dictation == nil {
+                attachmentMenu
+                    .padding(.leading, 6)
+                    .padding(.bottom, 4)
+            }
+        }
+        .animation(composerAnimation, value: expanded)
+        .animation(composerAnimation, value: attachments.map(\.id))
+        .animation(composerAnimation, value: isStreaming)
+        .animation(composerAnimation, value: dictation == nil)
+        .animation(composerAnimation, value: sessions.map(\.sessionId))
         // Listed as the composer appears and again on each focus, so a failed listing is retried
         // and new Bots and Tasks show up before the next `@`.
         .task(id: "\(mentions?.teamId ?? "")|\(focused)") {
@@ -400,7 +415,7 @@ struct ChatComposerBar<Controls: View>: View {
     /// a hardware keyboard's Return, which also threw away what an input
     /// method had not committed yet (#2154). A text view leaves Return to the
     /// input method. Only the hidden text sizes it, a full line wide and one to
-    /// eight lines tall, since the text view would grow with its draft; the
+    /// eight lines tall (three in short windows or at accessibility sizes); the
     /// trailing space keeps an empty draft one line tall and counts a final
     /// line break as a line. The text view resizes in one frame whatever the
     /// transaction says, so the field takes the hidden text's height as state
@@ -411,7 +426,7 @@ struct ChatComposerBar<Controls: View>: View {
         return ZStack(alignment: .topLeading) {
             if text.isEmpty {
                 (suggestion.map { Text(verbatim: $0) } ?? Text(prompt))
-                    .lineLimit(expanded && suggestion != nil ? 8 : 1)
+                    .lineLimit(expanded && suggestion != nil ? editorLines : 1)
                     .foregroundStyle(Theme.muted)
                     .padding(Self.textInset)
                     .allowsHitTesting(false)
@@ -439,14 +454,14 @@ struct ChatComposerBar<Controls: View>: View {
         .frame(height: fieldHeight ?? Self.textInset.top + Self.textInset.bottom + 22)
         .background(alignment: .top) {
             Text((expanded ? suggestion ?? text : text) + " ")
-                .lineLimit(1...8)
+                .lineLimit(1...editorLines)
                 .padding(Self.textInset)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .hidden()
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                     if fieldHeight == nil { fieldHeight = height }
-                    else { withAnimation(.snappy(duration: 0.25)) { fieldHeight = height } }
+                    else { withAnimation(composerAnimation) { fieldHeight = height } }
                 }
         }
         // The text view's own inset, taken back so the text sits where the field's did.
@@ -497,9 +512,9 @@ struct ChatComposerBar<Controls: View>: View {
 
     // MARK: Mentions
 
-    private var mentionList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(mentionDevices) { device in
+    private func mentionList(sessions: [any MentionTarget], devices: [CredentialCatalog.Item]) -> some View {
+        let options = VStack(alignment: .leading, spacing: 0) {
+            ForEach(devices) { device in
                 mentionRow(title: device.label) {
                     text = SessionMention.insert("@" + device.label, into: text)
                     mentions?.pickDevice(device)
@@ -509,7 +524,7 @@ struct ChatComposerBar<Controls: View>: View {
                         .foregroundStyle(Theme.muted)
                 }
             }
-            ForEach(mentionResults, id: \.sessionId) { conversation in
+            ForEach(sessions, id: \.sessionId) { conversation in
                 // A Bot wears its face, a Task its runtime mark, as everywhere else.
                 if let bot = conversation as? ChannelAgent, bot.supportsMentions {
                     if bot.inactiveGuest != true { botRow(bot, reference: false) }
@@ -521,6 +536,12 @@ struct ChatComposerBar<Controls: View>: View {
                 }
             }
         }
+        let limit: CGFloat = heightClass == .compact ? 88 : 176
+        return ViewThatFits(in: .vertical) {
+            options.fixedSize(horizontal: false, vertical: true)
+            ScrollView { options }.frame(height: limit)
+        }
+        .frame(maxHeight: limit)
     }
 
     private func botRow(_ bot: ChannelAgent, reference: Bool) -> some View {
@@ -546,7 +567,7 @@ struct ChatComposerBar<Controls: View>: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -580,7 +601,7 @@ struct ChatComposerBar<Controls: View>: View {
             .buttonStyle(.plain)
             .hoverEffect()
             // A live call holds the microphone.
-            .disabled(preparingSubmission || LiveCallCenter.shared.active)
+            .disabled(preparingSubmission || importingAttachments > 0 || LiveCallCenter.shared.active)
             .accessibilityLabel("Voice input")
             .mexericaVoiceNote($voiceNote)
         }
@@ -610,7 +631,7 @@ struct ChatComposerBar<Controls: View>: View {
                     .foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
             } else {
-                DictationWaveform(levels: dictation.levels)
+                DictationWaveform(levels: reduceMotion ? [] : dictation.levels)
                 Text(dictation.startedAt, style: .timer)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Theme.muted)
@@ -634,8 +655,8 @@ struct ChatComposerBar<Controls: View>: View {
                 LucideIcon("arrow-up")
                     .font(Theme.Text.secondary.weight(.bold))
                     .frame(width: 34, height: 34)
-                    .foregroundStyle(Theme.chatCanvas)
-                    .background(Theme.heading, in: Circle())
+                    .foregroundStyle(Theme.textInverse)
+                    .background(Theme.actionPrimary, in: Circle())
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -745,21 +766,35 @@ struct ChatComposerBar<Controls: View>: View {
         }
     }
 
-    /// Buttons, not a menu: opening a menu takes focus from the input,
-    /// which folds an empty composer and takes the menu away with it.
-    private var attachButtons: some View {
-        HStack(spacing: 0) {
-            #if os(iOS)
-            attachButton("camera", label: "Take photo") { Task { await openCamera() } }
-            #endif
-            attachButton("photo", label: "Photos") { showPhotos = true }
-            attachButton("paperclip", label: "Files") { showFiles = true }
-            // Not the system PasteButton: it always draws a filled block,
-            // whatever style it is given, and hides when tinted to match.
+    private var attachmentMenu: some View {
+        Menu {
+            Group {
+                #if os(iOS)
+                Button { Task { await openCamera() } } label: { Label("Take photo", image: "lucide-camera") }
+                #endif
+                Button { showPhotos = true } label: { Label("Photos", image: "lucide-image") }
+                Button { showFiles = true } label: { Label("Files", image: "lucide-paperclip") }
+            }
+            .disabled(!allowsAttachments)
             #if canImport(UIKit)
-            attachButton("doc.on.clipboard", label: "Paste") { paste(UIPasteboard.general.itemProviders) }
+            Button { paste(UIPasteboard.general.itemProviders) } label: { Label("Paste", image: "lucide-clipboard-list") }
             #endif
+        } label: {
+            ZStack {
+                if importingAttachments > 0 {
+                    ProgressView().controlSize(.small)
+                } else {
+                    LucideIcon("plus", size: 20)
+                }
+            }
+            .foregroundStyle(Theme.body)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(importingAttachments > 0 || preparingSubmission)
+        .accessibilityLabel("Attachment")
+        .accessibilityIdentifier("composer.attach")
     }
 
     #if os(iOS)
@@ -796,21 +831,6 @@ struct ChatComposerBar<Controls: View>: View {
         }
     }
 
-    private func attachButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            LucideIcon(systemName: symbol)
-                .font(.system(size: 17, weight: .medium))
-                .frame(width: 34, height: 34)
-                .foregroundStyle(Theme.body)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        #if os(iOS)
-        .hoverEffect()
-        #endif
-        .accessibilityLabel(label)
-    }
-
     /// A running turn with nothing typed: the button stops it. What is typed
     /// goes into that turn where the runtime takes it, otherwise into the
     /// queue, and a stop button stays beside it as on Desktop.
@@ -832,7 +852,9 @@ struct ChatComposerBar<Controls: View>: View {
                         .font(Theme.Text.secondary.weight(.bold))
                         .frame(width: 34, height: 34)
                         .foregroundStyle(Theme.heading)
-                        .background(Theme.muted.opacity(0.18), in: Circle())
+                        .background(Theme.sunken, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(ComposerAction.stop.accessibilityLabel)
@@ -843,27 +865,26 @@ struct ChatComposerBar<Controls: View>: View {
 
     private var primaryButton: some View {
         let action = action
+        let enabled = action == .stop || canSubmitDraft
         return Button {
             if action == .stop { onStop?() } else { send() }
         } label: {
             LucideIcon(systemName: action.systemImage)
                 .font(Theme.Text.secondary.weight(.bold))
                 .frame(width: 34, height: 34)
-                .foregroundStyle(Theme.chatCanvas)
-                .background(filled ? Theme.heading : Theme.muted.opacity(0.6), in: Circle())
+                .foregroundStyle(enabled ? Theme.textInverse : Theme.muted)
+                .background(enabled ? Theme.actionPrimary : Theme.sunken, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         #if os(iOS)
         .hoverEffect()
         #endif
-        .contentTransition(.symbolEffect(.replace))
-        .disabled(action != .stop && (!canSend || !hasPayload || (!allowsAttachments && !attachments.isEmpty)))
+        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+        .disabled(!enabled)
         .accessibilityLabel(action.accessibilityLabel)
     }
-
-    /// The button reads as active when it will do something: stop a turn, or
-    /// take what has been typed.
-    private var filled: Bool { action == .stop || hasPayload }
 
     /// Mexerica (MEP-1981): `/compact` runs here and never reaches the chat.
     private func compact(_ command: CompactCommand, keepingFocus: Bool) {
@@ -876,7 +897,7 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private func send(keepingFocus: Bool = false) {
-        guard !preparingSubmission, canSend, hasPayload, allowsAttachments || attachments.isEmpty else { return }
+        guard canSubmitDraft else { return }
         if let command = CompactCommand.read(text, files: attachments.count) { return compact(command, keepingFocus: keepingFocus) }
         let agents = mentions?.sessions?.compactMap { $0 as? ChannelAgent } ?? []
         let draft = ComposerSubmission(text: SessionMention.expand(text, links: mentionLinks).trimmingCharacters(in: .whitespacesAndNewlines),
@@ -975,15 +996,17 @@ struct ComposerChip: View {
             } else if let systemImage {
                 LucideIcon(systemName: systemImage).font(.system(size: 11, weight: .semibold))
             }
-            Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+            Text(title).font(Theme.Text.caption.weight(.medium)).lineLimit(1)
             if showsChevron {
-                LucideIcon("chevron-down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
+                LucideIcon("chevron-down", size: 12).foregroundStyle(Theme.muted)
             }
         }
         .foregroundStyle(isActive ? Theme.heading : Theme.body)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(Theme.bubble.opacity(isActive ? 1 : 0.7), in: Capsule())
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

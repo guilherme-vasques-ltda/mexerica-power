@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
@@ -87,7 +88,6 @@ export function useOpenBergaChat(
   teamId: string,
   userId: string,
   onSession: (sessionId: string) => void,
-  selectBots = true,
 ) {
   const [pending, setPending] = useState(false)
   const current = useRef<string | null>(scopeKey(teamId, userId))
@@ -112,7 +112,7 @@ export function useOpenBergaChat(
       markNeedsComputer(teamId, userId, false)
       rememberBergaSession(teamId, userId, sessionId)
       // BERGA's chat is a Bot's: the list shows Bots with it selected, not the Inbox or Tasks.
-      if (selectBots) setSidebarMode(teamId, 0)
+      setSidebarMode(teamId, 0)
       onSession(sessionId)
 
       return 'opened'
@@ -129,7 +129,7 @@ export function useOpenBergaChat(
     } finally {
       if (live()) setPending(false)
     }
-  }, [teamId, userId, onSession, selectBots])
+  }, [teamId, userId, onSession])
 
   return { open, pending }
 }

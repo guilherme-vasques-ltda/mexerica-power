@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
-/// A Bot's chat has a floating header: Back, the Bot's name on a capsule, and More.
+/// A Bot's chat keeps its name and avatar between Back and the actions.
 /// Task and Desktop moved from the bar into More; this keeps every entry reachable.
 /// Offline fixture with made-up chats.
 final class BotHeaderUITests: XCTestCase {
@@ -35,18 +36,18 @@ final class BotHeaderUITests: XCTestCase {
         return item
     }
 
-    func testTheCapsuleOpensBotDetails() {
+    func testTheTitleOpensBotDetails() {
         open("Trip planner")
-        let capsule = app.buttons["bot-details-entry"]
-        XCTAssertTrue(capsule.waitForExistence(timeout: 10), "The header has no Bot capsule")
-        XCTAssertTrue(capsule.isHittable)
+        let title = app.buttons["bot-details-entry"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "The header has no Bot title")
+        XCTAssertTrue(title.isHittable)
         // The bar draws More as a glass circle the size of Back; its own frame is the inner hit area.
         let back = app.navigationBars.buttons["BackButton"]
         XCTAssertEqual(back.frame.height, 44, accuracy: 1, "Back is not a 44pt circle")
         XCTAssertEqual(app.buttons["chat.more"].frame.midY, back.frame.midY, accuracy: 1, "More and Back are not on one line")
         shot("bot-header-1on1")
-        capsule.tap()
-        XCTAssertTrue(app.buttons["bot-task-entry"].waitForExistence(timeout: 10), "The capsule did not open Bot details")
+        title.tap()
+        XCTAssertTrue(app.buttons["bot-task-entry"].waitForExistence(timeout: 10), "The title did not open Bot details")
     }
 
     func testMoreReachesTheBotsTask() {

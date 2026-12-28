@@ -30,18 +30,12 @@ test('new tasks, audit locks and team changes remain isolated', () => {
   })
 })
 
-test('Berga has one draft owner when moving between the main chat, a Bot and a personal page', () => {
+test('returning to Berga keeps its original chat and draft after a Bot switch', () => {
   const session = { ...task, sessionId: 'berga' }
   const main = retainSessionViews({}, session)
   const hidden = retainSessionViews(main, bot)
-  const beside = retainSessionViews(hidden, { ...bot, companionId: 'berga' })
+  const restored = retainSessionViews(hidden, session)
 
-  assert.equal(beside.agent, undefined)
-  assert.equal(beside.channelId, bot.sessionId)
-  const expanded = retainSessionViews(beside, session)
-
-  assert.equal(expanded.agent?.sessionId, 'berga')
-  assert.notEqual(expanded.agent, main.agent)
-  assert.equal(retainSessionViews(expanded, { ...session, companionId: 'berga' }).agent, undefined)
-  assert.equal(retainSessionViews(hidden, { ...bot, companionId: 'other' }), hidden)
+  assert.equal(restored.agent, main.agent)
+  assert.equal(restored.channelId, bot.sessionId)
 })

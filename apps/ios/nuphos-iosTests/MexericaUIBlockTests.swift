@@ -63,10 +63,25 @@ enum MexericaUIBlockTests {
         if case .block(.card(let parsed)) = segments[1] { #expect(parsed.title == "x") } else { Issue.record("no card") }
         #expect(segments.last == .markdown("\nFim."))
         let broken = "A\n```mexerica-ui\n{not json\n```"
-        #expect(MexericaUIBlocks.segments(of: broken) == [.markdown(broken)])
+        #expect(MexericaUIBlocks.segments(of: broken) == [.markdown("A"), .unavailable])
         let code = "```json\n```mexerica-ui\n```"
         #expect(MexericaUIBlocks.segments(of: code) == [.markdown(code)])
         #expect(MexericaUIBlocks.segments(of: "Sem bloco") == [.markdown("Sem bloco")])
+    }
+
+    @Test static func aDraftWaitsForItsActualClosingFence() {
+        let body = #"{"v":1,"type":"message-draft","props":{"body":"Obrigada!"}}"#
+        for fence in ["```", "~~~~"] {
+            let start = "Para enviar\n\(fence)mexerica-ui\n"
+            let waiting: [MexericaUIBlocks.Segment] = [.markdown("Para enviar"), .incomplete]
+            #expect(MexericaUIBlocks.segments(of: start + "{") == waiting)
+            #expect(MexericaUIBlocks.segments(of: start + body) == waiting)
+            #expect(MexericaUIBlocks.segments(of: start + body + "\n" + String(fence.dropLast())) == waiting)
+            let parts = MexericaUIBlocks.segments(of: start + body + "\n" + fence)
+            #expect(MexericaUIBlocks.segments(of: "Para enviar\r\n\(fence)mexerica-ui\r\n\(body)\r\n\(fence)") == parts)
+            guard case .block(.draft(let draft)) = parts.last else { Issue.record("no draft"); return }
+            #expect(draft.body == "Obrigada!")
+        }
     }
 
     @Test static func textIsTrimmedAsTheCatalogDoes() throws {

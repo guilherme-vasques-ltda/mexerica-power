@@ -36,7 +36,6 @@ struct ConversationView: View {
     /// The dock panel: this conversation's dock, mirrored from the Mac.
     @State private var dockOpen = false
     @State private var summaryOpen = false
-    @State private var summaryOpening = false
     @State private var summaryTarget: AgentConversation?
     /// A dock page open in the phone's own browser.
     @State private var web: DockWeb?
@@ -91,9 +90,14 @@ struct ConversationView: View {
             if session.ownsChat {
                 Button { renamedTitle = session.title; showRename = true } label: { Label("Rename", image: "lucide-pencil") }
             }
+            if session.loaded || session.runtimeDisplayName != nil {
+                Divider()
+                Text("Runtime: \(RuntimeInstance.Provider.detail(session.agentRuntime, instance: session.runtimeDisplayName))")
+            }
             if session.canManage {
                 Button { showRuntimes = true } label: { Label("Switch runtime", image: "lucide-arrow-left-right") }
                     .disabled(session.isStreaming)
+                Divider()
                 Button {
                     // An archived chat leaves the list, so go
                     // back to it at once and archive from there,
@@ -128,19 +132,6 @@ struct ConversationView: View {
         summaryOpen = false
         if let onArchived { onArchived() } else { dismiss() }
         Task { await store.archive(sessionId: session.sessionId, teamId: session.teamId) }
-    }
-
-    private func toggleSummary() {
-        guard !summaryOpening else { return }
-        if summaryOpen { summaryOpen = false; return }
-        summaryOpening = true
-        dismissComposerKeyboard()
-        Task { @MainActor in
-            do { try await Task.sleep(for: .milliseconds(250)) } catch { summaryOpening = false; return }
-            dismissComposerKeyboard()
-            summaryOpen = true
-            summaryOpening = false
-        }
     }
 
     private func dismissComposerKeyboard() {
@@ -258,11 +249,16 @@ struct ConversationView: View {
         #endif
         .toolbar {
             ToolbarItem(placement: .principal) { titleBar }
+                .sharedBackgroundHidden()
             if session.loaded && (initialPrompt == nil || !session.isNew) {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: toggleSummary) { LucideIcon("panel-right") }
-                        .accessibilityLabel("Task summary")
-                        .accessibilityIdentifier("agent-summary-button")
+                    Button {
+                        dismissComposerKeyboard()
+                        summaryOpen = true
+                    } label: {
+                        Label("Task summary", image: "lucide-clipboard-list")
+                    }
+                    .accessibilityIdentifier("agent-summary-button")
                 }
             }
             if !session.isNew {
@@ -370,36 +366,21 @@ struct ConversationView: View {
         }
     }
 
-    /// The conversation's title, with the agent that answers in it on a
-    /// second, quieter line — where the composer's runtime chip used to be.
+    /// The title opens the triggers. Runtime details live in the options menu.
     private var titleBar: some View {
         Button { showTriggers = true } label: {
             HStack(spacing: 8) {
-                AgentAvatar(agentId: session.sessionId, runtime: session.agentRuntime)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(session.title)
-                        .font(Theme.Text.label.weight(.semibold))
-                        .foregroundStyle(Theme.heading)
-                        .lineLimit(1)
-                    if session.loaded || session.runtimeDisplayName != nil {
-                        let name = session.runtimeDisplayName
-                        HStack(spacing: 4) {
-                            Text(RuntimeInstance.Provider.detail(session.agentRuntime, instance: name))
-                                .font(Theme.Text.micro)
-                                .foregroundStyle(Theme.muted)
-                                .lineLimit(1)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel("Runtime: \(RuntimeInstance.Provider.detail(session.agentRuntime, instance: name))")
-                    } else if !session.loaded {
-                        Text(" ").font(Theme.Text.micro).accessibilityHidden(true)
-                    }
-                }
+                AgentAvatar(agentId: session.sessionId, runtime: session.agentRuntime, size: 32, showBadge: false)
+                Text(session.title)
+                    .font(Theme.Text.body.weight(.semibold))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(1)
             }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(session.isNew)
-        .contentShape(Rectangle())
         .accessibilityHint("Show task triggers")
         .accessibilityIdentifier("conversation-trigger-entry")
     }

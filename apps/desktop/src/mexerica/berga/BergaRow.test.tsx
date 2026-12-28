@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { beforeEach, test } from 'bun:test'
@@ -49,7 +50,7 @@ beforeEach(() => {
 
 async function render(
   teamId = 'team1',
-  extra: { chatActive?: boolean; pending?: number; beside?: boolean; onCollapse?: () => void } = {},
+  extra: { chatActive?: boolean; pending?: number; toolbar?: boolean } = {},
 ) {
   const events: string[] = []
   const container = dom.document.createElement('div')
@@ -60,7 +61,7 @@ async function render(
     teamId: team,
     userId: 'u1',
     ...extra,
-    onOpenSession: (id: string) => events.push(`session:${id}`),
+    onSelect: (key: string) => events.push(key),
     onOpenTower: () => events.push('tower'),
     onOpenComputers: () => events.push('computers'),
   })
@@ -95,7 +96,7 @@ test('BERGA opens the person’s own conversation', async () => {
 
   await rail.press('Chat with Berga')
   assert.equal(asked[0].op.kind, 'chat')
-  assert.deepEqual(rail.events, ['session:berga-1'])
+  assert.deepEqual(rail.events, ['agent-session:berga-1'])
   assert.equal(rail.button('Control tower'), undefined)
   await rail.unmount()
 })
@@ -138,19 +139,16 @@ test('the row is one line with BERGA’s name and its quiet state', async () => 
 
   assert.ok(row)
   assert.match(row.textContent ?? '', /Berga/)
-  assert.match(row.textContent ?? '', /Delegates work to your Bots/)
-  assert.equal(row.querySelector('[aria-pressed="true"]'), null)
-  assert.ok(row.querySelector('.berga-row'))
-  assert.equal(row.querySelector('.berga-row[data-selected]'), null)
+  assert.ok(row.hasAttribute('data-sidebar-row'))
+  assert.equal(rail.button('Chat with Berga')?.title, 'Delegates work to your Bots')
+  assert.equal(row.querySelector('[aria-current]'), null)
   await rail.unmount()
 })
 
-test('the open conversation marks the row as pressed', async () => {
-  reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
+test('the active conversation uses the same current-page marker as any Bot', async () => {
   const rail = await render('team1', { chatActive: true })
 
-  assert.equal(rail.button('Chat with Berga')?.getAttribute('aria-pressed'), 'true')
-  assert.ok(dom.document.querySelector('.berga-row[data-selected]'))
+  assert.equal(rail.button('Chat with Berga')?.getAttribute('aria-current'), 'page')
   await rail.unmount()
 })
 
@@ -158,11 +156,7 @@ test('requests waiting on a decision show as a count that opens the tower', asyn
   reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
   const rail = await render('team1', { pending: 3 })
 
-  assert.ok(
-    dom.document
-      .querySelector('[data-berga-status]')
-      ?.textContent?.includes('3 requests waiting for your decision'),
-  )
+  assert.equal(rail.button('Open Control tower')?.title, '3 requests waiting for your decision')
   await rail.press('Open Control tower')
   assert.deepEqual(rail.events, ['tower'])
   assert.deepEqual(asked, [])
@@ -189,31 +183,24 @@ test('opening the conversation turns the sidebar to Bots', async () => {
   await rail.unmount()
 })
 
-test('opening Berga beside a chat leaves the current list selected', async () => {
+test('the toolbar shortcut selects the conversation and returns to Bots from another list', async () => {
   const { sidebarMode, setSidebarMode } = await import('../../components/sidebar/sidebarModeStore')
 
   reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
   setSidebarMode('team1', 2)
-  const rail = await render('team1', { beside: true })
+  const { setTowerPanel } = await import('./tower-panel')
 
+  setTowerPanel({ open: true, expanded: true, width: 512 })
+  const rail = await render('team1', { toolbar: true })
+
+  assert.equal(dom.document.querySelector('[data-berga-row]'), null)
   await rail.press('Chat with Berga')
-  assert.deepEqual(rail.events, ['session:berga-1'])
-  assert.equal(sidebarMode('team1', 1), 2)
-  await rail.unmount()
-})
-
-test('the compact shortcut collapses the companion without reopening the conversation', async () => {
-  let closed = false
-  const rail = await render('team1', {
-    beside: true,
-    onCollapse: () => {
-      closed = true
-    },
+  assert.deepEqual(rail.events, ['agent-session:berga-1'])
+  assert.deepEqual(JSON.parse(dom.localStorage.getItem('mexerica.berga.towerPanel') ?? '{}'), {
+    open: false,
+    expanded: false,
+    width: 512,
   })
-
-  assert.ok(dom.document.querySelector('.berga-row[data-compact]'))
-  await rail.press('Collapse · Berga')
-  assert.equal(closed, true)
-  assert.deepEqual(asked, [])
+  assert.equal(sidebarMode('team1', 1), 0)
   await rail.unmount()
 })

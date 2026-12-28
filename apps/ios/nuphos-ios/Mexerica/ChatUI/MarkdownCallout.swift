@@ -17,23 +17,22 @@ enum MarkdownCalloutKind: String, Equatable, CaseIterable, Sendable {
         }
     }
 
-    var systemImage: String {
+    var icon: String {
         switch self {
-        case .note: "info.circle.fill"
-        case .tip: "lightbulb.fill"
-        case .important: "exclamationmark.bubble.fill"
-        case .warning: "exclamationmark.triangle.fill"
-        case .caution: "exclamationmark.octagon.fill"
+        case .note: "file-text"
+        case .tip: "zap"
+        case .important: "message-circle-warning"
+        case .warning: "triangle-alert"
+        case .caution: "circle-alert"
         }
     }
 
     var accentColor: Color {
         switch self {
-        case .note: .blue
-        case .tip: .green
-        case .important: .purple
-        case .warning: .orange
-        case .caution: .red
+        case .note, .important: Theme.heading
+        case .tip: Theme.success
+        case .warning: Theme.warning
+        case .caution: Theme.danger
         }
     }
 }
@@ -45,7 +44,7 @@ struct MarkdownCallout: Equatable, Sendable {
 }
 
 /// Splits top-level GitHub callout blockquotes (`> [!NOTE]` etc.) out of Markdown
-/// so iOS can render them as native tinted cards while preserving fenced code blocks
+/// so iOS can render them as native callouts while preserving fenced code blocks
 /// and ordinary blockquotes.
 enum MarkdownCallouts {
     enum Segment: Equatable, Sendable {
@@ -76,7 +75,7 @@ enum MarkdownCallouts {
 
     static func segments(of text: String) -> [Segment] {
         guard text.contains("[!") else { return [.markdown(text)] }
-        let allLines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        let allLines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         var segments: [Segment] = []
         var buffer: [Substring] = []
         var fence: Substring?
@@ -92,15 +91,7 @@ enum MarkdownCallouts {
 
         while i < allLines.count {
             let line = allLines[i]
-            let trimmed = line.drop(while: { $0 == " " })
-            if let open = fence {
-                buffer.append(line)
-                if trimmed.hasPrefix(open) { fence = nil }
-                i += 1
-                continue
-            }
-            if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
-                fence = trimmed.prefix(3)
+            if MarkdownFence.consume(line, open: &fence) {
                 buffer.append(line)
                 i += 1
                 continue
@@ -133,10 +124,8 @@ struct CalloutCard<Body: View>: View {
         let heading = callout.title ?? callout.kind.defaultTitle
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: callout.kind.systemImage)
-                    .font(.subheadline.weight(.semibold))
+                LucideIcon(callout.kind.icon)
                     .foregroundStyle(callout.kind.accentColor)
-                    .accessibilityHidden(true)
                 Text(heading)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(callout.kind.accentColor)
@@ -146,15 +135,8 @@ struct CalloutCard<Body: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 10)
-        .padding(.horizontal, 12)
-        .background(callout.kind.accentColor.opacity(0.10))
-        .overlay(alignment: .leading) {
-            Rectangle()
-                .fill(callout.kind.accentColor)
-                .frame(width: 3)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(Theme.Space.medium)
+        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(heading)
     }
