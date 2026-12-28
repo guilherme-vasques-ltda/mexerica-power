@@ -1,3 +1,4 @@
+import type { ShotBoard } from './shotBoard.ts'
 import type { Brand } from './book.ts'
 import type { LaunchEvent } from './launch.ts'
 import type { SoundCue } from './media/mix.ts'
@@ -24,6 +25,7 @@ export type Shot = {
   valor?: number
   midia?: string
   prova?: string
+  ficha?: ShotBoard
   transicao?: string
   /** Onset per visible word in seconds from the start of the scene. */
   ritmo?: number[]

@@ -10,7 +10,7 @@ export const skybergaEnabled = (
 ) =>
   desktopFeatures.panel &&
   (platform === 'darwin' ||
-    platform === 'win32' ||
+    (platform === 'win32' && ON.test(flag ?? '')) ||
     (platform === 'linux' &&
       env.MEXERICA_SKYBERGA_X11 === '1' &&
       env.XDG_SESSION_TYPE === 'x11' &&

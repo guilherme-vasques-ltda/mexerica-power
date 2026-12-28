@@ -30,6 +30,14 @@ on:
         description: Upload the files to the download site after approval (off = rehearsal, nothing is uploaded; feeds are never changed here)
         type: boolean
         default: false
+      ensaiar_feeds:
+        description: Exercise feed signing and promotion with fixtures only (no build, credentials or publication)
+        type: boolean
+        default: false
+      promover_feeds:
+        description: Reserved for protected feed promotion (unavailable)
+        type: boolean
+        default: false
 
 concurrency:
   group: mexerica-envio-desktop
@@ -58,23 +66,65 @@ jobs:
         id: fonte
         env:
           COMMIT: ${{ inputs.commit }}
+          ENSAIAR_FEEDS: ${{ inputs.ensaiar_feeds }}
+          ENVIAR: ${{ inputs.enviar }}
+          PROMOVER_FEEDS: ${{ inputs.promover_feeds }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
           set -euo pipefail
+          [ "$PROMOVER_FEEDS" != true ] || { echo '::error::Protected feed publication is not configured'; exit 1; }
           [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo '::error::commit must be a full 40-character SHA'; exit 1; }
-          on_branch=""
-          while read -r ref; do
-            if git rev-list --first-parent "$ref" | grep -Fx "$COMMIT" > /dev/null; then on_branch="$ref"; break; fi
-          done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*')
-          [ -n "$on_branch" ] || { echo '::error::commit is not a first-parent commit of main or a release/* branch'; exit 1; }
+          if [ "$ENSAIAR_FEEDS" = true ]; then
+            [ "$ENVIAR" != true ] || { echo '::error::The feed rehearsal cannot publish'; exit 1; }
+            [ "$(git rev-parse HEAD)" = "$WORKFLOW_SHA" ] || { echo '::error::Wrong workflow revision'; exit 1; }
+            git rev-list --first-parent "$WORKFLOW_SHA" | grep -Fx "$COMMIT" > /dev/null ||
+              { echo '::error::The feed rehearsal requires a first-parent commit of main'; exit 1; }
+            on_branch=refs/remotes/origin/main
+          else
+            on_branch=""
+            while read -r ref; do
+              if git rev-list --first-parent "$ref" | grep -Fx "$COMMIT" > /dev/null; then on_branch="$ref"; break; fi
+            done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*')
+            [ -n "$on_branch" ] || { echo '::error::commit is not a first-parent commit of main or a release/* branch'; exit 1; }
+          fi
           version=$(git show "$COMMIT:apps/desktop/package.json" | jq -r .version)
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Expected X.Y.Z'; exit 1; }
           { echo "sha=$COMMIT"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
           echo "Desktop $version from $COMMIT (${on_branch#refs/remotes/origin/})"
 
+  ensaio_feeds:
+    name: Rehearse feed signing and promotion without credentials
+    needs: fonte
+    if: inputs.ensaiar_feeds && !inputs.enviar && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install script dependencies without hooks
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify signed bytes, receipt checks and simulated promotion
+        run: node --test scripts/mexerica/desktop-feed-release.test.mjs
+
   mac:
     name: Build, sign and notarize (macOS ${{ matrix.arch }})
     needs: fonte
-    if: github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    if: ${{ !inputs.ensaiar_feeds && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main' }}
     runs-on: macos-26
     timeout-minutes: 120
     environment: desktop-assinatura
@@ -234,6 +284,7 @@ jobs:
   windows:
     name: Build (Windows x64)
     needs: fonte
+    if: ${{ !inputs.ensaiar_feeds }}
     runs-on: windows-2025
     timeout-minutes: 90
     permissions:
@@ -276,6 +327,7 @@ jobs:
   linux:
     name: Build (Linux x64)
     needs: fonte
+    if: ${{ !inputs.ensaiar_feeds }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
@@ -323,6 +375,7 @@ jobs:
   conferir:
     name: Assemble and check the release folder
     needs: [fonte, mac, windows, linux]
+    if: ${{ !inputs.ensaiar_feeds }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -409,7 +462,7 @@ jobs:
   enviar:
     name: Upload the files to the download site
     needs: [fonte, conferir]
-    if: inputs.enviar && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    if: inputs.enviar && !inputs.ensaiar_feeds && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: desktop-stable

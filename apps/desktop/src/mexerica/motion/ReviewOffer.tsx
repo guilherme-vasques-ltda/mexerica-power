@@ -6,9 +6,11 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { CompareOffer } from './CompareOffer'
+import { same } from './editSummary'
 import { applyChanges, reviewChanges, reuse } from './revision'
 import { SambaButton } from './SambaTemplate'
 
+import type { ShotBoard } from './shotBoard'
 import type { Production, Project } from './production'
 import type { Offer, WorkingCut } from './revision'
 
@@ -18,12 +20,43 @@ function proposal(current?: WorkingCut, chosen?: Parameters<typeof applyChanges>
   if (!current || !chosen?.length) return
   try {
     const next = applyChanges(current, chosen)
-    const preview = chosen.some((c) => c.id === 'media') ? undefined : { current, plan: next.plan }
+    // A trim may move independently of the audio. Never offer a visual-only
+    // comparison for an edit that also changes the soundtrack.
+    const preview = same(current.plan.faixas, next.plan.faixas)
+      ? { current, plan: next.plan }
+      : undefined
 
     return { next, preview }
   } catch (err) {
     return { err }
   }
+}
+
+// Board data in the change set comes from the validated plan.
+function boardDescription(key: string, value: string) {
+  if (!key.startsWith('board:') || !value) return value
+  const field = key.split(':').at(-1) ?? ''
+  const data: unknown = JSON.parse(value)
+
+  if (field === 'camera') return data === 'fixa' ? t('Fixed camera') : t('Moving camera')
+  if (Array.isArray(data))
+    return (
+      t('Focus') + ' · ' + data.map((x: number) => `${Number((x * 100).toFixed(2))}%`).join(' / ')
+    )
+  if (typeof data === 'object' && data) {
+    const mask = data as NonNullable<ShotBoard['mascara']>
+
+    return `${t('Reveal text')} · +${mask.inicio}–${mask.fim} ${mask.lado === 'direita' ? '←' : '→'}`
+  }
+  const labels: Record<string, string> = {
+    entrada: t('Start|clip'),
+    saida: t('End|clip'),
+    motivo: t('Reason'),
+  }
+
+  return (
+    (labels[field] ?? t('Key frame')) + (field === 'quadroContato' ? ' +' : ' · ') + String(data)
+  )
 }
 
 function reviewLabels() {
@@ -61,7 +94,8 @@ function selection(
   const checkVoice =
     speech &&
     chosen?.some(
-      (c) => Boolean(c.title) || c.id === 'local' || c.id === 'quando' || c.id === 'marca:nome',
+      (c) =>
+        c.id.startsWith('scene:') || c.id === 'local' || c.id === 'quando' || c.id === 'marca:nome',
     )
   const label = current && !changes ? t('Replace') : t('Apply script')
 
@@ -137,9 +171,9 @@ export function ReviewOffer({
                             : 'text-secondary'
                         }
                       >
-                        {d.from}
+                        {boardDescription(d.id, d.from)}
                       </span>{' '}
-                      → {d.to}
+                      → {boardDescription(d.id, d.to)}
                     </span>
                   </span>
                 </label>

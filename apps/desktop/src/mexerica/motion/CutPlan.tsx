@@ -1,8 +1,23 @@
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { ShotStrip } from './ShotStrip'
+import { ScenePicker } from './ScenePicker'
+import type { Cut } from './media/cut'
 import type { Production } from './production'
 
-export function CutPlan({ plan, ask }: { plan: Production; ask: (command: string) => void }) {
+export function CutPlan({
+  plan,
+  ask,
+  cut,
+  scene,
+  select,
+}: {
+  plan: Production
+  ask: (command: string) => void
+  cut?: Cut
+  scene: number
+  select: (index: number) => void
+}) {
   const evento = plan.evento
   const launch = plan.estilo === 'lancamento'
   const totals = new Map<string, number>()
@@ -18,6 +33,15 @@ export function CutPlan({ plan, ask }: { plan: Production; ask: (command: string
       <p className="break-words text-secondary">
         {evento ? [evento.local, evento.quando, evento.url].join(' · ') : plan.direcao}
       </p>
+      {cut && (
+        <>
+          <h4 className="break-words font-medium">
+            {t('Shot board')} · {plan.cenas[scene].objetivo}
+          </h4>
+          <ScenePicker plan={plan} scene={scene} select={select} seek={() => {}} />
+          <ShotStrip cut={cut} plan={plan} scene={scene} />
+        </>
+      )}
       <div className="space-y-1 rounded-xl bg-surface-sheet p-3">
         <h4 className="font-semibold">{t('Estimated cost')}</h4>
         {[...totals].map(([unit, sum]) => (
@@ -27,7 +51,10 @@ export function CutPlan({ plan, ask }: { plan: Production; ask: (command: string
         ))}
         {(!totals.size || plan.ativos.some((a) => !a.custo && a.modo === 'gerar')) && (
           <p>
-            {launch || plan.estilo === 'samba' || plan.estilo === 'encaixe'
+            {launch ||
+            plan.estilo === 'samba' ||
+            plan.estilo === 'encaixe' ||
+            plan.ativos.every((a) => a.modo === 'local')
               ? t('Local')
               : t('Price') + ' · ' + t('Unavailable')}
           </p>

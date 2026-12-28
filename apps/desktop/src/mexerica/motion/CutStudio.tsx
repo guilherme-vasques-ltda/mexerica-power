@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
@@ -41,30 +41,14 @@ export function CutStudio({
   insert: (text: string) => void
   back: () => void
 }) {
+  const panel = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState(0)
   const [scene, select] = useState(0)
   const [jump, seek] = useState({ at: 0, key: 0 })
   const [recording, busy] = useState(false)
-  const {
-    levels,
-    adjust,
-    values,
-    setValues,
-    edits,
-    setEdits,
-    direct,
-    timing,
-    resetScene,
-    formato,
-    orient,
-    evento,
-    setEvent,
-    marca,
-    setBrand,
-    plan,
-    invalid,
-    launch,
-  } = useCutEdits(project, sync)
+  const editor = useCutEdits(project, sync)
+  const { levels, plan, invalid, launch, evento, marca, formato } = editor
+  const { edits, setEdits, values, timing, boards } = editor
   const state = useCut(project, levels)
   const cut = state?.cut
   const shot = plan.cenas[scene]
@@ -89,13 +73,16 @@ export function CutStudio({
             disabled={recording || (invalid && i !== step)}
             aria-pressed={i === step}
             variant={i === step ? 'secondary' : 'ghost'}
-            onClick={() => setStep(i)}
+            onClick={() => {
+              panel.current?.scrollTo(0, 0)
+              setStep(i)
+            }}
           >
             {text}
           </Button>
         ))}
         {(launch || plan.estilo === 'encaixe') && (
-          <Aspect value={formato} choose={orient} disabled={recording} />
+          <Aspect value={formato} choose={editor.orient} disabled={recording} />
         )}
       </nav>
       <div
@@ -105,6 +92,7 @@ export function CutStudio({
             ? '@[530px]/studio:grid @[530px]/studio:grid-cols-[42%_1fr] @[530px]/studio:items-start @[530px]/studio:gap-4 @[530px]/studio:space-y-0'
             : '')
         }
+        ref={panel}
         data-motion-production=""
       >
         {!state ? (
@@ -165,7 +153,7 @@ export function CutStudio({
                     max="1000000000"
                     value={shot.valor}
                     onChange={(e) =>
-                      setValues(
+                      editor.setValues(
                         new Map(values).set(
                           shot.id,
                           Math.min(1e9, Math.max(0, Number(e.target.value))),
@@ -213,11 +201,12 @@ export function CutStudio({
               {(!plan.estilo || plan.estilo === 'samba') && (
                 <Timing
                   key={shot.id}
+                  board={(value) => editor.board(shot.id, value)}
                   shot={shot}
                   plan={plan}
                   next={plan.cenas[scene + 1]}
                   cut={cut}
-                  change={(value) => direct(shot.id, value)}
+                  change={(value) => editor.direct(shot.id, value)}
                   seek={(at) => seek({ key: jump.key + 1, at })}
                 />
               )}
@@ -230,8 +219,11 @@ export function CutStudio({
                 >
                   {t('Ask the Bot')}
                 </Button>
-                {(edits.has(shot.id) || values.has(shot.id) || timing.has(shot.id)) && (
-                  <Button variant="ghost" size="sm" onClick={() => resetScene(shot.id)}>
+                {(edits.has(shot.id) ||
+                  values.has(shot.id) ||
+                  boards.has(shot.id) ||
+                  timing.has(shot.id)) && (
+                  <Button variant="ghost" size="sm" onClick={() => editor.resetScene(shot.id)}>
                     {t('Reset')}
                   </Button>
                 )}
@@ -246,12 +238,12 @@ export function CutStudio({
             reply={plan.cenas.find((c) => c.id === 'resposta')?.texto}
             changeReply={(reply) => setEdits(new Map(edits).set('resposta', reply))}
             change={(next, at) => {
-              setEvent(next)
+              editor.setEvent(next)
               if (jump.at !== at) seek({ key: jump.key + 1, at })
             }}
           />
         )}
-        {step === 1 && marca && <BrandFields brand={marca} change={setBrand} />}
+        {step === 1 && marca && <BrandFields brand={marca} change={editor.setBrand} />}
         {((step === 1 && !launch) || step === 2) && (
           <CutFiles
             project={project}
@@ -259,7 +251,8 @@ export function CutStudio({
             audio={step === 2}
             levels={levels}
             level={(id, v) => {
-              if (!launch && plan.estilo !== 'samba') return adjust(new Map(levels).set(id, v))
+              if (!launch && plan.estilo !== 'samba')
+                return editor.adjust(new Map(levels).set(id, v))
               const faixas = project.plan.faixas.map((c) => (c.id === id ? { ...c, ganho: v } : c))
 
               change({ ...project, plan: { ...project.plan, faixas } })
@@ -267,7 +260,18 @@ export function CutStudio({
             ask={ask}
           />
         )}
-        {step === 3 && <CutPlan plan={plan} ask={ask} />}
+        {step === 3 && (
+          <CutPlan
+            plan={plan}
+            ask={ask}
+            cut={active ? cut : undefined}
+            select={(index) => {
+              select(index)
+              seek({ key: jump.key + 1, at: plan.cenas[index].inicio })
+            }}
+            scene={scene}
+          />
+        )}
         {active && step === 4 && (
           <CutExport cut={cut} project={{ plan, files: project.files }} busy={busy} />
         )}

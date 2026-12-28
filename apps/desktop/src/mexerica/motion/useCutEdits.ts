@@ -4,10 +4,12 @@ import { wordsOf } from './phrasing'
 import type { Direction } from './phrasing'
 import { moveReply } from './revision'
 
+import type { ShotBoard } from './shotBoard'
 import type { WorkingCut } from './revision'
 
 export function useCutEdits(project: WorkingCut, sync: (snapshot: WorkingCut) => void) {
   const [levels, adjust] = useState(() => project.levels ?? new Map<string, number>())
+  const [boards, setBoards] = useState(() => new Map<string, ShotBoard | undefined>())
   const [timing, setTiming] = useState(() => new Map<string, Direction>())
   const [values, setValues] = useState(() => new Map<string, number>())
   const [edits, update] = useState(() => new Map<string, string>())
@@ -33,6 +35,7 @@ export function useCutEdits(project: WorkingCut, sync: (snapshot: WorkingCut) =>
         return {
           ...c,
           ...timing.get(c.id),
+          ficha: boards.has(c.id) ? boards.get(c.id) : c.ficha,
           valor: values.get(c.id) ?? c.valor,
           texto,
           visual: launch ? texto : c.visual,
@@ -40,7 +43,7 @@ export function useCutEdits(project: WorkingCut, sync: (snapshot: WorkingCut) =>
       }),
       faixas: project.plan.faixas.map((c) => ({ ...c, ganho: c.ganho * (levels.get(c.id) ?? 1) })),
     }),
-    [project, edits, timing, levels, values, formato, evento, marca, replyLocation, launch],
+    [project, edits, boards, timing, levels, values, formato, evento, marca, replyLocation, launch],
   )
   const invalid =
     launch &&
@@ -72,6 +75,12 @@ export function useCutEdits(project: WorkingCut, sync: (snapshot: WorkingCut) =>
     values,
     setValues,
     timing,
+    boards,
+    board: (id: string, value: ShotBoard) => {
+      const card = Object.values(value).some((v: unknown) => v !== undefined) ? value : undefined
+
+      setBoards(new Map(boards).set(id, card))
+    },
     resetScene: (id: string) => {
       const next = new Map(edits)
       const cues = new Map(timing)
@@ -79,6 +88,10 @@ export function useCutEdits(project: WorkingCut, sync: (snapshot: WorkingCut) =>
 
       next.delete(id)
       previous.delete(id)
+      const shots = new Map(boards)
+
+      shots.delete(id)
+      setBoards(shots)
       cues.delete(id)
       setValues(previous)
       setEdits(next)

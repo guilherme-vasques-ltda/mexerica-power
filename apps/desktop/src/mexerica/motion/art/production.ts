@@ -1,3 +1,4 @@
+import { revealFraction } from '../shotBoard.ts'
 import { wordsOf } from '../phrasing.ts'
 import type { Brand } from '../book'
 import type { Shot } from '../production'
@@ -43,6 +44,18 @@ export function paintShot(
   let anchor: { x: number; y: number; width: number } | undefined
 
   if (copy) {
+    const visibleWidth = 540 * revealFraction(shot, time)
+
+    if (visibleWidth < 540) {
+      ctx.beginPath()
+      ctx.rect(
+        shot.ficha?.mascara?.lado === 'direita' ? 540 - visibleWidth : 0,
+        0,
+        visibleWidth,
+        960,
+      )
+      ctx.clip()
+    }
     const size = copy.length <= 24 ? 68 : copy.length <= 64 ? 52 : 36
 
     ctx.font = `900 ${size}px "${brand?.fonte === 'serifa' ? 'Fraunces' : 'Nunito Variable'}", sans-serif`

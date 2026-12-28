@@ -5,6 +5,8 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { BoardControls } from './BoardControls'
+import type { ShotBoard } from './shotBoard'
 import { alignVoice } from './alignment'
 import { sharedWord } from './art/continuity'
 import { frameAt, reading, timingRange } from './phrasing'
@@ -18,6 +20,7 @@ type Props = {
   shot: Shot
   next?: Shot
   cut?: Cut
+  board: (value: ShotBoard) => void
   change: (value: Direction) => void
   seek: (at: number) => void
 }
@@ -92,13 +95,15 @@ export function Timing(props: Props) {
     change({ ritmo: shift(at), ponte: shot.ponte })
     seek(at / 30)
   }
-  if (!next && !group) return null
 
   return (
     <div className="space-y-2 text-xs" data-motion-timing="">
-      <Button size="xs" variant="secondary" aria-expanded={open} onClick={() => expand(!open)}>
-        {t('Timing and transitions')}
-      </Button>
+      <BoardControls shot={shot} seek={seek} samba={plan.estilo === 'samba'} change={props.board} />
+      {(next || group) && (
+        <Button size="xs" variant="secondary" aria-expanded={open} onClick={() => expand(!open)}>
+          {t('Timing and transitions')}
+        </Button>
+      )}
       {tight.map((g, i) => (
         <p key={i} role="status" className="break-words text-warning">
           {t('Allow more time to read')} · <bdi>{g.text}</bdi> · {(g.frames / 30).toFixed(2)} s
@@ -122,10 +127,18 @@ export function Timing(props: Props) {
                       seek(frameAt(shot.inicio + g.at) / 30)
                     }}
                   >
-                    <bdi className="truncate">{g.text}</bdi> · {(g.frames / 30).toFixed(2)} s
+                    <bdi className="truncate">{g.text}</bdi>
                   </Button>
                 ))}
               </div>
+              <p className="flex flex-wrap gap-x-3 text-secondary tabular-nums">
+                <span>
+                  {t('From first word')} · {(group.frames / 30).toFixed(2)} s
+                </span>
+                <span>
+                  {t('Full phrase')} · {(group.fullFrames / 30).toFixed(2)} s
+                </span>
+              </p>
               {group.words.length > 1 && (
                 <div className="flex flex-wrap items-center gap-1">
                   <span>{t('Words')}</span>
