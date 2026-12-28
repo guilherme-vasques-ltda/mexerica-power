@@ -113,6 +113,12 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
           ...(outcome ? { outcome } : {}),
           ...(until ? { until } : {}),
           ...(step.held === true ? { held: true } : {}),
+          ...(raw.status === 'running' &&
+          step.status === 'running' &&
+          step.usageHeld === true &&
+          !outcome
+            ? { usageHeld: true as const }
+            : {}),
           title: text(step.title) ?? '',
           status: text(step.status) ?? '',
         },

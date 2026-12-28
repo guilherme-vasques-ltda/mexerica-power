@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 
 import { botPresence } from './bot-presence'
 import { statusLabel, tabLabel } from './labels'
+import { hasUsageHold } from './request-status'
 import { useBergaEnabled } from './queries'
 import { GROUP_ORDER, TOWER_TABS, stepProgress, towerStatusOf } from './tower-model'
 import { TowerLoadMore, TowerNotice, TowerUnavailable } from './TowerChrome'
@@ -88,7 +89,9 @@ function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: Tow
       key: `request:${request.id}`,
       status: towerStatusOf(request.status),
       title: request.title,
-      note: t('{done} of {total} steps', stepProgress(request)),
+      note: hasUsageHold(request)
+        ? t('Usage limit reached')
+        : t('{done} of {total} steps', stepProgress(request)),
       updatedAt: request.createdAt,
       onOpen: () => onOpenConversation(request.originSessionId),
     })),

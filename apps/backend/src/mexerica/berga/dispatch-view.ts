@@ -36,6 +36,7 @@ export type BergaRequestView = {
     /** The condition a repeating step waits for, its limits and its attempts; absent for any other step. */
     until?: BergaUntilView
     held?: true
+    usageHeld?: true
     route?: Omit<BergaRoute, 'receiptId'>
   }[]
 }

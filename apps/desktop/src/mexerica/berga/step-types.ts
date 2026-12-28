@@ -60,4 +60,5 @@ export type BergaStep = {
   until?: BergaUntil
   /** A different report arrived after the outcome and was held for the owner to review. */
   held?: boolean
+  usageHeld?: true
 }
