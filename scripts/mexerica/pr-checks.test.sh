@@ -9,6 +9,7 @@ root="$PWD"
 dco="$root/scripts/check-dco.sh"
 ratchet="$root/scripts/mexerica/format-ratchet.mjs"
 areas="$root/scripts/mexerica/changed-areas.sh"
+last_green="$root/scripts/mexerica/last-green.sh"
 verdict="$root/scripts/mexerica/pr-checks-verdict.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -264,6 +265,30 @@ git add . && git commit --quiet -s -m "lint changed"
 areas_case "the script both lints run through selects both areas" "backend=true desktop=true "
 
 expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
+
+# ---- last green commit of main ------------------------------------------------
+git commit --quiet --allow-empty -s -m "second"
+second="$(git rev-parse HEAD)"
+git commit --quiet --allow-empty -s -m "third"
+third="$(git rev-parse HEAD)"
+green_case() {
+  local name="$1" want="$2" head="$3"
+  shift 3
+  local got
+  got="$(printf '%s\n' "$@" | bash "$last_green" "$work/repo" "$head")" || got="exit $?"
+  if [[ $got == "$want" ]]; then
+    echo "ok   - last-green: $name"
+  else
+    echo "FAIL - last-green: $name printed '$got', wanted '$want'"
+    failures=$((failures + 1))
+  fi
+}
+green_case "the newest one before this commit" "$second" "$third" "$second" "$base"
+green_case "never the commit itself, so running it again checks it again" "$base" "$second" "$second" "$base"
+green_case "never a newer commit" "$base" "$second" "$third" "$base"
+green_case "a commit Git does not have is passed over" "$base" "$second" "$(printf '1%.0s' {1..40})" "$base"
+green_case "none" "" "$base" "$second"
+git reset --quiet --hard "$base"
 
 # ---- verdict -----------------------------------------------------------------
 verdict_case() {
