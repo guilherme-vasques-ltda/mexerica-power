@@ -33,7 +33,8 @@ function fakeBucket(keys) {
 
 const ask = (path, options) =>
   worker.fetch(new Request(`${base}/${path}`, options), {
-    RELEASES: fakeBucket([artifact, ...announcements]),
+    RELEASES: fakeBucket([artifact]),
+    ANNOUNCEMENTS: fakeBucket(announcements),
     RECOVERY: fakeBucket([recovery]),
   })
 

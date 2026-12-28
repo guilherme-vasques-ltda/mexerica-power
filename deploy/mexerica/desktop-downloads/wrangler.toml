@@ -15,3 +15,7 @@ bucket_name = "mexerica-desktop-releases"
 [[r2_buckets]]
 binding = "RECOVERY"
 bucket_name = "mexerica-desktop-recovery"
+
+[[r2_buckets]]
+binding = "ANNOUNCEMENTS"
+bucket_name = "mexerica-desktop-announcements"

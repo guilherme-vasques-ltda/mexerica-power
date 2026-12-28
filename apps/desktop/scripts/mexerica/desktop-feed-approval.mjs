@@ -13,6 +13,16 @@ const ID = /^[1-9]\d{0,19}$/u
 const PAGE_SIZE = 50
 const exact = (value, pattern) => typeof value === 'string' && pattern.exec(value)?.[0] === value
 
+export function desktopReceiptAttempt(command, currentAttempt, originalAttempt) {
+  if (!exact(currentAttempt, ID)) throw new Error('Desktop run attempt is missing')
+  const attempt = command === 'receipt' ? currentAttempt : originalAttempt
+
+  if (attempt !== '1')
+    throw new Error('Desktop publication and its retries require the first complete receipt')
+
+  return attempt
+}
+
 async function lastApproved(runId, get, runUrl) {
   for (let page = 1; ; page++) {
     const entries = await get(
@@ -49,21 +59,14 @@ async function lastApproved(runId, get, runUrl) {
       if (
         run.event !== 'workflow_dispatch' ||
         run.head_branch !== 'main' ||
+        !Number.isSafeInteger(job.run_attempt) ||
+        job.run_attempt < 1 ||
         String(job.run_id) !== previousRun ||
         job.head_sha !== run.head_sha ||
         deployment.sha !== run.head_sha ||
         !exact(run.head_sha, SHA)
       )
         throw new Error('Previous Desktop approval has unexpected provenance')
-      if (job.run_attempt !== 1) {
-        if (
-          Number.isSafeInteger(job.run_attempt) &&
-          job.run_attempt > 1 &&
-          job.conclusion === 'failure'
-        )
-          continue
-        throw new Error('Previous Desktop approval has an unexpected run attempt')
-      }
       if (rollback) continue
 
       return { sha: run.head_sha, run: previousRun }

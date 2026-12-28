@@ -92,16 +92,30 @@ test('the separate publication pins the artifact and exposes release credentials
 
   assert.equal(publish.steps.length, 4)
   assert.equal(download.with['artifact-ids'], '${{ needs.conferir.outputs.artifact }}')
+  assert.equal(download.with['run-id'], '${{ github.run_id }}')
   assert.equal(download.with['digest-mismatch'], 'error')
   assert.equal(promote.env.APPROVED_DIGEST, '${{ needs.conferir.outputs.receipt_digest }}')
   assert.equal(promote.env.APPROVED_RECEIPT, '${{ needs.conferir.outputs.receipt }}')
   assert.equal(promote.env.SIGNED_POLICY, '${{ inputs.politica }}')
   assert.equal(promote.env.APPROVED_BASELINE, '${{ inputs.base_aprovada }}')
+  assert.equal(
+    promote.env.APPROVED_RECEIPT_ATTEMPT,
+    '${{ needs.conferir.outputs.receipt_attempt }}',
+  )
+  assert.equal(
+    stage.steps.at(-1).env.APPROVED_RECEIPT_ATTEMPT,
+    promote.env.APPROVED_RECEIPT_ATTEMPT,
+  )
+  assert.equal(conferir.outputs.receipt_attempt, '${{ steps.receipt.outputs.attempt }}')
   assert.match(promote.run, /desktop-feed-actions\.mjs publish/u)
   for (const [name, job] of Object.entries(workflow.jobs)) {
     if (name === 'publicar_feeds') continue
     if (name === 'preparar_feeds') {
-      assert.doesNotMatch(JSON.stringify(job), /secrets\.DESKTOP_RELEASE_/u)
+      assert.doesNotMatch(
+        JSON.stringify(job),
+        /secrets\.(?:DESKTOP_RELEASE_|DESKTOP_FEED_ANNOUNCEMENT_)/u,
+      )
+      assert.match(JSON.stringify(job), /secrets\.DESKTOP_FEED_FILES_/u)
       continue
     }
     assert.doesNotMatch(JSON.stringify(job), /secrets\.(?:DESKTOP_RELEASE_|DESKTOP_FEED_)/u)
@@ -121,7 +135,10 @@ test('rollback is a distinct approved main workflow with no feed signing credent
   assert.equal(rollback.jobs.restaurar.needs, 'revisar')
   assert.match(rollback.jobs.restaurar.if, /github\.ref == 'refs\/heads\/main'/u)
   assert.equal(rollback.concurrency.group, workflow.concurrency.group)
-  assert.doesNotMatch(JSON.stringify(rollback), /secrets\.DESKTOP_RELEASE_/u)
+  assert.doesNotMatch(
+    JSON.stringify(rollback),
+    /secrets\.(?:DESKTOP_RELEASE_|DESKTOP_FEED_FILES_)/u,
+  )
 })
 
 test('each DMG is notarized while the key is there, and checked before its feed and hashes are kept', () => {
