@@ -213,7 +213,7 @@ export const threadModeScenario: Scenario = {
     // #4602: finished, read and no longer open, the thread stays under its Task past the
     // session list's 4 s poll, and the Task's fold hides it and brings it back.
     await newTask(page)
-    const tasks = page.getByRole('tabpanel', { name: 'Tasks' })
+    const tasks = page.getByRole('tabpanel', { name: 'Jobs' })
     const thread = tasks.locator('[data-sidebar-row]').filter({ hasText: 'E2E thread' }).first()
     const light = () =>
       page.evaluate(() => {

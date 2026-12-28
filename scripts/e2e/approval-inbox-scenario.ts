@@ -91,7 +91,7 @@ export const approvalInboxScenario: Scenario = {
 /** The same call as a Task's own panel shows it, to hold the Inbox card against. */
 async function askInATask(page: Page, stack: Stack) {
   await askTask(stack, randomUUID(), `Clear the build. E2E_PERMISSION_TITLED ${inTask}`)
-  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: 'Clear the build' }).first().click()
   const approve = page.getByRole('button', { name: 'Approve once', exact: true }).last()
 

@@ -66,7 +66,7 @@ export default {
       'the code link to open in the built-in browser',
       async () => (await address.count()) > 0 && (await address.last().inputValue()) === ADDRESS,
     )
-    assert.equal(await page.getByText('Could not load runtime files').count(), 0)
+    assert.equal(await page.getByText('Could not load AI files').count(), 0)
     await page.screenshot({ path: join(artifacts, 'code-link-opened-light.png') })
     const opened = (
       await close.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')))

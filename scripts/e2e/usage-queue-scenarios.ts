@@ -82,7 +82,7 @@ export const usageQueueScenarios: Scenario[] = [
       if (/turn-interrupted|usage limit/.test(before))
         throw new Error('A fire refused for usage was recorded as failed instead of kept waiting')
       // #5355: the fires came from a Trigger, not this person, and the Task still says why it waits.
-      await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+      await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
       await page.screenshot({ path: `${artifacts}/usage-held-fires.png` })
 
       // Moved to an agent with usage left: every fire runs there.
@@ -127,7 +127,7 @@ export const usageQueueScenarios: Scenario[] = [
       rmSync(release, { force: true })
       try {
         await refuseQueued(page, stack, 'usage', 'Out of usage E2E_USAGE_LIMIT')
-        await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+        await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
         await page.screenshot({ path: `${artifacts}/usage-held-queue.png` })
         if (await page.getByText('Runs after the turn ahead').isVisible())
           throw new Error('A queue held by the usage limit says it runs after the turn ahead')
@@ -177,7 +177,7 @@ export const usageQueueScenarios: Scenario[] = [
       rmSync(release, { force: true })
       try {
         await refuseQueued(page, stack, 'key', 'Spent key E2E_KEY_LIMIT')
-        await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+        await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
         await page.screenshot({ path: `${artifacts}/key-limit-held-queue.png` })
         if (await page.getByText('Request failed').isVisible())
           throw new Error('A message refused for a spent key shows as a failed request')
@@ -216,7 +216,7 @@ export const usageQueueScenarios: Scenario[] = [
       rmSync(release, { force: true })
       await refuseQueued(page, stack, 'compact', 'Compact first E2E_COMPACTION_LIMIT')
       rmSync(release, { force: true })
-      await page.getByText(/^Out of usage\. These run when usage resets/).waitFor()
+      await page.getByText(/^Usage limit reached\. These are sent when it renews/).waitFor()
       await send(page, 'Then this E2E_DELIVERY:compact-next')
       await new Promise((resolve) => setTimeout(resolve, 8_000))
       await page.screenshot({ path: `${artifacts}/usage-compaction-held.png` })

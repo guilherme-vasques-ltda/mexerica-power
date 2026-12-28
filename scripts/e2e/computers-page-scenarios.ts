@@ -125,8 +125,8 @@ export const computersPageScenarios: Scenario[] = [
     name: 'the Computers page search says it searches runtimes, whole at any width, and finds one',
     run: async (page) => {
       await openComputers(page)
-      const search = page.getByRole('textbox', { name: 'Search runtimes' })
-      const runtimes = page.getByRole('region', { name: 'Runtimes' })
+      const search = page.getByRole('textbox', { name: 'Search AIs' })
+      const runtimes = page.getByRole('region', { name: 'AIs' })
       const rows = runtimes.getByRole('button')
       const height = await page.evaluate(() => window.innerHeight)
 

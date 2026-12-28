@@ -46,7 +46,7 @@ export const approvalFeedbackScenarios: Scenario[] = [
         // Named, so the new Task does not inherit the last one's model: checking that model
         // opens a session on the agent, which the hold above keeps waiting for about 110 s.
         await askTask(stack, sessionId, prompt, runtimeId)
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await page
           .locator('[data-sidebar-row]')
           .filter({ hasText: 'Run a safe test' })

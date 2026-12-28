@@ -28,7 +28,7 @@ type Listed = {
 /** Opens a Task on the computer, on the Claude Code set up there. */
 async function taskOn(page: Page) {
   await newTask(page)
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await pickInRow(page, LABEL, /^Claude Code/)
 }
 

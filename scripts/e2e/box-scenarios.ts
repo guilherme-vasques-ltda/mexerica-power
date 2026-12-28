@@ -210,7 +210,7 @@ export const boxScenarios: Scenario[] = [
 
         if (reason !== 'Send')
           throw new Error(`the send to be free on a Box that is away, blocked with: ${reason}`)
-        if (await page.getByRole('button', { name: 'Switch runtime' }).count())
+        if (await page.getByRole('button', { name: 'Switch AI' }).count())
           throw new Error('a Box that is away offered Switch runtime')
         await page.waitForTimeout(1_000)
         await page.screenshot({ path: join(artifacts, 'box-paused-composer.png') })
