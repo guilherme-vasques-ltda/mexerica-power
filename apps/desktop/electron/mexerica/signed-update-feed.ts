@@ -30,6 +30,7 @@ export const UPDATE_FEED_URL = desktopUpdates.url
 type Request = GenericProvider['httpRequest']
 
 const UNSIGNED = 'is not signed with the release key'
+
 export type SignedFeedProof = { clear: () => void; read: () => string | null }
 
 /** Whether an update failed because its feed lacks a valid release signature. */
