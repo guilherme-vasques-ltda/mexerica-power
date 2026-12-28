@@ -37,7 +37,10 @@ async function openUpdates(page: Page) {
 }
 
 async function close(page: Page) {
-  await page.getByRole('button', { name: 'Done' }).click()
+  await page
+    .getByRole('dialog', { name: 'Computer settings', exact: true })
+    .getByRole('button', { name: 'Done', exact: true })
+    .click()
   await page.getByText('Back to app', { exact: true }).click()
 }
 

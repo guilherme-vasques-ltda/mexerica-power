@@ -26,7 +26,7 @@ const TURN_RELEASE = join(artifacts, 'self-update-release')
 async function settingsSwitch(page: Page, label: string) {
   await page.getByRole('button', { name: `Manage ${label}` }).click()
   await page.getByRole('menuitem', { name: 'Settings…' }).click()
-  await page.getByRole('switch', { name: SWITCH }).waitFor()
+  await page.getByRole('dialog', { name: 'Computer settings', exact: true }).waitFor()
 }
 
 // Where Update stops on this stack: starting the install on the Box (resumeBox) needs a URL
@@ -88,14 +88,16 @@ export const computerUpdateScenarios: Scenario[] = [
       try {
         for (const enabled of [false, true]) {
           await openComputers(page)
-          const toggle = page.getByRole('switch', { name: SWITCH })
+          const settings = page.getByRole('dialog', { name: 'Computer settings', exact: true })
+          const toggle = settings.getByRole('switch', { name: SWITCH })
+          const done = settings.getByRole('button', { name: 'Done', exact: true })
 
           // The dialog reads the card once, as it opens, and the computer's report of the last
           // change takes a few seconds to reach the card: reopened until it shows that report.
           await until(`the switch to show ${String(!enabled)}`, async () => {
             await settingsSwitch(page, SELF_UPDATING)
             if ((await toggle.getAttribute('aria-checked')) === String(!enabled)) return true
-            await page.getByRole('button', { name: 'Done' }).click()
+            await done.click()
             await toggle.waitFor({ state: 'detached' })
 
             return false
@@ -106,7 +108,7 @@ export const computerUpdateScenarios: Scenario[] = [
           })
           if (!enabled)
             await page.screenshot({ path: join(artifacts, 'computer-auto-update-off.png') })
-          await page.getByRole('button', { name: 'Done' }).click()
+          await done.click()
           await page.getByText('Back to app', { exact: true }).click()
         }
       } finally {
