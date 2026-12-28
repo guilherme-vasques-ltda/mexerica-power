@@ -7,6 +7,7 @@ import { bool } from './env'
  */
 export function mexericaGateReadsConfig() {
   return {
+    peopleDates: bool('MEXERICA_SCHEDULED_PEOPLE_DATES', false),
     enabled: bool('MEXERICA_SCHEDULED_READS_GATES', true),
   }
 }

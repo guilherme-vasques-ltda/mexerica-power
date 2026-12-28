@@ -48,6 +48,7 @@ export type ReadsTestInput = {
   gate: ReadsGateBody
   userId: string
   teamId: string
+  timeZone?: string
   /** The Trigger being edited, so the test compares with what its real runs saw. */
   source?: { source: 'trigger'; sourceId: string }
   enabled: boolean
@@ -68,7 +69,13 @@ export async function testReadsGate(input: ReadsTestInput): Promise<ReadsTestRes
         : null
       const prev = stored?.configHash === readsConfigHash(gate) ? stored.steps : undefined
 
-      return await evaluateSteps(gate, prev, { userId, teamId }, deps.port, deps.now())
+      return await evaluateSteps(
+        gate,
+        prev,
+        { userId, teamId, timeZone: input.timeZone },
+        deps.port,
+        deps.now(),
+      )
     })()
     const evaluated = await withTimeout(
       work,

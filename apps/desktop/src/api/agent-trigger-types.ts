@@ -20,6 +20,7 @@ export type AgentTriggerComposio = {
 /** A check before waking by reads (MEP-1574); another kind of gate is shown as set, never edited here. */
 export type AgentTriggerReadsStep =
   | { op: 'conversation_new_messages'; sessionId: string; greaterThan?: number }
+  | { op: 'people_date'; label: string; personId?: string }
   | { op: 'notes_changed'; category?: string; greaterThan?: number }
   | {
       op: 'task_status'

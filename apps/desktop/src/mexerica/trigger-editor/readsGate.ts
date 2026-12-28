@@ -10,7 +10,12 @@ export const announcesGateReads = (value: unknown) =>
   (value as { gateReads?: unknown } | null | undefined)?.gateReads === 1
 
 export const MAX_READ_STEPS = 4
-export const READ_OPS = ['conversation_new_messages', 'notes_changed', 'task_status'] as const
+export const READ_OPS = [
+  'conversation_new_messages',
+  'notes_changed',
+  'task_status',
+  'people_date',
+] as const
 export const TASK_STATUSES = ['open', 'completed', 'archived', 'missing'] as const
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
@@ -51,8 +56,15 @@ const asStep = (value: unknown): ReadsStepDraft | null => {
 
   return {
     op,
-    target: textOf(op === 'task_status' ? step.taskId : step.sessionId),
-    category: typeof step.category === 'string' ? step.category : '',
+    target: textOf(
+      op === 'people_date' ? step.personId : op === 'task_status' ? step.taskId : step.sessionId,
+    ),
+    category:
+      op === 'people_date'
+        ? textOf(step.label)
+        : typeof step.category === 'string'
+          ? step.category
+          : '',
     greaterThan: String(typeof step.greaterThan === 'number' ? step.greaterThan : 0),
     to: to ?? '',
   }
@@ -88,6 +100,10 @@ function toStep(step: ReadsStepDraft): AgentTriggerReadsStep | null {
   const target = step.target.trim()
   const category = step.category.trim()
 
+  if (step.op === 'people_date')
+    return category && category.length <= 80 && (!target || UUID.test(target))
+      ? { op: step.op, label: category, ...(target ? { personId: target } : {}) }
+      : null
   if (step.op === 'conversation_new_messages')
     return target && target.length <= 128
       ? { op: step.op, sessionId: target, ...(greaterThan ? { greaterThan } : {}) }
@@ -124,11 +140,13 @@ export function readsGateInput(
 }
 
 const stepKey = (step: ReadsStepDraft) =>
-  step.op === 'notes_changed'
-    ? [step.op, step.category.trim(), step.greaterThan]
-    : step.op === 'task_status'
-      ? [step.op, step.target.trim(), step.to]
-      : [step.op, step.target.trim(), step.greaterThan]
+  step.op === 'people_date'
+    ? [step.op, step.category.trim(), step.target]
+    : step.op === 'notes_changed'
+      ? [step.op, step.category.trim(), step.greaterThan]
+      : step.op === 'task_status'
+        ? [step.op, step.target.trim(), step.to]
+        : [step.op, step.target.trim(), step.greaterThan]
 
 /** True when the draft differs from the saved check in anything the server keeps. */
 export const readsGateChanged = (before: ReadsGateDraft | null, after: ReadsGateDraft | null) =>
@@ -152,6 +170,12 @@ export function readsGatePatch(
   | { patch?: never; problem: GateProblem } {
   if (!readsGateChanged(before, after)) return {}
   if (!after) return { patch: { scheduledGate: null } }
+  if (
+    !after.consent &&
+    after.steps.some((step) => step.op === 'people_date') &&
+    (!before || readsGateChanged({ ...before, consent: false }, after))
+  )
+    return { problem: 'consent' }
   if (before?.consent && !after.consent)
     return { patch: { scheduledGate: { kind: 'reads', ownerConsent: false } } }
   const input = readsGateInput(after, { needsConsent: true })

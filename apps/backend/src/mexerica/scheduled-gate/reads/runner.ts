@@ -11,7 +11,7 @@ import { releaseGateSlot, tryAcquireGateSlot } from '../concurrency'
 
 import { liveGatePauseDeps, pauseAfterErrors } from './auto-pause'
 import { ReadsFailure, withTimeout } from './failure'
-import { liveDestinationPrivate } from './destination'
+import { liveDestinationPrivate, privatePeopleDestination } from './destination'
 import { liveReadsPort } from './reader'
 import { standingOf } from './standing'
 import { loadLiveSource } from './source'
@@ -53,7 +53,9 @@ export const liveReadsDeps = (): ReadsDeps => ({
   loadSource: loadLiveSource,
   isMember: async (userId, teamId) => Boolean(await getTeamMembership(userId, teamId)),
   destinationPrivate: (live) =>
-    liveDestinationPrivate(live.userId, live.teamId, live.targetSessionId),
+    (live.gate.steps.some((s) => s.op === 'people_date')
+      ? privatePeopleDestination
+      : liveDestinationPrivate)(live.userId, live.teamId, live.targetSessionId),
   pauseDeps: liveGatePauseDeps,
   now: () => new Date(),
 })
@@ -166,7 +168,13 @@ export async function runReadsGate(input: ReadsRunInput): Promise<GateEvaluation
               ? stored.steps
               : undefined
 
-          return await evaluateSteps(gate, prev, ref, deps.port, now)
+          return await evaluateSteps(
+            gate,
+            prev,
+            { ...ref, timeZone: live.timeZone },
+            deps.port,
+            now,
+          )
         })(),
         deps.timeoutMs ?? gate.timeoutMs ?? READS_DEFAULT_TIMEOUT_MS,
       )
