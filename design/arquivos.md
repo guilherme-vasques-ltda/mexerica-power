@@ -50,3 +50,9 @@ Quando o servidor anuncia o recurso, a ação secundária na conta abre o seleto
 ### PDF anexado
 
 O nome do PDF abre a prévia no painel da conversa. O botão de baixar continua independente. Durante a leitura, mostre o indicador de carregamento com o nome acessível do arquivo.
+
+## Pedidos de ajuste do Drive
+
+Em Compartilhar, o link de revisão de um documento aparece separado do link público comum. Quem gerencia o documento confere o título, a versão e o texto antes de criar o convite. O documento de um Bot não oferece esse convite. A pessoa copia o link de revisão ou desliga o acesso. Há um convite aberto por documento, com prazo de sete dias e uma resposta de até 2.000 caracteres. Qualquer pessoa com o endereço pode responder. O convite registra a versão apresentada, sem atestar a identidade do visitante nem comprovar leitura.
+
+A página do visitante mostra só título, versão, texto simples e um campo para pedir alterações. Editar o próximo rascunho preserva a versão do convite. Arquivar o documento, sair da equipe, revogar o convite ou responder encerra o acesso. No computador, a Caixa mostra o pedido externo, data, versão comentada e versão atual se houver diferença. Recusar encerra o pedido. Preparar ajuste pede a escolha de um Bot e verifica a conversa privada. A versão e o pedido são inseridos como citações no rascunho. A pessoa decide se envia e quando compartilha uma versão nova. Se a versão não estiver disponível, não se usa a mais recente em seu lugar.

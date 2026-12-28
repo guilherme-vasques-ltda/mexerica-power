@@ -10,6 +10,7 @@ import { deleteForever } from '../bot-storage/trash'
 
 import { actorFor, denied, permissions } from './access'
 
+import type { Invitation } from './reviews'
 import type { Actor } from './access'
 import type { DriveComment, DriveGrant, DriveTarget, DriveVersion } from './contract'
 import type { BotStorageContext } from '../bot-storage/files'
@@ -29,6 +30,7 @@ export type Revision = DriveVersion & {
  * revisions (MEP-427); `text` and `quote` here only on a comment written before that.
  */
 export type StoredComment = Omit<DriveComment, 'text' | 'quote' | 'unavailable'> & {
+  external?: 'pending' | 'accepted' | 'declined'
   fileId?: string
   text?: string
   quote?: string
@@ -40,6 +42,7 @@ export type DocumentRow = DriveTarget & {
   head: Revision
   history: Revision[]
   published?: Revision
+  review?: Invitation
   publicationId?: string
   comments: StoredComment[]
   grants: DriveGrant[]
@@ -58,6 +61,11 @@ export async function ensureIndexes() {
     documents().createIndex({ teamId: 1, ownerId: 1 }),
     documents().createIndex({ teamId: 1, 'grants.id': 1 }),
     documents().createIndex({ teamId: 1, 'published.version': 1 }),
+    documents().createIndex({ 'review.token': 1 }, { unique: true, sparse: true }),
+    documents().createIndex(
+      { teamId: 1, 'comments.external': 1 },
+      { partialFilterExpression: { 'comments.external': 'pending' } },
+    ),
     dropWordIndex(),
   ]).catch((error: unknown) => {
     indexes = undefined

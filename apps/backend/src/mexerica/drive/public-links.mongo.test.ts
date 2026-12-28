@@ -158,6 +158,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       s3: false,
       driveServerDisk: true,
       publicLinks: true,
+      reviews: true,
     }
     ctx = storageContext()
     const chat = {
@@ -193,6 +194,111 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  async function issue(doc: string, version = 1) {
+    const url = `${docs}/${doc}/review`
+
+    await json(call(owner, url, 'POST', { action: 'invite', version }))
+    const { review } = await json<{ review: { url: string; id: string } }>(call(owner, url))
+
+    return { url, path: new URL(review.url).pathname, id: review.id }
+  }
+  const feedback = (path: string, text = 'Trocar a data') =>
+    app.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ text }).toString(),
+    })
+  const pending = (user: string) =>
+    json<{ items: { id: string; text: string }[] }>(call(user, `/teams/${team}/drive/reviews`))
+
+  test('one guest, one revision and one human decision, no internal comments or new draft exposed', async () => {
+    const doc = await write(owner, { scope: 'team' })
+    const edit = (version: number, content: string) =>
+      json(
+        call(owner, `${docs}/${doc.id}`, 'PATCH', {
+          version,
+          change: {
+            action: 'edit',
+            title: 'Resultado',
+            folder: '',
+            content,
+            template: false,
+            automatic: version !== 1,
+          },
+        }),
+      )
+
+    await edit(1, 'versão 2')
+    await json(
+      call(owner, `${docs}/${doc.id}`, 'PATCH', {
+        version: 2,
+        change: { action: 'comment', text: 'privado' },
+      }),
+    )
+    await edit(2, 'versão 3 <b>texto</b>')
+    const { url, path } = await issue(doc.id, 3)
+
+    await edit(3, 'versão 4')
+    const html = await (await visit(path)).text()
+
+    expect(html).toContain('versão 3 &lt;b&gt;texto&lt;/b&gt;')
+    expect(html).not.toContain('versão 4')
+    expect(html).not.toContain('privado')
+    expect((await feedback(path)).status).toBe(200)
+    expect((await feedback(path)).status).toBe(404)
+    expect((await visit(path)).status).toBe(404)
+    expect((await pending(viewer)).items).toHaveLength(0)
+    const { items } = await pending(owner)
+
+    expect(items).toMatchObject([{ version: 3, current: 4, text: 'Trocar a data' }])
+    const normal = await json<DriveDoc>(call(owner, `${docs}/${doc.id}`))
+
+    expect(normal.comments.map((c) => c.text)).toEqual(['privado'])
+    expect(JSON.stringify(await documents().findOne({ _id: doc.id }))).not.toContain(
+      'Trocar a data',
+    )
+    const decision = (user: string) =>
+      call(user, url, 'POST', { action: 'accept', id: items[0]!.id })
+
+    expect((await decision(viewer)).status).toBe(404)
+    const pair = await Promise.all([decision(owner), decision(editor)])
+
+    expect(pair.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409])
+    expect(await pair.find((r) => r.ok)!.json()).toMatchObject({
+      version: 3,
+      content: 'versão 3 <b>texto</b>',
+      text: 'Trocar a data',
+    })
+    expect((await pending(owner)).items).toHaveLength(0)
+  })
+
+  test('revoke, expire, decline and disable independently of ordinary reading', async () => {
+    const doc = await write(owner, {})
+    const normal = await shared(owner, personal, 'document', doc.id)
+    const a = await issue(doc.id)
+
+    await json(call(owner, a.url, 'POST', { action: 'revoke', id: a.id }))
+    expect((await feedback(a.path)).status).toBe(404)
+    const b = await issue(doc.id)
+
+    await documents().updateOne({ _id: doc.id }, { $set: { 'review.expiresAt': new Date(0) } })
+    expect((await visit(b.path)).status).toBe(404)
+    const c = await issue(doc.id)
+
+    expect((await feedback(c.path)).status).toBe(200)
+    const { items } = await pending(owner)
+
+    await json(call(owner, c.url, 'POST', { action: 'decline', id: items[0]!.id }))
+    expect((await pending(owner)).items).toHaveLength(0)
+    const d = await issue(doc.id)
+
+    config.mexericaBotStorage = { ...config.mexericaBotStorage, reviews: false }
+    expect((await visit(d.path)).status).toBe(404)
+    expect((await feedback(d.path)).status).toBe(404)
+    expect((await call(owner, d.url)).status).toBe(404)
+    expect((await visit(normal.path)).status).toBe(200)
   })
 
   test('a file opens as a plain page and only downloads, whatever it holds', async () => {

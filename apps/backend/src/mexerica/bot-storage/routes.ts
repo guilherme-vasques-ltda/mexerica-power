@@ -8,6 +8,7 @@ import { config } from '@/config'
 
 import { registerBotDeletionRoutes } from '../bot-deletion/routes'
 import { registerPublicLinks } from '../drive/public-links'
+import { registerGuestReview } from '../drive/review-page'
 import { registerPublicPages } from '../drive/public-page'
 import { registerDrive } from '../drive/routes'
 import { registerPrototypeRoutes } from '../prototypes/routes'
@@ -40,6 +41,7 @@ export function botStorageCapabilities(
     device?: boolean
     botDeletion?: boolean
     publicLinks?: boolean
+    reviews?: boolean
     pages?: boolean
   },
 ) {
@@ -60,6 +62,7 @@ export function botStorageCapabilities(
           driveFolders: true,
           // The server copies a file, beside the original or into another folder of its space.
           driveCopy: true,
+          ...(settings.publicLinks && settings.reviews ? { driveReviews: true } : {}),
           ...(settings.publicLinks ? { drivePublicLinks: true } : {}),
         }
       : {}),
@@ -130,7 +133,10 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
 
   registerPublicLinks(app, '/channels/:sessionId', groupAccess, linksOn)
   registerPublicLinks(app, '/teams/:teamId', teamAccess, linksOn)
-  registerDrive(app, shared, requireShared, linksOn)
+  registerDrive(app, shared, requireShared, linksOn, () => {
+    linksOn()
+    if (!settings().reviews) unavailable()
+  })
   registerPrototypeRoutes(app, ready, () => settings().pageComments !== false)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {
@@ -198,6 +204,13 @@ export function createBotStorageObjectRoutes(deps: Partial<BotStorageRouteDeps> 
   const all = { ...liveDeps, ...deps }
   const app = objectRoutes(all)
 
+  registerGuestReview(app, () => {
+    const current = all.settings()
+
+    return current.enabled && current.shared && current.publicLinks && current.reviews
+      ? all.context(current)
+      : null
+  })
   registerPublicPages(app, () => {
     const current = all.settings()
 
