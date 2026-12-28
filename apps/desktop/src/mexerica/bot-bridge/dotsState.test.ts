@@ -6,6 +6,7 @@ import {
   missedCheckIn,
   checkInWords,
   DEFAULT_CHECK_IN,
+  dotsScheduleText,
   dotsSetupMessage,
   dotsStateText,
   privateConnectorName,
@@ -20,6 +21,31 @@ test('Dots says when it checks in and when it last came', () => {
   assert.match(
     dotsStateText({ kind: 'seen', at: new Date(now - 120_000).toISOString() }, now),
     /^Dots last checked in /u,
+  )
+})
+
+test('Dots distinguishes fetch from saved reply and flags a later missed check-in', () => {
+  const at = new Date(now - 120_000).toISOString()
+
+  assert.equal(dotsStateText({ kind: 'fetched', at }, now), 'Dots fetched your message 2 min. ago')
+  assert.equal(dotsStateText({ kind: 'answered', at }, now), 'Reply from Dots saved 2 min. ago')
+  for (const kind of ['fetched', 'answered'] as const)
+    assert.match(dotsStateText({ kind, at }, now + 1_200_000, now), /^Dots did not check in at /u)
+  assert.equal(dotsStateText({ kind: 'paused' }, now, now), 'External Bot paused')
+})
+
+test('a late check-in is detected and shown in the configured zone even with a fractional UTC offset', () => {
+  const schedule = { from: 9, to: 9, timeZone: 'Asia/Kathmandu' }
+  const link = { seenAt: '2026-12-20T02:01:00Z', schedule }
+  // 09:00 in Kathmandu is 03:15 UTC.
+  const slot = Date.parse('2026-12-20T03:15:00Z')
+  const late = slot + 20 * 60_000
+
+  assert.equal(missedCheckIn(link, late - 1), undefined)
+  assert.equal(missedCheckIn(link, late), slot)
+  assert.equal(
+    dotsStateText({ kind: 'waiting' }, late, slot, schedule.timeZone),
+    'Dots did not check in at 9:00 AM',
   )
 })
 
@@ -43,6 +69,10 @@ test('the default check-in is every hour from 9 to 17 in São Paulo, with its sc
 
   assert.equal(words.cron, '0 9-17 * * *')
   assert.match(words.text, /from 9:00 AM to 5:00 PM \(.*Bras[ií]lia.*\), every day/u)
+  assert.equal(
+    dotsScheduleText(DEFAULT_CHECK_IN),
+    `Dots checks in ${words.text}. Messages sent outside those hours wait for the next check-in.`,
+  )
 })
 
 test('the message for Dots says who it is for, who decides and how to check in, never an address', () => {

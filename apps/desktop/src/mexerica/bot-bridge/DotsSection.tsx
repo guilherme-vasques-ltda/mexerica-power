@@ -5,7 +5,7 @@ import { t } from '../../i18n'
 import { bridgeState } from './connectionState'
 import { CheckInHoursForm } from './CheckInHoursForm'
 import {
-  checkInWords,
+  dotsScheduleText,
   dotsSetupMessage,
   dotsStateText,
   linkHours,
@@ -39,9 +39,9 @@ export function DotsSection({
   const now = useNow()
   const state = bridgeState(bot, channel, now)
   const missed = missedCheckIn(bot, now)
-  const text = dotsStateText(state, now, missed)
   const name = privateConnectorName(bot)
   const hours = linkHours(bot)
+  const text = dotsStateText(state, now, missed, hours.timeZone)
   const seen = typeof bot.seenAt === 'string'
   const message = (
     <CopyButton value={dotsSetupMessage(name, hours)} label={t('Copy message for Dots')} />
@@ -127,12 +127,7 @@ export function DotsSection({
         <p className="text-[13px] text-secondary">
           {t('Dots keeps running in ChatGPT; Mexerica only carries the conversation to it.')}
         </p>
-        <p className="text-[13px] text-secondary">
-          {t(
-            'Dots checks in {when}. A message sent outside those hours is answered at the next check-in.',
-            { when: checkInWords(hours).text },
-          )}
-        </p>
+        <p className="text-[13px] text-secondary">{dotsScheduleText(hours)}</p>
       </header>
       {seen && hoursForm}
       {seen ? (
