@@ -69,6 +69,10 @@ async function verifyBytes(key, approved, response) {
   return file.firstByte
 }
 
+/** A retention rule answers this for a key that exists, even to a write that never replaces. */
+const lockedObject = async (response) =>
+  (await response.text()).includes('<Code>ObjectLockedByBucketPolicy</Code>')
+
 export function desktopFeedStore({ files, announcements } = {}, send = fetch) {
   const request = (url, options) =>
     send(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(WAIT) })
@@ -124,6 +128,7 @@ export function desktopFeedStore({ files, announcements } = {}, send = fetch) {
     )
 
     if (response.status === 412) return false
+    if (expected === null && response.status === 409 && (await lockedObject(response))) return false
     requireThat(response.status === 200, `Cannot write ${key}: HTTP ${response.status}`)
 
     return true

@@ -166,6 +166,8 @@ async function site(t) {
       for await (const chunk of req) chunks.push(chunk)
       if (fail.stage === name) return res.writeHead(503).end()
       if (fail.conflict === name) return res.writeHead(412).end()
+      if (before && fail.locked?.test(name))
+        return res.writeHead(409).end(`<Error><Code>${fail.lockCode}</Code></Error>`)
       const matches = before
         ? req.headers['if-match'] === before.etag
         : req.headers['if-none-match'] === '*'
@@ -553,6 +555,30 @@ test('a retry after the announcement changed verifies the same release without p
     /not newer/u,
   )
   assert.equal(objects.get(DESKTOP_ANNOUNCEMENT), live)
+})
+
+test('retries continue when a retention rule holds the files and backups already written', async (t) => {
+  const { store, objects, fail } = await site(t)
+  const candidate = await release(t, '9.4.0', keypair())
+
+  await stageDesktopFiles({ ...candidate, store })
+  fail.conflict = DESKTOP_ANNOUNCEMENT
+  await assert.rejects(publishDesktopAnnouncement({ ...candidate, store }), /while publishing/u)
+  fail.conflict = null
+  const held = new Map(objects)
+
+  assert.ok([...held.keys()].some((name) => name.startsWith('rollback/')))
+  fail.locked = /^(?:rollback|desktop\/releases)\//u
+  fail.lockCode = 'ObjectLockedByBucketPolicy'
+  await stagedPublication({ ...candidate, store })
+  for (const [name, data] of held) assert.equal(objects.get(name), data)
+  assert.ok(objects.has(DESKTOP_ANNOUNCEMENT))
+  await assert.rejects(
+    store.put(DESKTOP_ANNOUNCEMENT, Buffer.from('{}'), objects.get(DESKTOP_ANNOUNCEMENT).etag),
+    /HTTP 409/u,
+  )
+  fail.lockCode = 'OperationAborted'
+  await assert.rejects(stageDesktopFiles({ ...candidate, store }), /HTTP 409/u)
 })
 
 test('a failed first announcement is closed to readers and can be published again', async (t) => {

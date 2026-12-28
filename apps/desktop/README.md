@@ -169,6 +169,12 @@ rotation starts a separate record of the highest announced version, with the
 minimum stated in the offline policy. It never enables downgrades of an
 installed app.
 
+After a rollback, do not approve the withdrawn run again: it would put that
+version back. Restoring the first, empty announcement carries no signature, so
+an app that already prepared the update does not warn that it was withdrawn. To
+withdraw a version with that warning, restore a signed announcement, revoke the
+key in the recovery policy or publish a higher version.
+
 ### One-time setup
 
 1. **Apple Developer Program** ($99/yr) — enroll at
