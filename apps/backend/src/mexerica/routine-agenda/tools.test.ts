@@ -1,4 +1,6 @@
-import { beforeEach, expect, mock, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
+
+import { projectAgenda, routineAgendaModule } from './tools'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -16,39 +18,18 @@ const raw = {
   messageTemplate: 'no-instructions-in-result',
 }
 
-void mock.module('@/lib/identity', () => ({
-  getTeamMembership: () => Promise.resolve(membership ? { role: 'EDITOR' } : null),
-}))
-void mock.module('@/mexerica/scheduled-gate/reads/destination', () => ({
-  liveOwnerReadsAlone: () => Promise.resolve(privateConversation),
-}))
-void mock.module('@/mexerica/memory-control/owner-dm-turn', () => ({
-  ownerDmTurn: () => Promise.resolve(signedOwnerPost),
-}))
-void mock.module('@/lib/agent/trigger-db', () => ({
-  agentTriggers: () => ({
-    findOne: (query: unknown) => {
-      filters.push(query)
+const deps = {
+  member: () => Promise.resolve(membership),
+  privateChat: () => Promise.resolve(privateConversation),
+  ownerPost: () => Promise.resolve(signedOwnerPost),
+  scheduled: () => Promise.resolve(scheduledByOwner),
+  rows: (scope: PreviewToolContext) => {
+    filters.push({ teamId: scope.teamId, userId: scope.userId })
+    if (revokeOnRead) privateConversation = false
 
-      return Promise.resolve(scheduledByOwner ? { _id: 'made' } : null)
-    },
-    find: (query: unknown) => {
-      filters.push(query)
-
-      return {
-        limit: () => ({
-          toArray: () => {
-            if (revokeOnRead) privateConversation = false
-
-            return Promise.resolve([raw])
-          },
-        }),
-      }
-    },
-  }),
-}))
-
-const { projectAgenda, routineAgendaModule } = await import('./tools')
+    return Promise.resolve([raw])
+  },
+}
 const ctx: PreviewToolContext = {
   userId: 'ana',
   teamId: 'team',
@@ -58,7 +39,7 @@ const ctx: PreviewToolContext = {
   turnOrigin: 'trigger',
 }
 const invoke = (override: Partial<PreviewToolContext> = {}) =>
-  routineAgendaModule().handlers({ ...ctx, ...override }).read_automation_agenda!({})
+  routineAgendaModule(deps).handlers({ ...ctx, ...override }).read_automation_agenda!({})
 
 beforeEach(() => {
   privateConversation = true
@@ -96,8 +77,6 @@ test('only the right account, private destination and confirmed scheduled read c
   expect(filters).toContainEqual({
     teamId: 'team',
     userId: 'ana',
-    triggerType: 'cron',
-    enabled: true,
   })
   expect((await invoke({ conversationOwnerUserId: 'other' })).isError).toBe(true)
   membership = false

@@ -50,7 +50,43 @@ export function projectAgenda(rows: readonly AgendaRow[], now: Date) {
 
 const scopeOf = ({ teamId, userId }: PreviewToolContext) => ({ teamId, userId })
 
-async function allowed(ctx: PreviewToolContext): Promise<boolean> {
+type AgendaAccess = {
+  member: (ctx: PreviewToolContext) => Promise<boolean>
+  privateChat: (ctx: PreviewToolContext) => Promise<boolean>
+  ownerPost: (ctx: PreviewToolContext) => Promise<boolean>
+  scheduled: (ctx: PreviewToolContext) => Promise<boolean>
+  rows: (ctx: PreviewToolContext) => Promise<AgendaRow[]>
+}
+
+const live: AgendaAccess = {
+  member: async ({ userId, teamId }) => Boolean(await getTeamMembership(userId, teamId)),
+  privateChat: ({ userId, teamId, sessionId }) => liveOwnerReadsAlone(userId, teamId, sessionId),
+  ownerPost: ownerDmTurn,
+  scheduled: async (ctx) =>
+    Boolean(
+      await agentTriggers().findOne(
+        {
+          ...scopeOf(ctx),
+          targetSessionId: ctx.sessionId,
+          triggerType: 'cron',
+          enabled: true,
+          dedupeKey: /^agenda-preview:[a-f0-9]{64}$/u,
+          $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
+        },
+        { projection: { _id: 1 } },
+      ),
+    ),
+  rows: (ctx) =>
+    agentTriggers()
+      .find(
+        { ...scopeOf(ctx), triggerType: 'cron', enabled: true },
+        { projection: { _id: 0, name: 1, cronExpression: 1, timeZone: 1, expiresAt: 1 } },
+      )
+      .limit(MAX_ROWS + 1)
+      .toArray(),
+}
+
+async function allowed(ctx: PreviewToolContext, deps: AgendaAccess): Promise<boolean> {
   if (
     !ctx.turnKey ||
     ctx.slackThread ||
@@ -58,29 +94,15 @@ async function allowed(ctx: PreviewToolContext): Promise<boolean> {
     (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId
   )
     return false
-  if (!(await getTeamMembership(ctx.userId, ctx.teamId))) return false
-  if (!(await liveOwnerReadsAlone(ctx.userId, ctx.teamId, ctx.sessionId))) return false
+  if (!(await deps.member(ctx)) || !(await deps.privateChat(ctx))) return false
   if (ctx.turnHuman === true && ctx.turnOrigin === 'user') return true
   if (ctx.turnOrigin !== 'trigger') return false
-  if (await ownerDmTurn(ctx)) return true
 
-  // A scheduled reader must be a private Bot the owner explicitly scheduled from the agenda preview.
-  return Boolean(
-    await agentTriggers().findOne(
-      {
-        ...scopeOf(ctx),
-        targetSessionId: ctx.sessionId,
-        triggerType: 'cron',
-        enabled: true,
-        dedupeKey: /^agenda-preview:[a-f0-9]{64}$/u,
-        $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
-      },
-      { projection: { _id: 1 } },
-    ),
-  )
+  // Only a signed owner post or a private Bot opted in by the owner's agenda schedule can read.
+  return (await deps.ownerPost(ctx)) || deps.scheduled(ctx)
 }
 
-export function routineAgendaModule(): PreviewToolModule {
+export function routineAgendaModule(deps: AgendaAccess = live): PreviewToolModule {
   return {
     definitions: [
       {
@@ -92,16 +114,10 @@ export function routineAgendaModule(): PreviewToolModule {
     ],
     handlers: (ctx) => ({
       [AGENDA]: async () => {
-        if (!(await allowed(ctx))) return unavailable()
-        const rows = await agentTriggers()
-          .find(
-            { ...scopeOf(ctx), triggerType: 'cron', enabled: true },
-            { projection: { _id: 0, name: 1, cronExpression: 1, timeZone: 1, expiresAt: 1 } },
-          )
-          .limit(MAX_ROWS + 1)
-          .toArray()
+        if (!(await allowed(ctx, deps))) return unavailable()
+        const rows = await deps.rows(ctx)
 
-        if (!(await allowed(ctx))) return unavailable()
+        if (!(await allowed(ctx, deps))) return unavailable()
 
         return toolResult({
           nextSevenDays: projectAgenda(rows.slice(0, MAX_ROWS), new Date()),
