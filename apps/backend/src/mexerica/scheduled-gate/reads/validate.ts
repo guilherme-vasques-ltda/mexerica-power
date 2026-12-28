@@ -31,6 +31,9 @@ const count = z.number().int().min(0).max(READS_MAX_COUNT)
 
 const stepSchema = z.discriminatedUnion('op', [
   z
+    .object({ op: z.literal('people_date'), label: text(80), personId: z.guid().optional() })
+    .strict(),
+  z
     .object({
       op: z.literal('conversation_new_messages'),
       sessionId: text(READS_MAX_ID_LENGTH),
@@ -98,6 +101,9 @@ export function parseReadsGate(
     )
   }
   const body = parseReadsGateBody(raw)
+
+  if (body.steps.some((step) => step.op === 'people_date') && !config.mexericaGateReads.peopleDates)
+    throw new AppError(403, 'gate_reads_disabled', 'People date checks are turned off')
 
   return {
     kind: 'reads',

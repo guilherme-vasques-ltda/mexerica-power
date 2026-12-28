@@ -9,6 +9,7 @@ import { getTrigger } from '@/lib/agent/trigger-service'
 import { AppError } from '@/lib/errors'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
+import { privatePeopleDestination } from './destination'
 import { testReadsGate } from './dry-run'
 import { liveReadsDeps } from './runner'
 import { gateStateKey, mongoGateStateStore } from './state'
@@ -64,16 +65,27 @@ export function createGateReadsRoutes() {
       throw new AppError(400, 'invalid_scheduled_gate', 'scheduledGate is required')
     const gate = parseReadsGateBody(raw as Record<string, unknown>)
 
-    return c.json(
-      await testReadsGate({
-        gate,
-        userId: actor.userId,
-        teamId: trigger.teamId,
-        source: { source: 'trigger', sourceId: triggerId },
-        enabled: config.mexericaGateReads.enabled,
-        deps: liveReadsDeps(),
-      }),
-    )
+    const people = gate.steps.some((step) => step.op === 'people_date')
+    const allowed = async () =>
+      trigger.triggerType === 'cron' &&
+      (await privatePeopleDestination(actor.userId, trigger.teamId!, trigger.targetSessionId))
+
+    if (people && !(await allowed()))
+      throw new AppError(403, 'gate_reads_destination_shared', 'Private task required')
+    const result = await testReadsGate({
+      timeZone: trigger.timeZone,
+      gate,
+      userId: actor.userId,
+      teamId: trigger.teamId,
+      source: { source: 'trigger', sourceId: triggerId },
+      enabled: config.mexericaGateReads.enabled,
+      deps: liveReadsDeps(),
+    })
+
+    if (people && !(await allowed()))
+      throw new AppError(403, 'gate_reads_destination_shared', 'Private task required')
+
+    return c.json(result)
   })
 
   return app

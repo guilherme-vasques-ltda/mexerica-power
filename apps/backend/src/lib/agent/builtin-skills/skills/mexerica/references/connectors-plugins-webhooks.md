@@ -201,3 +201,7 @@ The **Plugins** page (`Installed`, `Available`, `Updates`; Desktop) lists, in `A
 For a team Google client, copy the redirect URLs shown in its settings into Google Cloud Console. Official MCP connectors with a server callback show the OAuth redirect URL on their details page. Desktop-only loopback connections choose their port at sign-in.
 
 A linked GitHub issue wakes its Task on assignment, closing and reopening. A closed issue stays quiet until it reopens. The app ignores its own events.
+
+### Email reminders in Berga (Desktop preview, off by default)
+
+**Reminder** appears on eligible one-to-one messages in Gmail connected directly in Email. Turn on Berga's Email notices first. Consent is separate for checking Sent in the chosen conversation. Use the private Control tower to inspect, edit, snooze or dismiss. Disconnecting or switching off Email clears these reminders. There is no automatic sending or access for Bots. See the Berga guide for how the two directions work.

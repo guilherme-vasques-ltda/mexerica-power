@@ -17,6 +17,8 @@ import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { PanelResizeHandle } from '../PanelResizeHandle'
 
+import { FollowUps } from '../mail/FollowUps'
+
 import { ComputerOffer } from './ComputerOffer'
 import { LazyTowerFeed } from './LazyTower'
 import { BERGA_NAME } from './name'
@@ -156,6 +158,9 @@ export function BergaCompanionPanel({ ws, teamId, user }: Props) {
         onOpenComputers={() => ws.openSettingsSection('workspace.computers')}
         onOpenTower={() => show('tower')}
       />
+      {!tower && sessionId && (
+        <FollowUps key={sessionId} scope={{ teamId, userId: user.id }} compact />
+      )}
       {sessionId && (
         <div
           className={

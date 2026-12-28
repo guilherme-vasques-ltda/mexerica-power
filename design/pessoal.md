@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Datas em tarefas privadas
+
+O piloto depende de `MEXERICA_SCHEDULED_PEOPLE_DATES`, desligado por padrão. Quando as checagens e Pessoas estiverem disponíveis, o editor da rotina com horário oferece uma data pelo nome exato. Escolha todos ou uma pessoa. Mostrar os campos conferidos antes de pedir autorização. Se mudar a seleção, exigir novo aceite. A tarefa recebe apenas o sinal de coincidência, sem dados do contato. Editar as instruções ou o horário suspende a permissão anterior. A leitura geral de Pessoas segue indisponível.
+
 ## Desktop v5
 
 - **Minhas tarefas** mostra os filtros com contagens e a busca local em títulos e notas. A busca restringe as tarefas exibidas. As contagens e o progresso continuam a representar o conjunto completo. Em **Hoje**, o anel acompanha a contagem escrita. Atrasadas ficam separadas do progresso do dia. Cada grupo pode ser recolhido, inclusive o de concluídas. O título da tarefa usa 15 px e os detalhes, 13 px.

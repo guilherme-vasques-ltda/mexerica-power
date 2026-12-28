@@ -2,8 +2,10 @@
 // owner's private data, so it only works while the Trigger wakes a conversation that is the owner's
 // alone: not a chat, not an outside channel or a bridge linked to it, nobody invited and not open
 // to the team.
+import { config } from '@/config'
 import { generalAccessOf } from '@/lib/agent/db/access'
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { projectBotOfSession } from '@/mexerica/projects/bot-wall'
 import { AppError } from '@/lib/errors'
 import { externalLinks, internal, privateAppTask } from '@/mexerica/internal-audience'
 
@@ -25,6 +27,16 @@ export function isPrivateDestination(
     conversation.kind !== 'channel' &&
     !(conversation.participantIds?.length ?? 0) &&
     generalAccessOf(conversation) === 'none',
+  )
+}
+
+export async function privatePeopleDestination(userId: string, teamId: string, sessionId?: string) {
+  return Boolean(
+    config.mexericaGateReads.peopleDates &&
+    sessionId &&
+    (await liveDestinationPrivate(userId, teamId, sessionId)) &&
+    (await liveOwnerReadsAlone(userId, teamId, sessionId)) &&
+    !(await projectBotOfSession(sessionId)),
   )
 }
 
