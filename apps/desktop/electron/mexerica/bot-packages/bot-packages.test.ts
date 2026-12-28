@@ -52,7 +52,8 @@ test('the ZIP carries every skill, and routines that are off', async () => {
     assert.equal(manifest.source.packageId, id)
     for (const skill of skills) assert.ok(files[`skills/${skill.key}/SKILL.md`], skill.key)
     assert.ok(manifest.bots[0]!.schedules.every((routine) => !routine.requestedEnabled))
-    assert.deepEqual(await botTemplateBundle(id), botPackageBundle(id))
+    // ZIP entries use the current time. Compare every path and byte across the two entry points.
+    assert.deepEqual(unzipSync(await botTemplateBundle(id)), files)
   }
 })
 
