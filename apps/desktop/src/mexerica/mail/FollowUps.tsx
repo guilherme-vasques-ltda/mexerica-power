@@ -3,9 +3,11 @@ import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
+import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
@@ -103,7 +105,7 @@ function Reminder({ item, scope }: { item: FollowUpCard; scope: MailScope }) {
       {draftFor(item) && (
         <div>
           <textarea
-            className="w-full rounded-md border border-default p-1"
+            className={`${fieldClass} min-h-20 py-1`}
             aria-label={t('Draft')}
             value={draft ?? draftFor(item)}
             onChange={(e) => setDraft(e.target.value)}
@@ -138,22 +140,26 @@ function Reminder({ item, scope }: { item: FollowUpCard; scope: MailScope }) {
           title={source.subject}
           onClose={() => setSource(undefined)}
           footer={
-            <FollowUpButton
-              message={source}
-              scope={scope}
-              address={item.address}
-              current={item}
-              onClose={() => setSource(undefined)}
-            />
+            <ModalFooter>
+              <FollowUpButton
+                message={source}
+                scope={scope}
+                address={item.address}
+                current={item}
+                onClose={() => setSource(undefined)}
+              />
+            </ModalFooter>
           }
         >
-          <div dir="auto" className="min-h-60 break-words whitespace-pre-wrap">
-            {source.html === null ? (
-              source.text
-            ) : (
-              <MessageFrame html={source.html} images={false} />
-            )}
-          </div>
+          <ModalBody>
+            <div dir="auto" className="min-h-60 break-words whitespace-pre-wrap">
+              {source.html === null ? (
+                source.text
+              ) : (
+                <MessageFrame html={source.html} images={false} />
+              )}
+            </div>
+          </ModalBody>
         </Modal>
       )}
     </li>
@@ -209,7 +215,7 @@ export function FollowUps({ scope, compact = false }: { scope: MailScope; compac
       </Button>
       {open && (
         <Modal open title={t('Reminder')} onClose={() => setOpen(false)}>
-          {list}
+          <ModalBody>{list}</ModalBody>
         </Modal>
       )}
     </>

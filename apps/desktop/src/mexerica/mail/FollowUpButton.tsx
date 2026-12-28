@@ -7,6 +7,7 @@ import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
 import { mailError, mailErrorCode } from './errors'
@@ -124,12 +125,14 @@ function Schedule({
       title={t('Reminder')}
       onClose={busy ? undefined : close}
       footer={
-        <Button disabled={!enabled} onClick={() => void save()}>
-          {t('Save')}
-        </Button>
+        <ModalFooter>
+          <Button disabled={!enabled} onClick={() => void save()}>
+            {t('Save')}
+          </Button>
+        </ModalFooter>
       }
     >
-      <div className="space-y-3 text-sm text-secondary">
+      <ModalBody className="space-y-3">
         <div className="break-words">
           <div className="font-medium text-primary" dir="auto">
             {message.subject}
@@ -163,7 +166,7 @@ function Schedule({
           <label className="block">
             {t('Reference')} · {t('Subject')}
             <input
-              className={fieldClass}
+              className={`${fieldClass} h-9`}
               type="text"
               inputMode="numeric"
               maxLength={16}
@@ -176,7 +179,7 @@ function Schedule({
         <label className="block">
           {t('Deadline')} · <bdi>{timeZone}</bdi>
           <input
-            className={fieldClass}
+            className={`${fieldClass} h-9`}
             type="datetime-local"
             value={date}
             aria-invalid={!!date && !valid}
@@ -195,7 +198,7 @@ function Schedule({
           <Checkbox checked={agree} onCheckedChange={setAgree} />
           {t('Let Berga check this conversation, including Sent. Nothing will be sent.')}
         </label>
-      </div>
+      </ModalBody>
     </Modal>
   )
 }
