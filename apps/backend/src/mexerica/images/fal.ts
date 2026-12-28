@@ -197,8 +197,8 @@ const status = z.object({
 })
 const fileToken = z.object({ token: z.string().regex(/^[\x21-\x7e]{1,8192}$/u) })
 const result = z.object({
-  images: z.array(z.object({ url: z.string().max(2048) })).length(1),
-  has_nsfw_concepts: z.array(z.boolean()).nullish(),
+  images: z.tuple([z.object({ url: z.string().max(2048) })]),
+  has_nsfw_concepts: z.tuple([z.boolean()]),
 })
 
 export const readRequestId = (bytes: Uint8Array) => parsed(submitted, bytes)?.request_id ?? null
@@ -219,9 +219,9 @@ export function readResult(
 ): { url: string } | { problem: 'blocked' | 'bad_file' } {
   const answer = parsed(result, bytes)
 
-  // An image held back by the safety check comes as a black picture.
-  if (answer?.has_nsfw_concepts?.some(Boolean)) return { problem: 'blocked' }
-  const url = answer?.images[0]?.url
+  if (!answer) return { problem: 'bad_file' }
+  if (answer.has_nsfw_concepts[0]) return { problem: 'blocked' }
+  const url = answer.images[0].url
 
-  return url && onHost(url, FILE_HOSTS) ? { url } : { problem: 'bad_file' }
+  return onHost(url, FILE_HOSTS) ? { url } : { problem: 'bad_file' }
 }

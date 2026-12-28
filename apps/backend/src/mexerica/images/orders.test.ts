@@ -386,7 +386,13 @@ function lifeOfAnOrder(stores: () => Stores) {
     [
       'a file on another host',
       'bad_file',
-      { result: () => answer(200, { images: [{ url: 'https://evil.example/a.jpg' }] }) },
+      {
+        result: () =>
+          answer(200, {
+            images: [{ url: 'https://evil.example/a.jpg' }],
+            has_nsfw_concepts: [false],
+          }),
+      },
     ],
     [
       'an image held back by the safety check',
@@ -407,6 +413,51 @@ function lifeOfAnOrder(stores: () => Stores) {
     await pursueImage(world.deps, _id)
     expect(await read(_id)).toMatchObject({ state: 'failed', problem })
     expect(world.saved.size).toBe(0)
+  })
+
+  test.each([
+    ['missing', undefined],
+    ['null', null],
+    ['empty', []],
+    ['extra verdict', [false, false]],
+    ['conflicting verdicts', [false, true]],
+    ['wrong type', ['false']],
+  ])('a %s safety result is not fetched or saved', async (_label, verdict) => {
+    world.state.answers.result = () =>
+      answer(200, { images: [{ url: FILE_URL }], has_nsfw_concepts: verdict })
+    const { _id } = await confirmed()
+
+    await pursueImage(world.deps, _id)
+    const order = await read(_id)
+
+    expect(imageOrderView(order, world.state.now)).toMatchObject({
+      state: 'failed',
+      problem: 'bad_file',
+    })
+    expect(order.file).toBeUndefined()
+    expect(world.saved.size).toBe(0)
+    expect(world.calls.map(callOf)).toEqual(['submit', 'status', 'result'])
+  })
+
+  test('without an answer to the safety check nothing is fetched or saved', async () => {
+    world.state.answers.result = () => noAnswer(true)
+    const { _id } = await confirmed()
+
+    await pursueImage(world.deps, _id)
+    expect(await read(_id)).toMatchObject({ state: 'running' })
+    world.pass(GIVE_UP_MS + 1)
+    await sweepImages(world.deps)
+    const order = await read(_id)
+
+    expect(imageOrderView(order, world.state.now)).toMatchObject({
+      state: 'uncertain',
+      problem: 'lost',
+    })
+    expect(order.file).toBeUndefined()
+    expect(world.saved.size).toBe(0)
+    expect(world.count('submit')).toBe(1)
+    expect(world.count('result')).toBe(2)
+    expect(world.count('download')).toBe(0)
   })
 
   test('without room nothing is sent, and a file that no longer fits is said', async () => {
@@ -529,7 +580,9 @@ test('the most an image costs is rounded up to the megapixel', () => {
 
 test('only an address on one of the file hosts is taken from a result', () => {
   const urlOf = (url: string) =>
-    readResult(new TextEncoder().encode(JSON.stringify({ images: [{ url }] })))
+    readResult(
+      new TextEncoder().encode(JSON.stringify({ images: [{ url }], has_nsfw_concepts: [false] })),
+    )
 
   expect(urlOf(FILE_URL)).toEqual({ url: FILE_URL })
   for (const url of [
