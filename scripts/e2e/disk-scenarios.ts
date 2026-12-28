@@ -26,7 +26,7 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-disk')
         await page.getByText('ACK E2E_DELIVERY:before-disk').waitFor()
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await page
           .getByText(`moved this task from Claude Code in E2E fixture agent to`)
@@ -108,7 +108,7 @@ export const diskScenarios: Scenario[] = [
         await newTask(page)
         await send(page, 'On the fixture E2E_DELIVERY:before-box-disk')
         await page.getByText('ACK E2E_DELIVERY:before-box-disk').waitFor()
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, BOX, /Claude Code/)
         await page
           .getByText(`moved this task from Claude Code in E2E fixture agent to`)

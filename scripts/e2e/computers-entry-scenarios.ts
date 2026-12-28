@@ -10,7 +10,7 @@ import type { Scenario } from './ui.ts'
 /** Settings › Computers is open; closing it leaves `behind` where it was. */
 async function expectComputersInSettings(page: Page, shot: string, behind: Locator) {
   await page.getByText('Back to app', { exact: true }).waitFor()
-  await page.getByRole('textbox', { name: 'Search runtimes' }).waitFor()
+  await page.getByRole('textbox', { name: 'Search AIs' }).waitFor()
   // The list loads after the frame.
   await page.waitForTimeout(500)
   await page.screenshot({ path: join(artifacts, shot) })
@@ -20,11 +20,8 @@ async function expectComputersInSettings(page: Page, shot: string, behind: Locat
 }
 
 async function manageFromRuntimeMenu(page: Page, within: Locator) {
-  await within
-    .getByRole('button', { name: /^Runtime:/ })
-    .first()
-    .click()
-  await page.getByRole('menuitem', { name: 'Manage computers and runtimes' }).click()
+  await within.getByRole('button', { name: /^AI:/ }).first().click()
+  await page.getByRole('menuitem', { name: 'Manage computers and AI' }).click()
 }
 
 export const computersEntryScenarios: Scenario[] = [
@@ -50,7 +47,7 @@ export const computersEntryScenarios: Scenario[] = [
       await openBotTask(page)
       const task = page.locator('.t-bot-task-mode')
 
-      await task.getByRole('button', { name: 'Toggle task summary' }).waitFor()
+      await task.getByRole('button', { name: 'Toggle job summary' }).waitFor()
       await manageFromRuntimeMenu(page, task)
       await expectComputersInSettings(page, 'computers-entry-bot-task.png', task)
     },

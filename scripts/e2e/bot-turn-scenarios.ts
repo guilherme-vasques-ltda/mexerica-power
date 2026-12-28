@@ -21,7 +21,7 @@ export const botTurnScenarios: Scenario[] = [
       await openBotTask(page)
       const task = page.locator('.t-bot-task-mode:visible')
 
-      await task.getByRole('button', { name: 'Toggle task summary' }).waitFor()
+      await task.getByRole('button', { name: 'Toggle job summary' }).waitFor()
       // The Task slides in from the right; its header is measured once it has arrived.
       await page.waitForFunction(() => {
         const box = document.querySelector('.t-bot-task-mode')?.getBoundingClientRect()
@@ -53,7 +53,7 @@ export const botTurnScenarios: Scenario[] = [
       await page.keyboard.type(`Out of usage E2E_USAGE_LIMIT ${marker}`)
       await page.keyboard.press('Enter')
       await task.getByText('You’ve hit your usage limit').last().waitFor()
-      await task.getByRole('button', { name: 'Switch runtime' }).click()
+      await task.getByRole('button', { name: 'Switch AI' }).click()
       const lists = page.getByRole('menu')
 
       await lists.first().waitFor()

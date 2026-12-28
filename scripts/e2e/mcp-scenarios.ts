@@ -148,7 +148,7 @@ export const mcpScenarios: Scenario[] = [
         `the E2E team in nuphos_list_teams, got ${JSON.stringify(teams)}`,
       )
       await askOverMcp(tool, stack.teamId, 'E2E_DELIVERY:mcp')
-      await page.getByRole('tab', { name: 'Tasks' }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
       await page
         .getByText(prompt('E2E_DELIVERY:mcp'), { exact: true })
         .filter({ visible: true })

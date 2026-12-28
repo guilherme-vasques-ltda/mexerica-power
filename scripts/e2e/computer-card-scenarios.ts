@@ -113,7 +113,7 @@ export const computerCardScenarios: Scenario[] = [
         const next = { ...call, question: WITHDRAWN_NEXT }
 
         await newTask(page)
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, WITHDRAWN_LABEL, /^Claude Code/)
         await send(
           page,
@@ -214,7 +214,7 @@ export const computerCardScenarios: Scenario[] = [
           .filter({ visible: true })
           .first()
           .click()
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await page.getByText(/I.m done \(handed back after \S+\)/u).waitFor({ timeout: 30_000 })
         if ((await page.getByText('You’re in control').count()) > 0)
           throw new Error('The desktop is still held after I’m done')

@@ -25,7 +25,7 @@ async function openTeamGeneral(page: Page) {
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
-  await page.getByRole('combobox', { name: 'Search Bots and tasks' }).fill('Team settings')
+  await page.getByRole('combobox', { name: 'Search Bots and jobs' }).fill('Team settings')
   await page.getByRole('option', { name: 'Team settings' }).first().click()
   await page.getByText("Manage your team's name and icon.", { exact: true }).waitFor()
 }
@@ -76,7 +76,7 @@ export const emailDomainScenarios: Scenario[] = [
 
       try {
         await openTeamGeneral(theirs.page)
-        await theirs.page.getByText('Team ID', { exact: true }).waitFor()
+        await theirs.page.getByText('Team code', { exact: true }).waitFor()
         must(
           (await theirs.page.getByRole('heading', { name: 'Allowed email domains' }).count()) === 0,
           'no domain section for the public-provider admin when no domain is enabled',

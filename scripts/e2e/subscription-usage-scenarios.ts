@@ -164,7 +164,7 @@ export const subscriptionUsageScenarios: Scenario[] = [
         await openComputers(page)
         for (const computer of computers) {
           const row = page
-            .getByRole('region', { name: 'Runtimes' })
+            .getByRole('region', { name: 'AIs' })
             .getByRole('button')
             .filter({ hasText: computer.label })
 
@@ -191,7 +191,7 @@ export const subscriptionUsageScenarios: Scenario[] = [
           if (computer.name === 'runs-out')
             await page
               .locator('aside[aria-label]')
-              .getByText('Bots and Tasks on this runtime')
+              .getByText('Bots and Jobs on this AI')
               .waitFor({ timeout: 30_000 })
           for (const [width, wide] of [
             [1920, true],

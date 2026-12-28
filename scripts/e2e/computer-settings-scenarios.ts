@@ -30,7 +30,7 @@ async function openUpdates(page: Page) {
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
-  await page.getByRole('combobox', { name: 'Search Bots and tasks' }).fill('User settings')
+  await page.getByRole('combobox', { name: 'Search Bots and jobs' }).fill('User settings')
   await page.getByRole('option', { name: 'User settings' }).first().click()
   await page.getByRole('navigation').getByText('Updates', { exact: true }).click()
 }

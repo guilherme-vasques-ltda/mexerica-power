@@ -74,7 +74,7 @@ export const customRuntimeScenarios: Scenario[] = [
     name: 'a Task on the custom runtime runs the program',
     run: async (page) => {
       await newTask(page)
-      await page.getByRole('button', { name: /^Runtime:/ }).click()
+      await page.getByRole('button', { name: /^AI:/ }).click()
       await pickInRow(page, hostname(), /Custom ACP/)
       await send(page, 'Say hello, custom runtime')
       await page.getByText(REPLY).filter({ visible: true }).first().waitFor({ timeout: 120_000 })

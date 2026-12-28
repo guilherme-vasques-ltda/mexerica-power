@@ -44,7 +44,7 @@ export async function newTaskOn(page: Page, label: string) {
 
   await newTask(page)
   // The computer's row opens its runtimes, named by agent alone.
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await pickInRow(page, label, /^Claude Code/)
 }
 

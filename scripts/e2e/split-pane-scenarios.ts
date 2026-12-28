@@ -32,7 +32,7 @@ export const splitPaneScenarios: Scenario[] = [
       // Split, with the Task in the new pane: both panes can be closed from their headers.
       await page.keyboard.press('Escape')
       await page.keyboard.press('Control+d')
-      await page.getByRole('tab', { name: 'Tasks' }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).click()
       await openRow(page, 'Beside a Bot E2E_DELIVERY:split')
       await reply.waitFor()
       await expectClose('split beside the Bot chat', 2)
