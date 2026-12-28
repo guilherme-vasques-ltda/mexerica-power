@@ -45,6 +45,8 @@ export type NuphosUserDoc = {
 }
 
 export type NuphosTeamDoc = {
+  memoryOff?: boolean
+  instructionsOff?: boolean
   /** Approval claims serialize with team/member revocation on this document. */
   discordApprovalFence?: string
   cloudCheckoutFence?: string
@@ -59,6 +61,7 @@ export type NuphosTeamDoc = {
   /** Unset is `private`. */
   bindingShareDefault?: string
   members: {
+    instructionsOff?: boolean
     userId: ObjectId
     role: NuphosTeamRole
     joinedAt: Date

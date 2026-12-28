@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // HTML, Markdown and XLSX files opened for preview in the dock (an agent's pushed
 // file, a chat attachment), shown by the artifact tab: HTML in the locked
 // file frame (no script, no network), Markdown as a document, XLSX as a
@@ -23,7 +24,7 @@ export type SpreadsheetSource = {
   channelId?: string
   size: number | null
 }
-const spreadsheets = new Map<string, { title: string; source: SpreadsheetSource }>()
+const binary = new Map<string, { kind: 'pdf' | 'xlsx'; title: string; source: SpreadsheetSource }>()
 const listeners = new Set<() => void>()
 
 const HTML_FILE = /\.(html?|xhtml)$/i
@@ -90,14 +91,23 @@ export function subscribeFilePreviews(listener: () => void): () => void {
   }
 }
 
-/** Hold only the scoped source for XLSX; never workbook bytes or executable content. */
-export function putSpreadsheetPreview(id: string, title: string, source: SpreadsheetSource): void {
-  spreadsheets.delete(id)
-  spreadsheets.set(id, { title, source })
-  while (spreadsheets.size > MAX_PREVIEWS) spreadsheets.delete(spreadsheets.keys().next().value!)
+function putBinary(kind: 'pdf' | 'xlsx', id: string, title: string, source: SpreadsheetSource) {
+  binary.delete(id)
+  binary.set(id, { kind, title, source })
+  while (binary.size > MAX_PREVIEWS) binary.delete(binary.keys().next().value!)
   for (const listener of listeners) listener()
 }
-
+export const putSpreadsheetPreview = (id: string, title: string, source: SpreadsheetSource) =>
+  putBinary('xlsx', id, title, source)
+export const putPdfPreview = (id: string, title: string, source: SpreadsheetSource) =>
+  putBinary('pdf', id, title, source)
 export function readSpreadsheetPreview(id: string) {
-  return spreadsheets.get(id)
+  const value = binary.get(id)
+
+  return value?.kind === 'xlsx' ? value : undefined
+}
+export function readPdfPreview(id: string) {
+  const value = binary.get(id)
+
+  return value?.kind === 'pdf' ? value : undefined
 }

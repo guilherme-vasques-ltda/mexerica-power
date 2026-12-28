@@ -201,3 +201,5 @@ Available when connected to `https://api.mexerica.app` and enabled on the server
 
 - If your team has a Mexerica Cloud Box, look for it in **Computers**. The list shows whether the Box is online, offline or suspended. A suspended Box is not just offline: reconnecting or waking it does not restore access. Ask support about payment, cancellation or exporting your data. Do not try to delete the computer to end the subscription.
 - A Box does not include AI. The local purchase preview uses fictitious offers, never charges or opens a checkout, and is not available in the normal app. iPhone and Android show the linked computer's status only. There is no purchase or subscription command in the CLI.
+
+In Computers, the runtime button includes the engine version when the computer reports it. On iPhone, a failed update shows the version still installed if available. You receive an email after adding a passkey when email delivery is configured.

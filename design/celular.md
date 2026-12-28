@@ -40,3 +40,5 @@ Lugares (iPhone, Ajustes › Lugares, `apps/ios/nuphos-ios/Mexerica/Places/`): l
 ## Equipes e grupos
 
 No iPhone e no Android, convite e domínio para a mesma equipe dão lugar a uma escolha pelo convite. A confirmação da entrada independe da atualização da lista. Ao criar um grupo, uma inclusão parcial preserva a conversa para nova tentativa. O seletor de colegas diferencia erro de lista vazia. O perfil explica quais caracteres o nome de usuário aceita.
+
+Ao renomear um Bot, envie apenas os campos alterados desde a abertura da tela. No iPhone, se a atualização falhar, mantenha a versão instalada visível ao lado do aviso quando o servidor a informar.

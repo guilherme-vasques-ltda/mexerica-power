@@ -5,6 +5,8 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 import { encryptGoogleOAuthClientSecret } from '@/lib/byos/secrets'
+import { callbackUrl } from '@/lib/personal-credentials/exchange'
+import { GOOGLE_PROVIDERS } from '@/lib/personal-credentials/google'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
@@ -64,6 +66,7 @@ googleOAuthClientRoutes.get('/', async (c) => {
     clientId: doc?.googleOAuthClient?.clientId ?? null,
     composio,
     directOAuth,
+    redirectUris: GOOGLE_PROVIDERS.map(callbackUrl).filter((uri) => uri !== null),
   })
 })
 

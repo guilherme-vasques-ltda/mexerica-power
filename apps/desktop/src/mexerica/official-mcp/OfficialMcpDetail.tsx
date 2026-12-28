@@ -1,3 +1,4 @@
+import { CopyableValue } from '../../views/bind-account/shared'
 import { useState } from 'react'
 
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -183,7 +184,18 @@ export function OfficialMcpDetail({
           ? `${t('Your Bots')}: ${t('Read only')} · ${t('Private upload')}: ${t('Only you')}`
           : officialMcpDescription(provider.id)
       }
-      notice={!provider.available && <TurnOnRequest name={provider.name} />}
+      notice={
+        !provider.available ? (
+          <TurnOnRequest name={provider.name} />
+        ) : (
+          provider.redirectUri && (
+            <div className="min-w-0 text-xs text-secondary">
+              {t('OAuth redirect URL')}
+              <CopyableValue value={provider.redirectUri} />
+            </div>
+          )
+        )
+      }
       accounts={shown ? views : null}
       bots={bots}
       {...(provider.available &&

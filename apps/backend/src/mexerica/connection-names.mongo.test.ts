@@ -154,6 +154,11 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
         },
       ],
     })
+    const current = (await (await request(personal + '?accountKeys=1', alice)).json()) as {
+      credentials: PersonalCredentialSummary[]
+    }
+
+    expect(current.credentials[0]?.accountKey).toMatch(/^[a-f0-9]{64}$/u)
     const [entry] = await list(names, alice)
 
     expect(entry?.displayName).toBe('original-label')

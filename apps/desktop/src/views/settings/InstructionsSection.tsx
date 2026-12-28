@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
+import { ContextSwitches } from '../../mexerica/memory-center/ContextSwitches'
 
 import { api } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -99,6 +100,14 @@ export function InstructionsSection({
   return (
     <div>
       <SectionHeader title={GROUPS[scope].header} description={GROUPS[scope].headerDescription} />
+      {team && listing && (
+        <ContextSwitches
+          key={team.id}
+          teamId={team.id}
+          scope={scope}
+          admin={team.role === 'ADMINISTRATOR'}
+        />
+      )}
       {scope === 'personal' && (
         <p className="mb-4 text-[12.5px] text-secondary">
           {t(
