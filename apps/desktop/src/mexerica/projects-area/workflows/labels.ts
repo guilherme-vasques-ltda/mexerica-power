@@ -183,6 +183,8 @@ export function stageStateLabel(state: StageState, paused: boolean): string {
   switch (state) {
     case 'done':
       return t('Done')
+    case 'queued':
+      return runStatusLabel(state)
     case 'current':
       return paused ? t('Paused') : t('In progress')
     case 'waiting':

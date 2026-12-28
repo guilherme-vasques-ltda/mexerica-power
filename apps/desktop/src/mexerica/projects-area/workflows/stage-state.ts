@@ -9,6 +9,7 @@ import type {
 
 export type StageState =
   | 'done'
+  | 'queued'
   | 'current'
   | 'waiting'
   | 'pending'
@@ -52,6 +53,7 @@ export function stageStates(
     }
     if (index < run.stageIndex) return 'done'
     if (index > run.stageIndex) return 'pending'
+    if (run.status === 'queued') return 'queued'
     if (run.status === 'waiting_approval' && stage.kind === 'human_approval') return 'waiting'
 
     return 'current'
