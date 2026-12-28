@@ -113,7 +113,6 @@ export function isDrivePage(active: string): active is DrivePage {
 export function isFullWidthTeamPage(active: string): boolean {
   return (
     active === 'team.home' ||
-    active === 'team.schedule' ||
     active === PERSONAL_TASKS_PAGE ||
     active === 'team.integrations' ||
     active === 'team.accounts' ||
