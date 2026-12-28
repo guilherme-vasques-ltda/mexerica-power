@@ -9,9 +9,8 @@ import { authorizeGestao } from './authorize'
 import { operationBody } from './body'
 import { accountCodeFor } from './connector-report'
 import { CHANNEL_HEADERS, NonceMemory, verifyChannel } from './channel'
-import { isPeopleCapability } from './contract'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
-import { claimNonce as claimSharedNonce } from './nonces'
+import { claimNonce as claimSharedNonce, requiresWriteNonce } from './nonces'
 import { operationScope } from './operation-scope'
 import { createOperations, termHmacFor } from './operations'
 import { endGestaoSession } from './sessions'
@@ -158,11 +157,9 @@ export function createGestaoApp(deps: Deps) {
     const step = exact ? signIn[key] : undefined
 
     if (!operation && !step) return c.json({ error: { code: 'not_found' } }, 404)
-    if (
-      operation &&
-      isPeopleCapability(operation.capability) &&
-      !(await claimNonce(c.req.header(CHANNEL_HEADERS.nonce) ?? ''))
-    )
+    const nonce = c.req.header(CHANNEL_HEADERS.nonce) ?? ''
+
+    if (operation?.capability === 'people.read' && (await claimNonce(nonce)) !== 'claimed')
       return c.json({ error: { code: 'not_found' } }, 404)
     const parsed = await operationBody(c.req.raw, channel.bodyHash)
 
@@ -225,6 +222,12 @@ export function createGestaoApp(deps: Deps) {
     decision.capabilities = scope.capabilities(decision.capabilities)
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
+    if (requiresWriteNonce(operation.capability)) {
+      const claim = await claimNonce(nonce)
+
+      if (claim === 'repeated') return c.json({ error: { code: 'request_repeated' } }, 409)
+      if (claim === 'unavailable') return c.json({ error: { code: 'write_unavailable' } }, 503)
+    }
     const limited =
       general.hit(decision.operator.id, at.getTime()) ||
       (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime())) ||

@@ -46,6 +46,7 @@ function entry(role: GestaoRole, options: { recordFails?: boolean } = {}) {
       return Promise.resolve()
     },
     nonces: new NonceMemory(),
+    claimNonce: () => Promise.resolve('claimed'),
     now: () => NOW,
     data: { stock },
   })
