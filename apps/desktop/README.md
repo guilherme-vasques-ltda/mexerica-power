@@ -143,10 +143,16 @@ node apps/desktop/scripts/mexerica/desktop-feed-external.mjs before desktop-rece
 Check the source, tools, version, run attempt, artifact and receipt. The
 receipt lists the release-sensitive files changed since the previous
 approval. The first publication needs an explicit, already reviewed tools
-revision as its baseline. Paste the check's line into the approval. Actions
-signs, conditionally replaces the announcement and verifies the origin; no
-unpublished signature leaves that job. Then run the same command with
-`after` to verify the public announcement and its downloads.
+revision as its baseline. Review the complete public check before approving;
+no comment is required. Actions signs, conditionally replaces the announcement
+and verifies the origin; no unpublished signature leaves that job. Then run
+the same command with `after` to verify the public announcement and its downloads.
+
+If preparation fails or approval is refused, use **Re-run failed jobs** on the
+same run. It reuses the original sealed artifact and receipt, checks any
+files already present and still requires approval. Do not use **Re-run all
+jobs**; a new build cannot replace previously staged bytes. Keep the original
+artifact and receipt until the release decision is final.
 
 The workflow saves a verified backup and its SHA-256 in the run summary. A
 failed check does not automatically undo the release. To restore the backup,

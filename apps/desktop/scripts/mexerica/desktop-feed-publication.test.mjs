@@ -28,7 +28,7 @@ import {
   verifiedFeed,
 } from '../../electron/mexerica/signed-update-feed.ts'
 
-import { checkPublicDesktopRelease, requirePublicCheckApproval } from './desktop-feed-external.mjs'
+import { checkPublicDesktopRelease } from './desktop-feed-external.mjs'
 import {
   publishDesktopAnnouncement,
   restoreDesktopAnnouncement,
@@ -36,7 +36,11 @@ import {
 } from './desktop-feed-publication.mjs'
 import { signRecovery } from './desktop-feed-recovery-sign.mjs'
 import { makeReceipt, signDesktopFeeds } from './desktop-feed-release.mjs'
-import { DESKTOP_FEED_BUCKET, desktopFeedStore } from './desktop-feed-store.mjs'
+import {
+  DESKTOP_ANNOUNCEMENT_BUCKET,
+  DESKTOP_FILES_BUCKET,
+  desktopFeedStore,
+} from './desktop-feed-store.mjs'
 import { checkDesktopBridgeChannel } from './publicar-downloads.mjs'
 
 const digest = (bytes, algorithm = 'sha256', encoding = 'hex') =>
@@ -132,7 +136,8 @@ async function site(t) {
   const server = createServer(async (req, res) => {
     const origin = req.url.startsWith('/origin/')
     const path = req.url.split('?')[0].replace(/^\/(?:origin|edge)\//u, '')
-    const name = origin ? path.replace(`${DESKTOP_FEED_BUCKET}/`, '') : path
+    const bucket = origin ? path.split('/')[0] : null
+    const name = bucket ? path.slice(bucket.length + 1) : path
     const before = objects.get(name)
 
     requests.push({
@@ -142,7 +147,18 @@ async function site(t) {
       range: req.headers.range,
       cache: req.headers['cache-control'],
     })
-    if (origin && name === DESKTOP_RECOVERY) return res.writeHead(403).end()
+    if (origin) {
+      const announced = name.endsWith('.json')
+      const permitted = announced ? DESKTOP_ANNOUNCEMENT_BUCKET : DESKTOP_FILES_BUCKET
+      const account = announced ? 'announcements-fixture' : 'files-fixture'
+
+      if (
+        name === DESKTOP_RECOVERY ||
+        bucket !== permitted ||
+        !req.headers.authorization?.includes(`Credential=${account}/`)
+      )
+        return res.writeHead(403).end()
+    }
     if (!origin && fail.publicForbidden) return res.writeHead(403).end()
     if (req.method === 'PUT' && origin) {
       const chunks = []
@@ -194,18 +210,24 @@ async function site(t) {
     () => new Promise((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
   )
   const origin = `http://127.0.0.1:${server.address().port}`
-  const store = desktopFeedStore(
-    {
-      R2_ACCOUNT_ID: 'a'.repeat(32),
-      R2_DOWNLOADS_ACCESS_KEY_ID: 'disposable-test-id',
-      R2_DOWNLOADS_SECRET_ACCESS_KEY: 'disposable-test-value',
-    },
-    (url, options) => {
-      const parsed = new URL(url)
-      const side = parsed.hostname.endsWith('.r2.cloudflarestorage.com') ? 'origin' : 'edge'
+  const credentials = (name) => ({
+    R2_ACCOUNT_ID: 'a'.repeat(32),
+    R2_DOWNLOADS_ACCESS_KEY_ID: `${name}-fixture`,
+    R2_DOWNLOADS_SECRET_ACCESS_KEY: 'disposable-test-value',
+  })
+  const send = (url, options) => {
+    const parsed = new URL(url)
+    const side = parsed.hostname.endsWith('.r2.cloudflarestorage.com') ? 'origin' : 'edge'
 
-      return fetch(`${origin}/${side}${parsed.pathname}${parsed.search}`, options)
-    },
+    return fetch(`${origin}/${side}${parsed.pathname}${parsed.search}`, options)
+  }
+  const store = desktopFeedStore(
+    { files: credentials('files'), announcements: credentials('announcements') },
+    send,
+  )
+  const filesOnly = desktopFeedStore(
+    { files: credentials('files'), announcements: credentials('files') },
+    send,
   )
   const read = async (url) => {
     const response = await fetch(`${origin}/edge${url.pathname}${url.search}`)
@@ -213,7 +235,7 @@ async function site(t) {
     return response.ok ? response.text() : null
   }
 
-  return { objects, requests, fail, put, store, read }
+  return { objects, requests, fail, put, store, filesOnly, read }
 }
 
 function recoveryFixture(put, initialKey, offline = keypair(), bridgeVersion = '9.0.0') {
@@ -288,12 +310,18 @@ test('an older client skips releases to the frozen bridge, then uses the separat
   assert.ok(requests.every(({ origin }) => origin))
   await assert.rejects(publicCheck(next, channel, store, 'before'), /HTTP 403/u)
   fail.publicForbidden = false
-  await publicCheck(next, channel, store, 'before')
+  const before = await publicCheck(next, channel, store, 'before')
+
+  assert.equal(before.installers.length, 10)
+  assert.equal(before.announcement, undefined)
   const beforePublish = requests.length
 
   await publishDesktopAnnouncement({ ...next, store })
   assert.ok(requests.slice(beforePublish).every(({ origin }) => origin))
-  await publicCheck(next, channel, store, 'after')
+  const after = await publicCheck(next, channel, store, 'after')
+
+  assert.equal(after.installers.length, 10)
+  assert.equal(after.announcement, digest(await store.readEdge(DESKTOP_ANNOUNCEMENT)))
 
   for (const [index, [platform, suffixes]] of targets.entries()) {
     const stateFile = join(directory(t), 'highest.json')
@@ -521,24 +549,6 @@ test('the bridge requires a live compatible announcement and retries a transient
   fail.temporaryRead = key
   fail.dropBody = key
   await publicCheck(candidate, channel, store, 'before')
-  const approvals = (comment) => [
-    { state: 'approved', comment, environments: [{ name: 'desktop-feed-release' }] },
-  ]
-
-  assert.throws(
-    () =>
-      requirePublicCheckApproval(
-        approvals('approve'),
-        'desktop-feed-release',
-        candidate.approval.sha256,
-      ),
-    /exact receipt/u,
-  )
-  requirePublicCheckApproval(
-    approvals(`Desktop public check OK: ${candidate.approval.sha256}`),
-    'desktop-feed-release',
-    candidate.approval.sha256,
-  )
   await publishDesktopAnnouncement({ ...candidate, store })
   await publicCheck(candidate, channel, store, 'after')
   const full = requests.filter(({ method, name }) => method === 'GET' && name === key)
@@ -548,6 +558,28 @@ test('the bridge requires a live compatible announcement and retries a transient
   await assert.rejects(checkDesktopBridgeChannel('9.4.0', channel, send), /at least as new/u)
   install(make(1, null))
   await assert.rejects(checkDesktopBridgeChannel('9.2.0', channel, send), /revoked/u)
+})
+
+test('retrying preparation reuses the original bytes and file credentials cannot reach announcements', async (t) => {
+  const { store, filesOnly, objects, fail } = await site(t)
+  const candidate = await release(t, '9.4.0', keypair())
+  const blocked = `${DESKTOP_FEED_PATH}/Mexerica-9.4.0-x64.exe`
+
+  fail.stage = blocked
+  await assert.rejects(stageDesktopFiles({ ...candidate, store: filesOnly }), /Cannot write/u)
+  const previouslyStaged = new Map(objects)
+
+  assert.ok(previouslyStaged.size > 0)
+  assert.equal(objects.has(DESKTOP_ANNOUNCEMENT), false)
+  await assert.rejects(filesOnly.put(DESKTOP_ANNOUNCEMENT, Buffer.from('{}'), null), /HTTP 403/u)
+  await assert.rejects(filesOnly.read(DESKTOP_ANNOUNCEMENT), /HTTP 403/u)
+  fail.stage = null
+  await stageDesktopFiles({ ...candidate, store: filesOnly })
+  await stageDesktopFiles({ ...candidate, store: filesOnly })
+  for (const [name, data] of previouslyStaged) assert.equal(objects.get(name), data)
+  assert.equal(objects.has(DESKTOP_ANNOUNCEMENT), false)
+  await publishDesktopAnnouncement({ ...candidate, store })
+  assert.ok(objects.has(DESKTOP_ANNOUNCEMENT))
 })
 
 test('the offline policy can revoke and replace trust, but cannot publish or silently restore old trust', async (t) => {

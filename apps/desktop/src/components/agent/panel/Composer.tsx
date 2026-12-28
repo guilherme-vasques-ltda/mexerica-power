@@ -116,7 +116,10 @@ export function Composer(props: ComposerProps) {
         )}
         <ComposerOverlays
           {...{ aboveStatus, readOnly, runtimeControl, hero, switchAgent, modelControl }}
-          inFlow={Boolean(queued)}
+          device={machine.device}
+          reloadDevice={machine.reload}
+          diskCovered={pressureHandoff.diskCovered}
+          inFlow={Boolean(queued || pressureHandoff.banner)}
         />
         <div
           className={clsx(

@@ -34,13 +34,13 @@ function headers(kind, object) {
 export default {
   async fetch(request, env) {
     const key = new URL(request.url).pathname.slice(1)
-    const bucket = key === recovery ? env.RECOVERY : releases.test(key) ? env.RELEASES : null
-
-    if (!bucket)
+    if (key !== recovery && !releases.test(key))
       return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } })
     if (request.method !== 'GET' && request.method !== 'HEAD')
       return new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } })
     const kind = key.endsWith('.json') ? 'announcement' : 'installer'
+    const bucket =
+      key === recovery ? env.RECOVERY : kind === 'announcement' ? env.ANNOUNCEMENTS : env.RELEASES
     const range =
       kind === 'installer' && request.method === 'GET' ? request.headers.get('range') : null
 

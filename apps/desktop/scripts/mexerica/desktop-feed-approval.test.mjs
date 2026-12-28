@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 
-import { desktopToolsApproval, PUBLICATION_ENV } from './desktop-feed-approval.mjs'
+import {
+  desktopReceiptAttempt,
+  desktopToolsApproval,
+  PUBLICATION_ENV,
+} from './desktop-feed-approval.mjs'
 
 const repository = 'https://github.com/example/product'
 const runUrl = `${repository}/actions/runs/`
@@ -27,6 +31,15 @@ const git = (args) => {
   return Buffer.from(args.includes('--name-only') ? `${changed}\0` : 'the exact scoped patch')
 }
 const digest = createHash('sha256').update('the exact scoped patch').digest('hex')
+
+test('a failed-job retry keeps the successful original receipt instead of minting another one', () => {
+  assert.equal(desktopReceiptAttempt('receipt', '1'), '1')
+  assert.equal(desktopReceiptAttempt('stage', '2', '1'), '1')
+  assert.equal(desktopReceiptAttempt('publish', '3', '1'), '1')
+  assert.throws(() => desktopReceiptAttempt('receipt', '2'), /first complete receipt/u)
+  assert.throws(() => desktopReceiptAttempt('stage', '2', '2'), /first complete receipt/u)
+  assert.throws(() => desktopReceiptAttempt('publish', '3'), /first complete receipt/u)
+})
 
 function history() {
   const entries = {
@@ -101,7 +114,7 @@ test('an unrelated workflow approved in the protected environment stops the rele
   await assert.rejects(desktopToolsApproval(input), /Another workflow used/u)
 })
 
-test('a separately approved rollback and a rejected rerun do not replace the last cut', async () => {
+test('a separately approved rollback stays out of the baseline and real retries count', async () => {
   const { entries, input } = history()
 
   entries['/actions/runs/79'].path = '.github/workflows/mexerica-voltar-feed-desktop.yml'
@@ -110,11 +123,12 @@ test('a separately approved rollback and a rejected rerun do not replace the las
   entries['/actions/runs/79'].path = changed
   entries['/actions/jobs/89'].name = 'Sign and publish the approved Desktop update'
   entries['/actions/jobs/89'].run_attempt = 2
-  entries['/actions/jobs/89'].conclusion = 'failure'
-  assert.equal((await desktopToolsApproval({ ...input, bootstrap: base })).run, 'bootstrap')
-  entries['/actions/jobs/89'].conclusion = 'success'
-  await assert.rejects(
-    desktopToolsApproval({ ...input, bootstrap: base }),
-    /unexpected run attempt/u,
+  assert.equal((await desktopToolsApproval(input)).run, '79')
+  entries['/deployments/4/statuses?per_page=100'] = [log(runId, 91, 'waiting')]
+  assert.equal(
+    (await desktopToolsApproval({ ...input, runId: '79', bootstrap: base })).run,
+    'bootstrap',
   )
+  entries['/actions/jobs/89'].run_attempt = 0
+  await assert.rejects(desktopToolsApproval(input), /unexpected provenance/u)
 })

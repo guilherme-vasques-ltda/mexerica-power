@@ -59,38 +59,27 @@ export async function checkPublicDesktopRelease({
     return policy
   }
   const policy = await checkPolicy()
+  const installers = Object.entries(files).filter(([name]) => !DESKTOP_FEED_NAMES.includes(name))
+  let announcement
 
-  for (const [name, approved] of Object.entries(files))
-    if (!DESKTOP_FEED_NAMES.includes(name))
-      await store.verifyPublicFile(`${DESKTOP_FEED_PATH}/${name}`, approved)
+  for (const [name, approved] of installers)
+    await store.verifyPublicFile(`${DESKTOP_FEED_PATH}/${name}`, approved)
+
   if (phase === 'after') {
     const path = desktopAnnouncementPath(policy.epoch)
-    const live = readDesktopAnnouncement(
-      (await store.readEdge(path)).toString('utf8'),
-      policy.publicKey,
-      path,
-    )
+    const bytes = await store.readEdge(path)
+    const live = readDesktopAnnouncement(bytes.toString('utf8'), policy.publicKey, path)
 
     if (
       live.version !== cut.version ||
       !DESKTOP_FEED_NAMES.every((name) => desktopDigest(live.feeds[name]) === files[name].sha256)
     )
       throw new Error('The public announcement differs from the approved receipt')
+    announcement = desktopDigest(bytes)
   }
   await checkPolicy()
 
-  return { run: cut.run, version: cut.version }
-}
-
-export const desktopApprovalComment = (hash) => `Desktop public check OK: ${hash}`
-
-export function requirePublicCheckApproval(entries, environment, hash) {
-  const review = entries.find((entry) =>
-    entry.environments?.some(({ name }) => name === environment),
-  )
-
-  if (review?.state !== 'approved' || review.comment?.trim() !== desktopApprovalComment(hash))
-    throw new Error('The deployment approval must record the public check for this exact receipt')
+  return { run: cut.run, version: cut.version, policy: policy.id, installers, announcement }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -99,7 +88,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!filename || !/^[a-f0-9]{64}$/u.test(hash))
     throw new Error('Usage: desktop-feed-external.mjs before|after receipt.json RECEIPT_SHA256')
   const workflow = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  const { run, version } = await checkPublicDesktopRelease({
+  const result = await checkPublicDesktopRelease({
     receipt: await readFile(filename),
     hash,
     phase,
@@ -108,6 +97,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     store: desktopFeedStore({}),
   })
 
-  console.log(`Public Desktop ${phase} check passed for version ${version}, run ${run}.`)
-  if (phase === 'before') console.log(desktopApprovalComment(hash))
+  console.log(
+    `Public Desktop ${phase} check passed for version ${result.version}, run ${result.run}.`,
+  )
+  console.log(`Verified receipt SHA-256: ${hash}`)
+  console.log(`Verified recovery policy SHA-256: ${result.policy}`)
+  if (result.announcement) console.log(`Verified announcement SHA-256: ${result.announcement}`)
+  for (const [name, { size, sha256 }] of result.installers)
+    console.log(`${name}: ${size} bytes, SHA-256 ${sha256}, Range 206`)
 }

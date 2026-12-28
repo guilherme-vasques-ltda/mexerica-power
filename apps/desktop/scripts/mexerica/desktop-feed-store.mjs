@@ -6,7 +6,8 @@ import { DESKTOP_DOWNLOAD_ORIGIN } from '../../electron/mexerica/desktop-update-
 
 import { signedRequest } from './download-s3-request.mjs'
 
-export const DESKTOP_FEED_BUCKET = 'mexerica-desktop-releases'
+export const DESKTOP_FILES_BUCKET = 'mexerica-desktop-releases'
+export const DESKTOP_ANNOUNCEMENT_BUCKET = 'mexerica-desktop-announcements'
 const WAIT = 300_000
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 const UNCACHED = 'no-store'
@@ -68,21 +69,25 @@ async function verifyBytes(key, approved, response) {
   return file.firstByte
 }
 
-export function desktopFeedStore(env, send = fetch) {
+export function desktopFeedStore({ files, announcements } = {}, send = fetch) {
   const request = (url, options) =>
     send(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(WAIT) })
-  const origin = (method, key, headers = {}, bytes) => {
-    const { url, init } = signedRequest({
-      env,
-      bucket: DESKTOP_FEED_BUCKET,
-      method,
-      key,
-      headers: { 'accept-encoding': 'identity', ...headers },
-      bytes,
-    })
+  const origin =
+    (bucket, env) =>
+    (method, key, headers = {}, bytes) => {
+      const { url, init } = signedRequest({
+        env,
+        bucket,
+        method,
+        key,
+        headers: { 'accept-encoding': 'identity', ...headers },
+        bytes,
+      })
 
-    return request(url, init)
-  }
+      return request(url, init)
+    }
+  const filesOrigin = origin(DESKTOP_FILES_BUCKET, files ?? {})
+  const announcementsOrigin = origin(DESKTOP_ANNOUNCEMENT_BUCKET, announcements ?? {})
   const edge = (key, headers) =>
     request(`${DESKTOP_DOWNLOAD_ORIGIN}/${key}`, {
       headers: { 'cache-control': 'no-cache', 'accept-encoding': 'identity', ...headers },
@@ -106,28 +111,32 @@ export function desktopFeedStore(env, send = fetch) {
       return { bytes: Buffer.concat(chunks), etag: response.headers.get('etag') }
     })
 
+  const put = async (write, key, bytes, expected, immutable) => {
+    const response = await write(
+      'PUT',
+      key,
+      {
+        'cache-control': immutable ? IMMUTABLE : UNCACHED,
+        'content-type': key.endsWith('.json') ? 'application/json' : 'application/octet-stream',
+        ...(expected === null ? { 'if-none-match': '*' } : { 'if-match': expected }),
+      },
+      bytes,
+    )
+
+    if (response.status === 412) return false
+    requireThat(response.status === 200, `Cannot write ${key}: HTTP ${response.status}`)
+
+    return true
+  }
+
   return {
-    read: (key) => read(key, () => origin('GET', key), true),
+    read: (key) => read(key, () => announcementsOrigin('GET', key), true),
     readEdge: async (key) => (await read(key, () => edge(key), false)).bytes,
-    async put(key, bytes, expected, immutable = false) {
-      const response = await origin(
-        'PUT',
-        key,
-        {
-          'cache-control': immutable ? IMMUTABLE : UNCACHED,
-          'content-type': key.endsWith('.json') ? 'application/json' : 'application/octet-stream',
-          ...(expected === null ? { 'if-none-match': '*' } : { 'if-match': expected }),
-        },
-        bytes,
-      )
-
-      if (response.status === 412) return false
-      requireThat(response.status === 200, `Cannot write ${key}: HTTP ${response.status}`)
-
-      return true
-    },
+    put: (key, bytes, expected, immutable = false) =>
+      put(announcementsOrigin, key, bytes, expected, immutable),
+    stageFile: (key, bytes) => put(filesOrigin, key, bytes, null, true),
     verifyOriginFile: (key, approved) =>
-      retryRead(async () => verifyBytes(key, approved, await origin('GET', key))),
+      retryRead(async () => verifyBytes(key, approved, await filesOrigin('GET', key))),
     verifyPublicFile: (key, approved) =>
       retryRead(async () => {
         const firstByte = await verifyBytes(key, approved, await edge(key))

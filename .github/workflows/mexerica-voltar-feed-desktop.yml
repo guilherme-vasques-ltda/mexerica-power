@@ -75,8 +75,8 @@ jobs:
           BACKUP_DIGEST: ${{ inputs.copia }}
           SIGNED_POLICY: ${{ inputs.politica }}
           DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
-          DESKTOP_FEED_R2_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_R2_ACCESS_KEY_ID }}
-          DESKTOP_FEED_R2_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_R2_SECRET_ACCESS_KEY }}
+          DESKTOP_FEED_ANNOUNCEMENT_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_ANNOUNCEMENT_ACCESS_KEY_ID }}
+          DESKTOP_FEED_ANNOUNCEMENT_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_ANNOUNCEMENT_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           [ "$(git rev-parse HEAD)" = "$GITHUB_WORKFLOW_SHA" ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]
