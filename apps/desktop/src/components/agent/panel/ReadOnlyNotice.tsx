@@ -31,6 +31,7 @@ import type { BannerKind, BlockedKind } from './agentBannerVariants'
 import type { RuntimeControl } from './RuntimeSelector'
 import type { ViewOnlyNotice } from './viewOnlyNotice'
 import type { AgentConversation, AgentSlackThread } from '../../../api'
+import type { AgentDevice } from '../../../api/device-types'
 
 export function ReadOnlyConversationNotice({
   activitySource,
@@ -129,6 +130,9 @@ export function AgentStatusBanner({
   model,
   hero = false,
   onSwitchAgent,
+  device,
+  reloadDevice = () => {},
+  diskCovered = false,
 }: {
   control: RuntimeControl
   /** The model the agent answers with, once known: a Box's free one is warned about. */
@@ -137,10 +141,13 @@ export function AgentStatusBanner({
   hero?: boolean
   /** Set for a new chat, a gone agent, or an offline computer the conversation may leave: the fix is picking another. */
   onSwitchAgent?: () => void
+  device?: AgentDevice
+  reloadDevice?: () => void
+  diskCovered?: boolean
 }) {
   const unreachable = unreachableOf(control)
   // An agent that can take the message, on a computer about to fail it: said, without blocking.
-  const { notice, device, reload } = useComputerNotice({ ...control, model })
+  const notice = useComputerNotice({ ...control, model }, device, diskCovered)
   // Spent credits are the likelier cause of a failed reply, and come with their fix.
   const offlineKind =
     control.offlineAgent?.kind === 'failed' && notice?.kind === 'creditOut'
@@ -167,7 +174,7 @@ export function AgentStatusBanner({
     sessionId: control.sessionId,
   })
   const askedName = useAskedName(control.sessionId, selected?.id)
-  const outdatedFix = useOutdatedFix(control.teamId ?? '', device, selected?.id, reload)
+  const outdatedFix = useOutdatedFix(control.teamId ?? '', device, selected?.id, reloadDevice)
   const clearFix = useClearCachesFix(control.teamId ?? '', device)
   const fix =
     unreachableOf(spoken) && selected
@@ -184,6 +191,7 @@ export function AgentStatusBanner({
     copy = noticeCopy(noticed, {
       ...outdatedFix,
       clear: clearFix.clear,
+      openComputers: control.onSettings,
       // The agent's own sign-in, where a provider of the person's own is added.
       connect: selected ? () => fixes.run({ kind: 'signIn', instance: selected }) : undefined,
       switchAgent: onSwitchAgent,
@@ -232,7 +240,7 @@ export function AgentStatusBanner({
           active ? 'is-open' : 'pointer-events-none',
         )}
       >
-        {variant && Icon && (
+        {variant && Icon && !(shown === 'disk' && diskCovered) && (
           <div
             className={clsx(
               'relative overflow-hidden rounded-t-[10px] border border-b-0 bg-composer',

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, createElement } from 'react'
+import { act, createElement, Fragment } from 'react'
 
 import type { RuntimeControl } from './RuntimeSelector'
 import type { RuntimeInstance } from '../../../types/runtime'
@@ -14,8 +14,8 @@ const noop = () => null
 mock.module('./usePickerFixes', () => ({
   usePickerFixes: () => ({ fixes: { run: noop }, dialogs: null }),
 }))
-mock.module('./useComputerNotice', () => ({
-  useComputerNotice: () => ({ notice: null, device: undefined, reload: noop }),
+mock.module('../../../lib/query/runtime', () => ({
+  useRuntimeQuotasQuery: () => ({}),
 }))
 // What the team says about a deleted free Box is read by this hook; here it is the test's own.
 let boxDeleted = false
@@ -45,6 +45,9 @@ for (const [key, value] of Object.entries(browser))
 
 const { createRoot } = await import('react-dom/client')
 const { AgentStatusBanner } = await import('./ReadOnlyNotice')
+const { ComposerOverlays } = await import('./ComposerOverlays')
+const { usePressureHandoff } =
+  await import('../../../mexerica/machine-memory/PressureHandoffBanner')
 
 const agent = (id: string, deviceLabel: string, online: boolean) =>
   ({
@@ -111,5 +114,98 @@ test('a gone runtime on a deleted free Box says the Box was deleted', async () =
   assert.equal(container.querySelector('[role=status] .animate-spin'), null)
   assert.equal(container.querySelector('[role=status] .text-error'), null)
 
+  await act(() => root.unmount())
+})
+
+test('a live disk reading belongs to one notice and disappears on recovery', async () => {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const clicks: string[] = []
+  const storage = (used: number, cpuPercent = 12) => ({
+    sampledAt: new Date().toISOString(),
+    disk: { used, total: 100 },
+    memory: { used: 25, total: 100 },
+    cpuPercent,
+  })
+  const host = {
+    deviceId: 'local_new',
+    label: 'New Mac',
+    platform: 'darwin',
+    metricsStatus: 'live' as const,
+    metrics: storage(94),
+    online: true,
+    access: 'owner' as const,
+  }
+  const alternate = { ...host, deviceId: 'spare', label: 'Spare Mac', metrics: storage(40) }
+  const Harness = ({
+    used,
+    canMove,
+    cpuPercent,
+  }: {
+    used: number
+    canMove: boolean
+    cpuPercent: number
+  }) => {
+    const device = { ...host, metrics: storage(used, cpuPercent) }
+    const control = {
+      ...on('local_new'),
+      options: [...options, agent('spare', 'Spare Mac', true)],
+      onSettings: () => clicks.push('computers'),
+    }
+    const { banner, diskCovered } = usePressureHandoff({
+      active: true,
+      sessionId: 'disk-test',
+      device,
+      devices: canMove ? [device, alternate] : [device],
+      runtimeControl: control,
+    })
+
+    return createElement(
+      Fragment,
+      null,
+      banner,
+      createElement(ComposerOverlays, {
+        inFlow: Boolean(banner),
+        readOnly: false,
+        runtimeControl: control,
+        hero: false,
+        device,
+        reloadDevice: noop,
+        diskCovered,
+      }),
+    )
+  }
+  const render = (used: number, canMove = false, cpuPercent = 12) =>
+    act(() => root.render(createElement(Harness, { used, canMove, cpuPercent })))
+  const status = () => container.querySelector('[role=status]')
+  const pressure = () => container.querySelector('[role=region]')
+
+  await render(94)
+  assert.match(status()?.textContent ?? '', /disk is almost full \(94%\)/)
+  assert.equal(pressure(), null)
+  const action = [...(status()?.querySelectorAll('button') ?? [])].find(
+    (button) => button.textContent === 'Computers',
+  )
+
+  assert.ok(action)
+  await act(() => action.click())
+  assert.deepEqual(clicks, ['computers'])
+
+  await render(93, false, 95)
+  assert.match(status()?.textContent ?? '', /disk is almost full \(93%\)/)
+  assert.match(pressure()?.textContent ?? '', /CPU 95%/)
+  assert.doesNotMatch(pressure()?.textContent ?? '', /Disk/)
+
+  await render(92, true)
+  assert.match(pressure()?.textContent ?? '', /Disk 92%/)
+  assert.match(pressure()?.textContent ?? '', /Move to Spare Mac/)
+  assert.equal(status()?.getAttribute('aria-hidden'), 'true')
+  assert.doesNotMatch(status()?.textContent ?? '', /disk is almost full/)
+
+  await render(89, true)
+  assert.equal(pressure(), null)
+  assert.equal(status()?.getAttribute('aria-hidden'), 'true')
   await act(() => root.unmount())
 })
