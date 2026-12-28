@@ -36,6 +36,12 @@ export function localizedServerError(code: string | undefined, message: string):
   // a code with no entry here keeps the server's message, which the backend
   // already sends in the request's language.
   switch (code) {
+    case 'bridge_bell_invalid_url':
+      return t('Copy the webhook address from the Grok routine.')
+    case 'bridge_bell_invalid_key':
+      return t('Copy the webhook key from the Grok routine.')
+    case 'bridge_bell_encryption_unavailable':
+      return t('The server is not set up to store the routine key.')
     case 'scan_blocked':
     case 'scan_review':
     case 'scan_incomplete':
