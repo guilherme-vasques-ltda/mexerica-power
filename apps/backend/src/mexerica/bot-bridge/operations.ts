@@ -69,8 +69,8 @@ export const operation = z.discriminatedUnion('kind', [
     .object({
       kind: z.literal('bell'),
       id,
-      url: z.string().min(1).max(2048),
-      key: z.string().min(1).max(600),
+      url: z.string(),
+      key: z.string(),
     })
     .strict(),
   z.object({ kind: z.literal('bell-switch'), id, on: z.boolean() }).strict(),
