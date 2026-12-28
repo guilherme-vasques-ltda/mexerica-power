@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.AccountApi
 import ai.nuphos.android.mexerica.legal.LegalConsentApi
+import ai.nuphos.android.mexerica.legal.LegalConsentRefresh
 import ai.nuphos.android.mexerica.legal.LegalConsentStatus
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.NuphosWeb
@@ -450,6 +451,18 @@ class AuthSession(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    init {
+        scope.launch {
+            LegalConsentRefresh.notices.collect { refusedToken ->
+                if (refusedToken == token && (!legalConsentBusy || legalConsentLoaded)) {
+                    legalConsentLoaded = false
+                    loadLegalConsent()
+                }
+            }
+        }
+    }
+
     private var customTabsOpen = false
     private var loginAttempt: NativeLogin? = null
     private var loginJob: Job? = null
@@ -721,9 +734,9 @@ class AuthSession(
         val current = token
         val signedIn = user
         if (unverified && current != null && signedIn != null) verify(generation, current, signedIn.id)
-        else if (state is State.SignedIn && !consentBusy) {
-            loadAIConsent()
-            if (!legalConsentBusy && !legalConsentLoaded) loadLegalConsent()
+        else if (state is State.SignedIn) {
+            if (!consentBusy) loadAIConsent()
+            if (!legalConsentBusy) loadLegalConsent()
         }
         if (state is State.SigningIn && loginAttempt?.receivedCallback == true) loginResumed?.complete(Unit)
         if (state is State.SigningIn && customTabsOpen && loginAttempt?.receivedCallback != true) {
