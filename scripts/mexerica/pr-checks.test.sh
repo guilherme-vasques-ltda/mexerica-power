@@ -318,6 +318,7 @@ verdict_case 1 "an invalid area flag fails" BACKEND_AFFECTED=yes
 
 flags="$root/scripts/mexerica/receita-flags.sh"
 expect 0 "receita: o override repassa toda flag que o backend le" bash "$flags" "$root"
+expect 1 "receita: sem vetor associativo, que o bash 3.2 do macOS nao tem" grep -qE "(declare|local|typeset) -A" "$flags"
 falta="$work/receita-falta"
 mkdir -p "$falta/apps/backend/src" "$falta/deploy/mexerica" "$falta/deploy/compose"
 printf "const a = bool('MEXERICA_RECEITA_OK', false)\nconst b = bool(\n  'MEXERICA_RECEITA_FALTA',\n  false,\n)\n" >"$falta/apps/backend/src/c.ts"
