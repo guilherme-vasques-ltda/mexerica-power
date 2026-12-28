@@ -6,6 +6,7 @@ import { logEvent } from '@/lib/observability'
 import { prototypes } from '../prototypes/store'
 import { writePrototype } from '../prototypes/write'
 
+import { pageCloudUntil } from './cloud-expiry'
 import { allPages, callPages, findPage, pageUrl } from './gateway'
 
 import type { StorageSpace } from '../bot-storage/types'
@@ -140,8 +141,16 @@ export async function changePage(
     value?: string
   },
 ) {
-  const result = await callPages(settings, 'change', owner, change)
   const { action, value } = change
+  const origin =
+    action === 'renew'
+      ? await prototypes().findOne(
+          { userId: owner, 'online.pageId': change.id, deletingPage: { $exists: false } },
+          { projection: { teamId: 1 } },
+        )
+      : null
+  const cloudUntil = origin ? await pageCloudUntil(owner, origin.teamId) : undefined
+  const result = await callPages(settings, 'change', owner, { ...change, cloudUntil })
 
   logEvent('info', 'pages.changed', {
     action,
@@ -182,6 +191,7 @@ async function publishVersion(
   const kept = line.versions.find((item) => item.version === version)
 
   if (!kept) throw new AppError(404, 'not_found', 'Page not found')
+  const cloudUntil = replaces ? undefined : await pageCloudUntil(owner, line.teamId)
   const { pageId, version: pageVersion } = await callPages(settings, 'publish', owner, {
     input: {
       title: kept.title,
@@ -190,7 +200,7 @@ async function publishVersion(
       source: line._id,
       ...(replaces
         ? { pageId: replaces.id, baseVersion: replaces.version }
-        : { slug: slugFor(kept.title, requestId) }),
+        : { slug: slugFor(kept.title, requestId), cloudUntil }),
     },
   })
 

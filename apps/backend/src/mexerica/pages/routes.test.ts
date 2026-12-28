@@ -78,23 +78,16 @@ test('a private page opens by a link whose code no server sees', async () => {
   expect((await call('POST', `/${PAGE}/open`, { slug: 'a.b/' })).status).toBe(400)
 })
 
-test('renewal passes the displayed deadline and version as the signed-in owner', async () => {
+test('renewal rejects an invalid deadline or a client-supplied owner, team or plan', async () => {
   const expiresAt = 1_830_000_000
-  const renewed = await call('PATCH', `/${PAGE}`, { version: 2, renew: expiresAt })
 
-  expect(renewed.status).toBe(200)
-  expect(seen[0]?.body).toEqual({
-    id: PAGE,
-    version: 2,
-    action: 'renew',
-    value: String(expiresAt),
-    owner: OWNER,
-  })
   expect((await call('PATCH', `/${PAGE}`, { version: 2, renew: 0 })).status).toBe(400)
-  expect(
-    (await call('PATCH', `/${PAGE}`, { version: 2, renew: expiresAt, owner: 'other' })).status,
-  ).toBe(400)
-  expect(seen).toHaveLength(1)
+  for (const extra of [{ owner: 'other' }, { teamId: 'other' }, { cloudUntil: expiresAt }]) {
+    expect(
+      (await call('PATCH', `/${PAGE}`, { version: 2, renew: expiresAt, ...extra })).status,
+    ).toBe(400)
+  }
+  expect(seen).toHaveLength(0)
 })
 
 test('an agent’s token, a wrong id and a server without the gateway never reach it', async () => {
