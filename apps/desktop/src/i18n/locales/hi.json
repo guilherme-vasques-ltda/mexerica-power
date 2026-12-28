@@ -2920,6 +2920,7 @@
   "Could not read the skill": "skill नहीं पढ़ सका",
   "Could not read the skill pack": "skill पैक नहीं पढ़ सका",
   "Could not read the tokens shared with {computer}.": "{computer} के साथ साझा किए गए tokens को नहीं पढ़ सका।",
+  "Could not read these pages: {pages}": "ये पन्ने नहीं पढ़े जा सके: {pages}",
   "Could not read this ZIP. Export it again.": "यह ZIP फ़ाइल पढ़ी नहीं जा सकी। इसे फिर से निर्यात करें।",
   "Could not read this computer’s setup": "इस कंप्यूटर का सेटअप नहीं पढ़ सका",
   "Could not read this computer’s skills": "इस कंप्यूटर का skills नहीं पढ़ सका",

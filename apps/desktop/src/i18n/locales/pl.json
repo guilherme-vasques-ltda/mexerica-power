@@ -2920,6 +2920,7 @@
   "Could not read the skill": "Nie udało się odczytać umiejętności",
   "Could not read the skill pack": "Nie można odczytać pakietu umiejętności",
   "Could not read the tokens shared with {computer}.": "Nie można odczytać tokens udostępnionego {computer}.",
+  "Could not read these pages: {pages}": "Nie udało się odczytać stron: {pages}",
   "Could not read this ZIP. Export it again.": "Nie udało się odczytać tego pliku ZIP. Wyeksportuj go ponownie.",
   "Could not read this computer’s setup": "Nie można odczytać konfiguracji tego komputera",
   "Could not read this computer’s skills": "Nie można odczytać umiejętności tego komputera",

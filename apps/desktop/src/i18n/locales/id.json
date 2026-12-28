@@ -2920,6 +2920,7 @@
   "Could not read the skill": "Tidak dapat membaca skill",
   "Could not read the skill pack": "Tidak dapat membaca paket skill",
   "Could not read the tokens shared with {computer}.": "Tidak dapat membaca token yang dibagikan ke {computer}.",
+  "Could not read these pages: {pages}": "Halaman ini tidak dapat dibaca: {pages}",
   "Could not read this ZIP. Export it again.": "File ZIP ini tidak dapat dibaca. Ekspor ulang file tersebut.",
   "Could not read this computer’s setup": "Tidak dapat membaca setelan komputer ini",
   "Could not read this computer’s skills": "Tidak dapat membaca skill di komputer ini",

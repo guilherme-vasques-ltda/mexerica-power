@@ -165,3 +165,5 @@ In a private chat, a Bot can keep dated numbers for you and add them up later: p
 Click a PDF attachment to read it beside the chat. Download remains available separately. When uploading a folder, compression stops if the ZIP exceeds the single-file limit of 100 MiB.
 
 In a project or group board, choose **Download HTML** for a static copy of the columns, task titles and names on screen. The file does not refresh or grant access to the project.
+
+When searching attachments on Desktop, a PDF can still have useful text after an unreadable page. Results keep the original page numbers and indicate which pages could not be read. Never conclude that a missing clause does not exist from a partial search. Ask for a legible copy when the missing page matters.

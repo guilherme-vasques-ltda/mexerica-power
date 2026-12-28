@@ -2920,6 +2920,7 @@
   "Could not read the skill": "skill পড়তে পারেনি",
   "Could not read the skill pack": "skill প্যাক পড়া যায়নি",
   "Could not read the tokens shared with {computer}.": "{computer} এর সাথে শেয়ার করা tokens পড়া যায়নি৷",
+  "Could not read these pages: {pages}": "এই পৃষ্ঠাগুলি পড়া যায়নি: {pages}",
   "Could not read this ZIP. Export it again.": "এই ZIP ফাইলটি পড়া যায়নি। আবার রপ্তানি করুন।",
   "Could not read this computer’s setup": "এই কম্পিউটারের সেটআপ পড়া যায়নি",
   "Could not read this computer’s skills": "এই কম্পিউটারের skills পড়তে পারেনি",

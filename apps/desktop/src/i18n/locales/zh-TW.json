@@ -2920,6 +2920,7 @@
   "Could not read the skill": "無法讀取該技能",
   "Could not read the skill pack": "無法讀取技能包",
   "Could not read the tokens shared with {computer}.": "無法讀取分享給 {computer} 的 token。",
+  "Could not read these pages: {pages}": "無法讀取這些頁面：{pages}",
   "Could not read this ZIP. Export it again.": "無法讀取這個 ZIP 檔。請重新匯出。",
   "Could not read this computer’s setup": "無法讀取這台電腦的設定",
   "Could not read this computer’s skills": "無法讀取此電腦的技能",

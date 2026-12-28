@@ -2920,6 +2920,7 @@
   "Could not read the skill": "Impossible de lire la skill",
   "Could not read the skill pack": "Impossible de lire le pack de skills",
   "Could not read the tokens shared with {computer}.": "Impossible de lire les jetons partagés avec {computer}.",
+  "Could not read these pages: {pages}": "Pages illisibles : {pages}",
   "Could not read this ZIP. Export it again.": "Impossible de lire ce ZIP. Relancez l’exportation.",
   "Could not read this computer’s setup": "Impossible de lire la configuration de cet ordinateur",
   "Could not read this computer’s skills": "Impossible de lire les compétences de cet ordinateur",

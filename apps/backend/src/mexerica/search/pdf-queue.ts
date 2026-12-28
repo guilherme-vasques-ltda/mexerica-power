@@ -226,6 +226,7 @@ export async function readNextPdf(deps: PdfQueueDeps = {}): Promise<boolean> {
       extractorVersion: file.extractorVersion,
       extractedText: found.text,
       partial: found.partial,
+      missingPages: found.missingPages,
       queued: true,
     })
     // Deleted while its text was being indexed.

@@ -2920,6 +2920,7 @@
   "Could not read the skill": "スキルを読み込めませんでした",
   "Could not read the skill pack": "スキルパックを読み込めませんでした",
   "Could not read the tokens shared with {computer}.": "{computer} に共有されたトークンを読み取れませんでした。",
+  "Could not read these pages: {pages}": "次のページを読み取れませんでした：{pages}",
   "Could not read this ZIP. Export it again.": "この ZIP ファイルを読み取れませんでした。もう一度エクスポートしてください。",
   "Could not read this computer’s setup": "このコンピュータの環境を読み取れませんでした",
   "Could not read this computer’s skills": "このコンピューターのスキルを読み取れませんでした",

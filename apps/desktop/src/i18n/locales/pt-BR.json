@@ -2920,6 +2920,7 @@
   "Could not read the skill": "Não foi possível ler a skill",
   "Could not read the skill pack": "Não foi possível ler o pacote de skills",
   "Could not read the tokens shared with {computer}.": "Não foi possível ler as chaves compartilhadas com {computer}.",
+  "Could not read these pages: {pages}": "Não foi possível ler estas páginas: {pages}",
   "Could not read this ZIP. Export it again.": "Não foi possível ler este ZIP. Exporte de novo.",
   "Could not read this computer’s setup": "Não foi possível ler a configuração deste computador",
   "Could not read this computer’s skills": "Não foi possível ler as skills deste computador",

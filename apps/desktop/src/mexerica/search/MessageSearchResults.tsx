@@ -127,6 +127,13 @@ export function MessageSearchResults({
                   </span>
                 )}
               </div>
+              {page && hit.attachment?.missingPages?.length ? (
+                <div className="mt-0.5 text-xs text-secondary">
+                  {t('Could not read these pages: {pages}', {
+                    pages: hit.attachment.missingPages.join(', '),
+                  })}
+                </div>
+              ) : null}
               {hit.snippet && (
                 <div className="mt-0.5 truncate text-xs text-secondary">
                   <SafeHighlight

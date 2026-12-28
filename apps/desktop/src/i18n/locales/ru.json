@@ -2920,6 +2920,7 @@
   "Could not read the skill": "Не удалось прочитать навык",
   "Could not read the skill pack": "Не удалось прочитать пакет навыков",
   "Could not read the tokens shared with {computer}.": "Не удалось прочитать tokens, общий для {computer}.",
+  "Could not read these pages: {pages}": "Не удалось прочитать страницы: {pages}",
   "Could not read this ZIP. Export it again.": "Не удалось прочитать этот ZIP-архив. Повторите экспорт.",
   "Could not read this computer’s setup": "Не удалось прочитать настройки этого компьютера.",
   "Could not read this computer’s skills": "Не удалось прочитать навыки этого компьютера",
