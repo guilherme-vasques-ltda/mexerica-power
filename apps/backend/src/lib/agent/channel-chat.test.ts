@@ -1195,6 +1195,31 @@ describe('reading a channel', () => {
     expect(message!.renderedText).toContain('"fromOwner": true')
   })
 
+  test.each([
+    {
+      kind: 'context limit',
+      error: new OpenAbRpcError('Internal error: The total text input size exceeds 8 MB', -32603),
+      deliver: false,
+    },
+    {
+      kind: 'offline computer',
+      error: new AppError(409, 'runtime_offline', 'The computer was offline.'),
+      deliver: true,
+    },
+  ])('a queued wake respects the latest reply failure: $kind', async ({ error, deliver }) => {
+    await say('post that still needs an answer')
+    const notice = wakes.find((wake) => wake.sessionId === 'agent-b')!.message
+
+    await noteReplyFailed('channel', 'agent-b', error)
+    const { messages, markRead } = await withChannelPosts('agent-b', 'agent-b-owner', [notice])
+
+    expect(messages.map(({ id }) => id)).toEqual(deliver ? [notice.id] : [])
+    await markRead()
+    const unread = await readChannelMessages(await channel(), 'agent-b', 'agent-b-owner', true)
+
+    expect(unread.messages).toHaveLength(deliver ? 0 : 1)
+  })
+
   test('the wake notice shows people its newest post, and keeps it out of the trusted metadata', async () => {
     await say('first')
     await say('\n  **deploy** failed on `prod`  \nstack trace follows')

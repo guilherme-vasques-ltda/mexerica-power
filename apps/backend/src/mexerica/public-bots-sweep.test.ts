@@ -52,8 +52,8 @@ const { nextSweepCycle } = await import('./public-bots-state')
 const { dropGuestBotsWhileOff, publicBotsOffSince, sweepPublicBots } =
   await import('./public-bots-sweep')
 const { postAsAgent } = await import('@/lib/agent/channel-chat')
-const { channelNoticeSender, remindUnanswered, withChannelPosts } =
-  await import('@/lib/agent/channel-wake')
+const { remindUnanswered } = await import('@/lib/agent/channel-unanswered')
+const { channelNoticeSender, withChannelPosts } = await import('@/lib/agent/channel-wake')
 const { reactionToolModule } = await import('@/lib/claude-code-preview/preview-tools/reactions')
 const { memberChannel, speakerIn } =
   await import('@/lib/claude-code-preview/preview-tools/channel-members')
