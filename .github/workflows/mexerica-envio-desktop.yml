@@ -152,7 +152,9 @@ jobs:
               [ "$lowest" = "$bridge" ] && [ "$feed_url" = https://download.mexerica.app/desktop/releases ] ||
                 { echo '::error::The selected app does not use the separate Desktop channel'; exit 1; }
               git diff --exit-code "$COMMIT" "$WORKFLOW_SHA" -- "$trust" \
-                apps/desktop/electron/mexerica/{desktop-update-channel,desktop-feed-announcement,desktop-feed-recovery,desktop-feed-state,signed-update-feed,release-signing,restart-into-update}.ts \
+                apps/desktop/electron/mexerica/{desktop-update-channel,desktop-feed-announcement,desktop-feed-recovery,desktop-feed-state,signed-update-feed,release-signing,withdrawn-update}.ts \
+                'apps/desktop/electron/mexerica/restart-*.ts' \
+                'apps/desktop/electron/main/auto-update*.ts' \
                 'apps/desktop/electron/main/updater*.ts' \
                 > /dev/null || { echo '::error::The selected app has different Desktop update trust'; exit 1; }
             fi
