@@ -151,8 +151,14 @@ the same command with `after` to verify the public announcement and its download
 If preparation fails or approval is refused, use **Re-run failed jobs** on the
 same run. It reuses the original sealed artifact and receipt, checks any
 files already present and still requires approval. Do not use **Re-run all
-jobs**; a new build cannot replace previously staged bytes. Keep the original
-artifact and receipt until the release decision is final.
+jobs** or re-run a successful job by itself; a new build cannot replace
+previously staged bytes. If that happens after staging, the run cannot resume
+and the release needs a higher version. Keep the original artifact and receipt
+until the release decision is final.
+
+If publication fails after replacing the announcement, the release may already
+be live. Run the public `after` check first. **Re-run failed jobs** then checks
+the same announcement and files again without publishing them twice.
 
 The workflow saves a verified backup and its SHA-256 in the run summary. A
 failed check does not automatically undo the release. To restore the backup,

@@ -503,6 +503,58 @@ test('a failed public check leaves publication alone until the exact rollback is
   assert.match(await check(read), /^version: 9\.5\.0$/mu)
 })
 
+test('a retry after the announcement changed verifies the same release without publishing it twice', async (t) => {
+  const { store, objects, requests } = await site(t)
+  const keys = keypair()
+  const candidate = await release(t, '9.4.0', keys)
+  let changed = false
+  const interrupted = {
+    ...store,
+    put: async (key, ...rest) => {
+      const written = await store.put(key, ...rest)
+
+      if (key === DESKTOP_ANNOUNCEMENT) changed = true
+
+      return written
+    },
+    read: async (key) => {
+      if (changed && key === DESKTOP_ANNOUNCEMENT) throw new Error('origin read interrupted')
+
+      return store.read(key)
+    },
+  }
+
+  await assert.rejects(stagedPublication({ ...candidate, store: interrupted }), /interrupted/u)
+  const live = objects.get(DESKTOP_ANNOUNCEMENT)
+  const written = [...objects.keys()]
+
+  requests.length = 0
+  await publishDesktopAnnouncement({ ...candidate, store })
+  assert.equal(objects.get(DESKTOP_ANNOUNCEMENT), live)
+  assert.deepEqual([...objects.keys()], written)
+  assert.equal(
+    requests.some(({ method }) => method === 'PUT'),
+    false,
+  )
+
+  const rebuilt = await release(t, '9.4.0', keys)
+  const feed = join(rebuilt.dir, 'latest.yml')
+
+  writeFileSync(feed, `${readFileSync(feed, 'utf8')}releaseName: rebuilt\n`)
+  const { receipt, sha256 } = await makeReceipt(rebuilt.dir, rebuilt.approval.cut)
+
+  await assert.rejects(
+    publishDesktopAnnouncement({
+      ...rebuilt,
+      receipt,
+      approval: { ...rebuilt.approval, sha256 },
+      store,
+    }),
+    /not newer/u,
+  )
+  assert.equal(objects.get(DESKTOP_ANNOUNCEMENT), live)
+})
+
 test('a failed first announcement is closed to readers and can be published again', async (t) => {
   const { store, objects, read, put } = await site(t)
   const candidate = await release(t, '9.2.0', keypair())

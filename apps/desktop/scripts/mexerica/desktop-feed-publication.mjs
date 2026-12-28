@@ -91,7 +91,10 @@ export async function publishDesktopAnnouncement({
 
   if (previous)
     requireThat(strongTag(previous.etag), 'Cannot identify the current Desktop announcement')
-  if (!previousBytes.equals(empty)) {
+  const next = signAnnouncement(path, cut, feeds, privateKey, publicKey)
+  const alreadyLive = previousBytes.equals(next)
+
+  if (!alreadyLive && !previousBytes.equals(empty)) {
     const live = readDesktopAnnouncement(previousBytes.toString('utf8'), publicKey, path)
 
     requireThat(
@@ -105,7 +108,7 @@ export async function publishDesktopAnnouncement({
   }
 
   await verifyFiles()
-  const next = signAnnouncement(path, cut, feeds, privateKey, publicKey)
+  if (alreadyLive) return
   const backup = backupPath(epoch, previousBytes)
 
   await store.put(backup, previousBytes, null, true)
