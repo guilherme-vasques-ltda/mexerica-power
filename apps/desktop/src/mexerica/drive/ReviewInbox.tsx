@@ -8,6 +8,7 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { driveChoices, reviewAction } from './client'
+import { ReviewRecord } from './ReviewRecord'
 import { reviewKey as key } from './useDriveEnabled'
 
 import type { DriveRequest } from './contract'
@@ -70,7 +71,7 @@ export function ReviewRequest({
         {new Date(item.createdAt).toLocaleString(locale)}
       </p>
       <h3 className="font-medium wrap-anywhere">
-        {item.title} · v{item.version}{' '}
+        {item.title} · {t('Drive')} v{item.version}{' '}
         {item.current !== item.version && (
           <span className="text-secondary">
             {' '}
@@ -78,6 +79,7 @@ export function ReviewRequest({
           </span>
         )}
       </h3>
+      <ReviewRecord record={item} />
       <blockquote
         dir="auto"
         className="border-s-2 border-line-control ps-2 whitespace-pre-wrap wrap-anywhere"

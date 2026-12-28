@@ -20,7 +20,11 @@ import type { DriveChoices, DriveDoc, DriveEntry, DriveInput, DriveTarget } from
 
 export type Source =
   | { kind: 'blank' }
-  | { kind: 'approved'; title: string; read: () => Promise<string> }
+  | {
+      kind: 'approved'
+      title: string
+      read: () => Promise<Pick<DriveInput, 'approvedSource' | 'content'>>
+    }
   | { kind: 'import'; title: string; content: string }
   | { kind: 'template'; entry: DriveEntry }
 
@@ -78,7 +82,7 @@ export function CreateDocument({
 
         if (source.kind === 'approved') {
           if (input.scope !== 'personal' || input.folder) throw new Error('Private copy required')
-          input.content = await source.read()
+          Object.assign(input, await source.read())
         }
         if (source.kind === 'import') input.content = source.content
         if (source.kind === 'template') {

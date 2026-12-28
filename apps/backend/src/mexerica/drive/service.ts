@@ -7,12 +7,13 @@ import { storageContext } from '../bot-storage/context'
 import { parsed, unavailable } from '../bot-storage/http'
 
 import { actorFor, denied, missing, permissions, verifyGrants } from './access'
+import { validatedCreation } from './approved-source'
 import { listFor, readonly, selected, summary, titleOnly } from './catalog'
 import { readComments, writeComment } from './comments'
 import { keepDocumentFolder, savedBeforeRename } from './folders'
 import { dropItemLinks } from './public-link-store'
 import { retainRevision, revision } from './retention'
-import { changeSchema, createSchema, withdrawalSchema } from './schema'
+import { changeSchema, withdrawalSchema } from './schema'
 import { placeOf } from './place-view'
 import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
 
@@ -121,13 +122,14 @@ export async function readFor(ctx: BotStorageContext, actor: Actor, id: string, 
 }
 
 export async function createFor(ctx: BotStorageContext, actor: Actor, body: unknown) {
-  const { host, ...input } = parsed(createSchema, body)
+  const { host, approvedSource, ...input } = await validatedCreation(actor, body)
   const row: DocumentRow = {
     _id: randomUUID(),
     teamId: actor.teamId,
     scope: input.scope,
     ref: input.ref,
     ownerId: actor.userId,
+    ...(approvedSource ? { approvedSource } : {}),
     archived: false,
     sequence: 1,
     head: revision(actor, input, 1),

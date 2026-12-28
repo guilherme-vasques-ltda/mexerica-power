@@ -6,6 +6,7 @@ import { config } from '@/config'
 import { json, parsed } from '../bot-storage/http'
 
 import { actorFor, missing, permissions } from './access'
+import { sourceOf } from './approved-source'
 import { readComments, writeComment } from './comments'
 import { conflict, documents, ensureIndexes, readContent } from './storage'
 
@@ -18,6 +19,8 @@ import type { Context, Hono } from 'hono'
 type Env = { Variables: AuthVariables }
 type Access = { ctx: BotStorageContext; actor: Actor }
 export type Invitation = {
+  invitedAt?: string
+  openedAt?: string
   id: string
   token: string
   version: number
@@ -69,6 +72,7 @@ async function invite(actor: Actor, row: DocumentRow, version: number) {
     return conflict()
   await ensureIndexes()
   const review = {
+    invitedAt: new Date().toISOString(),
     id: randomUUID(),
     token: randomBytes(32).toString('base64url'),
     version,
@@ -95,6 +99,8 @@ async function decide({ ctx, actor }: Access, row: DocumentRow, id: string, acce
   const text = accept ? (await readComments(ctx, row.teamId, [comment]))[0]?.text : ''
   const content = accept && rev ? await readContent(ctx, row.teamId, rev) : ''
 
+  const source = accept ? await sourceOf(actor, row, rev) : undefined
+
   if (accept && (!rev || !text)) return conflict()
   await manager(actor, row)
   const saved = await documents().updateOne(
@@ -104,7 +110,9 @@ async function decide({ ctx, actor }: Access, row: DocumentRow, id: string, acce
 
   if (!saved.matchedCount) return conflict()
 
-  return accept ? { title: rev?.title, version: comment.version, content, text } : { ok: true }
+  return accept
+    ? { title: rev?.title, version: comment.version, content, text, source }
+    : { ok: true }
 }
 
 async function pending({ ctx, actor }: Access) {
@@ -129,10 +137,14 @@ async function pending({ ctx, actor }: Access) {
     if (!(await documents().findOne(fence(row), { projection: { _id: 1 } }))) continue
     for (const message of messages) {
       const rev = revision(row, message.version)
+      const stored = row.comments.find((c) => c.id === message.id)
 
       items.push({
         id: message.id,
         documentId: row._id,
+        invitedAt: stored?.invitedAt,
+        openedAt: stored?.openedAt,
+        source: await sourceOf(actor, row, rev),
         title: rev?.title ?? row.head.title,
         version: message.version,
         current: row.head.version,
@@ -156,13 +168,17 @@ export function registerReviews(
   app.get(`${base}/reviews`, async (c) => c.json(await pending(await enter(c))))
   app.get(path, async (c) => {
     const { actor } = await enter(c)
-    const { review } = await readManaged(actor, c.req.param('id') ?? '')
+    const row = await readManaged(actor, c.req.param('id') ?? '')
+    const { review } = row
 
     return c.json({
       review:
         review && review.expiresAt > new Date()
           ? {
               id: review.id,
+              source: await sourceOf(actor, row, revision(row, review.version)),
+              invitedAt: review.invitedAt,
+              openedAt: review.openedAt,
               version: review.version,
               expiresAt: review.expiresAt,
               url: url(review.token),
@@ -219,7 +235,15 @@ export async function guest(ctx: BotStorageContext, token: string, text?: string
     if (row.comments.length >= 500) return conflict()
     row.sequence++
     delete row.review
-    await writeComment(ctx, actor, payer, row, { version: review.version, text }, token)
+    await writeComment(ctx, actor, payer, row, { version: review.version, text }, review)
+  } else if (!review.openedAt) {
+    // A successful GET is an access, not proof that a particular person read it.
+    const opened = await documents().updateOne(
+      { ...fence(row), ...match, 'review.expiresAt': { $gt: new Date() } },
+      { $set: { 'review.openedAt': new Date().toISOString() }, $inc: { sequence: 1 } },
+    )
+
+    if (!opened.matchedCount) return missing()
   }
 
   return { title: rev.title, version: rev.version, content }

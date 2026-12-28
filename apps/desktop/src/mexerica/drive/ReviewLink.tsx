@@ -8,6 +8,7 @@ import { queryClient } from '../../lib/query/client'
 import { useWorkspaceRowLink } from '../../lib/workspaceRowLink'
 
 import { driveReview, readDocument, reviewAction } from './client'
+import { ReviewRecord } from './ReviewRecord'
 import { useDriveReviews } from './useDriveEnabled'
 
 import type { DriveEntry } from './contract'
@@ -95,6 +96,7 @@ export function ReviewLink({
               </span>
             )}
           </div>
+          {current && <ReviewRecord record={current} />}
           {preview &&
             (read.isError ? (
               <p role="alert">{t('Preview unavailable')}</p>

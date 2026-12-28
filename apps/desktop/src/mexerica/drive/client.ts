@@ -43,6 +43,7 @@ async function driveFlag(
     | 'driveOwnPlace'
     | 'driveFolders'
     | 'driveCopy'
+    | 'driveApprovedCopies'
     | 'driveReviews'
     | 'drivePublicLinks',
 ) {
@@ -84,6 +85,7 @@ export function drivePublicLinksEnabled() {
   return driveFlag('drivePublicLinks')
 }
 
+export const driveApprovedCopiesEnabled = () => driveFlag('driveApprovedCopies')
 export const driveReviewsEnabled = () => driveFlag('driveReviews')
 export const driveReview = async (teamId: string, id: string) =>
   (await request<{ review: DriveReview | null }>(teamId, { kind: 'review', id })).review
