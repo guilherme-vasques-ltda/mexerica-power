@@ -30,7 +30,7 @@ enum ModerationPrompt: Hashable, Identifiable {
         case .report(.message): "Support gets your reason, a text excerpt and account and chat references. No attachments or chat history."
         case .report(.member): "Support gets your reason and member, team and account references. No messages."
         case .report(.page): "Support gets your reason, the public link and your account reference."
-        case .block(true): "Neither of you can send direct messages or direct chat invites to the other in this team, or get alerts for each other’s @mentions. History, groups and team roles stay the same."
+        case .block(true): "Neither of you can send direct messages or direct chat invites to the other in this team, or get alerts for each other’s @mentions. History, groups and team roles stay the same. You can’t add people or Bots to a blocked direct chat."
         case .block(false): "Removes your block. Direct messages, invites and @mention alerts resume only if the other person hasn’t blocked you."
         }
     }

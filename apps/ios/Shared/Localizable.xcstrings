@@ -1613,126 +1613,126 @@
         }
       }
     },
-    "Neither of you can send direct messages or direct chat invites to the other in this team, or get alerts for each other’s @mentions. History, groups and team roles stay the same." : {
+    "Neither of you can send direct messages or direct chat invites to the other in this team, or get alerts for each other’s @mentions. History, groups and team roles stay the same. You can’t add people or Bots to a blocked direct chat." : {
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই টিমে আপনারা একে অপরকে সরাসরি বার্তা বা সরাসরি কথোপকথনের আমন্ত্রণ পাঠাতে পারবেন না এবং একে অপরের @উল্লেখের নোটিফিকেশন পাবেন না। ইতিহাস, গ্রুপ ও টিমের ভূমিকা বদলাবে না।"
+            "value" : "এই টিমে আপনারা একে অপরকে সরাসরি বার্তা বা সরাসরি কথোপকথনের আমন্ত্রণ পাঠাতে পারবেন না এবং একে অপরের @উল্লেখের নোটিফিকেশন পাবেন না। ইতিহাস, গ্রুপ ও টিমের ভূমিকা বদলাবে না। ব্লক করা সরাসরি চ্যাটে কাউকে বা Bot-কে যোগ করা যাবে না।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In diesem Team könnt ihr euch keine Direktnachrichten oder Einladungen zum Direktchat senden und erhaltet keine Hinweise auf gegenseitige @Erwähnungen. Verlauf, Gruppen und Teamrollen ändern sich nicht."
+            "value" : "In diesem Team könnt ihr euch keine Direktnachrichten oder Einladungen zum Direktchat senden und erhaltet keine Hinweise auf gegenseitige @Erwähnungen. Verlauf, Gruppen und Teamrollen ändern sich nicht. Zu einem blockierten Direktchat könnt ihr keine Personen oder Bots hinzufügen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En este equipo, no podréis intercambiar mensajes directos, enviaros invitaciones de chat directo ni recibir avisos de las @menciones del otro. El historial, los grupos y los roles del equipo no cambian."
+            "value" : "En este equipo, no podréis intercambiar mensajes directos, enviaros invitaciones de chat directo ni recibir avisos de las @menciones del otro. El historial, los grupos y los roles del equipo no cambian. No podéis añadir personas ni Bots al chat bloqueado."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En este equipo, no van a poder mandarse mensajes directos, enviarse invitaciones de chat directo ni recibir avisos de las @menciones del otro. El historial, los grupos y los roles del equipo no cambian."
+            "value" : "En este equipo, no van a poder mandarse mensajes directos, enviarse invitaciones de chat directo ni recibir avisos de las @menciones del otro. El historial, los grupos y los roles del equipo no cambian. No van a poder agregar personas ni Bots al chat bloqueado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dans cette équipe, vous ne pourrez plus échanger de messages ni d’invitations à une conversation directe, ni recevoir d’alertes pour vos @mentions mutuelles. L’historique, les groupes et les rôles ne changent pas."
+            "value" : "Dans cette équipe, vous ne pourrez plus échanger de messages ni d’invitations à une conversation directe, ni recevoir d’alertes pour vos @mentions mutuelles. L’historique, les groupes et les rôles ne changent pas. Vous ne pouvez pas ajouter de personnes ni de Bots à une conversation directe bloquée."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ko atýpe ndaikatumo’ãi pemondo ojupe marandu térã peipepirũ ojupe peñe’ẽ hag̃ua pendeañónte. Ndog̃uahẽmo’ãi avei marandu pejoheróramo @ rupive. Tembiasakue, aty ha tembiaporã ndoikomo’ãi ambue."
+            "value" : "Ko atýpe ndaikatumo’ãi pemondo ojupe marandu térã peipepirũ ojupe peñe’ẽ hag̃ua pendeañónte. Ndog̃uahẽmo’ãi avei marandu pejoheróramo @ rupive. Tembiasakue, aty ha tembiaporã ndoikomo’ãi ambue. Ndaikatúi embojoapy tapicha térã Bot pe ñemongeta pendeañóme ojejokóvape."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस टीम में आप दोनों एक-दूसरे को सीधे संदेश या सीधे चैट का न्योता नहीं भेज पाएँगे, न ही एक-दूसरे के @उल्लेख की सूचना मिलेगी। इतिहास, समूह और टीम की भूमिकाएँ नहीं बदलेंगी।"
+            "value" : "इस टीम में आप दोनों एक-दूसरे को सीधे संदेश या सीधे चैट का न्योता नहीं भेज पाएँगे, न ही एक-दूसरे के @उल्लेख की सूचना मिलेगी। इतिहास, समूह और टीम की भूमिकाएँ नहीं बदलेंगी। ब्लॉक की गई सीधी चैट में किसी व्यक्ति या Bot को नहीं जोड़ सकते।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Di tim ini, kalian tidak bisa saling mengirim pesan langsung atau undangan percakapan langsung maupun menerima notifikasi @sebutan satu sama lain. Riwayat, grup, dan peran tim tidak berubah."
+            "value" : "Di tim ini, kalian tidak bisa saling mengirim pesan langsung atau undangan percakapan langsung maupun menerima notifikasi @sebutan satu sama lain. Riwayat, grup, dan peran tim tidak berubah. Kalian tidak dapat menambahkan orang atau Bot ke percakapan langsung yang diblokir."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In questo team non potrete scambiarvi messaggi diretti o inviti a chat dirette né ricevere avvisi per le vostre @menzioni. La cronologia, i gruppi e i ruoli del team non cambiano."
+            "value" : "In questo team non potrete scambiarvi messaggi diretti o inviti a chat dirette né ricevere avvisi per le vostre @menzioni. La cronologia, i gruppi e i ruoli del team non cambiano. Non potete aggiungere persone o Bot a una chat diretta bloccata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このチーム内で、互いに直接メッセージや直接会話への招待を送れなくなり、お互いの@メンションの通知も届きません。履歴、グループ、チーム内の役割は変わりません。"
+            "value" : "このチーム内で、互いに直接メッセージや直接会話への招待を送れなくなり、お互いの@メンションの通知も届きません。履歴、グループ、チーム内の役割は変わりません。 ブロック中の直接会話に他の人やBotを追加することはできません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 팀에서 서로 다이렉트 메시지나 다이렉트 채팅 초대를 보낼 수 없고, 서로의 @멘션 알림도 받지 못합니다. 대화 기록, 그룹, 팀 내 역할은 그대로 유지됩니다."
+            "value" : "이 팀에서 서로 다이렉트 메시지나 다이렉트 채팅 초대를 보낼 수 없고, 서로의 @멘션 알림도 받지 못합니다. 대화 기록, 그룹, 팀 내 역할은 그대로 유지됩니다. 차단된 다이렉트 채팅에는 사람이나 Bot을 추가할 수 없습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W tym zespole nie możecie wysyłać sobie wiadomości bezpośrednich ani zaproszeń do prywatnej rozmowy. Nie otrzymacie też powiadomień o wzajemnych @wzmiankach. Historia, grupy i role się nie zmienią."
+            "value" : "W tym zespole nie możecie wysyłać sobie wiadomości bezpośrednich ani zaproszeń do prywatnej rozmowy. Nie otrzymacie też powiadomień o wzajemnych @wzmiankach. Historia, grupy i role się nie zmienią. Do zablokowanej rozmowy bezpośredniej nie można dodać osób ani Botów."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nesta equipe, vocês não poderão trocar mensagens diretas, enviar convites de conversa direta nem receber alertas das @menções um do outro. O histórico, os grupos e os papéis na equipe não mudam."
+            "value" : "Nesta equipe, vocês não poderão trocar mensagens diretas, enviar convites de conversa direta nem receber alertas das @menções um do outro. O histórico, os grupos e os papéis na equipe não mudam. Não dá para adicionar pessoas ou Bots à conversa bloqueada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nesta equipa, não podem trocar mensagens diretas, enviar convites para conversas diretas nem receber alertas das @menções um do outro. O histórico, os grupos e as funções na equipa mantêm-se."
+            "value" : "Nesta equipa, não podem trocar mensagens diretas, enviar convites para conversas diretas nem receber alertas das @menções um do outro. O histórico, os grupos e as funções na equipa mantêm-se. Não podem adicionar pessoas ou Bots à conversa bloqueada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "В этой команде вы не сможете отправлять друг другу личные сообщения и приглашения в личный чат, а также получать уведомления о взаимных @упоминаниях. История, группы и роли не изменятся."
+            "value" : "В этой команде вы не сможете отправлять друг другу личные сообщения и приглашения в личный чат, а также получать уведомления о взаимных @упоминаниях. История, группы и роли не изменятся. В заблокированный личный чат нельзя добавлять людей или Bots."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ในทีมนี้ คุณทั้งสองจะส่งข้อความหรือคำเชิญให้คุยโดยตรงถึงกันไม่ได้ และจะไม่ได้รับการแจ้งเตือน @กล่าวถึงจากอีกฝ่าย ประวัติ กลุ่ม และบทบาทในทีมจะไม่เปลี่ยน"
+            "value" : "ในทีมนี้ คุณทั้งสองจะส่งข้อความหรือคำเชิญให้คุยโดยตรงถึงกันไม่ได้ และจะไม่ได้รับการแจ้งเตือน @กล่าวถึงจากอีกฝ่าย ประวัติ กลุ่ม และบทบาทในทีมจะไม่เปลี่ยน คุณทั้งสองจะเพิ่มคนหรือ Bot ในแชตโดยตรงที่ถูกบล็อกไม่ได้"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У цій команді ви не зможете надсилати одне одному приватні повідомлення чи запрошення до приватного чату та отримувати сповіщення про взаємні @згадки. Історія, групи й ролі не зміняться."
+            "value" : "У цій команді ви не зможете надсилати одне одному приватні повідомлення чи запрошення до приватного чату та отримувати сповіщення про взаємні @згадки. Історія, групи й ролі не зміняться. До заблокованого приватного чату не можна додавати людей або Bot."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اس ٹیم میں آپ دونوں ایک دوسرے کو براہ راست پیغامات یا گفتگو کے دعوت نامے نہیں بھیج سکیں گے اور ایک دوسرے کے @ذکر کی اطلاع نہیں ملے گی۔ سرگزشت، گروپ اور ٹیم میں کردار نہیں بدلیں گے۔"
+            "value" : "اس ٹیم میں آپ دونوں ایک دوسرے کو براہ راست پیغامات یا گفتگو کے دعوت نامے نہیں بھیج سکیں گے اور ایک دوسرے کے @ذکر کی اطلاع نہیں ملے گی۔ سرگزشت، گروپ اور ٹیم میں کردار نہیں بدلیں گے۔ بلاک شدہ براہ راست گفتگو میں کسی شخص یا Bot کو شامل نہیں کیا جا سکتا۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此团队中，你们无法互发私信或私聊邀请，也不会收到对方的 @提及通知。历史记录、群组和团队角色不变。"
+            "value" : "在此团队中，你们无法互发私信或私聊邀请，也不会收到对方的 @提及通知。历史记录、群组和团队角色不变。 被屏蔽的私聊不能添加人员或 Bot。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在此團隊中，你們無法互傳私訊或私聊邀請，也不會收到對方的 @提及通知。歷史記錄、群組和團隊角色不變。"
+            "value" : "在此團隊中，你們無法互傳私訊或私聊邀請，也不會收到對方的 @提及通知。歷史記錄、群組和團隊角色不變。 封鎖的私聊無法加入人員或 Bot。"
           }
         }
       }
