@@ -23,6 +23,10 @@ sources:
     resource: repo://apps/backend/src/lib/byos/linear-oauth.ts
   - id: openwiki-source-da1a70c74cec6681c2a304da
     resource: repo://apps/backend/src/lib/byos/redact-url.ts
+  - id: openwiki-source-3c9464e8b4de88acbe8231a9
+    resource: repo://apps/backend/src/lib/claude-code-preview/credential-hints.test.ts
+  - id: openwiki-source-51e586eaee5287eb9ed128fb
+    resource: repo://apps/backend/src/lib/claude-code-preview/credential-hints.ts
   - id: openwiki-source-6aa932d8006423be2f77ecbc
     resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
   - id: openwiki-source-6c15b1b3b2663b55a96fdf44
@@ -55,6 +59,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/linear/api.ts
   - id: openwiki-source-270a57ffcb21adfd3f3771f7
     resource: repo://apps/backend/src/mexerica/linear/connect.ts
+  - id: openwiki-source-b2effaa73a478438b3486f93
+    resource: repo://apps/backend/src/mexerica/linear/connections.ts
   - id: openwiki-source-836a2ca8e2b0a5716ec9ced9
     resource: repo://apps/backend/src/mexerica/linear/grants.ts
   - id: openwiki-source-a9bdd0d167f64b8ab7139382
@@ -185,8 +191,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/composio/use-catalog-source.ts
   - id: openwiki-source-fd9fc9a32496cdbf0cac6a1b
     resource: repo://apps/desktop/src/mexerica/device-apps/AccessChoice.tsx
+  - id: openwiki-source-0b364e5c43ea7e406513b972
+    resource: repo://apps/desktop/src/mexerica/official-mcp/OfficialMcpCards.test.tsx
+  - id: openwiki-source-45242b7dadf62e8d8700f1a9
+    resource: repo://apps/desktop/src/mexerica/official-mcp/OfficialMcpCards.tsx
   - id: openwiki-source-ec602fc27f5652055786f6ae
     resource: repo://apps/desktop/src/mexerica/plugins/BotGrants.tsx
+  - id: openwiki-source-8b846aa84ab1cc269e7945ff
+    resource: repo://apps/desktop/src/mexerica/plugins/ComponentTile.tsx
   - id: openwiki-source-3b1c504e05cd7f43ac1a8060
     resource: repo://apps/desktop/src/mexerica/plugins/ConnectForm.tsx
   - id: openwiki-source-edbf9466714cd29479061c77
@@ -209,6 +221,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/settings/catalog.test.ts
   - id: openwiki-source-04b9334d838c4b34074d80f9
     resource: repo://apps/desktop/src/mexerica/settings/catalog.ts
+  - id: openwiki-source-53dca0cbc9ac76fc68b39a12
+    resource: repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx
   - id: openwiki-source-2a0b742bb337c75d7d16ccd0
     resource: repo://apps/desktop/src/views/cloud/connector-search.test.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -452,8 +466,11 @@ the query asks for it. The server keeps a custom toolkit's provider auth
 configuration for at most ten minutes, so a replaced or disabled configuration
 stops being used and the next connection reads it again.
 
-The Plugins page shows a grid with logos and tabs.
+The Plugins page shows a grid with logos and tabs. A downloadable component,
+such as WhatsApp, can be installed from the page when the server offers it.
+WhatsApp appears in a Bot's panel only after its plugin is installed.
 The Plugins grid also lists the app areas, in place of a temporary section under Settings.
+Official MCP connectors appear as cards in the catalog.
 
 ### Downloadable plugin components
 
@@ -535,7 +552,8 @@ on the next call and clears saved pagination positions.
 After reading project data, the turn may read, present a review card and
 reply privately to the owner. It cannot write that data to shared memory,
 documents, Bot instructions or another chat. Review cards flag the external
-context and highlight links outside GitHub. Until the owner sends a standalone
+context and highlight links outside GitHub. Read markers for the turn and its
+conversations expire after seven days. Until the owner sends a standalone
 typed request from a signed-in app, a later
 runtime-initiated turn in a marked conversation also requires
 [confirmation for native and MCP calls](acp-runtime-bridge.md#permission-requests).
@@ -593,9 +611,11 @@ disconnected integration has erased all associated records.
 
 ### Per Bot permissions and the single access calculation
 
-Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in `mexerica_linear_grants`: `read`, `create`, `edit` and `comment`; there is no delete. A Bot without its own row gets the account's default row (`botId: '*'`), which is all four verbs until the person turns new Bots off; turning it off first writes a row for each live Bot so nobody loses access. Only live Bots of the person are accepted. `access.ts` is the one calculation tools and routes use: the switch, the requester's membership, the acting live Bot, the active account, the verb, then the audience. Key and personal OAuth accounts are used only in the owner's direct chat with the Bot (the calendar's direct-chat rule); a team workspace only when every reader of the conversation may use that binding, and never in external chats, guest Bots or calls. The conversation's credential selection is respected. `withLinearAccount` opens the token only for one call; a 401 marks the account for reconnecting and a 429 becomes `linear_rate_limited`. The personal Linear OAuth flow now sends PKCE (S256) and `prompt=consent`.
+Each Linear account (key, personal OAuth or team workspace) has per Bot verbs in `mexerica_linear_grants`: `read`, `create`, `edit` and `comment`; there is no delete. A Bot without its own row gets the account's default row (`botId: '*'`), which is all four verbs until the person turns new Bots off; turning it off first writes a row for each live Bot so nobody loses access. A Bot migrated from before this switch starts with no verbs until the person chooses them, and a Bot that was a project's own uses only the personal account chosen for it by name. Only live Bots of the person are accepted. `access.ts` is the one calculation tools and routes use: the switch, the requester's membership, the acting live Bot, the active account, the verb, then the audience. Key and personal OAuth accounts are used only in the owner's direct chat with the Bot (the calendar's direct-chat rule); a team workspace only when every reader of the conversation may use that binding, and never in external chats, guest Bots or calls. The conversation's credential selection is respected. `withLinearAccount` opens the token only for one call; a 401 marks the account for reconnecting and a 429 becomes `linear_rate_limited`. The personal Linear OAuth flow now sends PKCE (S256) and `prompt=consent`.
 
 ### Native Linear tools for Bots
+
+A Claude Code or ACP runtime gets a personal Linear credential hint that says to use the native Linear tools and that raw personal tokens stay server-side; the hint does not name `linear_accounts`.
 
 `mexerica/linear/tools.ts` and `tool-definitions.ts` give Bots server-side `linear_*` tools, registered in the preview tool modules. Each tool runs a fixed GraphQL document written in `queries.ts` (explicit `first`, at most 50); the model never sends GraphQL and never sees a token. Every call goes through `usableLinearAccounts` for its verb, so a turn with no usable account, no verb for the Bot or the wrong audience gets no Linear tool definitions at all, and the everyday prompt text is byte-identical with and without Linear. Read tools: `linear_accounts`, `linear_search_issues`, `linear_get_issue`, `linear_list_comments`, `linear_my_issues`, `linear_team_context`, `linear_list_projects`, `linear_get_project`, `linear_list_cycles`. Linear content returns marked as outside data. Limits are 30 calls per turn and 300 per hour per account; Linear's 429 and 401 become `linear_rate_limited` and `linear_reconnect`.
 
