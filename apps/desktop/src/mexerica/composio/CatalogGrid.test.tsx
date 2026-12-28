@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -134,7 +134,9 @@ function Grid() {
     openSentry && createElement('button', { onClick: openSentry }, 'Native Sentry'),
     grid
       .searchProps(() => {})
-      .extra.map(({ key, name }) => createElement('p', { key, 'data-suggestion': key }, name)),
+      .extra.map(({ key, name, status }) =>
+        createElement('p', { key, 'data-suggestion': key, 'data-status': status }, name),
+      ),
     grid.enabled &&
       (connectorPage(grid)
         ? createElement(ConnectorDetailPage, { grid })
@@ -718,6 +720,136 @@ test('a server that stopped offering the catalog takes the saved list away once 
     /"connections":false/,
   )
   await view.unmount()
+})
+
+const ACCOUNTS_FAILED = 'Your connected accounts could not be checked right now.'
+
+test('until the accounts are read, nothing says a service is not connected', async () => {
+  caps = { catalog: true, connections: true, teamConnections: true }
+  filter = 'sheets'
+  let answer = () => {}
+
+  known.atlasTeamConnections = async () => []
+  known.atlasCatalogConnections = () =>
+    new Promise((resolve) => {
+      answer = () => resolve(connections)
+    })
+  const view = await render()
+  const text = () => view.container.textContent ?? ''
+  const tabs = () =>
+    [...view.container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)
+  const status = () =>
+    view.container.querySelector('[data-suggestion]')?.getAttribute('data-status')
+
+  try {
+    assert.deepEqual(tabs(), ['All1', 'Connected', 'Shared'])
+    assert.equal(status(), null)
+    await view.click('Connected', '[role="tab"]')
+    assert.ok(view.container.querySelector('[data-skeleton]'))
+    assert.ok(!text().includes('Nothing here yet') && !text().includes('No connectors match'))
+    await act(async () => {
+      answer()
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+    assert.deepEqual(tabs(), ['All1', 'Connected1', 'Shared0'])
+    assert.equal(status(), 'Connected')
+    assert.equal(view.container.querySelector('[data-skeleton]'), null)
+    assert.ok(text().includes('2 connections'))
+  } finally {
+    known.atlasCatalogConnections = record('connections', connections)
+    delete known.atlasTeamConnections
+    filter = ''
+    await view.unmount()
+  }
+})
+
+test('accounts that could not be read say so, on the list and on the service', async () => {
+  caps = { catalog: true, connections: true }
+  filter = ''
+  known.atlasCatalogConnections = () => Promise.reject(new Error('timeout'))
+  const view = await render()
+  const text = () => view.container.textContent ?? ''
+
+  try {
+    assert.ok(text().includes(ACCOUNTS_FAILED))
+    assert.ok(text().includes('Google Sheets'), 'the services stay listed')
+    assert.ok(!text().includes('Connected0'))
+    await view.click('Google Sheets')
+    assert.ok(text().includes(ACCOUNTS_FAILED))
+    assert.ok(!text().includes('No account connected yet.'))
+  } finally {
+    known.atlasCatalogConnections = record('connections', connections)
+    await view.unmount()
+  }
+})
+
+test('without internet, or before this server answered, no total is given as certain', async () => {
+  caps = { catalog: true, connections: true, teamConnections: true }
+  filter = ''
+  known.atlasTeamConnections = async () => []
+  const capabilities = known.atlasCatalogCapabilities
+  const saved = {
+    'mexerica.catalog-caps.v1:team': JSON.stringify({ catalog: true, connections: true }),
+  }
+
+  known.atlasCatalogCapabilities = () => new Promise(() => {})
+  let view = await render(saved)
+  const tabs = () =>
+    [...view.container.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)
+
+  assert.deepEqual(tabs().slice(1), ['Connected', 'Shared'])
+  await view.unmount()
+  known.atlasCatalogCapabilities = capabilities
+  view = await render()
+
+  try {
+    assert.deepEqual(tabs().slice(1), ['Connected1', 'Shared0'])
+    onlineManager.setOnline(false)
+    await act(() => {
+      void queryClient.invalidateQueries()
+    })
+    await settle()
+    assert.ok(view.container.textContent?.includes(ACCOUNTS_FAILED))
+    onlineManager.setOnline(true)
+    await settle()
+    assert.ok(!view.container.textContent?.includes(ACCOUNTS_FAILED))
+  } finally {
+    onlineManager.setOnline(true)
+    delete known.atlasTeamConnections
+    await view.unmount()
+  }
+})
+
+test('Retry reads the accounts again, and an old answer never passes for the current one', async () => {
+  caps = { catalog: true, connections: true }
+  filter = ''
+  const failing = () => Promise.reject(new Error('timeout'))
+  const view = await render()
+  const text = () => view.container.textContent ?? ''
+
+  try {
+    assert.ok(text().includes('2 connections') && !text().includes(ACCOUNTS_FAILED))
+    known.atlasCatalogConnections = failing
+    await act(() => queryClient.invalidateQueries())
+    await settle()
+    assert.ok(text().includes('2 connections') && text().includes(ACCOUNTS_FAILED))
+    known.atlasCatalogConnections = record('connections', connections)
+    await view.click('Retry')
+    await settle()
+    assert.ok(text().includes('2 connections') && !text().includes(ACCOUNTS_FAILED))
+    await view.click('Google Sheets')
+    known.atlasCatalogConnections = failing
+    await act(() => queryClient.invalidateQueries())
+    await settle()
+    assert.ok(text().includes('Work') && text().includes(ACCOUNTS_FAILED), 'also on its page')
+    known.atlasCatalogConnections = record('connections', connections)
+    await view.click('Retry')
+    await settle()
+    assert.ok(text().includes('Work') && !text().includes(ACCOUNTS_FAILED))
+  } finally {
+    known.atlasCatalogConnections = record('connections', connections)
+    await view.unmount()
+  }
 })
 
 test("the project's own plugins come first, in a section of their own", async () => {

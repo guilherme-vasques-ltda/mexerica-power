@@ -34,6 +34,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     notReady,
     order,
     list,
+    accountReads,
     google,
     startable,
     tabs,
@@ -130,6 +131,8 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
 
     return true
   }
+  // Before the accounts are read, a suggestion does not say its service is not connected.
+  const unconnected = state.accountsKnown ? t('Connect') : null
   const ownSuggestions: ExtraSuggestion[] =
     terms.length > 0 && todoist.shown
       ? [
@@ -141,7 +144,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
             status:
               todoist.state?.bots || todoist.state?.sync.account || summary('todoist', null)
                 ? t('Connected')
-                : t('Connect'),
+                : unconnected,
             pick: () => todoist.setOpen(true),
           },
         ]
@@ -160,7 +163,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
         />
       ),
       subtitle: t('Mexerica Plugins'),
-      status: accountsOf(service.slug).length > 0 ? t('Connected') : t('Connect'),
+      status: accountsOf(service.slug).length > 0 ? t('Connected') : unconnected,
       pick: () => open(service),
     }),
   )
@@ -175,7 +178,8 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     recheck: () => {
       if (capabilities.isError) void capabilities.refetch()
       if (official.failed) official.retry()
-      if (list.isError) void list.refetch({ cancelRefetch: false })
+      for (const read of [list, ...accountReads])
+        if (read.isError) void read.refetch({ cancelRefetch: false })
     },
     ...tabs,
     /** Todoist connected through Mexerica Plugins keeps working; its page opens from ours. */

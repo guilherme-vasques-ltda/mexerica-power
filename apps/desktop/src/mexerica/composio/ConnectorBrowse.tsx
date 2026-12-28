@@ -16,8 +16,10 @@ import { inView, sortCards } from './browse-card'
 import { fromOrigin } from './card-source'
 import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
+import { CatalogNotice } from './CatalogNotice'
 import { CatalogRows, Title } from './CatalogRows'
 import { serviceCards } from './service-cards'
+import { accountsUnread } from './use-catalog'
 import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
 import { boxAccountsCards } from '../box-accounts/use-box-accounts-card'
@@ -120,8 +122,15 @@ export function ConnectorBrowse({
         )
       : null
   const blocks = overview?.blocks ?? results
-  const loading = plugins && grid.searching
-  const nothing = !overview?.apps.length && blocks.length === 0 && !loading && !grid.unchecked
+  const unread = grid.view !== 'all' && !grid.accountsKnown
+  const notices = [
+    ...(grid.unchecked
+      ? [t('Some connectors could not be checked right now. The ones listed still work.')]
+      : []),
+    ...(grid.accountsFailed ? [accountsUnread()] : []),
+  ]
+  const loading = plugins && (grid.searching || (unread && notices.length === 0))
+  const nothing = !overview?.apps.length && blocks.length === 0 && !loading && notices.length === 0
   const categoriesNav = (
     <div className="border-t border-line-control/70 pt-4">
       <div>
@@ -146,7 +155,7 @@ export function ConnectorBrowse({
                 >
                   <Icon aria-hidden className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span>
-                  {grid.complete && (
+                  {grid.complete && !unread && (
                     <span className="text-[11px] tabular-nums text-tertiary">{n}</span>
                   )}
                 </button>
@@ -180,22 +189,7 @@ export function ConnectorBrowse({
               </aside>
             )}
         <div className="min-w-0 flex-1 space-y-6" data-layout={grid.list ? 'list' : 'grid'}>
-          {grid.unchecked && (
-            <div className="plugin-notice" role="status">
-              <p>
-                {t('Some connectors could not be checked right now. The ones listed still work.')}
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="mt-2"
-                onClick={grid.recheck}
-              >
-                {t('Retry')}
-              </Button>
-            </div>
-          )}
+          <CatalogNotice texts={notices} retry={grid.recheck} />
           {overview && overview.apps.length > 0 && (
             <section data-category="connected">
               <Title title={t('Connected apps')} action={overview.action} />

@@ -13121,6 +13121,7 @@
   "Your computer is critically hot": "コンピューターの温度が危険なレベルに達しています",
   "Your computer is getting hot": "コンピューターの温度が上がっています",
   "Your computer is running. Choose a runtime to sign in.": "コンピュータが実行中です。サインインするエンジンを選択してください。",
+  "Your connected accounts could not be checked right now. Some may be missing or changed.": "接続済みのアカウントを今は確認できませんでした。表示されていないものや、変わったものがあるかもしれません。",
   "Your connections": "あなたの接続",
   "Your current recovery codes will stop working. Enter a code to confirm.": "現在のリカバリーコードは使えなくなります。確認のためコードを入力してください。",
   "Your draft": "自分の下書き",

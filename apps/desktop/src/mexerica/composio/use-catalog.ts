@@ -44,7 +44,10 @@ export const capabilitiesQuery = (teamId: string) =>
 export const useCatalogCapabilitiesQuery = (teamId: string) =>
   useQuery(capabilitiesQuery(teamId), queryClient)
 
-export function useCatalogConnections(teamId: string, enabled: boolean) {
+export const useCatalogConnections = (teamId: string, enabled: boolean) =>
+  useCatalogConnectionsQuery(teamId, enabled).data
+
+export function useCatalogConnectionsQuery(teamId: string, enabled: boolean) {
   return useQuery(
     {
       queryKey: [...catalogKey(teamId), 'connections'],
@@ -52,8 +55,15 @@ export function useCatalogConnections(teamId: string, enabled: boolean) {
       enabled,
     },
     queryClient,
-  ).data
+  )
 }
+
+/** Failed, or waiting for the internet: what shows, if anything, may be missing or old. */
+export const unreadable = ({ isError, fetchStatus }: { isError: boolean; fetchStatus: string }) =>
+  isError || fetchStatus === 'paused'
+
+export const accountsUnread = () =>
+  t('Your connected accounts could not be checked right now. Some may be missing or changed.')
 
 /** A Google service's direct accounts, without those listed as Mexerica Plugins rows (MEP-297). */
 export function useDirectGoogleAccounts<T extends { id: string }>(teamId: string, accounts: T[]) {

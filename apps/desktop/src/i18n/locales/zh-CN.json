@@ -13121,6 +13121,7 @@
   "Your computer is critically hot": "电脑温度已达到临界水平",
   "Your computer is getting hot": "电脑正在升温",
   "Your computer is running. Choose a runtime to sign in.": "你的电脑已在运行。请选择要登录的引擎。",
+  "Your connected accounts could not be checked right now. Some may be missing or changed.": "目前无法检查你已连接的账户。部分账户可能未显示或已发生变化。",
   "Your connections": "你的连接",
   "Your current recovery codes will stop working. Enter a code to confirm.": "当前的恢复码将失效。请输入一个验证码以确认。",
   "Your draft": "你的草稿",

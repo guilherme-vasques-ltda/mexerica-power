@@ -17,10 +17,15 @@ import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
 import { SHOW_SETUP_SERVICES } from './setup-services'
 import { readStoredCapabilities } from './catalog-index-store'
-import { connectable, useCatalogCapabilitiesQuery, useCatalogConnections } from './use-catalog'
+import {
+  connectable,
+  unreadable,
+  useCatalogCapabilitiesQuery,
+  useCatalogConnectionsQuery,
+} from './use-catalog'
 import { useCatalogList } from './use-catalog-list'
 import { useCardView } from './use-card-view'
-import { useTeamConnections } from './use-team-connections'
+import { useTeamConnectionsQuery } from './use-team-connections'
 
 import type { PluginCategoryId } from './catalog-categories'
 import type { QueryCardId } from './catalog-text'
@@ -71,10 +76,12 @@ export function useCatalogData({
   const enabled = caps?.connections === true
   const isAdmin = useTeamRole(teamId) === 'ADMINISTRATOR'
   const terms = searchTerms(filter)
-  const connections = useCatalogConnections(teamId, enabled) ?? []
-  const team = (useTeamConnections(teamId, caps?.teamConnections === true) ?? []).filter(
-    ({ stopped }) => !stopped,
-  )
+  const sharing = caps?.teamConnections === true
+  const mine = useCatalogConnectionsQuery(teamId, enabled)
+  const shared = useTeamConnectionsQuery(teamId, sharing)
+  const connections = mine.data ?? []
+  const team = (shared.data ?? []).filter(({ stopped }) => !stopped)
+  const accountReads = [...(enabled ? [mine] : []), ...(sharing ? [shared] : [])]
   const accountNames = (key: string) =>
     [...connections, ...team]
       .filter(({ toolkit }) => toolkit === key || nativeKeyOf(toolkit) === key)
@@ -175,6 +182,7 @@ export function useCatalogData({
     notReady,
     order,
     list,
+    accountReads,
     startable,
     tabs,
     /** A service of the catalog the member can connect. */
@@ -196,6 +204,10 @@ export function useCatalogData({
       /** The whole list is at hand, so the categories can count it. */
       complete: list.data !== undefined,
       searching: enabled && list.isPending && list.isFetching,
+      /** Every account was read, so a service without one is really not connected. */
+      accountsKnown:
+        capabilities.data !== undefined && accountReads.every(({ data }) => data !== undefined),
+      accountsFailed: accountReads.some(unreadable),
       logoOf,
       services,
       pending,

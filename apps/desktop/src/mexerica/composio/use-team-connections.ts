@@ -39,7 +39,10 @@ function showTeamError(title: string, err: unknown) {
   else toast.error(title, teamMessage(reason))
 }
 
-export function useTeamConnections(teamId: string, enabled: boolean) {
+export const useTeamConnections = (teamId: string, enabled: boolean) =>
+  useTeamConnectionsQuery(teamId, enabled).data
+
+export function useTeamConnectionsQuery(teamId: string, enabled: boolean) {
   return useQuery(
     {
       queryKey: [...catalogKey(teamId), 'team-connections'],
@@ -47,7 +50,7 @@ export function useTeamConnections(teamId: string, enabled: boolean) {
       enabled,
     },
     queryClient,
-  ).data
+  )
 }
 
 export function useShareRequests(teamId: string) {
