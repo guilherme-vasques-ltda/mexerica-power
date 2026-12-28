@@ -17,4 +17,16 @@ describe('support chat masks credentials without changing the Bot report rules',
     for (const text of ['My password is not accepted', 'A senha é pedida toda hora'])
       expect(maskChatText(text)).toBe(text)
   })
+
+  test('uses the common mask before applying the chat rules', () => {
+    const example = 'fixture-content-only'
+    const headerValue = 'example_value_for_fixture'
+
+    expect(
+      maskChatText(`clave: -----BEGIN PRIVATE KEY-----\n${example}\n-----END PRIVATE KEY-----`),
+    ).not.toContain(example)
+    expect(maskChatText(`senha: Bearer ${headerValue}`)).not.toContain(headerValue)
+    expect(maskChatText('password: "two words"')).not.toContain('words')
+    expect(maskChatText("senha: 'a b'")).toBe('senha: [•••]')
+  })
 })
