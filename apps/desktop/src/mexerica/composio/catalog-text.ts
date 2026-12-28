@@ -128,8 +128,10 @@ function categoryLine(category: PluginCategoryId | null): string {
   }
 }
 
+let words: Record<string, string> | undefined
+
 function describe(slug: string): string | null {
-  const words = ownWords()
+  words ??= ownWords()
 
   return Object.hasOwn(words, slug) ? words[slug] : null
 }

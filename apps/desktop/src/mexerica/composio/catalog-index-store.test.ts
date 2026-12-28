@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { readStoredIndex, saveStoredIndex } from './catalog-index-store.ts'
+import {
+  readStoredCapabilities,
+  readStoredIndex,
+  saveStoredCapabilities,
+  saveStoredIndex,
+} from './catalog-index-store.ts'
 
 function memory(): Storage {
   const values = new Map<string, string>()
@@ -58,4 +63,28 @@ test('a full storage does not break saving', () => {
   } as Storage
 
   assert.doesNotThrow(() => saveStoredIndex('team', [notion], 1, storage))
+})
+
+test('a service that still needs setup is not kept: it has no card to open with', () => {
+  const storage = memory()
+
+  saveStoredIndex(
+    'team',
+    [notion, { ...notion, slug: 'acme', authState: 'needs_setup' }],
+    1,
+    storage,
+  )
+  assert.deepEqual(readStoredIndex('team', storage)?.items, [notion])
+})
+
+test('what the server offered comes back for its team, and anything else counts as nothing', () => {
+  const storage = memory()
+
+  saveStoredCapabilities('team', { catalog: true, connections: true }, storage)
+  assert.deepEqual(readStoredCapabilities('team', storage), { catalog: true, connections: true })
+  assert.equal(readStoredCapabilities('other', storage), null)
+  for (const bad of ['{not json', 'null', '[]', '{"catalog":"yes","connections":true}']) {
+    storage.setItem('mexerica.catalog-caps.v1:team', bad)
+    assert.equal(readStoredCapabilities('team', storage), null, bad)
+  }
 })

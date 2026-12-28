@@ -30,13 +30,12 @@ const card = (i: number) => ({
   node: createElement('div', { key: i, 'data-card': i }, `Card ${String(i)}`),
 })
 
-async function render(cards: number, more = false) {
+async function render(cards: number, loading = false) {
   const container = dom.document.createElement('div')
 
   container.setAttribute('style', 'overflow-y: auto; height: 600px')
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
-  let near = 0
 
   await act(() =>
     root.render(
@@ -48,15 +47,12 @@ async function render(cards: number, more = false) {
             cards: Array.from({ length: cards }, (_, i) => card(i)),
           },
         ],
-        more,
-        onNear: () => {
-          near += 1
-        },
+        loading,
       }),
     ),
   )
 
-  return { container, near: () => near, unmount: () => act(() => root.unmount()) }
+  return { container, unmount: () => act(() => root.unmount()) }
 }
 
 test('a short list draws every card under its title, three to a row by default', async () => {
@@ -84,10 +80,10 @@ test('a long list draws only some rows, and keeps the height of all of them', as
   await view.unmount()
 })
 
-test('with more on the server, placeholders show and the end of the list asks for it', async () => {
+test('while the catalog is on its way, placeholders hold its place after what is known', async () => {
   const view = await render(8, true)
 
+  assert.equal(view.container.querySelectorAll('[data-card]').length, 8)
   assert.ok(view.container.querySelectorAll('[data-skeleton]').length > 0)
-  assert.ok(view.near() > 0)
   await view.unmount()
 })

@@ -357,10 +357,8 @@ test('with the setup key off, nothing that still needs setup shows in the grid o
   assert.ok(!text.includes('Not available on this server'))
   await view.unmount()
 
-  filter = 'some'
+  filter = 's'
   const search = await render()
-
-  await waitForSearch()
 
   const suggested = [...search.container.querySelectorAll('[data-suggestion]')].map(
     (item) => item.textContent,
@@ -455,56 +453,32 @@ test('Mintlify stays hidden on a server that does not announce it', async () => 
   await view.unmount()
 })
 
-async function waitForSearch() {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 150))
-  })
-  await settle()
-}
-
-test('rapid search sends only the settled term and does not present stale service cards', async () => {
+test('search filters the list on this computer at every letter and asks the server nothing', async () => {
   caps = { catalog: true, connections: true }
   role = 'MEMBER'
-  const previous = known.atlasCatalogServices
-  const target = 'Acme beyond the first page'
-
-  known.atlasCatalogServices = async (query: { q: string }) => {
-    calls.push({ name: 'services', args: [query] })
-    if (query.q === 'acme buried') {
-      return { items: [{ ...page.items[3], name: target }], nextCursor: null }
-    }
-    if (query.q === 'failure') throw new Error('synthetic timeout')
-
-    return page
-  }
   const view = await render()
-  const requests = () =>
-    calls.filter(({ name }) => name === 'services').map(({ args }) => (args[0] as { q: string }).q)
+  const text = () => view.container.textContent ?? ''
 
   try {
-    assert.match(view.container.textContent ?? '', /Acme App/)
+    assert.match(text(), /Acme App/)
     calls.length = 0
-    await view.changeFilter('ac')
-    await view.changeFilter('acme')
-    await view.changeFilter('acme buried')
-    assert.deepEqual(requests(), [])
-    assert.equal(view.container.firstElementChild?.getAttribute('data-searching'), 'true')
-    assert.doesNotMatch(view.container.textContent ?? '', /Acme App/)
-
-    await waitForSearch()
-    assert.deepEqual(requests(), ['acme buried'])
-    assert.match(view.container.textContent ?? '', new RegExp(target))
-
-    await view.changeFilter('failure')
-    await waitForSearch()
-    assert.equal(view.container.firstElementChild?.getAttribute('data-searching'), 'false')
-    assert.doesNotMatch(view.container.textContent ?? '', new RegExp(target))
-
+    await view.changeFilter('hub')
+    assert.match(text(), /HubSpot/)
+    assert.doesNotMatch(text(), /Acme App/, 'the first letters already narrow the list')
+    await view.changeFilter('work')
+    assert.match(text(), /Google Sheets/, 'an account is found by its name')
+    assert.doesNotMatch(text(), /HubSpot/)
+    await view.changeFilter('nothing like it')
+    assert.ok(view.container.querySelector('[role="status"]'), 'says nothing matches')
     await view.changeFilter('')
-    assert.match(view.container.textContent ?? '', /Acme App/)
+    assert.match(text(), /Acme App/)
+    await settle()
+    assert.deepEqual(
+      calls.filter(({ name }) => name === 'services'),
+      [],
+    )
   } finally {
     filter = ''
-    known.atlasCatalogServices = previous
     await view.unmount()
   }
 })
@@ -675,116 +649,6 @@ test('a server without the whole list is read to its last page before the grid c
   }
 })
 
-test('a paging server sends the counts at once and the cards a page at a time, as the list scrolls', async () => {
-  caps = { catalog: true, connections: true, pages: true }
-  filter = ''
-  const catalog = [
-    ...Array.from({ length: 85 }, (_, i) => ({
-      slug: `social${String(i).padStart(2, '0')}`,
-      name: `Social ${String(i).padStart(2, '0')}`,
-      description: '',
-      logoUrl: null,
-      authState: 'composio_managed' as const,
-      category: 'social',
-    })),
-    ...indexPage.items.slice(8),
-  ]
-  const reads: { category?: string; cursor?: string; q?: string }[] = []
-  let near = true
-
-  known.atlasCatalogCounts = (async (query: { q?: string; only?: string[] }) => {
-    calls.push({ name: 'counts', args: [query] })
-    const list = catalog.filter(
-      ({ slug }) => (!query.only || query.only.includes(slug)) && slug.includes(query.q ?? ''),
-    )
-    const categories: Record<string, number> = {}
-
-    for (const { category } of list) categories[category] = (categories[category] ?? 0) + 1
-
-    return { total: list.length, categories }
-  }) as unknown
-  known.atlasCatalogPage = async (query: { category?: string; cursor?: string; q?: string }) => {
-    reads.push(query)
-    const list = catalog.filter(
-      ({ category, slug }) =>
-        (!query.category || category === query.category) && slug.includes(query.q ?? ''),
-    )
-    const start = Number(query.cursor ?? 0)
-
-    return {
-      items: list.slice(start, start + 40),
-      nextCursor: start + 40 < list.length ? String(start + 40) : null,
-    }
-  }
-  const observers: (() => void)[] = []
-
-  Object.defineProperty(globalThis, 'IntersectionObserver', {
-    configurable: true,
-    value: class {
-      constructor(private readonly callback: (entries: { isIntersecting: boolean }[]) => void) {}
-      observe() {
-        observers.push(() => this.callback([{ isIntersecting: near }]))
-        if (near) this.callback([{ isIntersecting: true }])
-      }
-      disconnect() {}
-    },
-  })
-  near = false
-  const view = await render()
-  const chips = () =>
-    [...view.container.querySelectorAll('[role="group"] button')].map((b) => b.textContent)
-  const cards = () =>
-    view.container.querySelectorAll('[data-category] [aria-label^="Open "]').length
-
-  try {
-    assert.ok(
-      !calls.some(
-        ({ name, args: [query] }) => name === 'services' && (query as { all?: true }).all,
-      ),
-      'the whole list is never read',
-    )
-    assert.ok(chips().includes('Social media85'), chips().join(','))
-    assert.ok(chips().includes('AI & tools1'))
-    assert.equal(cards(), 40, 'one page until the list scrolls near its end')
-    assert.ok(view.container.querySelector('[data-skeleton]'), 'placeholders for the rest')
-    assert.ok(!(view.container.textContent ?? '').includes('Show more'))
-
-    near = true
-    await act(async () => {
-      for (const fire of observers.splice(0)) fire()
-      await new Promise((resolve) => setTimeout(resolve, 30))
-    })
-    await settle()
-    await settle()
-    assert.deepEqual(
-      reads.map(({ category, cursor }) => [category, cursor]),
-      [
-        [undefined, undefined],
-        [undefined, '40'],
-        [undefined, '80'],
-      ],
-    )
-    assert.equal(cards(), 86)
-    assert.equal(view.container.querySelector('[data-skeleton]'), null)
-
-    await view.click('AI & tools', '[role="group"] button')
-    await settle()
-    assert.deepEqual(reads.at(-1), { ...reads.at(-1), category: 'ai' })
-    assert.ok(view.container.textContent?.includes('Perplexity AI'))
-    const before = reads.length
-
-    await view.click('All', '[role="group"] button')
-    await settle()
-    assert.equal(reads.length, before, 'a list already read comes from the cache')
-    assert.equal(cards(), 86)
-  } finally {
-    delete known.atlasCatalogCounts
-    delete known.atlasCatalogPage
-    Reflect.deleteProperty(globalThis, 'IntersectionObserver')
-    await view.unmount()
-  }
-})
-
 test('the last catalog list this computer saw shows before the server answers, and the new one is saved', async () => {
   caps = { catalog: true, connections: true, index: true }
   filter = ''
@@ -814,6 +678,45 @@ test('the last catalog list this computer saw shows before the server answers, a
   assert.ok(!view.container.textContent?.includes('Perplexity AI'))
   assert.match(globalThis.localStorage.getItem('mexerica.catalog-index.v1:team') ?? '', /social0/)
   known.atlasCatalogServices = record('services', page)
+  await view.unmount()
+})
+
+test('a computer that knows this server lists its services before the server answers anything', async () => {
+  const capabilities = known.atlasCatalogCapabilities
+
+  filter = ''
+  known.atlasCatalogCapabilities = () => new Promise(() => {})
+  known.atlasCatalogServices = () => new Promise(() => {})
+  const view = await render({
+    'mexerica.catalog-caps.v1:team': JSON.stringify({ catalog: true, connections: true }),
+    'mexerica.catalog-index.v1:team': JSON.stringify({ items: indexPage.items, savedAt: 1 }),
+  })
+
+  try {
+    assert.ok(view.container.textContent?.includes('Perplexity AI'))
+    assert.ok(view.container.textContent?.includes('Social 7'))
+    assert.equal(view.container.querySelector('[data-skeleton]'), null)
+  } finally {
+    known.atlasCatalogCapabilities = capabilities
+    known.atlasCatalogServices = record('services', page)
+    await view.unmount()
+  }
+})
+
+test('a server that stopped offering the catalog takes the saved list away once it answers', async () => {
+  caps = { catalog: false, connections: false }
+  filter = ''
+  const saved = {
+    'mexerica.catalog-caps.v1:team': JSON.stringify({ catalog: true, connections: true }),
+    'mexerica.catalog-index.v1:team': JSON.stringify({ items: indexPage.items, savedAt: 1 }),
+  }
+  const view = await render(saved)
+
+  assert.equal(view.container.textContent, '')
+  assert.match(
+    globalThis.localStorage.getItem('mexerica.catalog-caps.v1:team') ?? '',
+    /"connections":false/,
+  )
   await view.unmount()
 })
 
@@ -852,95 +755,6 @@ test("the project's own plugins come first, in a section of their own", async ()
   )
   known.atlasCatalogServices = record('services', page)
   await view.unmount()
-})
-
-test('with the preview, the first look reads each category’s first few in one answer and offers the rest', async () => {
-  caps = { catalog: true, connections: true, pages: true, preview: true }
-  filter = ''
-  const catalog = [
-    ...Array.from({ length: 30 }, (_, i) => ({
-      slug: `social${String(i).padStart(2, '0')}`,
-      name: `Social ${String(i).padStart(2, '0')}`,
-      description: '',
-      logoUrl: null,
-      authState: 'composio_managed' as const,
-      category: 'social',
-    })),
-    { ...indexPage.items[8], slug: 'hubspot', name: 'HubSpot', category: 'sales' },
-    ...indexPage.items.slice(8),
-  ]
-  const reads: { category?: string; cursor?: string; per?: number; only?: readonly string[] }[] = []
-
-  known.atlasCatalogCounts = (async () => ({
-    total: catalog.length,
-    categories: { social: 30, sales: 1, ai: 1 },
-  })) as unknown
-  known.atlasCatalogPage = async (query: (typeof reads)[number]) => {
-    reads.push(query)
-    if (query.only) {
-      return { items: catalog.filter(({ slug }) => query.only?.includes(slug)), nextCursor: null }
-    }
-    if (query.per) {
-      const taken: Record<string, number> = {}
-
-      return {
-        items: catalog.filter(({ category }) => {
-          taken[category] = (taken[category] ?? 0) + 1
-
-          return taken[category] <= (query.per ?? 0)
-        }),
-        nextCursor: null,
-      }
-    }
-    const list = catalog.filter(({ category }) => category === query.category)
-    const start = Number(query.cursor ?? 0)
-
-    return {
-      items: list.slice(start, start + 40),
-      nextCursor: start + 40 < list.length ? String(start + 40) : null,
-    }
-  }
-  const view = await render()
-  const social = () => view.container.querySelector('[data-category="social"]')?.textContent ?? ''
-  const popular = () => view.container.querySelector('[data-category="popular"]')?.textContent ?? ''
-
-  try {
-    assert.deepEqual(
-      reads.map(({ per, category, cursor }) => [per, category, cursor]),
-      [
-        [8, undefined, undefined],
-        [undefined, undefined, undefined],
-      ],
-      'one preview answer and one popular list, and no page of the whole catalog',
-    )
-    assert.ok(reads[1].only?.includes('hubspot'))
-    assert.ok(popular().includes('Popular') && popular().includes('HubSpot'), popular())
-    assert.ok(social().includes('Social 07') && !social().includes('Social 08'), 'eight at first')
-    assert.ok(social().includes('See all (30)'), social())
-    assert.ok(
-      !view.container.querySelector('[data-category="ai"]')?.textContent?.includes('See all'),
-    )
-
-    await view.click('See all (30)')
-    await settle()
-    assert.deepEqual(reads.at(-1), { ...reads.at(-1), category: 'social' })
-    assert.ok(social().includes('Social 29'), 'the whole category once picked')
-    assert.ok(!social().includes('See all'))
-    assert.equal(view.container.querySelector('[data-category="popular"]'), null)
-
-    await view.click('All', '[role="group"] button')
-    await settle()
-    await view.changeFilter('social 2')
-    await settle()
-    await settle()
-    assert.equal(view.container.querySelector('[data-category="popular"]'), null, 'not in a search')
-    assert.ok(!social().includes('See all'), 'a search lists every match')
-  } finally {
-    delete known.atlasCatalogCounts
-    delete known.atlasCatalogPage
-    filter = ''
-    await view.unmount()
-  }
 })
 
 test('the end of the list offers a connector of one’s own, once', async () => {
@@ -1020,7 +834,6 @@ test('with our own Todoist on the server, its card replaces the one from Mexeric
 
   assert.ok(card?.textContent?.includes('Connected'), card?.textContent ?? 'no card')
   await plugin.changeFilter('todoist')
-  await waitForSearch()
   const suggested = [...plugin.container.querySelectorAll('[data-suggestion]')]
 
   assert.equal(suggested.filter((each) => each.textContent === 'Todoist').length, 1)

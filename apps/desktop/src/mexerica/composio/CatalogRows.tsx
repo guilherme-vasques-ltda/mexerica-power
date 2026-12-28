@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-import { scrollParent, useVirtualRows } from '../virtual-rows/useVirtualRows'
+import { useVirtualRows } from '../virtual-rows/useVirtualRows'
 
 import type { BrowseCard } from './browse-card'
-import type { CategoryPick } from './catalog-pick'
+import type { CategoryPick } from './catalog-categories'
 import type { ReactNode } from 'react'
 
 /** What a section's title offers beside it: the whole category, when only its first few show. */
@@ -56,7 +56,7 @@ function Cards({ columns, children }: { columns: number; children: ReactNode }) 
 }
 
 /** Cards still on their way: the shape of a card, so the grid does not jump when they come. */
-export function CardSkeletons({ columns, count }: { columns: number; count: number }) {
+function CardSkeletons({ columns, count }: { columns: number; count: number }) {
   return (
     <Cards columns={columns}>
       {Array.from({ length: count }, (_, i) => (
@@ -89,38 +89,6 @@ export function Title({ title, action }: { title: string; action?: BlockAction }
   )
 }
 
-/** Calls `onNear` when the end of the list comes within a screen of the view, as the person scrolls. */
-function Sentinel({ onNear }: { onNear: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const near = useRef(onNear)
-
-  useEffect(() => {
-    near.current = onNear
-  })
-  useEffect(() => {
-    const node = ref.current
-
-    if (!node) return
-    if (typeof IntersectionObserver === 'undefined') {
-      near.current()
-
-      return
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some(({ isIntersecting }) => isIntersecting)) near.current()
-      },
-      { root: scrollParent(node), rootMargin: '600px 0px' },
-    )
-
-    observer.observe(node)
-
-    return () => observer.disconnect()
-  })
-
-  return <div ref={ref} aria-hidden className="h-px" />
-}
-
 function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
   const list = useRef<HTMLDivElement>(null)
   const { virtualizer, margin } = useVirtualRows(list, {
@@ -144,7 +112,9 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
             style={{ transform: `translateY(${String(item.start - margin)}px)` }}
           >
             {row.kind === 'title' ? (
-              <Title title={row.title} action={row.action} />
+              <div style={{ paddingTop: item.index > 0 ? GAP : 0 }}>
+                <Title title={row.title} action={row.action} />
+              </div>
             ) : (
               <div style={{ paddingBottom: GAP }}>
                 <Cards columns={columns}>{row.cards}</Cards>
@@ -158,21 +128,18 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
 }
 
 /**
- * The Connectors list: each section's title over its cards, up to three to a row when the
- * window allows. A long list draws only the rows in view, and when more is on the server it is
- * read as the person scrolls near the end, with card-shaped placeholders meanwhile.
+ * The Connectors list: each section's title over its cards, up to three to a row when the window
+ * allows. A long list draws only the rows in view, and card-shaped placeholders hold the place of
+ * the catalog until it arrives.
  */
 export function CatalogRows({
   blocks,
   list = false,
-  more,
-  onNear,
+  loading,
 }: {
   list?: boolean
   blocks: readonly CatalogBlock[]
-  /** More cards are still on the server. */
-  more: boolean
-  onNear: () => void
+  loading: boolean
 }) {
   const frame = useRef<HTMLDivElement>(null)
   const [measured, setColumns] = useState(3)
@@ -208,14 +175,7 @@ export function CatalogRows({
           </section>
         ))
       )}
-      {more && (
-        <>
-          <div className="pt-2">
-            <CardSkeletons columns={columns} count={columns * 2} />
-          </div>
-          <Sentinel onNear={onNear} />
-        </>
-      )}
+      {loading && <CardSkeletons columns={columns} count={columns * 4} />}
     </div>
   )
 }

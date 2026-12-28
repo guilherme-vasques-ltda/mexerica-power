@@ -652,18 +652,11 @@ test('Desktop account search respects the team of a Google credential', async ()
   await view.unmount()
 })
 
-test('paged Desktop counts real services even without category totals and distinguishes Outlook routes', async () => {
-  const capabilities = known.atlasCatalogCapabilities
+test('Desktop counts what the list holds and distinguishes Outlook routes', async () => {
+  const read = known.atlasCatalogServices
   const items = [service('outlook', 'Outlook', 'messaging'), service('hubspot', 'HubSpot', 'sales')]
 
-  known.atlasCatalogCapabilities = async () => ({
-    catalog: true,
-    connections: true,
-    pages: true,
-    preview: true,
-  })
-  known.atlasCatalogPage = async () => ({ items, nextCursor: null })
-  known.atlasCatalogCounts = async () => ({ total: items.length, categories: {} })
+  known.atlasCatalogServices = async () => ({ items, nextCursor: null })
   const view = await render({
     desktop: true,
     calendars: ownCalendars,
@@ -695,9 +688,7 @@ test('paged Desktop counts real services even without category totals and distin
     assert.deepEqual(calls, [])
   } finally {
     await view.unmount()
-    known.atlasCatalogCapabilities = capabilities
-    delete known.atlasCatalogPage
-    delete known.atlasCatalogCounts
+    known.atlasCatalogServices = read
   }
 })
 
@@ -734,63 +725,29 @@ test('overview highlights six connected services once and keeps the seventh reac
   assert.ok(opened)
 })
 
-for (const failure of ['pinned', 'all', 'connected', 'shared']) {
-  test(`Desktop reports a failed ${failure} read and retries only that query`, async () => {
-    const capabilities = known.atlasCatalogCapabilities
-    const notice = 'Some connectors could not be checked right now.'
-    const reads: string[] = []
-    let offline = true
-    const read = (kind: string) => {
-      reads.push(kind)
-      if (offline && kind === failure) throw new Error('timeout')
-    }
+test('Desktop reports a failed catalog read, keeps the rest and reads only it again', async () => {
+  const read = known.atlasCatalogServices
+  const notice = 'Some connectors could not be checked right now.'
 
-    known.atlasCatalogCapabilities = async () => ({
-      catalog: true,
-      connections: true,
-      teamConnections: true,
-      pages: true,
-    })
-    known.atlasCatalogPage = async ({ only }: { only?: string[] }) => {
-      read(only ? 'pinned' : 'page')
+  known.atlasCatalogServices = async () => {
+    throw new Error('timeout')
+  }
+  const view = await render({ desktop: true, connections: [account('hubspot', 'HubSpot')] })
+  const card = (name: string) => view.dom.document.querySelector(`[aria-label^="Open ${name}"]`)
 
-      return {
-        items: only
-          ? [service('hubspot', 'HubSpot', 'sales')]
-          : [service('zoom', 'Zoom', 'meetings')],
-        nextCursor: null,
-      }
-    }
-    known.atlasCatalogCounts = async ({ only }: { only?: string[] }) => {
-      read(!only ? 'all' : only.includes('hubspot') ? 'connected' : 'shared')
-
-      return { total: 1, categories: { sales: 1 } }
-    }
-    const view = await render({
-      desktop: true,
-      connections: [account('hubspot', 'HubSpot')],
-      shared: [account('grafana', 'Grafana')],
-    })
-
-    try {
-      assert.ok(view.text().includes(notice))
-      assert.ok(view.dom.document.querySelector('[aria-label^="Open Zoom"]'))
-      const pinned = () =>
-        view.dom.document.querySelector('[data-category="connected"] [aria-label^="Open HubSpot"]')
-
-      if (failure === 'pinned') assert.equal(pinned(), null)
-      offline = false
-      reads.length = 0
-      await view.click(view.button((text) => text === 'Retry'))
-      await settle()
-      assert.deepEqual(reads, [failure])
-      assert.ok(!view.text().includes(notice))
-      assert.ok(pinned())
-    } finally {
-      await view.unmount()
-      known.atlasCatalogCapabilities = capabilities
-      delete known.atlasCatalogPage
-      delete known.atlasCatalogCounts
-    }
-  })
-}
+  try {
+    for (let i = 0; i < 100 && !view.text().includes(notice); i += 1) await settle()
+    assert.ok(view.text().includes(notice))
+    assert.ok(card('HubSpot'), 'a connected service keeps its card')
+    assert.ok(card('Slack'), 'and so do the native ones')
+    assert.equal(card('WhatsApp'), null)
+    known.atlasCatalogServices = read
+    await view.click(view.button((text) => text === 'Retry'))
+    await settle()
+    assert.ok(!view.text().includes(notice))
+    assert.ok(card('WhatsApp'))
+  } finally {
+    known.atlasCatalogServices = read
+    await view.unmount()
+  }
+})

@@ -32,7 +32,7 @@ export function serviceCards(grid: CatalogGridState, services: readonly Service[
             teamId={grid.teamId}
             toolkit={service.slug}
             name={service.name}
-            logoUrl={service.logoUrl}
+            logoUrl={service.logoUrl ?? null}
             size={30}
             lazyImage
           />

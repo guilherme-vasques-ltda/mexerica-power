@@ -21,7 +21,7 @@ import type {
   TodoistResolve,
   TodoistSyncChoice,
 } from '../../shared/mexerica/todoist'
-import type { CatalogPageQuery, ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
+import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 
 export const catalogPreloadApi = {
   mexericaProbeConnector: (args: ConnectorProbe) =>
@@ -29,8 +29,6 @@ export const catalogPreloadApi = {
   atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
   atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string; all?: true }) =>
     ipcRenderer.invoke('atlas:catalogServices', query),
-  atlasCatalogPage: (query: CatalogPageQuery) => ipcRenderer.invoke('atlas:catalogPage', query),
-  atlasCatalogCounts: (query: CatalogPageQuery) => ipcRenderer.invoke('atlas:catalogCounts', query),
   atlasCatalogConnections: (teamId: string) =>
     ipcRenderer.invoke('atlas:catalogConnections', teamId),
   atlasStartCatalogConnection: (

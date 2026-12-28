@@ -1,8 +1,9 @@
 import { parseCatalogPage } from './contract.ts'
 
-import type { CatalogService } from './contract.ts'
+import type { CatalogCapabilities, CatalogService } from './contract.ts'
 
 const PREFIX = 'mexerica.catalog-index.v1:'
+const CAPS_PREFIX = 'mexerica.catalog-caps.v1:'
 
 export type StoredIndex = { items: CatalogService[]; savedAt: number }
 
@@ -34,8 +35,45 @@ export function saveStoredIndex(
   savedAt = Date.now(),
   storage: Storage = localStorage,
 ) {
+  // What still needs setup on the server has no card to open with, and is most of the catalog.
+  const kept = items.filter(({ authState }) => authState !== 'needs_setup')
+
+  save(PREFIX + teamId, { items: kept, savedAt }, storage)
+}
+
+/**
+ * What the server offered this team the last time it answered, so the saved list and the accounts
+ * do not wait for it to say so again. Only the opening uses it: its next answer replaces it.
+ */
+export function readStoredCapabilities(
+  teamId: string,
+  storage: Storage = localStorage,
+): CatalogCapabilities | null {
   try {
-    storage.setItem(PREFIX + teamId, JSON.stringify({ items, savedAt }))
+    const value = JSON.parse(storage.getItem(CAPS_PREFIX + teamId) ?? 'null') as Record<
+      string,
+      unknown
+    > | null
+
+    return typeof value?.catalog === 'boolean' && typeof value.connections === 'boolean'
+      ? (value as CatalogCapabilities)
+      : null
+  } catch {
+    return null
+  }
+}
+
+export function saveStoredCapabilities(
+  teamId: string,
+  caps: CatalogCapabilities,
+  storage: Storage = localStorage,
+) {
+  save(CAPS_PREFIX + teamId, caps, storage)
+}
+
+function save(key: string, value: unknown, storage: Storage) {
+  try {
+    storage.setItem(key, JSON.stringify(value))
   } catch {
     // A full storage only costs the instant opening next time.
   }
