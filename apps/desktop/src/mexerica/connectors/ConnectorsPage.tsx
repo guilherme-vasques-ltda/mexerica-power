@@ -1,15 +1,7 @@
 import { Settings2 } from 'lucide-react'
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { ConnectorsDialogContent } from '../../app/workspace/ConnectorsDialogContent'
 import { Button } from '../../components/ui/button'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
@@ -24,12 +16,6 @@ import { connectorsPageChange } from './page-state'
 import type { ConnectorsDialogState } from '../../app/workspace/store/connectorsDialog'
 import type { ConnectorHeader } from '../../views/cloud/connector-header'
 import type { ReactNode } from 'react'
-
-const ConnectorsContent = lazy(() =>
-  import('../../app/workspace/ConnectorsDialogContent').then((m) => ({
-    default: m.ConnectorsDialogContent,
-  })),
-)
 
 const stay = () => {
   // A page has nothing to close before it opens Settings or a chat.
@@ -94,24 +80,16 @@ export function ConnectorsPage() {
       onManage={header?.manage}
     >
       <ConnectorHeaderContext.Provider value={setHeader}>
-        <Suspense
-          fallback={
-            <p role="status" className="px-6 text-sm text-secondary">
-              {t('Loading…')}
-            </p>
-          }
-        >
-          <ConnectorsContent
-            ws={host.ws}
-            user={host.user}
-            teamId={tab.scope.teamId}
-            shown={shown}
-            close={stay}
-            updateDialog={update}
-            filter={filter}
-            onFilterChange={setFilter}
-          />
-        </Suspense>
+        <ConnectorsDialogContent
+          ws={host.ws}
+          user={host.user}
+          teamId={tab.scope.teamId}
+          shown={shown}
+          close={stay}
+          updateDialog={update}
+          filter={filter}
+          onFilterChange={setFilter}
+        />
       </ConnectorHeaderContext.Provider>
     </ConnectorsPageLayout>
   )

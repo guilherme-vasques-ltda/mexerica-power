@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { atlasError, parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { personalCredentialsChanged } from '../../lib/query/account'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { localizedServerError } from '../serverErrors'
@@ -21,7 +22,7 @@ const namesKey = (teamId: string) => [...queryKeys.team(teamId), 'connection-nam
 export function refreshLinear(teamId: string) {
   void queryClient.invalidateQueries({ queryKey: linearKey(teamId) })
   void queryClient.invalidateQueries({ queryKey: namesKey(teamId) })
-  void queryClient.invalidateQueries({ queryKey: ['catalog-personal-credentials'] })
+  void personalCredentialsChanged()
 }
 
 export function replaceLinearAccount(teamId: string, account: LinearAccountView) {
