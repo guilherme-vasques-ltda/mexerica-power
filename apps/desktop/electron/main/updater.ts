@@ -4,10 +4,15 @@ import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
 
 import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
-import { captureMain, captureMainException } from '../analytics.ts'
+import { captureMain } from '../analytics.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
-import { canRestartInBackground, restartIntoUpdate, stagedByOs } from '../mexerica/restart-into-update.ts'
+import {
+  canRestartInBackground,
+  restartIntoUpdate,
+  stagedByOs,
+  stageForRestart,
+} from '../mexerica/restart-into-update.ts'
 import { reportFailedRestart } from '../mexerica/restart-state.ts'
 import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
 import { describeUpdateFailure } from '../mexerica/update-failure.ts'
@@ -16,11 +21,7 @@ import { logUpdateFailure } from '../mexerica/update-log.ts'
 import { startAutoInstall, stopAutoInstall } from './auto-update-electron.ts'
 import { isDev, packagedSmokeHome } from './env.ts'
 import { checkedUpdate, configureStableUpdateChannel } from './updater-channel.ts'
-import {
-  classifyUpdaterError,
-  createUpdaterErrorDedupe,
-  updaterTelemetryError,
-} from './updater-error.ts'
+import { reportUpdaterErrors } from './updater-telemetry.ts'
 
 import type { UpdaterState } from '../../src/types/team.ts'
 import type { SignedFeedProof } from '../mexerica/signed-update-feed.ts'
@@ -167,13 +168,18 @@ export async function installUpdate() {
     return
   }
 
-  await installVerified(version)
+  await installVerified(version).catch((err: unknown) => {
+    const failure = describeUpdateFailure(err, 'download')
+
+    logUpdateFailure('download', failure)
+    setUpdaterState({ kind: 'error', installerUrl: PRODUCT_SITE_URL, ...failure })
+  })
 }
 
 function autoReady() {
   return updaterState.kind === 'ready' &&
     updatesOn() &&
-    canRestartInBackground(signedFeed !== null) &&
+    canRestartInBackground() &&
     (!signedFeed || readyProof)
     ? { version: updaterState.version, failedBefore: updaterState.installerUrl !== null }
     : null
@@ -214,7 +220,12 @@ async function confirmInstall(
 
     return false
   }
-  if (gate && (!(await gate.verify()) || !gate.stillIdle() || !updatesOn())) return false
+  if (gate && !(await gate.verify())) return false
+  if (live.proof) {
+    await stageForRestart(live.proof)
+    if (gate && !(await gate.verify())) return false
+  }
+  if (!updatesOn() || (gate && !gate.stillIdle())) return false
 
   return restartIntoUpdate(updater, version, Boolean(gate))
 }
@@ -236,8 +247,6 @@ export function stopUpdatePolling() {
 export function initAutoUpdaterEvents(): Promise<void> {
   if (isPackagedSmoke) return Promise.resolve()
   eventsInitPromise ??= (async () => {
-    const shouldCaptureError = createUpdaterErrorDedupe()
-
     failedVersion = reportFailedRestart()
     const autoUpdater = await loadAutoUpdater()
 
@@ -267,20 +276,7 @@ export function initAutoUpdaterEvents(): Promise<void> {
         bytesPerSecond: p.bytesPerSecond,
       })
     })
-    autoUpdater.on('error', (err) => {
-      const category = classifyUpdaterError(err.message)
-
-      logUpdateFailure('check', describeUpdateFailure(err, 'check'))
-
-      if (shouldCaptureError(category)) {
-        captureMainException(updaterTelemetryError(err), {
-          kind: 'auto_updater_error',
-          updater_error_category: category,
-          current_version: app.getVersion(),
-          platform: process.platform,
-          arch: process.arch,
-          $exception_fingerprint: `desktop_updater:${category}`,
-        })
+    reportUpdaterErrors(autoUpdater)
       }
     })
     eventsInitialized = true

@@ -101,6 +101,9 @@ export function startAutoInstall(update: {
     try {
       if ((await gate.verify()) && (await update.install(ready.version, gate)))
         attempted.add(ready.version)
+    } catch {
+      // It could not be prepared: left to the Restart button, which says why.
+      attempted.add(ready.version)
     } finally {
       checking = false
     }

@@ -6,7 +6,6 @@ import { UPDATE_RELAUNCH_ENV } from '../main/instance-lock.ts'
 import { markAppQuitting } from '../main/window-session.ts'
 
 import { onDefaultServer } from './default-server.ts'
-import { desktopUpdates } from './desktop-update-channel.ts'
 import { UPDATES_ENABLED } from './release-channel.ts'
 import { rememberRestart } from './restart-state.ts'
 
@@ -19,16 +18,28 @@ export function stagedByOs() {
     : Promise.resolve()
 }
 
-/** On the separate channel macOS stages the update only after the restart is asked for, which
- * leaves a wait nothing can call off; on the legacy one it is staged before it is offered. */
-export function canRestartInBackground(separateChannel: boolean) {
-  if (process.platform === 'darwin') return !separateChannel
+const STAGE_MS = 5 * 60_000
+let staged: string | null = null
 
-  return process.platform === 'win32' || Boolean(process.env.APPIMAGE)
+/** The separate channel leaves the download out of Squirrel.Mac until a restart is wanted. Taking it
+ * here, before the restart, leaves time to call it off. Squirrel keeps what it took and installs it
+ * when the app next quits, and electron-updater never notices a newer download replaced it, so each
+ * `proof` is staged once, whoever asked for the restart. */
+export async function stageForRestart(proof: string) {
+  if (process.platform !== 'darwin' || staged === proof) return
+  const done = once(nativeUpdater, 'update-downloaded', { signal: AbortSignal.timeout(STAGE_MS) })
+
+  nativeUpdater.checkForUpdates()
+  await done
+  staged = proof
 }
 
+/** A Linux package asks for a password, so only the AppImage can restart unattended there. */
+export const canRestartInBackground = () =>
+  process.platform !== 'linux' || Boolean(process.env.APPIMAGE)
+
 export const autoRestartSupported = () =>
-  UPDATES_ENABLED && onDefaultServer() && canRestartInBackground(Boolean(desktopUpdates.recovery))
+  UPDATES_ENABLED && onDefaultServer() && canRestartInBackground()
 
 export function restartIntoUpdate(updater: AppUpdater, version: string, background: boolean) {
   if (!rememberRestart(version, background) && background) return false

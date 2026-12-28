@@ -45,9 +45,7 @@ export function useRestartProbe(active: boolean) {
         !composerDraftPending() &&
         !supportDraftPending() &&
         !rendererHasRestartActivity() &&
-        !document.querySelector(
-          'dialog[open], [role="alertdialog"], [aria-modal="true"]',
-        )
+        !document.querySelector('dialog[open], [role="alertdialog"], [aria-modal="true"]')
       )
         event.preventDefault()
     }

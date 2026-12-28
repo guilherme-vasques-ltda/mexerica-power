@@ -12,7 +12,17 @@ import type * as UpdaterModule from './updater.ts'
 const userData = mkdtempSync(join(tmpdir(), 'updater-test-'))
 const restartFile = join(userData, 'update-restart.json')
 /** Electron's autoUpdater, which is Squirrel.Mac on macOS. */
-const squirrel = new EventEmitter()
+let stagingFails = false
+const squirrel = Object.assign(new EventEmitter(), {
+  /** The separate channel hands the download over only when a restart is wanted. */
+  checkForUpdates() {
+    setImmediate(() => {
+      fake.log.push(`squirrel ${stagingFails ? 'failed' : 'staged'} ${fake.published}`)
+      if (stagingFails) squirrel.emit('error', new Error('Squirrel.Mac could not stage the update'))
+      else squirrel.emit('update-downloaded')
+    })
+  },
+})
 /** The version of the app that is running. */
 let cloud = true
 let running = '0.113.0'
@@ -251,15 +261,64 @@ test('work found after the feed answers, or no answer, keeps the app open and th
   assert.equal(updater.getUpdaterState().kind, 'ready')
 })
 
-test('a Mac on the separate channel never restarts by itself', async () => {
+/** An idle gate that answers each check in turn. */
+const gateAnswering = (...answers: boolean[]): IdleRestartGate => ({
+  stillIdle: () => true,
+  verify: async () => answers.shift() ?? false,
+})
+
+test('on the separate channel a Mac stages the update, and restarts only if still idle', async () => {
   recovering = true
-  nextProof = 'policy and feed'
+  nextProof = 'mac policy and feed'
   const auto = await idleRestart()
 
+  assert.equal(await auto.install('0.113.1', gateAnswering(false)), false)
+  await settle()
+  assert.deepEqual(fake.log, ['check'])
+  // The person came back while Squirrel.Mac took it: the app stays, with the update still on offer.
+  fake.log = []
+  assert.equal(await auto.install('0.113.1', gateAnswering(true, false)), false)
+  await settle()
+  assert.deepEqual(fake.log, ['check', 'squirrel staged 0.113.1'])
   assert.equal(updater.getUpdaterState().kind, 'ready')
-  assert.equal(auto.ready(), null)
-  assert.equal(await auto.install('0.113.1', idleGate()), false)
-  assert.equal(fake.log.includes('quit'), false)
+  assert.equal(existsSync(restartFile), false)
+  // Already staged, it is not handed over again.
+  fake.log = []
+  assert.equal(await auto.install('0.113.1', gateAnswering(true, true)), true)
+  assert.deepEqual(fake.log, ['check', 'quit'])
+})
+
+test('a newer update replaces the one a Mac had already staged', async () => {
+  recovering = true
+  nextProof = 'first'
+  const auto = await idleRestart()
+
+  assert.equal(await auto.install('0.113.1', gateAnswering(true, false)), false)
+  await settle()
+  fake.published = '0.113.2'
+  nextProof = 'second'
+  updater.checkForUpdates()
+  await settle()
+  fake.log = []
+  await updater.installUpdate()
+  assert.deepEqual(fake.log, ['check', 'squirrel staged 0.113.2', 'quit'])
+})
+
+test('an update a Mac cannot stage leaves the app open, and Restart says so', async () => {
+  recovering = true
+  nextProof = 'unstageable'
+  stagingFails = true
+  try {
+    const auto = await idleRestart()
+
+    await assert.rejects(auto.install('0.113.1', gateAnswering(true, true)))
+    assert.equal(updater.getUpdaterState().kind, 'ready')
+    await updater.installUpdate()
+    assert.equal(updater.getUpdaterState().kind, 'error')
+    assert.equal(fake.log.includes('quit'), false)
+  } finally {
+    stagingFails = false
+  }
 })
 
 test('elsewhere, a separate-channel update revoked since the download is not installed', async () => {
