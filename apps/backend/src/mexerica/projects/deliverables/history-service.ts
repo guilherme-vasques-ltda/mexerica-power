@@ -1,6 +1,11 @@
 // The history and the trash of a project's deliverables (MEP-1307), apart from Hono. Whoever may
 // change a deliverable may bring back one of its versions, restore it from the trash or delete it
 // for good; whoever sees the project sees its versions and its trash.
+import { randomUUID } from 'node:crypto'
+
+import { config } from '@/config'
+
+import { deliverableVersions } from './history'
 import { canChangeDeliverable } from './access'
 import {
   changed,
@@ -20,6 +25,7 @@ import type { DeliverableDeps } from './service'
 
 const versionView = (row: DeliverableVersionSummary) => ({
   revision: row.revision,
+  ...(config.mexericaDeliverableApprovals && row.approval ? { approval: row.approval } : {}),
   kind: row.kind,
   title: row.title,
   folder: row.folder,
@@ -28,6 +34,65 @@ const versionView = (row: DeliverableVersionSummary) => ({
   author: row.author,
   createdAt: row.createdAt.toISOString(),
 })
+
+// An approval belongs to a saved revision. Re-approval gets a fresh id, so a stale
+// revoke or package can never act on a later decision about the same text.
+export async function decideApproval(
+  deps: DeliverableDeps,
+  actor: ProjectActor,
+  projectId: string,
+  id: string,
+  revision: number,
+  expectedApproval: string | null,
+) {
+  if (!config.mexericaDeliverableApprovals) throw notFound()
+  await writable(deps, actor, projectId, id)
+  const result = await deliverableVersions().updateOne(
+    {
+      teamId: actor.teamId,
+      projectId,
+      deliverableId: id,
+      revision,
+      link: null,
+      ...(expectedApproval
+        ? { 'approval.id': expectedApproval }
+        : { approval: { $exists: false } }),
+    },
+    expectedApproval
+      ? { $unset: { approval: '' } }
+      : {
+          $set: {
+            approval: { id: randomUUID(), userId: actor.userId, at: deps.now().toISOString() },
+          },
+        },
+  )
+
+  if (!result.modifiedCount) throw changed()
+}
+
+export async function approvedVersions(
+  deps: DeliverableDeps,
+  actor: ProjectActor,
+  projectId: string,
+) {
+  if (!config.mexericaDeliverableApprovals) throw notFound()
+  await seen(deps, actor, projectId)
+  const active = await deps.store.list(actor.teamId, projectId, {})
+  const rows = await deliverableVersions()
+    .find(
+      {
+        teamId: actor.teamId,
+        projectId,
+        deliverableId: { $in: active.map((row) => row._id) },
+        link: null,
+        approval: { $exists: true },
+      },
+      { projection: { content: 0 } },
+    )
+    .toArray()
+
+  return rows.map((row) => ({ ...versionView(row), deliverableId: row.deliverableId }))
+}
 
 async function readable(deps: DeliverableDeps, actor: ProjectActor, projectId: string, id: string) {
   const project = await seen(deps, actor, projectId)

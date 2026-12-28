@@ -67,6 +67,7 @@ export type ProjectCapabilities = {
   deliverableComments: boolean
   /** Versions and a trash (MEP-1307). */
   deliverableHistory: boolean
+  deliverableApprovals?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
 }
@@ -96,6 +97,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       deliverableMentions: deliverables && value.deliverableMentions === 1,
       deliverableComments: deliverables && value.deliverableComments === 1,
       deliverableHistory: deliverables && value.deliverableHistory === 1,
+      ...(deliverables && value.deliverableApprovals === 1 ? { deliverableApprovals: true } : {}),
       workflows: value?.projectWorkflows === 1,
     }
   } catch (error) {
