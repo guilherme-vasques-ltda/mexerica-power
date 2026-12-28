@@ -29,6 +29,8 @@ import {
   updateDraftBody,
 } from './contract'
 import { mailErrors } from './errors'
+import { followUpBody } from './follow-up-policy'
+import { followUpsEnabled } from './follow-ups'
 import { gmailOffered } from './gmail-connection'
 import { safeType } from './message-view'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
@@ -56,6 +58,7 @@ export const stateView = (active: boolean): MailState => ({
     version: MAIL_VERSION,
     providers: ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])],
     features: [...MAIL_FEATURES],
+    ...(followUpsEnabled() ? { followUps: true as const } : {}),
     signIn: SIGN_IN_PROVIDERS.filter((provider) => SIDES[provider].offered()),
   },
   active,
@@ -103,6 +106,9 @@ export function createMailRoutes<V extends { userId: string }>(
     return c.json(stateView(false))
   })
 
+  app.post('/v1/:teamId/follow-ups', zv('json', followUpBody), async (c) =>
+    c.json(await service.followUps(scopeOf(c), c.req.valid('json'))),
+  )
   app.get('/v1/:teamId/accounts', async (c) =>
     c.json({ accounts: await service.accounts(scopeOf(c)) }),
   )

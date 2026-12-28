@@ -605,6 +605,7 @@
   "GET /mexerica-mail/v1/:teamId/state": "member",
   "POST /mexerica-mail/v1/:teamId/activate": "member",
   "POST /mexerica-mail/v1/:teamId/deactivate": "member",
+  "POST /mexerica-mail/v1/:teamId/follow-ups": "member",
   "GET /mexerica-mail/v1/:teamId/accounts": "member",
   "POST /mexerica-mail/v1/:teamId/accounts": "member",
   "GET /mexerica-mail/v1/:teamId/accounts/gmail": "member",

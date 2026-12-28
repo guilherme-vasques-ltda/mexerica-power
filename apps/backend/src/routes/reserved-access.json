@@ -381,6 +381,7 @@
     "GET /mexerica-initiative/bots/:botId",
     "PUT /mexerica-initiative/bots/:botId",
     "POST /mexerica-initiative/bots/:botId/test",
+    "POST /mexerica-mail/v1/:teamId/follow-ups",
     "GET /mexerica-mail/v1/:teamId/accounts",
     "POST /mexerica-mail/v1/:teamId/accounts",
     "DELETE /mexerica-mail/v1/:teamId/accounts/:id",

@@ -38,7 +38,7 @@ const refuse = (row: AccountRow, { version }: DirectGrant) =>
     { _id: row._id, 'direct.version': version },
     {
       $set: { status: 'reconnect', 'direct.version': randomUUID() },
-      $unset: { 'direct.secret': '', 'direct.lease': '' },
+      $unset: { 'direct.secret': '', 'direct.lease': '', followUps: '', followUpVersion: '' },
     },
   )
 
