@@ -284,6 +284,10 @@ bun run check:changed --fix   # lint, formato e verificações só dos arquivos 
 bun run format:check
 ```
 
+O E2E local compila o renderizador do Desktop em uma pasta de teste isolada.
+Para depurar com o servidor Vite, use `E2E_RENDERER=dev bun run e2e …`.
+O CI continua usando o servidor Vite.
+
 Cada pasta traz os comandos de build, teste e lint no seu README; veja também
 [CONTRIBUTING.md](CONTRIBUTING.md). O guia de verificação por área está em
 [CONTRIBUTING.md](CONTRIBUTING.md#verification-before-merge) e na seção
