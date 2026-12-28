@@ -52,6 +52,7 @@ describe('the shared write guard', () => {
       publicationReview: true,
       claimNonce: () => Promise.resolve('unavailable'),
     })
+
     for (const [routes, replica] of [
       [ordinary, standard],
       [restricted, moderation],
@@ -125,10 +126,13 @@ describe('the shared write guard', () => {
       providerRef: 'contract-001',
       region: 'eu',
     })
-    const results = await Promise.all([one.app.fetch(change.clone()), two.app.fetch(change)])
+    const results = await Promise.all([
+      one.app.fetch(change.clone() as Request),
+      two.app.fetch(change),
+    ])
     const rejected = results.find((response) => response.status === 409)
 
-    expect(results.map((response) => response.status).sort()).toEqual([200, 409])
+    expect(results.map((response) => response.status).sort((a, b) => a - b)).toEqual([200, 409])
     expect(await rejected?.json()).toEqual({ error: { code: 'request_repeated' } })
     expect(writes).toEqual(['contract-001'])
     expect([...one.entries, ...two.entries].map((entry) => entry.action)).toEqual(['stock.add'])
