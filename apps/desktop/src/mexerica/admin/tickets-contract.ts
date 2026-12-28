@@ -11,7 +11,7 @@ export type TicketStatus = (typeof TICKET_STATUSES)[number]
 export type SupportTicket = {
   id: string
   kind: 'bug' | 'feature'
-  origin: 'bot' | 'dev'
+  origin: 'bot' | 'dev' | 'moderation'
   title: string
   description: string
   steps?: string

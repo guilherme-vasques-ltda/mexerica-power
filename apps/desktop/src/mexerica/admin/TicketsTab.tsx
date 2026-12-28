@@ -91,7 +91,8 @@ function Ticket({ ticket }: { ticket: SupportTicket }) {
         <h4 className="text-[13.5px] font-semibold text-main">{ticket.title}</h4>
         <span className="text-[11.5px] text-tertiary">
           {adminText(ticket.kind === 'feature' ? 'ticketFeature' : 'ticketBug')} ·{' '}
-          {adminText(ticket.origin === 'dev' ? 'ticketFromDev' : 'ticketFromBot')} ·{' '}
+          {ticket.origin !== 'moderation' &&
+            `${adminText(ticket.origin === 'dev' ? 'ticketFromDev' : 'ticketFromBot')} · `}
           {adminTime(ticket.sentAt)}
         </span>
       </div>

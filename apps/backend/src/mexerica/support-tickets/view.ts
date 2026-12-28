@@ -60,6 +60,14 @@ export function cardView(stored: SupportReport, now: Date) {
 /** Management's view of a sent ticket. */
 export function ticketView(stored: SupportReport) {
   const report = maskReport(stored)
+  const target = report.moderationTarget
+  const steps = !target
+    ? report.steps
+    : target.kind === 'page'
+      ? target.url
+      : target.kind === 'member'
+        ? `Member: ${target.memberId} · Team: ${report.teamId}`
+        : `Conversation: ${target.conversationId} · Message: ${target.messageId} · Team: ${report.teamId}`
 
   return {
     id: report._id.toHexString(),
@@ -67,7 +75,7 @@ export function ticketView(stored: SupportReport) {
     origin: report.origin,
     title: report.title,
     description: report.description,
-    ...(report.steps ? { steps: report.steps } : {}),
+    ...(steps ? { steps } : {}),
     ...(report.runtime ? { runtime: report.runtime } : {}),
     ...(report.client ? { client: report.client } : {}),
     ...(report.platform ? { platform: report.platform } : {}),

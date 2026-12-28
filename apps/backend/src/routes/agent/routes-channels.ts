@@ -28,6 +28,7 @@ import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { botMentions } from '@/mexerica/channel-mentions'
+import { assertDirectContact, directPeer } from '@/mexerica/moderation/blocks'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
@@ -270,6 +271,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
 
   if (channel.externalBotDirectLink)
     throw new AppError(403, 'bridge_direct', 'Send through the linked external Bot.')
+  await assertDirectContact(teamId, userId, directPeer(channel, userId))
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload
