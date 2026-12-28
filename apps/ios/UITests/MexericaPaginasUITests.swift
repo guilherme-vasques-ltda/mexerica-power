@@ -83,6 +83,24 @@ final class MexericaPaginasUITests: XCTestCase {
         try testMyPages()
     }
 
+    func testMyPagesShowsTheReviewStates() throws {
+        var pending = page("cardapio", "Cardápio de Natal", "private", shows: 1, latest: 1)
+        pending["review"] = ["status": "pending"]
+        var approved = page("orcamento", "Orçamento da festa", "link", shows: 1, latest: 1)
+        approved["review"] = ["status": "approved"]
+        var rejected = page("convite", "Convite da festa", "private", shows: 1, latest: 1)
+        rejected["review"] = ["status": "rejected", "reason": "unsafe_preview"]
+
+        try openMyPages([pending, approved, rejected])
+        XCTAssertTrue(app.staticTexts["Em análise"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Aprovada"].exists)
+        let refusal = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Recusada")).firstMatch
+        if !refusal.isHittable { app.swipeUp() }
+        XCTAssertTrue(refusal.waitForExistence(timeout: 5))
+        XCTAssertTrue(refusal.label.contains("Não foi possível ver o conteúdo com segurança."))
+        shot("review-states")
+    }
+
     func testRenewAndConfirmPermanentDeletion() throws {
         let path = "/agent/mexerica-pages/p-cardapio"
         let other = page("orcamento-festa", "Orçamento da festa", "private", shows: 1, latest: 1)
