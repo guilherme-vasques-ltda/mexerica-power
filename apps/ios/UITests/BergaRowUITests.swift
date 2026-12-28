@@ -226,6 +226,8 @@ final class BergaRowUITests: XCTestCase {
         app.buttons["berga.count"].tap()
         XCTAssertTrue(app.staticTexts["Pass to Agenda"].waitForExistence(timeout: 5), "The handoff is not listed")
         XCTAssertTrue(app.staticTexts["Jurídico"].exists, "The new specialist is not listed")
+        XCTAssertTrue(app.buttons["berga.approve.p-handoff"].isHittable)
+        XCTAssertTrue(app.buttons["berga.approve.p-bot"].isHittable, "Decisions should appear before the work summary")
         app.buttons["berga.approve.p-handoff"].tap()
 
         let deadline = Date().addingTimeInterval(5)
@@ -297,20 +299,40 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let state = NSPredicate(format: "value CONTAINS 'Answering'")
         XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: state, evaluatedWith: row)], timeout: 5), .completed)
+        let orders = app.buttons["berga.orders"]
+        XCTAssertTrue(orders.waitForExistence(timeout: 5))
+        XCTAssertTrue(orders.label.contains("Find two times"), orders.label)
+        XCTAssertTrue(orders.label.contains("Agenda"), orders.label)
+        XCTAssertLessThan(row.frame.maxX, orders.frame.maxX)
+        XCTAssertEqual(row.frame.midY, orders.frame.midY, accuracy: 3)
+        XCTAssertLessThanOrEqual(row.frame.height, 72)
+        XCTAssertEqual(orders.value as? String, "2 of 3")
+        XCTAssertGreaterThanOrEqual(orders.frame.height, 44)
         XCTAssertFalse(app.buttons["berga.count"].exists, "Delegation is not an approval")
         XCTAssertFalse(requests().contains { ($0["request"] as? String)?.hasSuffix("/berga/chat") == true })
         row.tap()
+        let menu = app.buttons["bot.options"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.tap()
+        let delegated = app.buttons["bot.option.requests"]
+        XCTAssertTrue(delegated.waitForExistence(timeout: 5))
+        app.buttons["bot.options.close"].tap()
+        XCTAssertTrue(delegated.waitForNonExistence(timeout: 5))
 
         let activity = app.buttons["berga.activity"]
         XCTAssertTrue(activity.waitForExistence(timeout: 10))
         XCTAssertTrue(activity.label.contains("Find two times"))
         XCTAssertTrue(activity.label.contains("Agenda"))
         activity.tap()
-        let card = app.descendants(matching: .any)["berga.request.r1"]
+        let card = app.buttons["berga.request.r1"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.isHittable)
         card.tap()
         let jobButton = app.buttons["berga.step.r1.1"]
         XCTAssertTrue(jobButton.waitForExistence(timeout: 5))
+        XCTAssertTrue(jobButton.isHittable)
+        XCTAssertTrue(jobButton.label.contains("Find two times"))
+        XCTAssertTrue(jobButton.label.contains("Agenda"))
         XCTAssertFalse(app.buttons["berga.step.r1.2"].exists, "A queued step without a task cannot open one")
         jobButton.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Checking calendars'")).firstMatch.waitForExistence(timeout: 10))
@@ -340,8 +362,9 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["berga.orders"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["berga.count"].exists)
         app.buttons["berga.orders"].tap()
-        let card = app.descendants(matching: .any)["berga.request.r1"]
+        let card = app.buttons["berga.request.r1"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(card.isHittable)
         card.tap()
         app.buttons["Resume request"].tap()
         XCTAssertTrue(app.alerts["Report"].waitForExistence(timeout: 5))

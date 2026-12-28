@@ -36,6 +36,23 @@ final class BotHeaderUITests: XCTestCase {
         return item
     }
 
+    func testBotOptionsOpenByButtonAndSwipe() {
+        open("Trip planner")
+        let menu = app.buttons["bot.options"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(menu.frame.height, 44)
+        menu.tap()
+        let task = app.buttons["bot.option.task"]
+        XCTAssertTrue(task.waitForExistence(timeout: 5))
+        shot("bot-options")
+        app.buttons["bot.options.close"].tap()
+        XCTAssertTrue(task.waitForNonExistence(timeout: 5))
+        app.collectionViews["chat.transcript"].swipeLeft()
+        XCTAssertTrue(task.waitForExistence(timeout: 5))
+        task.tap()
+        XCTAssertTrue(app.buttons["agent-summary-button"].waitForExistence(timeout: 10))
+    }
+
     func testTheTitleOpensBotDetails() {
         open("Trip planner")
         let title = app.buttons["bot-details-entry"]

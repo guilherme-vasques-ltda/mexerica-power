@@ -42,11 +42,22 @@ final class BotWorkUITests: XCTestCase {
                                "-preview-no-push", "-no-animations", "-page", "chats"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
+        let dock = app.buttons["home.dock.bots"]
+        XCTAssertTrue(dock.waitForExistence(timeout: 20), "The Bots page did not load")
         let bot = app.staticTexts["Financeiro"].firstMatch
-        XCTAssertTrue(bot.waitForExistence(timeout: 20))
+        // A loaded list row can sit behind the floating bar on smaller iPhones.
+        for _ in 0..<4 {
+            if bot.waitForExistence(timeout: 2), bot.isHittable, bot.frame.maxY <= dock.frame.minY { break }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(bot.isHittable, "Financeiro is not reachable in the Bots list")
+        XCTAssertLessThanOrEqual(bot.frame.maxY, dock.frame.minY, "The bar covers Financeiro")
         bot.tap()
+        let transcript = app.collectionViews["chat.transcript"].descendants(matching: .any)
+        let reply = transcript.matching(NSPredicate(format: "label CONTAINS 'Deixei na sua Caixa de entrada'")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 15), "The Financeiro conversation did not open")
         let work = app.buttons["bot.work"]
-        XCTAssertTrue(work.waitForExistence(timeout: 15))
+        XCTAssertTrue(work.waitForExistence(timeout: 15), "Missing work summary in the open chat. Buttons: \(app.buttons.allElementsBoundByIndex.map(\.identifier))")
         XCTAssertTrue(work.label.contains("4820"), work.label)
         XCTAssertTrue(work.label.contains("trabalhando"), work.label)
         try shot("bot-trabalhando")
@@ -60,8 +71,8 @@ final class BotWorkUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bot.work.job.t1"].exists)
         try shot("bot-tarefas")
         job.tap()
-        let result = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Novembro fechou com 412 pedidos'"))
-        XCTAssertTrue(result.firstMatch.waitForExistence(timeout: 15))
+        let result = transcript.matching(NSPredicate(format: "label CONTAINS 'Três itens venderam menos de 5 unidades'"))
+        XCTAssertTrue(result.firstMatch.waitForExistence(timeout: 15), "The selected task's final reply did not appear")
     }
 
     private func shot(_ name: String) throws {

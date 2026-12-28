@@ -76,6 +76,7 @@ struct BergaActivity: Equatable, Sendable {
             case pending, starting, running, waiting, ready, done, blocked, failed, stopped, skipped, paused, unknown
         }
         let id: Int
+        let total: Int
         let title: String
         let bot: String?
         let sessionId: String?
@@ -150,7 +151,7 @@ struct BergaActivity: Equatable, Sendable {
                 if state == .running && Self.boolean(step["usageHeld"]) == true { state = .waiting }
                 if state == .pending && paused { state = .paused }
                 if !open && [.pending, .running, .starting, .waiting].contains(state) { state = .unknown }
-                let entry = Step(id: index, title: step["title"] as? String ?? "",
+                let entry = Step(id: index, total: steps.count, title: step["title"] as? String ?? "",
                                  bot: Self.id(step["botId"]).flatMap { names[$0] },
                                  sessionId: Self.id(step["sessionId"]), state: state)
                 totals.add(state)

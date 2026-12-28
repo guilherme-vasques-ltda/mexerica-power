@@ -13,7 +13,8 @@ final class ProjectWorkUITests: XCTestCase {
         var body = try XCTUnwrap(response["body"] as? [String: Any])
         var rows = try XCTUnwrap(body["conversations"] as? [[String: Any]])
         for i in rows.indices {
-            switch rows[i]["sessionId"] as? String {
+            let id = try XCTUnwrap(rows[i]["sessionId"] as? String)
+            switch id {
             case "t2":
                 rows[i]["parentSessionId"] = "financeiro"
                 rows[i]["mexericaProjectId"] = "loja"
@@ -21,7 +22,9 @@ final class ProjectWorkUITests: XCTestCase {
                                            "state": "active", "phase": "working"]
             case "t1", "t3":
                 rows[i]["parentSessionId"] = "t2"
-                rows[i]["agentRuntime"] = "nuphos"
+                let detail = try XCTUnwrap(all["GET /agent/conversations/\(id)"] as? [String: Any])
+                let task = try XCTUnwrap(detail["body"] as? [String: Any])
+                rows[i]["runtimeState"] = try XCTUnwrap(task["runtimeState"])
             default: break
             }
         }
@@ -59,13 +62,19 @@ final class ProjectWorkUITests: XCTestCase {
         XCTAssertTrue(waiting.label.contains("Waiting for you"), waiting.label)
         let finished = app.buttons["projects.job.t3"]
         XCTAssertTrue(finished.label.contains("Financeiro"), finished.label)
+        XCTAssertTrue(finished.label.contains("Completed"), finished.label)
         XCTAssertLessThan(root.frame.minY, finished.frame.minY)
         let counts = app.descendants(matching: .any)["projects.counts.loja"].firstMatch
         XCTAssertTrue(counts.label.contains("1 working"), counts.label)
         XCTAssertTrue(counts.label.contains("1 waiting"), counts.label)
         XCTAssertFalse(app.buttons["projects.job.t4"].exists)
         finished.tap()
-        XCTAssertTrue(text("Novembro fechou com 412 pedidos").waitForExistence(timeout: 15))
+        let transcript = app.collectionViews["chat.transcript"]
+        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        // The transcript opens at the end. The first answer can be outside the collection's visible cells.
+        let reply = transcript.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Três itens venderam menos de 5 unidades")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 5), transcript.debugDescription)
     }
 
     func testProjectOpensTheBotInItsOwnChat() {

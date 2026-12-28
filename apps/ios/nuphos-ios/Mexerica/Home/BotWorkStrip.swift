@@ -4,13 +4,13 @@ import SwiftUI
 struct BotWorkStrip: View {
     let botId: String
     let teamId: String
+    @Binding var showJobs: Bool
     let openJob: (String, String) -> Void
 
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home: MexericaHome?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var showJobs = false
     @State private var destination: Destination?
 
     private enum Destination {
@@ -67,7 +67,9 @@ struct BotWorkStrip: View {
         HStack(spacing: 8) {
             if let job = work.firstActive {
                 let state = store.jobState(job)
-                BotJobMark(state: state)
+                // The adjacent text already names the live state. Keep the spinner
+                // out of the button's spoken label when the state changes.
+                BotJobMark(state: state).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(work.activity ?? String(localized: "Status to confirm"))
                         .font(.caption.weight(.medium))

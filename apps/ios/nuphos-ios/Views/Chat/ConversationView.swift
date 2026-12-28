@@ -37,6 +37,7 @@ struct ConversationView: View {
     /// The dock panel: this conversation's dock, mirrored from the Mac.
     @State private var dockOpen = false
     @State private var summaryOpen = false
+    @State private var options = BotOptionsPresenter()
     @State private var summaryTarget: AgentConversation?
     /// A dock page open in the phone's own browser.
     @State private var web: DockWeb?
@@ -159,9 +160,53 @@ struct ConversationView: View {
     private var showsTranscript: Bool { session.loaded && !session.awaitingReplay && session.loadError == nil }
 
     #if os(iOS)
+    private var bergaChat: MexericaBergaStore? {
+        guard let berga = home?.berga, berga.chatId == session.sessionId,
+              session.teamId == store.selectedTeam?.id else { return nil }
+        return berga
+    }
+
+    private func openOptions() {
+        guard bergaChat != nil else { return }
+        dismissComposerKeyboard()
+        options.open(session.sessionId)
+    }
+
+    private var choices: [BotOption] {
+        guard let berga = bergaChat else { return [] }
+        let section = String(localized: "Open")
+        var items: [BotOption] = [
+            .init(id: "requests", title: String(localized: "Delegated requests"), symbol: "list.bullet",
+                  count: berga.lastReadFailed ? nil : berga.waiting.activity?.work.count, section: section)
+        ]
+        if let projects = home?.projects, projects.available, projects.teamId == session.teamId {
+            items.append(.init(id: "projects", title: String(localized: "Projects"), symbol: "folder",
+                               count: projects.projects.count, section: section))
+        }
+        if hasDock {
+            items.append(.init(id: "tools", title: String(localized: "Work tools"), symbol: "desktopcomputer", section: section))
+        }
+        let conversation = String(localized: "Conversation")
+        items.append(.init(id: "summary", title: String(localized: "Task summary"), symbol: "clipboard", section: conversation))
+        items.append(.init(id: "triggers", title: String(localized: "Triggers"), symbol: "clock", section: conversation))
+        return items
+    }
+
+    private func choose(_ action: String) {
+        guard let berga = bergaChat else { return }
+        switch action {
+        case "requests": berga.requestsOpen = true
+        case "projects": home?.projectsRoute = .list
+        case "summary": summaryOpen = true
+        case "tools" where hasDock: dockOpen = true
+        case "triggers": showTriggers = true
+        default: break
+        }
+    }
+
     private var activity: some View {
         VStack(spacing: 0) {
-            if let berga = home?.berga, berga.chatId == session.sessionId {
+            if let berga = bergaChat {
                 BergaChatActivity(berga: berga, responding: session.isStreaming)
             }
             if showsTranscript, !session.isNew, !session.fromDevice {
@@ -180,6 +225,7 @@ struct ConversationView: View {
             // there while the chat loads too.
             transcript
                 .safeAreaInset(edge: .top, spacing: 0) { activity }
+                .botOptions(options, source: session.sessionId, title: bergaName, items: choices, perform: choose)
                 .mexericaLiveCallStrip(session)
             #else
             if showsTranscript { transcript } else { placeholder }
@@ -435,6 +481,9 @@ struct ConversationView: View {
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
         VStack(spacing: 0) {
+            #if os(iOS)
+            if bergaChat != nil { BotOptionsButton(open: openOptions) }
+            #endif
             TurnPauseSlot(pauses: session.turnPause)
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
@@ -521,7 +570,8 @@ struct ConversationView: View {
     private var transcript: some View {
         #if os(iOS)
         TranscriptList(rows: showsTranscript ? rows : [], submittedRowID: session.lastSubmittedRowID, sessionID: session.sessionId,
-                       composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump) { row in
+                       composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump,
+                       optionsAction: bergaChat == nil ? nil : openOptions) { row in
             AnyView(rowView(row)
                 .overlay(MessageRevealMark(reveal: reveal, row: row.id))
                 .padding(.horizontal, 16)
@@ -684,6 +734,7 @@ struct ConversationView: View {
                 IntegrationActions(part: part, session: session)
             } else if let reference = ThreadReference(part) {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
+                    .environment(store)
             } else if ThreadReference.isDelegation(part), part.state != .approvalRequested, part.state != .outputAvailable {
                 ThreadDeliveryRow(part: part, live: session.isStreaming && session.shownMessages.last?.id == messageId) {
                     toolDetail = part

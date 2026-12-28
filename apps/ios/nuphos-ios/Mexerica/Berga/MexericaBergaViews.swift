@@ -7,6 +7,7 @@ let bergaName = "Berga"
 struct MexericaBergaRequests: View {
     let berga: MexericaBergaStore
     let openSession: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -16,8 +17,6 @@ struct MexericaBergaRequests: View {
                         Text("Couldn't refresh Control Tower. Showing the last loaded items.")
                         Button("Try again") { Task { await berga.refresh() } }
                     }
-                } else if let totals = berga.waiting.activity?.counts {
-                    BergaTotals(counts: totals)
                 }
                 if !berga.waiting.proposals.isEmpty {
                     Section("Proposals") {
@@ -43,6 +42,9 @@ struct MexericaBergaRequests: View {
                         }
                     }
                 }
+                if !berga.lastReadFailed, let totals = berga.waiting.activity?.counts {
+                    BergaTotals(counts: totals)
+                }
                 if let work = berga.waiting.activity?.work, !work.isEmpty {
                     Section("Delegated requests") {
                         ForEach(work) { item in
@@ -54,13 +56,18 @@ struct MexericaBergaRequests: View {
             .refreshable { await berga.refresh() }
             .navigationTitle(Text(verbatim: bergaName))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
             .safeAreaInset(edge: .top) {
                 if berga.waiting.count > 0 {
                     Text(waitingText(berga.waiting.count))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 4)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
                 }
             }
         }
@@ -126,7 +133,8 @@ struct BergaRequestCard: View {
     }
 
     var body: some View {
-        DisclosureGroup {
+        let summary = "\(status) · \(String(localized: "Steps")): \(request.done)/\(request.total)"
+        BergaRequestDisclosure(id: request.id, title: title, summary: summary) {
             VStack(alignment: .leading, spacing: 8) {
                 if let work, let openSession {
                     BergaSteps(work: work, openSession: openSession)
@@ -155,15 +163,7 @@ struct BergaRequestCard: View {
             .font(.subheadline)
             .disabled(berga.changing)
             .padding(.vertical, 6)
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: title).font(.headline)
-                Text(verbatim: "\(status) · \(String(localized: "Steps")): \(request.done)/\(request.total)")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-            }
-            .frame(minHeight: 44)
         }
-        .accessibilityIdentifier("berga.request.\(request.id)")
         .onChange(of: request) { _, _ in confirming = nil }
         .alert(title, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming) { action in
             Button("Back", role: .cancel) { confirming = nil }
@@ -206,7 +206,6 @@ struct MexericaBergaOverlays: ViewModifier {
                     berga.requestsOpen = false
                     openSession(sessionId)
                 }
-                .presentationDetents([.medium, .large])
                 .modifier(failureAlert(inSheet: true))
                 .modifier(confirmAlert(inSheet: true))
             }

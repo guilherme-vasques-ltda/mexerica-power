@@ -62,6 +62,14 @@ struct AgentPage: View {
                         }
                         if !invitations.isEmpty { TeamInvitationsBanner(invitations: invitations) { showInvitations = true } }
                         TeamNoticeBanner()
+                        if berga.enabled, store.search.isEmpty, !unreadOnly {
+                            MexericaBergaRow(berga: berga,
+                                            responding: openChat?.id == berga.chatId && openChat?.session?.isStreaming == true) {
+                                openBerga()
+                            }
+                            .background(selectionBackground(for: berga.chatId))
+                            .background(Theme.chatCanvas)
+                        }
                     }
                 }
             }
@@ -552,14 +560,6 @@ struct AgentPage: View {
                 Section { UnreadFilterRow(bots: page == .chats, unread: Binding { unreadOnly } set: { on in
                     if page == .chats { home.unreadBots = on } else { home.unreadTasks = on }
                 }) }
-            }
-            if page == .chats, berga.enabled, store.search.isEmpty, !unreadOnly {
-                Section {
-                    MexericaBergaRow(berga: berga, responding: openChat?.id == berga.chatId && openChat?.session?.isStreaming == true) { openBerga() }
-                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
-                        .listRowBackground(selectionBackground(for: berga.chatId))
-                        .listRowSeparator(.hidden)
-                }
             }
             if page == .chats, !store.pins.isEmpty, store.search.isEmpty, !unreadOnly {
                 Section {

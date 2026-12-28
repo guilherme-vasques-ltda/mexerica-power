@@ -8,6 +8,9 @@ import SwiftUI
 struct ChannelView: View {
     @Bindable var channel: ChannelSession
 
+    @State private var options = BotOptionsPresenter()
+    @State private var showingJobs = false
+    @Environment(MexericaHome.self) private var home: MexericaHome?
     @Environment(AgentStore.self) private var store
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
     @Environment(AuthSession.self) private var auth
@@ -137,13 +140,61 @@ struct ChannelView: View {
     private var progress: some View {
         if let id = channel.botId, canOpenTask, channel.teamId == store.selectedTeam?.id {
             VStack(spacing: 0) {
-                BotWorkStrip(botId: id, teamId: channel.teamId) { open($0, title: $1) }
+                BotWorkStrip(botId: id, teamId: channel.teamId, showJobs: $showingJobs) { open($0, title: $1) }
                 if owns(id), channel.loaded, channel.loadError == nil {
                     ConversationSteps(teamId: channel.teamId, sessionId: channel.channelId,
                                       isChannel: true, running: answeringHere && !store.jobStatusUnavailable && channel.questions.list.isEmpty,
                                       lastMessageId: channel.sending.last?.id ?? channel.stored.last?.id)
                 }
             }
+        }
+    }
+
+    private var hasOptions: Bool {
+        channel.botId != nil && channel.loaded && channel.loadError == nil && channel.teamId == store.selectedTeam?.id
+    }
+
+    private func openOptions() {
+        guard hasOptions else { return }
+        options.open(channel.channelId)
+    }
+
+    private var choices: [BotOption] {
+        guard hasOptions, let bot = channel.botId else { return [] }
+        let section = String(localized: "Open")
+        var items: [BotOption] = []
+        if canOpenTask {
+            let jobs = store.jobs(forBot: bot)
+            if !jobs.isEmpty {
+                items.append(.init(id: "jobs", title: String(localized: "Tasks"), symbol: "checklist",
+                                   count: store.jobStatusUnavailable ? nil : jobs.count, section: section))
+            }
+            if let projects = home?.projects, projects.teamId == channel.teamId, projects.available {
+                items.append(.init(id: "projects", title: String(localized: "Projects"), symbol: "folder",
+                                   count: projects.projects.count, section: section))
+            }
+            items.append(.init(id: "task", title: String(localized: "Task"), symbol: "clipboard", section: section))
+        }
+        if desktopBot != nil {
+            items.append(.init(id: "desktop", title: String(localized: "Desktop"), symbol: "desktopcomputer", section: section))
+        }
+        if botSession != nil {
+            items.append(.init(id: "details", title: String(localized: "Bot details"), symbol: "info.circle",
+                               section: String(localized: "Conversation")))
+        }
+        return items
+    }
+
+    private func choose(_ action: String) {
+        guard hasOptions, let bot = channel.botId else { return }
+        switch action {
+        case "jobs" where canOpenTask: showingJobs = true
+        case "projects" where canOpenTask: home?.projectsRoute = .list
+        case "task" where canOpenTask: open(bot, title: channel.title)
+        case "desktop" where desktopBot == bot:
+            desktop = DesktopSession(teamId: channel.teamId, sessionId: bot, token: store.token)
+        case "details": openDetails()
+        default: break
         }
     }
 
@@ -293,6 +344,7 @@ struct ChannelView: View {
         HStack(spacing: 0) {
             transcript
                 .safeAreaInset(edge: .top, spacing: 0) { progress }
+                .botOptions(options, source: channel.channelId, title: channel.title, items: choices, perform: choose)
                 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
                 .mexericaLiveCallStrip(liveCallBot)
                 #endif
@@ -659,7 +711,8 @@ struct ChannelView: View {
         TranscriptList(rows: channel.loaded && channel.loadError == nil ? rows : [], submittedRowID: channel.lastSubmittedRowID,
                        sessionID: channel.channelId,
                        composer: AnyView(onboardingComposer.environment(store).readableWidth()), placeholder: AnyView(placeholder),
-                       animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction) { row in
+                       animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction,
+                       optionsAction: hasOptions ? openOptions : nil) { row in
             AnyView(rowView(row)
                 .overlay(MessageRevealMark(reveal: reveal, row: row.id))
                 .padding(.horizontal, 16)
@@ -686,6 +739,7 @@ struct ChannelView: View {
     #if os(iOS)
     private var onboardingComposer: some View {
         VStack(spacing: 0) {
+            if hasOptions { BotOptionsButton(open: openOptions) }
             if let target = onboardingTarget, !target.onboardingConnectorKeys.isEmpty, channel.loaded, channel.loadError == nil {
                 OnboardingConnectorActions(target: target, channel: channel)
             }

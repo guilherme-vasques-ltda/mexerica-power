@@ -51,6 +51,8 @@ struct HomeView: View {
     /// Keep the system's vertical side tab rail active on iPhone Duo's folded Cover Display.
     @State private var home = MexericaHome()
     private var usesMexericaBar: Bool { sizeClass != .regular && !hasVerticalBar && !coverHeader }
+    /// Search has a full-width field and its own close button in place of the tab header.
+    private var hidesHomeHeader: Bool { coverHeader || (usesMexericaBar && home.searchOpen) }
 
     init(user: NuphosUser, firstBotChat: PushTarget? = nil) {
         self.user = user
@@ -151,7 +153,7 @@ struct HomeView: View {
             .navigationTitle(Text(pageTitle))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
-                if !coverHeader {
+                if !hidesHomeHeader {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             if reduceMotion { home.railOpen = true }
@@ -166,7 +168,7 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.shortcuts.button")
                     }
                 }
-                if !coverHeader, sizeClass != .regular || openChat != nil || usesCompactWorkspaceSwitcher {
+                if !hidesHomeHeader, sizeClass != .regular || openChat != nil || usesCompactWorkspaceSwitcher {
                     if usesCompactWorkspaceSwitcher || usesConversationDrawer {
                         ToolbarItem(placement: .topBarTrailing) {
                             HStack(spacing: 0) { homeActions }.buttonStyle(.plain)
@@ -180,7 +182,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .toolbar(coverHeader ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(hidesHomeHeader ? .hidden : .automatic, for: .navigationBar)
             #if DEBUG
             .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-app-icons") { showProfile = true } }
             #endif

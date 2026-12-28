@@ -41,8 +41,12 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(button.frame.width, 44)
             if id != "bots" { button.tap() }
             XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(id) is not selected after a tap")
-            // Search covers the page it was called from, title included.
-            if id != "bots" { XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), "The title is not \(label)") }
+            if id == "search" {
+                XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5))
+                XCTAssertTrue(app.buttons["search.close"].exists)
+            } else if id != "bots" {
+                XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), "The title is not \(label)")
+            }
             shot("\(id)-\(style)")
         }
         // Search closes when another item opens, and Areas reaches Settings.

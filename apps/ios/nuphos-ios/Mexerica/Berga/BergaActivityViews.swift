@@ -18,51 +18,80 @@ struct MexericaBergaRow: View {
 
     var body: some View {
         let activity = BergaStatus(berga: berga, responding: responding)
+        let step = berga.lastReadFailed ? nil : berga.waiting.activity?.current
+        let pending = berga.lastReadFailed ? 0 : berga.waiting.count
         HStack(spacing: 8) {
             Button(action: open) {
-                ListRow(title: bergaName, busy: berga.opening) {
-                    EmptyView()
-                } avatar: {
-                    Image(bergaFace).resizable().scaledToFit()
-                } detail: {
-                    activity
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                } accessory: {
-                    EmptyView()
+                HStack(spacing: 10) {
+                    Image(bergaFace)
+                        .resizable().scaledToFit()
+                        .frame(width: 50, height: 50)
+                        .overlay { if berga.opening { ProgressView().background(.regularMaterial, in: Circle()) } }
+                    VStack(alignment: .leading, spacing: 2) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) { name; activity }.fixedSize()
+                            VStack(alignment: .leading, spacing: 2) { name; activity }
+                        }
+                        if let step {
+                            Text(verbatim: step.caption)
+                                .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                                .foregroundStyle(Theme.preview)
+                        }
+                    }
+                    .font(.footnote)
+                    .multilineTextAlignment(.leading)
                 }
+                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
             .disabled(berga.opening)
             .accessibilityLabel(Text("Chat with Berga"))
             .accessibilityValue(Text(activity.summary))
             .accessibilityIdentifier("berga.row")
-            if berga.waiting.hasDetails || berga.lastReadFailed { requests }
-        }
-    }
-
-    private var requests: some View {
-        let pending = berga.waiting.count
-        return Button { berga.requestsOpen = true } label: {
-            Group {
-                if pending > 0 {
-                    Text(pending > 99 ? "99+" : "\(pending)")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(Theme.textInverse)
-                        .padding(.horizontal, 7)
-                        .frame(minWidth: 24, minHeight: 24)
-                        .background(Theme.attention, in: Capsule())
-                        .contentTransition(.numericText())
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: pending)
-                } else {
-                    Image(systemName: "list.bullet").foregroundStyle(Theme.muted)
+            if berga.waiting.hasDetails || berga.lastReadFailed {
+                Button { berga.requestsOpen = true } label: {
+                    HStack(spacing: 5) {
+                        if pending > 0 {
+                            Text(pending > 99 ? "99+" : String(pending))
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(Theme.textInverse)
+                                .padding(.horizontal, 5)
+                                .frame(minWidth: 19, minHeight: 19)
+                                .background(Theme.attention, in: Capsule())
+                                .contentTransition(.numericText())
+                                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: pending)
+                                .accessibilityLabel(Text(waitingText(pending)))
+                        } else if let step, step.total > 1 {
+                            Text("\(step.id + 1) of \(step.total)").font(.footnote.monospacedDigit())
+                        } else {
+                            Image(systemName: "list.bullet").font(.subheadline)
+                        }
+                        Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).accessibilityHidden(true)
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                    .foregroundStyle(Theme.muted)
+                    .contentShape(Rectangle())
                 }
+                .accessibilityLabel(Text(verbatim: step?.caption ?? String(localized: "Delegated requests")))
+                .accessibilityValue(details(step, pending: pending))
+                .accessibilityHint(Text("Delegated requests"))
+                .accessibilityIdentifier(pending > 0 ? "berga.count" : "berga.orders")
             }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(pending > 0 ? Text(waitingText(pending)) : Text("Requests"))
-        .accessibilityIdentifier(pending > 0 ? "berga.count" : "berga.orders")
+        .padding(.horizontal, 16)
+        .padding(.vertical, 7)
+    }
+
+    private var name: some View {
+        Text(verbatim: bergaName).font(.callout.weight(.semibold)).foregroundStyle(Theme.heading)
+    }
+
+    private func details(_ step: BergaActivity.Step?, pending: Int) -> Text {
+        if pending > 0 { return Text(waitingText(pending)) }
+        if let step { return Text("\(step.id + 1) of \(step.total)") }
+        return Text(verbatim: "")
     }
 }
 
@@ -193,19 +222,46 @@ struct BergaWorkRow: View {
         if let request = berga.waiting.requests.first(where: { $0.id == work.id }) {
             BergaRequestCard(request: request, berga: berga, work: work, openSession: openSession)
         } else {
-            DisclosureGroup {
+            let done = work.steps.count { $0.state == .done || $0.state == .ready }
+            let summary = String(localized: "Steps") + " · " + String(localized: "\(done) of \(work.steps.count)")
+            let title = work.title.isEmpty ? String(localized: "Untitled") : work.title
+            BergaRequestDisclosure(id: work.id, title: title, summary: summary) {
                 BergaSteps(work: work, openSession: openSession)
-            } label: {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(work.title.isEmpty ? String(localized: "Untitled") : work.title)
-                        .font(.headline).foregroundStyle(Theme.heading)
-                    let done = work.steps.count { $0.state == .done || $0.state == .ready }
-                    Text(verbatim: String(localized: "Steps") + " · " + String(localized: "\(done) of \(work.steps.count)"))
-                        .font(.footnote).foregroundStyle(Theme.muted)
-                }
-                .frame(minHeight: 44)
             }
-            .accessibilityIdentifier("berga.request.\(work.id)")
+        }
+    }
+}
+
+/// Only the header expands the request. Each step below it keeps its own button and accessibility identity.
+struct BergaRequestDisclosure<Content: View>: View {
+    let id: String
+    let title: String
+    let summary: String
+    @ViewBuilder let content: Content
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { expanded.toggle() } label: {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: title).font(.headline).foregroundStyle(Theme.heading)
+                        Text(verbatim: summary).font(.footnote).foregroundStyle(Theme.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityHidden(true)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+            .accessibilityIdentifier("berga.request.\(id)")
+            if expanded { content }
         }
     }
 }
@@ -225,6 +281,8 @@ struct BergaSteps: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: step.caption))
+                .accessibilityValue(Text(step.label))
                 .accessibilityHint("Open")
                 .accessibilityIdentifier("berga.step.\(work.id).\(step.id)")
             } else {

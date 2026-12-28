@@ -15,10 +15,14 @@ struct MexericaSearchPage: View {
     let askBerga: (String) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var filter: HomeSearch.Filter = .all
     @State private var tasks: [AgentConversation] = []
     @State private var tasksLoading = false
+    @State private var tasksFailed = false
+    @State private var retryTasks = 0
     @State private var recents = HomeSearch.Recents(UserDefaults.standard.stringArray(forKey: MexericaSearchPage.recentsKey) ?? [])
     @State private var messages: MessageSearchState?
     @State private var retry = 0
@@ -27,24 +31,36 @@ struct MexericaSearchPage: View {
     private static let recentsKey = "mexerica.search.recents"
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                field.padding(.horizontal, 16).padding(.top, 14)
-                chips.padding(.top, 12)
-                if HomeSearch.normalized(query).isEmpty {
-                    recentList
-                } else {
-                    results
-                    indexingNote
+        VStack(spacing: 0) {
+            field
+            chips
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if HomeSearch.normalized(query).isEmpty {
+                        recentList
+                    } else {
+                        results
+                        indexingNote
+                    }
                 }
+                .padding(.bottom, 16)
             }
-            .padding(.bottom, 24)
+            .scrollDismissesKeyboard(.interactively)
+            .id(filter)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Theme.canvas)
-        .task(id: "\(store.selectedTeam?.id ?? "")|\(HomeSearch.normalized(query))") { await searchTasks() }
+        .background(Theme.surface.ignoresSafeArea(edges: .top))
+        .onAppear { focused = true }
+        .accessibilityAction(.escape) { close() }
+        .task(id: "\(store.selectedTeam?.id ?? "")|\(filter.shows(.tasks))|\(retryTasks)|\(HomeSearch.normalized(query))") { await searchTasks() }
         .task(id: "\(store.selectedTeam?.id ?? "")|\(filter.shows(.messages))|\(retry)|\(HomeSearch.normalized(query))") { await searchMessages() }
-        .onChange(of: searchesMessages) { _, on in if !on, filter == .messages { filter = .all } }
+        .onChange(of: options) { _, available in
+            if !available.contains(filter) { filter = .all }
+        }
+    }
+
+    private func close() {
+        focused = false
+        home.searchOpen = false
     }
 
     private var searchesMessages: Bool { messages?.available ?? true }
@@ -61,36 +77,87 @@ struct MexericaSearchPage: View {
     }
 
     private var field: some View {
-        HStack(spacing: 10) {
-            MexericaIcon("search", size: 22).foregroundStyle(Theme.muted)
-            TextField(searchesMessages ? "Search Bots, tasks and messages" : "Search Bots, tasks and inbox", text: $query)
-                .font(.body)
-                .focused($focused)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .onSubmit { keep(query) }
-            if !query.isEmpty {
-                Button { query = "" } label: {
-                    MexericaIcon("x", size: 18).foregroundStyle(Theme.muted).frame(width: 32, height: 32)
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                MexericaIcon("search", size: 17)
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
+                TextField("Search", text: $query)
+                    .font(.callout)
+                    .focused($focused)
+                    .submitLabel(.search)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onSubmit { keep(query) }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("search.field")
+                if !query.isEmpty {
+                    Button { query = ""; focused = true } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.callout)
+                            .foregroundStyle(Theme.muted)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                    .accessibilityIdentifier("search.clear")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear search")
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, query.isEmpty ? 12 : 0)
+            .glass(in: Capsule())
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(Theme.heading)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .glass(interactive: true, in: Circle())
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier("search.close")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private var options: [HomeSearch.Filter] {
+        HomeSearch.Filter.allCases.filter { option in
+            switch option {
+            case .messages: searchesMessages
+            case .projects: home.projects.available
+            case .inbox: inbox != nil
+            default: true
             }
         }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 50)
-        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                ForEach(HomeSearch.Filter.allCases.filter { ($0 != .messages || searchesMessages) && ($0 != .projects || home.projects.available) }) { option in
-                    MexericaChip(title: label(option), selected: filter == option) { filter = option }
+                ForEach(options) { option in
+                    let selected = filter == option
+                    Button { filter = option } label: {
+                        label(option)
+                            .font(.subheadline.weight(selected ? .semibold : .medium))
+                            .foregroundStyle(selected ? Theme.textInverse : Theme.heading)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(selected ? Theme.actionPrimary : Theme.sunken, in: Capsule())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityIdentifier("search.filter.\(option.id)")
                 }
             }
             .padding(.horizontal, 16)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: filter)
         }
+        .scrollIndicators(.hidden)
     }
 
     private func label(_ filter: HomeSearch.Filter) -> Text {
@@ -99,8 +166,9 @@ struct MexericaSearchPage: View {
         case .bots: Text("Bots")
         case .tasks: Text("Tasks")
         case .projects: Text("Projects")
-        case .inbox: Text("Inbox")
+        case .inbox: Text("home.bar.inbox")
         case .messages: Text("Messages")
+        case .areas: Text("Areas")
         }
     }
 
@@ -111,26 +179,26 @@ struct MexericaSearchPage: View {
             ForEach(recents.items, id: \.self) { item in
                 HStack(spacing: 12) {
                     Button { query = item } label: {
-                        HStack(spacing: 14) {
-                            MexericaIcon("clock", size: 20).foregroundStyle(Theme.muted)
-                            Text(item).font(.body).foregroundStyle(Theme.heading).lineLimit(1)
+                        HStack(spacing: 10) {
+                            MexericaIcon("clock", size: 16).foregroundStyle(Theme.muted)
+                            Text(item).font(.callout).foregroundStyle(Theme.heading).lineLimit(1)
                             Spacer(minLength: 0)
                         }
-                        .frame(minHeight: 48)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     Button { recents.remove(item); save() } label: {
-                        MexericaIcon("x", size: 16).foregroundStyle(Theme.muted).frame(width: 36, height: 36)
+                        MexericaIcon("x", size: 16).foregroundStyle(Theme.muted).frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Remove \(item)"))
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
             }
         }
         let latest = store.botsList.prefix(4)
-        if !latest.isEmpty {
+        if filter.shows(.bots), !latest.isEmpty {
             groupTitle(Text("Recent conversations"), count: nil)
             ForEach(latest, id: \.sessionId) { row in botRow(row) }
         }
@@ -175,12 +243,14 @@ struct MexericaSearchPage: View {
         let questions = filter.shows(.inbox) ? questions : []
         let tasks = filter.shows(.tasks) ? tasks : []
         let projects = filter.shows(.projects) ? projects : []
-        let areas = filter == .all ? areas : []
+        let areas = filter.shows(.areas) ? areas : []
         if !bots.isEmpty {
             groupTitle(Text("Bots"), count: bots.count)
             ForEach(bots, id: \.sessionId) { row in botRow(row) }
         }
-        if !tasks.isEmpty {
+        if tasksFailed, filter.shows(.tasks) {
+            retryRow("Couldn't load tasks") { retryTasks += 1 }
+        } else if !tasks.isEmpty {
             groupTitle(Text("Tasks"), count: tasks.count)
             ForEach(tasks, id: \.sessionId) { row in taskRow(row) }
         }
@@ -201,21 +271,25 @@ struct MexericaSearchPage: View {
             ForEach(questions) { question in questionRow(question) }
         }
         if showsMessages { messageGroup }
-        if bots.isEmpty, questions.isEmpty, tasks.isEmpty, projects.isEmpty, areas.isEmpty, !showsMessages {
+        if bots.isEmpty, questions.isEmpty, tasks.isEmpty, projects.isEmpty, areas.isEmpty, !showsMessages,
+           !(tasksFailed && filter.shows(.tasks)) {
             if tasksLoading, filter.shows(.tasks) {
                 ProgressView().tint(Theme.muted).frame(maxWidth: .infinity).padding(.top, 40)
             } else {
                 VStack(spacing: 8) {
-                    MexericaIcon("search", size: 28).foregroundStyle(Theme.muted)
-                    Text("Nothing found").font(.headline).foregroundStyle(Theme.heading)
-                    Group {
-                        if searchesMessages { Text("No Bot, task, question or message with “\(HomeSearch.normalized(query))”") }
-                        else { Text("No Bot, task or question with “\(HomeSearch.normalized(query))”") }
-                    }
+                    MexericaIcon("search", size: 18).foregroundStyle(Theme.muted)
+                    Text("Nothing found").font(.callout.weight(.semibold)).foregroundStyle(Theme.heading)
+                    if filter == .all {
+                        Group {
+                            if searchesMessages { Text("No Bot, task, question or message with “\(HomeSearch.normalized(query))”") }
+                            else { Text("No Bot, task or question with “\(HomeSearch.normalized(query))”") }
+                        }
                         .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                    }
                     if home.berga.enabled {
                         Button("Ask Berga") {
-                            home.searchOpen = false
+                            keep(query)
+                            close()
                             askBerga(String(localized: "Find this for me: \(HomeSearch.normalized(query))"))
                         }
                         .prominentButton()
@@ -271,9 +345,9 @@ struct MexericaSearchPage: View {
         }
     }
 
-    private func retryRow(_ action: @escaping () -> Void) -> some View {
+    private func retryRow(_ message: LocalizedStringKey = "Couldn’t search messages. Check your connection.", _ action: @escaping () -> Void) -> some View {
         HStack(spacing: 8) {
-            Text("Couldn’t search messages. Check your connection.")
+            Text(message)
                 .font(.subheadline).foregroundStyle(Theme.muted)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: action) {
@@ -295,13 +369,9 @@ struct MexericaSearchPage: View {
         let lead = AttributedString((hit.senderName.map { "\($0): " } ?? "") + file)
         return resultRow(action: { keep(query); openMessage(hit) }) {
             if hit.isBot {
-                AgentAvatar(agentId: hit.sessionId, runtime: nil, size: 40)
+                AgentAvatar(agentId: hit.sessionId, runtime: nil, size: 32)
             } else {
-                MexericaIcon("chat", size: 22)
-                    .foregroundStyle(Theme.heading)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.outline, lineWidth: 0.5))
+                resultIcon("chat")
             }
         } title: {
             hit.conversationTitle.isEmpty ? Text("Conversation") : Text(hit.conversationTitle)
@@ -319,11 +389,11 @@ struct MexericaSearchPage: View {
             Spacer()
             if let count { Text("\(count.formatted())\(more ? "+" : "")" as String) }
         }
-        .font(.subheadline)
+        .font(.subheadline.weight(.semibold))
         .foregroundStyle(Theme.muted)
-        .padding(.horizontal, 20)
-        .padding(.top, 22)
-        .padding(.bottom, 6)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
         .accessibilityAddTraits(.isHeader)
     }
 
@@ -332,7 +402,7 @@ struct MexericaSearchPage: View {
         let section = home.section(of: row.sessionId)?.name
         let preview = HomeSearch.snippet(row.previewLine ?? "", query: query)
         return resultRow(action: { keep(query); openBot(row) }) {
-            MexericaBotFace(row: row, title: name, size: 40)
+            MexericaBotFace(row: row, title: name, size: 32)
         } title: {
             highlighted(name)
         } detail: {
@@ -344,11 +414,7 @@ struct MexericaSearchPage: View {
 
     private func taskRow(_ row: AgentConversation) -> some View {
         resultRow(action: { keep(query); openTask(row) }) {
-            MexericaIcon("tasks", size: 22)
-                .foregroundStyle(Theme.heading)
-                .frame(width: 40, height: 40)
-                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.outline, lineWidth: 0.5))
+            resultIcon("tasks")
         } title: {
             highlighted(row.displayTitle)
         } detail: {
@@ -358,35 +424,31 @@ struct MexericaSearchPage: View {
         }
     }
 
-    private func plainRow(_ icon: String, _ name: String, detail: String, action: @escaping () -> Void) -> some View {
-        Button { keep(query); action() } label: {
-            HStack(spacing: 14) {
-                Group { if icon == "folder" { LucideIcon("folder", size: 20) } else { MexericaIcon(icon, size: 22) } }
-                    .foregroundStyle(Theme.heading)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.outline, lineWidth: 0.5))
-                VStack(alignment: .leading, spacing: 2) {
-                    highlighted(name).font(.headline.weight(.regular)).foregroundStyle(Theme.heading).lineLimit(1)
-                    if !detail.isEmpty { Text(detail).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1) }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
+    private func resultIcon(_ icon: String) -> some View {
+        Group {
+            if icon == "folder" { LucideIcon("folder", size: 18) }
+            else { MexericaIcon(icon, size: 18) }
         }
-        .buttonStyle(.plain)
+        .foregroundStyle(Theme.muted)
+        .frame(width: 32, height: 32)
+    }
+
+    private func plainRow(_ icon: String, _ name: String, detail: String, action: @escaping () -> Void) -> some View {
+        resultRow(action: { keep(query); action() }) {
+            resultIcon(icon)
+        } title: {
+            highlighted(name)
+        } detail: {
+            Text(detail)
+        } trailing: {
+            EmptyView()
+        }
     }
 
     private func questionRow(_ question: BotQuestion) -> some View {
         let text = HomeSearch.snippet(question.request.question, query: query)
         return resultRow(action: { keep(query); openQuestion(question) }) {
-            MexericaIcon("inbox", size: 22)
-                .foregroundStyle(Theme.heading)
-                .frame(width: 40, height: 40)
-                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.outline, lineWidth: 0.5))
+            resultIcon("inbox")
         } title: {
             highlighted(question.title)
         } detail: {
@@ -401,17 +463,19 @@ struct MexericaSearchPage: View {
         @ViewBuilder detail: () -> Text, @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 14) {
+            HStack(spacing: 10) {
                 icon()
                 VStack(alignment: .leading, spacing: 2) {
-                    title().font(.headline.weight(.regular)).foregroundStyle(Theme.heading).lineLimit(1)
-                    detail().font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                    title().font(.callout.weight(.medium)).foregroundStyle(Theme.heading).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    detail().font(.subheadline).foregroundStyle(Theme.muted).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 }
                 Spacer(minLength: 8)
                 trailing().font(.footnote.monospacedDigit()).foregroundStyle(Theme.stamp)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 10)
+            .multilineTextAlignment(.leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -423,7 +487,7 @@ struct MexericaSearchPage: View {
         let needle = HomeSearch.normalized(query)
         if !needle.isEmpty, let range = attributed.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) {
             attributed[range].foregroundColor = Theme.link
-            attributed[range].font = .body.weight(.semibold)
+            attributed[range].inlinePresentationIntent = .stronglyEmphasized
         }
         return Text(attributed)
     }
@@ -439,8 +503,9 @@ struct MexericaSearchPage: View {
 
     private func searchTasks() async {
         let needle = HomeSearch.normalized(query)
-        guard !needle.isEmpty, let team = store.selectedTeam?.id else {
-            tasks = []
+        tasks = []
+        tasksFailed = false
+        guard filter.shows(.tasks), !needle.isEmpty, let team = store.selectedTeam?.id else {
             tasksLoading = false
             return
         }
@@ -449,6 +514,7 @@ struct MexericaSearchPage: View {
         guard !Task.isCancelled else { return }
         let page = try? await NuphosAPI.conversations(token: store.token, teamId: team, limit: 20, search: needle)
         guard !Task.isCancelled else { return }
+        tasksFailed = page == nil
         tasks = (page?.conversations ?? []).filter { !$0.isBot && !$0.isChannel }
         tasksLoading = false
     }
