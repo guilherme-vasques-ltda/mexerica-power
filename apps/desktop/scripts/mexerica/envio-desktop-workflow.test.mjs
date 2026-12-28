@@ -73,7 +73,8 @@ test('the separate publication pins the artifact and exposes release credentials
   assert.match(source, /\.can_admins_bypass == false/u)
   assert.match(source, /\.prevent_self_review == true/u)
   assert.match(source, /\.branch_policies\[0\]\.name == "main"/u)
-  assert.match(source, /\.parameters\.require_code_owner_review == true/u)
+  assert.match(source, /\.parameters\.required_reviewers\[\]/u)
+  assert.match(source, /desktop-feed-review-paths\.json/u)
   assert.equal(workflow.on.workflow_dispatch.inputs.promover_feeds.default, false)
   assert.equal(typeof workflow.on.pull_request, 'undefined')
   assert.equal(publish.environment, 'desktop-feed-release')
@@ -89,6 +90,7 @@ test('the separate publication pins the artifact and exposes release credentials
   assert.equal(download.with['digest-mismatch'], 'error')
   assert.equal(promote.env.APPROVED_DIGEST, '${{ needs.conferir.outputs.receipt_digest }}')
   assert.equal(promote.env.APPROVED_RECEIPT, '${{ needs.conferir.outputs.receipt }}')
+  assert.equal(promote.env.APPROVED_POLICY, '${{ needs.conferir.outputs.policy }}')
   assert.match(promote.run, /desktop-feed-actions\.mjs publish/u)
   for (const [name, job] of Object.entries(workflow.jobs)) {
     if (name === 'publicar_feeds') continue

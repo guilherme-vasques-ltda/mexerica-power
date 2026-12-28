@@ -118,6 +118,13 @@ bridge is published there, leave it available for clients that skipped older
 releases. The bridge's built-in Desktop public key and package publish URL
 select `/desktop/releases`; there is no fallback to the legacy signing key.
 
+The bridge reads a separately served recovery policy before checking for a
+release. The offline key can revoke the Desktop release key or select a new
+one and a new announcement path. It cannot sign an update on that channel.
+The app records the recovery policy before reading installers, so an earlier
+policy cannot re-enable a revoked key once the app has seen the change. The
+policy itself is not published by the release workflow.
+
 The separate channel uses one signed `current.json` containing the macOS,
 Windows and Linux feeds for the same version. The release workflow puts
 versioned files in place and verifies full downloads and byte ranges before
@@ -128,9 +135,10 @@ no unpublished signature is saved as a workflow artifact.
 
 The workflow keeps a verified backup of the previous announcement. If it needs
 to restore that backup, clients that already saw a newer version will still
-refuse to downgrade. Publish a corrected version with a higher number. If a
-signing key is lost or revoked, use an independently verified installer for
-clients already on that key's channel.
+refuse to downgrade. Publish a corrected version with a higher number. A key
+rotation starts a separate record of the highest announced version, with the
+minimum stated in the offline policy. It never enables downgrades of an
+installed app.
 
 ### One-time setup
 

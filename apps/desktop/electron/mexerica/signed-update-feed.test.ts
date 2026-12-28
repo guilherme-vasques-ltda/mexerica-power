@@ -7,8 +7,8 @@ import { test } from 'node:test'
 
 import { onDefaultServer } from './default-server.ts'
 import {
-  DESKTOP_ANNOUNCEMENT,
   DESKTOP_FEED_PATH,
+  DESKTOP_RECOVERY,
   desktopUpdateChannel,
   desktopUpdates,
 } from './desktop-update-channel.ts'
@@ -173,7 +173,7 @@ test('the updater reads the download site through the signed provider', async ()
   assert.deepEqual(
     requested.sort(),
     desktopUpdates.path === DESKTOP_FEED_PATH
-      ? [`/${DESKTOP_ANNOUNCEMENT}`]
+      ? [`/${DESKTOP_RECOVERY}`]
       : ['/desktop/stable/latest-mac.yml', '/desktop/stable/latest-mac.yml.sig'],
   )
 })

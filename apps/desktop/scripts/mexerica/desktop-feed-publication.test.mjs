@@ -8,9 +8,14 @@ import { test } from 'node:test'
 import { gzipSync } from 'node:zlib'
 
 import {
+  desktopAnnouncementPath,
+  readDesktopRecovery,
+} from '../../electron/mexerica/desktop-feed-recovery.ts'
+import {
   DESKTOP_ANNOUNCEMENT,
   DESKTOP_FEED_NAMES,
   DESKTOP_FEED_PATH,
+  DESKTOP_RECOVERY,
   desktopUpdateChannel,
 } from '../../electron/mexerica/desktop-update-channel.ts'
 import {
@@ -24,6 +29,7 @@ import {
 } from '../../electron/mexerica/signed-update-feed.ts'
 
 import { publishDesktopAnnouncement } from './desktop-feed-publication.mjs'
+import { signRecovery } from './desktop-feed-recovery-sign.mjs'
 import { makeReceipt, signDesktopFeeds } from './desktop-feed-release.mjs'
 import { DESKTOP_FEED_BUCKET, desktopFeedStore } from './desktop-feed-store.mjs'
 
@@ -102,7 +108,14 @@ async function release(t, version, keys) {
   }
   const { receipt, sha256 } = await makeReceipt(dir, cut)
 
-  return { dir, receipt, approval: { cut, sha256 }, ...keys }
+  return {
+    dir,
+    receipt,
+    approval: { cut, sha256 },
+    policy: { epoch: 0, publicKey: keys.publicKey, minVersion: '9.0.0' },
+    confirmPolicy: async () => {},
+    ...keys,
+  }
 }
 
 async function site(t) {
@@ -123,6 +136,7 @@ async function site(t) {
       range: req.headers.range,
       cache: req.headers['cache-control'],
     })
+    if (origin && name === DESKTOP_RECOVERY) return res.writeHead(403).end()
     if (req.method === 'PUT' && origin) {
       const chunks = []
 
@@ -182,6 +196,32 @@ async function site(t) {
   return { objects, requests, fail, put, store, read }
 }
 
+function recoveryFixture(put, initialKey, offline = keypair(), bridgeVersion = '9.0.0') {
+  const trust = { offlineKey: offline.publicKey, bridgeVersion }
+  const make = (epoch, publicKey, minVersion = bridgeVersion) =>
+    signRecovery({ epoch, publicKey, minVersion }, offline.privateKey, initialKey, trust)
+  const install = (text) => put(DESKTOP_RECOVERY, Buffer.from(text))
+
+  install(make(0, initialKey))
+
+  return { trust, make, install }
+}
+
+function client(t, publicKey, recovery, path = 'latest.yml') {
+  const stateFile = join(directory(t), 'highest.json')
+  const highest = highestVersionFile(stateFile)
+  const url = new URL(`https://download.invalid/${DESKTOP_FEED_PATH}/${path}`)
+  const check = (reader, key = publicKey) =>
+    verifiedFeed(reader, url, {
+      path: DESKTOP_FEED_PATH,
+      publicKey: key,
+      recovery,
+      highest: highestVersionFile(stateFile),
+    })
+
+  return { check, highest }
+}
+
 test('an older client skips releases to the frozen bridge, then uses the separate channel on all platforms', async (t) => {
   const { store, read, put, requests } = await site(t)
   const original = await release(t, '9.2.0', keypair())
@@ -195,8 +235,10 @@ test('an older client skips releases to the frozen bridge, then uses the separat
   )
 
   for (const [name, bytes] of pairs) put(`${legacy}/${name}`, bytes)
+  const { trust } = recoveryFixture(put, next.publicKey, original, '9.2.0')
+
   await publishDesktopAnnouncement({ ...next, store })
-  const channel = desktopUpdateChannel(next.publicKey)
+  const channel = desktopUpdateChannel(next.publicKey, trust)
 
   for (const [index, [platform, suffixes]] of targets.entries()) {
     const stateFile = join(directory(t), 'highest.json')
@@ -278,6 +320,9 @@ test('wrong key, changed file, incomplete staging and wrong live version cannot 
     /trust root/u,
   )
   assert.equal(objects.size, 0)
+  const { trust } = recoveryFixture(put, keys.publicKey)
+  const { check } = client(t, keys.publicKey, trust)
+
   await publishDesktopAnnouncement({ ...before, store })
   const live = objects.get(DESKTOP_ANNOUNCEMENT)
   const name = 'Mexerica-9.4.0-x64.exe'
@@ -300,12 +345,7 @@ test('wrong key, changed file, incomplete staging and wrong live version cannot 
   const old = await release(t, '9.1.0', keys)
 
   await assert.rejects(publishDesktopAnnouncement({ ...old, store }), /not newer/u)
-  const feedUrl = new URL(`https://download.invalid/${DESKTOP_FEED_PATH}/latest.yml`)
-
-  await assert.rejects(
-    verifiedFeed(read, feedUrl, { path: DESKTOP_FEED_PATH, publicKey: keypair().publicKey }),
-    /not signed/u,
-  )
+  await assert.rejects(check(read, keypair().publicKey), /not signed/u)
   const { payload, signature } = JSON.parse(live.bytes.toString('utf8'))
   const bundle = JSON.parse(Buffer.from(payload, 'base64'))
 
@@ -317,7 +357,7 @@ test('wrong key, changed file, incomplete staging and wrong live version cannot 
       Buffer.from(JSON.stringify({ payload: mixed.toString('base64'), signature: sig })),
     )
 
-    return verifiedFeed(read, feedUrl, { path: DESKTOP_FEED_PATH, publicKey: keys.publicKey })
+    return check(read)
   }
 
   await assert.rejects(verify(signature), /not signed/u)
@@ -330,17 +370,15 @@ test('wrong key, changed file, incomplete staging and wrong live version cannot 
 })
 
 test('a failed edge check restores the exact prior bytes without making clients downgrade', async (t) => {
-  const { store, objects, fail, read, requests } = await site(t)
+  const { store, objects, fail, read, requests, put } = await site(t)
   const keys = keypair()
   const before = await release(t, '9.2.0', keys)
   const next = await release(t, '9.4.0', keys)
+  const { trust } = recoveryFixture(put, keys.publicKey)
+  const { check } = client(t, keys.publicKey, trust, 'latest-linux.yml')
 
   await publishDesktopAnnouncement({ ...before, store })
   const live = objects.get(DESKTOP_ANNOUNCEMENT)
-  const feedUrl = new URL(`https://download.invalid/${DESKTOP_FEED_PATH}/latest-linux.yml`)
-  const highest = highestVersionFile(join(directory(t), 'highest.json'))
-  const check = (reader) =>
-    verifiedFeed(reader, feedUrl, { path: DESKTOP_FEED_PATH, publicKey: keys.publicKey, highest })
 
   fail.edge = DESKTOP_ANNOUNCEMENT
   fail.prior = live.etag
@@ -354,7 +392,9 @@ test('a failed edge check restores the exact prior bytes without making clients 
 
           if (key === DESKTOP_ANNOUNCEMENT && latest.etag !== live.etag && fail.edge)
             assert.match(
-              await check(async () => latest.bytes.toString('utf8')),
+              await check(async (url) =>
+                url.pathname === `/${DESKTOP_RECOVERY}` ? read(url) : latest.bytes.toString('utf8'),
+              ),
               /^version: 9\.4\.0$/mu,
             )
 
@@ -365,7 +405,7 @@ test('a failed edge check restores the exact prior bytes without making clients 
     /differs at the edge/u,
   )
   assert.deepEqual(objects.get(DESKTOP_ANNOUNCEMENT), live)
-  assert.deepEqual(objects.get(`rollback/9.2.0/${digest(live.bytes)}.json`)?.bytes, live.bytes)
+  assert.deepEqual(objects.get(`rollback/0/9.2.0/${digest(live.bytes)}.json`)?.bytes, live.bytes)
   await assert.rejects(check(read), /older than 9\.4\.0/u)
   const corrective = await release(t, '9.5.0', keys)
 
@@ -385,16 +425,102 @@ test('a failed edge check restores the exact prior bytes without making clients 
 })
 
 test('a failed first announcement is closed to readers and can be published again', async (t) => {
-  const { store, objects, fail, read } = await site(t)
+  const { store, objects, fail, read, put } = await site(t)
   const candidate = await release(t, '9.2.0', keypair())
-  const feedUrl = new URL(`https://download.invalid/${DESKTOP_FEED_PATH}/latest.yml`)
-  const check = () =>
-    verifiedFeed(read, feedUrl, { path: DESKTOP_FEED_PATH, publicKey: candidate.publicKey })
+  const { trust } = recoveryFixture(put, candidate.publicKey)
+  const { check } = client(t, candidate.publicKey, trust)
 
   fail.edge = DESKTOP_ANNOUNCEMENT
   await assert.rejects(publishDesktopAnnouncement({ ...candidate, store }), /differs at the edge/u)
   assert.equal(objects.get(DESKTOP_ANNOUNCEMENT).bytes.toString('utf8'), '{}\n')
-  await assert.rejects(check(), /not signed/u)
+  await assert.rejects(check(read), /not signed/u)
   await publishDesktopAnnouncement({ ...candidate, store })
-  assert.match(await check(), /^version: 9\.2\.0$/mu)
+  assert.match(await check(read), /^version: 9\.2\.0$/mu)
+})
+
+test('the offline policy can revoke and replace trust, but cannot publish or silently restore old trust', async (t) => {
+  const { store, objects, put, read } = await site(t)
+  const offline = keypair()
+  const online = keypair()
+  const replacement = keypair()
+  const { make, install, trust } = recoveryFixture(put, online.publicKey, offline, '9.2.0')
+  const { check, highest } = client(t, online.publicKey, trust)
+  const initial = make(0, online.publicKey)
+  const poisoned = await release(t, '99.0.0', online)
+
+  await assert.rejects(store.put(DESKTOP_RECOVERY, Buffer.from(initial), null), /HTTP 403/u)
+  await publishDesktopAnnouncement({ ...poisoned, store })
+  assert.match(await check(read), /^version: 99\.0\.0$/mu)
+  const validCandidate = await release(t, '9.4.0', replacement)
+  const forgedPolicy = signRecovery(
+    { epoch: 1, publicKey: replacement.publicKey, minVersion: '9.2.0' },
+    online.privateKey,
+    offline.publicKey,
+    { ...trust, offlineKey: online.publicKey },
+  )
+
+  install(forgedPolicy)
+  await assert.rejects(check(read), /policy is not signed/u)
+  assert.equal(highest.read(), '99.0.0')
+  const revoked = make(1, null, '9.3.0')
+
+  install(revoked)
+  await assert.rejects(check(read), /temporarily revoked/u)
+  assert.equal(highest.read(), '9.3.0')
+  install(initial)
+  await assert.rejects(check(read), /older or conflicts/u)
+  install(make(1, replacement.publicKey, '9.3.0'))
+  await assert.rejects(check(read), /older or conflicts/u)
+
+  const newPolicyText = make(2, replacement.publicKey, '9.3.0')
+  const policy = readDesktopRecovery(newPolicyText, online.publicKey, trust)
+  const path = desktopAnnouncementPath(policy.epoch)
+
+  install(newPolicyText)
+  put(path, objects.get(DESKTOP_ANNOUNCEMENT).bytes)
+  await assert.rejects(check(read), /announcement is not signed/u)
+  objects.delete(path)
+  await assert.rejects(check(read), /not signed/u)
+  install(initial)
+  await assert.rejects(check(read), /older or conflicts/u)
+  install(newPolicyText)
+  await assert.rejects(
+    publishDesktopAnnouncement({
+      ...validCandidate,
+      policy,
+      privateKey: offline.privateKey,
+      store,
+    }),
+    /trust root/u,
+  )
+  await assert.rejects(
+    publishDesktopAnnouncement({
+      ...validCandidate,
+      policy,
+      store,
+      confirmPolicy: async () => {
+        throw new Error('A new recovery policy was published')
+      },
+    }),
+    /A new recovery policy/u,
+  )
+  assert.equal(objects.has(path), false)
+  await publishDesktopAnnouncement({
+    ...validCandidate,
+    policy,
+    store,
+    confirmPolicy: async (expected) => {
+      const actual = readDesktopRecovery(
+        (await store.readEdge(DESKTOP_RECOVERY)).toString('utf8'),
+        online.publicKey,
+        trust,
+      )
+
+      assert.equal(actual.id, expected.id)
+    },
+  })
+  assert.match(await check(read), /^version: 9\.4\.0$/mu)
+  assert.match(await client(t, online.publicKey, trust).check(read), /^version: 9\.4\.0$/mu)
+  install(revoked)
+  await assert.rejects(check(read), /older or conflicts/u)
 })

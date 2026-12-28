@@ -98,11 +98,12 @@ jobs:
               .total_count == 1 and (.branch_policies | length) == 1 and
               .branch_policies[0].type == "branch" and .branch_policies[0].name == "main"
             ' > /dev/null || { echo '::error::Desktop publication environment must accept main only'; exit 1; }
-            curl -fsS "$repository_api/rules/branches/main" | jq -e '
-              any(.[]; .type == "pull_request" and .parameters.required_approving_review_count > 0 and
-                .parameters.require_code_owner_review == true and
-                (.parameters.require_last_push_approval == true or .parameters.dismiss_stale_reviews_on_push == true))
-            ' > /dev/null || { echo '::error::Desktop publication requires reviewed changes on main'; exit 1; }
+            curl -fsS "$repository_api/rules/branches/main" | jq -e \
+              --slurpfile paths apps/desktop/scripts/mexerica/desktop-feed-review-paths.json '
+              any(.[]; .type == "pull_request" and .parameters.dismiss_stale_reviews_on_push == true and
+                any(.parameters.required_reviewers[]?; .minimum_approvals > 0 and
+                  .reviewer.type == "Team" and (.file_patterns | sort) == ($paths[0] | sort)))
+            ' > /dev/null || { echo '::error::Desktop publication requires path-specific review on main'; exit 1; }
           fi
           if [ "$ENSAIAR_FEEDS" = true ] || [ "$PROMOVER_FEEDS" = true ]; then
             [ "$ENVIAR" != true ] || { echo '::error::The feed rehearsal cannot publish'; exit 1; }
@@ -136,7 +137,7 @@ jobs:
               [ "$lowest" = "$bridge" ] && [ "$feed_url" = https://download.mexerica.app/desktop/releases ] ||
                 { echo '::error::The selected app does not use the separate Desktop channel'; exit 1; }
               git diff --exit-code "$COMMIT" "$WORKFLOW_SHA" -- "$trust" \
-                apps/desktop/electron/mexerica/{desktop-update-channel,desktop-feed-announcement,signed-update-feed}.ts \
+                apps/desktop/electron/mexerica/{desktop-update-channel,desktop-feed-announcement,desktop-feed-recovery,desktop-feed-state,signed-update-feed,release-signing}.ts \
                 > /dev/null || { echo '::error::The selected app has different Desktop update trust'; exit 1; }
             fi
           fi
@@ -521,6 +522,7 @@ jobs:
       artifact_digest: ${{ steps.artifact.outputs.artifact-digest }}
       receipt: ${{ steps.receipt.outputs.receipt }}
       receipt_digest: ${{ steps.receipt.outputs.digest }}
+      policy: ${{ steps.receipt.outputs.policy }}
     defaults:
       run:
         shell: bash
@@ -652,6 +654,7 @@ jobs:
           ARTIFACT_DIGEST: ${{ needs.conferir.outputs.artifact_digest }}
           APPROVED_RECEIPT: ${{ needs.conferir.outputs.receipt }}
           APPROVED_DIGEST: ${{ needs.conferir.outputs.receipt_digest }}
+          APPROVED_POLICY: ${{ needs.conferir.outputs.policy }}
           DESKTOP_RELEASE_ED25519_PKCS8_B64: ${{ secrets.DESKTOP_RELEASE_ED25519_PKCS8_B64 }}
           DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
           DESKTOP_FEED_R2_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_R2_ACCESS_KEY_ID }}

@@ -1,0 +1,13 @@
+[
+  ".github/workflows/mexerica-envio-desktop.yml",
+  ".github/workflows/mexerica-prova-feed-desktop.yml",
+  "apps/desktop/electron/mexerica/desktop-feed-*",
+  "apps/desktop/electron/mexerica/desktop-update-channel.ts",
+  "apps/desktop/electron/mexerica/release-signing.ts",
+  "apps/desktop/electron/mexerica/signed-update-feed.ts",
+  "apps/desktop/package.json",
+  "apps/desktop/scripts/mexerica/desktop-feed-*",
+  "apps/desktop/scripts/mexerica/download-s3-request.mjs",
+  "apps/desktop/scripts/mexerica/publicar-downloads.mjs",
+  "apps/desktop/scripts/mexerica/release-signature.mjs"
+]

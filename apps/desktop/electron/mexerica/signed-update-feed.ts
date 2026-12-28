@@ -1,22 +1,27 @@
-import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 import {
   DESKTOP_VERSION,
   desktopFeedVersion,
+  olderDesktopVersion,
   readDesktopAnnouncement,
 } from './desktop-feed-announcement.ts'
+import { desktopAnnouncementPath, readDesktopRecovery } from './desktop-feed-recovery.ts'
+import { highestVersionFile } from './desktop-feed-state.ts'
 import {
-  DESKTOP_ANNOUNCEMENT,
   DESKTOP_FEED_NAMES,
   DESKTOP_FEED_PATH,
+  DESKTOP_RECOVERY,
   desktopUpdates,
 } from './desktop-update-channel.ts'
 import { signedByRelease } from './release-signing.ts'
 
-import type { DesktopUpdateChannel } from './desktop-update-channel.ts'
+import type { HighestVersion } from './desktop-feed-state.ts'
+import type { DesktopRecoveryTrust, DesktopUpdateChannel } from './desktop-update-channel.ts'
 import type { AppUpdater } from 'electron-updater'
 import type { GenericProvider } from 'electron-updater/out/providers/GenericProvider'
+
+export { highestVersionFile }
 
 /** Where this product's Desktop updates are announced; package.json `publish` names the same. */
 export const UPDATE_FEED_URL = desktopUpdates.url
@@ -37,50 +42,6 @@ export function signatureUrl(feed: URL): URL {
   url.pathname = `${url.pathname}.sig`
 
   return url
-}
-
-/** The newest version a signed feed has named on this computer, kept across launches. */
-export type HighestVersion = { read: () => string | null; write: (version: string) => void }
-
-export function highestVersionFile(path: string): HighestVersion {
-  return {
-    // Only a missing file means no feed was read yet; anything else fails the
-    // check rather than forgetting the newest version seen.
-    read: () => {
-      let text: string
-
-      try {
-        text = readFileSync(path, 'utf8')
-      } catch (err) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null
-        throw err
-      }
-      const { version } = JSON.parse(text) as { version?: unknown }
-
-      if (typeof version !== 'string' || !DESKTOP_VERSION.test(version))
-        throw new Error(`${path} names no valid version`)
-
-      return version
-    },
-    // Written beside it and renamed over it, so a crash never leaves it half written.
-    write: (version) => {
-      const next = `${path}.${process.pid}.tmp`
-
-      writeFileSync(next, JSON.stringify({ version }))
-      renameSync(next, path)
-    },
-  }
-}
-
-const parts = (version: string) => version.split('.').map(Number)
-
-/** Whether `a` is older than `b` by major, minor and patch. */
-function older(a: string, b: string): boolean {
-  const [x, y] = [parts(a), parts(b)]
-
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] ?? 0) < (y[i] ?? 0)
-
-  return false
 }
 
 /** A missing file reads as null, so a feed without its signature is refused as unsigned. */
@@ -104,7 +65,12 @@ async function orMissing(read: Promise<string | null>): Promise<string | null> {
 export async function verifiedFeed(
   request: (url: URL) => Promise<string | null>,
   url: URL,
-  options: { publicKey?: string; highest?: HighestVersion; path?: string } = {},
+  options: {
+    publicKey?: string
+    highest?: HighestVersion
+    path?: string
+    recovery?: DesktopRecoveryTrust
+  } = {},
 ): Promise<string> {
   const path = options.path ?? desktopUpdates.path
   const name = DESKTOP_FEED_NAMES.find((feed) => url.pathname === `/${path}/${feed}`)
@@ -115,12 +81,27 @@ export async function verifiedFeed(
 
   if (path === DESKTOP_FEED_PATH) {
     const announcement = new URL(url.href)
+    const recovery = options.recovery ?? desktopUpdates.recovery
 
-    announcement.pathname = `/${DESKTOP_ANNOUNCEMENT}`
+    if (!recovery || !options.highest?.activate)
+      throw new Error('The Desktop recovery policy is not configured')
+    const policyUrl = new URL(url.href)
+
+    policyUrl.pathname = `/${DESKTOP_RECOVERY}`
+    const policyText = await orMissing(request(policyUrl))
+
+    if (policyText == null) throw new Error(`The Desktop recovery policy ${UNSIGNED}`)
+    const policy = readDesktopRecovery(policyText, publicKey, recovery)
+
+    options.highest.activate(policy)
+    if (policy.publicKey === null) throw new Error('Desktop updates are temporarily revoked')
+    const announcementPath = desktopAnnouncementPath(policy.epoch)
+
+    announcement.pathname = `/${announcementPath}`
     const content = await orMissing(request(announcement))
 
     if (content == null) throw new Error(`The update feed ${url.pathname} ${UNSIGNED}`)
-    text = readDesktopAnnouncement(content, publicKey).feeds[name]
+    text = readDesktopAnnouncement(content, policy.publicKey, announcementPath).feeds[name]
   } else {
     const [body, signature] = await Promise.all([
       orMissing(request(url)),
@@ -140,9 +121,9 @@ export async function verifiedFeed(
 
   if (!version || !DESKTOP_VERSION.test(version))
     throw new Error(`The update feed ${url.pathname} names no valid version`)
-  if (highest && older(version, highest))
+  if (highest && olderDesktopVersion(version, highest))
     throw new Error(`The update feed ${url.pathname} names ${version}, older than ${highest}`)
-  if (!highest || older(highest, version)) options.highest?.write(version)
+  if (!highest || olderDesktopVersion(highest, version)) options.highest?.write(version)
 
   return text
 }
@@ -174,6 +155,7 @@ export function readSignedUpdateFeed(
         highest,
         path: channel.path,
         publicKey: channel.publicKey,
+        recovery: channel.recovery,
       })
     }
   }
