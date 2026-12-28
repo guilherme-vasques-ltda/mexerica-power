@@ -87,6 +87,22 @@ jobs:
             key=$(jq -r '.publicKey // empty' "$trust")
             [ "$ENABLED" = true ] && [[ "$key" =~ ^[A-Za-z0-9+/]{43}=$ ]] && [ -n "$bridge" ] ||
               { echo '::error::Protected feed publication is not configured'; exit 1; }
+            repository_api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+            environment_api="$repository_api/environments/desktop-feed-release"
+            curl -fsS "$environment_api" | jq -e '
+              .can_admins_bypass == false and .deployment_branch_policy.custom_branch_policies == true and
+              any(.protection_rules[]; .type == "required_reviewers" and
+                .prevent_self_review == true and (.reviewers | length) > 0)
+            ' > /dev/null || { echo '::error::Desktop publication requires an independent environment review'; exit 1; }
+            curl -fsS "$environment_api/deployment-branch-policies" | jq -e '
+              .total_count == 1 and (.branch_policies | length) == 1 and
+              .branch_policies[0].type == "branch" and .branch_policies[0].name == "main"
+            ' > /dev/null || { echo '::error::Desktop publication environment must accept main only'; exit 1; }
+            curl -fsS "$repository_api/rules/branches/main" | jq -e '
+              any(.[]; .type == "pull_request" and .parameters.required_approving_review_count > 0 and
+                .parameters.require_code_owner_review == true and
+                (.parameters.require_last_push_approval == true or .parameters.dismiss_stale_reviews_on_push == true))
+            ' > /dev/null || { echo '::error::Desktop publication requires reviewed changes on main'; exit 1; }
           fi
           if [ "$ENSAIAR_FEEDS" = true ] || [ "$PROMOVER_FEEDS" = true ]; then
             [ "$ENVIAR" != true ] || { echo '::error::The feed rehearsal cannot publish'; exit 1; }
