@@ -2,9 +2,9 @@
 // can be unit-tested directly (see auth-status.test.ts). auth.ts does the IO
 // (read config, probe /auth/me) and feeds the outcome through here.
 
-import type { PublicationReview } from '../shared/mexerica/publication-review'
+import type { ProfileReviewFields } from '../shared/mexerica/publication-review'
 
-export type UserInfo = {
+export type UserInfo = ProfileReviewFields & {
   id: string
   name: string
   email: string
@@ -12,8 +12,6 @@ export type UserInfo = {
   avatarURL?: string
   language?: string
   createdAt?: string
-  review?: PublicationReview
-  reviewsProfilePhotos?: true
 }
 
 export type AuthStatus = { loggedIn: false } | { loggedIn: true; user: UserInfo; token: string }
