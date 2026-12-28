@@ -88,7 +88,7 @@ export function WorkflowCard({
         className="overflow-hidden rounded-xl border border-line-control bg-surface-raised"
       >
         <div className="flex flex-wrap items-start gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 grow basis-56 space-y-1">
             <h2 id={titleId} className="break-words text-[14px] font-semibold text-main">
               {workflow.name}
             </h2>

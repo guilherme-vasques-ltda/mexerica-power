@@ -155,10 +155,18 @@ export type StoppedAutomation = {
 
 export type QueueWait = 'team_capacity' | 'workflow_capacity'
 
+export type WorkflowReceipt = { stageKey: string; at: string } & (
+  { status: 'recorded'; output: string } | { status: 'withheld' | 'empty'; output: null }
+)
+
 export type WorkflowRun = {
   id: string
   projectId: string
   workflowId: string
+  /** Missing on older servers. An empty array means the original steps could not be read. */
+  workflowRevision?: number
+  stages?: WorkflowStage[]
+  receipts?: WorkflowReceipt[]
   status: WorkflowRunStatus
   queueWait?: QueueWait
   stageIndex: number

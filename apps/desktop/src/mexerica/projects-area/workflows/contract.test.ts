@@ -482,3 +482,63 @@ test('only a queued run with a confirmed cause retains a waiting reason', () => 
   )
   assert.equal(parseWorkflowRun({ ...run, queueWait: 'team_capacity' })?.queueWait, undefined)
 })
+
+test('step receipts are projected onto the original Bot steps, without hidden text', () => {
+  const stages = [
+    agentStage,
+    { ...agentStage, key: 'empty' },
+    { ...agentStage, key: 'withheld' },
+    approvalStage,
+  ]
+  const recorded = { stageKey: 'build', at: run.updatedAt, status: 'recorded', output: '42' }
+  const read = parseWorkflowRun({
+    ...run,
+    stageIndex: 3,
+    workflowRevision: 5,
+    stages,
+    receipts: [
+      recorded,
+      { ...recorded, stageKey: 'approve' },
+      { ...recorded, stageKey: 'unknown' },
+      { ...recorded, stageKey: 'empty', status: 'empty' },
+      { ...recorded, stageKey: 'withheld', status: 'withheld' },
+    ],
+  })
+
+  assert.equal(read?.workflowRevision, 5)
+  assert.deepEqual(read?.stages, stages)
+  assert.deepEqual(read?.receipts, [
+    recorded,
+    { ...recorded, stageKey: 'empty', status: 'empty', output: null },
+    { ...recorded, stageKey: 'withheld', status: 'withheld', output: null },
+  ])
+})
+
+test('a malformed or ambiguous receipt never lends its text to a step', () => {
+  const recorded = { stageKey: 'build', at: run.updatedAt, status: 'recorded', output: '42' }
+  const original = { ...run, workflowRevision: 5, stages: workflow.stages }
+
+  for (const receipts of [
+    [recorded, { ...recorded, status: 'withheld' }],
+    [{ ...recorded, output: ' ' }],
+    [{ ...recorded, at: 'invalid' }],
+    [{ ...recorded, status: 'unknown' }],
+    [null, [], 'invalid'],
+    null,
+  ]) {
+    assert.deepEqual(parseWorkflowRun({ ...original, receipts })?.receipts, [])
+  }
+  assert.equal(parseWorkflowRun(run)?.stages, undefined)
+  assert.equal(parseWorkflowRun(run)?.receipts, undefined)
+  assert.equal(
+    parseWorkflowRun({
+      ...original,
+      repair: { mine: false, steps: [], choices: [] },
+      receipts: [recorded],
+    })?.receipts,
+    undefined,
+  )
+  assert.deepEqual(parseWorkflowRun({ ...run, workflowRevision: 1 })?.stages, [])
+  assert.deepEqual(parseWorkflowRun({ ...original, stages: [agentStage, agentStage] })?.stages, [])
+  assert.deepEqual(parseWorkflowRun({ ...original, stages: [null, approvalStage] })?.stages, [])
+})

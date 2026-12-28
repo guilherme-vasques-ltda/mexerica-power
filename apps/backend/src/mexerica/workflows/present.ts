@@ -34,6 +34,25 @@ export function presentWorkflow(definition: WorkflowDefinition) {
   }
 }
 
+/** The labels and order of this run, never a newer definition or the raw configuration. */
+function runStage(stage: StageDef, showInstructions: boolean, showPrompt: boolean) {
+  const { key, title, timeoutMinutes, kind } = stage
+  const base = { key, title, timeoutMinutes }
+
+  switch (kind) {
+    case 'human_approval':
+      return { ...base, kind, prompt: showPrompt ? stage.prompt : '' }
+    case 'agent_step':
+      return { ...base, kind, instructions: showInstructions ? stage.instructions : '' }
+    case 'gate_check':
+      return { ...base, kind, gate: {} }
+    case 'notify':
+      return { ...base, kind, message: '' }
+    case 'repair_action':
+      return { ...base, kind, action: stage.action }
+  }
+}
+
 export function presentRun(
   workflowRun: WorkflowRun,
   now: Date,
@@ -42,11 +61,25 @@ export function presentRun(
 ) {
   const viewerId = viewer.userId
   const hidden = isRepairPrivate(workflowRun, viewerId)
+  const failure = failureView(workflowRun, viewer)
+  const handoff = failure?.choices.includes('handoff') ? failure.stageKey : undefined
 
   return {
     id: workflowRun._id.toHexString(),
     projectId: workflowRun.projectId,
     workflowId: workflowRun.workflowId.toHexString(),
+    workflowRevision: workflowRun.workflowRevision,
+    stages: workflowRun.definitionSnapshot.stages.map((stage, index) =>
+      runStage(stage, stage.key === handoff, !hidden && index === workflowRun.stageIndex),
+    ),
+    receipts: hidden
+      ? []
+      : (workflowRun.receipts ?? []).map(({ stageKey, at, status, output }) => ({
+          stageKey,
+          at: at.toISOString(),
+          status,
+          output: status === 'recorded' ? output : null,
+        })),
     status: workflowRun.status,
     ...(workflowRun.status === 'queued' && queueWait ? { queueWait } : {}),
     stageIndex: workflowRun.stageIndex,
@@ -57,7 +90,7 @@ export function presentRun(
     tokens: workflowRun.tokens,
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
-    failure: failureView(workflowRun, viewer),
+    failure,
     setAside: (workflowRun.setAside ?? []).map(({ stageKey, choice }) => ({ stageKey, choice })),
     stepBots: (workflowRun.stepBots ?? []).map(({ stageKey, sessionId, userId }) => ({
       stageKey,

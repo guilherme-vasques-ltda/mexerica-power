@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the check before waking adds a few lines */
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -10,6 +11,7 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+
 import { triggerAnomalyLabel } from './anomalyLabel'
 import { AutomationPermissions } from './AutomationPermissions'
 import {
@@ -29,9 +31,10 @@ import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
+import { TriggerInstructions } from './TriggerInstructions'
+import { TriggerItemJobsField } from './TriggerItemJobsField'
 import { TriggerNewsOnlyFields, TriggerNewsRuns } from './TriggerNewsOnly'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
-import { TriggerItemJobsField } from './TriggerItemJobsField'
 import { TriggerStopPointsField } from './TriggerStopPointsField'
 import { useReadsGateEditor } from './useReadsGateEditor'
 
@@ -134,7 +137,6 @@ function TriggerEditForm({
   const saving = useRef(false)
   const form = useId()
   const formElement = useRef<HTMLFormElement>(null)
-  const instructionsId = useId()
   const expiryId = useId()
   const timeoutId = useId()
   const latestAnomaly = trigger.runAnomalies?.at(-1)
@@ -230,22 +232,19 @@ function TriggerEditForm({
                 }}
               />
             </label>
-            <div className="space-y-1">
-              <label htmlFor={instructionsId} className="text-secondary">
-                {t('Instructions')}
-              </label>
-              <textarea
-                id={instructionsId}
-                className={`${fieldClass} block min-h-20 resize-y py-2`}
-                required
-                value={draft.instructions}
-                aria-invalid={invalid === 'instructions' || undefined}
-                onChange={(event) => {
-                  setInvalid(undefined)
-                  setDraft({ ...draft, instructions: event.target.value })
-                }}
-              />
-            </div>
+            <TriggerInstructions
+              value={draft.instructions}
+              name={draft.name}
+              invalid={invalid === 'instructions'}
+              mail={
+                trigger.triggerType === 'composio' &&
+                trigger.composio?.event === 'gmail.new_message'
+              }
+              onChange={(instructions) => {
+                setInvalid(undefined)
+                setDraft({ ...draft, instructions })
+              }}
+            />
             {trigger.eventOnlyMessage && (
               <p className="text-xs leading-5 text-status-warning">
                 {t(

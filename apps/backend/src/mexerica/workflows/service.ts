@@ -7,14 +7,16 @@ import { AppError } from '@/lib/errors'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 
 import { cancelRun, recordLateResult } from './cancel'
+import { validateWorkflowInput } from './definition-input'
 import {
   applyDecision,
   applyStageOutcome,
   pauseRun as pauseTransition,
   resumeRun as resumeTransition,
 } from './machine'
-import { validateWorkflowInput } from './definition-input'
+import { getWorkflow, getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT, MAX_SESSION } from './policy'
+import { receiptsBefore, recordStep } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun, repairsAutomation } from './repair/start'
@@ -89,15 +91,8 @@ export type StartRunInput = {
 }
 
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
-  if (!ObjectId.isValid(input.workflowId))
-    throw new AppError(404, 'not_found', 'Workflow not found')
-  const definition = await workflows().findOne({
-    _id: new ObjectId(input.workflowId),
-    teamId: input.teamId,
-    projectId: input.projectId,
-  })
+  const definition = await getWorkflow(input.teamId, input.projectId, input.workflowId)
 
-  if (!definition) throw new AppError(404, 'not_found', 'Workflow not found')
   if (!definition.enabled) throw new AppError(409, 'workflow_disabled', 'The workflow is disabled')
   const { teamId, projectId, sessionId, createdBy } = definition
 
@@ -151,16 +146,6 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
   return insertOpenRun(run)
 }
 
-async function loadRun(teamId: string, runId: string): Promise<WorkflowRun> {
-  const run = ObjectId.isValid(runId)
-    ? await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
-    : null
-
-  if (!run) throw new AppError(404, 'not_found', 'Run not found')
-
-  return run
-}
-
 export async function decide(
   teamId: string,
   runId: string,
@@ -170,7 +155,7 @@ export async function decide(
   now = new Date(),
   repair: { version?: number; agentCaller?: true } = {},
 ): Promise<WorkflowRun> {
-  const run = await loadRun(teamId, runId)
+  const run = await getWorkflowRun(teamId, runId)
 
   if (!canDecide) throw new AppError(403, 'forbidden', 'You cannot decide this workflow run')
   if (decision === 'cancel') return cancelRun(teamId, runId, now, userId)
@@ -182,7 +167,13 @@ export async function decide(
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
 
-  return saveTransition(run, result.state, now, movedBy(run, userId))
+  const { state } = result
+  const sentBack = state.stageIndex < run.stageIndex
+
+  return saveTransition(run, state, now, {
+    ...movedBy(run, userId),
+    ...(sentBack ? { receipts: receiptsBefore(run, state.stageIndex), lastVerdict: null } : {}),
+  })
 }
 
 export async function pauseRun(
@@ -191,7 +182,7 @@ export async function pauseRun(
   now = new Date(),
   by?: string,
 ): Promise<WorkflowRun> {
-  const run = await loadRun(teamId, runId)
+  const run = await getWorkflowRun(teamId, runId)
 
   if (repairHolds(run, 'pause'))
     throw new AppError(409, 'repair_busy', 'The repair is in progress and cannot be paused')
@@ -211,7 +202,7 @@ export async function resumeRun(
   now = new Date(),
   by?: string,
 ): Promise<WorkflowRun> {
-  const run = await loadRun(teamId, runId)
+  const run = await getWorkflowRun(teamId, runId)
   const result = resumeTransition(run, run.definitionSnapshot, now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
@@ -225,7 +216,8 @@ export async function reportAgentResult(
   runId: string,
   effectKey: string,
   outcome: StageOutcome,
-  output: string | undefined,
+  // null means the summary was withheld. An omitted or empty summary is different.
+  output: string | null | undefined,
   tokens: number | undefined,
   reason?: string,
   now = new Date(),
@@ -235,8 +227,16 @@ export async function reportAgentResult(
   const run = await workflowRuns().findOne({ _id: new ObjectId(runId), teamId })
 
   if (!run) return null
+  const text = output === null ? '' : output?.slice(0, MAX_OUTPUT)
+  const report = {
+    outcome,
+    output: text,
+    tokens,
+    lastVerdict: output === null ? null : lastVerdict,
+  }
+
   if (run.status === 'cancelled' && run.cancelledStage?.effectKey === effectKey)
-    return recordLateResult(run, effectKey, { outcome, output, tokens, lastVerdict }, now)
+    return recordLateResult(run, effectKey, report, now)
   if (run.status !== 'running' || run.pendingEffectKey !== effectKey) return run
   // Only the repair itself moves a repair stage: a report can neither skip its approval nor its proof.
   if (run.definitionSnapshot.stages[run.stageIndex]?.kind === 'repair_action') return run
@@ -250,7 +250,7 @@ export async function reportAgentResult(
   )
 
   if (!result.ok) return run
-  const text = output === undefined ? undefined : output.slice(0, MAX_OUTPUT)
+  const receipts = recordStep(run, result.state, outcome, output === null ? null : text, now)
   const { failure } = result.state
   // What a failed step said is kept with its failure: the output of the step before it still counts.
   const state =
@@ -274,7 +274,13 @@ export async function reportAgentResult(
       status: 'running',
       pendingEffectKey: effectKey,
     },
-    transitionUpdate(state, now, { tokens: nextTokens, ...written, ...mark, lastVerdict }),
+    transitionUpdate(state, now, {
+      tokens: nextTokens,
+      ...written,
+      ...mark,
+      receipts,
+      lastVerdict: report.lastVerdict,
+    }),
     { returnDocument: 'after' },
   )
 
@@ -283,7 +289,7 @@ export async function reportAgentResult(
 
   // The cancel won the race for this version: the result is late now, not lost.
   if (current?.status === 'cancelled' && current.cancelledStage?.effectKey === effectKey)
-    return recordLateResult(current, effectKey, { outcome, output, tokens, lastVerdict }, now)
+    return recordLateResult(current, effectKey, report, now)
 
   return current
 }

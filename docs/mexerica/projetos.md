@@ -85,6 +85,14 @@ Em janela estreita, aparece uma tela por vez, e **Voltar** sobe um passo.
 - **Bots:** no menu do Bot, **Projeto** coloca ou tira o Bot de um projeto. Um Bot com quem outras pessoas conversam (público, de canal, com convidados ou aberto para a equipe responder) só entra em projeto que a equipe toda vê.
 - **Barra lateral:** cada projeto vira um grupo no topo de **Tarefas**, com as tarefas abertas nele.
 
+## Conferir uma execução no Desktop
+
+Abra **Fluxos de trabalho** no projeto. Ao lado da data de cada execução encerrada, **Tempo total** inclui a fila e as esperas por decisões. Se não houver horários válidos, o tempo fica oculto.
+
+Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a hora do registro. Por exemplo, volte à conferência de 42 inscrições para entender por que só 38 vagas foram confirmadas. O resumo pode ser abreviado. Ele registra o que o Bot informou e, por si só, não confirma a entrega de um arquivo.
+
+**Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
+
 ## Pela CLI
 
 ```bash

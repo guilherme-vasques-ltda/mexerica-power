@@ -12,6 +12,14 @@ function modeLabel(mode: AutopilotAuditEntry['mode']): string {
   return mode === 'auto' ? t('Automatic') : t('Assisted')
 }
 
+function isRepeatedBlock(entry: AutopilotAuditEntry): boolean {
+  return (
+    entry.mode === 'auto' &&
+    entry.outcome === 'refused_policy' &&
+    entry.detailCode === 'repeated_block_threshold'
+  )
+}
+
 export function AutopilotActivityList({
   activity,
   isPending,
@@ -82,6 +90,8 @@ export function AutopilotActivityList({
             )
           }
 
+          const blocked = isRepeatedBlock(entry)
+
           return (
             <li
               key={entry.id}
@@ -89,14 +99,20 @@ export function AutopilotActivityList({
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="truncate font-medium text-primary">{entry.taskTitle}</p>
+                {blocked && (
+                  <p className="text-secondary">
+                    {t(
+                      'The same problem returned after three attempts. Open the job to guide the Bot.',
+                    )}
+                  </p>
+                )}
                 <p className="text-secondary">
-                  <span>{auditOutcomeLabel(entry.outcome)}</span>
-                  {' · '}
+                  {!blocked && <span>{auditOutcomeLabel(entry.outcome)} · </span>}
                   <span>{modeLabel(entry.mode)}</span>
                   {when && (
                     <>
                       {' · '}
-                      <span className="tabular-nums">{when}</span>
+                      <span className="whitespace-nowrap tabular-nums">{when}</span>
                     </>
                   )}
                 </p>

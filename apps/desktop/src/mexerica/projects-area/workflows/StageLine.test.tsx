@@ -221,3 +221,17 @@ test('a failed or running stage is visible without relying on color alone', asyn
     /animate-spin/,
   )
 })
+
+test('a queued step waits for a slot without suggesting that the Bot is working', async () => {
+  const container = await mount('queued', 0)
+  const step = container.querySelector('li')
+
+  assert.equal(step?.getAttribute('aria-current'), 'step')
+  assert.equal(step?.textContent, 'TrabalhoNa fila')
+  assert.equal(step?.querySelector('.animate-spin'), null)
+  assert.deepEqual(stageStates(stages, { status: 'queued', stageIndex: 1 }), [
+    'done',
+    'queued',
+    'pending',
+  ])
+})

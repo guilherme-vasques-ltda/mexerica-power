@@ -18,6 +18,8 @@ Em **Semana** e **Dia**, cada hora ocupa 56 px e cresce quando há eventos simul
 
 ## 5.21 Editor de automações
 
+**Instruções no Desktop.** Abaixo do texto, **Inserir dado** oferece nome e horário da automação e, para novo e-mail do Gmail, o código da mensagem. Voltar ao campo depois de inserir na seleção. **Ver exemplo** abre no lugar uma amostra do rascunho e informa que nada foi salvo ou executado. O seletor de mensagens alterna o exemplo individual e o agrupado. Sublinhar os dados ausentes e explicar em texto. Fechar a prévia preserva as alterações. Manter **Ensaiar** e **Rodar agora** como ações independentes.
+
 Em **Editar** (último problema) e nos detalhes da ocorrência na Agenda, só o dono vê se a conversa estava ocupada ou se a checagem ou permissão já não valia. Sem esse detalhe, o texto continua **Não iniciou**. O descarte não oferece uma nova tentativa automática.
 
 Quando a semana fica estreita, os dias com compromissos têm um ponto sob a data. Selecionar uma data mostra os horários desse dia.

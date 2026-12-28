@@ -1,3 +1,4 @@
+import { formatWorkDuration } from '../../../components/agent/panel/streamText.ts'
 import { locale, t } from '../../../i18n/index.ts'
 
 import { isOpenRun } from './model.ts'
@@ -182,6 +183,8 @@ export function stageStateLabel(state: StageState, paused: boolean): string {
   switch (state) {
     case 'done':
       return t('Done')
+    case 'queued':
+      return runStatusLabel(state)
     case 'current':
       return paused ? t('Paused') : t('In progress')
     case 'waiting':
@@ -212,6 +215,20 @@ export function stageStateLabel(state: StageState, paused: boolean): string {
 /** Ordered so open runs come before ended ones, each group newest first as the server sent it. */
 export function orderRuns(runs: readonly WorkflowRun[]): WorkflowRun[] {
   return runs.toSorted((a, b) => Number(isOpenRun(b.status)) - Number(isOpenRun(a.status)))
+}
+
+/** Elapsed wall time includes time in the queue and time waiting for a person. */
+export function runDurationLabel(
+  run: Pick<WorkflowRun, 'status' | 'createdAt' | 'endedAt'>,
+): string {
+  if (isOpenRun(run.status) || !run.endedAt) return ''
+  const elapsed = Date.parse(run.endedAt) - Date.parse(run.createdAt)
+
+  if (!Number.isFinite(elapsed) || elapsed < 0) return ''
+  const duration =
+    elapsed === 0 ? t('{s}s', { s: 0 }) : formatWorkDuration(Math.round(elapsed / 1000))
+
+  return t('Total time: {duration}', { duration })
 }
 
 export function runDateLabel(iso: string): string {

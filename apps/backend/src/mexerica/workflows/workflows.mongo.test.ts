@@ -11,11 +11,12 @@ import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { canDecideOnRun } from './management'
 import { GATE_POLL_MS, MAX_OPEN_RUNS_PER_WORKFLOW } from './policy'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
+import { presentRun } from './present'
 import { cancelRun, createWorkflow, decide, pauseRun, reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
 
-import type { StageDef } from './policy'
+import type { HumanApprovalStage, StageDef } from './policy'
 
 const teamA = new ObjectId().toHexString()
 const teamB = new ObjectId().toHexString()
@@ -34,7 +35,7 @@ const agent = (key: string, timeoutMinutes = 10): StageDef => ({
   instructions: 'Do the work',
 })
 
-const approval = (key: string): StageDef => ({
+const approval = (key: string): HumanApprovalStage => ({
   key,
   title: key,
   kind: 'human_approval',
@@ -81,7 +82,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
       messageCount: 0,
       createdAt: T0,
       lastActiveAt: T0,
-    } as never)
+    })
   })
   beforeEach(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
@@ -339,6 +340,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
       tokens: 7,
       lastOutput: 'first output',
     })
+    expect(duplicate?.receipts).toEqual([
+      { stageKey: 'step1', at: later(2), status: 'recorded', output: 'first output' },
+    ])
     expect(duplicate?.completedEffects).toEqual([key])
     expect(duplicate?.history).toHaveLength(1)
     const wrongKey = await reportAgentResult(
@@ -353,6 +357,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     )
 
     expect(wrongKey).toMatchObject({ status: 'running', stageIndex: 1, tokens: 7 })
+  })
+
+  test('receipts survive reload, reject stale results and follow the original approval', async () => {
+    const definition = await create([
+      agent('a'),
+      agent('b'),
+      { ...approval('review'), onReject: 'b' },
+    ])
+    const run = await start(definition._id.toHexString())
+    const id = run._id.toHexString()
+    const read = async () => (await workflowRuns().findOne({ _id: run._id }))!
+    const report = (key: string, output: string, second: number) =>
+      reportAgentResult(teamA, id, key, 'advance', output, 2, undefined, later(second))
+
+    setStageRunners({ ...defaultStageRunners, agentStep: () => Promise.resolve({ started: true }) })
+    await sweepWorkflows(later(1))
+    await report((await read()).pendingEffectKey!, '42 entries', 2)
+    await sweepWorkflows(later(3))
+    const oldKey = (await read()).pendingEffectKey!
+
+    await Promise.all([report(oldKey, '38 confirmed', 4), report(oldKey, '38 confirmed', 4)])
+    await workflows().updateOne(
+      { _id: definition._id },
+      { $set: { 'stages.2.prompt': 'New approval' }, $inc: { revision: 1 } },
+    )
+    const shown = presentRun(await read(), later(5), { userId: userA, canDecide: true })
+
+    expect(shown).toMatchObject({ status: 'waiting_approval', workflowRevision: 1, tokens: 4 })
+    expect(shown.stages[2]).toMatchObject({ prompt: 'Approve?' })
+    expect(shown.receipts).toEqual([
+      { stageKey: 'a', at: later(2).toISOString(), status: 'recorded', output: '42 entries' },
+      { stageKey: 'b', at: later(4).toISOString(), status: 'recorded', output: '38 confirmed' },
+    ])
+
+    await decide(teamA, id, userA, 'reject', true, later(6))
+    await sweepWorkflows(later(7))
+    await report(oldKey, 'Outdated', 8)
+    const rerun = await read()
+
+    expect(rerun.receipts?.map((step) => step.stageKey)).toEqual(['a'])
+    expect(rerun.pendingEffectKey).not.toEqual(oldKey)
+    await report(rerun.pendingEffectKey!, '39 confirmed', 9)
+    const done = await decide(teamA, id, userA, 'approve', true, later(10))
+
+    expect(done.receipts?.map((step) => step.output)).toEqual(['42 entries', '39 confirmed'])
+    expect(done.expireAt).toBeDefined()
   })
 
   test('reporting a result with another team id is a no-op and leaves the run untouched', async () => {
