@@ -12,6 +12,7 @@ import { onChatTitleChanged } from '../../lib/chatTitleEvents'
 import { customResourceNavigationKey } from '../../lib/customResourceNavigation'
 import { cssDurationMs } from '../../lib/motion'
 import { queryKeys } from '../../lib/query/keys'
+import { relistChat } from '../../mexerica/chat-relist/relistChat'
 import { useSidebarLifecycleListing } from '../../mexerica/conversation-lifecycle/useSidebarLifecycleListing'
 import { readSwrCache, writeSwrCache } from '../../lib/swrCache'
 import { toast } from '../ui/toast'
@@ -142,10 +143,10 @@ export function useSidebarChats({
 
   useEffect(() => {
     if (!agentSessionId) return
-    const later = setTimeout(refresh, 1000)
+    const later = setTimeout(() => void relistChat(client, teamId, agentSessionId), 1000)
 
     return () => clearTimeout(later)
-  }, [refresh, agentSessionId])
+  }, [client, teamId, agentSessionId])
 
   const [archivingIds, setArchivingIds] = useState<ReadonlySet<string>>(() => new Set())
   const archiving = useRef(new Set<string>())

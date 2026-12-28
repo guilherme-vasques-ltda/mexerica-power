@@ -17,13 +17,23 @@ mock.module('./agentSessions', () => ({
   removeChat: async () => {},
   retitleChat: async () => {},
 }))
+const relisted: string[] = []
+
+mock.module('../../mexerica/chat-relist/relistChat', () => ({
+  relistChat: async (_client: unknown, teamId: string, sessionId: string) => {
+    relisted.push(`${teamId}/${sessionId}`)
+  },
+}))
 mock.module('./use-chat-items', () => ({ useChatItems: () => [] }))
 mock.module('./use-sidebar-archive-events', () => ({
   useSidebarArchiveEvents: () => ({ offerUndo: () => {} }),
 }))
 mock.module('./useBotArchiveFocus', () => ({ useBotArchiveFocus: () => () => {} }))
 
-async function chatItems(): Promise<Item[] | undefined> {
+async function chatItems(
+  agentSessionId: string | null = null,
+  shownMs = 0,
+): Promise<Item[] | undefined> {
   const dom = new Window()
   const values = {
     window: dom,
@@ -43,7 +53,7 @@ async function chatItems(): Promise<Item[] | undefined> {
   const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
   let items: Item[] | undefined
   const Probe = () => {
-    items = useSidebarChats({ teamId: 't', agentSessionId: null, chatShown: false }).chatItems
+    items = useSidebarChats({ teamId: 't', agentSessionId, chatShown: false }).chatItems
 
     return null
   }
@@ -54,6 +64,7 @@ async function chatItems(): Promise<Item[] | undefined> {
         createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Probe)),
       ),
     )
+    await act(() => new Promise((resolve) => setTimeout(resolve, shownMs)))
 
     return items
   } finally {
@@ -80,4 +91,10 @@ test('no chat rows, not an empty list, when the first listing failed', async () 
 test('an empty list once a listing arrived empty', async () => {
   listing = { data: [], isPending: false, isError: false }
   assert.deepEqual(await chatItems(), [])
+})
+
+test('an opened chat lists again a moment later, from the first pages', async () => {
+  listing = { data: [], isPending: false, isError: false }
+  await chatItems('chat', 1_100)
+  assert.deepEqual(relisted, ['t/chat'])
 })

@@ -1,11 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { publishRuntimeStates, useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { entityRefQuery } from '../../lib/query/entityRefs'
-import { queryKeys } from '../../lib/query/keys'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
+import { relistChat } from '../../mexerica/chat-relist/relistChat'
 import { useAgentSessions } from '../sidebar/agentSessions'
 
 import { botChatFallbackWorking, botDescendantIds, botWorkOf, workSince } from './botWork'
@@ -180,7 +181,7 @@ function useRelistWhenTurnEnds(teamId: string, botId: string | undefined, stream
     let open = true
 
     void window.api.agentWaitForRunEnd({ sessionId: botId, teamId, streamId }).then(() => {
-      if (open) void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+      if (open) void relistChat(client, teamId, botId)
     })
 
     return () => {

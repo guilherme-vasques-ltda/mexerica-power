@@ -1,0 +1,74 @@
+import { api } from '../../api.ts'
+import { publishRuntimeStates } from '../../lib/agentRuntimeStates.ts'
+import { queryKeys } from '../../lib/query/keys.ts'
+import { PAGE_ROWS } from '../conversation-lifecycle/sharedListing.ts'
+
+import type { AgentConversation } from '../../api/agent-types.ts'
+import type { QueryClient } from '@tanstack/react-query'
+
+// A row changed elsewhere without new activity (archived, renamed, settled) shows only in a full
+// list, so a chat opened this long after the last one still asks for it.
+const EVERY_PAGE_MS = 5 * 60_000
+const started = Date.now()
+const everyPageAt = new Map<string, number>()
+
+/**
+ * Lists the team's Chats again after one of them opened or ended its turn, from the first pages
+ * as the poll does. Marking the list invalidated instead reads every page, one after the other.
+ */
+export async function relistChat(client: QueryClient, teamId: string, sessionId: string) {
+  const queryKey = queryKeys.agentSessions(teamId)
+  const everyPage = () => {
+    everyPageAt.set(teamId, Date.now())
+
+    return client.invalidateQueries({ queryKey })
+  }
+  const place = () =>
+    (client.getQueryData<AgentConversation[]>(queryKey) ?? []).findIndex(
+      (row) => row.sessionId === sessionId,
+    )
+
+  if (Date.now() - (everyPageAt.get(teamId) ?? started) >= EVERY_PAGE_MS) return everyPage()
+  // Only past this place can the row be on a page that is not read again.
+  if (place() >= PAGE_ROWS) {
+    const read = await readRow(teamId, sessionId)
+
+    if (!read) return everyPage()
+    for (const query of client.getQueryCache().findAll({ queryKey })) {
+      const rows = query.state.data
+
+      // Not setQueryData, which would take a pending full list for done.
+      if (Array.isArray(rows))
+        query.setState({
+          data: (rows as AgentConversation[]).map((row) =>
+            row.sessionId === sessionId ? { ...row, ...read } : row,
+          ),
+        })
+    }
+  }
+  // A list no screen shows is read in full when one does, as after any change.
+  void client.invalidateQueries({ queryKey, type: 'inactive', refetchType: 'none' })
+  await client.refetchQueries({ queryKey, type: 'active' })
+  // Not among the newest and never listed, such as an old chat just shared.
+  if (place() < 0) await everyPage()
+}
+
+/** What opening a chat or ending its turn changes in its row; undefined when it left the list. */
+async function readRow(teamId: string, sessionId: string) {
+  const detail = await api
+    .agentGetConversation(sessionId, teamId, { tail: 1, messages: 'omit', runtimeState: 'omit' })
+    .catch(() => undefined)
+
+  if (!detail || detail.archivedAt) return undefined
+  if (detail.runtimeState) publishRuntimeStates([[sessionId, detail.runtimeState]])
+
+  return {
+    activeRun: detail.activeRun,
+    lastActiveAt: detail.lastActiveAt,
+    activitySeq: detail.activitySeq,
+    readSeq: detail.readSeq,
+    readMarkVersion: detail.readMarkVersion,
+    unreadFromMessageId: detail.unreadFromMessageId,
+    canMarkUnread: detail.canMarkUnread,
+  }
+}
