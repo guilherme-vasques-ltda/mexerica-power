@@ -34,6 +34,7 @@ class RejectedMessageScreenDeviceTest {
     private val team = Team("fixture-team", "Synthetic workspace")
     private val originals = mutableMapOf<String, OkHttpClient>()
     private val posted = CopyOnWriteArrayList<JsonValue>()
+    private val moderationReads = CopyOnWriteArrayList<String>()
     @Volatile private var refuse = true
     private lateinit var auth: AuthSession
     private lateinit var store: AgentStore
@@ -56,6 +57,11 @@ class RejectedMessageScreenDeviceTest {
             var code = 200
             var media = Http.jsonMedia
             val body = when {
+                path == "/agent/mexerica-moderation/capabilities" -> {
+                    moderationReads += path
+                    code = 404
+                    """{"error":{"code":"not_found"}}"""
+                }
                 path == "/agent/chat" -> {
                     posted += JsonValue.parse(sent)!!
                     if (refuse) { code = 409; """{"error":{"code":"conversation_busy","message":"busy","requestId":"req"}}""" }
@@ -119,5 +125,27 @@ class RejectedMessageScreenDeviceTest {
         compose.waitUntil(10_000) { posted.size == 2 && compose.onAllNodesWithTag("failed-submission").fetchSemanticsNodes().isEmpty() }
         assertEquals(userId(posted[0]), userId(posted[1]))
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Reply").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun missingModerationKeepsTheChatMenuAndRetry() {
+        renderAndReject()
+        compose.waitUntil(10_000) { moderationReads.isNotEmpty() }
+        compose.onNodeWithTag("message-actions:one").performTouchInput { longClick() }
+        compose.onNodeWithTag("message-copy-text").assertIsDisplayed()
+        compose.onNodeWithTag("moderation-report-message").assertDoesNotExist()
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val shot = inst.uiAutomation.takeScreenshot()
+        try {
+            java.io.File(inst.targetContext.getExternalFilesDir(null), "older-server-chat-menu.png").outputStream().use {
+                shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally {
+            shot.recycle()
+        }
+        androidx.test.espresso.Espresso.pressBack()
+        refuse = false
+        compose.onNodeWithTag("failed-submission-retry").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Reply").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(2, posted.size)
     }
 }

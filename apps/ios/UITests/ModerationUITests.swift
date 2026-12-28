@@ -23,6 +23,20 @@ final class ModerationUITests: XCTestCase {
         for url in [fixture, sent].compactMap({ $0 }) { try? FileManager.default.removeItem(at: url) }
     }
 
+    func testOlderServerKeepsChatMenuWithoutReport() throws {
+        var entries = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
+        entries.removeValue(forKey: "GET /agent/mexerica-moderation/capabilities")
+        try write(entries)
+        open("chat-hike")
+        let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Rain is unlikely before 3 pm")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 15))
+        reply.press(forDuration: 1)
+        let menu = app.descendants(matching: .any)
+        XCTAssertTrue(menu.matching(NSPredicate(format: "label == %@", "Copy")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(menu.matching(NSPredicate(format: "label == %@", "Report message")).firstMatch.exists)
+        keep("older-server-menu")
+    }
+
     func testReportBotReply() throws {
         open("chat-hike")
         let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Rain is unlikely before 3 pm")).firstMatch
