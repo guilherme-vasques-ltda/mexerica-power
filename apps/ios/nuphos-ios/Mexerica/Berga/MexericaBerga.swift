@@ -2,68 +2,6 @@ import Foundation
 import CoreFoundation
 import Observation
 
-enum BergaAction: String, Sendable { case pause, resume, stop }
-
-struct BergaRequest: Identifiable, Equatable, Sendable {
-    enum State: String, Sendable { case running, pausing, paused }
-    let id: String
-    let title: String
-    let state: State
-    let revision: Int
-    let done, total, pending, starting, running, waiting, uncertain: Int
-
-    func allows(_ action: BergaAction) -> Bool {
-        switch action {
-        case .pause: state == .running && pending > 0
-        case .resume: state != .running
-        case .stop: true
-        }
-    }
-}
-
-/// A proposal from Berga that waits on the person: a new specialist, or a handoff between Bots.
-struct BergaProposal: Equatable, Identifiable, Sendable {
-    let id: String
-    /// The Bot suggested, or the one the handoff goes to.
-    let name: String
-    /// What it would do, or what the handoff asks.
-    let role: String
-    let handoff: Bool
-    let originSessionId: String?
-}
-
-/// Work that needs the person (an open question), and the conversation that shows it.
-struct BergaAttention: Equatable, Identifiable, Sendable {
-    let id: String
-    let title: String
-    let sessionId: String
-    var pagedItem = false
-}
-
-/// What the Bots list shows of Berga: the proposals to answer and the work that needs the person.
-struct BergaWaiting: Equatable, Sendable {
-    var proposals: [BergaProposal] = []
-    var attention: [BergaAttention] = []
-    var requests: [BergaRequest] = []
-    var nextCursor: String?
-    var hasMore: Bool { nextCursor != nil }
-    var hasContent: Bool { count > 0 || !requests.isEmpty }
-
-    func appending(_ page: BergaWaiting) throws -> BergaWaiting {
-        guard page.nextCursor != nextCursor else { throw BergaContract.Invalid() }
-        var result = page
-        let current = Set(page.attention.map(\.id))
-        let tasks = attention.filter { $0.pagedItem && !current.contains($0.id) }
-        result.attention = tasks + page.attention
-        return result
-    }
-
-    /// The count Desktop's Berga row shows: proposals, plus work and requests that need the person.
-    var count: Int { proposals.count + attention.count }
-
-    static let none = BergaWaiting()
-}
-
 /// The wire shapes of `/teams/:teamId/berga` the phone reads (MEP-657), as Desktop's `contract.ts`
 /// parses them: a row without its id is dropped, never guessed, and an unknown field is ignored.
 enum BergaContract {
@@ -155,7 +93,8 @@ enum BergaContract {
         let controlled = allowPause && count(json["requestPause"]) == 1 ? requests.compactMap(request) : []
         var seen = Set<String>()
         let unique = (items + waitingRequests + interruptedSteps).filter { seen.insert($0.id).inserted }
-        return BergaWaiting(proposals: proposals, attention: unique, requests: controlled, nextCursor: text(json, "nextCursor"))
+        return BergaWaiting(proposals: proposals, attention: unique, requests: controlled, nextCursor: text(json, "nextCursor"),
+                            activity: BergaActivity(json))
     }
 
     static func sessionId(_ data: Data) -> String? {
@@ -261,18 +200,20 @@ final class MexericaBergaStore {
             let read = try await source.waiting(cursor: cursor)
             guard readGeneration == generation else { return }
             waiting = cursor == nil ? read : try waiting.appending(read)
+            if let id = read.activity?.chatId { chatId = id }
             lastReadFailed = false
         } catch BergaSourceError.unavailable {
             guard readGeneration == generation else { return }
             enabled = false
+            chatId = nil
             waiting = .none
             lastReadFailed = false
         } catch {
-            guard readGeneration == generation else { return }
+            guard readGeneration == generation, !Task.isCancelled else { return }
             waiting.requests = []
             lastReadFailed = true
         }
-        if !waiting.hasContent { requestsOpen = false }
+        if !waiting.hasDetails && !lastReadFailed { requestsOpen = false }
     }
 
     func change(_ request: BergaRequest, action: BergaAction) async {

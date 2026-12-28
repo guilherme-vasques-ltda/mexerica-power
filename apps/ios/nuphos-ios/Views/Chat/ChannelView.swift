@@ -103,16 +103,48 @@ struct ChannelView: View {
             && store.observations.value(team: channel.teamId, session: bot)?.canOpenDesktop == true
     }
 
-    /// Under the Bot's name only when it cannot answer yet: its computer is
-    /// starting, paused or offline. Otherwise the name stands alone.
-    private var state: String? {
-        guard let bot = channel.botId else { return nil }
-        if channel.wakingPostId != nil { return String(localized: "Starting computer…") }
-        if pausedBox != nil { return String(localized: "Paused") }
-        if let presence = channel.agents.first(where: { $0.sessionId == bot })?.presence, presence.state == "offline" {
-            return presence.tag.word
+    /// A turn in the Bot's own job can be working without answering this chat.
+    private var answeringHere: Bool {
+        !inTurn.isEmpty || !typing.isEmpty
+    }
+
+    private var botStatus: (text: String, color: Color)? {
+        guard let id = channel.botId else { return nil }
+        if channel.wakingPostId != nil { return (String(localized: "Starting computer…"), Theme.attention) }
+        if pausedBox != nil { return (String(localized: "Paused"), Theme.attention) }
+        if !channel.loaded && channel.loadError == nil { return (String(localized: "Loading…"), Theme.muted) }
+        if channel.loadError != nil || store.jobStatusUnavailable {
+            return (String(localized: "Status to confirm"), Theme.muted)
         }
-        return nil
+        let bot = store.historyById[id] ?? store.botsById[id]
+        let status = bot.map(store.jobState)
+        let presence = channel.agents.first(where: { $0.sessionId == id })?.presence ?? bot?.presence
+        if presence?.state == "offline", let presence { return (presence.tag.word, Theme.attention) }
+        if status == .waiting || !channel.questions.list.isEmpty {
+            return (String(localized: "Waiting for you"), Theme.attention)
+        }
+        if answeringHere { return (String(localized: "Answering…"), Theme.link) }
+        if status == .paused { return (String(localized: "Paused"), Theme.attention) }
+        if presence?.state == "busy" || botWorking || status == .running {
+            return (String(localized: "Working…"), Theme.link)
+        }
+        if let presence { return (presence.tag.word, presence.state == "online" ? Theme.success : Theme.muted) }
+        if status == .finished { return (String(localized: "Idle"), Theme.muted) }
+        return (String(localized: "Status to confirm"), Theme.muted)
+    }
+
+    @ViewBuilder
+    private var progress: some View {
+        if let id = channel.botId, canOpenTask, channel.teamId == store.selectedTeam?.id {
+            VStack(spacing: 0) {
+                BotWorkStrip(botId: id, teamId: channel.teamId) { open($0, title: $1) }
+                if owns(id), channel.loaded, channel.loadError == nil {
+                    ConversationSteps(teamId: channel.teamId, sessionId: channel.channelId,
+                                      isChannel: true, running: answeringHere && !store.jobStatusUnavailable && channel.questions.list.isEmpty,
+                                      lastMessageId: channel.sending.last?.id ?? channel.stored.last?.id)
+                }
+            }
+        }
     }
 
     @State private var membersOpen = false
@@ -199,7 +231,9 @@ struct ChannelView: View {
         let team = channel.teamId
         let botRow = store.botsById[botId] ?? store.historyById[botId]
         let botObs = store.observations.value(team: team, session: botId)
-        let descendants = BotChatFallback.descendants(of: botId, in: store.conversations)
+        guard !store.jobStatusUnavailable else { return nil }
+        // Delegated work has its own navigable status. Only fall back for the Bot's own turn.
+        let descendants = canOpenTask ? [] : store.jobs(forBot: botId)
         let show = BotChatFallback.shouldShow(
             botId: botId,
             channelId: channel.channelId,
@@ -258,6 +292,7 @@ struct ChannelView: View {
         // compact, they come up as a sheet.
         HStack(spacing: 0) {
             transcript
+                .safeAreaInset(edge: .top, spacing: 0) { progress }
                 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
                 .mexericaLiveCallStrip(liveCallBot)
                 #endif
@@ -430,11 +465,12 @@ struct ChannelView: View {
                         .font(Theme.Text.body.weight(.semibold))
                         .foregroundStyle(Theme.heading)
                         .lineLimit(1)
-                    if let state {
-                        Text(state)
-                            .font(Theme.Text.micro)
-                            .foregroundStyle(Theme.attention)
+                    if let botStatus {
+                        Text(botStatus.text)
+                            .font(.caption)
+                            .foregroundStyle(botStatus.color)
                             .lineLimit(1)
+                            .accessibilityIdentifier("bot.status")
                     }
                 }
             }

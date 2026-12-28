@@ -23,6 +23,7 @@ struct ConversationView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var didSendInitial = false
     @Environment(AgentStore.self) private var store
+    @Environment(MexericaHome.self) private var home: MexericaHome?
     @State private var archiveError: String?
     @State private var confirmBotArchive = false
     @State private var updating = false
@@ -157,12 +158,29 @@ struct ConversationView: View {
 
     private var showsTranscript: Bool { session.loaded && !session.awaitingReplay && session.loadError == nil }
 
+    #if os(iOS)
+    private var activity: some View {
+        VStack(spacing: 0) {
+            if let berga = home?.berga, berga.chatId == session.sessionId {
+                BergaChatActivity(berga: berga, responding: session.isStreaming)
+            }
+            if showsTranscript, !session.isNew, !session.fromDevice {
+                let canWork = session.runtimeObservation?.paused != true && session.runtimeObservation?.awaitsPerson != true
+                ConversationSteps(teamId: session.teamId, sessionId: session.sessionId, isChannel: false,
+                                  running: session.isStreaming && canWork, lastMessageId: session.shownMessages.last?.id)
+            }
+        }
+    }
+    #endif
+
     var body: some View {
         Group {
             #if os(iOS)
             // The transcript's controller also docks the composer, so it is
             // there while the chat loads too.
-            transcript.mexericaLiveCallStrip(session)
+            transcript
+                .safeAreaInset(edge: .top, spacing: 0) { activity }
+                .mexericaLiveCallStrip(session)
             #else
             if showsTranscript { transcript } else { placeholder }
             #endif
@@ -666,6 +684,10 @@ struct ConversationView: View {
                 IntegrationActions(part: part, session: session)
             } else if let reference = ThreadReference(part) {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
+            } else if ThreadReference.isDelegation(part), part.state != .approvalRequested, part.state != .outputAvailable {
+                ThreadDeliveryRow(part: part, live: session.isStreaming && session.shownMessages.last?.id == messageId) {
+                    toolDetail = part
+                }
             } else if let card = MexericaDeviceAppCard.card(part) {
                 MexericaDeviceAppCard(part: part, card: card, bot: session.title, token: store.token)
             } else if let acted = ActedItem(part) {

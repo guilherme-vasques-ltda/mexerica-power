@@ -38,6 +38,7 @@ struct HomeView: View {
     @State private var showNewTask = false
     @State private var showNewGroupChat = false
     @State private var openAfterSheet: AgentPage.OpenChat?
+    @State private var projectExit: MexericaProjectsExit?
     @State private var workspacePage: HomePage? = Self.initialWorkspacePage
     @State private var mexericaSheet: MexericaAccountSheet.Destination?
     @State private var store: AgentStore?
@@ -103,6 +104,16 @@ struct HomeView: View {
     /// collapsed, SwiftUI ends a view's appearance while it stays on screen (#1440).
     @State private var chatReader = UUID()
     @State private var conversationReader = UUID()
+
+    private struct BergaWatch: Equatable {
+        let team: String?
+        let responding: Bool
+    }
+
+    private var bergaWatch: BergaWatch {
+        BergaWatch(team: scenePhase == .active ? store?.selectedTeam?.id : nil,
+                   responding: openChat?.id == home.berga.chatId && openChat?.session?.isStreaming == true)
+    }
 
     var body: some View {
         // Collapses to a single stack when compact; side by side when wide,
@@ -326,6 +337,19 @@ struct HomeView: View {
         .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() }
         // On the split view itself, so the detail column and pushed
         // destinations see the store too — not only pageContent.
+        .sheet(item: Bindable(home).projectsRoute, onDismiss: leaveProjects) { route in
+            if let store {
+                MexericaProjectsSheet(route: route) { projectExit = $0 }
+                    .environment(home)
+                    .environment(store)
+                    .toggleStyle(SwitchColor())
+            }
+        }
+        .mexericaBerga(home.berga, openSession: openFromTower)
+        .task(id: bergaWatch) {
+            guard let team = bergaWatch.team, let store else { return }
+            await home.berga.poll(token: store.token, teamId: team, responding: bergaWatch.responding)
+        }
         .environment(store)
         .environment(plans)
         .environment(connectors)
@@ -621,18 +645,59 @@ struct HomeView: View {
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
     private func openListed(_ id: String) -> Bool {
         guard let store else { return false }
-        if let channel = store.channels.first(where: { $0.sessionId == id }) {
+        if let channel = store.channels.first(where: { $0.sessionId == id || $0.botId == id }) {
             show(.chats)
             openChat = .init(channel: store.channel(for: channel))
-        } else if let row = store.conversations.first(where: { $0.sessionId == id }) {
-            openChat = .init(session: store.session(for: row))
-        } else if store.botsList.contains(where: { $0.sessionId == id }) {
+        } else if store.botsById[id] != nil || store.historyById[id]?.isBot == true {
             show(.chats)
-            Task { if let channel = try? await store.botChannel(botId: id) { openChat = .init(channel: channel) } }
+            openBot(id, in: store)
+        } else if let row = store.historyById[id] {
+            openChat = .init(session: store.session(for: row))
         } else {
             return false
         }
         return true
+    }
+
+    private func openBot(_ id: String, in store: AgentStore) {
+        let before = openChat?.id
+        let team = store.selectedTeam?.id
+        Task {
+            do {
+                guard let channel = try await store.botChannel(botId: id), team == store.selectedTeam?.id,
+                      before == openChat?.id, page == .chats else { return }
+                openChat = .init(channel: channel)
+            } catch {
+                guard team == store.selectedTeam?.id, before == openChat?.id else { return }
+                store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: error.localizedDescription) {
+                    openBot(id, in: store)
+                }
+            }
+        }
+    }
+
+    private func leaveProjects() {
+        guard let exit = projectExit else { return }
+        projectExit = nil
+        switch exit {
+        case .conversation(let id):
+            if let channel = openChat?.channel, let store, let row = store.historyById[id],
+               !row.isBot, !row.isChannel, channel.teamId == store.selectedTeam?.id {
+                botTask = store.session(for: row)
+                showBotTask = true
+            } else {
+                _ = openListed(id)
+            }
+        case .newTask(let chat):
+            show(.agent)
+            openChat = chat
+        }
+    }
+
+    private func openFromTower(_ id: String) {
+        guard let store, id != openChat?.id, !openListed(id) else { return }
+        let title = id == home.berga.chatId ? bergaName : String(localized: "Conversation")
+        openChat = .init(session: store.session(sessionId: id, title: title))
     }
 
     /// Opens a message the search found (MEP-1743): the conversation it is in, listed or not, at the message.
@@ -730,11 +795,7 @@ struct HomeView: View {
             MexericaTowerView(
                 token: store.token,
                 teamId: teamId,
-                openSession: { sessionId in
-                    if !openListed(sessionId) {
-                        openChat = .init(session: store.session(sessionId: sessionId, title: bergaName))
-                    }
-                }
+                openSession: openFromTower
             ) { mexericaSheet = nil }
         case .vault:
             NavigationStack {
@@ -757,7 +818,7 @@ struct HomeView: View {
                   openChat: $openChat, showNewBot: tab == .chats ? $showNewBot : .constant(false),
                   insetSelection: usesCompactWorkspaceSwitcher)
         if tab == .agent {
-            MexericaTasksPage(openConversation: openListed, openChat: { openChat = $0 }) { list }
+            MexericaTasksPage(openConversation: openListed) { list }
         } else {
             list
         }

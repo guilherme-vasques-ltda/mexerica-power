@@ -271,6 +271,52 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["New private conversation"].waitForExistence(timeout: 5))
     }
 
+    func testActivityFollowsTheChatAndOpensTheAssignedJob() throws {
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
+        let tower = try XCTUnwrap(responses.keys.first { $0.hasSuffix("/berga/tower") })
+        let steps: [[String: Any]] = [
+            ["status": "done", "title": "Check the contract"],
+            ["status": "running", "title": "Find two times", "botId": "calendar", "sessionId": "step-job"],
+            ["status": "pending", "title": "Write the invitation"]
+        ]
+        let request: [String: Any] = ["id": "r1", "title": "Meeting", "status": "running", "steps": steps]
+        let report: [String: Any] = ["chat": ["sessionId": "berga-chat", "responding": true], "items": [],
+                                     "bots": [["botId": "calendar", "name": "Agenda"]], "requests": [request]]
+        responses[tower] = ["status": 200, "body": report]
+        let chat = try XCTUnwrap(responses["GET /agent/conversations/berga-chat"] as? [String: Any])
+        var job = try XCTUnwrap(chat["body"] as? [String: Any])
+        job["sessionId"] = "step-job"
+        job["title"] = "Find two times"
+        job["berga"] = false
+        job["messages"] = [["id": "a1", "role": "assistant", "parts": [["type": "text", "text": "Checking calendars"]]]]
+        job["messageCount"] = 1
+        responses["GET /agent/conversations/step-job"] = ["status": 200, "body": job]
+        try JSONSerialization.data(withJSONObject: responses).write(to: live)
+        launch()
+        let row = app.buttons["berga.row"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        let state = NSPredicate(format: "value CONTAINS 'Answering'")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: state, evaluatedWith: row)], timeout: 5), .completed)
+        XCTAssertFalse(app.buttons["berga.count"].exists, "Delegation is not an approval")
+        XCTAssertFalse(requests().contains { ($0["request"] as? String)?.hasSuffix("/berga/chat") == true })
+        row.tap()
+
+        let activity = app.buttons["berga.activity"]
+        XCTAssertTrue(activity.waitForExistence(timeout: 10))
+        XCTAssertTrue(activity.label.contains("Find two times"))
+        XCTAssertTrue(activity.label.contains("Agenda"))
+        activity.tap()
+        let card = app.descendants(matching: .any)["berga.request.r1"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        let jobButton = app.buttons["berga.step.r1.1"]
+        XCTAssertTrue(jobButton.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["berga.step.r1.2"].exists, "A queued step without a task cannot open one")
+        jobButton.tap()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Checking calendars'")).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["berga.activity"].exists, "A specialist's task must not show Berga's status")
+    }
+
     func testTheRowOpensThePersonsConversation() throws {
         launch()
         let row = app.buttons["berga.row"]

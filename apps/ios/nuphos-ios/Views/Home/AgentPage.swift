@@ -96,11 +96,6 @@ struct AgentPage: View {
                     await openBotChat(bot)
                 }
             }
-            .mexericaBerga(berga) { openChat = OpenChat(session: store.session(sessionId: $0, title: bergaName)) }
-            .task(id: page == .chats && scenePhase == .active ? store.selectedTeam?.id : nil) {
-                guard page == .chats, scenePhase == .active else { return }
-                await berga.poll(token: store.token, teamId: store.selectedTeam?.id)
-            }
             .alert(
                 LocalizedStringKey(store.rowActionFailure?.title ?? ""),
                 isPresented: Binding(get: { store.rowActionFailure != nil && !refreshing }, set: { if !$0 { store.rowActionFailure = nil } }),
@@ -560,7 +555,7 @@ struct AgentPage: View {
             }
             if page == .chats, berga.enabled, store.search.isEmpty, !unreadOnly {
                 Section {
-                    MexericaBergaRow(berga: berga) { openBerga() }
+                    MexericaBergaRow(berga: berga, responding: openChat?.id == berga.chatId && openChat?.session?.isStreaming == true) { openBerga() }
                         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
                         .listRowBackground(selectionBackground(for: berga.chatId))
                         .listRowSeparator(.hidden)
@@ -677,9 +672,11 @@ struct ChannelRow: View {
     var body: some View {
         let team = channel.teamId ?? store.selectedTeam?.id ?? ""
         let title = store.title(of: channel)
-        let typing = channel.botTyping(in: store.observations, team: team)
+        let bot = store.bot(of: channel)
+        let typing = !store.jobStatusUnavailable && channel.botTyping(in: store.observations, team: team)
+        let work = BotWorkSnapshot(botId: bot?.sessionId, store: store)
         let activity = store.activity(of: channel)
-        ListRow(title: title, tag: BotRole.title(of: store.bot(of: channel)), time: channel.lastActiveAt, busy: busy) {
+        ListRow(title: title, tag: BotRole.title(of: bot), time: channel.lastActiveAt, busy: busy) {
             EmptyView()
         } avatar: {
             // Every Bot sits on a disc, its tint or white; a group's faces keep their cluster.
@@ -699,24 +696,30 @@ struct ChannelRow: View {
                 }
             }
         } detail: {
-            Text(channel.previewLine ?? "")
-                .foregroundStyle(Theme.preview)
-                .lineLimit(1, reservesSpace: true)
-                .opacity(typing ? 0 : 1)
-                .overlay(alignment: .topLeading) {
-                    if typing {
-                        // As iMessage does: the dots stand in for the newest post until the reply lands.
-                        TypingDots(size: 5, color: Theme.link)
-                            .frame(height: 20)
-                            .accessibilityLabel("\(title) is thinking")
-                    }
+            Group {
+                if let activityText = work.activity {
+                    Text(activityText).foregroundStyle(work.waiting > 0 ? Theme.attention : Theme.link)
+                } else if activity == .waiting {
+                    Text("Waiting for you").foregroundStyle(Theme.attention)
+                } else if activity == .working {
+                    Text(typing ? LocalizedStringKey("Answering…") : "Working…").foregroundStyle(Theme.link)
+                } else if bot != nil && store.jobStatusUnavailable {
+                    Text("Status to confirm").foregroundStyle(Theme.muted)
+                } else if let presence = bot?.presence, presence.state == "offline" {
+                    Text(presence.tag.word).foregroundStyle(Theme.muted)
+                } else {
+                    Text(channel.previewLine ?? "").foregroundStyle(Theme.preview)
                 }
+            }
+            .lineLimit(1, reservesSpace: true)
         } accessory: {
             HStack(spacing: 8) {
-                MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
+                MexericaProjectTag(projectId: bot?.mexericaProjectId)
                 switch activity {
+                case .waiting:
+                    Image(systemName: "questionmark.circle").foregroundStyle(Theme.attention)
                 case .working:
-                    if !typing { TypingDots(size: 5, color: Theme.link).accessibilityLabel("Running") }
+                    BotJobMark(state: .running)
                 case .ready:
                     MexericaIcon("check", size: 18).foregroundStyle(Theme.success).accessibilityLabel("Unread posts")
                 case .quiet:
