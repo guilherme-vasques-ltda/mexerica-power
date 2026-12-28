@@ -40,6 +40,7 @@ export type ImageOrder = ImageTerms & {
   sentAt?: Date
   requestId?: string
   file?: ImageFile
+  verifiedFileId?: string
   leaseId?: string
   leaseUntil?: Date
   createdAt: Date
@@ -76,8 +77,8 @@ export type ImageOrderStore = {
   /** Takes a running order to ask about it, for one server at a time. */
   lease(id: string, now: Date, until: Date): Promise<ImageOrder | null>
   release(id: string, leaseId: string, now: Date): Promise<void>
-  /** Keeps the file being saved, so a restart finds it instead of saving another. */
-  saving(id: string, leaseId: string, file: ImageFile): Promise<boolean>
+  /** Keeps the file being saved after verification, so a restart can safely reuse it. */
+  savingVerified(id: string, leaseId: string, file: ImageFile): Promise<boolean>
   /** Orders whose sender stopped half way become uncertain. */
   strand(now: Date): Promise<number>
   /** Running orders nobody is asking about. */

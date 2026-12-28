@@ -95,7 +95,7 @@ On by default on a server that keeps Bots' files; the server administrator can t
 - **Canceling is not a refund:** once sent, fal.ai may still finish and charge.
 - **Deleting the Bot, the team or the account:** an image already sent is asked to stop, and it is not kept. fal.ai may still charge for it.
 - **When the answer is lost:** the card says it is not known whether the image was created. Mexerica never sends it again on its own; the person checks their usage on fal.ai before asking for another.
-- **When the image cannot be verified:** the card lets the person know. The image is not shown or saved by this tool if the safety check blocks it or does not return a usable result.
+- **When the image cannot be verified:** the card says **Image not delivered**. The image is not shown or saved by this tool if the safety check blocks it or does not return a usable result.
 - **Where the image goes:** it shows on the card, can be downloaded there, and is kept in the Bot's files, in the artifacts folder, using the person's storage space.
 - **Privacy:** the text goes to fal.ai. Image links there are public by default; Mexerica asks for a restricted link that is deleted after 1 hour and keeps its own copy. What fal.ai does inside its service follows its own terms. The key is stored encrypted, only its last four characters are shown, and it never reaches a Bot. A text that looks like it holds a password or key is refused.
 - **Not included yet:** starting from a photo, editing an image, video, music, other models, and setting it up or confirming on iOS, Android or the CLI.

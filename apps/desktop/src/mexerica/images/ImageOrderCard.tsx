@@ -37,7 +37,7 @@ function title(order: ImageOrder): string {
     case 'uncertain':
       return t('We don’t know if this image was created')
     case 'failed':
-      return t('The image was not created')
+      return t('Image not delivered')
     case 'canceled':
       return t('Image canceled')
     case 'expired':

@@ -93,9 +93,11 @@ export function memoryOrders(): ImageOrderStore & { rows: Map<string, ImageOrder
         leaseUntil: now,
       })
     },
-    saving: async (id, leaseId, file) =>
-      (await change(id, (row) => row.state === 'running' && row.leaseId === leaseId, { file })) !==
-      null,
+    savingVerified: async (id, leaseId, file) =>
+      (await change(id, (row) => row.state === 'running' && row.leaseId === leaseId, {
+        file,
+        verifiedFileId: file.id,
+      })) !== null,
     async strand(now) {
       let count = 0
 

@@ -290,6 +290,22 @@ function lifeOfAnOrder(stores: () => Stores) {
     expect(world.saved.size).toBe(1)
   })
 
+  test('a file saved by an older server cannot be delivered on restart without verification', async () => {
+    const sent = await confirmed()
+    const file = { id: crypto.randomUUID(), name: 'fixture.jpg', type: 'image/jpeg' }
+    const legacy = { ...sent, _id: crypto.randomUUID(), turnKey: 'legacy', file }
+    await world.deps.orders.create(legacy)
+    world.saved.set(file.id, { file, bytes: new Uint8Array([0xff, 0xd8, 0xff]) })
+
+    await pursueImage(world.deps, legacy._id)
+    const view = imageOrderView(await read(legacy._id), world.state.now)
+
+    expect(view).toMatchObject({ state: 'failed', problem: 'bad_file' })
+    expect(view.file).toBeUndefined()
+    expect(world.saved.size).toBe(0)
+    expect(world.calls.map(callOf)).toEqual(['submit'])
+  })
+
   test('an order fal.ai no longer has, or that takes too long, ends in doubt', async () => {
     const first = await confirmed()
 
