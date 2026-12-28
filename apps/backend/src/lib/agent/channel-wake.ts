@@ -24,6 +24,7 @@ import {
   requeuePendingAtHead,
   takePendingUserMessages,
 } from './pending-queue'
+import { lastTurnTooLong } from './reply-failed'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -192,6 +193,7 @@ export async function withChannelPosts<
       kept.push(message)
       continue
     }
+    if (lastTurnTooLong(channel, agentSessionId)) continue
     // A chat it is only a guest in never reaches its own turn, whenever the notice was queued (MEP-207).
     if (guestChat(channel, agentSessionId, ownerId)) continue
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
