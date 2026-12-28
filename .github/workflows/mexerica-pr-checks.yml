@@ -16,7 +16,8 @@ name: Mexerica PR checks
 # Merges that land while main is being checked wait, and only the newest runs.
 #
 # backend and desktop are matrices, one machine per task, so a pull request waits for
-# the slowest task and not for their sum. A matrix job succeeds only when every one of
+# the slowest task and not for their sum. Typecheck and lint share one: together they
+# still end before the tests. A matrix job succeeds only when every one of
 # its machines does, and that is the result `ok` reads. A pull request lints only the
 # files it changes (lint-changed.mjs).
 #
@@ -47,6 +48,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       desktop: ${{ steps.filter.outputs.desktop }}
+      rtc_host: ${{ steps.filter.outputs.rtc_host }}
       lint: ${{ steps.lint.outputs.parts }}
     steps:
       # The base branch is the trusted copy, in base/: scripts, tools and policy
@@ -95,7 +97,7 @@ jobs:
             areas="$(bash "$TOOLS/changed-areas.sh" pr "$BASE" "$HEAD")"
           else
             echo "No earlier commit of main passed: checking every area"
-            areas=$'backend=true\ndesktop=true'
+            areas=$'backend=true\ndesktop=true\nrtc_host=true'
           fi
           echo "Since ${BASE:-the start}:"
           echo "$areas"
@@ -248,8 +250,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { task: typecheck }
-          - { task: lint }
+          - { task: static checks }
           - { task: unit tests, part: 1, parts: 3 }
           - { task: unit tests, part: 2, parts: 3 }
           - { task: unit tests, part: 3, parts: 3 }
@@ -258,8 +259,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # The lint compares paths with the base: the whole history, without old file contents.
-          fetch-depth: ${{ matrix.task == 'lint' && '0' || '1' }}
-          filter: ${{ matrix.task == 'lint' && 'blob:none' || '' }}
+          fetch-depth: ${{ matrix.task == 'static checks' && '0' || '1' }}
+          filter: ${{ matrix.task == 'static checks' && 'blob:none' || '' }}
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -274,14 +275,14 @@ jobs:
         run: bun install --frozen-lockfile
       # tsc and the type-aware lint rules need more than node's default heap.
       - name: Typecheck
-        if: matrix.task == 'typecheck'
+        if: matrix.task == 'static checks'
         working-directory: apps/backend
         env:
           NODE_OPTIONS: --max-old-space-size=4096
         run: bun run typecheck
       # The script comes from the merge commit, like this workflow: an older branch lacks it.
       - name: Lint
-        if: matrix.task == 'lint' && github.event_name == 'pull_request'
+        if: ${{ !cancelled() && matrix.task == 'static checks' && github.event_name == 'pull_request' }}
         working-directory: apps/backend
         env:
           NODE_OPTIONS: --max-old-space-size=8192
@@ -349,8 +350,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { task: typecheck }
-          - { task: lint }
+          - { task: static checks }
           - { task: unit tests, part: 1, parts: 4 }
           - { task: unit tests, part: 2, parts: 4 }
           - { task: unit tests, part: 3, parts: 4 }
@@ -359,35 +359,31 @@ jobs:
           - { task: component tests, part: 2, parts: 4 }
           - { task: component tests, part: 3, parts: 4 }
           - { task: component tests, part: 4, parts: 4 }
-          - { task: rtc-host }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # The lint compares paths with the base: the whole history, without old file contents.
-          fetch-depth: ${{ matrix.task == 'lint' && '0' || '1' }}
-          filter: ${{ matrix.task == 'lint' && 'blob:none' || '' }}
+          fetch-depth: ${{ matrix.task == 'static checks' && '0' || '1' }}
+          filter: ${{ matrix.task == 'static checks' && 'blob:none' || '' }}
           persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-        if: matrix.task != 'rtc-host'
         with:
           version: 10
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        if: matrix.task != 'rtc-host'
         with:
           node-version: 24
           package-manager-cache: false
       - name: Install dependencies
-        if: matrix.task != 'rtc-host'
         working-directory: apps/desktop
         run: pnpm install --frozen-lockfile
       - name: Typecheck
-        if: matrix.task == 'typecheck'
+        if: matrix.task == 'static checks'
         working-directory: apps/desktop
         run: pnpm typecheck
       # The script comes from the merge commit, like this workflow: an older branch lacks it.
       - name: Lint
-        if: matrix.task == 'lint' && github.event_name == 'pull_request'
+        if: ${{ !cancelled() && matrix.task == 'static checks' && github.event_name == 'pull_request' }}
         working-directory: apps/desktop
         env:
           NODE_OPTIONS: --max-old-space-size=8192
@@ -420,14 +416,27 @@ jobs:
         env:
           PART: ${{ matrix.part }}
           PARTS: ${{ matrix.parts }}
+
+  # The Mac screen's WebRTC peer, which prepare.mjs builds for the Mac. It is a Go module of
+  # its own: nothing else in the app can break its tests.
+  rtc-host:
+    name: Desktop (rtc-host)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.rtc_host == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: matrix.task == 'rtc-host'
         with:
           go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
           cache: false
-      # The Mac screen's WebRTC peer, which prepare.mjs builds for the Mac.
       - name: Test rtc-host
-        if: matrix.task == 'rtc-host'
         working-directory: apps/desktop/local-runtime/rtc-host
         run: |
           test -z "$(gofmt -l .)"
@@ -478,7 +487,7 @@ jobs:
   # were skipped. heavy-tests is not part of it (see below).
   ok:
     name: Mexerica PR checks ok
-    needs: [changes, dco, format, scripts, backend, desktop]
+    needs: [changes, dco, format, scripts, backend, desktop, rtc-host]
     if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -512,8 +521,10 @@ jobs:
           SCRIPTS: ${{ needs.scripts.result }}
           BACKEND: ${{ needs.backend.result }}
           DESKTOP: ${{ needs.desktop.result }}
+          RTC_HOST: ${{ needs.rtc-host.result }}
           BACKEND_AFFECTED: ${{ needs.changes.outputs.backend }}
           DESKTOP_AFFECTED: ${{ needs.changes.outputs.desktop }}
+          RTC_HOST_AFFECTED: ${{ needs.changes.outputs.rtc_host }}
         run: bash "$TOOLS/pr-checks-verdict.sh"
 
   # The full test suites are too heavy for the GitHub-hosted runner. This job

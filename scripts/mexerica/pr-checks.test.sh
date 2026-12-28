@@ -228,41 +228,46 @@ areas_case() {
 
 printf 'b\n' >docs/readme.md
 git commit --quiet -s -am "docs only"
-areas_case "an unrelated change selects nothing" "backend=false desktop=false "
+areas_case "an unrelated change selects nothing" "backend=false desktop=false rtc_host=false "
 
 printf 'b\n' >'apps/backend/a b.ts'
 git add . && git commit --quiet -s -m "space"
-areas_case "a name with a space selects its area" "backend=true desktop=false "
+areas_case "a name with a space selects its area" "backend=true desktop=false rtc_host=false "
 
 printf 'b\n' >'apps/desktop/-x.ts'
 git add . && git commit --quiet -s -m "dash"
-areas_case "a name with a leading dash selects its area" "backend=false desktop=true "
+areas_case "a name with a leading dash selects its area" "backend=false desktop=true rtc_host=false "
 
 printf 'b\n' >'apps/backend/ação.ts'
 git add . && git commit --quiet -s -m "non-ASCII"
-areas_case "a non-ASCII name selects its area" "backend=true desktop=false "
+areas_case "a non-ASCII name selects its area" "backend=true desktop=false rtc_host=false "
 
 mkdir -p brand/assets
 printf 'b\n' >"$(printf 'brand/assets/line\nbreak.png')"
 git add . && git commit --quiet -s -m "newline"
-areas_case "a name with a newline selects its area" "backend=false desktop=true "
+areas_case "a name with a newline selects its area" "backend=false desktop=true rtc_host=false "
 
 git mv apps/backend/r.ts docs/r.ts
 git commit --quiet -s -m "move out of the backend"
-areas_case "a file moved out of an area selects that area" "backend=true desktop=false "
+areas_case "a file moved out of an area selects that area" "backend=true desktop=false rtc_host=false "
 
 git mv apps/backend/r.ts apps/desktop/r.ts
 git commit --quiet -s -m "move from the backend to Desktop"
-areas_case "a file that changes area selects both areas" "backend=true desktop=true "
+areas_case "a file that changes area selects both areas" "backend=true desktop=true rtc_host=false "
 
 git rm --quiet apps/desktop/d.ts
 git commit --quiet -s -m "delete"
-areas_case "a deletion selects its area" "backend=false desktop=true "
+areas_case "a deletion selects its area" "backend=false desktop=true rtc_host=false "
 
 mkdir -p scripts/mexerica
 printf 'b\n' >scripts/mexerica/lint-changed.mjs
 git add . && git commit --quiet -s -m "lint changed"
-areas_case "the script both lints run through selects both areas" "backend=true desktop=true "
+areas_case "the script both lints run through selects both areas" "backend=true desktop=true rtc_host=false "
+
+mkdir -p apps/desktop/local-runtime/rtc-host
+printf 'b\n' >apps/desktop/local-runtime/rtc-host/main.go
+git add . && git commit --quiet -s -m "rtc-host"
+areas_case "the Mac screen peer selects itself and Desktop" "backend=false desktop=true rtc_host=true "
 
 expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
 
@@ -295,7 +300,8 @@ verdict_case() {
   local want="$1" name="$2"
   shift 2
   expect "$want" "verdict: $name" env -i PATH="$PATH" CHANGES=success DCO=success FORMAT=success \
-    SCRIPTS=success BACKEND=success DESKTOP=skipped BACKEND_AFFECTED=true DESKTOP_AFFECTED=false \
+    SCRIPTS=success BACKEND=success DESKTOP=skipped RTC_HOST=skipped \
+    BACKEND_AFFECTED=true DESKTOP_AFFECTED=false RTC_HOST_AFFECTED=false \
     "$@" bash "$verdict"
 }
 verdict_case 0 "every check passed and the unaffected area was skipped"
@@ -307,6 +313,7 @@ verdict_case 1 "an affected area that was skipped fails" BACKEND=skipped
 verdict_case 1 "an affected area that failed fails" BACKEND=failure
 verdict_case 1 "an unaffected area that ran anyway fails" DESKTOP=success
 verdict_case 1 "a missing area flag fails" DESKTOP_AFFECTED=
+verdict_case 1 "a changed rtc-host that was skipped fails" RTC_HOST_AFFECTED=true
 verdict_case 1 "an invalid area flag fails" BACKEND_AFFECTED=yes
 
 flags="$root/scripts/mexerica/receita-flags.sh"
