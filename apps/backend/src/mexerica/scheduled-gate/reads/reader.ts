@@ -9,6 +9,7 @@ import { conversationAccess } from '@/lib/agent/db/access'
 import { ownConversation } from '@/lib/agent/reminders'
 
 import { areaOn } from '../../personal-areas-tools/gate'
+import { hasPersonalDate } from '../../personal-people/store'
 import { services } from '../../personal-areas-tools/run-shared'
 
 import type { ReadsOwner, ReadsPort } from './steps'
@@ -20,6 +21,14 @@ const personal = (owner: ReadsOwner) => ({
 })
 
 export const liveReadsPort: ReadsPort = {
+  async peopleDate(owner, step, month, day) {
+    const who = personal(owner)
+
+    if (!config.mexericaGateReads.peopleDates || !areaOn(who, 'people')) return null
+    const found = await hasPersonalDate(who, step.label, step.personId, month, day)
+
+    return areaOn(who, 'people') ? found : null
+  },
   async conversationNewMessages(owner, sessionId, since, until) {
     const conversation = await ownConversation(owner.userId, sessionId, owner.teamId)
 

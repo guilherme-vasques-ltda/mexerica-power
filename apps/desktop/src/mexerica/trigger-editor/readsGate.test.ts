@@ -178,3 +178,25 @@ test('an app reads the announcement: an older server, which says nothing, hides 
   assert.equal(announcesGateReads({ gateReads: 2 }), false)
   assert.equal(announcesGateReads(null), false)
 })
+
+test('a People date has a required label and an optional exact contact, with fresh consent', () => {
+  const step = { ...emptyStep('people_date'), category: 'Birthday', target: task }
+  const draft: ReadsGateDraft = { steps: [step], combine: 'any', consent: true }
+
+  assert.deepEqual(readsGateInput(draft, { needsConsent: true }).gate?.steps, [
+    { op: 'people_date', label: 'Birthday', personId: task },
+  ])
+  assert.equal(
+    readsGatePatch(draft, { ...draft, steps: [{ ...step, target: '' }], consent: false }).problem,
+    'consent',
+  )
+  assert.deepEqual(readsGatePatch(draft, { ...draft, consent: false }).patch?.scheduledGate, {
+    kind: 'reads',
+    ownerConsent: false,
+  })
+  assert.equal(
+    readsGateInput({ ...draft, steps: [{ ...step, category: ' ' }] }, { needsConsent: true })
+      .problem,
+    'steps',
+  )
+})

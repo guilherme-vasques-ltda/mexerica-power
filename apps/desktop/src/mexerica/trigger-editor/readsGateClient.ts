@@ -30,6 +30,15 @@ export const gateReadsSupportedQuery = (teamId: string) =>
     retry: false,
   })
 
+export const peopleDatesQuery = (teamId: string, userId: string, enabled: boolean) =>
+  queryOptions({
+    queryKey: [...queryKeys.team(teamId), 'gate-reads', 'people-dates', userId] as const,
+    queryFn: async () =>
+      ((await askHome(teamId, { kind: 'capabilities' })) as { gatePeopleDates?: unknown })
+        ?.gatePeopleDates === 1,
+    enabled,
+    retry: false,
+  })
 export const gateStatusQuery = (teamId: string, triggerId: string, enabled: boolean) =>
   queryOptions({
     queryKey: [...queryKeys.team(teamId), 'gate-reads', 'status', triggerId] as const,

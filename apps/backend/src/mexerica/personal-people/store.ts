@@ -34,6 +34,50 @@ function ownerKey({ server, teamId, userId }: Owner) {
 type Stored = RecordState & { _id: string; userId: ObjectId; teamId: ObjectId }
 const collection = () => db().collection<Stored>('mexerica_personal_people_v1')
 
+// A closed projection before matching. No name, year, note, history or contact channel leaves storage.
+export async function hasPersonalDate(
+  owner: Owner,
+  label: string,
+  personId: string | undefined,
+  month: number,
+  day: number,
+) {
+  const rows = await collection()
+    .aggregate<{ found: boolean }>(
+      [
+        {
+          $match: {
+            _id: ownerKey(owner),
+            userId: new ObjectId(owner.userId),
+            teamId: new ObjectId(owner.teamId),
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            'people.dates.label': 1,
+            'people.dates.month': 1,
+            'people.dates.day': 1,
+            ...(personId ? { 'people.id': 1 } : {}),
+          },
+        },
+        { $unwind: '$people' },
+        {
+          $match: {
+            ...(personId ? { 'people.id': personId } : {}),
+            'people.dates': { $elemMatch: { label, month, day } },
+          },
+        },
+        { $limit: 1 },
+        { $project: { found: { $literal: true } } },
+      ],
+      { readConcern: { level: 'majority' } },
+    )
+    .next()
+
+  return rows?.found === true
+}
+
 export function setupPersonalPeopleIndexes() {
   return collection().createIndexes([{ key: { teamId: 1 } }, { key: { userId: 1 } }])
 }

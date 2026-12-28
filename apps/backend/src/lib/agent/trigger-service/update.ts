@@ -129,7 +129,7 @@ export async function updateTrigger(
     webhookSigningSecretChanged,
     reason,
   } = resolveUpdateWebhookConfig(trigger, patch)
-  const gateChanged = patch.scheduledGate !== undefined
+  let gateChanged = patch.scheduledGate !== undefined
   let nextGate = trigger.scheduledGate
 
   if (gateChanged) {
@@ -181,6 +181,18 @@ export async function updateTrigger(
   const cronChanged = nextCronExpression !== trigger.cronExpression
   const nextTimeZone = patch.timeZone ?? trigger.timeZone ?? CRON_TIME_ZONE
   const timeZoneChanged = nextTimeZone !== (trigger.timeZone ?? CRON_TIME_ZONE)
+
+  // A different instruction or schedule cannot inherit the old permission.
+  if (
+    !gateChanged &&
+    (messageTemplateChanged || timeZoneChanged || cronChanged) &&
+    nextGate?.kind === 'reads' &&
+    nextGate.steps.some((step) => step.op === 'people_date')
+  ) {
+    assertReadsHolder(nextGate, actor, trigger.userId)
+    nextGate = { ...nextGate, ownerConsent: { ...nextGate.ownerConsent, revokedAt: new Date() } }
+    gateChanged = true
+  }
   const minIntervalChanged =
     patch.minIntervalSeconds !== undefined &&
     patch.minIntervalSeconds !== trigger.minIntervalSeconds
