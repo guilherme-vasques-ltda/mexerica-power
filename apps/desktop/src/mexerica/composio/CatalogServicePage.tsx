@@ -14,7 +14,7 @@ import { ConnectionBots } from './ConnectionBots'
 import { ConnectionLogo } from './ConnectionLogo'
 import { NewAccountBots } from './NewAccountBots'
 import { useCatalogActions, useCatalogNames } from './use-catalog-actions'
-import { useCatalogConnections } from './use-catalog'
+import { useCatalogConnectionsQuery } from './use-catalog'
 
 import type { AccountView, OwnBot } from '../connector-accounts/types'
 import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
@@ -144,7 +144,8 @@ export function CatalogServicePage({
   onAdd: (bots?: BotAccessChoice, onStarted?: () => void) => void
   notice?: ReactNode
 }) {
-  const rows = (useCatalogConnections(teamId, true) ?? []).filter(({ toolkit }) => toolkit === slug)
+  const accounts = useCatalogConnectionsQuery(teamId, true)
+  const rows = (accounts.data ?? []).filter(({ toolkit }) => toolkit === slug)
   const bots = useOwnBots(teamId)
   const access = usePolicyAccess(teamId, rows.length > 0 ? bots : [])
   const { views, dialogs, busy: acting } = useAccountViews(teamId, caps, rows, access, bots)
@@ -184,7 +185,15 @@ export function CatalogServicePage({
           />
         )
       }
-      empty={t('No account connected yet.')}
+      empty={
+        accounts.isError
+          ? t(
+              'Your connected accounts could not be checked right now. Some may be missing or changed.',
+            )
+          : accounts.data === undefined
+            ? t('Loading…')
+            : t('No account connected yet.')
+      }
       footnote={
         caps.botAccess
           ? t('You choose which Bots use each account.')

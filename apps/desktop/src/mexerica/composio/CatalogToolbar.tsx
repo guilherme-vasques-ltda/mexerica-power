@@ -71,9 +71,11 @@ export function CatalogToolbar({
               )}
             >
               {viewLabel(view)}
-              <span className="rounded-md bg-state-hover px-1.5 text-[12px] tabular-nums text-secondary">
-                {total(view)}
-              </span>
+              {(view === 'all' || grid.accountsKnown) && (
+                <span className="rounded-md bg-state-hover px-1.5 text-[12px] tabular-nums text-secondary">
+                  {total(view)}
+                </span>
+              )}
             </button>
           ))}
         </div>

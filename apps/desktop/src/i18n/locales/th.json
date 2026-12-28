@@ -13121,6 +13121,7 @@
   "Your computer is critically hot": "อุณหภูมิคอมพิวเตอร์ถึงระดับวิกฤต",
   "Your computer is getting hot": "คอมพิวเตอร์กำลังร้อนขึ้น",
   "Your computer is running. Choose a runtime to sign in.": "คอมพิวเตอร์ของคุณทำงานแล้ว เลือกเอนจินเพื่อลงชื่อเข้าใช้",
+  "Your connected accounts could not be checked right now. Some may be missing or changed.": "ขณะนี้ตรวจสอบบัญชีที่เชื่อมต่อของคุณไม่ได้ บางบัญชีอาจไม่แสดงหรืออาจเปลี่ยนไปแล้ว",
   "Your connections": "การเชื่อมต่อของคุณ",
   "Your current recovery codes will stop working. Enter a code to confirm.": "รหัสกู้คืนปัจจุบันจะใช้ไม่ได้อีก ป้อนรหัสเพื่อยืนยัน",
   "Your draft": "ฉบับร่างของคุณ",

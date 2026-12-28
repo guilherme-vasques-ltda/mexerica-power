@@ -120,8 +120,21 @@ export function ConnectorBrowse({
         )
       : null
   const blocks = overview?.blocks ?? results
-  const loading = plugins && grid.searching
-  const nothing = !overview?.apps.length && blocks.length === 0 && !loading && !grid.unchecked
+  const unread = grid.view !== 'all' && !grid.accountsKnown
+  const notices = [
+    ...(grid.unchecked
+      ? [t('Some connectors could not be checked right now. The ones listed still work.')]
+      : []),
+    ...(grid.accountsFailed
+      ? [
+          t(
+            'Your connected accounts could not be checked right now. Some may be missing or changed.',
+          ),
+        ]
+      : []),
+  ]
+  const loading = plugins && (grid.searching || (unread && notices.length === 0))
+  const nothing = !overview?.apps.length && blocks.length === 0 && !loading && notices.length === 0
   const categoriesNav = (
     <div className="border-t border-line-control/70 pt-4">
       <div>
@@ -146,7 +159,7 @@ export function ConnectorBrowse({
                 >
                   <Icon aria-hidden className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span>
-                  {grid.complete && (
+                  {grid.complete && !unread && (
                     <span className="text-[11px] tabular-nums text-tertiary">{n}</span>
                   )}
                 </button>
@@ -180,11 +193,11 @@ export function ConnectorBrowse({
               </aside>
             )}
         <div className="min-w-0 flex-1 space-y-6" data-layout={grid.list ? 'list' : 'grid'}>
-          {grid.unchecked && (
+          {notices.length > 0 && (
             <div className="plugin-notice" role="status">
-              <p>
-                {t('Some connectors could not be checked right now. The ones listed still work.')}
-              </p>
+              {notices.map((notice) => (
+                <p key={notice}>{notice}</p>
+              ))}
               <Button
                 type="button"
                 variant="secondary"
