@@ -106,6 +106,17 @@ export function socialLinkResultPage(acceptLanguage: string | undefined) {
   })
 }
 
+export function socialLinkReturnPage(acceptLanguage: string | undefined) {
+  const lang = language(acceptLanguage)
+  const { openApp } = copies[lang]
+
+  return browserPage({
+    lang,
+    title: `${openApp} · ${BRAND_NAME}`,
+    body: `<a class="btn" href="${appLink('open')}">${openApp}</a>`,
+  })
+}
+
 export function socialLinkPage(
   acceptLanguage: string | undefined,
   mode: 'entry' | 'invalid' | 'restart' | 'cooldown',

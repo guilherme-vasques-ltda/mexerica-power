@@ -18,10 +18,16 @@ import {
   SOCIAL_LINK_TTL_SECONDS,
 } from '@/mexerica/social-link-confirmation'
 import {
+  findSocialLinkHandoff,
+  makeSocialLinkReceipt,
+  readSocialLinkReceipt,
+} from '@/mexerica/social-link-handoff'
+import {
   SOCIAL_LINK_COOKIE,
   socialLinkEmail,
   socialLinkPage,
   socialLinkResultPage,
+  socialLinkReturnPage,
 } from '@/mexerica/social-link-page'
 
 import type { SocialProvider } from '@/lib/identity/social'
@@ -29,6 +35,8 @@ import type { NuphosUser } from '@/lib/identity'
 import type { NativeDeliveryTarget } from '@/lib/native-auth'
 import type { SecondFactor } from '@/mexerica/external-mcp/pages'
 import type { Context } from 'hono'
+
+const linkCookie = { httpOnly: true, secure: true, sameSite: 'Strict', path: '/' } as const
 
 export async function beginConfirmation(
   c: Context,
@@ -47,10 +55,7 @@ export async function beginConfirmation(
   )
 
   setCookie(c, SOCIAL_LINK_COOKIE, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Strict',
-    path: '/',
+    ...linkCookie,
     maxAge: SOCIAL_LINK_TTL_SECONDS,
   })
 
@@ -65,7 +70,14 @@ export async function confirmSocialLink(c: Context) {
   const token = getCookie(c, SOCIAL_LINK_COOKIE)
   const pending = token ? await findSocialLinkConfirmation(token) : null
 
-  if (!pending) return c.html(socialLinkPage(lang, 'restart'), 400)
+  if (!pending) {
+    const receipt = token ? await readSocialLinkReceipt(token) : null
+
+    if (!receipt) return c.html(socialLinkPage(lang, 'restart'), 400)
+    const handoff = await findSocialLinkHandoff(receipt)
+
+    return handoff ? redirectToNative(c, handoff, receipt.code) : c.html(socialLinkReturnPage(lang))
+  }
   const delivery = pending.handle ? await findPendingNativeSession(pending.handle) : null
 
   if (pending.handle && !delivery) return c.html(socialLinkPage(lang, 'restart'), 400)
@@ -75,9 +87,9 @@ export async function confirmSocialLink(c: Context) {
   try {
     const userId = await finishSocialLinkConfirmation(pending, code)
 
-    deleteCookie(c, SOCIAL_LINK_COOKIE, { path: '/', secure: true })
     if (pending.signedIn && pending.handle && delivery)
-      return await deliverNative(c, pending.handle, userId, delivery, 'social-link')
+      return await deliverNative(c, pending.handle, userId, delivery, pending.expiresAt)
+    deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
     const user = await getNuphosUserById(userId)
 
     if (!user) return c.html(socialLinkPage(lang, 'restart'), 400)
@@ -86,7 +98,7 @@ export async function confirmSocialLink(c: Context) {
   } catch (error) {
     if (error instanceof AppError && error.code === 'otp_invalid')
       return c.html(socialLinkPage(lang, 'invalid'), 400)
-    deleteCookie(c, SOCIAL_LINK_COOKIE, { path: '/', secure: true })
+    deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
 
     return c.html(
       socialLinkPage(lang, 'restart'),
@@ -100,14 +112,30 @@ async function deliverNative(
   handle: string,
   userId: string,
   delivery: NativeDeliveryTarget,
-  purpose?: 'social-link',
+  confirmationExpiry?: Date,
 ) {
-  const completed = await completeNativeSession(handle, userId, purpose)
+  const completed = await completeNativeSession(
+    handle,
+    userId,
+    confirmationExpiry ? 'social-link' : undefined,
+  )
 
   if (!completed) throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  if (confirmationExpiry) {
+    const receipt = await makeSocialLinkReceipt(handle, completed.deliveryCode, confirmationExpiry)
+
+    if (receipt)
+      setCookie(c, SOCIAL_LINK_COOKIE, receipt.value, { ...linkCookie, maxAge: receipt.maxAge })
+    else deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
+  }
+
+  return redirectToNative(c, delivery, completed.deliveryCode)
+}
+
+function redirectToNative(c: Context, delivery: NativeDeliveryTarget, code: string) {
   const target = new URL(delivery.redirectUri)
 
-  target.searchParams.set('code', completed.deliveryCode)
+  target.searchParams.set('code', code)
   if (delivery.clientState) target.searchParams.set('state', delivery.clientState)
 
   return c.redirect(target.toString())
