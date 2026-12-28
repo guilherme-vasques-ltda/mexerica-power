@@ -5,10 +5,20 @@ import { spawn, spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 
+import { remembering, stepKey } from './check-changed/memo.mjs'
 import { LOCALES, planSteps, reminders, under } from './check-changed/plan.mjs'
-import { changedFiles, fingerprint, lastPass, readFile, ROOT } from './check-changed/tree.mjs'
+import {
+  baseCommit,
+  changedFiles,
+  fileHashes,
+  fingerprint,
+  lastPass,
+  readFile,
+  ROOT,
+  stateFile,
+} from './check-changed/tree.mjs'
 
-function run({ name, cwd = '.', command, hint, needs, tells }) {
+function execute({ name, cwd = '.', command, hint, needs, tells }) {
   if (needs && !existsSync(path.join(ROOT, needs))) return Promise.resolve({ name, skipped: needs })
 
   return new Promise((resolve) => {
@@ -26,11 +36,17 @@ function run({ name, cwd = '.', command, hint, needs, tells }) {
   })
 }
 
-function report({ name, hint, tells, code, output, skipped }) {
+const run = remembering(execute, stateFile('steps'), (step) =>
+  stepKey(step, baseCommit(), fileHashes()),
+)
+
+function report({ name, hint, tells, code, output, skipped, again }) {
   if (skipped) return console.log(`SKIP  ${name}: ${skipped} is not installed, so this did not run`)
   const told = tells ? `: ${output.trim().split('\n').at(-1)}` : ''
 
-  console.log(`${code === 0 ? 'ok  ' : 'FAIL'}  ${name}${told}`)
+  const note = again ? ' (passed before, nothing it reads changed)' : ''
+
+  console.log(`${code === 0 ? 'ok  ' : 'FAIL'}  ${name}${told}${note}`)
 
   if (code === 0) return
   const lines = output.split('\n').filter((line) => line && !/^\{"ts"|^\(pass\)|^✔/u.test(line))

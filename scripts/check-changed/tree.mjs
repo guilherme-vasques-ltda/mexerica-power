@@ -11,11 +11,27 @@ const git = (...args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' })
 
 export const readFile = (file) => readFileSync(path.join(ROOT, file), 'utf8')
 
-export function changedFiles() {
-  const base = git('merge-base', 'HEAD', 'origin/main') || 'HEAD'
-  const names = `${git('diff', '--name-only', base)}\n${git('ls-files', '--others', '--exclude-standard')}`
+export const baseCommit = () => git('merge-base', 'HEAD', 'origin/main') || 'HEAD'
 
-  return [...new Set(names.split('\n'))].filter((file) => file && existsSync(path.join(ROOT, file)))
+/** Every path that differs from main, those that are gone included. */
+function changedPaths() {
+  const names = `${git('diff', '--name-only', baseCommit())}\n${git('ls-files', '--others', '--exclude-standard')}`
+
+  return [...new Set(names.split('\n'))].filter(Boolean)
+}
+
+export const changedFiles = () => changedPaths().filter((file) => existsSync(path.join(ROOT, file)))
+
+/** Each changed path with the hash of its content, or null when it is gone. */
+export function fileHashes() {
+  const hashOf = (file) =>
+    createHash('sha256')
+      .update(readFileSync(path.join(ROOT, file)))
+      .digest('hex')
+
+  return Object.fromEntries(
+    changedPaths().map((file) => [file, existsSync(path.join(ROOT, file)) ? hashOf(file) : null]),
+  )
 }
 
 /** Same files with the same content give the same value, committed or not. */

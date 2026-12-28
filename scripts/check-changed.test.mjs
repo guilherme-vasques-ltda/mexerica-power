@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { remembering, stepKey } from './check-changed/memo.mjs'
 import { planSteps, reminders } from './check-changed/plan.mjs'
 import { importsOf, relatedTests } from './check-changed/related-tests.mjs'
 
@@ -85,4 +86,49 @@ test('related tests skip MongoDB suites and use the runner CI uses', () => {
   assert.ok(backend.every(({ test: name }) => !name.endsWith('.mongo.test.ts')))
   assert.equal(desktop[0].command[0], 'node')
   assert.deepEqual(relatedTests('apps/desktop', ['apps/backend/src/config/env.ts']), [])
+})
+
+test('a step that passed is not run again until something it reads changes', async () => {
+  const hashes = { 'apps/backend/src/a.ts': '1', 'deploy/x.yml': '1' }
+  const step = { name: 'lint', command: ['eslint', 'src/a.ts'], ignores: /^deploy\//u }
+  let saved = null
+  let runs = 0
+  const state = {
+    read: () => saved,
+    write: (value) => {
+      saved = structuredClone(value)
+    },
+  }
+  const check = (one = step, during = () => {}) =>
+    remembering(
+      () => {
+        runs++
+        during()
+
+        return Promise.resolve({ name: 'lint', code: one.code ?? 0, output: 'fine' })
+      },
+      state,
+      (each) => stepKey(each, 'main', hashes),
+    )(one)
+
+  await check({ ...step, code: 1 })
+  await check()
+  assert.equal(runs, 2, 'a failure is not remembered')
+  assert.equal((await check()).again, true)
+  assert.equal((await check({ ...step, command: ['eslint', '--fix', 'src/a.ts'] })).again, true)
+  hashes['deploy/x.yml'] = '2'
+  assert.equal((await check()).again, true)
+  hashes['apps/backend/src/a.ts'] = '2'
+  await check(step, () => {
+    hashes['apps/backend/src/a.ts'] = '3'
+  })
+  await check()
+  assert.equal(runs, 4, 'an edit made while it ran is checked next time')
+})
+
+test('the key of a step follows the commit the branch left main at, and deleted files', () => {
+  const step = { command: ['eslint'] }
+
+  assert.notEqual(stepKey(step, 'a', {}), stepKey(step, 'b', {}))
+  assert.notEqual(stepKey(step, 'a', { 'x.ts': '1' }), stepKey(step, 'a', { 'x.ts': null }))
 })
