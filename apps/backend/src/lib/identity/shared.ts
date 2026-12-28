@@ -42,6 +42,7 @@ export type NuphosUserDoc = {
   createdAt: Date
   updatedAt: Date
   deletedAt?: Date
+  moderationSuspendedAt?: Date
 }
 
 export type NuphosTeamDoc = {

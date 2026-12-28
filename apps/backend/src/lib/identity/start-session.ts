@@ -6,6 +6,7 @@ import { createUserSession } from '@/lib/identity/sessions'
 import { isNewSignIn, sendNewSignInAlert } from '@/lib/identity/sign-in-alert'
 import { signInSource } from '@/lib/request-origin'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { assertAccountNotSuspended } from '@/mexerica/moderation/suspension'
 import { recordSignInCountry } from '@/mexerica/sign-in-country'
 
 import type { NuphosUser } from '@/lib/identity/types'
@@ -32,6 +33,7 @@ export async function startSession(c: Context, user: NuphosUser, viaWebsite = fa
 /** The session itself, once every factor the account requires has passed. */
 export async function issueSession(c: Context, user: NuphosUser, viaWebsite = false) {
   assertEmailNotDisposable(user.email)
+  await assertAccountNotSuspended(user.id)
   const seen = signInSource(c)
   const source = viaWebsite ? { client: seen.client, userAgent: seen.userAgent } : seen
   // Compared with the account's other sessions before this one joins them.

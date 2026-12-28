@@ -13,6 +13,7 @@ import { readLimited } from './body'
 import { accountCodeFor } from './connector-report'
 import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
+import { managementOperationAllowed, MODERATION_DECIDE, MODERATION_READ } from './moderation'
 import { createOperations, termHmacFor } from './operations'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
@@ -27,6 +28,7 @@ const MAX_BODY = 32 * 1024
 
 type Deps = {
   settings: () => GestaoEntrySettings | null
+  moderationOperator?: () => string | undefined
   authorize?: typeof authorizeGestao
   record?: typeof recordGestaoEntry
   endSession?: typeof endGestaoSession
@@ -151,7 +153,9 @@ export function createGestaoApp(deps: Deps) {
     }
     const exact = raw === url.pathname && !url.search
     const key = `${c.req.method} ${url.pathname}`
-    const operation = exact ? operations[key] : undefined
+    const operator = deps.moderationOperator?.()
+    const operation =
+      exact && managementOperationAllowed(key, operator) ? operations[key] : undefined
     const step = exact ? signIn[key] : undefined
 
     if (!operation && !step) return c.json({ error: { code: 'not_found' } }, 404)
@@ -231,6 +235,11 @@ export function createGestaoApp(deps: Deps) {
       )
     const who = { operatorId: decision.operator.id, role: decision.operator.role }
 
+    if (operator) {
+      if (operator !== decision.operator.userId || decision.operator.role !== 'owner')
+        return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
+      decision.capabilities = ['self.read', MODERATION_READ, MODERATION_DECIDE]
+    }
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
     const limited =
@@ -277,7 +286,7 @@ export function createGestaoApp(deps: Deps) {
     )
       return unavailable()
 
-    return c.json(result.body)
+    return c.json(result.body, result.status ?? 200)
   })
 
   return { app, unsigned }

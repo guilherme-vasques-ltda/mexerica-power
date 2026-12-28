@@ -4,12 +4,15 @@
 import { config } from '@/config'
 import { logError, logEvent } from '@/lib/observability'
 
+import { moderationOperator, setModerationListener } from '../moderation/readiness'
+
 import { createGestaoApp } from './app'
 
 export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
   const settings = config.mexericaGestao
 
   if (!settings.enabled) return
+  if (config.mexericaModeration.privateMode && !moderationOperator()) return
   if (!settings.listenHost || !settings.entry) {
     // On but not ready: no address of its own, or no valid origin and channel key.
     logEvent('error', 'gestao.server.not_started', {
@@ -24,7 +27,10 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
 
     return
   }
-  const { app } = createGestaoApp({ settings: () => config.mexericaGestao.entry })
+  const { app } = createGestaoApp({
+    settings: () => config.mexericaGestao.entry,
+    moderationOperator,
+  })
 
   try {
     const server = Bun.serve({
@@ -35,6 +41,7 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
     })
 
     logEvent('info', 'gestao.server.listening', { port: server.port })
+    setModerationListener(Boolean(config.mexericaModeration.operator))
 
     return server
   } catch (error) {

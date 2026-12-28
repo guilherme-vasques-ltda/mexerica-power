@@ -47,42 +47,48 @@ export function issueBody(stored: SupportReport): { title: string; description: 
 export type CreateIssue = (report: SupportReport) => Promise<IssueLink>
 
 export function linearIssueCreator(settings: { apiKey?: string; teamId?: string }): CreateIssue {
-  return async (report) => {
-    if (!settings.apiKey || !settings.teamId) return { state: 'failed' }
-    try {
-      const response = await fetch(LINEAR_GRAPHQL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: settings.apiKey },
-        body: JSON.stringify({
-          query: CREATE,
-          variables: { input: { teamId: settings.teamId, ...issueBody(report) } },
-        }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      })
-      const body = (await response.json().catch(() => null)) as {
-        data?: {
-          issueCreate?: { success?: boolean; issue?: { identifier?: unknown; url?: unknown } }
-        }
-      } | null
-      const issue = body?.data?.issueCreate?.issue
+  return (report) => createLinearIssue(settings, issueBody(report), report._id.toHexString())
+}
 
-      if (
-        response.ok &&
-        body?.data?.issueCreate?.success &&
-        typeof issue?.identifier === 'string' &&
-        typeof issue.url === 'string'
-      )
-        return { state: 'created', identifier: issue.identifier, url: issue.url }
-      logEvent('warn', 'mexerica.support_ticket.issue_failed', {
-        report_id: report._id.toHexString(),
-        status_code: response.status,
-      })
-    } catch {
-      logEvent('warn', 'mexerica.support_ticket.issue_failed', {
-        report_id: report._id.toHexString(),
-      })
-    }
+export async function createLinearIssue(
+  settings: { apiKey?: string; teamId?: string },
+  content: { title: string; description: string },
+  reference: string,
+): Promise<IssueLink> {
+  if (!settings.apiKey || !settings.teamId) return { state: 'failed' }
+  try {
+    const response = await fetch(LINEAR_GRAPHQL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: settings.apiKey },
+      body: JSON.stringify({
+        query: CREATE,
+        variables: { input: { teamId: settings.teamId, ...content } },
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    const body = (await response.json().catch(() => null)) as {
+      data?: {
+        issueCreate?: { success?: boolean; issue?: { identifier?: unknown; url?: unknown } }
+      }
+    } | null
+    const issue = body?.data?.issueCreate?.issue
 
-    return { state: 'failed' }
+    if (
+      response.ok &&
+      body?.data?.issueCreate?.success &&
+      typeof issue?.identifier === 'string' &&
+      typeof issue.url === 'string'
+    )
+      return { state: 'created', identifier: issue.identifier, url: issue.url }
+    logEvent('warn', 'mexerica.support_ticket.issue_failed', {
+      report_id: reference,
+      status_code: response.status,
+    })
+  } catch {
+    logEvent('warn', 'mexerica.support_ticket.issue_failed', {
+      report_id: reference,
+    })
   }
+
+  return { state: 'failed' }
 }

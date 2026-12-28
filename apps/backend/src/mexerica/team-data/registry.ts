@@ -19,6 +19,7 @@ import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
 import { memberBlocks } from '../moderation/blocks'
+import { moderationReports } from '../moderation/queue'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -104,6 +105,22 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_moderation_reports',
+    holds: 'Content reports and decisions without evidence',
+    exported: false,
+    why: 'Reports are private to the operator, not shared team work',
+    expiresWithin: '30 days for evidence and up to 13 months for a decision',
+    eraseTeam: (teamId) => moderationReports().deleteMany({ 'evidence.teamId': teamId }),
+    eraseAccount: (userId) =>
+      moderationReports().deleteMany({
+        $or: [
+          { 'evidence.userId': userId },
+          { 'evidence.target.accountId': userId },
+          { 'evidence.target.ownerId': userId },
+        ],
+      }),
+  },
   {
     collection: 'mexerica_member_blocks',
     holds: 'Blocks between people in a team',

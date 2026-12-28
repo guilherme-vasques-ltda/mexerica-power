@@ -7,7 +7,10 @@ import { db } from '@/lib/db'
 import type { GestaoRole } from './contract'
 import type { ObjectId } from 'mongodb'
 
-export type GestaoAuditTarget = { kind: 'account' | 'team' | 'operator' | 'machine'; id: string }
+export type GestaoAuditTarget = {
+  kind: 'account' | 'team' | 'operator' | 'machine' | 'report'
+  id: string
+}
 
 export type GestaoAuditEntry = {
   _id?: ObjectId

@@ -11,6 +11,7 @@ import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { stockOperations } from './stock'
+import { moderationOperations } from './moderation'
 import { usageOf } from './usage'
 
 import type { GestaoAuditTarget } from './audit'
@@ -22,7 +23,7 @@ import type { StockDeps } from './stock'
 type Allowed = Extract<GestaoDecision, { ok: true }>
 
 export type OperationResult = {
-  status?: 200 | 400
+  status?: 200 | 400 | 404
   body: unknown
   /** What the access record keeps about it, besides who and what. */
   target?: GestaoAuditTarget
@@ -101,10 +102,14 @@ export function createOperations(deps: {
 
   return {
     ...stockOperations(deps.stock),
+    ...moderationOperations(),
     'GET /v1/me': {
       action: 'me.read',
       capability: 'self.read',
-      run: ({ decision }) => Promise.resolve({ body: gestaoMe(decision.operator) }),
+      run: ({ decision }) =>
+        Promise.resolve({
+          body: { ...gestaoMe(decision.operator), capabilities: decision.capabilities },
+        }),
     },
     'POST /v1/session/logout': {
       action: 'session.end',
