@@ -1,15 +1,25 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
+import {
+  DESKTOP_VERSION,
+  desktopFeedVersion,
+  readDesktopAnnouncement,
+} from './desktop-feed-announcement.ts'
+import {
+  DESKTOP_ANNOUNCEMENT,
+  DESKTOP_FEED_NAMES,
+  DESKTOP_FEED_PATH,
+  desktopUpdates,
+} from './desktop-update-channel.ts'
 import { signedByRelease } from './release-signing.ts'
 
+import type { DesktopUpdateChannel } from './desktop-update-channel.ts'
 import type { AppUpdater } from 'electron-updater'
 import type { GenericProvider } from 'electron-updater/out/providers/GenericProvider'
 
 /** Where this product's Desktop updates are announced; package.json `publish` names the same. */
-export const UPDATE_FEED_URL = 'https://download.mexerica.app/desktop/stable'
-/** The feed's place on the download site, as the release key signs it. */
-const FEED_PATH = 'desktop/stable'
+export const UPDATE_FEED_URL = desktopUpdates.url
 
 type Request = GenericProvider['httpRequest']
 
@@ -47,7 +57,8 @@ export function highestVersionFile(path: string): HighestVersion {
       }
       const { version } = JSON.parse(text) as { version?: unknown }
 
-      if (typeof version !== 'string') throw new Error(`${path} names no version`)
+      if (typeof version !== 'string' || !DESKTOP_VERSION.test(version))
+        throw new Error(`${path} names no valid version`)
 
       return version
     },
@@ -61,7 +72,7 @@ export function highestVersionFile(path: string): HighestVersion {
   }
 }
 
-const parts = (version: string) => version.split(/[.+-]/u).slice(0, 3).map(Number)
+const parts = (version: string) => version.split('.').map(Number)
 
 /** Whether `a` is older than `b` by major, minor and patch. */
 function older(a: string, b: string): boolean {
@@ -93,24 +104,42 @@ async function orMissing(read: Promise<string | null>): Promise<string | null> {
 export async function verifiedFeed(
   request: (url: URL) => Promise<string | null>,
   url: URL,
-  options: { publicKey?: string; highest?: HighestVersion } = {},
+  options: { publicKey?: string; highest?: HighestVersion; path?: string } = {},
 ): Promise<string> {
-  const name = `${FEED_PATH}/${url.pathname.split('/').pop() ?? ''}`
-  const [text, signature] = await Promise.all([
-    orMissing(request(url)),
-    orMissing(request(signatureUrl(url))),
-  ])
+  const path = options.path ?? desktopUpdates.path
+  const name = DESKTOP_FEED_NAMES.find((feed) => url.pathname === `/${path}/${feed}`)
 
-  if (
-    text == null ||
-    signature == null ||
-    !signedByRelease(name, Buffer.from(text, 'utf8'), signature, options.publicKey)
-  )
-    throw new Error(`The update feed ${url.pathname} ${UNSIGNED}`)
-  const version = /^version:\s*['"]?([^'"\s]+)/mu.exec(text)?.[1]
+  if (!name) throw new Error(`Unexpected update feed path: ${url.pathname}`)
+  const publicKey = options.publicKey ?? desktopUpdates.publicKey
+  let text: string
+
+  if (path === DESKTOP_FEED_PATH) {
+    const announcement = new URL(url.href)
+
+    announcement.pathname = `/${DESKTOP_ANNOUNCEMENT}`
+    const content = await orMissing(request(announcement))
+
+    if (content == null) throw new Error(`The update feed ${url.pathname} ${UNSIGNED}`)
+    text = readDesktopAnnouncement(content, publicKey).feeds[name]
+  } else {
+    const [body, signature] = await Promise.all([
+      orMissing(request(url)),
+      orMissing(request(signatureUrl(url))),
+    ])
+
+    if (
+      body == null ||
+      signature == null ||
+      !signedByRelease(`${path}/${name}`, Buffer.from(body, 'utf8'), signature, publicKey)
+    )
+      throw new Error(`The update feed ${url.pathname} ${UNSIGNED}`)
+    text = body
+  }
+  const version = desktopFeedVersion(text)
   const highest = options.highest?.read()
 
-  if (!version) throw new Error(`The update feed ${url.pathname} names no version`)
+  if (!version || !DESKTOP_VERSION.test(version))
+    throw new Error(`The update feed ${url.pathname} names no valid version`)
   if (highest && older(version, highest))
     throw new Error(`The update feed ${url.pathname} names ${version}, older than ${highest}`)
   if (!highest || older(highest, version)) options.highest?.write(version)
@@ -124,7 +153,11 @@ export async function verifiedFeed(
  * check, so no update is downloaded and the app stays as it is. `stateFile`
  * keeps the newest version a signed feed named.
  */
-export function readSignedUpdateFeed(updater: AppUpdater, stateFile: string): void {
+export function readSignedUpdateFeed(
+  updater: AppUpdater,
+  stateFile: string,
+  channel: DesktopUpdateChannel = desktopUpdates,
+): void {
   const highest = highestVersionFile(stateFile)
   // Loaded at run time: electron-updater stays outside the bundle.
   const { GenericProvider: Generic } = createRequire(import.meta.url)(
@@ -139,12 +172,14 @@ export function readSignedUpdateFeed(updater: AppUpdater, stateFile: string): vo
 
       return verifiedFeed((target) => super.httpRequest(target, headers, cancellation), url, {
         highest,
+        path: channel.path,
+        publicKey: channel.publicKey,
       })
     }
   }
 
   // The custom provider receives these options, url included, as the generic one would.
-  const feed = { provider: 'custom', updateProvider: SignedFeed, url: UPDATE_FEED_URL }
+  const feed = { provider: 'custom', updateProvider: SignedFeed, url: channel.url }
 
   updater.setFeedURL(feed as unknown as Parameters<AppUpdater['setFeedURL']>[0])
 }

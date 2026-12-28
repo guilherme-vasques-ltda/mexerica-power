@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
 
+import { desktopUpdates } from './desktop-update-channel.ts'
+
 import type * as ChangelogModule from '../main/changelog.ts'
 import type * as UpdaterModule from '../main/updater.ts'
 
@@ -78,7 +80,7 @@ test('this build checks the download site for an update on the default backend',
     {
       provider: 'custom',
       updateProvider: undefined,
-      url: 'https://download.mexerica.app/desktop/stable',
+      url: desktopUpdates.url,
     },
   )
   assert.equal(updater.getUpdaterState().kind, 'up-to-date')

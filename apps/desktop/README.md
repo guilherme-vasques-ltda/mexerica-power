@@ -111,6 +111,27 @@ Update the publish target in `apps/desktop/package.json` (currently configured
 with the generic provider at `https://download.mexerica.app/desktop/stable`) and
 configure your signing credentials before publishing a Mexerica build.
 
+### Mexerica update channels
+
+The legacy channel keeps its signed `latest*.yml` files and installers. After a
+bridge is published there, leave it available for clients that skipped older
+releases. The bridge's built-in Desktop public key and package publish URL
+select `/desktop/releases`; there is no fallback to the legacy signing key.
+
+The separate channel uses one signed `current.json` containing the macOS,
+Windows and Linux feeds for the same version. The release workflow puts
+versioned files in place and verifies full downloads and byte ranges before
+conditionally replacing that announcement. In the protected publishing job,
+check the source, workflow, version, run attempt, artifact and receipt shown
+in the run summary before approving. Signing and publishing happen together;
+no unpublished signature is saved as a workflow artifact.
+
+The workflow keeps a verified backup of the previous announcement. If it needs
+to restore that backup, clients that already saw a newer version will still
+refuse to downgrade. Publish a corrected version with a higher number. If a
+signing key is lost or revoked, use an independently verified installer for
+clients already on that key's channel.
+
 ### One-time setup
 
 1. **Apple Developer Program** ($99/yr) — enroll at

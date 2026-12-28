@@ -54,12 +54,41 @@ test('the Mac jobs build the product commit and run the release tools of the wor
 })
 
 test('the jobs after the build check out only the workflow revision, so no product code runs there', () => {
-  for (const job of ['conferir', 'enviar']) {
+  for (const job of ['conferir', 'enviar', 'publicar_feeds']) {
     const [only, ...rest] = checkouts(job)
 
     assert.equal(only.with.ref, WORKFLOW_SHA, job)
     assert.equal(only.with.path, undefined, job)
     assert.deepEqual(rest, [], job)
+  }
+})
+
+test('the separate publication pins the artifact and exposes release credentials only in the approved job', () => {
+  const { fonte, conferir, publicar_feeds: publish } = workflow.jobs
+  const source = fonte.steps.find((step) => step.id === 'fonte').run
+
+  assert.match(source, /git rev-list --first-parent "\$WORKFLOW_SHA"/u)
+  assert.match(source, /Protected feed publication is not configured/u)
+  assert.match(source, /The legacy channel stops at the Desktop bridge/u)
+  assert.equal(workflow.on.workflow_dispatch.inputs.promover_feeds.default, false)
+  assert.equal(typeof workflow.on.pull_request, 'undefined')
+  assert.equal(publish.environment, 'desktop-feed-release')
+  assert.deepEqual(publish.needs, ['fonte', 'conferir'])
+  assert.deepEqual(publish.permissions, { contents: 'read' })
+  assert.match(publish.if, /github\.ref == 'refs\/heads\/main'/u)
+  assert.match(publish.if, /!inputs\.enviar && !inputs\.ensaiar_feeds/u)
+  assert.equal(conferir.steps.find((step) => step.id === 'receipt').if, 'inputs.promover_feeds')
+  const [, , download, promote] = publish.steps
+
+  assert.equal(publish.steps.length, 4)
+  assert.equal(download.with['artifact-ids'], '${{ needs.conferir.outputs.artifact }}')
+  assert.equal(download.with['digest-mismatch'], 'error')
+  assert.equal(promote.env.APPROVED_DIGEST, '${{ needs.conferir.outputs.receipt_digest }}')
+  assert.equal(promote.env.APPROVED_RECEIPT, '${{ needs.conferir.outputs.receipt }}')
+  assert.match(promote.run, /desktop-feed-actions\.mjs publish/u)
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (name === 'publicar_feeds') continue
+    assert.doesNotMatch(JSON.stringify(job), /secrets\.(?:DESKTOP_RELEASE_|DESKTOP_FEED_)/u)
   }
 })
 

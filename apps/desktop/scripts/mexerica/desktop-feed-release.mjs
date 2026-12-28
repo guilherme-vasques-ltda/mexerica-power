@@ -4,6 +4,7 @@ import { constants } from 'node:fs'
 import { open, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { DESKTOP_FEED_NAMES } from '../../electron/mexerica/desktop-update-channel.ts'
 import {
   RELEASE_SIGNING_PUBLIC_KEY,
   signedByRelease,
@@ -11,7 +12,7 @@ import {
 } from '../../electron/mexerica/release-signing.ts'
 
 const PREFIX = 'desktop/stable/'
-const FEEDS = ['latest-mac.yml', 'latest.yml', 'latest-linux.yml']
+const FEEDS = DESKTOP_FEED_NAMES
 const SHA = /^[a-f0-9]{40}$/u
 const SHA256 = /^[a-f0-9]{64}$/u
 const VERSION = /^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$/u
@@ -223,13 +224,7 @@ function checkPair(name, bytes, signature, trust) {
   )
 }
 
-export async function signDesktopFeeds(
-  dir,
-  receipt,
-  approval,
-  privateKey,
-  trust = RELEASE_SIGNING_PUBLIC_KEY,
-) {
+export async function approvedDesktopFiles(dir, receipt, approval) {
   const { cut, files } = readReceipt(receipt, approval)
   const scanned = await scanFiles(dir, cut.version)
 
@@ -237,6 +232,11 @@ export async function signDesktopFeeds(
     JSON.stringify(scanned.files) === JSON.stringify(files),
     'release bytes do not match the approved receipt',
   )
+
+  return { cut, files, feeds: scanned.feeds }
+}
+
+export function checkDesktopSigningKey(privateKey, trust) {
   const key = createPublicKey(privateKey)
 
   requireThat(
@@ -244,9 +244,21 @@ export async function signDesktopFeeds(
       key.export({ format: 'jwk' }).x === Buffer.from(trust, 'base64').toString('base64url'),
     'signing key does not match the release trust root',
   )
+}
+
+export async function signDesktopFeeds(
+  dir,
+  receipt,
+  approval,
+  privateKey,
+  trust = RELEASE_SIGNING_PUBLIC_KEY,
+) {
+  const { feeds } = await approvedDesktopFiles(dir, receipt, approval)
+
+  checkDesktopSigningKey(privateKey, trust)
   const pairs = new Map()
 
-  for (const [name, bytes] of scanned.feeds) {
+  for (const [name, bytes] of feeds) {
     const signature = Buffer.from(
       `${sign(null, signedMessage(`${PREFIX}${name}`, bytes), privateKey).toString('base64')}\n`,
     )
