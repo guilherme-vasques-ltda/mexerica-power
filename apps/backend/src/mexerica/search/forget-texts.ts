@@ -22,6 +22,7 @@ export async function stripIndex(files: readonly Forgotten[]) {
           extractedText: _text,
           extractedAt: _at,
           extractorVersion: _version,
+          missingPages: _missing,
           ...rest
         } = entry
 

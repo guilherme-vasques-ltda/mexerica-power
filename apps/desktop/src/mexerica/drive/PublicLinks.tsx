@@ -9,6 +9,7 @@ import { useWorkspaceRowLink } from '../../lib/workspaceRowLink'
 
 import { createPublicLink, deletePublicLink } from './client'
 import { itemErrorOf, itemFolder } from './items'
+import { ReviewLink } from './ReviewLink'
 import { linkedItem, publicLinksKey, usePublicLinks } from './usePublicLinks'
 
 import type { DriveItem } from './items'
@@ -102,6 +103,17 @@ export function PublicLinks({ teamId, userId, item }: Props) {
           {t('Create public link')}
         </Button>
       )}
+      {item.type === 'document' &&
+        item.doc.canManage &&
+        target.scope !== 'bot' &&
+        !item.doc.archived && (
+          <ReviewLink
+            key={JSON.stringify([teamId, userId, item.doc.id])}
+            teamId={teamId}
+            userId={userId}
+            doc={item.doc}
+          />
+        )}
     </section>
   )
 }

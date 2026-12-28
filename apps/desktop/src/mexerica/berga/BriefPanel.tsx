@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
+import { FollowUps } from '../mail/FollowUps'
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
@@ -209,6 +210,9 @@ export function BriefPanel({
             {t('Retry')}
           </Button>
         </div>
+      )}
+      {data?.preferences.email && !data.preferences.focus && (
+        <FollowUps scope={{ teamId, userId }} />
       )}
       {data && <BriefStatus data={data} write={writer} />}
       {data && settings && (

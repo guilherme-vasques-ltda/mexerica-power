@@ -1,12 +1,5 @@
 # Bots, Sessions, Group Chats, Jobs, Inbox, Context & Archived
 
-## Conversations on iPhone and iPad
-
-- In **Bots** or **Jobs**, tap **Unread** to see new messages and **All** to return. The grouping menu sits beside the filters when sections or projects are available.
-- In **Bots**, tap **+** to create a Bot or group. If private conversations are available, you can start one here too.
-- In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
-- A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
-
 ## Bots vs Jobs
 
 - **Screen readers (Desktop):** The message field names its conversation. When a reply finishes in a visible chat, the screen reader announces the conversation name and “Reply finished” without moving focus or reading the reply aloud.
@@ -48,6 +41,13 @@
 - **Line comments to the Bot (Desktop):** in a job's **What the Bot changed** panel, click a changed line (Shift+click for a range on the same side) and write a comment. The lines and your note become a chip in the job's message box, so the Bot reads them when you send that message; a small marker shows which lines already have a comment.
 
 Running several conversation reads as one batch is not available to people or Bots. Use the existing conversation reads individually.
+
+**Conversations on iPhone and iPad**
+
+- In **Bots** or **Jobs**, tap **Unread** to see new messages and **All** to return. The grouping menu sits beside the filters when sections or projects are available.
+- In **Bots**, tap **+** to create a Bot or group. If private conversations are available, you can start one here too.
+- In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
+- A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
 ## Commands on Desktop
 

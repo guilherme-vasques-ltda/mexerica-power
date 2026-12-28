@@ -85,6 +85,7 @@ let folders = false
 let copies = false
 let refusedCopy: string | undefined
 let links: PublicLink[] | undefined
+let review = false
 let railListing = false
 let writable = false
 let refused: string | undefined
@@ -105,7 +106,7 @@ function respond(op: DriveOperation) {
         ...(ownPlace ? { driveOwnPlace: true } : {}),
         ...(folders ? { driveFolders: true } : {}),
         ...(copies ? { driveCopy: true } : {}),
-        ...(links ? { drivePublicLinks: true } : {}),
+        ...(links ? { drivePublicLinks: true, driveReviews: true } : {}),
       }
     case 'browser':
       return { available: true }
@@ -167,6 +168,21 @@ function respond(op: DriveOperation) {
         folders: [],
         files: [{ ...file, trashedAt: '2026-01-03', purgeAfter: '2026-02-02' }],
       }
+    case 'review':
+      return {
+        review: review
+          ? {
+              id: 'receipt',
+              version: 2,
+              expiresAt: '2026-12-31',
+              url: 'https://server.example/review/once',
+            }
+          : null,
+      }
+    case 'reviewAction':
+      review = op.change.action === 'invite'
+
+      return { ok: true }
     case 'publicLinks':
       return { links }
     case 'createPublicLink':
@@ -345,6 +361,7 @@ afterEach(async () => {
   folders = false
   copies = false
   refusedCopy = undefined
+  review = false
   links = undefined
   railListing = false
   writable = false
@@ -758,7 +775,9 @@ test('without a server that copies, only documents are duplicated', async () => 
   assert.ok((await menu('Draft')).includes('Duplicate'))
 })
 
-async function openLinked() {
+async function openLinked(document = false) {
+  const { PublicLinks } = await import('./PublicLinks')
+
   const copied: string[] = []
 
   railListing = true
@@ -774,13 +793,39 @@ async function openLinked() {
           openInChat: () => {},
         }}
       >
-        <Browser />
+        {document ? (
+          <PublicLinks
+            teamId="team"
+            userId="owner"
+            item={{ type: 'document', target: { scope: 'personal' }, doc }}
+          />
+        ) : (
+          <Browser />
+        )}
       </WorkspaceRowLinkContext.Provider>,
     ),
   )
 
   return copied
 }
+
+test('preview the exact document, explicitly create a review link, copy and revoke without public reading', async () => {
+  folders = true
+  writable = true
+  links = []
+  const copied = await openLinked(true)
+
+  assert.match(container.textContent, /Review link/)
+  assert.ok(!calls.some((op) => op.kind === 'reviewAction'))
+  await click('Preview · v2')
+  assert.match(container.textContent, /# One/)
+  await click('Create public link · v2')
+  await click('Copy link to version 2')
+  assert.deepEqual(copied, ['https://server.example/review/once'])
+  await click('Turn off link')
+  assert.equal(review, false)
+  assert.deepEqual(links, [])
+})
 
 test('a public link is made by choice, marks the item, and is turned off in Share', async () => {
   folders = true
@@ -826,6 +871,7 @@ test('an item inside a public folder says so, and an old server offers no public
   await pick('Share')
   assert.match(container.textContent, /also opens with the public link of the folder Projects/)
   await act(async () => root.unmount())
+  review = false
   links = undefined
   queryClient.clear()
   await openLinked()

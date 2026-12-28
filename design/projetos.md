@@ -43,3 +43,7 @@ Na vista de quadro do projeto ou grupo, **Baixar HTML** guarda uma cópia estát
 No histórico, quem tem permissão para alterar o entregável pode selecionar também a versão atual. O texto completo vem antes das diferenças. “Aprovar esta versão” registra a pessoa e a data ao lado daquela versão. “Revogar” desfaz o aceite. “Pronto” continua mostrando apenas o andamento. Uma restauração cria uma nova versão sem aceite.
 
 “Baixar versões aprovadas” abre a prévia dos itens visíveis. A ordem segue pasta, título e versão. A pessoa marca cada versão de propósito, inclusive quando há duas do mesmo trabalho. Cada escolha recebe um número que vai para o nome da cópia, sem tocar no original. Links externos podem mudar e ficam de fora. O pacote inteiro para se o acesso, a versão ou o aceite mudar durante a montagem. Feche e abra a prévia de novo para conferir. O aceite só vale enquanto a versão estiver guardada no histórico.
+
+### Levar a versão aprovada ao Drive
+
+“Salvar no Drive” aparece no histórico para quem pode alterar a versão aprovada. A confirmação mostra o título da cópia com a versão do projeto. O aplicativo verifica de novo o aceite e salva o texto no início do Drive pessoal, fora de pastas compartilhadas. A cópia ganha histórico próprio a partir da versão 1. Compartilhar ou desligar um link é outra ação. Retirar o aceite no projeto não recolhe cópias que já saíram.

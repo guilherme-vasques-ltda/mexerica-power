@@ -214,6 +214,32 @@ describe.skipIf(!database)('search inside files on MongoDB', () => {
   })
   afterAll(closeDb)
 
+  test('a partially readable document keeps the exact page without leaking its gaps to others', async () => {
+    const sessionId = await chat()
+    const file = await upload({ 'parcial.pdf': contract() }, { sessionId })
+
+    await send(
+      sessionId,
+      file,
+      {},
+      {
+        ...deps,
+        read: async () => ({
+          text: ['one', 'two', 'three', 'four', 'five', '', '', 'oitava'].join('\f'),
+          missingPages: [6],
+          partial: true,
+        }),
+      },
+    )
+    const { hits } = await search('oitava')
+
+    expect(hits[0]?.attachment).toMatchObject({ page: 8, missingPages: [6] })
+    expect((await search('oitava', beto)).hits).toEqual([])
+    expect((await search('oitava', ana, false)).hits).toEqual([])
+    await forgetFileText(file.fileId)
+    expect((await search('oitava')).hits).toEqual([])
+  })
+
   test('finds a word and a name inside a .zip, with the file they are in, under the same rules', async () => {
     const zip = () =>
       zipSync({

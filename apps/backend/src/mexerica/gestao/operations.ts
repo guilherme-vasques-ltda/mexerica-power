@@ -1,8 +1,9 @@
 import { createHmac, hkdfSync } from 'node:crypto'
 
+import { ticketOperations } from '../support-chat/operations'
+
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { connectorReport, REPORT_DAYS } from './connector-report'
-import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
@@ -11,6 +12,7 @@ import { personActionOperations } from './person-actions'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { stockOperations } from './stock'
 import { moderationOperations } from './moderation'
+import { meOperation } from './operation-scope'
 import { publicationReviewOperations } from './publication-review'
 import { usageOf } from './usage'
 
@@ -38,7 +40,7 @@ export type Operation = {
   action: string
   capability: GestaoCapability
   /** A limit of its own per operator, on top of the general one: searches, people, or reads by id. */
-  limit?: 'search' | 'browse' | 'read'
+  limit?: 'search' | 'browse' | 'read' | 'ticket-write'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
   /** What a change is about, read from the request so the record written first can say it. */
@@ -102,6 +104,7 @@ export function createOperations(deps: {
   people?: PeopleReads
   personActions?: PersonActionDeps
   stock?: StockDeps
+  tickets?: ReturnType<typeof ticketOperations>
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -119,14 +122,8 @@ export function createOperations(deps: {
     ...stockOperations(deps.stock),
     ...moderationOperations(),
     ...publicationReviewOperations(),
-    'GET /v1/me': {
-      action: 'me.read',
-      capability: 'self.read',
-      run: ({ decision }) =>
-        Promise.resolve({
-          body: { ...gestaoMe(decision.operator), capabilities: decision.capabilities },
-        }),
-    },
+    ...(deps.tickets ?? ticketOperations()),
+    'GET /v1/me': meOperation,
     'POST /v1/session/logout': {
       action: 'session.end',
       capability: 'self.read',
@@ -262,7 +259,7 @@ export function createOperations(deps: {
                 ['allowed', 'refused', 'failed'].includes(body.outcome)
               ? (body.outcome as 'allowed' | 'refused' | 'failed')
               : null
-        const kinds = ['account', 'team', 'operator'] as const
+        const kinds = ['account', 'team', 'operator', 'ticket'] as const
         const kind = kinds.find((k) => k === body.targetKind)
         const target =
           body.targetKind === undefined && body.targetId === undefined

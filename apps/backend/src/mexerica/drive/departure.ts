@@ -17,6 +17,11 @@ export async function revokeDriveMembership(
   const ownerId = userId.toLowerCase()
   const rows = db().collection<DocumentRow>('mexerica_drive_documents')
 
+  await rows.updateMany(
+    { teamId: personal.teamId, 'review.createdBy': ownerId },
+    { $unset: { review: '' }, $inc: { sequence: 1 } },
+    { session },
+  )
   await publicLinks().deleteMany({ teamId: personal.teamId, createdBy: ownerId }, { session })
   await rows.updateMany(
     { ...personal, ownerId },

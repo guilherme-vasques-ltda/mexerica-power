@@ -10,6 +10,7 @@ import {
   setModerationListener,
 } from '../moderation/readiness'
 import { publicationReviewEnabled } from '../publication-review/names'
+import { startSupportRetention } from '../support-chat/retention'
 
 import { createGestaoApp } from './app'
 
@@ -63,7 +64,17 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
         })
         .catch(() => reviewUnavailable('operator-check-failed'))
 
-    return server
+    const stopSupportRetention = startSupportRetention()
+
+    return {
+      hostname: server.hostname,
+      port: server.port,
+      stop: (force?: boolean) => {
+        stopSupportRetention()
+
+        return server.stop(force)
+      },
+    }
   } catch (error) {
     // The rest of the server keeps running: the management area just stays closed.
     logError('gestao.server.not_started', error)

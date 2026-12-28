@@ -61,7 +61,7 @@ export const ADMIN_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_gestao_confirmations',
     holds:
-      "Changes to an account waiting for the operator's passkey: hashes, internal ids and a challenge",
+      "Changes to an account or a support ticket waiting for the operator's passkey: hashes, internal ids and a challenge",
     exported: false,
     why: 'Confirmation in progress of a server operator',
     expiresWithin: '2 minutes',

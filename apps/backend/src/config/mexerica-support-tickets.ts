@@ -1,6 +1,6 @@
 import { OFFICIAL_API_URL } from '@/mexerica/product-urls'
 
-import { bool, optional } from './env'
+import { bool, boundedInt, optional } from './env'
 
 /**
  * Problems a person sends to the Mexerica team from a chat (MEP-991). On by default, with a switch
@@ -10,6 +10,8 @@ import { bool, optional } from './env'
 export function mexericaSupportTicketsConfig() {
   return {
     enabled: bool('MEXERICA_SUPPORT_TICKETS', true),
+    chatEnabled: bool('MEXERICA_SUPPORT_CHAT_ENABLED', false),
+    retentionMonths: boundedInt('MEXERICA_SUPPORT_CHAT_RETENTION_MONTHS', 12, { min: 1, max: 120 }),
     moderationEnabled: bool('MEXERICA_MODERATION', true),
     publicUrl: optional('MEXERICA_PUBLIC_BACKEND_URL'),
     linear: {
@@ -18,6 +20,20 @@ export function mexericaSupportTicketsConfig() {
     },
   }
 }
+
+/**
+ * Whether people can write to the team in the support chat: on the official server, and only with
+ * the management area open, where the team reads and answers.
+ */
+export const supportChatAvailable = (
+  settings: Pick<MexericaSupportTicketsSettings, 'enabled' | 'chatEnabled' | 'publicUrl'>,
+  gestao: { enabled: boolean; listenHost?: string; entry: unknown },
+) =>
+  settings.enabled &&
+  settings.chatEnabled &&
+  isOfficialServer(settings.publicUrl) &&
+  gestao.enabled &&
+  Boolean(gestao.listenHost && gestao.entry)
 
 export type MexericaSupportTicketsSettings = ReturnType<typeof mexericaSupportTicketsConfig>
 

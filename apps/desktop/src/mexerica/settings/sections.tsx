@@ -27,6 +27,8 @@ import { MyPages } from '../pages/MyPages'
 import { ProjectManagement } from '../projects/ProjectManagement'
 import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
+import { SupportPage } from '../support-chat/SupportPage'
+import { SupportRow } from '../support-chat/SupportRow'
 
 import { AppearanceWithParts } from './AppearanceParts'
 import {
@@ -118,16 +120,20 @@ function UpdatesWithEngines({ onSelect }: SectionContext) {
   )
 }
 
-function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
+function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
   const help = useHelpMenu(onOpenShortcutsHelp)
   const { changelog, update } = help
   const { markSeen, unread } = changelog
   const [contactOpen, setContactOpen] = useState(false)
 
+  const [support, setSupport] = useState<'closed' | 'open' | 'left'>('closed')
+
   // Opening Help reads the news, as opening the old Help menu did.
   useEffect(() => {
     if (unread) markSeen()
   }, [unread, markSeen])
+
+  if (support === 'open') return <SupportPage userId={userId} onBack={() => setSupport('left')} />
 
   return (
     <div>
@@ -146,6 +152,12 @@ function HelpSection({ onOpenShortcutsHelp }: SectionContext) {
             </Button>
           </div>
         )}
+        <SupportRow
+          userId={userId}
+          className={ROW}
+          focused={support === 'left'}
+          onOpen={() => setSupport('open')}
+        />
         <div className={ROW}>
           <span className="text-[13px] text-main">{t('Talk to the people who make Mexerica')}</span>
           <Button size="sm" variant="secondary" onClick={() => setContactOpen(true)}>
