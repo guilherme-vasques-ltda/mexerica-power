@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 
 import { agentFixLabel } from './agentRowFix.ts'
@@ -128,18 +129,23 @@ export function pausedCopy(box: string): BannerCopy {
 
 /**
  * A computer whose disk is almost full still takes the message; the banner says what is coming,
- * and Free space opens the Box card's own Clear caches in place.
+ * and opens either the Box's clear-caches confirmation or the Computers settings.
  */
 export function diskFullCopy(
   computer: { label: string; percent: number },
   clear?: () => void,
+  openComputers?: () => void,
 ): BannerCopy {
   return {
     text: t('{box}’s disk is almost full ({percent}%). Bots and tasks on it may fail.', {
       box: computer.label,
       percent: String(computer.percent),
     }),
-    action: clear ? { label: t('Free space'), run: clear } : null,
+    action: clear
+      ? { label: t('Free space'), run: clear }
+      : openComputers
+        ? { label: t('Computers'), run: openComputers }
+        : null,
   }
 }
 
@@ -181,12 +187,14 @@ export function creditCopy(
 export function noticeCopy(
   notice: ComputerNotice | null,
   fix: Parameters<typeof outdatedCopy>[1] &
-    Parameters<typeof creditCopy>[2] & { clear?: () => void },
+    Parameters<typeof creditCopy>[2] & { clear?: () => void; openComputers?: () => void },
 ): BannerCopy {
   if (!notice) return { text: '', action: null }
   if (notice.kind === 'paused') return pausedCopy(notice.label)
   if (notice.kind === 'creditOut' || notice.kind === 'creditLow')
     return creditCopy(notice.kind, notice.label, fix)
 
-  return notice.kind === 'disk' ? diskFullCopy(notice, fix.clear) : outdatedCopy(notice.label, fix)
+  return notice.kind === 'disk'
+    ? diskFullCopy(notice, fix.clear, fix.openComputers)
+    : outdatedCopy(notice.label, fix)
 }

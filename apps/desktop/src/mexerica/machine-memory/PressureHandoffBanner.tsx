@@ -1,12 +1,19 @@
 // MEP-1209: discreet banner above the composer when an open conversation's host is under live
 // memory, disk, or CPU pressure, offering an explicit move to a healthy runtime when one exists.
 import { MemoryStick, TriangleAlert, X } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, useSyncExternalStore } from 'react'
 
+import {
+  dismissDisk,
+  diskSnoozed,
+  diskSnoozeRevision,
+  subscribeDiskSnooze,
+} from '../../components/agent/panel/diskSnooze'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { diskWarning } from '../../views/settings/boxMetricsPresentation'
 
 import {
   buildPressureHandoffPlan,
@@ -59,13 +66,16 @@ export function usePressureHandoff({
   runtimeControl,
   hasUnsyncedLocalFiles = false,
   now = Date.now,
-}: UsePressureHandoffInput): { banner: ReactNode | null } {
+}: UsePressureHandoffInput): { banner: ReactNode | null; diskCovered: boolean } {
+  useSyncExternalStore(subscribeDiskSnooze, diskSnoozeRevision, diskSnoozeRevision)
+  const disk = diskWarning(device)
   const plan = buildPressureHandoffPlan({
     active,
     device,
     devices,
     runtimeControl,
     hasUnsyncedLocalFiles,
+    diskSnoozed: device && disk ? diskSnoozed(device.deviceId, disk.percent) : false,
   })
   const dismissKey = plan ? pressureDismissKey(sessionId, plan.pressure.deviceId) : null
   const [prevDismissKey, setPrevDismissKey] = useState<string | null>(dismissKey)
@@ -81,9 +91,11 @@ export function usePressureHandoff({
     setConfirmingTargetId(null)
   }
 
-  if (!plan || !dismissKey || isDismissed(dismissKey, now())) return { banner: null }
+  if (!plan || !dismissKey || isDismissed(dismissKey, now()))
+    return { banner: null, diskCovered: false }
 
   const busy = moving || runtimeControl?.selectDisabled === true || Boolean(runtimeControl?.confirm)
+  const diskCovered = plan.pressure.reasons.includes('disk')
 
   const executeMove = async (target: HandoffTarget) => {
     const onSelect = runtimeControl?.onSelect
@@ -118,6 +130,7 @@ export function usePressureHandoff({
   }
 
   return {
+    diskCovered,
     banner: (
       <PressureHandoffBanner
         plan={plan}
@@ -127,6 +140,7 @@ export function usePressureHandoff({
         onCancelConfirm={() => setConfirmingTargetId(null)}
         onDismiss={() => {
           setConfirmingTargetId(null)
+          if (diskCovered && disk && device) dismissDisk(device.deviceId, disk.percent)
           dismissedUntil.set(dismissKey, now() + PRESSURE_DISMISS_TTL_MS)
           setDismissRevision((rev) => rev + 1)
         }}
@@ -184,7 +198,7 @@ export function PressureHandoffBanner({
                   })
                 : t('{name} is available to continue this conversation.', { name: targetName })
               : t('No other healthy machine is available to move this conversation right now.')}
-          {!confirming && pressure.heaviestSession
+          {!confirming && pressure.memoryBlocked && pressure.heaviestSession
             ? ` ${t('Heaviest session: {session}.', { session: pressure.heaviestSession.label })}`
             : ''}
         </div>
