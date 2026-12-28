@@ -6,7 +6,9 @@ import type { WorkState } from './workModel.ts'
 
 /** Where the bot is, for the strip above the composer. */
 export function stepLabel(progress: PlanProgress): string {
-  const { step, total, next } = progress
+  const { step, total, next, partial } = progress
+
+  if (partial) return t('Partial checklist')
 
   if (step === null) return t('All steps done')
   if (next === null) return t('Step {step} of {total}', { step, total })
@@ -15,7 +17,8 @@ export function stepLabel(progress: PlanProgress): string {
 }
 
 /** What the plan came to, for the line under an answer and the head of the checklist. */
-export function summaryLabel({ total, done, finished }: PlanProgress): string {
+export function summaryLabel({ total, done, finished, partial }: PlanProgress): string {
+  if (partial) return t('Partial checklist')
   if (finished) return total === 1 ? t('1 step done') : t('{total} steps done', { total })
   if (done === 0) return total === 1 ? t('1 step planned') : t('{total} steps planned', { total })
 

@@ -333,7 +333,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   )
   const running =
     shown && !shown.readOnly && (shown.streaming || runtimeIsExecuting(shown.runtimeState))
-  const planItems = useMemo(
+  const plan = useMemo(
     () => (running && shown ? liveTurnPlan(shown.messages) : null),
     [running, shown],
   )
@@ -348,10 +348,10 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   })
   // Only when there is something to show: a node here also silences the prompt suggestion.
   const aboveStatus =
-    planItems || quote.activeQuote || leftOff ? (
+    plan || quote.activeQuote || leftOff ? (
       <>
         {leftOff}
-        {planItems && <PlanStrip items={planItems} />}
+        {plan && <PlanStrip {...plan} />}
         {quote.activeQuote && (
           <QuoteBanner quote={quote.activeQuote} onCancel={quote.clearActiveQuote} />
         )}

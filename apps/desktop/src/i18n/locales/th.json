@@ -7730,6 +7730,7 @@
   "Part of the file was not sent.": "ไฟล์บางส่วนไม่ได้ถูกส่ง",
   "Part of the history could not load: {parts}.": "โหลดประวัติบางส่วนไม่ได้: {parts}",
   "Partial": "บางส่วน",
+  "Partial checklist": "รายการตรวจสอบบางส่วน",
   "Partial image preview": "ภาพตัวอย่างบางส่วน",
   "Partial result": "ผลลัพธ์บางส่วน",
   "Partial tool list": "รายการเครื่องมือบางส่วน",

@@ -25,7 +25,7 @@ export function ReplyFooter({
       {!live && <ProofLine tab={tab} message={message} />}
       {plan && (
         <div className="mt-2">
-          <PlannedLine items={plan} />
+          <PlannedLine {...plan} />
         </div>
       )}
     </>

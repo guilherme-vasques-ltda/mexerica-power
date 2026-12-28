@@ -43,9 +43,9 @@ test('the list a turn carried survives being stored and read back', () => {
     { text: 'Escrever o resumo', status: 'in_progress' },
   ]
 
-  assert.deepEqual(endedTurnPlan(live, 'a1'), expected)
-  assert.deepEqual(endedTurnPlan(after, 'a1'), expected)
-  assert.deepEqual(liveTurnPlan(after), expected)
+  assert.deepEqual(endedTurnPlan(live, 'a1')?.items, expected)
+  assert.deepEqual(endedTurnPlan(after, 'a1')?.items, expected)
+  assert.deepEqual(liveTurnPlan(after)?.items, expected)
 })
 
 test('a list written by a helper keeps its mark when stored and read back, and stays out of the Bot checklist', () => {
@@ -76,7 +76,7 @@ test('an automatic continuation, once stored and read back, does not take the ea
 
   assert.equal(liveTurnPlan(after), null)
   assert.equal(endedTurnPlan(after, 'a2'), null)
-  assert.equal(endedTurnPlan(after, 'a1')?.length, 2)
+  assert.equal(endedTurnPlan(after, 'a1')?.items.length, 2)
 })
 
 const reported = (...rows: [string, string][]) =>
@@ -105,10 +105,10 @@ test('the list the server sends for an agent plan replaces itself, ends the turn
   ]
 
   assert.equal(stream.filter((part) => part.type === 'tool').length, 1)
-  assert.deepEqual(liveTurnPlan(live), expected)
-  assert.deepEqual(endedTurnPlan(live, 'a1'), expected)
-  assert.deepEqual(liveTurnPlan(reloaded(live)), expected)
-  assert.deepEqual(endedTurnPlan(reloaded(live), 'a1'), expected)
+  assert.deepEqual(liveTurnPlan(live)?.items, expected)
+  assert.deepEqual(endedTurnPlan(live, 'a1')?.items, expected)
+  assert.deepEqual(liveTurnPlan(reloaded(live))?.items, expected)
+  assert.deepEqual(endedTurnPlan(reloaded(live), 'a1')?.items, expected)
 })
 
 test('an emptied agent plan clears the list, live and after a reload', () => {

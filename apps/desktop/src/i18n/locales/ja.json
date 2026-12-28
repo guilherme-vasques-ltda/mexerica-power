@@ -7730,6 +7730,7 @@
   "Part of the file was not sent.": "ファイルの一部は送信されていません。",
   "Part of the history could not load: {parts}.": "履歴の一部を読み込めませんでした: {parts}。",
   "Partial": "一部",
+  "Partial checklist": "チェックリストの一部",
   "Partial image preview": "生成途中の画像プレビュー",
   "Partial result": "一部の結果",
   "Partial tool list": "ツール一覧の一部",

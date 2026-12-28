@@ -7,16 +7,16 @@ import { statusLabel, summaryLabel } from './labels'
 import { planProgress } from './plan'
 import { PLAN_ICONS } from './planIcons'
 
-import type { PlanItem } from './plan'
+import type { PlanSnapshot } from './plan'
 import type { ReactElement } from 'react'
 
 /** The whole checklist, opened from the button passed as `trigger`; Esc closes it and returns the focus there. */
 export function PlanChecklist({
   items,
+  partial,
   trigger,
   onOpenChange,
-}: {
-  items: readonly PlanItem[]
+}: PlanSnapshot & {
   trigger: ReactElement
   onOpenChange?: (open: boolean) => void
 }) {
@@ -37,7 +37,9 @@ export function PlanChecklist({
             className="t-dropdown is-open w-80 max-w-[calc(100vw-24px)] rounded-lg border border-line-control/60 bg-surface-raised p-3 shadow-[shadow:var(--surface-shadow)] outline-none"
           >
             <p className="text-[13px] font-medium text-primary">{t('Checklist')}</p>
-            <p className="text-xs leading-5 text-secondary">{summaryLabel(planProgress(items))}</p>
+            <p className="text-xs leading-5 text-secondary">
+              {summaryLabel(planProgress(items, partial))}
+            </p>
             <ol className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
               {items.map(({ text, status }, index) => {
                 const { Icon, className } = PLAN_ICONS[status]

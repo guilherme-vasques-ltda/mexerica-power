@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { liveLine } from './liveLine.ts'
-import { normalizePlan } from './plan.ts'
+import { readPlan } from './plan.ts'
 import { readWorkPlan, workView } from './workModel.ts'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
@@ -140,9 +140,59 @@ test('only a finished step keeps the check the server gave it, and only in its o
 })
 
 test("a check written in a message's own list is the agent's claim and is dropped", () => {
-  const items = normalizePlan({
+  const plan = readPlan({
     todos: [{ content: 'a', status: 'completed', checked: { kind: 'command', at: 1 } }],
   })
 
-  assert.deepEqual(items, [{ text: 'a', status: 'completed' }])
+  assert.deepEqual(plan?.items, [{ text: 'a', status: 'completed' }])
+})
+
+test('the step after fifty finished ones stays visible and an ended turn with unfinished work pauses', () => {
+  for (const count of [51, 54, 104]) {
+    const steps = Array.from({ length: count }, (_, i) => ({
+      content: `Step ${i + 1}`,
+      status: i < 50 ? 'completed' : i === 50 ? 'in_progress' : 'pending',
+    }))
+    const live = workView(readWorkPlan({ plan: { running: true, steps } }), active())
+    const ended = workView(readWorkPlan({ plan: { running: false, steps } }), undefined)
+
+    assert.equal(live?.total, count)
+    assert.equal(live.doneCount, 50)
+    assert.equal(live.now[0]?.text, 'Step 51')
+    assert.equal(ended?.state, 'paused')
+    assert.equal(ended.next.length, count - 50)
+    assert.equal(ended.next[0]?.text, 'Step 51')
+  }
+})
+
+test('a partial list never indicates completion, even with every visible step done', () => {
+  const steps = Array.from({ length: 50 }, (_, i) => ({
+    content: `Step ${i + 1}`,
+    status: 'completed',
+  }))
+  const show = (partial?: boolean) =>
+    workView(readWorkPlan({ plan: { running: false, steps, partial } }), undefined)
+
+  assert.equal(show()?.partial, true)
+  assert.equal(show()?.state, 'paused')
+  assert.equal(show(true)?.state, 'paused')
+  assert.equal(show(false)?.state, 'completed')
+})
+
+test('long complete lists can conclude, while to-do items and skipped items count differently', () => {
+  const list = (status: string) =>
+    Array.from({ length: 104 }, (_, i) => ({ content: `Step ${i + 1}`, status }))
+  const show = (steps: ReturnType<typeof list>) =>
+    workView(readWorkPlan({ plan: { running: false, steps } }), undefined)
+
+  assert.equal(show(list('completed'))?.state, 'completed')
+  assert.equal(show(list('pending'))?.next.length, 104)
+  assert.equal(show(list('skipped')), null)
+  const states = list('completed')
+
+  states[101].status = 'skipped'
+  states[102].status = 'in_progress'
+  states[103].status = 'pending'
+  assert.equal(show(states)?.total, 103)
+  assert.equal(show(states)?.next.length, 2)
 })

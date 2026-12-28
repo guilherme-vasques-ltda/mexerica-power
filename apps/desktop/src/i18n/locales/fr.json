@@ -7730,6 +7730,7 @@
   "Part of the file was not sent.": "Une partie du fichier n’a pas été envoyée.",
   "Part of the history could not load: {parts}.": "Une partie de l’historique n’a pas pu être chargée : {parts}.",
   "Partial": "Partiel",
+  "Partial checklist": "Liste partielle",
   "Partial image preview": "Aperçu partiel de l’image",
   "Partial result": "Résultat partiel",
   "Partial tool list": "Liste partielle d’outils",

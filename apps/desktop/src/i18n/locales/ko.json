@@ -7730,6 +7730,7 @@
   "Part of the file was not sent.": "파일의 일부가 보내지지 않았습니다.",
   "Part of the history could not load: {parts}.": "기록 일부를 불러오지 못했습니다: {parts}.",
   "Partial": "일부",
+  "Partial checklist": "일부 체크리스트",
   "Partial image preview": "부분 이미지 미리보기",
   "Partial result": "일부 결과",
   "Partial tool list": "부분 도구 목록",
