@@ -447,7 +447,7 @@ describe.skipIf(!mongoEnabled)('support chat, from the person to the operator an
 
   test('the designated operator gets the ticket area only when opted in, not the viewer', async () => {
     const { app, post } = panel({ moderationOperator: STAFF.toHexString() })
-    const me = async (session: string) => app.fetch(signedRequest('/v1/me', { session }))
+    const me = (session: string) => app.fetch(signedRequest('/v1/me', { session }))
 
     expect(await (await me(OPERATOR)).json()).toMatchObject({
       capabilities: expect.arrayContaining(['tickets.read', 'tickets.write']),

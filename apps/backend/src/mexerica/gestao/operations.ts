@@ -1,6 +1,7 @@
 import { createHmac, hkdfSync } from 'node:crypto'
 
 import { ticketOperations } from '../support-chat/operations'
+import { supportChatOn } from '../support-chat/switch'
 
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { connectorReport, REPORT_DAYS } from './connector-report'
@@ -15,7 +16,6 @@ import { stockOperations } from './stock'
 import { moderationOperations } from './moderation'
 import { publicationReviewOperations } from './publication-review'
 import { usageOf } from './usage'
-import { supportChatOn } from '../support-chat/switch'
 
 import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
 import type { GestaoDecision } from './authorize'
