@@ -2,6 +2,8 @@
 
 // #3548: a teammate's reply in the Bot chat and a Slack reply in a Task quote their post
 // inside the bubble too, on the other bubble's tint.
+import { errors } from 'playwright-core'
+
 import { agentLog } from '../agent-log.ts'
 import { client } from '../binding-access-scenarios.ts'
 import { QUOTED, nameViewer, openBotChat, shoot, store } from '../channel-quotes.ts'
@@ -33,10 +35,16 @@ const scenario: Scenario = {
     // Stored behind the app's back: a reload reads it as a later visit would.
     await page.reload()
     const composer = page.locator('[aria-placeholder="Message E2E Bot"]:not([inert] *)')
-    const bots = page.getByRole('tab', { name: /^Bots(?: · \d+)?$/ })
+    const restored = await composer.waitFor({ timeout: 5_000 }).then(
+      () => true,
+      (failure: unknown) => {
+        if (!(failure instanceof errors.TimeoutError)) throw failure
 
-    await composer.or(bots).filter({ visible: true }).first().waitFor()
-    if (!(await composer.isVisible())) await openBotChat(page)
+        return false
+      },
+    )
+
+    if (!restored) await openBotChat(page)
     await transcriptPost(page, teammateReply).filter({ visible: true }).first().waitFor()
     await shoot(page, 'teammate-reply')
 
