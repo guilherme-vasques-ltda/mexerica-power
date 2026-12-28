@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3184: a turn its runtime cannot run leads to that runtime's team fallback.
 import { agentLog } from './agent-log.ts'
 import { joinTeam } from './dashboard-scenarios.ts'

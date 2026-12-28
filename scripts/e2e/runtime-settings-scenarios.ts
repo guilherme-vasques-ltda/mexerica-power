@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #5183: this computer's Codex signs in with an API key from its card, a turned-down key says
 // so, and its custom provider is tested before it is saved, with each answer in the form.
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3147: clicking the model Claude Code's "Default" stands for, shown as current, pins it.
 import { agentLog, firstAgentHolds } from './agent-log.ts'
 import { until } from './processes.ts'

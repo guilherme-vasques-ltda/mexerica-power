@@ -1,4 +1,4 @@
-// The Personal and Team dashboards screens (#2988) in the app, against the real backend.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The app is signed in as the team's owner, its Administrator.
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'

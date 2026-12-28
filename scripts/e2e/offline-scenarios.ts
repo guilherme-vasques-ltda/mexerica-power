@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about a conversation whose computer is offline, almost out of disk, or out of date.
 import { join } from 'node:path'
 
@@ -67,11 +68,9 @@ export const offlineScenarios: Scenario[] = [
           .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
-        const banner = page
-          .getByRole('status')
-          .filter({
-            hasText: `Mexerica on ${LAPTOP} is out of date. Bots and jobs on it may fail.`,
-          })
+        const banner = page.getByRole('status').filter({
+          hasText: `Mexerica on ${LAPTOP} is out of date. Bots and jobs on it may fail.`,
+        })
 
         await banner.waitFor()
         await page.screenshot({ path: join(artifacts, 'outdated-banner.png') })

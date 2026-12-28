@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // This computer's own settings live in its card's Settings…, now that Settings has no Local
 // runtime page: Open Mexerica at login, Prevent Mac auto-sleep and the workspace folder.
 import { existsSync, readFileSync } from 'node:fs'

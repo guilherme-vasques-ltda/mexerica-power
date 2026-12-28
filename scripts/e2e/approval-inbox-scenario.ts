@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #6026: a tool call a Bot's turn waits on is listed in the Inbox, answered there, and gone once answered.
 import { randomUUID } from 'node:crypto'
 
