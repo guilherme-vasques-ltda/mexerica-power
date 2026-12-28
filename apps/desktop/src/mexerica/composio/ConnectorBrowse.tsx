@@ -16,8 +16,10 @@ import { inView, sortCards } from './browse-card'
 import { fromOrigin } from './card-source'
 import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
+import { CatalogNotice } from './CatalogNotice'
 import { CatalogRows, Title } from './CatalogRows'
 import { serviceCards } from './service-cards'
+import { accountsUnread } from './use-catalog'
 import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
 import { boxAccountsCards } from '../box-accounts/use-box-accounts-card'
@@ -125,13 +127,7 @@ export function ConnectorBrowse({
     ...(grid.unchecked
       ? [t('Some connectors could not be checked right now. The ones listed still work.')]
       : []),
-    ...(grid.accountsFailed
-      ? [
-          t(
-            'Your connected accounts could not be checked right now. Some may be missing or changed.',
-          ),
-        ]
-      : []),
+    ...(grid.accountsFailed ? [accountsUnread()] : []),
   ]
   const loading = plugins && (grid.searching || (unread && notices.length === 0))
   const nothing = !overview?.apps.length && blocks.length === 0 && !loading && notices.length === 0
@@ -193,22 +189,7 @@ export function ConnectorBrowse({
               </aside>
             )}
         <div className="min-w-0 flex-1 space-y-6" data-layout={grid.list ? 'list' : 'grid'}>
-          {notices.length > 0 && (
-            <div className="plugin-notice" role="status">
-              {notices.map((notice) => (
-                <p key={notice}>{notice}</p>
-              ))}
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="mt-2"
-                onClick={grid.recheck}
-              >
-                {t('Retry')}
-              </Button>
-            </div>
-          )}
+          <CatalogNotice texts={notices} retry={grid.recheck} />
           {overview && overview.apps.length > 0 && (
             <section data-category="connected">
               <Title title={t('Connected apps')} action={overview.action} />

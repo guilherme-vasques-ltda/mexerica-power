@@ -17,7 +17,12 @@ import { catalogServiceText, queryCardDetail } from './catalog-text'
 import { catalogStartRoute, isQueryCatalogCard, queryCatalogCards } from './contract'
 import { SHOW_SETUP_SERVICES } from './setup-services'
 import { readStoredCapabilities } from './catalog-index-store'
-import { connectable, useCatalogCapabilitiesQuery, useCatalogConnectionsQuery } from './use-catalog'
+import {
+  connectable,
+  unreadable,
+  useCatalogCapabilitiesQuery,
+  useCatalogConnectionsQuery,
+} from './use-catalog'
 import { useCatalogList } from './use-catalog-list'
 import { useCardView } from './use-card-view'
 import { useTeamConnectionsQuery } from './use-team-connections'
@@ -200,9 +205,9 @@ export function useCatalogData({
       complete: list.data !== undefined,
       searching: enabled && list.isPending && list.isFetching,
       /** Every account was read, so a service without one is really not connected. */
-      accountsKnown: caps !== undefined && accountReads.every(({ data }) => data !== undefined),
-      /** The accounts could not be read, or read again: what shows may be missing or old. */
-      accountsFailed: accountReads.some(({ isError }) => isError),
+      accountsKnown:
+        capabilities.data !== undefined && accountReads.every(({ data }) => data !== undefined),
+      accountsFailed: accountReads.some(unreadable),
       logoOf,
       services,
       pending,

@@ -10,11 +10,12 @@ import { usePolicyAccess } from '../connector-accounts/use-policy-access'
 import { useConnectionRename } from '../use-connection-names'
 
 import { catalogServiceText } from './catalog-text'
+import { CatalogNotice } from './CatalogNotice'
 import { ConnectionBots } from './ConnectionBots'
 import { ConnectionLogo } from './ConnectionLogo'
 import { NewAccountBots } from './NewAccountBots'
 import { useCatalogActions, useCatalogNames } from './use-catalog-actions'
-import { useCatalogConnectionsQuery } from './use-catalog'
+import { accountsUnread, unreadable, useCatalogConnectionsQuery } from './use-catalog'
 
 import type { AccountView, OwnBot } from '../connector-accounts/types'
 import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
@@ -145,6 +146,7 @@ export function CatalogServicePage({
   notice?: ReactNode
 }) {
   const accounts = useCatalogConnectionsQuery(teamId, true)
+  const failed = unreadable(accounts)
   const rows = (accounts.data ?? []).filter(({ toolkit }) => toolkit === slug)
   const bots = useOwnBots(teamId)
   const access = usePolicyAccess(teamId, rows.length > 0 ? bots : [])
@@ -165,7 +167,14 @@ export function CatalogServicePage({
       name={name}
       source="plugins"
       description={catalogServiceText({ slug, authState: 'composio_managed' })}
-      notice={notice}
+      notice={
+        <>
+          {failed && (
+            <CatalogNotice texts={[accountsUnread()]} retry={() => void accounts.refetch()} />
+          )}
+          {notice}
+        </>
+      }
       accounts={views}
       bots={bots}
       add={{
@@ -186,10 +195,8 @@ export function CatalogServicePage({
         )
       }
       empty={
-        accounts.isError
-          ? t(
-              'Your connected accounts could not be checked right now. Some may be missing or changed.',
-            )
+        failed
+          ? undefined
           : accounts.data === undefined
             ? t('Loading…')
             : t('No account connected yet.')
