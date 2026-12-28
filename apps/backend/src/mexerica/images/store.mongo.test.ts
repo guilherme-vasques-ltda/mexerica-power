@@ -3,19 +3,25 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
 import { Collection, ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { encryptLinearSecret } from '@/lib/byos/secrets'
+import { errorHandler } from '@/lib/errors'
 import * as outbound from '@/lib/net/safe-outbound'
 import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
 import { LocalDiskProvider } from '@/mexerica/bot-storage/providers/local'
+import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import {
   storageFiles,
   storageQuotas,
   storageSpaces,
   storageUsage,
 } from '@/mexerica/bot-storage/store'
+import { signStorageTicket } from '@/mexerica/bot-storage/ticket'
+import { restoreFile } from '@/mexerica/bot-storage/trash'
 
 import { IMAGES_TEAM_DATA } from '../team-data/images-data'
 
@@ -132,6 +138,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('images with MongoDB', () => {
     expect(new Uint8Array(await new Response(stored!.body).arrayBuffer())).toEqual(JPEG)
     await world.deps.files.drop(bot, done!.file!)
     expect((await storageFiles().findOne({ _id: file!._id }))?.trashedAt).toBeDefined()
+  })
+
+  test('an unverified file held on restart cannot be restored or opened with an existing link', async () => {
+    const bot = maker()
+    const context = {
+      provider: new LocalDiskProvider(root),
+      maxFileBytes: 20 * 1024 * 1024,
+      trashDays: 30,
+    }
+    const world = imageWorld(bot, stores())
+
+    world.deps.files = botImageFiles(() => context)
+    const order = await proposeImage(world.deps, bot, turn(), input)
+
+    if (typeof order === 'string') throw new Error(order)
+    await confirmImage(world.deps, order, order.digest)
+    const legacy = await world.deps.files.save(
+      bot,
+      { name: 'fixture.jpg', type: 'image/jpeg', bytes: JPEG },
+      () => Promise.resolve(true),
+    )
+
+    if (!legacy || legacy === 'no_space') throw new Error('missing fixture file')
+    await imageOrderCollection().updateOne({ _id: order._id }, { $set: { file: legacy } })
+    const api = createBotStorageObjectRoutes({
+      settings: () => ({ ...config.mexericaBotStorage, enabled: true }),
+      context: () => context,
+    })
+    const app = new Hono().route('/', api).onError(errorHandler)
+    const { ticket } = signStorageTicket(legacy.id, 'get')
+
+    expect((await app.request(`/objects/${ticket}`)).status).toBe(200)
+    await pursueImage(world.deps, order._id)
+    expect(await world.deps.orders.get(order._id)).toMatchObject({
+      state: 'failed',
+      problem: 'bad_file',
+    })
+    const held = await storageFiles().findOne({ _id: legacy.id })
+
+    expect(held).toMatchObject({
+      state: 'unavailable',
+      safetyHeld: true,
+      trashedAt: expect.any(Date),
+    })
+    expect(held?.purgeAfter).toBeUndefined()
+    await expect(restoreFile(context, held!)).rejects.toThrow('This file is not available')
+    expect((await app.request(`/objects/${ticket}`)).status).toBe(404)
+    expect(await context.provider.read(held!.objectKey)).not.toBeNull()
   })
 
   test('the first uses of a day at once are all counted', async () => {

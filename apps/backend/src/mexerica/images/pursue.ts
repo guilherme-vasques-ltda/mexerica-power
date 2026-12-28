@@ -124,7 +124,7 @@ export async function pursueImage(deps: ImageDeps, id: string): Promise<boolean>
 
   try {
     if (order.file && order.verifiedFileId !== order.file.id) {
-      await deps.files.drop(bot, order.file)
+      await deps.files.holdUnverified(bot, order.file)
       outcome = { state: 'failed', problem: 'bad_file' }
     } else {
       const access = await imageAccess(deps, bot)

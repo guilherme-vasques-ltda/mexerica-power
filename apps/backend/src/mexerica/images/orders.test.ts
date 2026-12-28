@@ -294,6 +294,7 @@ function lifeOfAnOrder(stores: () => Stores) {
     const sent = await confirmed()
     const file = { id: crypto.randomUUID(), name: 'fixture.jpg', type: 'image/jpeg' }
     const legacy = { ...sent, _id: crypto.randomUUID(), turnKey: 'legacy', file }
+
     await world.deps.orders.create(legacy)
     world.saved.set(file.id, { file, bytes: new Uint8Array([0xff, 0xd8, 0xff]) })
 
@@ -302,7 +303,8 @@ function lifeOfAnOrder(stores: () => Stores) {
 
     expect(view).toMatchObject({ state: 'failed', problem: 'bad_file' })
     expect(view.file).toBeUndefined()
-    expect(world.saved.size).toBe(0)
+    expect(world.held.has(file.id)).toBe(true)
+    expect(await world.deps.files.saved(bot, file)).toBe(false)
     expect(world.calls.map(callOf)).toEqual(['submit'])
   })
 

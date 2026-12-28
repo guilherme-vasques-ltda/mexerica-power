@@ -166,6 +166,7 @@ export function imageWorld(
   const logs: unknown[] = []
   const frames: Record<string, unknown>[] = []
   const saved = new Map<string, { file: ImageFile; bytes: Uint8Array }>()
+  const held = new Set<string>()
   const key: StoredVoiceKey = {
     userId: bot.userId,
     provider: 'fal',
@@ -235,7 +236,12 @@ export function imageWorld(
 
         return file
       },
-      saved: (_bot, { id }) => Promise.resolve(saved.has(id)),
+      saved: (_bot, { id }) => Promise.resolve(saved.has(id) && !held.has(id)),
+      holdUnverified: (_bot, { id }) => {
+        held.add(id)
+
+        return Promise.resolve()
+      },
       drop: (_bot, { id }) => {
         saved.delete(id)
 
@@ -263,7 +269,7 @@ export function imageWorld(
     state.now = new Date(state.now.getTime() + ms)
   }
 
-  return { deps, state, keys, sealer: fakeSealer, calls, logs, frames, saved, count, pass }
+  return { deps, state, keys, sealer: fakeSealer, calls, logs, frames, saved, held, count, pass }
 }
 
 export const makerCtx = (
