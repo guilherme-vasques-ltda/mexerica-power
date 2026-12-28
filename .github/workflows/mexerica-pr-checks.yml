@@ -10,14 +10,14 @@ name: Mexerica PR checks
 # the pull request's commits, so a pull request cannot loosen the checks that
 # judge it. scripts, backend and desktop run the pull request's own code.
 #
-# After a merge, scripts, backend and desktop run again on main, and full-lint lints every file:
-# two pull requests that pass alone can still break each other. Merges that land while
-# main is being checked wait, and only the newest runs.
+# After a merge, scripts, backend and desktop run again on main: two pull requests
+# that pass alone can still break each other. Merges that land while main is being
+# checked wait, and only the newest runs.
 #
 # backend and desktop are matrices, one machine per task, so a pull request waits for
 # the slowest task and not for their sum. A matrix job succeeds only when every one of
 # its machines does, and that is the result `ok` reads. A pull request lints only the
-# files it changes (lint-changed.mjs).
+# files it changes (lint-changed.mjs); mexerica-full-lint.yml lints every file of main.
 #
 # The heavier suites run in `heavy-tests`, which stays off until a maintainer
 # sets the repository variable MEXERICA_HEAVY_TESTS_RUNNER (see that job).
@@ -405,56 +405,6 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test -race ./...
-
-  # Every file, on main only: one machine takes over ten minutes for one app.
-  full-lint:
-    name: Full lint (${{ matrix.app }} ${{ matrix.part }}/${{ matrix.parts }})
-    if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { app: backend, part: 1, parts: 4 }
-          - { app: backend, part: 2, parts: 4 }
-          - { app: backend, part: 3, parts: 4 }
-          - { app: backend, part: 4, parts: 4 }
-          - { app: desktop, part: 1, parts: 8 }
-          - { app: desktop, part: 2, parts: 8 }
-          - { app: desktop, part: 3, parts: 8 }
-          - { app: desktop, part: 4, parts: 8 }
-          - { app: desktop, part: 5, parts: 8 }
-          - { app: desktop, part: 6, parts: 8 }
-          - { app: desktop, part: 7, parts: 8 }
-          - { app: desktop, part: 8, parts: 8 }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-        if: matrix.app == 'desktop'
-        with:
-          version: 10
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: ${{ matrix.app == 'desktop' && 24 || 26 }}
-          package-manager-cache: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: matrix.app == 'backend'
-        with:
-          bun-version-file: .bun-version
-          no-cache: true
-      - name: Install dependencies
-        working-directory: apps/${{ matrix.app }}
-        run: ${{ matrix.app == 'desktop' && 'pnpm' || 'bun' }} install --frozen-lockfile
-      - name: Lint
-        working-directory: apps/${{ matrix.app }}
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-        run: node ../../scripts/mexerica/lint-shard.mjs ${{ matrix.part }} ${{ matrix.parts }}
 
   # The one check to require on main. It passes only when changes, dco, format
   # and scripts succeeded, each changed area succeeded, and only unchanged areas
