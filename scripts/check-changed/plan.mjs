@@ -6,9 +6,11 @@ const CODE = /\.(?:ts|tsx|mts|js|jsx|mjs|cjs)$/u
 const FORMATTED = /\.(?:js|jsx|mjs|cjs|ts|tsx|json|css|scss|html|md|ya?ml)$/iu
 
 export const LOCALES = 'apps/desktop/src/i18n/'
+// No code of the two apps imports these, so an edit there leaves their lint result standing.
+const NOT_READ_BY_APPS = /\.md$|^(?:apps\/(?:ios|android)|deploy|docs|scripts)\//u
 const LINT_SCOPES = [
-  { cwd: 'apps/backend', prefix: 'apps/backend/' },
-  { cwd: 'apps/desktop', prefix: 'apps/desktop/' },
+  { cwd: 'apps/backend', prefix: 'apps/backend/', ignores: NOT_READ_BY_APPS },
+  { cwd: 'apps/desktop', prefix: 'apps/desktop/', ignores: NOT_READ_BY_APPS },
   { cwd: '.', prefix: 'scripts/', keepPath: true },
 ]
 
@@ -16,7 +18,7 @@ export const under = (files, ...prefixes) =>
   files.some((file) => prefixes.some((prefix) => file.startsWith(prefix)))
 
 function lintSteps(files, fix) {
-  return LINT_SCOPES.flatMap(({ cwd, prefix, keepPath }) => {
+  return LINT_SCOPES.flatMap(({ cwd, prefix, keepPath, ignores }) => {
     const own = files.filter((file) => file.startsWith(prefix) && CODE.test(file))
 
     if (own.length === 0) return []
@@ -26,6 +28,7 @@ function lintSteps(files, fix) {
       {
         name: `lint ${cwd}`,
         cwd,
+        ignores,
         needs: path.join(cwd, 'node_modules/.bin/eslint'),
         command: ['node_modules/.bin/eslint', '--quiet', ...(fix ? ['--fix'] : []), ...names],
         hint: 'Over 300 lines? Move a cohesive part to a new file next to it; do not squeeze lines.',
