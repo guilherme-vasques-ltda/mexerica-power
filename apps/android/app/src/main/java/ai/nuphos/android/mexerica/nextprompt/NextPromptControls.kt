@@ -6,19 +6,20 @@ import ai.nuphos.android.ui.theme.IosText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,11 +38,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+
+/** The text itself is in the empty editor. Read it with the button for TalkBack. */
+@Composable
+internal fun UseSuggestion(text: String, tag: String, onUse: () -> Unit) {
+    val use = stringResource(R.string.mexerica_next_prompt_use)
+    TextButton(
+        onClick = onUse,
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp, maxWidth = 136.dp).testTag(tag)
+            .semantics { contentDescription = "$use: $text" },
+    ) {
+        Text(use, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 /**
  * The suggested next message above the composer: Use, Dismiss and the options menu. Hiding is per device;
@@ -85,29 +99,10 @@ fun NextPromptControls(
         if (offer != null) {
             Row(Modifier.fillMaxWidth().testTag("next-prompt-bar"), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val label = stringResource(R.string.composer_suggested_next)
-                val use = stringResource(R.string.mexerica_next_prompt_use)
-                // Same pill as the chip it replaces: tapping it fills the field and never sends.
-                Surface(
-                    onClick = { onAct(offer, true) },
-                    shape = CircleShape,
-                    color = colors.surfaceContainerHigh,
-                    modifier = Modifier.weight(1f, fill = false).testTag("composer-suggestion-chip")
-                        .semantics {
-                            contentDescription = "$label: ${offer.text}"
-                            onClick(label = use) { onAct(offer, true) }
-                        },
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(painterResource(R.drawable.composer_lucide_sparkles), contentDescription = null,
-                            modifier = Modifier.size(12.dp), tint = colors.secondary)
-                        Text(offer.text, style = IosText.footnote, color = colors.secondary, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                    }
-                }
+                UseSuggestion(offer.text, "composer-suggestion-chip") { onAct(offer, true) }
+                Spacer(Modifier.weight(1f))
                 IconButton(onClick = { if (onAct(offer, false)) view.announceForAccessibility(dismissed) },
-                    modifier = Modifier.size(32.dp).testTag("next-prompt-dismiss")) {
+                    modifier = Modifier.size(48.dp).testTag("next-prompt-dismiss")) {
                     Icon(painterResource(R.drawable.dock_lucide_x),
                         contentDescription = stringResource(R.string.mexerica_next_prompt_dismiss),
                         modifier = Modifier.size(16.dp), tint = colors.secondary)
@@ -140,7 +135,7 @@ private fun NextPromptMenu(
     var open by remember { mutableStateOf(false) }
     val hint = MaterialTheme.colorScheme.onSurfaceVariant
     Box {
-        IconButton(onClick = { open = true }, modifier = Modifier.size(32.dp).testTag("next-prompt-options")) {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp).testTag("next-prompt-options")) {
             Icon(painterResource(R.drawable.bot_access_sliders),
                 contentDescription = stringResource(R.string.mexerica_next_prompt_options),
                 modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
@@ -167,7 +162,7 @@ private fun NextPromptMenu(
     }
 }
 
-/** Settings -> Appearance: show or hide the suggestion on this device, for the signed-in account. */
+/** Settings -> Conversations: show or hide the suggestion on this device, for the signed-in account. */
 @Composable
 fun NextPromptSetting() {
     val context = LocalContext.current
@@ -178,6 +173,8 @@ fun NextPromptSetting() {
             Text(stringResource(R.string.composer_suggested_next), modifier = Modifier.semantics { heading() })
             Text(label, style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.mexerica_next_prompt_hide_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.mexerica_replies_space_hint), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = NextPromptPreference.shows(context, account),

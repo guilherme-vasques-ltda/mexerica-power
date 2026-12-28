@@ -27,14 +27,11 @@ export function handleComposerKeyDown(
 ): void {
   if (e.defaultPrevented || isComposingKey(e.nativeEvent, state.composingRef.current)) return
 
-  // Tab drops the whole suggestion in. It is an example prompt rather than a
-  // prefix of what you were typing, so there is nothing to complete word by
-  // word — and only while the box is still empty, or Tab would stop being the
-  // key that leaves the composer.
+  // Only an empty, idle editor can accept. Example prompts on Home keep Tab only.
   const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat
 
-  if (plain && state.canCompleteSuggestion) {
-    const insert = e.key === 'Tab'
+  if (plain && !opts.readOnly && state.canCompleteSuggestion) {
+    const insert = e.key === 'Tab' || (Boolean(state.nextPrompt) && e.key === 'ArrowRight')
     const dismiss = e.key === 'Escape'
 
     if (state.nextPrompt && (insert || dismiss) && opts.onNextPrompt?.(insert)) {

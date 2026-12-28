@@ -24,6 +24,7 @@ import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import {
+  mexericaDeliverableApprovalsEnabled,
   mexericaDeliverableCommentsEnabled,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
@@ -38,6 +39,7 @@ import { mexericaComputerUseConfig } from './config/mexerica-computer-use'
 import { mexericaWebrtcConfig } from './config/mexerica-webrtc'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
+import { mexericaModerationConfig } from './config/mexerica-moderation'
 import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
@@ -150,6 +152,7 @@ export const config = {
   mexericaEngineImpossibl: bool('MEXERICA_ENGINE_IMPOSSIBL', true),
   mexericaEngineConcentrate: bool('MEXERICA_ENGINE_CONCENTRATE', true),
   mexericaGestao: mexericaGestaoConfig(),
+  mexericaModeration: mexericaModerationConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
@@ -171,6 +174,7 @@ export const config = {
   mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaRewind: mexericaRewindEnabled(),
+  mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),

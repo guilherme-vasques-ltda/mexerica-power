@@ -35,12 +35,12 @@ try {
   await send(page, 'Confirmed: watch the release branch. E2E_ONBOARDING_COMPLETE E2E_DELIVERY:bot')
   await transcriptPost(page, 'POSTED E2E_DELIVERY:bot').waitFor()
   await page.getByText('Getting started', { exact: true }).first().waitFor({ state: 'hidden' })
-  await page.getByRole('tab', { name: 'Tasks' }).click()
-  await page.getByRole('button', { name: 'New task', exact: true }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
+  await page.getByRole('button', { name: 'New job', exact: true }).click()
   await send(page, `${LONG_TASK} E2E_DELIVERY:entry`)
   await page.getByText('ACK E2E_DELIVERY:entry').waitFor()
   // The More scenario uses its own row, independent of the Task list check.
-  await page.getByRole('button', { name: 'New task', exact: true }).click()
+  await page.getByRole('button', { name: 'New job', exact: true }).click()
   await send(page, `${MORE_TASK} E2E_DELIVERY:more`)
   await page.getByText('ACK E2E_DELIVERY:more').waitFor()
 

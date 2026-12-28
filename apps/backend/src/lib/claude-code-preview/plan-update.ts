@@ -13,7 +13,17 @@ export type PlanEntryStatus =
 
 export type PlanEntry = { content: string; status: PlanEntryStatus }
 
-export const PLAN_ENTRY_LIMIT = 50
+export type PlanReport = { entries: PlanEntry[]; partial?: boolean }
+
+export const PLAN_ENTRY_LIMIT = 200
+const LEGACY_PLAN_LIMIT = 50
+
+/** A stored list at the old limit could have lost steps before it was written. */
+export function reportedPlanPartial(partial: unknown, length: number): boolean | undefined {
+  if (partial === true || partial === false) return partial
+
+  return length === LEGACY_PLAN_LIMIT ? true : undefined
+}
 export const PLAN_ENTRY_TEXT_LIMIT = 200
 
 const PLAN_READ_LIMIT = 2000
@@ -62,21 +72,29 @@ const PLAN_STATUSES = new Set<string>([
  */
 export function parsePlanUpdate(
   payload: Record<string, unknown>,
-): { kind: 'agent'; update: { kind: 'plan'; entries: PlanEntry[] } } | null {
+): { kind: 'agent'; update: { kind: 'plan' } & PlanReport } | null {
   if (!Array.isArray(payload.entries) || fromSubAgent(payload)) return null
   const entries: PlanEntry[] = []
 
-  for (const value of payload.entries) {
+  for (const value of payload.entries.slice(0, PLAN_ENTRY_LIMIT)) {
     if (!value || typeof value !== 'object') return null
     const { content, status } = value as Record<string, unknown>
 
     if (typeof content !== 'string' || typeof status !== 'string' || !PLAN_STATUSES.has(status))
       return null
-    if (entries.length >= PLAN_ENTRY_LIMIT) continue
     const text = stepText(content)
 
     if (text) entries.push({ content: text, status: status as PlanEntryStatus })
   }
 
-  return { kind: 'agent', update: { kind: 'plan', entries } }
+  const partial = payload.entries.length > PLAN_ENTRY_LIMIT
+
+  return {
+    kind: 'agent',
+    update: {
+      kind: 'plan',
+      entries,
+      ...(partial || entries.length === LEGACY_PLAN_LIMIT ? { partial } : {}),
+    },
+  }
 }

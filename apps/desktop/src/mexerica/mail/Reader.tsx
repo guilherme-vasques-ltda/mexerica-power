@@ -23,6 +23,7 @@ import { formatBytes } from '../../views/cloud/shared'
 import { mailClient } from './client'
 import { describeMailError, mailError, mailErrorCode } from './errors'
 import { longDate, subjectText } from './format'
+import { FollowUpButton } from './FollowUpButton'
 import { MessageFrame } from './MessageFrame'
 import { personName } from './model'
 import { AccountDot, ListSkeleton } from './parts'
@@ -154,6 +155,7 @@ function Toolbar({
 export function Reader({
   scope,
   open,
+  followUps,
   accounts,
   busy,
   onBack,
@@ -162,6 +164,7 @@ export function Reader({
   onShowImages,
 }: {
   scope: MailScope
+  followUps?: true
   open: OpenMessage
   accounts: MailAccount[]
   busy: boolean
@@ -206,6 +209,12 @@ export function Reader({
     <article className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 @5xl/mail:p-6">
       {back}
       <Toolbar message={message} busy={busy} answers={answers} onAct={onAct} />
+      {followUps &&
+        account?.provider === 'gmail' &&
+        account.direct?.includes('read') &&
+        !account.off && (
+          <FollowUpButton scope={scope} address={account.address} message={message} />
+        )}
       <header className="shrink-0 space-y-1">
         <h2 dir="auto" className="text-[22px] font-semibold break-words text-primary">
           {subjectText(message.subject)}

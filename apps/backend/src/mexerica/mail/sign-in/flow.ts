@@ -257,7 +257,11 @@ export async function completeSignIn(
 export async function leaveDirect(scope: MailScope, id: string, deps: SignInDeps = {}) {
   const before = await mailAccounts().findOneAndUpdate(
     { ...owned(scope), _id: id, provider: 'gmail', direct: { $exists: true } },
-    { $unset: { direct: '' }, $set: { status: 'connected' }, $inc: { revision: 1 } },
+    {
+      $unset: { direct: '', followUps: '', followUpVersion: '' },
+      $set: { status: 'connected' },
+      $inc: { revision: 1 },
+    },
     { returnDocument: 'before' },
   )
 

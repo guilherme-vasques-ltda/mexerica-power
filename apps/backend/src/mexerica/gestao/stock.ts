@@ -1,18 +1,22 @@
 // The machine stock and its orders, for the owner's role only. The rules are the stock's own
-// (`../cloud-stock`): here only what the panel may see is picked, field by field, so nothing about
+// (`../cloud-stock`, and `../cloud-checkout` for what the sale confirmed): here only what the panel may see is picked, field by field, so nothing about
 // the buying team or person leaves, and what the panel sends is checked before it goes in.
 import { AppError } from '@/lib/errors'
 
+import { saleSummaries } from '../cloud-checkout/summary'
 import { eligibleMachines } from '../cloud-stock/machines'
 import { addStockMachine, listStock, setStockMachine } from '../cloud-stock/operator'
 import { SIGNAL_MAX_AGE_MS, STOCK_OFFER, stockMachines } from '../cloud-stock/store'
 
+import { enrollOperations } from './stock-enroll'
+
 import type { StockMachine, StockOrder } from '../cloud-stock/store'
 import type { Operation, OperationResult } from './operations'
+import type { EnrollDeps } from './stock-enroll'
 
 /** A reservation older than this and still not linked is shown as stuck. */
 export const STALLED_RESERVATION_MS = 30 * 60_000
-/** How many of each the stock hands over at once. */
+/** How many of each the stock and the sale hand over at once. */
 const PAGE = 500
 
 /** Slugs and contract references only: no dot, colon, space or at sign, so no address fits. */
@@ -42,6 +46,18 @@ function stateOf(machine: StockMachine, order: StockOrder | undefined, free: boo
   return 'unfit'
 }
 
+/** The reasons the sale writes for waiting; any other text stays on the server. */
+const BLOCKS = [
+  'session_unconfirmed',
+  'provider_mismatch',
+  'payment_not_confirmed',
+  'paid_after_release',
+  'machine_unavailable',
+  'forbidden',
+]
+
+type Sale = Awaited<ReturnType<typeof saleSummaries>>[number]
+
 /** Why a reservation will not become a delivery by itself. */
 function attentionOf(order: StockOrder, machine: StockMachine | undefined, now: Date) {
   if (order.status !== 'reserved') return null
@@ -54,20 +70,55 @@ function attentionOf(order: StockOrder, machine: StockMachine | undefined, now: 
     signalOf(machine, now) === 'recent'
 
   if (!ready) return 'machine'
-
   // The sale side's own deadline, when it gave one. It never frees the machine by itself.
   if (order.expiresAt) return order.expiresAt <= now ? 'expired' : null
 
   return now.getTime() - order.createdAt.getTime() > STALLED_RESERVATION_MS ? 'stalled' : null
 }
 
+/**
+ * One order from what the stock holds and what the sale confirmed. A released order is no longer
+ * in the stock, so only the sale still has it.
+ */
+function orderView(
+  order: StockOrder | undefined,
+  sale: Sale | undefined,
+  machine: StockMachine | undefined,
+  now: Date,
+) {
+  const sold = sale?.state === 'linked' || sale?.state === 'released' ? sale.state : 'reserved'
+  const blockedBy = sale?.blockedBy ?? null
+
+  return {
+    id: (order?._id ?? sale?.orderId)!,
+    machineId: (order?.machineId ?? sale?.machineId)!,
+    // Only which offer: the price and billing country of the quote are the buyer's.
+    offerId: order?.quote.offerId ?? null,
+    status: order?.status ?? sold,
+    checkout: sale?.state ?? null,
+    // No sale record means nobody knows whether it was paid.
+    payment: sale?.payment ?? ('unknown' as const),
+    blockedBy: blockedBy && (BLOCKS.includes(blockedBy) ? blockedBy : 'other'),
+    attention: order ? attentionOf(order, machine, now) : null,
+    createdAt: (order?.createdAt ?? sale!.createdAt).toISOString(),
+    expiresAt: order?.expiresAt?.toISOString() ?? null,
+    checkoutOpenedAt: sale?.checkoutOpenedAt?.toISOString() ?? null,
+    confirmedAt: sale?.confirmedAt?.toISOString() ?? null,
+    closedAt: sale?.closedAt?.toISOString() ?? null,
+    linkedAt: order?.linkedAt?.toISOString() ?? null,
+  }
+}
+
 export function stockView(
   stock: { machines: StockMachine[]; orders: StockOrder[] },
+  sales: Sale[],
   eligible: ReadonlySet<string>,
   now: Date,
 ) {
   const orders = new Map(stock.orders.map((order) => [order.machineId, order]))
   const machines = new Map(stock.machines.map((machine) => [machine._id, machine]))
+  const byOrder = new Map(sales.map((sale) => [sale.orderId, sale]))
+  const held = new Set(stock.orders.map((order) => order._id))
 
   return {
     generatedAt: now.toISOString(),
@@ -93,20 +144,15 @@ export function stockView(
       createdAt: machine.createdAt.toISOString(),
       state: stateOf(machine, orders.get(machine._id), eligible.has(machine._id), now),
     })),
-    orders: stock.orders.map((order) => ({
-      id: order._id,
-      machineId: order.machineId,
-      // Only which offer: the price and billing country of the quote are the buyer's.
-      offerId: order.quote.offerId,
-      status: order.status,
-      createdAt: order.createdAt.toISOString(),
-      expiresAt: order.expiresAt?.toISOString() ?? null,
-      linkedAt: order.linkedAt?.toISOString() ?? null,
-      // No order keeps whether it was paid, so the panel is told that nobody knows.
-      payment: 'unknown' as const,
-      attention: attentionOf(order, machines.get(order.machineId), now),
-    })),
-    truncated: stock.machines.length >= PAGE || stock.orders.length >= PAGE,
+    orders: [
+      ...stock.orders.map((order) =>
+        orderView(order, byOrder.get(order._id), machines.get(order.machineId), now),
+      ),
+      ...sales
+        .filter((sale) => !held.has(sale.orderId))
+        .map((sale) => orderView(undefined, sale, machines.get(sale.machineId), now)),
+    ],
+    truncated: stock.machines.length >= PAGE || stock.orders.length >= PAGE || sales.length >= PAGE,
   }
 }
 
@@ -119,8 +165,9 @@ const eligibleIds = async (now: Date) =>
     ).map((machine) => machine._id),
   )
 
-export type StockDeps = {
+export type StockDeps = EnrollDeps & {
   list?: typeof listStock
+  sales?: typeof saleSummaries
   eligible?: typeof eligibleIds
   add?: typeof addStockMachine
   set?: typeof setStockMachine
@@ -128,6 +175,7 @@ export type StockDeps = {
 
 export function stockOperations(deps: StockDeps = {}): Record<string, Operation> {
   const list = deps.list ?? listStock
+  const sales = deps.sales ?? saleSummaries
   const eligible = deps.eligible ?? eligibleIds
   const add = deps.add ?? addStockMachine
   const set = deps.set ?? setStockMachine
@@ -135,6 +183,7 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
     typeof value === 'string' && MACHINE_ID.test(value) ? value : null
 
   return {
+    ...enrollOperations(deps),
     'GET /v1/stock': {
       action: 'stock.list',
       capability: 'stock.read',
@@ -142,7 +191,13 @@ export function stockOperations(deps: StockDeps = {}): Record<string, Operation>
       run: async ({ decision, now }) => {
         const { id, role } = decision.operator
 
-        return { body: stockView(await list({ id, role }, now), await eligible(now), now) }
+        // The stock refuses any other role before the sale is read.
+        const stock = await list({ id, role }, now)
+
+        const view = stockView(stock, await sales(PAGE), await eligible(now), now)
+
+        // Whether the panel may offer an install code.
+        return { body: { ...view, enrollment: Boolean(deps.confirmEnrollment) } }
       },
     },
     'POST /v1/stock/add': {

@@ -124,6 +124,7 @@ enum ServerErrorCopy {
         case "otp_cooldown": key = "Too many codes requested — try again later"
         case "unauthorized": key = "Invalid or expired session. Sign in again."
         case "runtime_offline": key = "The computer is offline. Open it and try again."
+        case "direct_contact_blocked": key = "Direct contact is blocked in this team."
         case "validation_error": key = "Invalid input"
         case "internal_error": key = "Internal server error"
         case "sign_in_failed": key = "Sign-in failed. Use your existing sign-in method or try again."

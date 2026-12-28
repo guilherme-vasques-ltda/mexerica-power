@@ -374,7 +374,7 @@ const places: Place[] = [
   },
   {
     name: 'Grok routine key',
-    title: 'Could not save the routine. Check the address and key.',
+    title: 'Could not save the routine.',
     save: async () => {
       const { GrokBell } = await import('./bot-bridge/GrokBell')
 

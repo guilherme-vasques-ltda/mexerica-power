@@ -106,10 +106,10 @@ try {
   await botName.waitFor()
 
   // This computer's runtime first, then OpenCode on the free computer, named "Computer 1".
-  const picker = page.getByRole('button', { name: /^Runtime: / })
+  const picker = page.getByRole('button', { name: /^AI: / })
 
   await picker.waitFor()
-  assert.equal(await picker.getAttribute('aria-label'), `Runtime: ${CLAUDE}`)
+  assert.equal(await picker.getAttribute('aria-label'), `AI: ${CLAUDE}`)
   await picker.click()
   await page.getByRole('menuitem', { name: CLAUDE, exact: true }).waitFor()
   await page.getByRole('menuitem', { name: 'OpenCode', exact: true }).waitFor()
@@ -117,10 +117,10 @@ try {
   await shot(page, '5-first-bot-runtime-menu')
   // Picking OpenCode (Computer 1) changes the chip; picking Claude Code returns to this computer.
   await page.getByRole('menuitem', { name: 'OpenCode', exact: true }).click()
-  assert.equal(await picker.getAttribute('aria-label'), 'Runtime: OpenCode')
+  assert.equal(await picker.getAttribute('aria-label'), 'AI: OpenCode')
   await picker.click()
   await page.getByRole('menuitem', { name: CLAUDE, exact: true }).click()
-  assert.equal(await picker.getAttribute('aria-label'), `Runtime: ${CLAUDE}`)
+  assert.equal(await picker.getAttribute('aria-label'), `AI: ${CLAUDE}`)
 
   await botName.fill('Tour Bot')
   await page.getByRole('button', { name: 'Create', exact: true }).click()

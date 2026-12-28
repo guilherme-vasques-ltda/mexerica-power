@@ -8,6 +8,8 @@ import { db } from '@/lib/db'
 
 import { mongoImageMethods } from './image-store'
 
+import type { ModerationTarget } from '../moderation/targets'
+
 export const REPORT_KINDS = ['bug', 'feature'] as const
 export type ReportKind = (typeof REPORT_KINDS)[number]
 
@@ -17,7 +19,7 @@ export type TicketStatus = (typeof TICKET_STATUSES)[number]
 export type ReportStatus = 'proposed' | 'dismissed' | 'expired' | TicketStatus
 
 /** Where a report came from: the Bot offered it, or the person asked with @dev. */
-export type ReportOrigin = 'bot' | 'dev'
+export type ReportOrigin = 'bot' | 'dev' | 'moderation'
 
 export type IssueLink = { state: 'created'; identifier: string; url: string } | { state: 'failed' }
 
@@ -27,6 +29,7 @@ export type SupportReport = {
   teamId: string
   sessionId: string
   origin: ReportOrigin
+  moderationTarget?: ModerationTarget
   kind: ReportKind
   title: string
   description: string
@@ -107,10 +110,24 @@ export const SEND_INTERVAL_MS = 5 * 60_000
 export const SENDS_PER_DAY = 5
 const DAY_MS = 86_400_000
 const SENT_STATUSES: ReportStatus[] = [...TICKET_STATUSES]
+/** What a person wrote in the support chat is read and answered only in the management area. */
+const FROM_CARD = {
+  $or: [
+    { origin: { $in: ['bot', 'dev'] satisfies ReportOrigin[] } },
+    { origin: { $exists: false } },
+  ],
+}
 
 export const supportReports = () => db().collection<SupportReport>('mexerica_support_tickets')
 
-type QuotaDoc = { _id: string; sent: Date[]; lastAt: Date }
+type QuotaDoc = {
+  _id: string
+  sent: Date[]
+  lastAt: Date
+  /** The support chat's own counts, beside the report card's. */
+  chatTickets?: Date[]
+  chatMessages?: Date[]
+}
 
 export const supportQuotas = () => db().collection<QuotaDoc>('mexerica_support_ticket_quota')
 
@@ -166,7 +183,7 @@ export const mongoSupportReportStore: SupportReportStore = {
   async get(id) {
     const _id = objectId(id)
 
-    return _id ? await supportReports().findOne({ _id }) : null
+    return _id ? await supportReports().findOne({ _id, ...FROM_CARD }) : null
   },
   async decide(id, userId, to, facts, now) {
     const _id = objectId(id)
@@ -203,6 +220,7 @@ export const mongoSupportReportStore: SupportReportStore = {
     const before = filter.before ? objectId(filter.before) : null
     const rows = await supportReports()
       .find({
+        ...FROM_CARD,
         status: filter.status ? filter.status : { $in: SENT_STATUSES },
         ...(before ? { _id: { $lt: before } } : {}),
       })
@@ -223,7 +241,7 @@ export const mongoSupportReportStore: SupportReportStore = {
     const fix = status === 'resolved' && fixedIn ? fixedIn : undefined
 
     return await supportReports().findOneAndUpdate(
-      { _id, status: { $in: SENT_STATUSES } },
+      { _id, ...FROM_CARD, status: { $in: SENT_STATUSES } },
       {
         $set: {
           status,

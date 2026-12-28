@@ -188,6 +188,9 @@ export function toMessageSearchHit(
             ...(match.attachment.groupId ? { groupId: match.attachment.groupId } : {}),
             ...(match.attachment.fileId ? { fileId: match.attachment.fileId } : {}),
             ...(match.attachment.mimeType ? { mimeType: match.attachment.mimeType } : {}),
+            ...(inside && !zipped && match.attachment.missingPages?.length
+              ? { missingPages: match.attachment.missingPages }
+              : {}),
             ...(zipped ? { inside: zipped.name } : inside ? { page: inside.page } : {}),
           },
         }

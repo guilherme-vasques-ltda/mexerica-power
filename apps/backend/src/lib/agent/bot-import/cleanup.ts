@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { GridFSBucket } from 'mongodb'
 
 import { db } from '@/lib/db'
@@ -6,9 +7,12 @@ import { logError } from '@/lib/observability'
 import type { ObjectId } from 'mongodb'
 
 export async function cleanupExpiredBotImports() {
-  const collection = db().collection<{ _id: string; fileId: ObjectId; stagedRemoved?: boolean }>(
-    'agent_bot_imports',
-  )
+  const collection = db().collection<{
+    _id: string
+    fileId: ObjectId
+    stagedRemoved?: boolean
+    manifest?: { source: { application: string } }
+  }>('agent_bot_imports')
   const expired = await collection
     .find({
       expiresAt: { $lte: new Date() },
@@ -28,7 +32,12 @@ export async function cleanupExpiredBotImports() {
         expiresAt: { $lte: new Date() },
         stagedRemoved: { $ne: true },
       },
-      { $set: { stagedRemoved: true } },
+      {
+        $set: { stagedRemoved: true },
+        ...(batch.manifest?.source.application === 'mexerica-migration'
+          ? { $unset: { manifest: '', avatars: '' } }
+          : {}),
+      },
     )
 
     if (!claimed.matchedCount) continue

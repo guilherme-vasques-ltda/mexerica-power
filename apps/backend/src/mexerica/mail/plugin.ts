@@ -3,6 +3,7 @@ import { config } from '@/config'
 
 import { Denied, defaultLifecycle } from '../plugins/platform/lifecycle'
 
+import { clearFollowUps } from './clear-follow-ups'
 import { mailErrors } from './errors'
 import { MAIL_ID, mailManifest } from './manifest'
 
@@ -68,7 +69,13 @@ export async function activateMail(scope: MailScope): Promise<boolean> {
   return result.state === 'active'
 }
 
-export const deactivateMail = (scope: MailScope) => lifecycle.deactivate(operation(scope))
+export async function deactivateMail(scope: MailScope) {
+  const state = await lifecycle.deactivate(operation(scope))
+
+  await clearFollowUps(scope)
+
+  return state
+}
 
 /** Runs one mail operation while the plugin is on; switched off meanwhile, its result is dropped. */
 export async function runMail<T>(scope: MailScope, work: (run: MailRun) => Promise<T>): Promise<T> {

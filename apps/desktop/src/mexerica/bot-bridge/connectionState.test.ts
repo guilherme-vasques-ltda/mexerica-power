@@ -171,16 +171,20 @@ test('with no date, nothing moves past sent: not the bell, the last visit nor wa
   assert.deepEqual(shown(missed, 1), { kind: 'missed' })
 })
 
-test('delivery is kept only for Grok and Muse, never on a paused conversation', () => {
+test('delivery is shown for bridge providers, never on a paused conversation or API agent', () => {
   const answeredAt = '2026-12-19T11:59:30Z'
 
-  assert.deepEqual(shown(withRequest({ answeredAt }, { providerId: 'muse' }), 1), {
-    kind: 'answered',
-    at: answeredAt,
-  })
-  const dots = withDelivery([withRequest({ answeredAt }, { providerId: 'dots' })], 1)[0]
+  for (const providerId of ['grok', 'muse', 'dots'] as const)
+    assert.deepEqual(shown(withRequest({ answeredAt }, { providerId }), 1), {
+      kind: 'answered',
+      at: answeredAt,
+    })
+  for (const providerId of ['capy', 'devin'] as const)
+    assert.equal(
+      withDelivery([withRequest({ answeredAt }, { providerId })], 1)[0].conversations[0].delivery,
+      undefined,
+    )
 
-  assert.equal(dots.conversations[0].delivery, undefined)
   const paused = withRequest({ answeredAt })
 
   paused.conversations[0].paused = true
@@ -189,6 +193,19 @@ test('delivery is kept only for Grok and Muse, never on a paused conversation', 
     withDelivery([withRequest({ answeredAt })], 1)[0].conversations[0].delivery?.requestId,
     requestId,
   )
+})
+
+test('Dots keeps the visit and waiting states from servers without Dots receipts', () => {
+  const seenAt = '2026-12-19T11:58:00Z'
+  const dots = { providerId: 'dots' as const, seenAt, bell: undefined }
+
+  assert.deepEqual(shown(link(dots), 1), { kind: 'seen', at: seenAt })
+  assert.deepEqual(shown(link(dots, true), 1), { kind: 'waiting' })
+  assert.deepEqual(shown(withRequest({ fetchedAt: seenAt }, dots), undefined), { kind: 'waiting' })
+  assert.deepEqual(shown(withRequest({ fetchedAt: seenAt }, dots), 1), {
+    kind: 'fetched',
+    at: seenAt,
+  })
 })
 
 test('the words never claim a visit, a reading or a reply that no date proves', () => {

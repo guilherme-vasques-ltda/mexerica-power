@@ -81,6 +81,12 @@ In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only
 - **Turned on by default;** a self-hosted server can turn it off. Your guide goes when your account is deleted, and both go when the team is deleted.
 - **One request's model choice comes first:** if you pick a model with `@Model name` in the composer before asking Berga, that choice applies to the helper jobs of that request only and takes precedence over the guides. It never changes your chat's model, and a model that is unavailable or not allowed is still refused; Berga then uses the normal guide and tells you. Turn the suggestion off in **Settings → You → Suggest models in @** (on by default).
 
+## Private email follow-ups (Desktop preview, off by default)
+
+When the server offers this preview, turn on **Email** in Berga's notices and use **Reminder** on a one-to-one message in a directly connected Gmail account. Confirm the account, other person, local deadline and permission to read this conversation including Sent. Your own reply is checked one hour early. For a sent message, choose a reply or an approval by number in the subject. “I'll take a look” is a reply, not an approval.
+
+Open Berga's private side conversation for due reminders or the Control tower's notices for scheduled ones. Checks run only while these views are open, outside quiet hours and focus. A draft can be edited and copied. **Open** the source to **Edit** the reminder. **Snooze** defers a check by one hour. **Dismiss** ends it. Turning off Email, its notices or disconnecting the account ends its reminders. A check that cannot confirm the answer asks for review. No automatic sends, public notices or changes to project commitments. Bots cannot read this panel or set the reminder on someone's behalf.
+
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.
@@ -90,3 +96,7 @@ Configured in **Settings → Appearance → Notices and focus** or **Notice sett
 - **Daily summary:** on by default, **uses no AI**, backs off automatically when not opened (`1, 1, 2, 4, 7` days). Before each slower step, the summary says in how many days the next one comes. **Keep daily**, on that summary on Desktop, iPhone and Android, fixes it at every day; the switch with the same name undoes it, in the notice settings on Desktop and in the **Control tower** on the phone. Open decisions and urgent notices show the same day at any pace.
 - **Learning from answers (Desktop, iPhone and Android):** a notice about e-mail, a meeting or an unblocked pull request takes **Sooner**, **Later** or **Not needed** (meetings have no **Later**). **Two equal answers in a row** within **14 days**, about two different notices of the same kind and trigger, become a rule; it uses no AI. **Later** keeps the notice for the daily summary while the summary is on and comes every day; otherwise the notice shows when it happens. Waiting notices are under **Kept for the daily summary**. Every rule shows in **What Berga learned**, in the notice settings on Desktop and in the **Control tower** on the phone, with **Undo**, up to **20 rules**. A rule ends when its trigger is deleted or its filter changes. Open decisions, changed meetings, blocked pull requests and source problems are **never silenced**, and quiet hours, focus and Do not disturb come before any rule. Bots cannot read or change the rules.
 - **Focus mode:** off by default; holds non-urgent notices until turned off. Imminent meetings (**≤ 4 minutes**) may still interrupt.
+
+### A delegated job is waiting for usage
+
+On Desktop, **Usage limit reached** on a delegated step in the Control tower means the queue of that specific job is waiting for usage to become available. Open the request to identify the step. A question for you takes priority. The notice clears on refresh after work resumes. Do not infer a reset time, change services or ask the person to send the job again.

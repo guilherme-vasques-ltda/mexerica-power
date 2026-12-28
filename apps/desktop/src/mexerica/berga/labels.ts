@@ -1,7 +1,7 @@
 import { t } from '../../i18n/index.ts'
 import { clockLabel } from '../clock-format/preference.ts'
 
-import { pausedStepCount, requestNeedsYou } from './request-status.ts'
+import { hasUsageHold, pausedStepCount, requestNeedsYou } from './request-status.ts'
 import { stepProgress } from './tower-model.ts'
 import { untilEndLabel } from './until-labels.ts'
 
@@ -29,6 +29,7 @@ export function pauseLabel(request: BergaRequest) {
 /** A request's state on its own: a failed request paused by outcomes needs the person. */
 export function requestStatusLabel(request: BergaRequest): string {
   if (requestNeedsYou(request)) return t('Needs you')
+  if (hasUsageHold(request)) return t('Usage limit reached')
 
   return request.status === 'attention'
     ? anyStatusLabel(request.status)
@@ -224,7 +225,9 @@ export function outcomeKindLabel(kind: BergaOutcomeKind): string {
 }
 
 /** A step's state in words: its outcome when it closed with one, else the server status as before. */
-export function stepLabel(step: Pick<BergaStep, 'status' | 'outcome'>): string {
+export function stepLabel(step: Pick<BergaStep, 'status' | 'outcome' | 'usageHeld'>): string {
+  if (step.usageHeld && !step.outcome) return t('Usage limit reached')
+
   return step.outcome ? outcomeKindLabel(step.outcome.kind) : anyStatusLabel(step.status)
 }
 

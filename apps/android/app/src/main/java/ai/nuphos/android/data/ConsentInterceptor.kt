@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.legal.LegalConsentRefresh
 import ai.nuphos.android.mexerica.voice.isVoiceKeyOwnerRequest
 import ai.nuphos.android.session.AiAccess
 import okhttp3.Interceptor
@@ -25,8 +26,10 @@ class ConsentInterceptor : Interceptor {
             .header("x-mexerica-legal-consent", "1")
             .header("x-mexerica-ai-consent-version", AccountApi.AI_CONSENT_VERSION)
             .header("x-nuphos-ai-consent-version", AccountApi.AI_CONSENT_VERSION).build())
-        if (response.code == 403 && response.peekBody(4096).string().contains("ai_consent_required")) {
-            AiAccess.revokeIfCurrent(bearer, revision)
+        if (response.code == 403) {
+            val body = response.peekBody(4096).string()
+            if (body.contains("ai_consent_required")) AiAccess.revokeIfCurrent(bearer, revision)
+            LegalConsentRefresh.onForbidden(bearer, body)
         }
         return response
     }

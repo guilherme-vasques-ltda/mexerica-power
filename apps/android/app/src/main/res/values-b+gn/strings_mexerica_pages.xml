@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">Ndaikatúi oñemoherakuã pe página</string>
     <string name="mexerica_pages_empty_card">Ne’ĩra eremoherakuã mba’eve. Ejerure peteĩ Bot-pe página ha eiporavo Omoherakuã itarhétape.</string>
     <string name="mexerica_pages_outdated_card">Drive-pe oĩ versión ipyahuvéva. Embopyahu itarhéta rupive chat-pe.</string>
+    <string name="mexerica_pages_renew">Embopyahu páhina</string>
+    <string name="mexerica_pages_deletion_incomplete">Oñemboguepa’ỹre</string>
+    <string name="mexerica_pages_delete_all">Oñembogue opa ára g̃uarã pe páhina ha opaite versión Bot Drive-pe.</string>
+    <string name="mexerica_pages_expires">Ovensévo: %1$s</string>
+    <string name="mexerica_pages_expired">Oñemohu’ãma</string>
 </resources>

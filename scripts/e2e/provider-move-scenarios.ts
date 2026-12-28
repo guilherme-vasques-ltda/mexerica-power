@@ -74,7 +74,7 @@ export const providerMoveScenarios: Scenario[] = [
         await pickAgent(page, 'E2E Codex agent', 'Codex')
         await page
           .getByText(
-            'moved this task from Claude Code in E2E fixture agent to Codex in E2E Codex agent',
+            'moved this job from Claude Code in E2E fixture agent to Codex in E2E Codex agent',
           )
           .filter({ visible: true })
           .waitFor()
@@ -104,7 +104,7 @@ export const providerMoveScenarios: Scenario[] = [
         await pickAgent(page, 'E2E fixture agent')
         await page
           .getByText(
-            'moved this task from Codex in E2E Codex agent to Claude Code in E2E fixture agent',
+            'moved this job from Codex in E2E Codex agent to Claude Code in E2E fixture agent',
           )
           .filter({ visible: true })
           .waitFor()

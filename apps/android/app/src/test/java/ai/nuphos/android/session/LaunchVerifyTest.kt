@@ -7,6 +7,7 @@ import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.SavedAccount
 import ai.nuphos.android.data.TokenStore
+import ai.nuphos.android.mexerica.legal.LegalConsentRefresh
 import ai.nuphos.android.model.NuphosUser
 import android.app.Application
 import android.os.Looper
@@ -292,6 +293,43 @@ class LaunchVerifyTest {
         answer(ME, 200, user())
         until("Home") { home }
         assertFalse(auth.legalConsentSupported)
+    }
+
+    @Test fun anOpenAppShowsTheNewConsentWhenTheServerRefusesAPost() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(true))
+        answer(ME, 200, user())
+        until("Home") { home }
+        settle()
+
+        val refusal = """{"error":{"code":"legal_consent_required"}}"""
+        LegalConsentRefresh.onForbidden("other-account", refusal)
+        LegalConsentRefresh.onForbidden(token, """{"error":{"code":"forbidden","message":"legal_consent_required"}}""")
+        settle()
+        assertEquals(1, count(LEGAL))
+        assertTrue(home)
+
+        LegalConsentRefresh.onForbidden(token, refusal)
+        until("stale Home closes") { !home }
+        answer(LEGAL, 200, legal(false), nth = 2)
+        until("new consent displayed") { auth.legalConsentLoaded && !auth.legalConsentAccepted }
+        assertFalse(home)
+    }
+
+    @Test fun aBackgroundedAppChecksTheNewConsentWhenItResumes() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(true))
+        answer(ME, 200, user())
+        until("Home") { home }
+        settle()
+
+        auth.onHostResumed()
+        answer(LEGAL, 200, legal(false), nth = 2)
+        answer(AI, 200, ai(true), nth = 2)
+        until("new consent displayed") { auth.legalConsentLoaded && !auth.legalConsentAccepted }
+        assertFalse(home)
     }
 
     @Test fun aReadStartedByAResumeIsNeverOverwrittenByTheOlderOne() {

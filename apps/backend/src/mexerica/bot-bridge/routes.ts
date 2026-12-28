@@ -7,7 +7,7 @@ import { authenticateSession, authenticateToken } from '@/lib/identity/auth'
 import { redisEnabled } from '@/lib/redis'
 
 import { agentRemotes, agentStatus, connectAgent, disconnectAgent, openAgent } from './agents'
-import { setBell, switchBell, testBell } from './bell'
+import { BellSetupError, setBell, switchBell, testBell } from './bell'
 import { attach, enroll, invite, list, pause, revoke, rotate, schedule } from './channel'
 import { connector } from './connector'
 import { createOriginalMcp } from './mcp'
@@ -72,13 +72,12 @@ export function createBotBridge({
 
   app.onError((error, c) => {
     c.header('Cache-Control', 'no-store')
-    if (error instanceof AppError && error.status < 500)
-      return c.json(
-        { error: { code: error.code, message: 'Operação indisponível.' } },
-        error.status,
-      )
+    const message = error instanceof BellSetupError ? error.message : 'Operação indisponível.'
 
-    return c.json({ error: { code: 'bridge_temporary', message: 'Operação indisponível.' } }, 503)
+    if (error instanceof BellSetupError || (error instanceof AppError && error.status < 500))
+      return c.json({ error: { code: error.code, message } }, error.status)
+
+    return c.json({ error: { code: 'bridge_temporary', message } }, 503)
   })
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')

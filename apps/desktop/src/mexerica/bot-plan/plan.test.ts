@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { normalizePlan, PLAN_ITEM_LIMIT, PLAN_TEXT_LIMIT, planProgress } from './plan.ts'
+import { PLAN_ITEM_LIMIT, PLAN_TEXT_LIMIT, planProgress, readPlan } from './plan.ts'
+
+const normalizePlan = (input: unknown) => readPlan(input)?.items ?? null
 
 const todo = (content: string, status: string) => ({ content, status, activeForm: `${content}…` })
 
@@ -126,15 +128,17 @@ test('a status named like an object property is not a status', () => {
     assert.equal(normalizePlan({ todos: [todo('Um', status)] }), null, status)
 })
 
-test('a long list keeps its first steps', () => {
-  const items = normalizePlan({
+test('a list beyond the display limit marks that some steps are missing', () => {
+  const plan = readPlan({
     todos: Array.from({ length: PLAN_ITEM_LIMIT + 10 }, (_, i) =>
-      todo(`Passo ${String(i)}`, 'pending'),
+      todo(`Passo ${String(i)}`, 'completed'),
     ),
   })
 
-  assert.equal(items?.length, PLAN_ITEM_LIMIT)
-  assert.equal(items?.[0].text, 'Passo 0')
+  assert.equal(plan?.items.length, PLAN_ITEM_LIMIT)
+  assert.equal(plan.items[0].text, 'Passo 0')
+  assert.equal(plan.partial, true)
+  assert.equal(planProgress(plan.items, plan.partial).finished, false)
 })
 
 const steps = (...statuses: string[]) =>

@@ -32,6 +32,9 @@ import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { GameChat, useGames } from '../../mexerica/games/GameChat'
+import { MotionChat } from '../../mexerica/motion/MotionPost'
+import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
@@ -199,6 +202,23 @@ export function ChannelPane({
   useBotDesktops(teamId, channelId, bot, botState, botOwned)
   useRememberBotCommands(controls.runtimeControl?.value?.id, botState?.commands)
   const stored = detail?.messages ?? EMPTY_MESSAGES
+  const games = useGames(
+    teamId,
+    user.id,
+    channelId,
+    botOwned && !externalDirect ? bot : undefined,
+    prompt.actions,
+    visible,
+  )
+  const motion = useMotionDock({
+    teamId,
+    userId: user.id,
+    channelId,
+    bot: canKeepVideo ? bot : undefined,
+    messages: stored,
+    actions: prompt.actions,
+    visible,
+  })
   const { pending, ...sending } = useSendingPosts({ userId: user.id, teamId, channelId }, stored)
   const messages = useMemo(
     () => (pending.length === 0 ? stored : [...stored, ...pending]),
@@ -463,7 +483,10 @@ export function ChannelPane({
     active: preparingFirstReply,
   })
   // Mexerica (MEP-1770): what else waits for the person comes before suggested replies.
+  const [readyDraft, setReadyDraft] = useState<string>()
+  const draftKey = composerDraftKey(teamId, channelId)
   const replies = useReplySuggestions(teamId, channelId, messages, {
+    empty: Boolean(composer) && readyDraft === draftKey,
     free:
       Boolean(visible && bot && botOwned && detail && !detail.readOnly) &&
       !replying &&
@@ -513,6 +536,8 @@ export function ChannelPane({
         }
         actions={
           <>
+            {games.trigger}
+            {motion.trigger}
             <ChatSummaryButton
               teamId={teamId}
               sessionId={channelId}
@@ -552,7 +577,7 @@ export function ChannelPane({
           }}
         />
       ) : (
-        <HeaderEdge className="relative flex min-h-0 flex-1">
+        <HeaderEdge className="relative flex min-h-0 flex-1 @container/channel">
           {visible && bot && detail && (
             <ReplyAnnouncement
               key={channelId}
@@ -591,19 +616,23 @@ export function ChannelPane({
                         busy={preparingFirstReply}
                         onChanged={refresh}
                       >
-                        <ChannelMessages
-                          messages={messages}
-                          events={events}
-                          agents={agents}
-                          viewerId={user.id}
-                          teamId={teamId}
-                          onOpenBot={openBot}
-                          onOpenNuphosLink={onOpenNuphosLink}
-                          channelId={channelId}
-                          extraRows={timelineRows}
-                          fallbackBot={fallbackBot}
-                          onReply={detail.readOnly ? undefined : handleReply}
-                        />
+                        <GameChat.Provider value={games.context}>
+                          <MotionChat.Provider value={motion.context}>
+                            <ChannelMessages
+                              messages={messages}
+                              events={events}
+                              agents={agents}
+                              viewerId={user.id}
+                              teamId={teamId}
+                              onOpenBot={openBot}
+                              onOpenNuphosLink={onOpenNuphosLink}
+                              channelId={channelId}
+                              extraRows={timelineRows}
+                              fallbackBot={fallbackBot}
+                              onReply={detail.readOnly ? undefined : handleReply}
+                            />
+                          </MotionChat.Provider>
+                        </GameChat.Provider>
                       </ChatRewindScope>
                     </VisualizePromptContext.Provider>
                   </QuoteJumpContext.Provider>
@@ -664,7 +693,8 @@ export function ChannelPane({
                   readOnly={detail?.readOnly === true || (externalDirect && !bridgeBots.length)}
                   pendingSeed={prompt.seed}
                   onSeedConsumed={prompt.consumed}
-                  draftKey={composerDraftKey(teamId, channelId)}
+                  draftKey={draftKey}
+                  onReplyReady={setReadyDraft}
                   conversationLabel={title}
                   dropRegisterRef={dropRef}
                   mentionScope={{
@@ -680,6 +710,8 @@ export function ChannelPane({
               </div>
             </ChatColumn>
           </div>
+          {games.panel}
+          {motion.panel}
           {bot && botOwned && (
             <IncognitoSidePanel
               teamId={teamId}

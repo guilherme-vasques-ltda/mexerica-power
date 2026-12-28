@@ -482,3 +482,15 @@ test('Antigravity keeps its token in its own home, not the OS keyring every home
   assert.equal(env('antigravity').AGY_CLI_FORCE_FILE_TOKEN_STORAGE, '1')
   assert.equal(env('grok').AGY_CLI_FORCE_FILE_TOKEN_STORAGE, undefined)
 })
+test('the adapter gets the script a Claude Code .cmd shim runs, which it can start', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'nuphos-claude-js-'))
+  const script = path.join(root, 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js')
+  const shim = path.join(root, 'claude.cmd')
+
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(path.dirname(script), { recursive: true })
+  writeFileSync(script, '', { mode: 0o755 })
+  writeFileSync(shim, '"%_prog%"  "%dp0%\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*\r\n')
+
+  assert.equal(agentEnv({ ...launch, cliPath: shim }).CLAUDE_CODE_EXECUTABLE, script)
+})

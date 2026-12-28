@@ -21,6 +21,7 @@ useDb({
   db: () => ({
     collection: () => ({
       updateOne: () => Promise.resolve({ upsertedCount: 0 }),
+      findOne: () => Promise.resolve(null),
       find: () => ({
         toArray: () =>
           Promise.resolve([

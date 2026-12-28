@@ -26,6 +26,7 @@ function entry(role: GestaoRole, options: { recordFails?: boolean } = {}) {
   }
   const stock: StockDeps = {
     list: () => called('list', { machines: [], orders: [] }),
+    sales: () => Promise.resolve([]),
     eligible: () => Promise.resolve(new Set<string>()),
     add: () => called('add', ID),
     set: () => called('set', undefined),
@@ -45,6 +46,7 @@ function entry(role: GestaoRole, options: { recordFails?: boolean } = {}) {
       return Promise.resolve()
     },
     nonces: new NonceMemory(),
+    claimNonce: () => Promise.resolve('claimed'),
     now: () => NOW,
     data: { stock },
   })
@@ -144,10 +146,31 @@ describe('machine stock entry', () => {
       createdAt: NOW,
       linkedAt: NOW,
     }
-    const view = stockView({ machines: [machine], orders: [order] }, new Set(), NOW)
+    const view = stockView({ machines: [machine], orders: [order] }, [], new Set(), NOW)
 
     expect(JSON.stringify(view)).not.toContain(secret)
     expect(view.machines[0]).toMatchObject({ state: 'linked', signal: 'never' })
     expect(view.orders[0]).toMatchObject({ payment: 'unknown', attention: null })
+  })
+
+  test('a released order comes from the sale, without its billing references or unknown text', () => {
+    const sale = {
+      orderId: 'order-2',
+      machineId: ID,
+      state: 'released' as const,
+      payment: 'unknown' as const,
+      blockedBy: 'text-from-somewhere',
+      createdAt: NOW,
+      checkoutOpenedAt: NOW,
+      confirmedAt: null,
+      closedAt: NOW,
+      stripeCustomerId: 'customer-test',
+    }
+    const view = stockView({ machines: [], orders: [] }, [sale], new Set(), NOW)
+
+    expect(view.orders).toMatchObject([
+      { id: 'order-2', status: 'released', offerId: null, blockedBy: 'other', attention: null },
+    ])
+    expect(JSON.stringify(view)).not.toContain('customer-test')
   })
 })

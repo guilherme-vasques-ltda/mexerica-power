@@ -108,6 +108,40 @@ describe.skipIf(!database)('deliverable history and trash in Mongo', () => {
     await closeDb()
   })
 
+  test('approvals follow immutable versions, never a restore, stale decision or viewer', async () => {
+    const h = harness()
+    const project = await made()
+    const item = await create(h, project._id)
+    const path = `/${project._id}/${item.id}`
+    const url = `${path}/versions/2/approval`
+    const approved = async () =>
+      (
+        (await h.call('GET', `/${project._id}/approvals`)).body as {
+          items: { approval: { id: string } }[]
+        }
+      ).items
+
+    await h.call('PATCH', path, { expectedRevision: 1, content: 'v2' })
+    h.as({ userId: bia, role: 'VIEWER' })
+    expect((await h.call('POST', url, { expectedApproval: null })).status).toBe(403)
+    h.as({ userId: ana })
+    expect((await h.call('POST', url, { expectedApproval: null })).status).toBe(200)
+    expect((await h.call('POST', url, { expectedApproval: null })).status).toBe(409)
+    await h.call('PATCH', path, { expectedRevision: 2, content: 'v3' })
+    await h.call('POST', `${path}/versions/2/restore`, { expectedRevision: 3 })
+    const rows = await approved()
+
+    expect(rows).toMatchObject([{ revision: 2, approval: { userId: ana, at: at.toISOString() } }])
+    expect(rows[0]).not.toHaveProperty('content')
+    const expectedApproval = rows[0]!.approval.id
+
+    expect((await h.call('POST', url, { expectedApproval })).status).toBe(200)
+    expect(await approved()).toEqual([])
+    await h.call('POST', url, { expectedApproval: null })
+    expect((await h.call('POST', url, { expectedApproval })).status).toBe(409)
+    expect(await approved()).toHaveLength(1)
+  })
+
   test('every save is a version with its author, and restoring one adds a new revision on top', async () => {
     const h = harness()
     const loja = await made()

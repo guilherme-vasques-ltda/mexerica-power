@@ -15,6 +15,7 @@ import { STOCK_OFFER, ensureStockIndexes, stockMachines, stockOrders } from './s
 
 import type { ReadCommerce, StockQuote } from './commerce'
 import type { StockOrder } from './store'
+import type { ClientSession } from 'mongodb'
 
 async function requireAdministrator(userId: string, teamId: string) {
   const member =
@@ -49,6 +50,8 @@ export async function reserveMachine(
     expiresAt?: Date
   },
   now = new Date(),
+  /** Written in the reservation's own transaction: both exist or neither does. */
+  alsoWrite?: (order: StockOrder, session: ClientSession) => Promise<unknown>,
 ): Promise<StockOrder> {
   const { teamId, userId, attemptKey, quote, expiresAt } = input
 
@@ -93,6 +96,7 @@ export async function reserveMachine(
       order.machineId = machine._id
       order.generation = machine.generation
       await stockOrders().insertOne({ ...order }, { session })
+      await alsoWrite?.(order, session)
     })
   } catch (error) {
     // The same call running twice: the other one made the order.
@@ -103,6 +107,29 @@ export async function reserveMachine(
   }
 
   return order
+}
+
+/**
+ * Drops a reservation that was never linked and returns its machine to the stock. The caller
+ * proves first that no payment can still happen, and keeps the order's history.
+ */
+export async function releaseReservation(
+  orderId: string,
+  session: ClientSession,
+): Promise<boolean> {
+  const order = await stockOrders().findOneAndDelete(
+    { _id: orderId, status: 'reserved' },
+    { session },
+  )
+
+  if (!order) return false
+  await stockMachines().updateOne(
+    { _id: order.machineId, orderId },
+    { $unset: { orderId: '' } },
+    { session },
+  )
+
+  return true
 }
 
 /**

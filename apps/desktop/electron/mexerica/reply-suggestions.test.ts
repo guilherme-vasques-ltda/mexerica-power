@@ -25,12 +25,16 @@ mock.module('../agent/http.ts', {
 const { readReplySwitch, replySuggestionChannels } = await import('./reply-suggestions.ts')
 
 test('each call carries only what the server expects', async () => {
+  const preferences = { selection: null, personalize: false, prompt: 'Use short sentences' }
+
   await readReplySwitch('team/1')
   await replySuggestionChannels['mexerica:setReplySwitch'](null, true)
+  await replySuggestionChannels['mexerica:setReplyPreferences'](null, 'team/1', preferences)
   await replySuggestionChannels['mexerica:replySuggestions'](null, 'chat', 'm1')
   assert.deepEqual(calls, [
     ['GET', '/mexerica-reply-suggestions?teamId=team%2F1'],
     ['PUT', '/mexerica-reply-suggestions', { enabled: true }, 12_000],
+    ['PUT', '/mexerica-reply-suggestions', { teamId: 'team/1', preferences }, 12_000],
     ['POST', '/mexerica-reply-suggestions', { channelId: 'chat', messageId: 'm1' }, 30_000],
   ])
 })

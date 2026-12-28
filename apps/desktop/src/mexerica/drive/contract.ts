@@ -76,7 +76,19 @@ export type DriveDoc = DriveEntry & {
   comments: DriveComment[]
   grants: DriveGrant[]
 }
+export type ApprovedSource = {
+  projectId: string
+  deliverableId: string
+  revision: number
+  receipt: string
+}
+export type ReviewRecord = {
+  invitedAt?: string
+  openedAt?: string
+  source?: { title: string; revision: number; approved: boolean; edited: boolean }
+}
 export type DriveInput = DriveTarget & {
+  approvedSource?: ApprovedSource
   title: string
   content: string
   folder: string
@@ -122,7 +134,35 @@ export type LinkedItem = { kind: 'file' | 'document' | 'folder'; item: string }
 /** Without `id` and `url`, the person only sees that the item is public. */
 export type PublicLink = LinkedItem & { id?: string; url?: string }
 
+export type ReviewAction =
+  { action: 'invite'; version: number } | { action: 'revoke' | 'accept' | 'decline'; id: string }
+export type DriveRequest = ReviewRecord & {
+  id: string
+  documentId: string
+  title: string
+  version: number
+  current: number
+  text: string
+  createdAt: string
+  unavailable: boolean
+}
+export type DriveReview = ReviewRecord & {
+  id: string
+  version: number
+  url: string
+  expiresAt: string
+}
+export type ReviewDraft = ReviewRecord & {
+  title: string
+  version: number
+  text: string
+  content: string
+}
+
 export type DriveOperation =
+  | { kind: 'review'; id: string }
+  | { kind: 'reviewRequests' }
+  | { kind: 'reviewAction'; id: string; change: ReviewAction }
   | { kind: 'access'; id: string; wiki: boolean }
   | { kind: 'capabilities' }
   | { kind: 'choices' }

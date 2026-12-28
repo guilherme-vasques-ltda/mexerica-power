@@ -7,8 +7,8 @@ import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 import type { BridgeState } from './connectionState'
 
 /**
- * A request's furthest proven step, the same words for Grok and Muse: an accepted notice is not a
- * visit, a fetch is not a person reading, and a reply counts once it is saved.
+ * A request's furthest proven step. An accepted notice does not prove a visit, a fetch does not
+ * prove a person read it and a reply counts once it is saved.
  */
 export function deliveryText(
   state: Extract<BridgeState, { kind: 'noticed' | 'fetched' | 'answered' }>,

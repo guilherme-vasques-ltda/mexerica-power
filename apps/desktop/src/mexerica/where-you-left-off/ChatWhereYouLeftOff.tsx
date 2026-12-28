@@ -85,7 +85,11 @@ export function useChatWhereYouLeftOff({
       approvals={asked.length === 0}
       steps={
         steps
-          ? { items: steps.items, at: messages.find(({ id }) => id === steps.after)?.at ?? 0 }
+          ? {
+              items: steps.items,
+              partial: steps.partial,
+              at: messages.find(({ id }) => id === steps.after)?.at ?? 0,
+            }
           : undefined
       }
       onDismiss={dismiss}

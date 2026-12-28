@@ -1,0 +1,70 @@
+import {readFileSync,statSync,realpathSync} from 'node:fs';
+import {dirname,resolve,relative,extname,sep,isAbsolute} from 'node:path';
+
+const modelos = {
+  produto:['GOMO','O sol cabe numa lata.','Tangerina com gás.','Abra o verão.','#ff6624'],
+  app:['RITMO','Roteiro pronto.','Grave e revise o vídeo.','Monte sua lista.','#7763f5'],
+  editorial:['ENSAIO','O design em movimento.','Formas que contam histórias.','Conheça a coleção.','#de355c']
+};
+export function modelo(estilo){
+  if(!Object.hasOwn(modelos,estilo)) throw Error('Use produto, app ou editorial.');
+  const [marca,titulo,destaque,final,cor]=modelos[estilo];
+  return {estilo,marca,titulo,destaque,final,cor,versao:'A',segundos:8,formato:'9:16',faixas:[]};
+}
+function garantir(cond,erro){if(!cond)throw Error(erro)}
+function campos(obj,lista){
+  garantir(obj&&typeof obj==='object'&&!Array.isArray(obj),'Esperado um objeto JSON.');
+  for(const k of Object.keys(obj))garantir(lista.includes(k),'Campo inválido no plano: '+k);
+}
+function texto(v,n){return typeof v==='string'&&v.trim()&&[...v].length<=n&&!/[\x00-\x1f]/.test(v)}
+export function validar(p){
+  campos(p,[...Object.keys(modelo('app')),'midia','corte','legendas','exibicao']);
+  garantir(Object.hasOwn(modelos,p.estilo),'Modelo inválido.');
+  for(const [k,n] of Object.entries({marca:22,titulo:62,destaque:62,final:45}))
+    garantir(texto(p[k],n),k+' precisa de 1 a '+n+' caracteres.');
+  garantir(/^#[a-f\d]{6}$/i.test(p.cor),'Use uma cor hexadecimal de seis dígitos.');
+  garantir(['A','B'].includes(p.versao),'Escolha a versão A ou B.');
+  garantir(['9:16','16:9'].includes(p.formato),'Use 9:16 ou 16:9.');
+  garantir(Number.isInteger(p.segundos)&&p.segundos>=4&&p.segundos<=30,'Duração de 4 a 30 segundos inteiros.');
+  if(p.midia!==undefined)garantir(texto(p.midia,300),'Informe o arquivo visual.');
+  if(p.exibicao!==undefined)garantir(p.midia&&['cartao','limpo','fundo'].includes(p.exibicao),'Anexe uma mídia e escolha cartao, limpo ou fundo.');
+  if(p.corte!==undefined)garantir(p.midia&&Number.isFinite(p.corte)&&p.corte>=0,'Corte inválido.');
+  garantir(Array.isArray(p.faixas)&&p.faixas.length<=16,'Use até 16 faixas.');
+  for(const f of p.faixas){
+    campos(f,['arquivo','inicio','ganho','tipo']);
+    garantir(texto(f.arquivo,300)&&['voz','musica','efeito','original'].includes(f.tipo),'Faixa inválida.');
+    garantir(Number.isFinite(f.inicio)&&f.inicio>=0&&f.inicio<p.segundos,'Início do áudio fora do vídeo.');
+    garantir(Number.isFinite(f.ganho)&&f.ganho>0&&f.ganho<=2,'O ganho deve ser maior que 0 e até 2.');
+  }
+  if(p.legendas!==undefined){
+    garantir(Array.isArray(p.legendas)&&p.legendas.length<=100,'Lista de legendas inválida.');
+    let anterior=0;
+    for(const f of p.legendas){
+      campos(f,['inicio','fim','texto']);
+      garantir(texto(f.texto,56)&&Number.isFinite(f.inicio)&&Number.isFinite(f.fim)&&f.inicio>=anterior&&f.fim>f.inicio&&f.fim<=p.segundos,'Legenda longa, sobreposta ou fora do vídeo.');
+      anterior=f.fim;
+    }
+  }
+  return p;
+}
+export function lerJSON(arquivo){
+  garantir(statSync(arquivo).size<160000,'Arquivo JSON grande demais.');
+  try{return JSON.parse(readFileSync(arquivo,'utf8'))}catch{throw Error('Confira a sintaxe do JSON.')}
+}
+export function local(dir,arquivo,exts){
+  const origem=realpathSync(dir);
+  const p=realpathSync(resolve(origem,arquivo));
+  const caminho=relative(origem,p);
+  garantir(caminho!=='..'&&!caminho.startsWith('..'+sep)&&!isAbsolute(caminho)&&
+    exts.includes(extname(p).slice(1).toLowerCase()),'Use um arquivo compatível dentro da pasta do plano.');
+  const st=statSync(p);
+  garantir(st.isFile()&&st.size<=180*1024*1024,'Arquivo local inválido ou acima de 180 MiB.');
+  return p;
+}
+export function lerPlano(arquivo){
+  const p=validar(lerJSON(arquivo));
+  const dir=dirname(resolve(arquivo));
+  const midia=p.midia?local(dir,p.midia,['mp4','mov','webm','jpg','jpeg','png','webp']):null;
+  const faixas=p.faixas.map(f=>({...f,path:local(dir,f.arquivo,['mp3','wav','m4a','aac','ogg','flac','mp4','mov','webm'])}));
+  return {p,dir,midia,faixas};
+}

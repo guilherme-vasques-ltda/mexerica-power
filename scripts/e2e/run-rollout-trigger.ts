@@ -167,7 +167,7 @@ try {
   // A's replacement is up before the deploy, as Kubernetes starts it first.
   const c = await replica('backend-c')
 
-  await desktop.page.getByRole('tab', { name: 'Tasks' }).click()
+  await desktop.page.getByRole('tab', { name: 'Jobs' }).click()
   await openRow(desktop.page, 'E2E rollout Trigger')
   if (slowMs) lb.target.delayMs = slowMs
   else writeFileSync(holdOpening, '')

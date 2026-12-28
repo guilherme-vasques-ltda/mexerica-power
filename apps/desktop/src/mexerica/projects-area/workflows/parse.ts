@@ -159,6 +159,10 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     projectId: run.projectId,
     workflowId: run.workflowId,
     status: run.status,
+    ...(run.status === 'queued' &&
+    (run.queueWait === 'team_capacity' || run.queueWait === 'workflow_capacity')
+      ? { queueWait: run.queueWait }
+      : {}),
     stageIndex: run.stageIndex,
     attempt: run.attempt,
     input: run.input,

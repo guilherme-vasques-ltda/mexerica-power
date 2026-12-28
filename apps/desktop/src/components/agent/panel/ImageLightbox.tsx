@@ -5,6 +5,7 @@ import { useContext, useState } from 'react'
 
 import { historyShortcut } from '../../../lib/historyShortcut'
 import { isMac } from '../../../lib/platform'
+import { PreviewVideo } from '../../../mexerica/chat-ui/PreviewVideo'
 import { useLightboxAnnotation } from '../../../mexerica/image-annotation/useLightboxAnnotation'
 import { ToastPortalTarget } from '../../ui/toastPortalTarget'
 
@@ -102,16 +103,7 @@ function ViewerMedia({
         name={image.fileName}
       />
     )
-  if (image.video)
-    return (
-      <video
-        key={image.url}
-        src={image.url}
-        controls
-        autoPlay
-        className="max-h-full max-w-full rounded-lg bg-black shadow-2xl"
-      />
-    )
+  if (image.video) return <PreviewVideo key={image.url} src={image.url} />
   if (image.audio)
     return <audio key={image.url} src={image.url} controls autoPlay className="w-full max-w-md" />
 

@@ -50,6 +50,8 @@ export function mexericaGestaoConfig() {
 
   return {
     enabled: bool('MEXERICA_GESTAO_ENABLED', false),
+    peopleEnabled: bool('MEXERICA_GESTAO_PEOPLE_ENABLED', false),
+    pagesEnabled: bool('MEXERICA_GESTAO_PAGES_ENABLED', false),
     /** The private entry's own port; only the tunnel reaches it, never the public API's port. */
     port: boundedInt('MEXERICA_GESTAO_PORT', 3010, { min: 0, max: 65_535 }),
     /**

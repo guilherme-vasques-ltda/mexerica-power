@@ -29,7 +29,15 @@ function waitingCard(tab: Tab, tools: ReadonlyMap<string, ToolPart>) {
 
   if (asked && (!live || canAnswer(live))) return null
 
-  return tab.approvalCards?.find((card) => canAnswer(card) && !tools.get(card.toolCallId)?.approval)
+  return tab.approvalCards?.find((card) => {
+    const part = tools.get(card.toolCallId)
+
+    return (
+      canAnswer(card) &&
+      !part?.approval &&
+      !(part?.state === 'output-error' && part.errorText === 'Permission denied')
+    )
+  })
 }
 
 /**

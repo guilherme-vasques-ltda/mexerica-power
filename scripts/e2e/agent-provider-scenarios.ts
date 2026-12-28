@@ -49,9 +49,9 @@ async function shot(page: Page, name: string) {
 /** Adds `agent` named `label` on this computer, its provider filled in by `fill`. */
 async function add(page: Page, agent: string, label: string, fill: () => Promise<void>) {
   await openComputers(page)
-  await page.getByRole('button', { name: `New runtime on ${hostname()}` }).click()
+  await page.getByRole('button', { name: `New AI on ${hostname()}` }).click()
   await page.getByRole('menuitem', { name: agent, exact: true }).click()
-  await page.getByLabel('Runtime name').fill(label)
+  await page.getByLabel('AI name').fill(label)
   await fill()
   await finishAdding(page)
 }
@@ -67,7 +67,7 @@ export async function finishAdding(page: Page) {
 
 export async function turn(page: Page, computer: string, label: string, reply: string) {
   await newTask(page)
-  await page.getByRole('button', { name: /^Runtime:/ }).click()
+  await page.getByRole('button', { name: /^AI:/ }).click()
   await pickInRow(page, computer, new RegExp(label))
   await send(page, `Say hello, ${label}`)
   // An earlier Task's same reply stays in the page, hidden.
@@ -89,10 +89,10 @@ export async function removeRuntime(page: Page, teamId: string, instanceId: stri
 /** This computer's name as the Computers page, already open, shows it. */
 export async function computerName(page: Page): Promise<string> {
   const label = await page
-    .getByRole('button', { name: `New runtime on ${hostname()}` })
+    .getByRole('button', { name: `New AI on ${hostname()}` })
     .getAttribute('aria-label')
 
-  return (label ?? '').replace('New runtime on ', '')
+  return (label ?? '').replace('New AI on ', '')
 }
 
 /** An added runtime's provider in its details, opened for editing and never saved. */
@@ -166,17 +166,17 @@ export const agentProviderScenarios: Scenario[] = [
           await shot(page, '1-codex-providers')
           await page.getByRole('option', { name: 'Azure OpenAI' }).click()
           await page.getByLabel('Resource name').fill('acme-openai')
-          await page.getByLabel('API key').fill('e2e-fictional-key')
+          await page.getByLabel('Access key').fill('e2e-fictional-key')
           await page.getByLabel('Deployment names').fill('gpt-4o-prod')
           await shot(page, '2-codex-azure')
         })
         await add(page, 'Claude Code', 'Acme gateway', async () => {
           await page.getByRole('combobox', { name: 'Provider' }).click()
           await shot(page, '3-claude-providers')
-          await page.getByRole('option', { name: 'Custom endpoint' }).click()
+          await page.getByRole('option', { name: 'Custom address' }).click()
           await page.getByLabel('Base URL').fill(gateway.url)
-          await page.getByLabel('API key').fill('e2e-fictional-key')
-          await page.getByLabel('Model IDs').fill('claude-e2e-model')
+          await page.getByLabel('Access key').fill('e2e-fictional-key')
+          await page.getByLabel('Model names').fill('claude-e2e-model')
           await shot(page, '4-claude-custom')
         })
         const { instances = [], instanceProviders = {} } = await page.evaluate(() =>

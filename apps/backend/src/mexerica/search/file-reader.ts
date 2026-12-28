@@ -47,4 +47,5 @@ export const readFileText = (
   kind: keyof typeof FILE_TYPES,
   signal?: AbortSignal,
   lastTry?: boolean,
-) => (kind === 'zip' ? readZipText(bytes, signal, lastTry) : readPdf(bytes, signal))
+): Promise<{ text: string; partial: boolean; missingPages?: number[] } | null> =>
+  kind === 'zip' ? readZipText(bytes, signal, lastTry) : readPdf(bytes, signal)

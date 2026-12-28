@@ -2,7 +2,7 @@
 
 ## Automation Calendar
 
-Open **Automation calendar** from the sidebar. The date range appears below the title. On Desktop the view menu starts on **Week**. Use it to select **Month**, **Day**, or **Next 7 days**. Use the arrows to move between periods and **Today** to return. The day and week grids open near the first scheduled item. Scroll up to see earlier hours. On narrow windows, select one of the seven dates above the schedule. The status key, time zone and local time appear below the grid.
+On Desktop, choose **Automations** at the bottom of the team sidebar or use the calendar icon in the rail. The calendar opens in the main area without changing the team sidebar. The date range appears below the title. The view menu starts on **Week**. Use it to select **Month**, **Day**, or **Next 7 days**. Use the arrows to move between periods and **Today** to return. The day and week grids open near the first scheduled item. Scroll up to see earlier hours. On narrow windows, select one of the seven dates above the schedule. The status key, time zone and local time appear below the grid.
 
 Open the calendar sidebar with the filter button to see the mini calendar and all sources. Desktop remembers whether you left it open. With the sidebar closed, wider windows show up to four source shortcuts. Select one to hide or restore its events.
 
@@ -22,6 +22,8 @@ Open the calendar sidebar with the filter button to see the mini calendar and al
 Switch from **Week** to **Next 7 days** to see what your Bots and Berga will run from now through the end of the sixth day after today. Choose which Bots to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
 
 ## Triggers (Automations)
+
+On Desktop, when People and checks by reads are available, edit a scheduled automation in your own private task. In **Check before waking**, choose **A date in People is today**. Enter the exact label, choose one person or everyone, allow the check and test it. It compares the day and month in the schedule's time zone. The Bot receives only a signal, at most once per matching day for this step. It cannot read a contact or the year through this check. A changed schedule or instruction needs fresh permission. To stop the check from reading and waking the Bot, withdraw consent. Removing the check instead lets the automation run unconditionally.
 
 Triggers wake an existing Bot or Job conversation automatically without anyone typing at that moment. Every trigger belongs to **one conversation** — readers of the conversation can see its triggers, and only the owner can edit them.
 
@@ -58,6 +60,7 @@ Open the automation in the conversation's side panel, in **Edit Bot → Automati
 - **Stop points go along:** when the automation has **Stop and ask me before…** points, each job a run opens gets the points as they were in that run, in every message of the job and in the helper jobs it opens. They are still a request to the Bot, not a lock.
 - **See and redo:** the automation's editor shows what the last run did, such as "3 new · 1 redone · 12 already handled", and the list of items. **Open** goes to the job. **Handle again** makes the next run that finds the item open a new job for it; **Undo** takes that back.
 - **What is kept:** the item's id and version at its source, its job and the dates, never its content. Only you see the list. An item no run has seen for 180 days is forgotten, and deleting the automation deletes its list.
+- **Waiting for a slot (Desktop):** a queued run can show whether this workflow or the team is full. When the app has no confirmed reason, it shows **Queued**. The label disappears when the run moves on. Waiting for a slot is different from waiting for your approval.
 - **Limits:** the Bot chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Bot does by itself, without opening a job, is not in the list.
 - **Where it works:** the switch and the list are on **Desktop**, for automations that run in a Bot's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
 

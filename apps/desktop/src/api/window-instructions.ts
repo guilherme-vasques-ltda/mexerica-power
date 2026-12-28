@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type {
+  ContextChange,
+  ContextPolicy,
   CreateInstructionInput,
   InstructionContextEdit,
   InstructionContext,
@@ -9,6 +11,7 @@ import type {
 } from '../types/instructions'
 
 export type WindowInstructionsApi = {
+  atlasContextPolicy(teamId: string, change?: ContextChange): Promise<ContextPolicy | null>
   atlasInstructionContext(teamId: string): Promise<InstructionContext[] | null>
   atlasSaveInstructionContext(
     teamId: string,

@@ -883,3 +883,38 @@ describe('the Trigger hook', () => {
     expect(passed.result?.wakeNote).toBe(WAKE_NOTE)
   })
 })
+
+test('a People date only signals once in the local day and reveals no person or date in the message', async () => {
+  const step = { op: 'people_date' as const, label: 'Aniversário', personId: TASK_ID }
+  const t = setup({ gate: gateOf([step]) })
+
+  Object.assign(t.live, { timeZone: 'Pacific/Kiritimati' })
+  t.deps.port.peopleDate = (_owner, selected, month, day) => {
+    expect(selected).toEqual(step)
+    expect([month, day]).toEqual([12, 22])
+
+    return Promise.resolve(true)
+  }
+  const result = await t.run()
+
+  expect(result.decision).toBe('pass')
+  expect(JSON.stringify(result)).not.toContain(TASK_ID)
+  expect(JSON.stringify([...t.rows.values()])).not.toContain(step.label)
+  expect((await t.run()).decision).toBe('skip')
+  t.advance(1440)
+  t.deps.port.peopleDate = () => {
+    t.fx.shared = true
+
+    return Promise.resolve(true)
+  }
+  expect((await t.run()).reason).toBe('destination_shared')
+  t.fx.shared = false
+  t.deps.port.peopleDate = () => {
+    t.live.gate.ownerConsent.revokedAt = minutes(1440)
+
+    return Promise.resolve(true)
+  }
+  expect((await t.run()).reason).toBe('owner_consent_revoked')
+  expect(() => parseReadsGateBody({ steps: [{ ...step, phone: 'secret' }] })).toThrow()
+  expect(() => parseReadsGateBody({ steps: [{ ...step, year: 1990 }] })).toThrow()
+})

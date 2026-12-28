@@ -48,7 +48,7 @@ export const outdatedTurnScenarios: Scenario[] = [
       try {
         // A new task starts on the laptop, whichever runtime the last one used.
         await newTask(page)
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await send(page, 'On the laptop behind the latest release')
         await page.getByText(OUTDATED_LINE).waitFor()
@@ -71,7 +71,7 @@ export const outdatedTurnScenarios: Scenario[] = [
 
       try {
         await newTask(page)
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, LAPTOP, /Claude Code/)
         await send(page, 'How to get the update')
         await page.getByText(NOT_READY_LINE).waitFor()

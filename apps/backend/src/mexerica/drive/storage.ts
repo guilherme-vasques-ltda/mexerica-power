@@ -10,8 +10,12 @@ import { deleteForever } from '../bot-storage/trash'
 
 import { actorFor, denied, permissions } from './access'
 
+import { checkCreatedSource } from './approved-source'
+import type { ApprovedSource } from './approved-source'
+import type { StoredComment } from './comments'
+import type { Invitation } from './reviews'
 import type { Actor } from './access'
-import type { DriveComment, DriveGrant, DriveTarget, DriveVersion } from './contract'
+import type { DriveGrant, DriveTarget, DriveVersion } from './contract'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { StorageFile } from '../bot-storage/types'
 import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
@@ -24,15 +28,6 @@ export type Revision = DriveVersion & {
   /** What its folder was called before a rename, for an editor opened before it (MEP-1825). */
   formerFolders?: string[]
 }
-/**
- * A comment as the database keeps it: who and when. Its text and quote live in a file next to the
- * revisions (MEP-427); `text` and `quote` here only on a comment written before that.
- */
-export type StoredComment = Omit<DriveComment, 'text' | 'quote' | 'unavailable'> & {
-  fileId?: string
-  text?: string
-  quote?: string
-}
 export type DocumentRow = DriveTarget & {
   _id: string
   teamId: string
@@ -40,6 +35,8 @@ export type DocumentRow = DriveTarget & {
   head: Revision
   history: Revision[]
   published?: Revision
+  approvedSource?: ApprovedSource
+  review?: Invitation
   publicationId?: string
   comments: StoredComment[]
   grants: DriveGrant[]
@@ -58,6 +55,11 @@ export async function ensureIndexes() {
     documents().createIndex({ teamId: 1, ownerId: 1 }),
     documents().createIndex({ teamId: 1, 'grants.id': 1 }),
     documents().createIndex({ teamId: 1, 'published.version': 1 }),
+    documents().createIndex({ 'review.token': 1 }, { unique: true, sparse: true }),
+    documents().createIndex(
+      { teamId: 1, 'comments.external': 1 },
+      { partialFilterExpression: { 'comments.external': 'pending' } },
+    ),
     dropWordIndex(),
   ]).catch((error: unknown) => {
     indexes = undefined
@@ -217,6 +219,7 @@ export async function writeContent(
     async (file, session) => {
       row.head.fileId = file._id
       if (row.sequence === 1) {
+        if (row.approvedSource) await checkCreatedSource(actor, row, content)
         await documents().insertOne(row, { session })
 
         return

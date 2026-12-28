@@ -144,11 +144,13 @@ struct PageOnCard: View {
     private func actions(_ model: PageCardModel, _ online: OnlinePage?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if let online {
-                Text(verbatim: String(localized: "Published on the web") + " · " + online.visibility.label)
+                Text(verbatim: online.expired ? String(localized: "Expired")
+                     : String(localized: "Published on the web") + " · " + online.visibility.label)
                     .font(.footnote).foregroundStyle(Theme.muted)
+                PublicationReviewNotice(status: online.reviewStatus, reason: online.reviewReason)
             }
             FlowLayout(spacing: 8) {
-                if online != nil {
+                if let online, !online.offline {
                     Button("Share") {
                         model.sheet = .share
                         onSheet(model)
@@ -259,7 +261,9 @@ private struct ConfirmPublish: View {
     private var access: String {
         switch ready.replaces?.visibility {
         case nil: String(localized: "It gets its own address on the web. Only you can open it until you share it.")
-        case .link: String(localized: "The address stays the same. Anyone with the link will see this version.")
+        case .link: ready.replaces?.reviewsPublicChanges == true
+            ? String(localized: "Public changes are reviewed before they go live.")
+            : String(localized: "The address stays the same. Anyone with the link will see this version.")
         case .private: String(localized: "The address stays the same. Only you can open it.")
         }
     }

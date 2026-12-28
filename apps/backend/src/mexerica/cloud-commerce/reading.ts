@@ -11,12 +11,16 @@ type Cycle = {
   periodEnd: Date
 }
 
-type BillingLink = Cycle & {
+export type BillingCycle = Cycle & { invoiceId: string }
+
+type CycleLink = BillingCycle & {
   orderId: string
   teamId: string
   generation: number
   stripeCustomerId: string
-  invoiceId: string
+}
+
+type BillingLink = CycleLink & {
   checkoutOpenedAt: Date
   checkoutExpiresAt: Date
 }
@@ -55,7 +59,7 @@ function sameCycle(expected: Cycle, actual: Cycle) {
   )
 }
 
-function matchesOrder(order: StockOrder, link: BillingLink, invoice: StripeInvoice) {
+export function matchesOrder(order: StockOrder, link: CycleLink, invoice: StripeInvoice) {
   return (
     link.orderId === order._id &&
     link.teamId === order.teamId &&
@@ -72,12 +76,24 @@ function matchesOrder(order: StockOrder, link: BillingLink, invoice: StripeInvoi
   )
 }
 
-function matchesPlan(order: StockOrder, link: BillingLink, grant: AutumnGrant) {
+export function matchesPlan(order: StockOrder, link: CycleLink, grant: AutumnGrant) {
   return (
     grant.customerId === order.teamId &&
     grant.planId === order.quote.planId &&
     grant.version === order.quote.version &&
     sameCycle(link, grant)
+  )
+}
+
+export function settledInvoice(stripe: StripeInvoice, now: Date) {
+  return (
+    stripe.settlement === 'paid' &&
+    stripe.subscriptionActive &&
+    Number.isSafeInteger(stripe.amountPaidMinor) &&
+    stripe.amountPaidMinor > 0 &&
+    stripe.amountPaidMinor === stripe.quote.amountMinor &&
+    stripe.paidAt !== null &&
+    stripe.paidAt <= now
   )
 }
 
@@ -99,14 +115,9 @@ export function createCommerceReader(load: LoadSnapshot, now: Date): ReadCommerc
       return null
 
     const paid =
-      stripe.settlement === 'paid' &&
-      stripe.subscriptionActive &&
-      Number.isSafeInteger(stripe.amountPaidMinor) &&
-      stripe.amountPaidMinor > 0 &&
-      stripe.amountPaidMinor === order.quote.amountMinor &&
+      settledInvoice(stripe, now) &&
       stripe.paidAt !== null &&
       link.checkoutOpenedAt <= stripe.paidAt &&
-      stripe.paidAt <= now &&
       stripe.paidAt < link.checkoutExpiresAt
 
     return {

@@ -1,5 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type WebhookEvent =
-  'session.turn.completed' | 'session.turn.failed' | 'session.input_required' | 'task.reported'
+  | 'session.started'
+  | 'session.turn.completed'
+  | 'session.turn.failed'
+  | 'session.input_required'
+  | 'task.reported'
 
 export type WebhookScope = 'session' | 'team'
 

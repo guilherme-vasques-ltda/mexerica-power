@@ -1,8 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { useModels } from '@/lib/test/doubles/models'
+
+import type { BindingShareChoice } from '@/models'
 
 type Ready = Record<string, unknown> & { _id: string }
 const staged = new Map<string, Ready>()
@@ -88,7 +92,7 @@ describe('finishConnectorOAuth', () => {
 })
 
 describe('claimConnectorOAuth', () => {
-  async function stage() {
+  async function stage(share?: BindingShareChoice) {
     config.byos.connectorOAuthDeferredBind = true
 
     return finishConnectorOAuth({
@@ -96,10 +100,48 @@ describe('claimConnectorOAuth', () => {
       state: 's3',
       teamId: TEAM,
       requesterUserId: 'requester',
+      share,
       draft: {},
       persist,
     })
   }
+
+  test('a legacy grant gets the default access for its requester', async () => {
+    const { code = '' } = await stage()
+    const draft = staged.get('s3')!
+
+    delete draft.access
+
+    const ready = await claimConnectorOAuth({
+      state: 's3',
+      code,
+      teamId: TEAM,
+      userId: 'requester',
+    })
+
+    expect(ready.access).toMatchObject({
+      memberAllowList: ['requester'],
+      ownerUserId: 'requester',
+      updatedBy: 'requester',
+    })
+  })
+
+  test.each([
+    { mode: 'team', memberIds: [] },
+    { mode: 'members', memberIds: ['teammate'] },
+  ] satisfies BindingShareChoice[])('a grant keeps its chosen $mode access', async (share) => {
+    const { code = '' } = await stage(share)
+    const ready = await claimConnectorOAuth({
+      state: 's3',
+      code,
+      teamId: TEAM,
+      userId: 'requester',
+    })
+
+    expect(ready.access.memberAllowList).toEqual(
+      share.mode === 'team' ? ['*'] : ['requester', ...share.memberIds],
+    )
+  })
 
   test('the requester cannot complete without the callback code', async () => {
     // Knowing the state is not enough: only the client the provider redirected

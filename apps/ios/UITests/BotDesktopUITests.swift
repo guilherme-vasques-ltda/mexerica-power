@@ -3,10 +3,24 @@ import XCTest
 /// A Bot's 1:1 chat shows a desktop button only while its runtime has a desktop,
 /// and the button opens the same viewer as the Bot's Task page. Offline fixture.
 final class BotDesktopUITests: XCTestCase {
-    func testDesktopButtonOnlyForBotWithDesktop() {
-        let fixture = URL(filePath: #filePath)
+    func testDesktopButtonOnlyForBotWithDesktop() throws {
+        let original = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/bot-desktop-responses.json")
+        var fixtures = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: original)) as? [String: Any])
+        let route = "GET /agent/conversations/chat-bot-plain/agents"
+        var response = try XCTUnwrap(fixtures[route] as? [String: Any])
+        var body = try XCTUnwrap(response["body"] as? [String: Any])
+        var agents = try XCTUnwrap(body["agents"] as? [[String: Any]])
+        let plain = try XCTUnwrap(agents.firstIndex { $0["sessionId"] as? String == "bot-plain" })
+        agents[plain]["ownerId"] = "507f1f77bcf86cd799439012"
+        body["agents"] = agents
+        response["body"] = body
+        fixtures[route] = response
+        let fixture = FileManager.default.temporaryDirectory.appending(path: "desktop-visibility-\(UUID().uuidString).json")
+        try JSONSerialization.data(withJSONObject: fixtures).write(to: fixture, options: .atomic)
+        defer { try? FileManager.default.removeItem(at: fixture) }
+
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]

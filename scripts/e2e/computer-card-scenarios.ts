@@ -1,6 +1,6 @@
-// #4977: an agent asks for its computer with a `computer` card. The card shows that computer's
-// desktop live, Take over hands the person its input, and I'm done hands it back and answers the
-// card. The computer is a stand-in speaking the Mac host's protocol (fake-mac-screen-host.mjs).
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// #4977: the computer card streams the desktop, hands over input, and takes it back on I'm done.
+// Its stand-in computer speaks the Mac host's protocol (fake-mac-screen-host.mjs).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -113,7 +113,7 @@ export const computerCardScenarios: Scenario[] = [
         const next = { ...call, question: WITHDRAWN_NEXT }
 
         await newTask(page)
-        await page.getByRole('button', { name: /^Runtime:/ }).click()
+        await page.getByRole('button', { name: /^AI:/ }).click()
         await pickInRow(page, WITHDRAWN_LABEL, /^Claude Code/)
         await send(
           page,
@@ -214,7 +214,7 @@ export const computerCardScenarios: Scenario[] = [
           .filter({ visible: true })
           .first()
           .click()
-        await page.getByRole('tab', { name: 'Tasks' }).click()
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await page.getByText(/I.m done \(handed back after \S+\)/u).waitFor({ timeout: 30_000 })
         if ((await page.getByText('You’re in control').count()) > 0)
           throw new Error('The desktop is still held after I’m done')
@@ -238,7 +238,7 @@ export const computerCardScenarios: Scenario[] = [
         await page.getByRole('textbox', { name: 'Bot name' }).fill('E2E Card Bot')
         await page.getByRole('button', { name: 'Create', exact: true }).click()
         await transcriptPost(page, 'POSTED E2E_DELIVERY:missing').waitFor({ timeout: 60_000 })
-        await (await settingButton(page, /^Runtime/u)).click()
+        await (await settingButton(page, /^AI/u)).click()
         await pickInRow(page, LABEL, /^Claude Code/u)
         await send(
           page,

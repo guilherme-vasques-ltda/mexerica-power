@@ -13,6 +13,7 @@ export type MessageSearchAttachmentEntry = {
   fileName: string
   mimeType?: string
   extractedText?: string
+  missingPages?: number[]
   extractedAt?: Date
   extractorVersion?: number
   /** Who sent the file: outside a channel, only this person can open it. */
@@ -60,6 +61,7 @@ export type AttachmentTextDoc = {
   mimeType?: string
   extractedText: string
   truncated: boolean
+  missingPages?: number[]
   extractorVersion: number
   extractedAt: Date
   updatedAt: Date
@@ -77,6 +79,7 @@ export type AttachmentTextRecord = {
   extractedAt?: Date
   /** The file has more text than was read. */
   partial?: boolean
+  missingPages?: number[]
   /** The text answers a queued file, so one erased meanwhile stays erased. */
   queued?: true
 }
@@ -132,6 +135,7 @@ export type MessageSearchHit = {
     mimeType?: string
     /** The page the excerpt is on, when the words were found inside the file. */
     page?: number
+    missingPages?: number[]
     /** The file of a .zip the excerpt is on, when the words were found inside it. */
     inside?: string
   }

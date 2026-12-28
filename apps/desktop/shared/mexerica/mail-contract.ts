@@ -70,7 +70,13 @@ export type UpdateAccountBody = { displayName?: string; color?: AccountColor; pa
 export const MAIL_FEATURES = ['forward', 'search'] as const
 export type MailFeature = (typeof MAIL_FEATURES)[number]
 export type MailState = {
-  mail: { version: number; providers: string[]; features?: string[]; signIn?: string[] }
+  mail: {
+    version: number
+    providers: string[]
+    features?: string[]
+    signIn?: string[]
+    followUps?: true
+  }
   active: boolean
 }
 export type MailAccount = {
@@ -152,6 +158,7 @@ export type SendResult =
 
 /** Everything the page may ask the server for; request.ts turns each into one allowed route. */
 export type MailOp =
+  | { kind: 'followUps'; body: import('./mail-follow-ups.ts').FollowUpAction }
   | { kind: 'state' | 'activate' | 'deactivate' | 'accounts' | 'gmailChoices' | 'drafts' }
   | { kind: 'connect'; body: ConnectBody }
   | { kind: 'connectGmail'; body: ConnectGmailBody }

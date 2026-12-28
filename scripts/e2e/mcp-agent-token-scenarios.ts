@@ -38,9 +38,8 @@ export const mcpAgentTokenScenarios: Scenario[] = [
     },
   },
   {
-    // #3516: a token bound to one Bot drives that Bot's Tasks over MCP and nothing wider.
-    name: "a token bound to a Bot drives the Bot's Tasks over MCP and is held to them",
-    expected: /"path":"\/mcp","status":40[13]/,
+    name: 'MCP refuses a token bound to a Bot and rejects it after revocation',
+    expected: /"event":"http\.request".*"method":"POST","path":"\/mcp","status":40[13]\b/,
     run: async (_page, stack) => {
       const as = client(stack.apiUrl, stack.token)
       const created = await as('POST', '/agent/bots', { teamId: stack.teamId, title: 'Bound Bot' })
@@ -54,66 +53,19 @@ export const mcpAgentTokenScenarios: Scenario[] = [
 
       must(minted.status === 201, `a Bot-bound token, got ${minted.text}`)
       const bound = client(stack.apiUrl, token)
-      const { tool } = mcp(bound)
-      const outside = await askOverMcp(mcp(as).tool, stack.teamId, 'E2E_DELIVERY:bound-outside')
-      const inside = await askOverMcp(tool, stack.teamId, 'E2E_DELIVERY:bound-inside')
-      const sessions = async (callAs: typeof tool) =>
-        (
-          await callAs<{ sessions: { session_id: string }[] }>('nuphos_list_sessions', {
-            team_id: stack.teamId,
-            ...(callAs === tool ? {} : { parent_session_id: botId }),
-          })
-        ).structuredContent?.sessions.map((session) => session.session_id)
+      const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+      const denied = await bound('POST', '/mcp', list)
 
       must(
-        JSON.stringify(await sessions(mcp(as).tool)) === JSON.stringify([inside]),
-        'its new session to start as a Task under its Bot',
-      )
-      must(
-        JSON.stringify(await sessions(tool)) === JSON.stringify([inside]),
-        'it to list only its Bot’s Tasks',
-      )
-      const reach = await tool('nuphos_check', { session_id: outside })
-
-      must(reach.isError === true, 'a session outside its Bot to be refused')
-      const widen = await tool('nuphos_ask', {
-        prompt: 'x',
-        team_id: stack.teamId,
-        full_access: true,
-      })
-
-      must(widen.isError === true, 'full_access to be refused')
-      const elsewhere = await tool('nuphos_ask', {
-        prompt: 'x',
-        team_id: stack.teamId,
-        runtime_id: 'local',
-      })
-
-      must(elsewhere.isError === true, 'runtime_id to be refused')
-      const update = await tool('nuphos_update_credentials', {
-        session_id: inside,
-        team_id: stack.teamId,
-      })
-
-      must(update.isError === true, 'a tool outside the allow-list to be refused')
-      const stopped = await tool('nuphos_stop', { session_id: inside })
-
-      must(
-        stopped.isError !== true,
-        `its own Task to be stoppable, got ${stopped.content[0]?.text}`,
-      )
-      const archived = await mcp(as).tool('nuphos_archive_session', { session_id: botId })
-
-      must(archived.isError !== true, `the Bot to be archived, got ${archived.content[0]?.text}`)
-      must(
-        (await bound('POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status ===
-          403,
-        'an archived Bot to refuse its token',
+        denied.status === 403 &&
+          (denied.body as { error?: string })?.error === 'insufficient_scope',
+        `MCP to refuse a Bot-bound token with 403 insufficient_scope, got HTTP ${denied.status}`,
       )
       await as('DELETE', `/auth/cli-tokens/${cliToken.id}`)
+      const revoked = await bound('POST', '/mcp', list)
+
       must(
-        (await bound('POST', '/mcp', { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status ===
-          401,
+        revoked.status === 401 && (revoked.body as { error?: string })?.error === 'invalid_token',
         'a revoked token to be refused',
       )
     },

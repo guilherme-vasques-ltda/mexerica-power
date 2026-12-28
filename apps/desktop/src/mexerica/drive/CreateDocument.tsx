@@ -20,6 +20,11 @@ import type { DriveChoices, DriveDoc, DriveEntry, DriveInput, DriveTarget } from
 
 export type Source =
   | { kind: 'blank' }
+  | {
+      kind: 'approved'
+      title: string
+      read: () => Promise<Pick<DriveInput, 'approvedSource' | 'content'>>
+    }
   | { kind: 'import'; title: string; content: string }
   | { kind: 'template'; entry: DriveEntry }
 
@@ -35,7 +40,7 @@ type Props = {
 }
 
 function initialTitle(source: Source) {
-  if (source.kind === 'import') return source.title
+  if (source.kind === 'import' || source.kind === 'approved') return source.title
   if (source.kind === 'template')
     return t('Copy of {title}', { title: source.entry.title }).slice(0, 160)
 
@@ -75,6 +80,10 @@ export function CreateDocument({
         if (!selected) throw new Error('Missing target')
         const input: DriveInput = { ...selected.target, ...draft }
 
+        if (source.kind === 'approved') {
+          if (input.scope !== 'personal' || input.folder) throw new Error('Private copy required')
+          Object.assign(input, await source.read())
+        }
         if (source.kind === 'import') input.content = source.content
         if (source.kind === 'template') {
           const original = await readDocument(teamId, source.entry.id)
@@ -139,11 +148,14 @@ export function CreateDocument({
             required
             className={`${fieldClass} mt-1.5 h-9`}
             maxLength={160}
+            readOnly={source.kind === 'approved'}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
-        {teamOnly ? (
+        {source.kind === 'approved' ? (
+          <p className="text-secondary">{t('Personal Drive document')}</p>
+        ) : teamOnly ? (
           <p className="text-secondary">{t('Shared with the team')}</p>
         ) : (
           <div>
@@ -157,16 +169,18 @@ export function CreateDocument({
             />
           </div>
         )}
-        <label className="block">
-          {t('Project or folder')}
-          <input
-            className={`${fieldClass} mt-1.5 h-9`}
-            maxLength={256}
-            placeholder={t('Optional, e.g. Projects/Launch')}
-            value={folder}
-            onChange={(event) => setFolder(event.target.value)}
-          />
-        </label>
+        {source.kind !== 'approved' && (
+          <label className="block">
+            {t('Project or folder')}
+            <input
+              className={`${fieldClass} mt-1.5 h-9`}
+              maxLength={256}
+              placeholder={t('Optional, e.g. Projects/Launch')}
+              value={folder}
+              onChange={(event) => setFolder(event.target.value)}
+            />
+          </label>
+        )}
         {source.kind === 'template' && (
           <p className="truncate text-secondary">
             {t('Template · {name}', { name: source.entry.title })}

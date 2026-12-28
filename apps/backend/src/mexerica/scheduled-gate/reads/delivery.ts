@@ -5,7 +5,7 @@ import { config } from '@/config'
 import { getTeamMembership } from '@/lib/identity'
 import { TRIGGER_SENDER_PREFIX } from '@/lib/agent/trigger-missed-runs'
 
-import { liveDestinationPrivate } from './destination'
+import { liveDestinationPrivate, privatePeopleDestination } from './destination'
 import { loadLiveSource } from './source'
 import { standingOf } from './standing'
 
@@ -16,7 +16,9 @@ const liveDeps: Pick<ReadsDeps, 'loadSource' | 'isMember' | 'destinationPrivate'
   loadSource: loadLiveSource,
   isMember: async (userId, teamId) => Boolean(await getTeamMembership(userId, teamId)),
   destinationPrivate: (live) =>
-    liveDestinationPrivate(live.userId, live.teamId, live.targetSessionId),
+    (live.gate.steps.some((s) => s.op === 'people_date')
+      ? privatePeopleDestination
+      : liveDestinationPrivate)(live.userId, live.teamId, live.targetSessionId),
 }
 
 export async function readsDeliveryStands(

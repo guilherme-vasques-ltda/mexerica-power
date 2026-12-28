@@ -1,0 +1,45 @@
+// What the persistent sale needs from outside. No service is behind any of these yet: whoever
+// wires one answers with what the provider itself confirms, never with what a browser said.
+
+import type { CheckoutPreview, prepareCloudCheckout } from '../cloud-commerce/checkout'
+import type { RegionalOffer } from '../cloud-commerce/offer'
+import type { CloudBillingSnapshot } from '../cloud-commerce/reading'
+import type { StockOrder } from '../cloud-stock/store'
+import type { BillingCycle, CheckoutSession, SaleSource } from './store'
+
+export type AttachIntent = NonNullable<ReturnType<typeof prepareCloudCheckout>>
+
+export type ProviderCheckout = CheckoutSession & {
+  /** `expired` is terminal: the provider will take no payment through this session. */
+  state: 'open' | 'complete' | 'expired'
+  /** `none` means no payment exists and none is under way. */
+  payment: 'none' | 'pending' | 'paid' | 'unknown'
+  cycle: BillingCycle | null
+  stripe: CloudBillingSnapshot['stripe']
+  autumn: CloudBillingSnapshot['autumn']
+}
+
+/** An authenticated event. It only says where to look; its content decides nothing. */
+export type SaleEvent = {
+  id: string
+  environment: 'test' | 'live'
+  orderId?: string
+  invoiceId?: string
+  subscriptionId?: string
+  stripeCustomerId?: string
+  teamId?: string
+}
+
+/** Null when the signature does not match the body. */
+export type VerifySaleEvent = (rawBody: string, signature: string) => SaleEvent | null
+
+export type SalePorts = {
+  environment: SaleEvent['environment']
+  verify: Record<SaleSource, VerifySaleEvent>
+  offer: (order: StockOrder) => Promise<RegionalOffer>
+  preview: (order: StockOrder) => Promise<CheckoutPreview>
+  /** One attach through Autumn. Repeating its idempotency key must not open a second one. */
+  attach: (intent: AttachIntent) => Promise<void>
+  /** `absent` when the provider has no session for the order; it may still be on its way. */
+  find: (orderId: string) => Promise<ProviderCheckout | 'absent'>
+}

@@ -83,7 +83,8 @@ struct ProfileSheet: View {
             case .places: [String(localized: "Arrival and departure"), String(localized: "Location")]
             case .security: [String(localized: "Signed-in devices"), String(localized: "Authentication")]
             case .privacy: [String(localized: "Send usage data"), String(localized: "Privacy policy")]
-            case .conversation, .connectors, .vault, .pages, .about, .deletion: []
+            case .conversation: [String(localized: "Suggested next message"), String(localized: "Suggested replies")]
+            case .connectors, .vault, .pages, .about, .deletion: []
             }
         }
     }
@@ -273,7 +274,7 @@ struct ProfileSheet: View {
     private var conversationSections: some View {
         BotReactionsSection()
         NextPromptSetting(account: session.user?.id)
-        ReplySuggestionsSetting()
+        ReplySuggestionsSetting(teamId: store?.selectedTeam?.id, teamName: store?.selectedTeam?.name)
         ConversationSwipeSettingsSection()
         ComposerSendKeySettingsSection()
         if let store { ActionApprovalSettingsSection(model: store.approvalDefault) }
@@ -473,11 +474,14 @@ private struct EditProfileSheet: View {
                         AvatarView(user: currentUser, size: 56)
                         PhotosPicker(currentUser.avatarURL.isEmpty ? "Choose photo" : "Change photo", selection: $photo, matching: .images)
                     }
-                    if !currentUser.avatarURL.isEmpty {
+                    PublicationReviewNotice(status: currentUser.review?.status, reason: currentUser.review?.reason)
+                    if !currentUser.avatarURL.isEmpty || currentUser.review?.status == "pending" {
                         Button("Remove photo", role: .destructive) { setAvatar(nil) }
                     }
                 } footer: {
-                    Text("Photo changes are saved immediately.")
+                    Text(verbatim: currentUser.reviewsProfilePhotos == true
+                         ? String(localized: "Profile photos are reviewed before others can see them.")
+                         : String(localized: "Photo changes are saved immediately."))
                 }
                 .onChange(of: photo) { _, item in
                     guard let item else { return }

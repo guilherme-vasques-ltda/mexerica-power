@@ -51,13 +51,13 @@ test('the parts share every suite once, by weight', () => {
   ])
 })
 
-test('a round takes as many machines as its suites are worth, up to six', () => {
+test('a round takes as many machines as its suites are worth, up to three', () => {
   const suites = (count) => Array.from({ length: count }, (_, i) => `${src}/s${i}.mongo.test.ts`)
 
   assert.deepEqual(planParts([]), [])
   assert.deepEqual(planParts(suites(1)), [1])
-  assert.deepEqual(planParts(suites(150)), [1, 2])
-  assert.deepEqual(planParts(suites(5000)), [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(planParts(suites(250)), [1, 2])
+  assert.deepEqual(planParts(suites(5000)), [1, 2, 3])
 })
 
 test('a suite known to be slow weighs more, and every one named still exists', () => {

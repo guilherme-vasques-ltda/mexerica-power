@@ -10,6 +10,7 @@ import { webhookKeyEnvs } from '../webhook-secrets'
 
 import { RING_CHECKS, RING_GAP_MS, bellKey, bellUrl, nextStep } from './bell-rules'
 import { bridgeLinks, live, member, unavailable } from './store'
+import { canFetch } from './turn-deadline'
 
 import type { Bell } from './bell-rules'
 import type { Link, Scope } from './store'
@@ -24,13 +25,31 @@ const sealer = createSealer({
   recovery: 'Paste the Grok routine key again.',
 })
 
+export class BellSetupError extends AppError {}
+
 export async function setBell(scope: Scope, id: string, rawUrl: string, rawKey: string) {
   const url = bellUrl(rawUrl)
   const key = bellKey(rawKey)
 
-  if (!url || !key) throw new AppError(400, 'bridge_invalid', 'Entrada inválida.')
-  if (!sealer.available()) throw unavailable()
+  if (!url)
+    throw new BellSetupError(
+      400,
+      'bridge_bell_invalid_url',
+      'Copie o endereço do webhook da rotina do Grok.',
+    )
+  if (!key)
+    throw new BellSetupError(
+      400,
+      'bridge_bell_invalid_key',
+      'Copie a chave do webhook da rotina do Grok.',
+    )
   await member(scope)
+  if (!sealer.available())
+    throw new BellSetupError(
+      503,
+      'bridge_bell_encryption_unavailable',
+      'O servidor não está configurado para guardar a chave da rotina.',
+    )
   const bell: Bell = { url, key: sealer.seal(key) }
   const changed = await bridgeLinks().updateOne(
     {
@@ -93,7 +112,7 @@ export async function ringFor(id: string) {
       _id: id,
       bell: { $exists: true },
       'bell.off': { $ne: true },
-      'bell.dueAt': { $exists: false },
+      $or: [{ 'bell.dueAt': { $exists: false } }, { 'bell.attempts': { $exists: false } }],
     },
     [
       {
@@ -161,22 +180,28 @@ async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
 async function handle(link: Due) {
   const bell = link.bell
   const now = new Date()
-  const waiting = link.turns.filter(
+  const active = link.turns.filter(
     (turn) =>
-      turn.state === 'pending' &&
       turn.expiresAt > now &&
       link.grants.some(
         (grant) => !grant.paused && grant.channel === turn.channel && grant.epoch === turn.epoch,
       ),
   )
+  const waiting = active.filter((turn) => canFetch(turn, now))
   const ids = waiting.map((turn) => turn.id)
   const step = nextStep(bell, ids, now)
   const mine = { _id: link._id, 'bell.claim': bell.claim }
   const release = { 'bell.claim': '', 'bell.claimUntil': '', 'bell.test': '' } as const
 
   if (step === 'settle') {
+    // A Bot that fetched and went silent needs a new signal when the first lease ends.
+    const next = active
+      .flatMap((turn) => (turn.state === 'claimed' && turn.claimUntil ? [turn.claimUntil] : []))
+      .sort((a, b) => a.getTime() - b.getTime())[0]
+
     await bridgeLinks().updateOne(mine, {
-      $unset: { ...release, 'bell.dueAt': '', 'bell.attempts': '' },
+      ...(next && { $set: { 'bell.dueAt': next } }),
+      $unset: { ...release, ...(!next && { 'bell.dueAt': '' as const }), 'bell.attempts': '' },
     })
 
     return

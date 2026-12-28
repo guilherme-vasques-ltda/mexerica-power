@@ -18,6 +18,8 @@ import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
+import { memberBlocks } from '../moderation/blocks'
+import { moderationReports } from '../moderation/queue'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -29,6 +31,8 @@ import { BOX_ACCOUNTS_TEAM_DATA } from './box-accounts-data'
 import { CALENDAR_TEAM_DATA } from './calendly-data'
 import { CHAT_PREVIEW_TEAM_DATA } from './chat-preview-data'
 import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
+import { CLOUD_AGENT_DATA } from './cloud-agent-data'
+import { CLOUD_RECOVERY_DATA } from './cloud-recovery-data'
 import { CLOUD_MACHINES_TEAM_DATA } from './cloud-machines-data'
 import { CLOUD_STOCK_TEAM_DATA } from './cloud-stock-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
@@ -101,6 +105,31 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_moderation_reports',
+    holds: 'Content reports and decisions without evidence',
+    exported: false,
+    why: 'Reports are private to the operator, not shared team work',
+    expiresWithin: '30 days for evidence and up to 13 months for a decision',
+    eraseTeam: (teamId) => moderationReports().deleteMany({ 'evidence.teamId': teamId }),
+    eraseAccount: (userId) =>
+      moderationReports().deleteMany({
+        $or: [
+          { 'evidence.userId': userId },
+          { 'evidence.target.accountId': userId },
+          { 'evidence.target.ownerId': userId },
+        ],
+      }),
+  },
+  {
+    collection: 'mexerica_member_blocks',
+    holds: 'Blocks between people in a team',
+    exported: false,
+    why: 'A personal safety setting, not shared work',
+    eraseTeam: (teamId) => memberBlocks().deleteMany({ teamId }),
+    eraseAccount: (userId) =>
+      memberBlocks().deleteMany({ $or: [{ userId }, { memberId: userId }] }),
+  },
   ...PERSONAL_WORK_TEAM_DATA,
   PROTOTYPES_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,
@@ -131,6 +160,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CHAT_PREVIEW_TEAM_DATA,
   ...CLOUD_MACHINES_TEAM_DATA,
   ...CLOUD_STOCK_TEAM_DATA,
+  CLOUD_RECOVERY_DATA,
   ...BOX_ACCOUNTS_TEAM_DATA,
   ...TURN_PAUSE_TEAM_DATA,
   TEAM_NOTICE_TEAM_DATA,
@@ -358,6 +388,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...DEVICE_APPS_TEAM_DATA,
   ...GOOGLE_LINK_TEAM_DATA,
   ...ADMIN_DATA,
+  ...CLOUD_AGENT_DATA,
   ...VAULT_ENTRIES_TEAM_DATA,
   ...SEARCH_TEAM_DATA,
   ...REWIND_TEAM_DATA,

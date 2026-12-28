@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">ページを公開できませんでした</string>
     <string name="mexerica_pages_empty_card">まだ公開したページはありません。Botにページを頼み、そのカードで「公開」を選んでください。</string>
     <string name="mexerica_pages_outdated_card">Driveに新しいバージョンがあります。チャットのカードから更新してください。</string>
+    <string name="mexerica_pages_renew">ページを更新する</string>
+    <string name="mexerica_pages_deletion_incomplete">削除が完了していません</string>
+    <string name="mexerica_pages_delete_all">ページと、Bot の Drive にあるすべてのバージョンが完全に削除されます。</string>
+    <string name="mexerica_pages_expires">有効期限: %1$s</string>
+    <string name="mexerica_pages_expired">有効期限切れ</string>
 </resources>

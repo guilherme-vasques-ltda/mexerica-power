@@ -1,21 +1,19 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { X } from 'lucide-react'
 import { useId } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
-import { IconButton } from '../../components/ui/icon-button'
-import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { clockLabel } from '../clock-format/preference'
 
+import { StepFields } from './StepFields'
 import { emptyStep, MAX_READ_STEPS, readsGateInput } from './readsGate'
 import { gateStatusQuery, testGate } from './readsGateClient'
 import { readsReasonText } from './readsGateText'
 
-import type { ReadsGateDraft, ReadsStepDraft } from './readsGate'
+import type { ReadsGateDraft } from './readsGate'
 
 const dateTime = { dateStyle: 'medium', timeStyle: 'short' } as const
 
@@ -23,112 +21,14 @@ const modeOptions = () => [
   { value: 'none', label: t('None') },
   { value: 'reads', label: t('Reads from my data') },
 ]
-const opOptions = () => [
-  { value: 'conversation_new_messages', label: t('New messages in a conversation') },
-  { value: 'notes_changed', label: t('Notes changed') },
-  { value: 'task_status', label: t('Task changed') },
-]
-const statusOptions = () => [
-  { value: '', label: t('Any status') },
-  { value: 'open', label: t('Not done') },
-  { value: 'completed', label: t('Done') },
-  { value: 'archived', label: t('Archived') },
-  { value: 'missing', label: t('Deleted') },
-]
 const combineOptions = () => [
   { value: 'any', label: t('Any step matches') },
   { value: 'all', label: t('Every step matches') },
 ]
 
-function StepFields({
-  step,
-  index,
-  onChange,
-  onRemove,
-  canRemove,
-}: {
-  step: ReadsStepDraft
-  index: number
-  onChange: (step: ReadsStepDraft) => void
-  onRemove: () => void
-  canRemove: boolean
-}) {
-  const label = t('Step {number}', { number: index + 1 })
-
-  return (
-    <div className="space-y-2 rounded-lg border border-line-control p-2.5">
-      <div className="flex items-center gap-2">
-        <AppSelect
-          className="min-w-0 flex-1"
-          ariaLabel={label}
-          value={step.op}
-          options={opOptions()}
-          onValueChange={(op) => onChange({ ...emptyStep(op as ReadsStepDraft['op']) })}
-        />
-        {canRemove && (
-          <IconButton
-            type="button"
-            label={t('Remove step')}
-            icon={<X aria-hidden />}
-            onClick={onRemove}
-          />
-        )}
-      </div>
-      {step.op !== 'notes_changed' && (
-        <label className="block space-y-1 text-secondary">
-          <span>
-            {step.op === 'task_status' ? t('Task ID|personalTasks') : t('Conversation ID')}
-          </span>
-          <input
-            className={`${fieldClass} block h-9`}
-            maxLength={128}
-            value={step.target}
-            onChange={(event) => onChange({ ...step, target: event.target.value })}
-          />
-        </label>
-      )}
-      {step.op === 'notes_changed' && (
-        <label className="block space-y-1 text-secondary">
-          <span>
-            {t('Category')} · {t('Optional')}
-          </span>
-          <input
-            className={`${fieldClass} block h-9`}
-            maxLength={40}
-            value={step.category}
-            onChange={(event) => onChange({ ...step, category: event.target.value })}
-          />
-        </label>
-      )}
-      {step.op === 'task_status' ? (
-        <div className="space-y-1">
-          <span className="text-secondary">{t('Changes to')}</span>
-          <AppSelect
-            ariaLabel={t('Changes to')}
-            value={step.to}
-            options={statusOptions()}
-            onValueChange={(to) => onChange({ ...step, to: to as ReadsStepDraft['to'] })}
-          />
-        </div>
-      ) : (
-        <label className="block space-y-1 text-secondary">
-          <span>{t('More than (new items)')}</span>
-          <input
-            className={`${fieldClass} block h-9`}
-            type="number"
-            min={0}
-            max={200}
-            step={1}
-            value={step.greaterThan}
-            onChange={(event) => onChange({ ...step, greaterThan: event.target.value })}
-          />
-        </label>
-      )}
-    </div>
-  )
-}
-
 export function TriggerReadsGateFields({
+  userId,
+  peopleDates,
   teamId,
   triggerId,
   draft,
@@ -139,6 +39,8 @@ export function TriggerReadsGateFields({
   removing,
 }: {
   teamId: string
+  userId: string
+  peopleDates: boolean
   triggerId: string
   draft: ReadsGateDraft | null
   onChange: (draft: ReadsGateDraft | null) => void
@@ -157,7 +59,9 @@ export function TriggerReadsGateFields({
     onError: (error) => toast.apiError(t('Could not test the check. Try again.'), error),
   })
   const last = status.data?.lastResult
-  const input = draft ? readsGateInput(draft, { needsConsent: false }) : null
+  const input = draft
+    ? readsGateInput(draft, { needsConsent: draft.steps.some((s) => s.op === 'people_date') })
+    : null
 
   return (
     <fieldset className="space-y-3 border-t border-line-control pt-3" disabled={disabled}>
@@ -181,13 +85,18 @@ export function TriggerReadsGateFields({
       )}
       {draft && (
         <>
-          <p className="text-xs leading-5 text-secondary">
-            {t(
-              'Looks only at your own conversations, notes and tasks, with no code. If nothing changed, the Bot is not woken and no tokens are spent.',
-            )}
-          </p>
+          {!draft.steps.some((s) => s.op === 'people_date') && (
+            <p className="text-xs leading-5 text-secondary">
+              {t(
+                'Looks only at your own conversations, notes and tasks, with no code. If nothing changed, the Bot is not woken and no tokens are spent.',
+              )}
+            </p>
+          )}
           {draft.steps.map((step, index) => (
             <StepFields
+              teamId={teamId}
+              userId={userId}
+              peopleDates={peopleDates}
               key={index}
               step={step}
               index={index}

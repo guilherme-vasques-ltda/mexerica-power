@@ -4,7 +4,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
-import { deleteUserAvatars } from '@/lib/identity/avatar-upload'
+import { clearAvatarReview, deleteUserAvatars } from '@/lib/identity/avatar-upload'
 import { signInWithPassword } from '@/lib/identity/password'
 import { users } from '@/lib/identity/shared'
 import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
@@ -66,6 +66,7 @@ export async function endAccountUse(userId: string) {
   // Stop acting as this member at GitHub / Linear right away.
   await deleteAllPersonalCredentials(userId)
   await endConnectionsOf(userId)
+  await clearAvatarReview(userId)
   await deleteUserAvatars(userId)
 }
 

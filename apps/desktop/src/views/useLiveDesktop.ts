@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
-import { keepDesktopConnected, refusalMessage } from '../lib/desktopConnection'
+import { keepDesktopConnected } from '../lib/desktopConnection'
 import { DesktopRtc, listenInput } from '../lib/desktopRtc'
 import { IpcVncChannel } from '../lib/ipcVncChannel'
 import { helloWhenReady, reportLive } from '../mexerica/desktop-rtc-ready'
@@ -77,9 +78,9 @@ export function useLiveDesktop(
         // attempt, not the handshake: a stream that opens and then never answers would
         // otherwise leave it waiting forever.
         const stopWaiting = awaitPicture(element, opened, closed)
-        // A refusal says why, and ends the retrying; any other close tries again.
+        // A refusal carries the backend's status, which decides whether retrying can help.
         const disconnected = () => {
-          closed(refusalMessage(channel.refused))
+          closed(channel.refused)
         }
 
         rfb.addEventListener('disconnect', disconnected)
@@ -111,6 +112,7 @@ export function useLiveDesktop(
               noRtcRef.current = true
               closed()
             },
+            { streamId: id },
           )
           releaseRef.current = listenInput(picture, rtc, () => holdingRef.current)
           helloWhenReady(channel, rtc)

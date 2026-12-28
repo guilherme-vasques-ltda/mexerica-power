@@ -56,6 +56,8 @@ export type ConversationPreviewContext = {
   /** Exact active chat turn; MCP requests use it to durably join tool memory
    * activity back to the turn accumulator across backend replicas. */
   activeTurnKey?: string
+  /** Native model submitted for this turn, independent of subsequent picker changes. */
+  replyOrigin?: ReplyOrigin
   /** Mexerica: turn key preserved across forced-pause/shutdown handoff until adoption or a newer turn. */
   handedOffTurnKey?: string
   /** Mexerica: atomic adoption lease stamped on acquisition and confirmed before loadSession. */
@@ -100,6 +102,7 @@ export type ConversationPreviewContext = {
 }
 
 export type AgentConversation = ConversationTaskState & {
+  moderatedMessageIds?: string[]
   publicSearchPreview?: import('@/mexerica/engine/public-search-policy').SearchPreview
   _id?: ObjectId
   sessionId: string // Frontend-generated UUID
@@ -119,11 +122,10 @@ export type AgentConversation = ConversationTaskState & {
   avatarBackground?: string
   /** A Bot any teammate may find and bring into a chat. Absent = private, as Bots made before #5683 are. */
   public?: boolean
-  /**
-   * Mexerica (MEP-1954): its owner made this Bot in the signed-in app. Absent when an agent, an
-   * automation or a token made it, and on Bots older than this: then nobody can tell.
-   */
+  /** Mexerica (MEP-1954): known to be owner-made in the app and eligible for shared defaults. */
   madeByOwner?: true
+  /** Mexerica (MEP-2250): only new migrations. Each account must be granted individually. */
+  migratedBot?: true
   /** Mexerica (MEP-1954): it was a Bot and became a Task. As a Bot again it keeps the accounts it had, and joins no other by itself. */
   wasBot?: true
   /** Mexerica (MEP-1574): no other Bot reads, messages or joins this Bot. Only its owner sets it, never a tool. */
@@ -304,6 +306,14 @@ export type AgentClientMeta = {
 
 export type { AgentCredentialAccess } from './credential-access'
 
+/** Server-only placement of the model that wrote a private Bot reply. */
+export type ReplyOrigin = {
+  botSessionId: string
+  runtimeId: string
+  model: string
+  managed: boolean
+}
+
 export type AgentMessage = {
   _id?: ObjectId
   sessionId: string
@@ -312,10 +322,13 @@ export type AgentMessage = {
   index: number
   role: 'user' | 'assistant'
   parts: unknown[]
+  moderationRemovedAt?: Date
   /** Runtime-originated assistant turn with no synthetic user message. */
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
   signedInPostId?: string
+  /** Never taken from message metadata, a tool argument or an imported transcript. */
+  replyOrigin?: ReplyOrigin
   /**
    * Server-only: the Bot's reply post in its owner's private 1:1 chat, stamped by channel_post from the
    * verified turn it ran in and the messages that opened that turn. Never sent to a client or a model.

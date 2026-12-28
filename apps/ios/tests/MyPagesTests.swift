@@ -100,6 +100,17 @@ nonisolated final class PagesServer: URLProtocol, @unchecked Sendable {
         check(PagesServer.seen[0].body?["version"] as? Int == 4 && PagesServer.seen[0].body?["title"] as? String == "Nova", "a rename names the version")
         check(PagesServer.seen[1].body?["version"] as? Int == 4 && PagesServer.seen[1].body?["visibility"] as? String == "link", "sharing names the version")
 
+        let expired = String(page().dropLast()) + #","expiresAt":1}"#
+        let modern = Publications.parse(Data(#"{"used":3,"limit":10,"erasesDrive":true,"pages":[\#(expired)]}"#.utf8))
+        guard let modern, modern.erasesDrive, let old = modern.pages.first, old.offline else { return check(false, "expired pages stay on the list") }
+        PagesServer.seen = []
+        do {
+            try await api.renew(old)
+            try await api.delete(old, purge: true)
+        } catch { check(false, "the lifecycle changes are sent: \(error)") }
+        check(PagesServer.seen[0].body?["renew"] as? Int == 1, "renewing names the displayed deadline")
+        check(PagesServer.seen[1].line == "DELETE /api/agent/mexerica-pages/p1?version=4&purge=1", "purge is explicit")
+
         PagesServer.seen = []
         PagesServer.answer = (200, #"{"url":"\#(good)"}"#)
         let opened = try? await api.link(shop)

@@ -4,7 +4,7 @@ import { agentLog } from './agent-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
 import { inDatabase } from './database.ts'
 import { artifacts, until } from './processes.ts'
-import { send } from './ui.ts'
+import { openJobs } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
@@ -67,18 +67,24 @@ export const botPersonalConnectScenarios: Scenario[] = [
 
       try {
         await openChat(page)
-        await send(page, 'Read the support mail E2E_ASK_PERSONAL:gmail E2E_DELIVERY:bot-gmail')
+        const before = agentLog(stack).length
+        const composer = page.locator(`[aria-placeholder="Message ${BOT}"]`)
+
+        await composer.fill('Read the support mail E2E_ASK_PERSONAL:gmail E2E_DELIVERY:bot-gmail')
+        await page.getByRole('button', { name: 'Send', exact: true }).click()
         await until('the Bot to ask for Gmail', async () =>
-          agentLog(stack).some((entry) => entry.event === 'asked-personal'),
+          agentLog(stack)
+            .slice(before)
+            .some((entry) => entry.event === 'asked-personal'),
         )
         await button(page, 'Connect').waitFor()
         await shoot(page, 'bot-gmail-not-connected')
 
         // Connected while the person is elsewhere in the app, then back to the chat.
-        await page.getByRole('tab', { name: 'Jobs' }).click()
+        await openJobs(page)
         await connect(page, stack, userId)
         await openChat(page)
-        await button(page, 'Use in task').waitFor()
+        await button(page, 'Use in job').waitFor()
         await shoot(page, 'bot-gmail-use-after-tab-switch')
 
         // Connected while the chat stays open.
@@ -86,7 +92,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
         await page.evaluate(() => window.dispatchEvent(new Event('personal-credentials:changed')))
         await button(page, 'Connect').waitFor()
         await connect(page, stack, userId)
-        await button(page, 'Use in task').waitFor()
+        await button(page, 'Use in job').waitFor()
         await shoot(page, 'bot-gmail-use-in-open-chat')
         must(
           (await page.getByText('Not connected', { exact: true }).count()) === 0,
@@ -126,7 +132,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
           )`,
           BOT,
         )
-        await page.getByRole('tab', { name: 'Jobs' }).click()
+        await openJobs(page)
         await page.getByRole('tab', { name: /^Bots/ }).click()
         await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()
         // The card is there whichever state its account is in; the last scenario left Gmail unlinked.

@@ -53,17 +53,12 @@ afterAll(() => gateway.stop(true))
 
 test('the owner is who signed in, whatever the app sends', async () => {
   expect((await call('PATCH', `/${PAGE}`, { version: 2, visibility: 'link' })).status).toBe(200)
-  expect((await call('DELETE', `/${PAGE}?version=2`)).status).toBe(200)
+  expect((await call('DELETE', `/${PAGE}?version=2`)).status).toBe(409)
   expect(seen).toEqual([
     {
       path: '/v1/change',
       key: 'Bearer secret-key',
       body: { id: PAGE, version: 2, action: 'visibility', value: 'link', owner: OWNER },
-    },
-    {
-      path: '/v1/change',
-      key: 'Bearer secret-key',
-      body: { id: PAGE, version: 2, action: 'delete', owner: OWNER },
     },
   ])
   const spoofed = { version: 2, title: 'x', owner: 'other' }
@@ -83,9 +78,22 @@ test('a private page opens by a link whose code no server sees', async () => {
   expect((await call('POST', `/${PAGE}/open`, { slug: 'a.b/' })).status).toBe(400)
 })
 
+test('renewal rejects an invalid deadline or a client-supplied owner, team or plan', async () => {
+  const expiresAt = 1_830_000_000
+
+  expect((await call('PATCH', `/${PAGE}`, { version: 2, renew: 0 })).status).toBe(400)
+  for (const extra of [{ owner: 'other' }, { teamId: 'other' }, { cloudUntil: expiresAt }]) {
+    expect(
+      (await call('PATCH', `/${PAGE}`, { version: 2, renew: expiresAt, ...extra })).status,
+    ).toBe(400)
+  }
+  expect(seen).toHaveLength(0)
+})
+
 test('an agent’s token, a wrong id and a server without the gateway never reach it', async () => {
   signedIn = undefined
   expect((await call('GET')).status).toBe(403)
+  expect((await call('DELETE', `/${PAGE}?version=2&purge=1`)).status).toBe(403)
   signedIn = 'signed-in-app'
   expect((await call('POST', '/other/open', { slug: 'a' })).status).toBe(400)
   expect((await call('DELETE', `/${PAGE}`)).status).toBe(400)

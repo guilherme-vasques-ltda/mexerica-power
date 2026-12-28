@@ -11,9 +11,10 @@ import { stockMachines, stockOrders } from './store'
 import type { GestaoRole } from '../gestao/contract'
 import type { StockMachine } from './store'
 
-type Operator = { id: string; role: GestaoRole }
+export type Operator = { id: string; role: GestaoRole }
 
-async function admit(operator: Operator, action: string, now: Date) {
+/** Records the action and refuses every role but the owner's. */
+export async function admit(operator: Operator, action: string, now: Date) {
   const allowed = operator.role === 'owner'
 
   await recordGestaoEntry({

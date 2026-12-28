@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_next_prompt_use">використання</string>
+    <string name="mexerica_next_prompt_use">Використати</string>
     <string name="mexerica_next_prompt_dismiss">Відхилити</string>
     <string name="mexerica_next_prompt_options">Параметри підказки</string>
     <string name="mexerica_next_prompt_show_here">Показувати на цьому пристрої</string>

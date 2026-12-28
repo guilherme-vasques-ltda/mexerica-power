@@ -7,12 +7,13 @@ import { storageContext } from '../bot-storage/context'
 import { parsed, unavailable } from '../bot-storage/http'
 
 import { actorFor, denied, missing, permissions, verifyGrants } from './access'
+import { validatedCreation } from './approved-source'
 import { listFor, readonly, selected, summary, titleOnly } from './catalog'
 import { readComments, writeComment } from './comments'
 import { keepDocumentFolder, savedBeforeRename } from './folders'
 import { dropItemLinks } from './public-link-store'
 import { retainRevision, revision } from './retention'
-import { changeSchema, createSchema, withdrawalSchema } from './schema'
+import { changeSchema, withdrawalSchema } from './schema'
 import { placeOf } from './place-view'
 import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
 
@@ -85,7 +86,13 @@ async function metadata(
     ...(!limited && view === undefined ? { sequence: row.sequence } : {}),
     ...(wiki && live.teamAdmin && !actor.botId ? { withdrawKey: row.publicationId } : {}),
     grants: !limited && rights.canManage ? row.grants : [],
-    comments: limited ? [] : await readComments(ctx, actor.teamId, row.comments),
+    comments: limited
+      ? []
+      : await readComments(
+          ctx,
+          actor.teamId,
+          row.comments.filter((c) => !c.external),
+        ),
     versions: limited
       ? []
       : [...row.history, row.head].map(({ title, version, createdAt, author }) => ({
@@ -115,13 +122,14 @@ export async function readFor(ctx: BotStorageContext, actor: Actor, id: string, 
 }
 
 export async function createFor(ctx: BotStorageContext, actor: Actor, body: unknown) {
-  const { host, ...input } = parsed(createSchema, body)
+  const { host, approvedSource, ...input } = await validatedCreation(actor, body)
   const row: DocumentRow = {
     _id: randomUUID(),
     teamId: actor.teamId,
     scope: input.scope,
     ref: input.ref,
     ownerId: actor.userId,
+    ...(approvedSource ? { approvedSource } : {}),
     archived: false,
     sequence: 1,
     head: revision(actor, input, 1),
@@ -210,6 +218,7 @@ export async function changeFor(ctx: BotStorageContext, actor: Actor, id: string
     case 'unpublish':
     case 'archive':
     case 'restore':
+      if (change.action === 'archive') delete row.review
       if (change.action !== 'unpublish') row.archived = change.action === 'archive'
       delete row.publicationId
       delete row.published

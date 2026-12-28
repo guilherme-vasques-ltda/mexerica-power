@@ -47,6 +47,7 @@ struct MyPagesView: View {
     @State private var draft = ""
     @State private var deleting: OnlinePage?
     @State private var problem: PageProblem?
+    @State private var moderation = ModerationState()
 
     private var shared: OnlinePage? { list?.pages.first { $0.id == sharing } }
 
@@ -56,6 +57,10 @@ struct MyPagesView: View {
                 Text("Pages your Bots made and you published on the web.")
                     .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
                     .listRowBackground(Color.clear)
+                if moderation.features.pages {
+                    Button("Report page") { moderation.report(.page("")) }
+                        .accessibilityIdentifier("moderation.reportPageLink")
+                }
             }
             if loadFailed {
                 Section {
@@ -79,6 +84,7 @@ struct MyPagesView: View {
         .navigationTitle("My pages")
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("mexerica-pages")
+        .moderation(moderation, api: ModerationAPI(token: api.token, base: api.base))
         .task { await load() }
         .refreshable { await load() }
         .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { sharing = nil } })) {
@@ -93,8 +99,10 @@ struct MyPagesView: View {
             Button("Cancel", role: .cancel) {}
             Button("Save") { rename(page) }
         }
-        .alert("Delete this page from the web?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { page in
-            Button("Delete page", role: .destructive) { change(nil) { try await api.delete(page) } }
+        .alert(list?.erasesDrive == true ? String(localized: "Delete page") : String(localized: "Delete this page from the web?"),
+               isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { page in
+            let purge = list?.erasesDrive == true
+            Button("Delete page", role: .destructive) { change(nil) { try await api.delete(page, purge: purge) } }
             Button("Cancel", role: .cancel) {}
         } message: { page in
             Text(verbatim: page.title + "\n" + deletion(page))
@@ -156,6 +164,15 @@ struct MyPagesView: View {
                             LucideIcon(page.visibility.icon, size: 13)
                             Text(verbatim: [page.visibility.label, page.updatedAt.map { HistoryTime.stamp($0) }].compactMap { $0 }.joined(separator: " · "))
                         }
+                        PublicationReviewNotice(status: page.reviewStatus, reason: page.reviewReason)
+                        if page.deleting {
+                            Text("Deletion incomplete").foregroundStyle(Theme.warning)
+                        } else if page.expired {
+                            Text("Expired").foregroundStyle(Theme.warning)
+                        } else if let expiresAt = page.expiresAt {
+                            let day = renewalDay(Date(timeIntervalSince1970: TimeInterval(expiresAt)))
+                            Text("Expires: \(day)").foregroundStyle(TimeInterval(expiresAt) - Date().timeIntervalSince1970 <= 7 * 86400 ? Theme.warning : Theme.muted)
+                        }
                         if page.outdated {
                             Text(publishes ? "The Drive has a newer version. Update it on the card in the chat."
                                  : "The Drive has a newer version. Update it in Mexerica on your computer, on the card in the chat.")
@@ -167,11 +184,20 @@ struct MyPagesView: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(.rect)
             }
+            .disabled(page.offline)
             .accessibilityHint("Open")
             .accessibilityIdentifier("mexerica-page-\(page.id)")
             Menu {
-                Button("Open") { open(page) }
-                Button("Share") { sharing = page.id }
+                if !page.offline {
+                    Button("Open") { open(page) }
+                    Button("Share") { sharing = page.id }
+                    if moderation.features.pages && page.visibility == .link {
+                        Button("Report page") { moderation.report(.page(page.url.absoluteString)) }
+                    }
+                }
+                if page.expiresAt != nil && !page.deleting {
+                    Button("Renew page") { change(nil) { try await api.renew(page) } }
+                }
                 Button("Rename") {
                     draft = page.title
                     renaming = page
@@ -188,6 +214,9 @@ struct MyPagesView: View {
     }
 
     private func deletion(_ page: OnlinePage) -> String {
+        if list?.erasesDrive == true {
+            return String(localized: "The page and all its versions in the Bot’s Drive are deleted permanently.")
+        }
         let address = String(localized: "The address stops working for everyone and cannot be used again.")
         return page.inDrive ? address + " " + String(localized: "The file stays in the Bot’s Drive.") : address
     }
@@ -256,18 +285,24 @@ struct SharePageSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: page.title).foregroundStyle(Theme.heading)
                         Text(verbatim: page.url.absoluteString).font(Theme.Text.secondary).foregroundStyle(Theme.muted).textSelection(.enabled)
+                        PublicationReviewNotice(status: page.reviewStatus, reason: page.reviewReason)
                     }
                 }
                 Section("Who can open it") {
                     ForEach(PageVisibility.allCases, id: \.self) { option in choice(option) }
+                    if page.visibility == .private && page.reviewStatus == "pending" {
+                        Button("Cancel request") { onVisibility(.private) }.disabled(busy)
+                    }
                 }
                 Section {
-                    ShareLink(item: page.url) { Text("Share link") }
-                    Button(copied ? "Link copied" : "Copy link") {
-                        UIPasteboard.general.string = page.url.absoluteString
-                        copied = true
+                    if !page.reviewsPublicChanges || page.visibility == .link {
+                        ShareLink(item: page.url) { Text("Share link") }
+                        Button(copied ? "Link copied" : "Copy link") {
+                            UIPasteboard.general.string = page.url.absoluteString
+                            copied = true
+                        }
+                        .accessibilityIdentifier("mexerica-pages-copy-link")
                     }
-                    .accessibilityIdentifier("mexerica-pages-copy-link")
                     Button("Open", action: onOpen).disabled(busy)
                 }
             }
@@ -289,7 +324,9 @@ struct SharePageSheet: View {
                 LucideIcon(option.icon, size: 18).foregroundStyle(Theme.muted)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: option.label).foregroundStyle(Theme.heading)
-                    Text(verbatim: option.help).font(Theme.Text.secondary).foregroundStyle(Theme.muted)
+                    Text(verbatim: option == .link && page.reviewsPublicChanges
+                         ? String(localized: "Public changes are reviewed before they go live.") : option.help)
+                        .font(Theme.Text.secondary).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 if option == page.visibility { LucideIcon("check", size: 18).foregroundStyle(Theme.heading) }
@@ -299,5 +336,37 @@ struct SharePageSheet: View {
         .disabled(busy)
         .accessibilityAddTraits(option == page.visibility ? .isSelected : [])
         .accessibilityIdentifier("mexerica-pages-access-\(option.rawValue)")
+    }
+}
+
+struct PublicationReviewNotice: View {
+    let status: String?
+    let reason: String?
+
+    var body: some View {
+        if let label {
+            Text(verbatim: [label, detail].compactMap { $0 }.joined(separator: " · "))
+                .font(Theme.Text.secondary)
+                .foregroundStyle(Theme.muted)
+        }
+    }
+
+    private var label: String? {
+        switch status {
+        case "pending": String(localized: "In review")
+        case "approved": String(localized: "Approved for publication")
+        case "rejected": String(localized: "Rejected for publication")
+        default: nil
+        }
+    }
+
+    private var detail: String? {
+        guard status == "rejected" else { return nil }
+        switch reason {
+        case "unsafe_preview": return String(localized: "Cannot preview safely.")
+        case "offensive_content": return String(localized: "Offensive content.")
+        case "private_information": return String(localized: "Exposes private information.")
+        default: return nil
+        }
     }
 }

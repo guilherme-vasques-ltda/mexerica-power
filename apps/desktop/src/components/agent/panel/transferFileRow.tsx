@@ -10,7 +10,12 @@ import { isXlsxFile } from '../../../lib/xlsxPreview'
 import { extension, fileKind } from '../../../mexerica/files/fileKind'
 import { Button } from '../../ui/button'
 
-import { openFilePreview, openSpreadsheetPreview, prefetchFilePreview } from './filePreview'
+import {
+  openFilePreview,
+  openPdfPreview,
+  openSpreadsheetPreview,
+  prefetchFilePreview,
+} from './filePreview'
 import { formatTransferBytes } from './transferDownloads'
 
 import type { FileTransferGroup } from '../../../types'
@@ -35,7 +40,7 @@ export function FileRow({
   compact: boolean
   busy: string | null
   onDownload: () => void
-  /** Where the file resolves, to open it in the dock; HTML, Markdown and XLSX files use it. */
+  /** Where the file resolves, to open it in the dock; HTML, Markdown, XLSX, DOCX and PDF files use it. */
   preview?: { teamId: string; groupId: string; channelId?: string }
 }) {
   const [previewing, setPreviewing] = useState(false)
@@ -43,7 +48,12 @@ export function FileRow({
   const ready = !expired && f.status === 'ready' && Boolean(preview)
   const spreadsheet = ready && isXlsxFile(f.fileName, f.contentType)
   const text = ready && !spreadsheet && filePreviewKind(f.fileName) !== null
-  const canPreview = text || spreadsheet
+  const pdf =
+    ready &&
+    !spreadsheet &&
+    !text &&
+    (/\.pdf$/i.test(f.fileName.trim()) || f.contentType === 'application/pdf')
+  const canPreview = text || spreadsheet || pdf
   const source = text && preview ? { ...preview, fileId: f.id } : null
   const prefetch = () => {
     if (source) prefetchFilePreview(source)
@@ -52,8 +62,10 @@ export function FileRow({
   const row = usePrefetchWhenShown(source && small ? prefetch : null, f.id)
   const openPreview = () => {
     if (!preview || previewing) return
-    if (spreadsheet) {
-      openSpreadsheetPreview({ ...preview, fileId: f.id, fileName: f.fileName, size: f.size })
+    if (spreadsheet || pdf) {
+      const open = pdf ? openPdfPreview : openSpreadsheetPreview
+
+      open({ ...preview, fileId: f.id, fileName: f.fileName, size: f.size })
 
       return
     }

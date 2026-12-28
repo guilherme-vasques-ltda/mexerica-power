@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { textInLocale } from '../i18n/index.ts'
+
 import { errorLine, localizedServerError } from './serverErrors.ts'
 
 test('any other backend error keeps the backend text', () => {
@@ -51,6 +53,33 @@ const raw = (payload: unknown) =>
   new Error(
     `Error invoking remote method 'atlas:startGithubInstall': Error: __ATLAS_API_ERROR__${JSON.stringify(payload)}`,
   )
+
+test('Grok routine save errors distinguish the address, the key and the server setup', async () => {
+  const errors = [
+    [
+      'bridge_bell_invalid_url',
+      'Copy the webhook address from the Grok routine.',
+      'Copie o endereço do webhook da rotina do Grok.',
+    ],
+    [
+      'bridge_bell_invalid_key',
+      'Copy the webhook key from the Grok routine.',
+      'Copie a chave do webhook da rotina do Grok.',
+    ],
+    [
+      'bridge_bell_encryption_unavailable',
+      'The server is not set up to store the routine key.',
+      'O servidor não está configurado para guardar a chave da rotina.',
+    ],
+  ]
+
+  for (const [code, english, portuguese] of errors) {
+    const line = errorLine(raw({ code, message: 'Operação indisponível.' }))
+
+    assert.equal(line, english)
+    assert.equal(await textInLocale(line, 'pt-BR'), portuguese)
+  }
+})
 
 test('a service the server was not prepared for reads as our own sentence, with no variable name', () => {
   const line = errorLine(

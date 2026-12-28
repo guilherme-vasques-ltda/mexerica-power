@@ -38,6 +38,7 @@ export type StockMachine = {
   healthy?: boolean
   lastSignalAt?: Date
   orderId?: string
+  restoreId?: string
   createdAt: Date
 }
 
@@ -58,6 +59,33 @@ export type StockOrder = {
   /** When the sale side means the reservation to lapse. Kept only: it never frees the machine. */
   expiresAt?: Date
   linkedAt?: Date
+  /** The last renewal action applied to the linked computer, and whether its use is suspended. */
+  access?: { revision: number; suspendedAt?: Date }
+  /** A move or reinstall under way: neither install is served while it is set. */
+  relocation?: {
+    target: { machineId: string; generation: number }
+    restoreId: string
+    startedAt: Date
+    isolated?: IsolationProof
+  }
+  /** The install the last completed relocation left behind. */
+  previous?: {
+    machineId: string
+    generation: number
+    deviceId: string
+    restoreId: string
+    isolated: IsolationProof
+  }
+  completedRestoreIds?: string[]
+}
+
+/** A record of verified evidence that an install was stopped or cut off outside Mexerica. */
+export type IsolationProof = {
+  method: 'powered_off' | 'wiped' | 'network_isolated'
+  /** The operator's own reference of that action, such as the provider's ticket. */
+  reference: string
+  operatorId: string
+  at: Date
 }
 
 export const stockMachines = () => db().collection<StockMachine>(STOCK_MACHINES)
@@ -69,7 +97,7 @@ let indexes: Promise<unknown> | undefined
 export function ensureStockIndexes(): Promise<unknown> {
   indexes ??= Promise.all([
     stockMachines().createIndex({ provider: 1, providerRef: 1 }, { unique: true }),
-    // One order per team, and one per machine: this version has no cancelled or ended orders.
+    // One order per team, and one per machine. A released reservation is deleted, not kept here.
     stockOrders().createIndex({ teamId: 1 }, { unique: true }),
     stockOrders().createIndex({ machineId: 1 }, { unique: true }),
   ]).catch((error: unknown) => {

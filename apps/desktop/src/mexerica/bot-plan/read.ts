@@ -1,8 +1,8 @@
-import { normalizePlan } from './plan.ts'
+import { readPlan } from './plan.ts'
 
 import type { Message } from '../../components/agent/panel/model.ts'
 import type { Part, ToolPart } from '../../components/agent/panel/parts.ts'
-import type { PlanItem } from './plan.ts'
+import type { PlanSnapshot } from './plan.ts'
 
 /** The runtimes' own list tools, by name with case and punctuation set aside. */
 const LIST_TOOLS = ['todowrite', 'updatetodos', 'todolist', 'updateplan', 'writetodos']
@@ -22,14 +22,14 @@ function isListCall(part: Part): part is ToolPart {
 }
 
 /** The checklist the message's last well-formed list call carries: empty when it cleared the list, null when the message has no list call. */
-export function messagePlan(message: Message): PlanItem[] | null {
+export function messagePlan(message: Message): PlanSnapshot | null {
   for (let i = message.parts.length - 1; i >= 0; i--) {
     const part = message.parts[i]
 
     if (!isListCall(part)) continue
-    const items = normalizePlan(part.input)
+    const plan = readPlan(part.input, part.toolCallId.startsWith('acp-plan-'))
 
-    if (items) return items
+    if (plan) return plan
   }
 
   return null
@@ -56,18 +56,18 @@ function turnBounds(messages: readonly Message[], index: number): [number, numbe
   return [from, to]
 }
 
-function turnPlan(messages: readonly Message[], from: number, to: number): PlanItem[] | null {
+function turnPlan(messages: readonly Message[], from: number, to: number): PlanSnapshot | null {
   for (let i = to; i >= from; i--) {
-    const items = messagePlan(messages[i])
+    const plan = messagePlan(messages[i])
 
-    if (items) return items.length > 0 ? items : null
+    if (plan) return plan.items.length > 0 || plan.partial ? plan : null
   }
 
   return null
 }
 
 /** The checklist of the turn running now: none until the bot answers the latest message. */
-export function liveTurnPlan(messages: readonly Message[]): PlanItem[] | null {
+export function liveTurnPlan(messages: readonly Message[]): PlanSnapshot | null {
   const last = messages.length - 1
 
   if (last < 0 || messages[last].role !== 'assistant') return null
@@ -77,7 +77,10 @@ export function liveTurnPlan(messages: readonly Message[]): PlanItem[] | null {
 }
 
 /** The checklist of a finished turn, only for the turn's last message so it shows once. */
-export function endedTurnPlan(messages: readonly Message[], messageId: string): PlanItem[] | null {
+export function endedTurnPlan(
+  messages: readonly Message[],
+  messageId: string,
+): PlanSnapshot | null {
   const index = messages.findIndex((message) => message.id === messageId)
 
   if (index < 0 || messages[index].role !== 'assistant') return null

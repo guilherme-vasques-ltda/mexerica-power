@@ -8,7 +8,7 @@ import { MAX_RUNNING_PER_TEAM } from './policy'
 import { runStage, setStageRunners } from './ports'
 import { cancelRunsOfGoneProjects } from './project-gone'
 import { followRepairs } from './repair/flow'
-import { SLOTLESS_PHASES } from './repair/types'
+import { HOLDS_SLOT } from './queue-capacity'
 import { workflowStageRunners } from './runners'
 import { reportAgentResult } from './service'
 import { workflowRuns, workflows } from './store'
@@ -18,12 +18,6 @@ import type { WorkflowDefinition } from './policy'
 
 export const WORKFLOW_SWEEP_MS = 30_000
 const BATCH = 200
-
-/** What fills a running slot: a repair that only waits for its target's next run fills none. */
-const HOLDS_SLOT = {
-  status: 'running' as const,
-  'repair.steps.phase': { $nin: [...SLOTLESS_PHASES] },
-}
 
 let timer: ReturnType<typeof setInterval> | undefined
 let sweeping = false

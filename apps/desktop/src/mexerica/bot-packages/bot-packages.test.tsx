@@ -31,6 +31,7 @@ const card: BotPackageCard = {
 }
 const installedPackage = {
   packageId: 'reviewer',
+  skills: card.skills,
   version: '1.0.0',
   revision: 1,
   requirements: [
@@ -306,4 +307,19 @@ test('the sheet opens with no button focused, so Enter starts nothing unseen', a
   await act(async () => dom.document.querySelector('button')?.click())
   await settle()
   assert.notEqual(dom.document.activeElement?.tagName, 'BUTTON')
+})
+
+test('a Bot migrated with private skills shows their names without internal package metadata', async () => {
+  elsewhere = {
+    ...installedPackage,
+    packageId: 'migration:writer',
+    commands: [],
+    memories: [],
+    requirements: [],
+  }
+  await render(<BotPackageSection teamId="team" bot="bot" owned />)
+  assert.ok(page().includes('review-text'))
+  assert.ok(page().includes('How to review'))
+  assert.ok(!page().includes('migration:'))
+  assert.equal(button('Save'), undefined)
 })

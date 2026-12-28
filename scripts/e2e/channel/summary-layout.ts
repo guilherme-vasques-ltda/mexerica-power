@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 
 import { artifacts, until } from '../processes.ts'
-import { newTask, send } from '../ui.ts'
+import { newTask, openJobs, send } from '../ui.ts'
 
 import type { Stack } from '../stack.ts'
 import type { Scenario } from '../ui.ts'
@@ -215,7 +215,7 @@ const scenario: Scenario = {
     await openTask(page, stack, other.team.id, 'summary-layout-other')
     assert.equal(await toggle(page).getAttribute('aria-expanded'), 'true')
     await switchTeam('E2E')
-    await page.getByRole('tab', { name: 'Jobs', exact: true }).click()
+    await openJobs(page)
     await page
       .locator('[data-sidebar-row]')
       .filter({ hasText: 'Plan the release notes' })

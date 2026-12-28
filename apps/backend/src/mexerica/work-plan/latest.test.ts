@@ -146,3 +146,29 @@ test('a check travels with its finished step, and only in the shape the app writ
     checked,
   ] as never)
 })
+
+test('past the old limit a stored list retains every step and knows if some were lost', async () => {
+  const todos = Array.from({ length: 104 }, (_, i) => ({
+    content: `Step ${i + 1}`,
+    status: i < 50 ? ('completed' as const) : ('pending' as const),
+  }))
+  const get = (input: { todos: typeof todos; partial?: boolean }) =>
+    latestWorkPlan(
+      CHAT,
+      from({
+        stored: () =>
+          Promise.resolve({
+            messageId: 'long-plan',
+            index: 8,
+            parts: [{ ...plan('long'), input }],
+          }),
+      }),
+    )
+
+  const all = await get({ todos })
+
+  expect(all?.steps).toEqual(todos)
+  expect(all?.partial).toBeUndefined()
+  expect((await get({ todos: todos.slice(0, 50) }))?.partial).toBe(true)
+  expect((await get({ todos: todos.slice(0, 50), partial: false }))?.partial).toBe(false)
+})

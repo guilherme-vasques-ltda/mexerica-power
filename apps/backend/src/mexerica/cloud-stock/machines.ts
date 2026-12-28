@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { SIGNAL_MAX_AGE_MS, STOCK_OFFER, ensureStockIndexes, stockMachines } from './store'
 
 import type { MachineSize, StockMachine } from './store'
-import type { Filter } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 export async function registerMachine(
   input: Pick<StockMachine, 'provider' | 'providerRef' | 'region'>,
@@ -42,6 +42,7 @@ export async function renewGeneration(
   machineId: string,
   expectedGeneration: number,
   now: Date,
+  session?: ClientSession,
 ): Promise<number | null> {
   const renewed = await stockMachines().findOneAndUpdate(
     { _id: machineId, generation: expectedGeneration },
@@ -50,7 +51,7 @@ export async function renewGeneration(
       $set: { verified: false, healthy: false, renewedAt: now },
       $unset: { size: '', lastSignalAt: '' },
     },
-    { returnDocument: 'after' },
+    { returnDocument: 'after', session },
   )
 
   return renewed?.generation ?? null

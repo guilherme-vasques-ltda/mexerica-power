@@ -225,7 +225,7 @@ Relatório de uso de conectores (só para o papel `owner`): as ações do catál
 
 Desligar: `MEXERICA_GESTAO_ENABLED=false` e reinicie o backend. A lista de operadores e a trilha continuam guardadas.
 
-**Condição antes de crescer:** os nonces do canal ficam na memória do backend, o que só vale com **uma réplica** e com a gestão **só de consulta**. Antes da segunda réplica ou da primeira ação que escreve, o nonce passa a ser gravado no Redis (`SET NX PX 120000`), e o pedido é recusado quando o Redis estiver fora.
+**Antes de publicar a Gestão:** confira que todas as réplicas da entrada usam o mesmo Redis. Pessoas, Tickets, decisões de Denúncias e de Análise prévia e alterações de estoque exigem a confirmação compartilhada antes de salvar. Se o Redis estiver fora, o painel não salva mudanças; as consultas continuam como antes. Consultas de Pessoas também exigem Redis; as demais mantêm a verificação local. A trilha registra as recusas de escrita, sem guardar o pedido.
 
 ## WhatsApp no computador do bot (modo host)
 

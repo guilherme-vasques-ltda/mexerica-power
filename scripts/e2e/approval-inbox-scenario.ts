@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #6026: a tool call a Bot's turn waits on is listed in the Inbox, answered there, and gone once answered.
 import { randomUUID } from 'node:crypto'
 
@@ -59,10 +60,11 @@ export const approvalInboxScenario: Scenario = {
       document.documentElement.classList.remove('dark')
       document.documentElement.classList.add('light')
     })
-    await page.getByRole('heading', { name: /^Authorization required/ }).waitFor()
+    await page
+      .getByRole('heading', { name: 'Authorization required — Clear build', exact: true })
+      .waitFor()
     const card = await page.locator('article[data-tool-approval]').innerText()
 
-    must(card.includes('mcp__e2e__clear_build'), `the call's title on the card, got ${card}`)
     must(card.includes('Clear the build cache'), `the call's description on the card, got ${card}`)
     must(
       card.includes('/srv/app/build') && card.includes('recursive'),
@@ -91,7 +93,7 @@ export const approvalInboxScenario: Scenario = {
 /** The same call as a Task's own panel shows it, to hold the Inbox card against. */
 async function askInATask(page: Page, stack: Stack) {
   await askTask(stack, randomUUID(), `Clear the build. E2E_PERMISSION_TITLED ${inTask}`)
-  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: 'Clear the build' }).first().click()
   const approve = page.getByRole('button', { name: 'Approve once', exact: true }).last()
 

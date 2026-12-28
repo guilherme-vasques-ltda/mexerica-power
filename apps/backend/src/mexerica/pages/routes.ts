@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { AppError } from '@/lib/errors'
 
 import { botAccess } from '../bot-storage/access'
 import { storageContext } from '../bot-storage/context'
@@ -10,9 +11,11 @@ import { failed, json, parsed, personOnly, unavailable } from '../bot-storage/ht
 
 import { assembleVersion, confirmedVersion } from './assemble'
 import { cdnFiles } from './cdn-files'
+import { changePage } from './change'
+import { deletePage } from './delete'
 import { callPages } from './gateway'
 import { openerUrl } from './opener'
-import { changePage, prototypeOf, publicationOf, publicationsOf, publish } from './publish'
+import { prototypeOf, publicationOf, publicationsOf, publish } from './publish'
 
 import type { FetchAsset } from '../../../../../packages/page-export/src/assemble.ts'
 import type { AuthedEnv } from '../bot-storage/access'
@@ -40,6 +43,7 @@ const publication = z
 const change = z.union([
   z.object({ version, title: z.string().trim().min(1).max(120) }).strict(),
   z.object({ version, visibility: z.enum(['private', 'link']) }).strict(),
+  z.object({ version, renew: z.number().int().positive().max(999_999_999_999) }).strict(),
 ])
 
 type AssembleDeps = { storage: () => BotStorageContext; files: () => FetchAsset }
@@ -120,7 +124,9 @@ export function createPagesRoutes(
     const what =
       'title' in body
         ? ({ action: 'title', value: body.title } as const)
-        : ({ action: 'visibility', value: body.visibility } as const)
+        : 'visibility' in body
+          ? ({ action: 'visibility', value: body.visibility } as const)
+          : ({ action: 'renew', value: String(body.renew) } as const)
 
     return c.json(await changePage(current, owner, { id, version: body.version, ...what }))
   })
@@ -130,7 +136,14 @@ export function createPagesRoutes(
     const id = parsed(pageId, c.req.param('id'))
     const at = parsed(z.coerce.number().pipe(version), c.req.query('version'))
 
-    return c.json(await changePage(current, owner, { id, version: at, action: 'delete' }))
+    if (c.req.query('purge') !== '1')
+      throw new AppError(
+        409,
+        'pages_purge_confirmation',
+        'Update the app to confirm permanent deletion',
+      )
+
+    return c.json(await deletePage(current, owner, id, at, storage).catch(failed))
   })
 
   return app

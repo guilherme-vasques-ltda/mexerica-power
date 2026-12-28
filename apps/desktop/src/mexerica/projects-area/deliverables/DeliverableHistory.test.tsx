@@ -31,6 +31,10 @@ const note = (text: string) => messages.push(text)
 const conversations: string[] = []
 const opened: string[] = []
 let history = true
+let drive = false
+const copies: unknown[] = []
+let approvals = false
+let approved = false
 let canManage = true
 
 const item = (): Deliverable => ({
@@ -70,11 +74,27 @@ const trashed = () => ({
 
 Object.assign(dom, {
   api: {
+    mexericaDrive: async (team: string, op: { kind: string; input: unknown }) => {
+      assert.equal(team === 'team-a' || team === '', true)
+      if (op.kind === 'capabilities')
+        return { ok: true, value: { botStorageDocuments: drive, driveApprovedCopies: drive } }
+      if (op.kind === 'create') {
+        copies.push(op.input)
+
+        return { ok: true, value: { id: 'copy' } }
+      }
+      throw new Error('No other Drive action expected')
+    },
     mexericaProjects: async (_teamId: string, raw: ProjectOperation): Promise<ProjectResponse> => {
       if (raw.kind === 'capabilities')
         return {
           ok: true,
-          value: { projects: 1, deliverables: 1, ...(history ? { deliverableHistory: 1 } : {}) },
+          value: {
+            projects: 1,
+            deliverables: 1,
+            ...(approvals ? { deliverableApprovals: 1 } : {}),
+            ...(history ? { deliverableHistory: 1 } : {}),
+          },
         }
       const op = raw as DeliverablesOperation
 
@@ -84,10 +104,20 @@ Object.assign(dom, {
           return { ok: true, value: { item: item() } }
         case 'deliverableVersions':
           return { ok: true, value: { items: [3, 2, 1].map((n) => version(n)) } }
+        case 'decideApproval':
+          approved = op.expectedApproval === null
+
+          return { ok: true, value: {} }
         case 'deliverableVersion':
           return {
             ok: true,
-            value: { item: { ...version(op.revision, 'bot'), content: 'um\ndois\ntrês' } },
+            value: {
+              item: {
+                ...version(op.revision, 'bot'),
+                ...(approved ? { approval: { id: 'approval', userId: 'owner', at } } : {}),
+                content: 'um\ndois\ntrês',
+              },
+            },
           }
         case 'restoreDeliverableVersion':
           return { ok: true, value: { item: { ...item(), revision: 4, title: 'Plano' } } }
@@ -126,6 +156,9 @@ mock.module('./DeliverableSubpage', () => ({
       ),
       props.children,
     ),
+}))
+mock.module('../../../components/Modal', () => ({
+  Modal: ({ children }: { children: ReactNode }) => children,
 }))
 mock.module('../../../components/ConfirmDialog', () => ({
   ConfirmDialog: (props: {
@@ -205,12 +238,75 @@ async function within(
 
 afterEach(() => {
   queryClient.clear()
+  approvals = false
+  approved = false
+  drive = false
+  copies.length = 0
   history = true
   canManage = true
   ops.length = 0
   messages.length = 0
   conversations.length = 0
   opened.length = 0
+})
+
+test('only an explicit confirmation copies version two into personal Drive, with private provenance and no sharing', async () => {
+  drive = true
+  approvals = true
+  approved = true
+  await within(historyPage(), async (view) => {
+    await settle(() => Boolean(find(view, 'Salvar no Drive')), 'approval')
+    await act(async () => button(view, 'Salvar no Drive').click())
+    assert.deepEqual(copies, [])
+    assert.match(text(view), /Documento do Drive pessoal/u)
+    await act(async () => button(view, 'Criar').click())
+    await settle(() => copies.length === 1, 'copy')
+    assert.deepEqual(copies, [
+      {
+        scope: 'personal',
+        approvedSource: { projectId, deliverableId, revision: 2, receipt: 'approval' },
+        title: 'Cópia de Projeto v2 · Plano',
+        folder: '',
+        template: false,
+        content: 'um\ndois\ntrês',
+      },
+    ])
+  })
+})
+
+test('an approval revoked while the dialog was open blocks the private copy', async () => {
+  drive = true
+  approvals = true
+  approved = true
+  await within(historyPage(), async (view) => {
+    await settle(() => Boolean(find(view, 'Salvar no Drive')), 'approval')
+    await act(async () => button(view, 'Salvar no Drive').click())
+    approved = false
+    await act(async () => button(view, 'Criar').click())
+    await settle(() => Boolean(view.container.querySelector('[role=alert]')), 'blocked')
+    assert.deepEqual(copies, [])
+  })
+})
+
+test('approve a displayed version and revoke its precise receipt without restoring it', async () => {
+  approvals = true
+  await within(historyPage(), async (view) => {
+    await settle(() => Boolean(find(view, 'Aprovar esta versão')), 'full review')
+    assert.match(text(view), /um\ndois\ntrês/u)
+    await act(async () => button(view, 'Aprovar esta versão').click())
+    await settle(() => Boolean(find(view, 'Revogar')), 'receipt')
+    await act(async () => button(view, 'Revogar').click())
+    await settle(() => Boolean(find(view, 'Aprovar esta versão')), 'revocation')
+    assert.deepEqual(
+      ops
+        .filter((op) => op.kind === 'decideApproval')
+        .map((op) => [op.revision, op.expectedApproval]),
+      [
+        [2, null],
+        [2, 'approval'],
+      ],
+    )
+  })
 })
 
 test('the history page lists who saved each version, compares one with the current text and restores it on top', () =>

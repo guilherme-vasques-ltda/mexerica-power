@@ -1,5 +1,8 @@
 import { db } from '@/lib/db'
 
+import type { PublishedPage } from '../pages/gateway'
+import type { PageReview } from '../pages/review'
+
 export type PrototypeVersion = {
   version: number
   title: string
@@ -22,8 +25,12 @@ export type Prototype = {
   /** The last version number given out; a save that failed leaves a gap. */
   last: number
   versions: PrototypeVersion[]
+  previousFiles?: { botId: string; fileId: string }[]
   /** Which version is on the web, and in which version of the published page (MEP-2209). */
   online?: { pageId: string; pageVersion: number; version: number }
+  publicationReview?: PageReview
+  deletingPage?: PublishedPage
+  erasingAccountSpaces?: string[]
   createdAt: Date
   updatedAt: Date
 }
@@ -37,6 +44,10 @@ export function ensurePrototypeIndexes() {
     prototypes().createIndex({ teamId: 1, botId: 1, artifactId: 1 }, { unique: true }),
     prototypes().createIndex({ teamId: 1, botId: 1, folder: 1 }, { unique: true }),
     prototypes().createIndex({ userId: 1 }),
+    prototypes().createIndex(
+      { 'publicationReview.status': 1, 'publicationReview.id': -1 },
+      { partialFilterExpression: { 'publicationReview.status': 'pending' } },
+    ),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error

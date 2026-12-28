@@ -1,0 +1,102 @@
+import {spawnSync} from 'node:child_process';
+import {readFileSync,rmSync,mkdtempSync,copyFileSync,constants,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,extname,resolve,dirname} from 'node:path';
+import {revisarTextos} from './revisao.mjs';
+import {lerPlano,lerJSON,local} from './plano.mjs';
+
+export const ambiente = Object.fromEntries(['HOME','LANG','PATH','TMPDIR','SYSTEMROOT','SystemRoot','TMP','TEMP','LOCALAPPDATA'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
+if(process.platform==='darwin')ambiente.PATH+=':/opt/homebrew/bin:/usr/local/bin';
+const ler=nome=>readFileSync(new URL(nome,import.meta.url),'utf8');
+function comando(programa,args){
+  const r=spawnSync(programa,args,{env:ambiente,timeout:120000,encoding:'utf8'});
+  if(r.error?.code==='ENOENT')throw Error('Instale '+programa+' no computador que executa o Bot.');
+  if(r.status!==0)throw Error(programa+' não conseguiu ler ou converter a mídia. '+(r.stderr||'').slice(-300));
+  return r.stdout;
+}
+export function inspecionar(arquivo){
+  return JSON.parse(comando('ffprobe',['-v','error','-protocol_whitelist','file,pipe','-show_entries',
+    'format=duration:stream=codec_type,codec_name,width,height,nb_frames,r_frame_rate','-of','json',arquivo]));
+}
+const entrada=['-protocol_whitelist','file,pipe'];
+function converter(args){comando('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-threads','2',...args])}
+function som(p,faixas,saida){
+  if(!faixas.length)return;
+  const args=[],filtros=[];
+  const voz=faixas.some(f=>f.tipo==='voz');
+  for(const [i,f] of faixas.entries()){
+    const atraso=Math.round(f.inicio*1000), corte=f.tipo==='original'?(p.corte||0):0;
+    const disponivel=p.segundos-f.inicio,tempo=Number(inspecionar(f.path).format.duration)-corte;
+    if(f.tipo==='voz'&&tempo>disponivel+.12) throw Error('A fala ultrapassa o final. Encurte o texto ou aumente a duração.');
+    args.push(...entrada,'-ss',String(corte),'-t',String(disponivel),'-i',f.path);
+    const ganho=f.ganho*(voz&&f.tipo==='musica'?.42:1);
+    filtros.push('['+i+':a]aresample=48000,volume='+ganho+',adelay='+atraso+':all=1[a'+i+']');
+  }
+  const entradas=faixas.map((_,i)=>'[a'+i+']').join('');
+  filtros.push(entradas+'amix=inputs='+faixas.length+':normalize=0:duration=longest,apad,atrim=duration='+p.segundos+
+    ',afade=t=out:st='+(p.segundos-.24)+':d=0.24,alimiter=limit=0.91:level=0:latency=1[mix]');
+  converter([...args,'-filter_complex',filtros.join(';'),'-map','[mix]','-ac','2','-c:a','libmp3lame','-b:a','160k',saida]);
+}
+const uri=(f,mime)=>'data:'+mime+';base64,'+readFileSync(f).toString('base64');
+export function preparar(arquivo,hd=false){
+  const {p,dir,midia,faixas}=lerPlano(arquivo);
+  const temp=mkdtempSync(join(tmpdir(),'motion-'));
+  try{
+    const video=midia&&['.mp4','.mov','.webm'].includes(extname(midia).toLowerCase());
+    let imagem='';
+    if(midia){
+      const destino=join(temp,video?'clipe.mp4':'foto.jpg');
+      if(!video&&p.corte)throw Error('Somente vídeo permite corte.');
+      if(video&&Number(inspecionar(midia).format.duration)<=(p.corte||0))throw Error('O corte começa depois do fim do clipe.');
+      const escala=(hd?'scale=1920:1920':'scale=960:960')+':force_original_aspect_ratio=decrease:force_divisible_by=2';
+      const saida=video?['-t',String(p.segundos),'-vf',escala+',fps=30','-c:v','libx264','-preset','veryfast','-crf','19','-g','15','-pix_fmt','yuv420p','-movflags','+faststart']:['-vf',escala,'-frames:v','1','-q:v','2'];
+      converter([...entrada,...(video?['-ss',String(p.corte||0)]:[]),'-i',midia,'-an','-threads','2',...saida,destino]);
+      imagem=uri(destino,video?'video/mp4':'image/jpeg');
+    }
+    const audio=faixas.length?join(temp,'mix.mp3'):null;
+    if(audio)som(p,faixas,audio);
+    const dados=JSON.stringify(p).replaceAll('<','\\u003c');
+    const html=ler('estudio.html').replace('/*ARTE*/',()=>ler('arte.js')+'\n'+revisarTextos.toString())
+      .replace('/*REPRODUCAO*/',()=>ler('reproducao.js')).replace('DADOSVISUAIS',()=>imagem)
+      .replace('DADOSAUDIO',()=>audio?uri(audio,'audio/mpeg'):'').replace('/*PLANO*/',()=>dados);
+    return {html,p,dir,audio,limpar:()=>rmSync(temp,{recursive:true,force:true}),temp};
+  }catch(e){rmSync(temp,{recursive:true,force:true});throw e}
+}
+
+// Os intervalos são quantizados em quadros antes de unir as trilhas.
+export function montar(arquivo,saida){
+  if(!saida||extname(saida)!=='.mp4'||existsSync(saida))throw Error('Escolha uma nova saída MP4.');
+  const {formato,clipes}=lerJSON(arquivo),dir=dirname(resolve(arquivo));
+  if(!['9:16','16:9'].includes(formato)||!Array.isArray(clipes)||clipes.length<1||clipes.length>10)
+    throw Error('Use 1 a 10 clipes, em 9:16 ou 16:9.');
+  const [w,h]=formato==='9:16'?[1080,1920]:[1920,1080];
+  const args=[],filtros=[],pistas=[];
+  let total=0;
+  for(const [i,c] of clipes.entries()){
+    const corte=c.corte??0,quadros=Math.round(c.segundos*30),d=quadros/30;
+    if(!Number.isFinite(corte)||corte<0||!Number.isFinite(c.segundos)||quadros<1||total+quadros>900||
+       (c.som!==undefined&&typeof c.som!=='boolean'))throw Error('Corte ou duração inválida. Limite de 30 segundos por sequência.');
+    const fonte=local(dir,c.arquivo,['mp4','webm','mov']);
+    const info=inspecionar(fonte);
+    if(!info.streams.some(s=>s.codec_type==='video')||Number(info.format.duration)+.034<corte+d)
+      throw Error('Confira o vídeo e a duração do clipe '+(i+1)+'.');
+    total+=quadros;
+    args.push(...entrada,'-ss',String(corte),'-t',String(d),'-threads','2','-i',fonte);
+    filtros.push('['+i+':v:0]scale='+w+':'+h+':force_original_aspect_ratio=increase:force_divisible_by=2,crop='+w+':'+h+
+      ',setsar=1,fps=30,format=yuv420p,tpad=stop_mode=clone:stop_duration=1,trim=end_frame='+quadros+',setpts=PTS-STARTPTS[v'+i+']');
+    const audio=c.som!==false&&info.streams.some(s=>s.codec_type==='audio');
+    filtros.push((audio?'['+i+':a:0]aresample=48000,aformat=channel_layouts=stereo,apad':'anullsrc=r=48000:cl=stereo')+
+      ',atrim=end_sample='+quadros*1600+',asetpts=PTS-STARTPTS[a'+i+']');
+    pistas.push('[v'+i+'][a'+i+']');
+  }
+  filtros.push(pistas.join('')+'concat=n='+clipes.length+':v=1:a=1[v][a]');
+  const temp=mkdtempSync(join(tmpdir(),'montagem-')),destino=join(temp,'montagem.mp4');
+  try{
+    converter([...args,'-filter_complex_threads','2','-filter_complex',filtros.join(';'),'-map','[v]','-map','[a]',
+      '-c:v','libx264','-r','30','-crf','19','-preset','veryfast','-threads','2','-c:a','aac','-b:a','160k','-movflags','+faststart',destino]);
+    const info=inspecionar(destino);
+    if(Number(info.streams.find(s=>s.codec_type==='video')?.nb_frames)!==total)throw Error('A montagem não corresponde ao número de quadros previsto.');
+    copyFileSync(destino,saida,constants.COPYFILE_EXCL);
+    return {arquivo:resolve(saida),clipes:clipes.length,quadros:total,segundos:total/30};
+  }finally{rmSync(temp,{recursive:true,force:true})}
+}

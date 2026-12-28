@@ -3,6 +3,7 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { users } from '@/lib/identity/shared'
 
@@ -11,6 +12,7 @@ import { callPages } from '../pages/gateway'
 
 import { removalEffects, removalState, removeAccount } from './account-removal'
 import { askConfirmation, PERSON_ACTIONS, takeConfirmation } from './confirmations'
+import { PAGES_READ } from './contract'
 import { findActiveOperator } from './operators'
 import { isRecordId } from './profiles'
 
@@ -22,6 +24,21 @@ const refused = (status: 400 | 409, code: string): OperationResult => ({
   body: { error: { code } },
 })
 
+const pageActions = {
+  'suspend-pages': { source: 'pages', suspended: true },
+  'restore-pages': { source: 'pages', suspended: false },
+  'restore-reported-pages': { source: 'reports', suspended: false },
+} as const
+
+const pageAction = (action: PersonAction) => pageActions[action as keyof typeof pageActions]
+const permitsAction = (
+  action: PersonAction,
+  capabilities: Parameters<Operation['run']>[0]['decision']['capabilities'],
+) =>
+  !pageAction(action) ||
+  (capabilities.includes(PAGES_READ) &&
+    (action !== 'restore-reported-pages' || capabilities.includes('moderation.decide')))
+
 /** Whoever runs the server is never a target here, so nobody locks out themselves or the last one. */
 async function protectedFrom(operatorUserId: string, targetId: string, now: Date) {
   if (operatorUserId.toLowerCase() === targetId.toLowerCase()) return 'own_account'
@@ -32,11 +49,18 @@ async function protectedFrom(operatorUserId: string, targetId: string, now: Date
 }
 
 async function apply(action: PersonAction, targetId: string, now: Date): Promise<OperationResult> {
-  if (action === 'suspend-pages' || action === 'restore-pages') {
+  const suspension = pageAction(action)
+
+  if (suspension) {
     if (!config.mexericaPages) return refused(409, 'pages_off')
-    await callPages(config.mexericaPages, 'suspend', targetId, {
-      suspended: action === 'suspend-pages',
-    })
+    try {
+      await callPages(config.mexericaPages, 'setSuspension', targetId, suspension)
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'pages_not_found')
+        return refused(409, 'pages_off')
+      throw error
+    }
+    return { body: { done: action }, changed: true }
   } else if (action === 'delete') {
     const result = await removeAccount(targetId, now)
 
@@ -84,6 +108,7 @@ export function personActionOperations(deps: PersonActionDeps = {}): Record<stri
 
         if (!action || !isRecordId(body.id) || typeof body.email !== 'string')
           return refused(400, 'invalid_action')
+        if (!permitsAction(action, input.decision.capabilities)) return refused(409, 'pages_off')
         const targetId = body.id.toLowerCase()
         const target = { kind: 'account' as const, id: targetId }
         const barred = await guard(input.decision.operator.userId, targetId, now)
@@ -116,6 +141,8 @@ export function personActionOperations(deps: PersonActionDeps = {}): Record<stri
         const confirmed = await take(askerOf(input), body.ticket, body.response, input.origin, now)
 
         if (!confirmed) return refused(409, 'not_confirmed')
+        if (!permitsAction(confirmed.action, input.decision.capabilities))
+          return refused(409, 'pages_off')
         const target = { kind: 'account' as const, id: confirmed.targetId }
         const barred = await guard(input.decision.operator.userId, confirmed.targetId, now)
 

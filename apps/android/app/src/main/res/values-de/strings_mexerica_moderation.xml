@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">Nachricht melden</string>
+    <string name="moderation_report_member">Mitglied melden</string>
+    <string name="moderation_report_page">Seite melden</string>
+    <string name="moderation_reason">Grund</string>
+    <string name="moderation_send">Meldung senden</string>
+    <string name="moderation_received">Meldung erhalten</string>
+    <string name="moderation_block">Mitglied blockieren</string>
+    <string name="moderation_unblock">Mitglied entsperren</string>
+    <string name="moderation_blocked">Der direkte Kontakt ist in diesem Team blockiert.</string>
+    <string name="moderation_page_link">Öffentlicher Seitenlink</string>
+    <string name="moderation_message_info">Der Support erhält deinen Grund, einen Textausschnitt und Verweise auf Konto und Chat. Anhänge und Chatverlauf werden nicht gesendet.</string>
+    <string name="moderation_member_info">Der Support erhält deinen Grund und Verweise auf Mitglied, Team und Konto. Nachrichten werden nicht gesendet.</string>
+    <string name="moderation_page_info">Der Support erhält deinen Grund, den öffentlichen Link und einen Verweis auf dein Konto.</string>
+    <string name="moderation_block_info">In diesem Team könnt ihr euch keine Direktnachrichten oder Einladungen zum Direktchat senden und erhaltet keine Hinweise auf gegenseitige @Erwähnungen. Verlauf, Gruppen und Teamrollen ändern sich nicht. Zu einem blockierten Direktchat könnt ihr keine Personen oder Bots hinzufügen.</string>
+    <string name="moderation_unblock_info">Hebt deine Blockierung auf. Direktnachrichten, Einladungen und Hinweise auf @Erwähnungen sind erst wieder möglich, wenn die andere Person dich nicht blockiert hat.</string>
+    <string name="moderation_unavailable">Dieses Element ist nicht mehr verfügbar.</string>
+    <string name="moderation_rate_limit">Zu viele Meldungen. Versuche es später erneut.</string>
+    <string name="moderation_failed">Diese Aktion konnte nicht abgeschlossen werden. Versuche es erneut.</string>
+    <string name="moderation_close">Schließen</string>
+</resources>

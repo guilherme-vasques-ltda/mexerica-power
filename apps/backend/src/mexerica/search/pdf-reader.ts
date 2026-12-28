@@ -24,17 +24,20 @@ export async function readPdf(
   bytes: Uint8Array,
   signal?: AbortSignal,
   limits: ProcessLimits = PDF_LIMITS,
-): Promise<{ text: string; partial: boolean } | null> {
+): Promise<{ text: string; partial: boolean; missingPages?: number[] } | null> {
   if (bytes.byteLength > PDF_LIMITS.bytes) return null
-  const answer = await readLimited<{ pages: string[] | null; partial?: boolean }>(
-    WORKER,
-    [PDF_LIMITS.pages, PDF_LIMITS.chars],
-    bytes,
-    limits,
-    MAX_ANSWER_BYTES,
-    signal,
-  )
+  const answer = await readLimited<{
+    pages: string[] | null
+    partial?: boolean
+    missingPages?: number[]
+  }>(WORKER, [PDF_LIMITS.pages, PDF_LIMITS.chars], bytes, limits, MAX_ANSWER_BYTES, signal)
   const text = answer.pages?.join(PAGE_BREAK) ?? ''
 
-  return text.trim() ? { text, partial: answer.partial === true } : null
+  return text.trim()
+    ? {
+        text,
+        partial: answer.partial === true,
+        ...(answer.missingPages?.length ? { missingPages: answer.missingPages } : {}),
+      }
+    : null
 }

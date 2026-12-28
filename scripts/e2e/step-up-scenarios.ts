@@ -1,49 +1,18 @@
 // Step-up re-authentication (#1054): with two-factor authentication on, a sensitive action needs a
 // code from the last ten minutes. "Ten minutes ago" is set in the database, as the clock would.
 import { execFileSync } from 'node:child_process'
-import { createHmac } from 'node:crypto'
 import { resolve } from 'node:path'
 
 import { client, must } from './binding-access-scenarios.ts'
+import { turnOffMfa, turnOnMfa } from './mfa-fixture.ts'
 import { artifacts, until } from './processes.ts'
+import { openConnectors } from './ui.ts'
 
 import type { Client } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 
 const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
-
-/** An authenticator app: each code is for a newer 30-second step, as the backend requires. */
-export class Authenticator {
-  private last = 0
-
-  constructor(private readonly secret: string) {}
-
-  async code(): Promise<string> {
-    const now = () => Math.floor(Date.now() / 30_000)
-
-    // One step of drift is allowed, so a code for the next step can go out before it starts.
-    while (this.last + 1 > now() + 1) await new Promise((done) => setTimeout(done, 1000))
-    this.last = Math.max(this.last + 1, now())
-
-    return totp(this.secret, this.last)
-  }
-}
-
-function totp(secret: string, step: number): string {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  const bits = [...secret.replaceAll('=', '').toUpperCase()]
-    .map((c) => alphabet.indexOf(c).toString(2).padStart(5, '0'))
-    .join('')
-  const key = Buffer.from(bits.match(/.{8}/g)!.map((byte) => parseInt(byte, 2)))
-  const counter = Buffer.alloc(8)
-
-  counter.writeBigUInt64BE(BigInt(step))
-  const mac = createHmac('sha1', key).update(counter).digest()
-  const offset = mac[mac.length - 1]! & 0xf
-
-  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0')
-}
 
 /** Moves every sign-in of `email` (and its last code) `minutes` into the past. */
 export function signedInAgo(mongoUri: string, email: string, minutes: number): void {
@@ -112,21 +81,6 @@ export async function signIn(stack: Stack, email: string): Promise<Client> {
   return client(stack.apiUrl, (verified.body as { token: string }).token)
 }
 
-export async function turnOnMfa(as: Client): Promise<Authenticator> {
-  const setup = await as('POST', '/auth/mfa/totp/setup')
-
-  must(
-    setup.status === 200,
-    `two-factor setup to start, got ${String(setup.status)}: ${setup.text}`,
-  )
-  const authenticator = new Authenticator((setup.body as { secret: string }).secret)
-  const confirmed = await as('POST', '/auth/mfa/totp/confirm', { code: await authenticator.code() })
-
-  must(confirmed.status === 200, `two-factor authentication on, got ${confirmed.text}`)
-
-  return authenticator
-}
-
 const errorCode = (reply: { body: unknown }) =>
   (reply.body as { error?: { code?: string; details?: { method?: string } } } | null)?.error
 
@@ -151,7 +105,7 @@ function mustNotAsk(reply: { status: number; body: unknown; text: string }, what
 export const REFUSALS = /"error_code":"(reauth_required|validation_error)"/
 
 /** The MFA account the API scenarios share. */
-let account: { email: string; as: Client; teamId: string; agentToken?: string } | undefined
+let account: { email: string; as: Client; teamId: string; agentToken: string } | undefined
 
 export const stepUpScenarios: Scenario[] = [
   {
@@ -164,7 +118,8 @@ export const stepUpScenarios: Scenario[] = [
         (await as('POST', '/teams', { name: 'E2E two-factor' })).body as { team: { id: string } }
       ).team.id
       const authenticator = await turnOnMfa(as)
-      const mint = () => as('POST', '/auth/cli-tokens', { teamId, name: 'E2E step-up' })
+      const mint = () =>
+        as('POST', '/auth/cli-tokens', { teamId, name: 'E2E step-up', kind: 'agent' })
       // Connecting a credential; the body is checked only after the code.
       const connect = () => as('POST', `/teams/${teamId}/database-connections`, {})
 
@@ -206,10 +161,11 @@ export const stepUpScenarios: Scenario[] = [
     },
   },
   {
-    name: 'a CLI token and an agent run are never asked for a code',
-    expected: REFUSALS,
+    name: 'database connection changes ask an old session for a code and refuse agent credentials',
+    expected:
+      /"method":"POST","path":"\/teams\/[a-f0-9]{24}\/database-connections","status":403,"error_code":"(?:reauth_required|cli_token_forbidden)"/,
     run: async (_page, stack) => {
-      must(account?.agentToken !== undefined, 'the two-factor scenario to have run first')
+      must(account !== undefined, 'the two-factor scenario to have run first')
       const { email, as, teamId, agentToken } = account
       const connect = (token: string) =>
         client(stack.apiUrl, token)('POST', `/teams/${teamId}/database-connections`, {})
@@ -219,8 +175,17 @@ export const stepUpScenarios: Scenario[] = [
         await as('POST', `/teams/${teamId}/database-connections`, {}),
         'the old session',
       )
-      mustNotAsk(await connect(agentToken), 'the CLI token')
-      mustNotAsk(await connect(agentRunToken(stack.mongoUri, email)), 'the agent run')
+      for (const [name, token] of [
+        ['the CLI agent token', agentToken],
+        ['the agent run', agentRunToken(stack.mongoUri, email)],
+      ] as const) {
+        const reply = await connect(token)
+
+        must(
+          reply.status === 403 && errorCode(reply)?.code === 'cli_token_forbidden',
+          `${name} to be forbidden, got ${String(reply.status)} ${errorCode(reply)?.code ?? ''}`,
+        )
+      }
     },
   },
   {
@@ -231,43 +196,46 @@ export const stepUpScenarios: Scenario[] = [
       const as = await signIn(stack, stack.email)
       const authenticator = await turnOnMfa(as)
 
-      signedInAgo(stack.mongoUri, stack.email, 11)
-      // The scenario before leaves its error toast up; it would cover these shots.
-      const toasts = page.getByRole('region', { name: 'Notifications' })
+      try {
+        signedInAgo(stack.mongoUri, stack.email, 11)
+        // The scenario before leaves its error toast up; it would cover these shots.
+        const toasts = page.getByRole('region', { name: 'Notifications' })
 
-      for (const dismiss of await toasts.getByLabel('Dismiss', { exact: true }).all()) {
-        await dismiss.click()
+        for (const dismiss of await toasts.getByLabel('Dismiss', { exact: true }).all()) {
+          await dismiss.click()
+        }
+        // The newest Cloudflare authorization the backend has started.
+        const started = stack.cloudflareState()
+
+        const catalog = await openConnectors(page)
+
+        await catalog.getByRole('button', { name: /^Open Cloudflare(?: ·|$)/ }).click()
+        await catalog.getByRole('button', { name: 'Connect', exact: true }).click()
+        const dialog = page.getByRole('dialog', { name: 'Connect Cloudflare', exact: true })
+
+        await dialog
+          .getByRole('button', { name: /^(?:CLOUDFLARE )?Connect with Cloudflare$/ })
+          .click()
+        const prompt = page.getByRole('dialog', { name: 'Confirm it’s you' })
+
+        await prompt.waitFor()
+        await page.screenshot({ path: `${artifacts}/step-up-prompt.png` })
+        must(stack.cloudflareState() === started, 'no authorization to start before the code')
+        // The sixth digit submits the code, and the app sends the request again.
+        await prompt.locator('input[placeholder="000000"]').fill(await authenticator.code())
+        await prompt.waitFor({ state: 'detached' })
+        await until(
+          'the authorization to start after the code',
+          async () => stack.cloudflareState() !== started,
+        )
+        await page.screenshot({ path: `${artifacts}/step-up-continued.png` })
+
+        await page.keyboard.press('Escape')
+        await dialog.waitFor({ state: 'detached' })
+        await openConnectors(page)
+      } finally {
+        await turnOffMfa(as, authenticator)
       }
-      // The newest Cloudflare authorization the backend has started.
-      const started = stack.cloudflareState()
-
-      await page.getByRole('button', { name: 'Connectors' }).click()
-      await page.getByLabel('Add Cloudflare').click()
-      await page.getByRole('button', { name: 'Connect with Cloudflare' }).click()
-      const prompt = page.getByRole('dialog', { name: 'Confirm it’s you' })
-
-      await prompt.waitFor()
-      await page.screenshot({ path: `${artifacts}/step-up-prompt.png` })
-      must(stack.cloudflareState() === started, 'no authorization to start before the code')
-      // The sixth digit submits the code, and the app sends the request again.
-      await prompt.locator('input[placeholder="000000"]').fill(await authenticator.code())
-      await prompt.waitFor({ state: 'detached' })
-      await until(
-        'the authorization to start after the code',
-        async () => stack.cloudflareState() !== started,
-      )
-      await page.screenshot({ path: `${artifacts}/step-up-continued.png` })
-
-      await page.keyboard.press('Escape')
-      await page.getByRole('dialog', { name: 'Connect Cloudflare' }).waitFor({ state: 'detached' })
-      const connectors = page.getByRole('dialog', { name: 'Connectors' })
-
-      await connectors.getByLabel('Close modal').click()
-      await connectors.waitFor({ state: 'detached' })
-      // Off again, for any scenario after this one.
-      const off = await as('POST', '/auth/mfa/disable', { code: await authenticator.code() })
-
-      must(off.status === 204, `two-factor authentication off, got ${off.text}`)
     },
   },
 ]

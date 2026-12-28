@@ -1,0 +1,68 @@
+name: Mexerica full lint
+
+# Lints every file of the backend and of Desktop on main, four times a day and by hand. A pull
+# request lints only the files it changes (mexerica-pr-checks.yml), so what is left for this
+# round is an error a change causes in a file it does not touch. That is rare, and twelve
+# machines after every merge was a fifth of all the CI time.
+
+on:
+  schedule:
+    - cron: '43 2,8,14,20 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: mexerica-full-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  # One machine takes over ten minutes for one app.
+  full-lint:
+    name: Full lint (${{ matrix.app }} ${{ matrix.part }}/${{ matrix.parts }})
+    if: github.repository == 'guilherme-vasques-ltda/mexerica-power'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: backend, part: 1, parts: 4 }
+          - { app: backend, part: 2, parts: 4 }
+          - { app: backend, part: 3, parts: 4 }
+          - { app: backend, part: 4, parts: 4 }
+          - { app: desktop, part: 1, parts: 8 }
+          - { app: desktop, part: 2, parts: 8 }
+          - { app: desktop, part: 3, parts: 8 }
+          - { app: desktop, part: 4, parts: 8 }
+          - { app: desktop, part: 5, parts: 8 }
+          - { app: desktop, part: 6, parts: 8 }
+          - { app: desktop, part: 7, parts: 8 }
+          - { app: desktop, part: 8, parts: 8 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        if: matrix.app == 'desktop'
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.app == 'desktop' && 24 || 26 }}
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: matrix.app == 'backend'
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Install dependencies
+        working-directory: apps/${{ matrix.app }}
+        run: ${{ matrix.app == 'desktop' && 'pnpm' || 'bun' }} install --frozen-lockfile
+      - name: Lint
+        working-directory: apps/${{ matrix.app }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: node ../../scripts/mexerica/lint-shard.mjs ${{ matrix.part }} ${{ matrix.parts }}

@@ -2,12 +2,27 @@
 // to a file next to the revisions, in the same place.
 import { randomUUID } from 'node:crypto'
 
+import { actorFor, permissions } from './access'
 import { conflict, documents, readText, saveObject } from './storage'
 
 import type { Actor } from './access'
 import type { DriveComment } from './contract'
-import type { DocumentRow, StoredComment } from './storage'
+import type { Invitation } from './reviews'
+import type { DocumentRow } from './storage'
 import type { BotStorageContext } from '../bot-storage/files'
+
+/**
+ * A comment as the database keeps it: who and when. Its text and quote live in a file next to the
+ * revisions (MEP-427); `text` and `quote` here only on a comment written before that.
+ */
+export type StoredComment = Omit<DriveComment, 'text' | 'quote' | 'unavailable'> & {
+  external?: 'pending' | 'accepted' | 'declined'
+  invitedAt?: string
+  openedAt?: string
+  fileId?: string
+  text?: string
+  quote?: string
+}
 
 const COMMENT_READS = 8
 /** Only the newest comments are read at once; older ones come without their text. */
@@ -20,10 +35,18 @@ export async function writeComment(
   payerUserId: string,
   row: DocumentRow,
   { version, text, quote }: { version: number; text: string; quote?: string },
+  invitation?: Invitation,
 ) {
   const meta = {
     id: randomUUID(),
-    author: actor.userId,
+    author: invitation ? 'external' : actor.userId,
+    ...(invitation
+      ? {
+          external: 'pending' as const,
+          invitedAt: invitation.invitedAt,
+          openedAt: invitation.openedAt,
+        }
+      : {}),
     version,
     createdAt: new Date().toISOString(),
   }
@@ -36,9 +59,21 @@ export async function writeComment(
     row,
     { bytes, contentType: 'application/json', comment: true },
     async (file, session) => {
+      if (
+        invitation &&
+        !(await permissions(await actorFor(actor.teamId, actor.userId))(row))?.canManage
+      )
+        conflict()
       row.comments.push({ ...meta, fileId: file._id })
       const updated = await documents().replaceOne(
-        { _id: row._id, teamId: actor.teamId, sequence: row.sequence - 1 },
+        {
+          _id: row._id,
+          teamId: actor.teamId,
+          sequence: row.sequence - 1,
+          ...(invitation
+            ? { 'review.token': invitation.token, 'review.expiresAt': { $gt: new Date() } }
+            : {}),
+        },
         row,
         { session },
       )

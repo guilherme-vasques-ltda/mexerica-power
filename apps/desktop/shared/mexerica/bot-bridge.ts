@@ -47,7 +47,7 @@ export type BridgeCapabilities = {
   privateAddress: BridgeProviderId[]
   /** The server stores when a Bot that comes by on its own checks in; false on older servers. */
   schedule: boolean
-  /** Per-request progress on Grok and Muse; absent on older servers. */
+  /** Per-request progress on bridge providers, absent on older servers. */
   delivery?: 1
   personalCapy?: 3
   capyProjects?: 1
@@ -81,7 +81,7 @@ export type BridgeLink = {
     paused?: boolean
     /** A message sent here that Grok has not fetched yet. */
     waiting?: boolean
-    /** Latest unexpired request for the active grant, on Grok and Muse only. */
+    /** Latest unexpired request for the active grant on a bridge provider. */
     delivery?: {
       requestId: string
       noticeAcceptedAt?: string

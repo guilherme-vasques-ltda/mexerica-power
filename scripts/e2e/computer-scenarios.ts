@@ -16,6 +16,8 @@ import { browserVideoScenarios } from './browser-video-scenarios.ts'
 import { chatComputerUseScenarios } from './chat-computer-use-scenarios.ts'
 import { computersPageScenarios } from './computers-page-scenarios.ts'
 import { idleComputer } from './laptop-fixture.ts'
+import { listed } from './leave-helpers.ts'
+import { pushed } from './media-viewer-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { shareNoticeScenarios } from './share-notice-scenarios.ts'
 import { threadRuntimeScenarios } from './thread-runtime-scenarios.ts'
@@ -66,21 +68,6 @@ export async function calledTool(stack: Stack, name: string): Promise<string> {
   })
 
   return answer
-}
-
-/** Puts `content` in the transfer store as an agent's transfer-push.sh does, and returns its group. */
-async function pushed(stack: Stack, fileName: string, content: string): Promise<string> {
-  const transfers = `/teams/${stack.teamId}/file-transfers`
-  const { groupId, files } = await api<{ groupId: string; files: { uploadUrl: string }[] }>(
-    stack,
-    transfers,
-    { direction: 'download', files: [{ fileName, size: Buffer.byteLength(content) }] },
-  )
-
-  await fetch(files[0]?.uploadUrl ?? '', { method: 'PUT', body: content })
-  await api(stack, `${transfers}/${groupId}/finalize`, {})
-
-  return groupId
 }
 
 export const computerScenarios: Scenario[] = [
@@ -176,8 +163,23 @@ export const computerScenarios: Scenario[] = [
       const path = join(artifacts, 'saved-by-the-agent.html')
       const first = `<p>${randomUUID()}</p>`
       const second = `<p>${randomUUID()}</p>`
+      const beforeJob = new Set(await listed(stack, stack.token, 'mine'))
+
+      await newTask(page)
+      await send(page, 'Start this job E2E_DELIVERY:save-file-job')
+      await page.getByText('ACK E2E_DELIVERY:save-file-job', { exact: true }).waitFor()
+      const jobs = (await listed(stack, stack.token, 'mine')).filter((id) => !beforeJob.has(id))
+
+      if (jobs.length !== 1 || !jobs[0]) throw new Error('Expected one new job for the file')
+      const sessionId = jobs[0]
       const save = async (marker: string, content: string, overwrite?: boolean) => {
-        const groupId = await pushed(stack, 'deck.html', content)
+        const groupId = await pushed(
+          stack,
+          'deck.html',
+          Buffer.from(content),
+          'text/html',
+          sessionId,
+        )
         const args = JSON.stringify({
           label: 'Save the file',
           groupId,
@@ -197,7 +199,6 @@ export const computerScenarios: Scenario[] = [
         )
       }
 
-      await newTask(page)
       const saved = await save('saved', first)
 
       if (!existsSync(path) || readFileSync(path, 'utf8') !== first)
@@ -221,7 +222,7 @@ export const computerScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        await page.getByRole('button', { name: `New runtime on ${label}` }).click()
+        await page.getByRole('button', { name: `New AI on ${label}` }).click()
         await page.getByRole('menu').waitFor()
         // The menu fades in.
         await page.waitForTimeout(500)

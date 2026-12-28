@@ -48,6 +48,7 @@ let page: OnlinePage | null = ['private', 'link', 'old'].includes(web)
 const active =
   params.get('bot') === 'archived' ? { id: 'b2', title: 'Nina' } : { id: 'b1', title: 'Lia' }
 const list = params.get('list')
+const lifecycle = list === 'lifecycle'
 const listed = (title: string, slug: string, days: number, latest: number): ListedPage => ({
   ...online(1, 1, days % 2 ? 'link' : 'private'),
   id: slug,
@@ -55,6 +56,7 @@ const listed = (title: string, slug: string, days: number, latest: number): List
   url: `https://${slug}.mexerica.page/`,
   title,
   updatedAt: new Date(Date.now() - days * 86_400_000).toISOString(),
+  ...(lifecycle ? { expiresAt: Math.floor(Date.now() / 1000) + (2 - days) * 86_400 } : {}),
   origin: latest
     ? {
         teamId: 't1',
@@ -106,10 +108,17 @@ const known: Record<string, (...args: never[]) => unknown> = {
         limit: 10,
         renewsAt: '2027-01-01T03:00:00.000Z',
         pages: mine,
+        ...(lifecycle ? { erasesDrive: true as const } : {}),
         ...(params.get('server') === 'old' ? {} : { handsOver: true as const }),
       }
     }
     if (op.kind === 'delete') mine = mine.filter(({ id }) => id !== op.id)
+    if (op.kind === 'renew')
+      mine = mine.map((item) =>
+        item.id === op.id
+          ? { ...item, expiresAt: Math.floor(Date.now() / 1000) + 30 * 86_400 }
+          : item,
+      )
     if (op.kind === 'rename')
       mine = mine.map((item) => (item.id === op.id ? { ...item, title: op.title } : item))
     if (op.kind === 'visibility')

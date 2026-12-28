@@ -38,7 +38,7 @@ test('the last well-formed list of a message is its plan', () => {
     ]),
   )
 
-  assert.deepEqual(messagePlan(message), [
+  assert.deepEqual(messagePlan(message)?.items, [
     { text: 'Um', status: 'completed' },
     { text: 'Dois', status: 'in_progress' },
   ])
@@ -84,10 +84,10 @@ test('a malformed later list does not replace a good earlier one, and an emptied
   const bad = list([['Um', 'pending']], { input: { todos: [{ content: 'x', status: '??' }] } })
   const cleared = list([], {})
 
-  assert.deepEqual(messagePlan(assistant('a', list([['Um', 'pending']]), bad)), [
+  assert.deepEqual(messagePlan(assistant('a', list([['Um', 'pending']]), bad))?.items, [
     { text: 'Um', status: 'pending' },
   ])
-  assert.deepEqual(messagePlan(assistant('a', list([['Um', 'pending']]), cleared)), [])
+  assert.deepEqual(messagePlan(assistant('a', list([['Um', 'pending']]), cleared))?.items, [])
 })
 
 test('the live plan is the running turn, and nothing before the bot answers', () => {
@@ -95,9 +95,10 @@ test('the live plan is the running turn, and nothing before the bot answers', ()
 
   assert.equal(liveTurnPlan(messages), null)
   assert.equal(liveTurnPlan([]), null)
-  assert.deepEqual(liveTurnPlan([...messages, assistant('a2', list([['Novo', 'in_progress']]))]), [
-    { text: 'Novo', status: 'in_progress' },
-  ])
+  assert.deepEqual(
+    liveTurnPlan([...messages, assistant('a2', list([['Novo', 'in_progress']]))])?.items,
+    [{ text: 'Novo', status: 'in_progress' }],
+  )
 })
 
 test('a turn that spans several messages uses its latest list', () => {
@@ -108,7 +109,7 @@ test('a turn that spans several messages uses its latest list', () => {
     assistant('a3', list([['Um', 'completed']])),
   ]
 
-  assert.deepEqual(liveTurnPlan(messages), [{ text: 'Um', status: 'completed' }])
+  assert.deepEqual(liveTurnPlan(messages)?.items, [{ text: 'Um', status: 'completed' }])
 })
 
 test('a finished turn shows its plan once, on its last message only', () => {
@@ -121,7 +122,7 @@ test('a finished turn shows its plan once, on its last message only', () => {
   ]
 
   assert.equal(endedTurnPlan(messages, 'a1'), null)
-  assert.deepEqual(endedTurnPlan(messages, 'a2'), [{ text: 'Um', status: 'completed' }])
+  assert.deepEqual(endedTurnPlan(messages, 'a2')?.items, [{ text: 'Um', status: 'completed' }])
   assert.equal(endedTurnPlan(messages, 'a3'), null)
   assert.equal(endedTurnPlan(messages, 'u1'), null)
   assert.equal(endedTurnPlan(messages, 'missing'), null)
@@ -146,7 +147,7 @@ test('an automatic continuation is its own turn, live and ended', () => {
   ]
 
   assert.equal(liveTurnPlan(messages), null)
-  assert.deepEqual(endedTurnPlan(messages, 'a1'), [{ text: 'Velho', status: 'completed' }])
+  assert.deepEqual(endedTurnPlan(messages, 'a1')?.items, [{ text: 'Velho', status: 'completed' }])
   assert.equal(endedTurnPlan(messages, 'a2'), null)
   const next = [
     ...messages.slice(0, 2),
@@ -156,5 +157,18 @@ test('an automatic continuation is its own turn, live and ended', () => {
     },
   ]
 
-  assert.deepEqual(liveTurnPlan(next), [{ text: 'Novo', status: 'in_progress' }])
+  assert.deepEqual(liveTurnPlan(next)?.items, [{ text: 'Novo', status: 'in_progress' }])
+})
+
+test('an older reported list at its cap is partial and a new complete list is explicit', () => {
+  const steps: [string, string][] = Array.from({ length: 50 }, (_, i) => [
+    `Step ${i + 1}`,
+    'completed',
+  ])
+  const old = list(steps, { toolCallId: 'acp-plan-old' })
+  const complete = { ...old, input: { ...(old.input as object), partial: false } }
+
+  assert.equal(messagePlan(assistant('a', old))?.partial, true)
+  assert.equal(messagePlan(assistant('a', complete))?.partial, undefined)
+  assert.equal(messagePlan(assistant('a', list(steps)))?.partial, undefined)
 })

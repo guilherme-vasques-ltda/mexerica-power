@@ -681,7 +681,7 @@ private suspend fun waitForOpenCode(token: String, teamId: String): AgentRuntime
     while (true) {
         val elapsed = SystemClock.elapsedRealtime() - started
         try {
-            val boxes = api.devices(metrics = false).filter { it.box != null }
+            val boxes = api.devices(metrics = false).filter(FreeComputerClaim::isCandidate)
             val runtimes = if (boxes.isEmpty()) emptyList() else api.catalog()
             when (val step = FreeComputerClaim.step(boxes, runtimes, SystemClock.elapsedRealtime() - started)) {
                 is FreeComputerClaim.Step.Ready -> return step.runtime

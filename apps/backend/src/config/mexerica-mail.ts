@@ -3,6 +3,10 @@ import { bool, optional } from './env'
 /** The E-mail plugin (MEP-1587), on by default. Read each time. */
 export function mexericaMailConfig() {
   return {
+    /** Private preview only, never enabled by the general mail switch. */
+    get followUps() {
+      return bool('MEXERICA_MAIL_FOLLOW_UPS', false)
+    },
     get enabled() {
       return bool('MEXERICA_MAIL', true)
     },

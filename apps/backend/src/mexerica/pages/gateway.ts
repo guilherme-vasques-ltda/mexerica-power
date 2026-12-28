@@ -27,10 +27,31 @@ export type PublishedPage = {
   version: number
   /** Unix seconds. */
   updated: number
+  expiresAt?: number
 }
 
+export type ModeratedPage = {
+  id: string
+  owner: string
+  version: number
+  visibility: 'private' | 'link'
+  suspended: number
+  updated: number
+  suspendedByPages?: number
+  suspendedByReports?: number
+}
+
+export type PageSuspensionSource = 'pages' | 'reports'
+
 export type PublishedPages = {
-  stats: { used: number; limit: number; bytes: number; cloud: number; suspended: number }
+  stats: {
+    used: number
+    limit: number
+    bytes: number
+    cloud: number
+    suspended: number
+    purges?: true
+  }
   pages: PublishedPage[]
 }
 
@@ -41,34 +62,45 @@ export type PageInput = {
   requestId: string
   /** The page this comes from; an account has one live publication of each. */
   source: string
-} & ({ slug: string } | { pageId: string; baseVersion: number })
+} & (
+  | { slug: string; cloudUntil?: number }
+  | { pageId: string; baseVersion: number; reviewBase?: PageReviewBase }
+)
 
-/** Whose page an address is, with nothing of what it says. */
-export type FoundPage = {
-  owner: string
-  visibility: 'private' | 'link'
-  updated: number
-  suspended: number
-}
-
-/** The month in numbers, never a title or a file. */
-export type PagesReport = {
-  month: string
-  totals: Record<
-    'created' | 'private' | 'shared' | 'accounts' | 'bytes' | 'suspended' | 'waiting' | 'late',
-    number
-  >
-}
+export type PageState = Pick<PublishedPage, 'title' | 'visibility'>
+export type PageReviewBase = PageState & { reference: string }
+export type PageDecision = { id: string; pageId: string; version: number } & PageState &
+  (
+    | { state: 'approved'; reason: null }
+    | {
+        state: 'rejected'
+        reason: 'unsafe_preview' | 'offensive_content' | 'private_information' | 'withdrawn'
+      }
+  )
 
 type Actions = {
+  find: [{ slug: string }, ModeratedPage]
+  suspend: [{ suspended: boolean }, { owner: string; suspended: boolean }]
+  setSuspension: [{ source: PageSuspensionSource; suspended: boolean }, { owner: string }]
+  report: [object, { month: string; totals: Record<string, number> }]
   publish: [{ input: PageInput }, { pageId: string; version: number }]
   list: [{ offset: number }, PublishedPages]
   open: [{ id: string }, string]
-  change: [{ id: string; version: number; action: string; value?: string }, { id: string }]
-  /** The three below are the operator's, asked only from the management area. */
-  find: [{ slug: string }, FoundPage]
-  suspend: [{ suspended: boolean }, unknown]
-  report: [object, PagesReport]
+  inspect: [{ id: string; version: number }, PageState & { html: string }]
+  preview: [{ html: string; panelOrigin: string }, { url: string }]
+  reviewStatus: [{ refs: string[] }, PageDecision[]]
+  rejectReview: [
+    { id: string; reference: string; reason: NonNullable<PageDecision['reason']> },
+    { reason: NonNullable<PageDecision['reason']> },
+  ]
+  review: [
+    { id: string; version: number; before: PageState; title: string; requestId: string },
+    { id: string },
+  ]
+  change: [
+    { id: string; version: number; action: string; value?: string; cloudUntil?: number },
+    { id: string; expiresAt?: number },
+  ]
 }
 
 /** One call to the gateway as `owner`, which the caller must take from the person's sign-in. */
@@ -96,6 +128,8 @@ export async function callPages<A extends keyof Actions>(
     throw new AppError(503, 'pages_unreachable', 'Published pages are not available right now')
   }
   if (status === 200 && body?.result !== undefined) return body.result
+  if (action === 'setSuspension' && status === 404 && body?.error === 'not_found')
+    throw new AppError(404, 'pages_not_found', 'Scoped suspensions are not available')
   const refusal = status === 503 ? undefined : REFUSALS[body?.error ?? '']
 
   if (refusal) throw new AppError(refusal[0], `pages_${String(body?.error)}`, refusal[1])
@@ -139,13 +173,15 @@ export async function findPage(
 export async function allPages(settings: NonNullable<MexericaPagesSettings>, owner: string) {
   let used = 0
   let limit = 0
+  let purges = false
   // A page changed between two answers may come in both.
   const found = new Map<string, PublishedPage>()
 
   for await (const { stats, pages } of batches(settings, owner)) {
     ;({ used, limit } = stats)
+    purges ||= stats.purges === true
     for (const page of pages) found.set(page.id, page)
   }
 
-  return { used, limit, pages: [...found.values()] }
+  return { used, limit, purges, pages: [...found.values()] }
 }

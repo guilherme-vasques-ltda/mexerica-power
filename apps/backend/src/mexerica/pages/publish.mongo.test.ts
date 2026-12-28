@@ -2,15 +2,20 @@ import '@/routes/agent'
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
+import { cloudCheckouts } from '../cloud-checkout/store'
+import { readLinkedSubscription, renewalRecord } from '../cloud-commerce/renewal-state'
+import { STOCK_OFFER, stockMachines, stockOrders } from '../cloud-stock/store'
 import { prototypes } from '../prototypes/store'
 
+import { pageCloudUntil } from './cloud-expiry'
 import { renewsAt } from './publish'
 import { createPagesRoutes } from './routes'
 
@@ -18,6 +23,13 @@ import type { AgentConversation } from '@/lib/agent/db'
 
 const OWNER = `64b5f1c2e4b0a1d2c3e4${crypto.randomUUID().slice(0, 4)}`
 const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
+const CLOUD = new ObjectId()
+const FREE = new ObjectId()
+const BUYER = new ObjectId()
+const PAID_BOT = `bot-${crypto.randomUUID()}`
+const FREE_BOT = `bot-${crypto.randomUUID()}`
+const PAID_PAGE = crypto.randomUUID()
+const FREE_PAGE = crypto.randomUUID()
 const BOT = `bot-${crypto.randomUUID()}`
 const LINE = crypto.randomUUID()
 const PAGE = crypto.randomUUID()
@@ -25,14 +37,20 @@ let caller = OWNER
 let signedIn: string | undefined
 let published: Record<string, unknown>[] = []
 let sent: Record<string, unknown>[] = []
+let changes: Record<string, unknown>[] = []
 let askedBy: unknown[] = []
 
 useIdentity({ authenticateToken: async () => ({ user: { id: caller }, sessionId: signedIn }) })
 useAgentDb({
-  getReadableConversation: async (sessionId: string) =>
-    sessionId === BOT
-      ? ({ sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation)
-      : null,
+  getReadableConversation: async (sessionId: string, userId: string, teamId?: string) => {
+    if (sessionId === BOT)
+      return { sessionId, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation
+    const team = sessionId === PAID_BOT ? CLOUD : sessionId === FREE_BOT ? FREE : null
+
+    return team && userId === OWNER && teamId === team.toHexString()
+      ? ({ sessionId, userId, teamId, avatar: 'a' } as AgentConversation)
+      : null
+  },
 })
 
 const gateway = Bun.serve({
@@ -49,15 +67,27 @@ const gateway = Bun.serve({
     if (request.url.endsWith('/list'))
       return Response.json({
         result: {
-          stats: { used: 3, limit: 10 },
+          stats: { used: 3, limit: 10, purges: true },
           pages: published.slice(body.offset, body.offset + 50),
         },
       })
-    if (request.url.endsWith('/change')) return Response.json({ result: { id: PAGE } })
+    if (request.url.endsWith('/change')) {
+      changes.push(body)
+
+      return Response.json({ result: { id: PAGE } })
+    }
     sent.push(body.input)
 
     return Response.json({
-      result: { pageId: PAGE, version: Number(body.input.baseVersion ?? 0) + 1 },
+      result: {
+        pageId:
+          body.input.title === PAID_BOT
+            ? PAID_PAGE
+            : body.input.title === FREE_BOT
+              ? FREE_PAGE
+              : PAGE,
+        version: Number(body.input.baseVersion ?? 0) + 1,
+      },
     })
   },
 })
@@ -80,6 +110,79 @@ const live = (version: number, source: string = LINE) => ({
   version,
   updated: 1_798_200_000,
 })
+
+async function seedCloud(periodEnd: Date) {
+  const now = new Date()
+  const teamId = CLOUD.toHexString()
+  const orderId = crypto.randomUUID()
+  const machineId = crypto.randomUUID()
+  const attemptKey = crypto.randomUUID()
+  const quote = {
+    offerId: STOCK_OFFER.id,
+    version: 1,
+    priceId: 'fixture',
+    planId: 'fixture',
+    interval: 'month' as const,
+    currency: 'xxx',
+    amountMinor: 1,
+    billingCountry: 'ZZ',
+  }
+
+  await stockOrders().insertOne({
+    _id: orderId,
+    teamId,
+    userId: BUYER.toHexString(),
+    machineId,
+    deviceId: crypto.randomUUID(),
+    generation: 1,
+    createdAt: now,
+    linkedAt: now,
+    attemptKey,
+    quote,
+    status: 'linked',
+  })
+  await stockMachines().insertOne({
+    _id: machineId,
+    orderId,
+    generation: 1,
+    region: STOCK_OFFER.region,
+    size: { vcpus: STOCK_OFFER.vcpus, memoryGb: STOCK_OFFER.memoryGb, diskGb: STOCK_OFFER.diskGb },
+    healthy: true,
+    verified: true,
+    blocked: false,
+    provider: 'fixture',
+    providerRef: machineId,
+    createdAt: now,
+    lastSignalAt: now,
+  })
+  await cloudCheckouts().insertOne({
+    _id: orderId,
+    teamId,
+    machineId,
+    generation: 1,
+    attemptKey,
+    quote,
+    phase: 'linked',
+    confirmedAt: now,
+    createdAt: now,
+    checkedAt: now,
+    session: {
+      checkoutId: crypto.randomUUID(),
+      url: 'https://checkout.invalid/test',
+      stripeCustomerId: 'fixture',
+      openedAt: now,
+      expiresAt: periodEnd,
+    },
+    cycle: {
+      invoiceId: 'fixture',
+      subscriptionId: 'fixture',
+      periodStart: now,
+      periodEnd,
+    },
+  })
+
+  return orderId
+}
 
 test('the month starts over at midnight in São Paulo', () => {
   const next = (now: string) => renewsAt(new Date(now)).toISOString()
@@ -120,6 +223,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
     signedIn = 'signed-in-app'
     published = []
     sent = []
+    changes = []
     askedBy = []
   })
   afterAll(async () => {
@@ -198,23 +302,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
     expect((await list()).pages[50]).toMatchObject({ shows: null, origin: null })
   })
 
-  test('a deleted page is no longer known as online', async () => {
-    const online = async () => (await prototypes().findOne({ _id: LINE }))?.online
-    const url = `/agent/mexerica-pages/${PAGE}?version=2`
-    const headers = { Authorization: 'Bearer test-token' }
-
-    await prototypes().updateOne(
-      { _id: LINE },
-      { $set: { online: { pageId: PAGE, pageVersion: 2, version: 1 } } },
-    )
-    caller = '64b5f1c2e4b0a1d2c3e4f5ff'
-    await app.request(url, { method: 'DELETE', headers })
-    expect(await online()).toBeDefined()
-    caller = OWNER
-    expect((await app.request(url, { method: 'DELETE', headers })).status).toBe(200)
-    expect(await online()).toBeUndefined()
-  })
-
   test('only the Bot’s owner, signed in to the app, publishes a version that exists', async () => {
     const body = { version: 9, html: '<h1>Oi</h1>', requestId: crypto.randomUUID() }
 
@@ -227,5 +314,137 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('publishing a page of a Bot', () 
     caller = '64b5f1c2e4b0a1d2c3e4f5ff'
     expect((await call({ ...body, version: 1 })).status).toBe(404)
     expect(sent).toEqual([])
+  })
+
+  test('only a proven page origin and current membership can give the Cloud deadline', async () => {
+    const now = new Date()
+    const future = new Date(Math.floor(now.getTime() / 1000) * 1000 + 600_000)
+    const cloudUntil = future.getTime() / 1000
+    const orderId = await seedCloud(future)
+    const teams = db().collection('teams')
+    const member = { userId: new ObjectId(OWNER), role: 'EDITOR', joinedAt: now }
+    const origin = [
+      [CLOUD, PAID_BOT],
+      [FREE, FREE_BOT],
+    ] as const
+
+    try {
+      for (const [team, bot] of origin) {
+        await teams.insertOne({
+          _id: team,
+          name: 'Fixture',
+          ownerID: BUYER,
+          members: [member],
+          createdAt: now,
+          updatedAt: now,
+        })
+        await prototypes().insertOne({
+          _id: crypto.randomUUID(),
+          teamId: team.toHexString(),
+          userId: OWNER,
+          botId: bot,
+          artifactId: 'painel',
+          folder: 'artifacts/Painel',
+          title: bot,
+          last: 1,
+          versions: [{ version: 1, title: bot, fileId: 'f1', sha256: '', createdAt: now }],
+          createdAt: now,
+          updatedAt: now,
+        })
+      }
+      const request = { version: 1, html: '<h1>Oi</h1>', requestId: crypto.randomUUID() }
+      const api = (path: string, method: string, body: unknown, team: ObjectId) =>
+        app.request(`/agent/mexerica-pages${path}?teamId=${team.toHexString()}`, {
+          method,
+          headers: { Authorization: 'Bearer test-token', 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+      const create = (bot: string, team: ObjectId, extra = {}) =>
+        api(`/bots/${bot}/prototypes/painel`, 'POST', { ...request, ...extra }, team)
+      const expiresAt = 1_830_000_000
+      const renew = (id: string, selected: ObjectId) =>
+        api(`/${id}`, 'PATCH', { version: 2, renew: expiresAt }, selected)
+
+      expect((await create(PAID_BOT, FREE)).status).toBe(404)
+      expect(
+        (await create(FREE_BOT, FREE, { cloudUntil, teamId: CLOUD.toHexString() })).status,
+      ).toBe(400)
+      expect(sent).toHaveLength(0)
+      expect((await create(PAID_BOT, CLOUD)).status).toBe(201)
+      expect((await create(FREE_BOT, FREE)).status).toBe(201)
+      expect(sent[0]).toHaveProperty('cloudUntil', cloudUntil)
+      expect(sent[1]).not.toHaveProperty('cloudUntil')
+      expect(
+        (await create(PAID_BOT, CLOUD, { replaces: { id: PAID_PAGE, version: 1 } })).status,
+      ).toBe(201)
+      expect(sent[2]).not.toHaveProperty('cloudUntil')
+
+      expect((await renew(PAID_PAGE, FREE)).status).toBe(200)
+      expect((await renew(FREE_PAGE, CLOUD)).status).toBe(200)
+      expect((await renew(crypto.randomUUID(), CLOUD)).status).toBe(200)
+      expect(changes[0]).toEqual({
+        id: PAID_PAGE,
+        version: 2,
+        action: 'renew',
+        value: String(expiresAt),
+        owner: OWNER,
+        cloudUntil,
+      })
+      expect(changes.slice(1).map((input) => input.cloudUntil)).toEqual([undefined, undefined])
+
+      caller = BUYER.toHexString()
+      await renew(PAID_PAGE, CLOUD)
+      expect(changes.at(-1)).toMatchObject({ owner: caller, id: PAID_PAGE })
+      expect(changes.at(-1)).not.toHaveProperty('cloudUntil')
+      caller = OWNER
+
+      await teams.updateOne({ _id: CLOUD }, { $set: { members: [{ ...member, deletedAt: now }] } })
+      await renew(PAID_PAGE, FREE)
+      expect(changes.at(-1)).not.toHaveProperty('cloudUntil')
+      await teams.updateOne({ _id: CLOUD }, { $set: { members: [member] } })
+
+      const sale = await cloudCheckouts().findOne({ _id: orderId })
+      const linked = await readLinkedSubscription(sale!, 0)
+      const ending = { ...linked!.subscription, status: 'ending' as const }
+
+      for (const [subscription, expected] of [
+        [ending, cloudUntil],
+        [{ ...ending, cycle: { ...ending.cycle, periodEnd: new Date(0) } }, undefined],
+        [{ ...ending, review: true }, undefined],
+        [{ ...ending, status: 'grace' as const }, undefined],
+      ] as const) {
+        await cloudCheckouts().updateOne(
+          { _id: orderId },
+          { $set: { renewal: renewalRecord(undefined, subscription, [], now) } },
+        )
+        expect(await pageCloudUntil(OWNER, CLOUD.toHexString())).toBe(expected)
+      }
+    } finally {
+      await prototypes().deleteMany({ teamId: { $in: origin.map(([team]) => team.toHexString()) } })
+      await stockMachines().deleteOne({ orderId })
+      await stockOrders().deleteOne({ _id: orderId })
+      await cloudCheckouts().deleteOne({ _id: orderId })
+      await teams.deleteMany({ _id: { $in: origin.map(([team]) => team) } })
+    }
+  })
+
+  test('only the owner can explicitly confirm permanent deletion', async () => {
+    const line = async () => prototypes().findOne({ _id: LINE })
+    const url = `/agent/mexerica-pages/${PAGE}?version=2&purge=1`
+    const headers = { Authorization: 'Bearer test-token' }
+
+    await prototypes().updateOne(
+      { _id: LINE },
+      { $set: { online: { pageId: PAGE, pageVersion: 2, version: 1 } } },
+    )
+    caller = '64b5f1c2e4b0a1d2c3e4f5ff'
+    await app.request(url, { method: 'DELETE', headers })
+    expect((await line())?.online).toBeDefined()
+    caller = OWNER
+    published = [live(2)]
+    expect((await app.request(url, { method: 'DELETE', headers })).status).toBe(200)
+    const prior = await line()
+
+    expect(prior).toBeNull()
   })
 })

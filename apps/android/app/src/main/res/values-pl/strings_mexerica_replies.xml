@@ -10,4 +10,16 @@
     <string name="mexerica_replies_hint">Sugestie pisze AI połączona Twoim kluczem i wliczają się one do jej użycia. Wybranie sugestii tylko wypełnia pole wiadomości.</string>
     <string name="mexerica_replies_unsupported">Sugestie nie korzystają jeszcze z planów subskrypcji. W Mexerica na komputerze połącz AI z kluczem.</string>
     <string name="mexerica_replies_missing">Na Twoim komputerze nie połączono jeszcze żadnej AI. Połącz ją w Mexerica na komputerze.</string>
+    <string name="mexerica_replies_invalid_instructions">Usuń z instrukcji hasła, klucze i adresy e-mail.</string>
+    <string name="mexerica_replies_space_hint">Gdy pole wiadomości jest puste, naciśnij spację, aby przyjąć podpowiedź.</string>
+    <string name="mexerica_replies_default">Pozostaw puste, aby użyć domyślnych instrukcji.</string>
+    <string name="mexerica_replies_style">Dopasuj do mojego stylu pisania</string>
+    <string name="mexerica_replies_style_hint">Uwzględniaj mój sposób pisania z innych prywatnych rozmów z Botami w tym zespole bez udostępniania ich treści.</string>
+    <string name="mexerica_replies_model_missing">Wybrany model jest niedostępny</string>
+    <string name="mexerica_replies_text_model">Model tekstowy</string>
+    <string name="mexerica_replies_same_chat">Ten sam co na czacie</string>
+    <string name="mexerica_replies_decision_model">Model decyzyjny</string>
+    <string name="mexerica_replies_no_check">Bez osobnego sprawdzania</string>
+    <string name="mexerica_replies_model_hint">Jeśli model tekstowy zawiedzie, zastąpi go model czatu. Osobne sprawdzenie wymaga dodatkowego zapytania i może pominąć sugestię.</string>
+    <string name="mexerica_replies_confirm_model">Udostępnić ostatnie wiadomości temu połączeniu? To wlicza się do Twojego zużycia.</string>
 </resources>

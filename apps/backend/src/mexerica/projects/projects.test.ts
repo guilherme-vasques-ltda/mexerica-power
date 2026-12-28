@@ -447,6 +447,7 @@ describe('contract', () => {
       deliverables: 1,
       deliverableMentions: 1,
       deliverableHistory: 1,
+      deliverableApprovals: 1,
     })
   })
 
@@ -479,11 +480,18 @@ describe('contract', () => {
       deliverables: 1,
       deliverableMentions: 1,
       deliverableHistory: 1,
+      deliverableApprovals: 1,
       deliverableComments: 1,
     })
     expect(
       await (await harness(false, false, true, false).call('GET', '/capabilities')).json(),
-    ).toEqual({ ...base, deliverables: 1, deliverableMentions: 1, deliverableHistory: 1 })
+    ).toEqual({
+      ...base,
+      deliverables: 1,
+      deliverableMentions: 1,
+      deliverableHistory: 1,
+      deliverableApprovals: 1,
+    })
     expect(
       await (await harness(false, false, false, true).call('GET', '/capabilities')).json(),
     ).toEqual(base)

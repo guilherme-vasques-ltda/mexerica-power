@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica.pages
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.home.SearchText
+import ai.nuphos.android.model.PublicationReview
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -10,6 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import java.io.IOException
 import java.time.Instant
 
@@ -30,10 +32,17 @@ data class OnlinePage(
     val outdated: Boolean,
     /** The version of the Bot's Drive that is online; null when the server does not know. */
     val shows: Int? = null,
-)
+    val expiresAt: Long? = null,
+    val deleting: Boolean = false,
+    val reviewsPublicChanges: Boolean = false,
+    val review: PublicationReview? = null,
+) {
+    val expired get() = expiresAt?.let { it <= Instant.now().epochSecond } ?: false
+    val offline get() = deleting || expired
+}
 
 /** What the person has online and how many of the month's new pages are used. */
-data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, val pages: List<OnlinePage>) {
+data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, val pages: List<OnlinePage>, val erasesDrive: Boolean = false) {
     companion object {
         fun parse(body: String): Publications {
             val root = objectOf(body) ?: throw IOException("pages: unreadable list")
@@ -41,7 +50,8 @@ data class Publications(val used: Int, val limit: Int, val renewsAt: Instant?, v
             val limit = root["limit"].int()
             val pages = root["pages"] as? JsonArray
             if (used == null || limit == null || pages == null) throw IOException("pages: unreadable list")
-            return Publications(used, limit, root["renewsAt"].instant(), pages.mapNotNull(::pageOf))
+            return Publications(used, limit, root["renewsAt"].instant(), pages.mapNotNull(::pageOf),
+                (root["erasesDrive"] as? JsonPrimitive)?.booleanOrNull == true)
         }
     }
 }
@@ -86,6 +96,9 @@ private fun pageOf(raw: JsonElement): OnlinePage? {
     val origin = page["origin"] as? JsonObject
     val latest = origin?.get("latest").int()
     val shows = page["shows"].int()
+    val review = (page["review"] as? JsonObject)?.let {
+        PublicationReview(it["status"].text(), it["reason"].text())
+    }
     return OnlinePage(
         id = page["id"].text() ?: return null,
         slug = page["slug"].text() ?: return null,
@@ -97,6 +110,10 @@ private fun pageOf(raw: JsonElement): OnlinePage? {
         inDrive = origin != null,
         outdated = latest != null && shows != null && latest > shows,
         shows = shows,
+        expiresAt = (page["expiresAt"] as? JsonPrimitive)?.longOrNull,
+        deleting = (page["deleting"] as? JsonPrimitive)?.booleanOrNull == true,
+        reviewsPublicChanges = (page["reviewsPublicChanges"] as? JsonPrimitive)?.booleanOrNull == true,
+        review = review,
     )
 }
 

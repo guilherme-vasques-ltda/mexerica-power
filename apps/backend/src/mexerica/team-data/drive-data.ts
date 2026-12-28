@@ -6,7 +6,8 @@ import type { TeamDataEntry } from './registry'
 
 export const DRIVE_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_drive_documents',
-  holds: 'Drive document metadata, revision pointers, publication, grants and comment authorship',
+  holds:
+    'Drive document metadata, revision pointers, publication, grants, project source revisions, review invitations and access times and comment authorship',
   exported: false,
   why: 'Storage bytes and their private access rules stay out of team ZIPs',
   eraseTeam: eraseTeamStorage,

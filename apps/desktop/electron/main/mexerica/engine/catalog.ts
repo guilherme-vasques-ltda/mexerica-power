@@ -11,6 +11,8 @@ import {
 } from './catalog-profile.ts'
 import { advertisedProfiles, recordPublicSearch } from './catalog-report.ts'
 import { connectedImage } from './image-cards.ts'
+import type { QuickDecision } from './quick-decision.ts'
+import { decisionModels } from './reply-decision.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 
@@ -23,6 +25,7 @@ import type { KeyStore } from '../compatible-connection.ts'
 import type { ImageConnection, ImageConnections } from '../image-connections.ts'
 
 type Settings = {
+  quickDecision?: QuickDecision
   connections?: ImageConnections
   legacy?: EngineCards
   modelList?: () => boolean
@@ -34,18 +37,9 @@ type Settings = {
   identity: () => Identity | null
   notify: () => void
 }
-export function selectionCatalog({
-  host,
-  file,
-  root,
-  keys,
-  identity,
-  notify,
-  connections,
-  legacy,
-  modelList,
-  cardOff,
-}: Settings) {
+export function selectionCatalog(settings: Settings) {
+  const { host, file, root, keys, identity, notify, connections, legacy, modelList, cardOff } =
+    settings
   let live: { scope: string; data: LocalEngine; images: ImageConnection[] } | undefined
   let serial = Promise.resolve()
   let epoch = 0
@@ -116,6 +110,12 @@ export function selectionCatalog({
         if (image) images.push(image)
         row.ready = true
         row.models = advertisedModels(folder, binding, options)
+        const decisions = decisionModels(binding, account.identity, {
+          cards: legacy,
+          quickDecision: settings.quickDecision,
+        })
+
+        if (decisions.length) row.decisionModels = decisions
         recordPublicSearch(state, profile.instanceId, binding)
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */

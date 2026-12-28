@@ -10,6 +10,8 @@ import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
 import { useAttention } from '../mexerica/berga/useAttention'
 import { atRevision } from '../mexerica/decision-revision'
+import { ReviewRequest } from '../mexerica/drive/ReviewInbox'
+import { useDriveRequests } from '../mexerica/drive/useDriveEnabled'
 import { waitingMessages } from '../mexerica/held-messages/contract'
 import { HeldMessageCard } from '../mexerica/held-messages/HeldMessageCard'
 import { InboxHeldMessages } from '../mexerica/held-messages/HeldMessages'
@@ -61,11 +63,14 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   // An invite is only announced, never listed.
   const mentionList = useMentionList(teamId)
   const mentions = mentionList.data?.filter((mention) => !mention.invited) ?? []
+  const feedback = useDriveRequests(teamId)
   const attention = useAttention(teamId)
   const messages = useHeldMessages(teamId)
   const held = waitingMessages(messages)
   const history = messages.filter((message) => message.state === 'read')
-  const failed = [query, mentionList].filter((read) => read.isError || read.isPaused)
+  const failed = [query, mentionList, feedback.query].filter(
+    (read) => read.isError || read.isPaused,
+  )
   const loading = !failed.length && (query.isPending || mentionList.isPending)
   const search = useInboxSearch(teamId)
   const rows = all ? shownQuestions(all, search) : undefined
@@ -146,6 +151,8 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   }
 
   const caughtUp =
+    !feedback.items.length &&
+    !feedback.query.isLoading &&
     !failed.length &&
     !loading &&
     all?.length === 0 &&
@@ -182,6 +189,17 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
             {t('Loading…')}
           </p>
         ) : null}
+        {feedback.items.map((item) => (
+          <ReviewRequest
+            key={JSON.stringify([teamId, feedback.user, item.id])}
+            teamId={teamId}
+            user={feedback.user}
+            item={item}
+            onOpen={(sessionId) =>
+              openListed(teamId, { sessionId, kind: 'channel' }, onOpenConversation)
+            }
+          />
+        ))}
         <ChannelMentions
           mentions={mentions}
           onOpen={(sessionId) =>

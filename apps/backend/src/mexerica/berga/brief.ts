@@ -6,6 +6,8 @@ import { ObjectId } from 'mongodb'
 
 import { accountLanguage } from '@/mexerica/push-copy'
 
+import { clearFollowUps } from '../mail/clear-follow-ups'
+
 import { decisionsDraft, digestDraft, sourceDraft } from './brief-cards'
 import { briefWords } from './brief-copy'
 import { dailySummary, digestDay, markDigest, notFound } from './brief-digest'
@@ -173,6 +175,7 @@ export async function updateBergaBrief(
       { upsert: true },
     )
 
+    if (off.includes('email')) await clearFollowUps(cleanScope)
     if (off.length) await briefSignals().deleteMany({ ...cleanScope, source: { $in: off } })
   } else if ('answer' in update) {
     const card = await cardOf(cleanScope, update.answer.id, options)

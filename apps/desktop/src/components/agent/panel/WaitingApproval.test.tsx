@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { afterEach, beforeEach, mock, spyOn, test } from 'bun:test'
@@ -232,6 +233,34 @@ test('a card no stream brings shows while another reply runs', async () => {
   await show([w2], { streaming: true, connected: true })
   assert.equal(approve(), undefined)
   await act(() => Bun.sleep(1_050))
+  assert.ok(approve())
+})
+
+test('a denied tool does not reopen its stale waiting card', async () => {
+  const tab: Partial<Tab> = {
+    messages: [
+      {
+        id: 'm',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool',
+            toolCallId: 'w1',
+            toolName: 'bash',
+            state: 'output-error',
+            errorText: 'Permission denied',
+          },
+        ],
+      },
+    ],
+  }
+
+  await show([w1], tab)
+  assert.deepEqual(reads, [])
+  assert.equal(approve(), undefined)
+
+  await show([w1, w2], tab)
+  assert.deepEqual(reads, ['w2'])
   assert.ok(approve())
 })
 

@@ -25,6 +25,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
+import { ownAvatarReview } from '@/mexerica/publication-review/avatars'
 import { ownTaskPreference, patchOwnProfile } from '@/mexerica/task-completion/profile'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
 import { authAIConsent } from '@/routes/auth-ai-consent'
@@ -49,8 +50,9 @@ auth.route('/legal-consent', authLegalConsent)
 auth.get('/me', requireAuth, async (c) => {
   const cliToken = c.get('cliToken')
   const preferences = await ownTaskPreference(c.get('userId'), c.req.query('taskCompletion'))
+  const avatar = !cliToken && !c.get('agentRun') ? await ownAvatarReview(c.get('userId')) : {}
 
-  return c.json({ ...c.get('user'), ...preferences, ...(cliToken ? { cliToken } : {}) })
+  return c.json({ ...c.get('user'), ...preferences, ...avatar, ...(cliToken ? { cliToken } : {}) })
 })
 
 auth.get('/account-deletion', requireAuth, async (c) =>
@@ -61,9 +63,13 @@ auth.post('/account-deletion', requireAuth, async (c) =>
   c.json(await requestAccountDeletion(c.get('user'), await c.req.json().catch(() => null)), 202),
 )
 
-auth.patch('/me', requireAuth, async (c) =>
-  c.json(await patchOwnProfile(c.get('userId'), await c.req.json())),
-)
+auth.patch('/me', requireAuth, async (c) => {
+  const user = await patchOwnProfile(c.get('userId'), await c.req.json())
+  const avatar =
+    !c.get('cliToken') && !c.get('agentRun') ? await ownAvatarReview(c.get('userId')) : {}
+
+  return c.json({ ...user, ...avatar })
+})
 
 export const avatarBodyLimit = bodyLimit({
   maxSize: MAX_AVATAR_UPLOAD_BYTES,

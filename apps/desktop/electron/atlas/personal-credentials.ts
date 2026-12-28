@@ -9,7 +9,10 @@ import type {
 
 // The signed-in member's own GitHub / Linear grants — user-scoped, not team-scoped.
 export async function listPersonalCredentials(): Promise<PersonalCredential[]> {
-  const res = await call<{ credentials: PersonalCredential[] }>('GET', '/personal-credentials')
+  const res = await call<{ credentials: PersonalCredential[] }>(
+    'GET',
+    '/personal-credentials?accountKeys=1',
+  )
 
   return res.credentials
 }

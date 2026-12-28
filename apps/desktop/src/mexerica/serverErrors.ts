@@ -30,6 +30,11 @@ export function localizedServerError(code: string | undefined, message: string):
   if (code === 'google_in_use')
     return t('That Google account is already connected to another account.')
   if (code === 'google_already_linked') return t('Google is already connected to this account.')
+  if (code === 'bridge_bell_invalid_url')
+    return t('Copy the webhook address from the Grok routine.')
+  if (code === 'bridge_bell_invalid_key') return t('Copy the webhook key from the Grok routine.')
+  if (code === 'bridge_bell_encryption_unavailable')
+    return t('The server is not set up to store the routine key.')
 
   // The backend's stable codes in the app's language (MEP-402), login and
   // session failures first. The specific cases above win where they apply;
@@ -92,6 +97,8 @@ export function localizedServerError(code: string | undefined, message: string):
       return t('Your account no longer exists')
     case 'username_taken':
       return t('This username is already in use')
+    case 'profile_name_offensive':
+      return t('Choose a name and username without offensive language.')
     case 'invalid_user_code':
       return t('This code is wrong or has expired')
     case 'email_not_configured':

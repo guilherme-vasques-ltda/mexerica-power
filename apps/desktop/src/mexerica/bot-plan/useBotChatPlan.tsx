@@ -65,7 +65,7 @@ export function useBotChatPlan(
               key: `bot-plan-${ended.after}`,
               node: (
                 <div className="ps-[43px]">
-                  <PlannedLine items={ended.items} />
+                  <PlannedLine items={ended.items} partial={ended.partial} />
                 </div>
               ),
             },
@@ -76,7 +76,10 @@ export function useBotChatPlan(
 
   return {
     ended,
-    strip: turnActive && plan?.state === 'live' ? <PlanStrip items={plan.items} /> : null,
+    strip:
+      turnActive && plan?.state === 'live' ? (
+        <PlanStrip items={plan.items} partial={plan.partial} />
+      ) : null,
     rows,
   }
 }

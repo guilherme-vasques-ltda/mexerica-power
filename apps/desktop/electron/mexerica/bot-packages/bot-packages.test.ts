@@ -52,7 +52,8 @@ test('the ZIP carries every skill, and routines that are off', async () => {
     assert.equal(manifest.source.packageId, id)
     for (const skill of skills) assert.ok(files[`skills/${skill.key}/SKILL.md`], skill.key)
     assert.ok(manifest.bots[0]!.schedules.every((routine) => !routine.requestedEnabled))
-    assert.deepEqual(await botTemplateBundle(id), botPackageBundle(id))
+    // ZIP entries use the current time. Compare every path and byte across the two entry points.
+    assert.deepEqual(unzipSync(await botTemplateBundle(id)), files)
   }
 })
 
@@ -60,4 +61,83 @@ test('packages and templates never share an id', async () => {
   const templates = new Set((await listBotTemplates()).map((entry) => entry.id))
 
   assert.ok(packages.every((entry) => !templates.has(entry.id)))
+})
+
+test('Motion bundles its local renderer under the paths read by the Bot', () => {
+  const files = unzipSync(botPackageBundle('mexerica-motion')!)
+  const prefix = 'skills/estudio/motor/'
+  const paths = Object.keys(files).filter((name) => name.startsWith(prefix))
+
+  const motion = packages.find((item) => item.id === 'mexerica-motion')
+
+  assert.ok(motion?.skills.some((item) => item.key === 'producao'))
+  assert.ok(motion?.commands.some((item) => item.key === 'producao'))
+
+  assert.ok(motion?.commands.some((item) => item.key === 'montar'))
+  assert.ok(motion?.skills.some((item) => item.key === 'corte'))
+  for (const name of [
+    'motion.mjs',
+    'fal-modelos.mjs',
+    'lote.mjs',
+    'projeto.mjs',
+    'inspecao.mjs',
+    'producao.mjs',
+    'arte.js',
+    'estudio.html',
+  ]) {
+    const source = new URL(`./packages/mexerica-motion/${prefix}${name}.txt`, import.meta.url)
+
+    assert.equal(
+      strFromU8(files[prefix + name]!),
+      readFileSync(source, 'utf8').replaceAll('\r\n', '\n'),
+    )
+  }
+  assert.ok(paths.every((name) => !name.endsWith('.txt')))
+})
+
+test('Motion includes the launch demo and revision commands without a media connection', () => {
+  const motion = packages.find((entry) => entry.id === 'mexerica-motion')!
+
+  assert.ok(motion.commands.some((command) => command.key === 'encaixe'))
+  assert.ok(motion.examples.some((example) => example.startsWith('/lancamento')))
+  assert.ok(motion.requirements.every((provider) => !provider.required))
+  assert.deepEqual(motion.skills.find((skill) => skill.key === 'lancamento')?.needs, [])
+  const files = unzipSync(botPackageBundle(motion.id)!)
+  const manifest = JSON.parse(strFromU8(files['manifest.json']!)) as {
+    bots: { greeting: string; commands: { key: string; prompt: string }[] }[]
+  }
+  const bot = manifest.bots[0]!
+
+  assert.match(bot.greeting, /\/lancamento/u)
+  for (const key of ['demo', 'lancamento', 'montar', 'editar', 'exportar']) {
+    assert.deepEqual(motion.commands.find((command) => command.key === key)?.needs, [])
+    assert.match(bot.commands.find((command) => command.key === key)!.prompt, /lancamento/u)
+  }
+  const guide = strFromU8(files['skills/lancamento/SKILL.md']!)
+
+  assert.match(guide, /`preview-only`/u)
+  assert.match(guide, /```mexerica-producao\n\{"estilo":"lancamento"/u)
+})
+
+test('SAMBA opens without a provider and offers only the requested title on revision', () => {
+  const motion = packages.find((entry) => entry.id === 'mexerica-motion')!
+  const files = unzipSync(botPackageBundle(motion.id)!)
+  const manifest = JSON.parse(strFromU8(files['manifest.json']!)) as {
+    bots: { commands: { key: string; prompt: string }[] }[]
+  }
+
+  assert.ok(motion.examples.includes('/samba'))
+  assert.deepEqual(motion.commands.find((entry) => entry.key === 'samba')?.needs, [])
+  for (const key of ['samba', 'demo', 'lancamento', 'editar', 'montar', 'exportar']) {
+    const prompt = manifest.bots[0]!.commands.find((entry) => entry.key === key)!.prompt
+
+    assert.match(prompt, /samba/iu)
+    assert.match(prompt, /lancamento/u)
+  }
+  const guide = strFromU8(files['skills/lancamento/SKILL.md']!)
+
+  assert.match(guide, /\/demo samba/u)
+  assert.match(guide, /SAMBA-Motion\.zip/u)
+  assert.match(guide, /```mexerica-producao\n\{"estilo":"samba"\}\n```/u)
+  assert.match(guide, /"estilo":"samba","textos":\{"plano21":"[^"]{1,50}"\}\}/u)
 })

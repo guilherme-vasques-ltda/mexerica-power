@@ -29,6 +29,20 @@ on a terminal; the server's join command and services still start `nuphos`.
 Do not use the Nuphos installer or put Mexerica's CLI on a shared PATH.
 Automatic updates are off.
 
+## Stock machines
+
+For whoever runs a server's stock of cloud computers, not for people's own computers. A machine
+enrolls with a one-time code that lasts 10 minutes, keeps its own key and only reports its
+health; it joins no team, opens no port and runs nothing the server sends. On an empty Ubuntu
+24.04 or Debian 12 or 13 x86_64 server, as root, with `install-machine.sh` beside `install.sh`:
+
+```sh
+sh install-machine.sh --server URL
+```
+
+Running it again with a new code reinstalls the identity, and the earlier one stops being
+accepted. No server offers these routes yet.
+
 ## Usage
 
 ```sh
@@ -86,7 +100,7 @@ echo "..." | "$MEXERICA_CLI" exec --session ID        # continue an agent
 "$MEXERICA_CLI" bots                                  # list your Bots in the team
 "$MEXERICA_CLI" bots NAME --create [--avatar A]       # create a Bot; it runs with Full Access
 "$MEXERICA_CLI" bots NAME --create --agent RUNTIME    # ... on a chosen runtime
-"$MEXERICA_CLI" bots NAME --token                     # a token that is NAME in its channels and its Jobs over MCP, until NAME is archived
+"$MEXERICA_CLI" bots NAME --token                     # read and post in NAME's channels, not on /mcp; stops when NAME is archived
 "$MEXERICA_CLI" model                                 # list the runtime's models
 "$MEXERICA_CLI" model [VALUE] [--effort E] --session ID
 "$MEXERICA_CLI" stop --session ID

@@ -2,6 +2,8 @@
 // requests signed the way the panel's Worker signs them.
 import { createHash, randomBytes } from 'node:crypto'
 
+import { config } from '@/config'
+
 import { createGestaoApp } from './app'
 import { authorizeGestao } from './authorize'
 import { CHANNEL_HEADERS, EMPTY_BODY_HASH, NonceMemory, channelText, signChannel } from './channel'
@@ -29,6 +31,11 @@ export function setup(
     data?: NonNullable<Parameters<typeof createGestaoApp>[0]['data']>
     sessions?: Record<string, LiveGestaoSession>
     grants?: Record<string, ActiveOperator>
+    moderationOperator?: string
+    publicationReview?: boolean
+    peopleEnabled?: boolean
+    pagesEnabled?: boolean
+    claimNonce?: NonNullable<Parameters<typeof createGestaoApp>[0]['claimNonce']>
   } = {},
 ) {
   const entries: GestaoAuditEntry[] = []
@@ -63,6 +70,11 @@ export function setup(
     },
     signInPerAddress: options.signInPerAddress,
     settings: () => (options.settings === undefined ? SETTINGS : options.settings),
+    moderationOperator: () => options.moderationOperator,
+    publicationReview: () => options.publicationReview === true,
+    peopleEnabled: () => options.peopleEnabled === true,
+    pagesEnabled: () => options.pagesEnabled === true && Boolean(config.mexericaPages),
+    claimNonce: options.claimNonce ?? (() => Promise.resolve('claimed')),
     authorize: (token, at) =>
       authorizeGestao(token, at, {
         findSession: (t) => Promise.resolve(t ? (sessions[t] ?? null) : null),

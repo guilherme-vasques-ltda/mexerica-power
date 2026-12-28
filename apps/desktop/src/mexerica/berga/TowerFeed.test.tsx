@@ -59,6 +59,7 @@ const rows = [
   row('f1', 'failed', 40),
   ...done,
 ]
+const requests: Record<string, unknown>[] = []
 const page = {
   items: rows,
   requests: [],
@@ -89,7 +90,7 @@ mock.module('./useTower', () => ({
     rows,
     names: new Map(),
     counts: { all: 10, needs: 1, active: 1, blocked: 1, done: 7 },
-    requests: [],
+    requests,
     groups,
     filter: { tab: 'all', query: '', botId: '', source: '' },
     setFilter: () => {},
@@ -107,6 +108,7 @@ const { TowerFeed, FEED_GROUP_LIMIT } = await import('./TowerFeed')
 const { createRoot } = await import('react-dom/client')
 
 beforeEach(() => {
+  requests.length = 0
   changes.length = 0
   answered.length = 0
   external.length = 0
@@ -248,5 +250,39 @@ test('Retry waits while the tower is loading again', async () => {
 
     assert.equal(retry?.hasAttribute('disabled'), isFetching)
     await view.unmount()
+  }
+})
+
+test('one limit note on the right request, gone on resume, questions take precedence', async () => {
+  const step = { status: 'running', usageHeld: true }
+  const request = {
+    id: 'one',
+    title: 'Orders',
+    originSessionId: 'o',
+    status: 'running',
+    createdAt: new Date().toISOString(),
+    steps: [step],
+  }
+
+  requests.push(request, { ...request, id: 'two', steps: [step, { status: 'waiting' }] })
+  dom.document.documentElement.dir = 'rtl'
+  try {
+    for (const held of [true, true, false]) {
+      step.usageHeld = held
+      const view = await render()
+
+      assert.equal(
+        view.q('[data-feed-row="request:one"]')[0]?.textContent?.includes('Usage limit reached'),
+        held,
+      )
+      assert.equal(
+        view.q('[data-feed-row="request:two"]')[0]?.textContent?.includes('Usage limit reached'),
+        false,
+      )
+      assert.equal(view.q('[data-feed-row="request:one"]').length, 1)
+      await view.unmount()
+    }
+  } finally {
+    dom.document.documentElement.dir = 'ltr'
   }
 })

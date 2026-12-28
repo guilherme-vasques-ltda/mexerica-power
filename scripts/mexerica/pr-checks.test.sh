@@ -9,6 +9,7 @@ root="$PWD"
 dco="$root/scripts/check-dco.sh"
 ratchet="$root/scripts/mexerica/format-ratchet.mjs"
 areas="$root/scripts/mexerica/changed-areas.sh"
+last_green="$root/scripts/mexerica/last-green.sh"
 verdict="$root/scripts/mexerica/pr-checks-verdict.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -227,50 +228,80 @@ areas_case() {
 
 printf 'b\n' >docs/readme.md
 git commit --quiet -s -am "docs only"
-areas_case "an unrelated change selects nothing" "backend=false desktop=false "
+areas_case "an unrelated change selects nothing" "backend=false desktop=false rtc_host=false "
 
 printf 'b\n' >'apps/backend/a b.ts'
 git add . && git commit --quiet -s -m "space"
-areas_case "a name with a space selects its area" "backend=true desktop=false "
+areas_case "a name with a space selects its area" "backend=true desktop=false rtc_host=false "
 
 printf 'b\n' >'apps/desktop/-x.ts'
 git add . && git commit --quiet -s -m "dash"
-areas_case "a name with a leading dash selects its area" "backend=false desktop=true "
+areas_case "a name with a leading dash selects its area" "backend=false desktop=true rtc_host=false "
 
 printf 'b\n' >'apps/backend/ação.ts'
 git add . && git commit --quiet -s -m "non-ASCII"
-areas_case "a non-ASCII name selects its area" "backend=true desktop=false "
+areas_case "a non-ASCII name selects its area" "backend=true desktop=false rtc_host=false "
 
 mkdir -p brand/assets
 printf 'b\n' >"$(printf 'brand/assets/line\nbreak.png')"
 git add . && git commit --quiet -s -m "newline"
-areas_case "a name with a newline selects its area" "backend=false desktop=true "
+areas_case "a name with a newline selects its area" "backend=false desktop=true rtc_host=false "
 
 git mv apps/backend/r.ts docs/r.ts
 git commit --quiet -s -m "move out of the backend"
-areas_case "a file moved out of an area selects that area" "backend=true desktop=false "
+areas_case "a file moved out of an area selects that area" "backend=true desktop=false rtc_host=false "
 
 git mv apps/backend/r.ts apps/desktop/r.ts
 git commit --quiet -s -m "move from the backend to Desktop"
-areas_case "a file that changes area selects both areas" "backend=true desktop=true "
+areas_case "a file that changes area selects both areas" "backend=true desktop=true rtc_host=false "
 
 git rm --quiet apps/desktop/d.ts
 git commit --quiet -s -m "delete"
-areas_case "a deletion selects its area" "backend=false desktop=true "
+areas_case "a deletion selects its area" "backend=false desktop=true rtc_host=false "
 
 mkdir -p scripts/mexerica
 printf 'b\n' >scripts/mexerica/lint-changed.mjs
 git add . && git commit --quiet -s -m "lint changed"
-areas_case "the script both lints run through selects both areas" "backend=true desktop=true "
+areas_case "the script both lints run through selects both areas" "backend=true desktop=true rtc_host=false "
+
+mkdir -p apps/desktop/local-runtime/rtc-host
+printf 'b\n' >apps/desktop/local-runtime/rtc-host/main.go
+git add . && git commit --quiet -s -m "rtc-host"
+areas_case "the Mac screen peer selects itself and Desktop" "backend=false desktop=true rtc_host=true "
 
 expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
+
+# ---- last green commit of main ------------------------------------------------
+git commit --quiet --allow-empty -s -m "second"
+second="$(git rev-parse HEAD)"
+git commit --quiet --allow-empty -s -m "third"
+third="$(git rev-parse HEAD)"
+green_case() {
+  local name="$1" want="$2" head="$3"
+  shift 3
+  local got
+  got="$(printf '%s\n' "$@" | bash "$last_green" "$work/repo" "$head")" || got="exit $?"
+  if [[ $got == "$want" ]]; then
+    echo "ok   - last-green: $name"
+  else
+    echo "FAIL - last-green: $name printed '$got', wanted '$want'"
+    failures=$((failures + 1))
+  fi
+}
+green_case "the newest one before this commit" "$second" "$third" "$second" "$base"
+green_case "never the commit itself, so running it again checks it again" "$base" "$second" "$second" "$base"
+green_case "never a newer commit" "$base" "$second" "$third" "$base"
+green_case "a commit Git does not have is passed over" "$base" "$second" "$(printf '1%.0s' {1..40})" "$base"
+green_case "none" "" "$base" "$second"
+git reset --quiet --hard "$base"
 
 # ---- verdict -----------------------------------------------------------------
 verdict_case() {
   local want="$1" name="$2"
   shift 2
   expect "$want" "verdict: $name" env -i PATH="$PATH" CHANGES=success DCO=success FORMAT=success \
-    SCRIPTS=success BACKEND=success DESKTOP=skipped BACKEND_AFFECTED=true DESKTOP_AFFECTED=false \
+    SCRIPTS=success BACKEND=success DESKTOP=skipped RTC_HOST=skipped \
+    BACKEND_AFFECTED=true DESKTOP_AFFECTED=false RTC_HOST_AFFECTED=false \
     "$@" bash "$verdict"
 }
 verdict_case 0 "every check passed and the unaffected area was skipped"
@@ -282,6 +313,7 @@ verdict_case 1 "an affected area that was skipped fails" BACKEND=skipped
 verdict_case 1 "an affected area that failed fails" BACKEND=failure
 verdict_case 1 "an unaffected area that ran anyway fails" DESKTOP=success
 verdict_case 1 "a missing area flag fails" DESKTOP_AFFECTED=
+verdict_case 1 "a changed rtc-host that was skipped fails" RTC_HOST_AFFECTED=true
 verdict_case 1 "an invalid area flag fails" BACKEND_AFFECTED=yes
 
 flags="$root/scripts/mexerica/receita-flags.sh"

@@ -9,7 +9,7 @@ import type { ActiveOperator } from './operators'
 
 describe('the private entry', () => {
   test('an operator with a session and a grant reads who they are, recorded first', async () => {
-    const { app, entries } = setup()
+    const { app, entries } = setup({ peopleEnabled: true })
     const response = await app.fetch(signedRequest('/v1/me', { session: OWNER_TOKEN }))
     const body = await response.json()
 
@@ -19,9 +19,11 @@ describe('the private entry', () => {
     expect(body).toEqual({
       contract: 'v1',
       operator: { id: 'op-owner', role: 'owner' },
-      capabilities: [...GESTAO_CAPABILITIES],
+      capabilities: GESTAO_CAPABILITIES.filter((capability) => !capability.startsWith('tickets.')),
     })
-    expect(readGestaoMe(body).capabilities).toEqual([...GESTAO_CAPABILITIES])
+    expect(readGestaoMe(body).capabilities).toEqual(
+      GESTAO_CAPABILITIES.filter((capability) => !capability.startsWith('tickets.')),
+    )
     expect(entries).toEqual([
       expect.objectContaining({ action: 'me.read', operatorId: 'op-owner', outcome: 'allowed' }),
     ])

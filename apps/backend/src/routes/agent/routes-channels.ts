@@ -28,6 +28,7 @@ import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
 import { botMentions } from '@/mexerica/channel-mentions'
+import { assertDirectChannelContact } from '@/mexerica/moderation/blocks'
 import { resolveMentions } from '@/lib/agent/mentions'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
@@ -192,6 +193,7 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
 
   const joins = !found.agentSessionIds?.includes(agentSessionId)
 
+  if (joins) await assertDirectChannelContact(found)
   // A Bot's 1:1 chat stays 1:1, matching `isShareable` on participants (#7239).
   if (joins && isBotChat(found))
     throw new AppError(403, 'not_shareable', 'A 1-on-1 Bot chat cannot add another Bot')
@@ -270,6 +272,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
 
   if (channel.externalBotDirectLink)
     throw new AppError(403, 'bridge_direct', 'Send through the linked external Bot.')
+  await assertDirectChannelContact(channel)
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload

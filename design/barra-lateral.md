@@ -4,9 +4,11 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Navegação do Desktop
 
-O trilho mantém a Caixa de entrada da equipe antes do Calendário. O catálogo abre pelo ícone de apps. No rodapé da lista da equipe, um traço discreto separa Bots, Trabalhos, Pendências e o atalho de Automações. Pendências abre a mesma Caixa de entrada. O guia rápido aponta para o ícone da Caixa no trilho, que continua disponível em outros apps. As abas da equipe preservam contagem, ordem e teclado. Ao recolher a lista, os atalhos voltam ao trilho. Apps pessoais usam sua própria navegação.
+O trilho mantém a Caixa de entrada da equipe antes do Calendário. O catálogo abre pelo ícone de apps. No rodapé da lista da equipe, um traço discreto separa Bots, Trabalhos, Pendências e o atalho de Automações. O Calendário abre na área principal sem mover nem recolher a lista; Automações fica destacado no rodapé e o conteúdo da lista permanece como estava. Pendências abre a mesma Caixa de entrada. O guia rápido aponta para o ícone da Caixa no trilho, que continua disponível em outros apps. As abas da equipe preservam contagem, ordem e teclado. Ao recolher a lista, os atalhos voltam ao trilho. Apps pessoais usam sua própria navegação.
 
 Selecionar um Bot abre a conversa. Clicar de novo no Bot ativo abre seus Detalhes. O grupo mantém o acesso aos participantes e às permissões. A aba Principal do Bot fica fixa enquanto os outros assuntos rolam.
+
+Em **Bots → + → Novo Bot**, o botão **Importar Bots** abre a mesma [revisão de ZIP](bots.md#importar-bots-no-desktop) do primeiro uso. Na tela inicial, a descrição cita OpenBot e Grok Bot. A ação de conectar um Bot externo permanece separada.
 
 ## 5.12 Contadores da barra lateral
 

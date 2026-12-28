@@ -6,12 +6,15 @@ import { AppError } from '@/lib/errors'
 
 import { callPages } from '../pages/gateway'
 
+import { PAGES_READ } from './contract'
+
 import type { Operation, OperationResult } from './operations'
 
 const OFF: OperationResult = { status: 409, body: { error: { code: 'pages_off' } } }
 
 /** No page there: nobody took the address, or it is one nobody can take. */
 const NO_PAGE = new Set(['pages_unavailable', 'pages_invalid'])
+const TOTALS = ['created', 'private', 'shared', 'accounts', 'bytes', 'suspended', 'waiting', 'late']
 
 /** The page's name, from its whole address or typed alone; null for any other address. */
 export function slugOf(address: unknown): string | null {
@@ -29,7 +32,7 @@ export function pageOperations(
   return {
     'POST /v1/pages/find': {
       action: 'pages.find',
-      capability: 'pages.read',
+      capability: PAGES_READ,
       limit: 'search',
       run: async ({ body }) => {
         const slug = slugOf(body.address)
@@ -50,6 +53,13 @@ export function pageOperations(
               visibility: found.visibility,
               updatedAt: new Date(found.updated * 1000).toISOString(),
               suspended: found.suspended === 1,
+              ...([0, 1].includes(found.suspendedByPages ?? -1) &&
+              [0, 1].includes(found.suspendedByReports ?? -1)
+                ? {
+                    suspendedByPages: found.suspendedByPages === 1,
+                    suspendedByReports: found.suspendedByReports === 1,
+                  }
+                : {}),
             },
           },
           termHmac: termHmac(slug),
@@ -59,7 +69,7 @@ export function pageOperations(
     },
     'GET /v1/pages/report': {
       action: 'pages.report',
-      capability: 'pages.read',
+      capability: PAGES_READ,
       limit: 'read',
       run: async () => {
         const pages = settings()
@@ -67,7 +77,12 @@ export function pageOperations(
         if (!pages) return OFF
         const { month, totals } = await callPages(pages, 'report', '', {})
 
-        return { body: { month, totals } }
+        return {
+          body: {
+            month,
+            totals: Object.fromEntries(TOTALS.map((name) => [name, totals[name]])),
+          },
+        }
       },
     },
   }

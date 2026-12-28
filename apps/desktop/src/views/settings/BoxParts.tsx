@@ -32,7 +32,8 @@ function tileLabel(agent: RuntimeInstance) {
 
 /** Open the same agent details panel as the usage table. */
 export function AgentTile({ agent, onSelect }: { agent: RuntimeInstance; onSelect: () => void }) {
-  const label = tileLabel(agent)
+  const version = agent.local?.engine?.kind === 'card' ? undefined : agent.local?.engine?.version
+  const label = tileLabel(agent) + (version ? ' · ' + version : '')
   const state = label.slice(agentName(agent).length)
 
   return (

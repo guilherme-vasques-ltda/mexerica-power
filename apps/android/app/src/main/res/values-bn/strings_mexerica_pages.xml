@@ -48,4 +48,9 @@
     <string name="mexerica_pages_publish_failed">পেজটি প্রকাশ করা যায়নি</string>
     <string name="mexerica_pages_empty_card">এখনও কিছু প্রকাশ করা হয়নি। কোনো Bot-কে একটি পেজ বানাতে বলুন, তারপর তার কার্ডে “প্রকাশ করুন” বেছে নিন।</string>
     <string name="mexerica_pages_outdated_card">Drive-এ আরও নতুন সংস্করণ আছে। চ্যাটের কার্ড থেকে আপডেট করুন।</string>
+    <string name="mexerica_pages_renew">পৃষ্ঠা নবায়ন করুন</string>
+    <string name="mexerica_pages_deletion_incomplete">মোছা সম্পূর্ণ হয়নি</string>
+    <string name="mexerica_pages_delete_all">পৃষ্ঠাটি এবং Bot-এর Drive-এ থাকা এর সব সংস্করণ স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="mexerica_pages_expires">মেয়াদ শেষ: %1$s</string>
+    <string name="mexerica_pages_expired">মেয়াদ শেষ</string>
 </resources>

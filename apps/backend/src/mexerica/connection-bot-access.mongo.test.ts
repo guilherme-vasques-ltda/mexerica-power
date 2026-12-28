@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -450,6 +451,28 @@ describe.skipIf(!mongoEnabled)('which Bots use a Mexerica Plugins account, with 
 
     expect(await runs(mine.sessionId, id)).toBe(true)
     expect(await runs(byToken.sessionId, id, 'read')).toBe(false)
+  })
+
+  test('an external migration never follows all, but a named grant works for just that account', async () => {
+    const before = await connected(ALL)
+    const { sessionId } = await createBot(ana, team, false, {
+      ...made,
+      source: { via: 'bot_import' },
+      madeByOwner: true,
+      migration: true,
+    })
+    const after = await connected(ALL)
+    const chosen = await connected(picking(sessionId))
+
+    expect((await shownList()).bots.map((bot) => bot.sessionId)).not.toContain(sessionId)
+    expect(await runs(sessionId, before, 'read')).toBe(false)
+    expect(await runs(sessionId, after, 'read')).toBe(false)
+    expect(await runs(sessionId, chosen)).toBe(true)
+    expect((await save(before, picking(sessionId), 1)).status).toBe(200)
+    expect(await runs(sessionId, before)).toBe(true)
+    expect(await runs(sessionId, after, 'read')).toBe(false)
+    expect((await save(chosen, picking(), 1)).status).toBe(200)
+    expect(await runs(sessionId, chosen)).toBe(false)
   })
 
   test('the list names every Bot of the person here, and says which are of unknown origin', async () => {

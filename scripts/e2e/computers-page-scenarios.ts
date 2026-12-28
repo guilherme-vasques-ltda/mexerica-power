@@ -125,13 +125,13 @@ export const computersPageScenarios: Scenario[] = [
     name: 'the Computers page search says it searches runtimes, whole at any width, and finds one',
     run: async (page) => {
       await openComputers(page)
-      const search = page.getByRole('textbox', { name: 'Search runtimes' })
-      const runtimes = page.getByRole('region', { name: 'Runtimes' })
+      const search = page.getByRole('textbox', { name: 'Search AIs' })
+      const runtimes = page.getByRole('region', { name: 'AIs' })
       const rows = runtimes.getByRole('button')
       const height = await page.evaluate(() => window.innerHeight)
 
       await search.waitFor()
-      if ((await search.getAttribute('placeholder')) !== 'Runtimes')
+      if ((await search.getAttribute('placeholder')) !== 'AIs')
         throw new Error('The search does not say what it searches')
       await until('a runtime to be listed', async () => (await rows.count()) > 0)
       // The cards fade in; the picture is taken once they have.

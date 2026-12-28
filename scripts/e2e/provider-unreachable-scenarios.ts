@@ -39,7 +39,7 @@ export const providerUnreachableScenarios: Scenario[] = [
       await send(page, 'Start Codex E2E_CODEX_BROKEN E2E_DELIVERY:codex-broken')
       await page.getByText(REINSTALL).filter({ visible: true }).first().waitFor()
       // The agent's own failure: the row that offers Switch runtime, as a signed-out agent's does.
-      await page.getByRole('button', { name: 'Switch runtime' }).last().waitFor()
+      await page.getByRole('button', { name: 'Switch AI' }).last().waitFor()
       await page.screenshot({ path: `${artifacts}/codex-broken.png` })
       const raw = await page.getByText(/ENOENT|codex-darwin-arm64|process has exited/).count()
 

@@ -16,7 +16,7 @@ async function backToTasks(page: Page, shot: string) {
   await page.getByRole('menuitem', { name: 'Switch team' }).click()
   await page.getByRole('menuitem', { name: /^\S*\s*E2E$/ }).click()
   await until('the app to show E2E', async () => !(await team(page)).includes('No agent'))
-  await page.getByRole('tab', { name: 'Tasks' }).click()
+  await page.getByRole('tab', { name: 'Jobs' }).click()
   // The switch back came about 100 ms after the click.
   await page.waitForTimeout(2000)
   await page.screenshot({ path: `${artifacts}/${shot}.png` })

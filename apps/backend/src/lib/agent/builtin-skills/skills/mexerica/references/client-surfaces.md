@@ -16,6 +16,7 @@ When Desktop reaches Mexerica through the system's HTTP or HTTPS proxy, built-in
 
 On desktop, open **Settings → Help → About Mexerica**, or the **?** button at the bottom of the sidebar and then **About Mexerica**. On iPhone, iPad and Android, open **Areas → Settings** and tap **About Mexerica**. In Chrome, open the extension's settings and scroll to **About Mexerica**. About shows the installed app version. **Copy version** copies only that version, not account or workspace details; if copying is blocked, the version stays on screen so you can select it and copy it by hand. If the app cannot read the version, it says **Version unavailable** and you can still open every link. About does not depend on the server your app is connected to.
 
+- **Support** on desktop (**Settings → Help → Support**) is a conversation with the Mexerica team. Choose **New conversation**, say what happened and send. The answer arrives in that same conversation, marked **New answer** until you open it, and an e-mail tells you there is one; replies to that e-mail are not read, so write in the app. Reports you sent from a Bot's card appear there too. Each conversation shows **Received**, **In progress** or **Resolved**; writing on a resolved one opens it again. Only you and the Mexerica team see it: Bots and other people in your team cannot. Passwords, keys and personal data the app recognizes are hidden before your message is kept, but do not send them on purpose. You can open 10 conversations a day and send 20 messages every 10 minutes, up to 4,000 characters each, in text only. Support shows only when your app is connected to the official Mexerica server and the team has enabled the support chat (off by default). It needs a version of the desktop app that includes Support; updating the server alone does not add it to an older app. It is not on iPhone, iPad, Android, Chrome or the CLI. The support conversation is cleared after the inactivity period in the privacy policy, or when your account is deleted. To request a copy, e-mail privacy@mexerica.app from your account address and give the subject or approximate dates; we verify your identity before sending a copy.
 - **Talk to the people who make Mexerica** (desktop, **Settings → Help**) opens a box to write to the Mexerica team at `support@mexerica.app`. **Open in email** opens your own email app with your text ready; nothing is sent until you send it there, and **Cancel** discards it. You can also use **Copy message**, which is the way for a long text on Windows or when no email app opens. Mexerica adds no screenshots, files, logs or details about the computer; the team sees the address you send from. The email does not go through the server you use, so it works the same on a self-hosted server, where problems reported through a Bot stay with whoever runs that server.
 - **Check for updates** on desktop opens the existing update settings, where you can check for a release or restart to install it. On iPhone and iPad it opens the TestFlight beta section of the download page. In Chrome it opens the extension's Chrome Web Store listing; Chrome installs extension updates by itself. Android is in internal testing, so its About has no update button.
 - **Downloads** takes you to the [official download page](https://mexerica.app/download/) for Mac (Apple Silicon), Windows and Linux, the public iPhone/iPad TestFlight beta, and Mexerica for Chrome. TestFlight places are limited. There is no public Mexerica listing in the App Store or Google Play yet, and there is no public Android installer.
@@ -31,6 +32,21 @@ The full workspace app. Runs both the UI and your local computer host for Bots.
 ### Main workspace areas
 
 Sidebar and overview navigation include **Meus Bots** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Catalog** (tabs for **Connectors**, **Plugins**, **Device apps** and **Marketplace**), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Stats**, **Archived**, and **Settings**. On the computer, open **Settings** from your profile picture at the bottom of the sidebar, or with `⌘,` (`Ctrl+,` on Windows and Linux); there is no separate gear.
+
+### Import Bots from OpenBot or Grok Bot (Desktop only)
+
+Open **Bots → + → New Bot → Import Bots**. You need a server with Bot imports enabled.
+
+- **OpenBot** — In the server settings, open **Transfer**. Export the Bots with their settings and any working files they need.
+- **Grok Bot** — Use the ZIP from Migrator by OpenBot. Or choose **Save skill** in Mexerica, add the Skill to a temporary helper in Grok Bot and ask it to prepare the ZIP. Approve working files separately.
+
+1. Choose the ZIP. In the local preview, select Bots, groups, memories, Skills, files and routines. Include all members of each group and any files its Bots need.
+2. Check the instructions and warnings about skipped items. Full chat history stays behind. Mexerica does not copy group memories to individual Bots.
+3. Check the destination and send your selection to the server for validation. Review the result before confirming creation. To keep a model, select it beside the Bot when the destination offers the same model. Otherwise the Bot uses the destination default.
+4. Imported Bots start without full access. Reconnect accounts manually in **Connectors** and review each Bot's permissions.
+5. Compatible routines start paused. Ask for a draft with sample data and no sending. Check the result and the schedule. To avoid duplicate runs, pause the original before enabling the copy. Set up unsupported routines manually.
+
+To resume after an interruption, use the same ZIP and selection, then choose **Retry incomplete items**. If a chosen model is no longer available, clear its checkbox before retrying. Bots already created keep their model and edits.
 
 ### Team status at the top of Stats
 
@@ -95,6 +111,8 @@ In **Settings › Appearance › Notices and focus**, the first line, **Do not d
 - It does not change Berga's Focus or Quiet hours, which keep their own settings. On the phone, the number on the app icon keeps updating while paused, and on iPhone no new Live Activity card starts (one already showing keeps updating). Older self-hosted servers without this feature do not show it.
 
 ### Bot posts on Desktop
+
+When a single attachment cannot be saved from a message, Desktop shows **Download failed** instead of a saved confirmation. The attachment card stays in the conversation, so you can try again. If the file is no longer available, ask for a new copy.
 
 Desktop also notifies you when a Bot posts a new reply in a chat you watch, including a group. Clicking opens that chat. Old posts, chats already in view and chats linked to Slack do not raise these alerts. Several posts close together count as one. Stop watching the chat to turn these alerts off, or use **Do not disturb** to pause them.
 
@@ -169,3 +187,13 @@ Talks to the same API as Desktop for interactive terminal use and scripting.
 - Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots`, `agents` (the AIs available to Bots), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `wacli` (`install`, `status`, `uninstall`: the official wacli on this computer, to run by hand; no sign-in), `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
 - In the interactive terminal, the once-a-day notice of unusual use appears below a reply that just ended, when no other device told it first.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).
+
+## Report and block on a phone
+
+On updated iPhone and Android apps with a compatible server, touch and hold someone else's message or a Bot's reply, choose **Report message**, write a short reason, then choose **Send report**. For a person's post, **Report member** reports the person instead. To report a published page, open **Settings → My pages → Report page** and paste its public link, or choose **Report page** in the menu beside a page shared by link.
+
+Support receives your reason and an account reference. A message report also includes the message and chat references and up to 1,000 characters of the selected message's text, but not the transcript, attachments or the Bot's reasoning. A member report includes the member and team references; a page report includes the public link. The report is not posted to the chat. You can send up to five reports in 24 hours, at least five minutes apart. The report option is hidden if your server isn't set up to receive reports.
+
+In a direct conversation with another team member, open **More → Block member**. Neither of you can send the other direct messages or direct chat invites in this team, and alerts for each other's @mentions stop. This doesn't remove the chat history, hide shared group messages or change anyone's team role or administrative access. Select **Unblock member** in the same menu to remove your block. If the other person also blocked you, their block stays in place.
+
+The designated Mexerica administrator reviews reports in the private **Management → Reports** queue. The alert contains only a report reference. After a decision, the report evidence is removed from the active database. In a blocked direct chat, neither person can add members or Bots.

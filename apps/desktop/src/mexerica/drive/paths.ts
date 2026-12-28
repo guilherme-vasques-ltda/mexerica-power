@@ -44,6 +44,28 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
   const docs = `${base}/documents`
 
   switch (op.kind) {
+    case 'reviewRequests':
+      return { method: 'GET', path: `${base}/reviews` }
+    case 'review':
+      return { method: 'GET', path: `${docs}/${safeId(op.id)}/review` }
+    case 'reviewAction': {
+      const { change } = op
+
+      if (
+        change.action === 'invite' &&
+        (!Number.isSafeInteger(change.version) || change.version < 1)
+      )
+        throw new Error('Invalid version')
+
+      return {
+        method: 'POST',
+        path: `${docs}/${safeId(op.id)}/review`,
+        body:
+          change.action === 'invite'
+            ? { action: change.action, version: change.version }
+            : { action: change.action, id: safeId(change.id) },
+      }
+    }
     case 'browser':
       return { method: 'GET', path: `${base}/browser` }
     case 'browserDocuments':

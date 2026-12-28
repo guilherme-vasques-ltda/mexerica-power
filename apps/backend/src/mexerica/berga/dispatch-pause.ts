@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 
+import { withTaskHolds } from './task-holds'
 import { liveOrigin } from './dispatch-deliver'
 import { advance } from './dispatch-run'
 import { parkPaused, reserveResume } from './dispatch-slots'
@@ -54,6 +55,17 @@ function snapshot(doc: BergaRequestDoc, pausing = false) {
 
 export async function readBergaPause(scope: BergaScope, requestId: string) {
   return snapshot(await owned(scope, requestId))
+}
+
+export async function towerRequests(
+  scope: BergaScope,
+  recent: BergaRequestView[],
+  canResume: boolean,
+  canPause: boolean,
+) {
+  const current = canResume ? await towerPauseRequests(scope, recent, canPause) : recent
+
+  return withTaskHolds(scope, current)
 }
 
 export async function towerPauseRequests(

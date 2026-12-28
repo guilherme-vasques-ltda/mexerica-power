@@ -33,11 +33,13 @@ import {
   isFilePreviewId,
   readFilePreview,
   readSpreadsheetPreview,
+  readPdfPreview,
   subscribeFilePreviews,
 } from '../lib/filePreviews'
 import { ARTIFACT_PAGE, pickArtifactVersion } from '../lib/sessionArtifacts'
 import { DocumentScroll } from '../mexerica/minimap/DocumentScroll'
 
+import { PdfView } from './PdfView'
 import { SpreadsheetView } from './SpreadsheetView'
 
 import type { ArtifactKind, ArtifactVersion } from '../components/agent/artifacts/artifactPayload'
@@ -74,6 +76,7 @@ export function ArtifactView({
   const sessionLine = useArtifactLine(conversationId, artifactId)
   // An HTML or Markdown file opened from its card is held apart from the chat's artifacts.
   const file = useSyncExternalStore(subscribeFilePreviews, () => readFilePreview(artifactId))
+  const pdf = useSyncExternalStore(subscribeFilePreviews, () => readPdfPreview(artifactId))
   const spreadsheet = useSyncExternalStore(subscribeFilePreviews, () =>
     readSpreadsheetPreview(artifactId),
   )
@@ -112,6 +115,8 @@ export function ArtifactView({
         <SpreadsheetView key={artifactId} source={spreadsheet.source} name={spreadsheet.title} />
       </PageMeta>
     )
+
+  if (pdf && !file) return <PdfView key={artifactId} source={pdf.source} name={pdf.title} />
 
   return (
     <PageMeta

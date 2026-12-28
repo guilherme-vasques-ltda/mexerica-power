@@ -141,7 +141,7 @@ function watch({
   const CHIPS = {
     access: '[aria-label="Authorization mode"]',
     model: '[data-model-chip]',
-    'runtime x': '[aria-label^="Runtime: "]',
+    'runtime x': '[aria-label^="AI: "]',
   }
   const chipTexts = () =>
     Object.fromEntries(

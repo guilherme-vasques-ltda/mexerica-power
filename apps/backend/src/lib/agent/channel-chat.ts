@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { addressedAgents, withReplyRecipient } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
+import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
@@ -36,6 +37,7 @@ import { lastTurnTooLong, noteReplyFailed } from './reply-failed'
 import { sessionReleased } from './session-released'
 
 import type { AgentConversation } from './db'
+import type { ReplyOrigin } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
 
 export { hasChannelPost } from './channel-post-transcript'
@@ -62,6 +64,7 @@ export async function postChannelMessage(
   channel: AgentConversation,
   input: Post,
   authorSessionId?: string,
+  replyOrigin?: ReplyOrigin,
 ): Promise<boolean> {
   const teamId = channel.teamId
 
@@ -78,6 +81,8 @@ export async function postChannelMessage(
     (await post.topicReply?.(channel, post, duplicate ? async () => true : persist))
 
   if (duplicate || (!topicReply && !(await persist()))) return false
+  if (replyOrigin && authorSessionId === replyOrigin.botSessionId)
+    await stampReplyOrigin(channel, post.id, replyOrigin).catch(() => {})
   await stampSignedInPost(channel, post, authorSessionId)
   if (!authorSessionId) await stampChatClient(channel, post)
   let told = !post.newsOnly
@@ -181,6 +186,7 @@ export async function postAsAgent(
   /** Posted by the Bot's guest turn, the only one that speaks where it is only a guest (MEP-207). */
   asGuest = false,
   inThread = false,
+  replyOrigin?: ReplyOrigin,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -231,6 +237,7 @@ export async function postAsAgent(
       files,
     },
     agent.sessionId,
+    replyOrigin,
   )
 
   return id
