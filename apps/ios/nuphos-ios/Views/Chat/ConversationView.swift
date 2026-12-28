@@ -10,6 +10,8 @@ struct ConversationView: View {
     var onArchived: (() -> Void)?
     /// Top-level page that presented this chat, used by navigation diagnostics.
     var sourcePage = HomePage.agent.rawValue
+    var startWriting = false
+    @State private var composerFocus = 0
 
     @State private var draft = ""
     @State private var moderation = ModerationState()
@@ -166,6 +168,19 @@ struct ConversationView: View {
         return berga
     }
 
+    private func transcriptRow(_ row: ChatRow) -> AnyView {
+        AnyView(rowView(row)
+            .overlay(MessageRevealMark(reveal: reveal, row: row.id))
+            .padding(.horizontal, 16)
+            .padding(.bottom, rowSpacing(row))
+            .readableWidth())
+    }
+
+    private var optionsGesture: (() -> Void)? {
+        guard bergaChat != nil else { return nil }
+        return { openOptions() }
+    }
+
     private func openOptions() {
         guard bergaChat != nil else { return }
         dismissComposerKeyboard()
@@ -288,6 +303,7 @@ struct ConversationView: View {
         .onAppear {
             UIEventLog.pageTransition(from: sourcePage, to: "chat")
             Analytics.shared.screen("chat", teamID: session.teamId)
+            if startWriting, composerFocus == 0 { composerFocus = 1 }
             if draft.isEmpty { draft = ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
         }
         .onChange(of: draft) { _, text in
@@ -536,6 +552,7 @@ struct ConversationView: View {
                 ),
                 voiceTeamId: session.teamId,
                 compactChat: session.isNew ? nil : session.sessionId,
+                focusRequest: composerFocus,
                 onSend: { session.send($0) },
                 onStop: { session.stop() }
             ) {
@@ -571,15 +588,7 @@ struct ConversationView: View {
         #if os(iOS)
         TranscriptList(rows: showsTranscript ? rows : [], submittedRowID: session.lastSubmittedRowID, sessionID: session.sessionId,
                        composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump,
-                       optionsAction: bergaChat == nil ? nil : openOptions) { row in
-            AnyView(rowView(row)
-                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
-                .padding(.horizontal, 16)
-                .padding(.bottom, rowSpacing(row))
-                .readableWidth())
-        }
-        // Under the bars too: the collection insets itself by the safe area,
-        // and rows scroll beneath the bar's edge effect rather than being cut.
+                       optionsAction: optionsGesture, rowContent: transcriptRow)
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
         .onChange(of: [session.baseIndex, session.messages.count]) { session.earlier.follow(session.messages, base: session.baseIndex) }

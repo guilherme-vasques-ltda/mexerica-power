@@ -45,6 +45,7 @@ final class BotDirectCallUITests: XCTestCase {
         try shot(app, "canal-\(appearance)")
         app.navigationBars.buttons["BackButton"].tap()
 
+        if app.buttons["home.dock.berga"].exists { app.buttons["home.dock.berga"].tap() }
         let berga = app.buttons["berga.row"]
         XCTAssertTrue(berga.waitForExistence(timeout: 10))
         berga.tap()

@@ -135,6 +135,8 @@ final class MexericaBergaStore {
 
     enum Notice: Equatable { case handoffApproved, botCreated }
 
+    /// Distinguish a team still loading from a server without Berga.
+    private(set) var checked = false
     private(set) var enabled = false
     private(set) var waiting = BergaWaiting.none
     private(set) var lastReadFailed = false
@@ -161,6 +163,7 @@ final class MexericaBergaStore {
         self.source = source
         generation += 1
         changing = false
+        checked = false
         enabled = false
         waiting = .none
         lastReadFailed = false
@@ -194,6 +197,7 @@ final class MexericaBergaStore {
                 let supported = try await source.checkSupport()
                 guard readGeneration == generation else { return }
                 lastReadFailed = false
+                checked = true
                 enabled = supported
                 guard enabled else { return }
             }
@@ -204,12 +208,14 @@ final class MexericaBergaStore {
             lastReadFailed = false
         } catch BergaSourceError.unavailable {
             guard readGeneration == generation else { return }
+            checked = true
             enabled = false
             chatId = nil
             waiting = .none
             lastReadFailed = false
         } catch {
             guard readGeneration == generation, !Task.isCancelled else { return }
+            checked = true
             waiting.requests = []
             lastReadFailed = true
         }

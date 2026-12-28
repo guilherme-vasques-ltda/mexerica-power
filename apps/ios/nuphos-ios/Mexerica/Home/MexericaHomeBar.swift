@@ -1,35 +1,34 @@
 import SwiftUI
 
-/// Search opens over the current tab. Keep the five labels visible with a full-size touch target.
+/// The tabs stay in place as sheets open. Only a drop or an explicit move changes the order.
 struct MexericaHomeBar: View {
     let page: HomePage
     let inboxCount: Int
     let select: (HomePage) -> Void
+    let automations: () -> Void
     @Environment(MexericaHome.self) private var home
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage("mexerica.home.bar.order") private var savedOrder = ""
+    var bar = MexericaBarOrder()
     @State private var dragPrefix = UUID().uuidString + ":"
-    @State private var target: Tab?
-
-    private enum Tab: String, CaseIterable {
-        case bots, tasks, inbox, search, areas
-
-        static func restored(_ saved: String) -> [Self] {
-            let ids = saved.components(separatedBy: ",")
-            guard ids.count == allCases.count, Set(ids) == Set(allCases.map(\.rawValue)) else { return allCases }
-            return ids.compactMap(Self.init(rawValue:))
-        }
-    }
+    @State private var target: MexericaBarTab?
+    @State private var editing = false
 
     private static let height: CGFloat = 50
     /// What a page leaves free at its bottom so its last row clears the bar.
     static let room: CGFloat = height + 8
 
     var body: some View {
-        let order = Tab.restored(savedOrder)
+        let order = bar.visible
+        let selected = order.first { $0.page == page } ?? .areas
+        let inboxTab: MexericaBarTab? = order.contains(.inbox) ? .inbox : (page == .berga ? nil : .berga)
+        let width: CGFloat = switch order.count {
+        case 2: 208
+        case 3: 280
+        case 4: 400
+        default: 560
+        }
         HStack(alignment: .top, spacing: 0) {
             ForEach(order, id: \.self) { tab in
-                button(tab)
+                button(tab, selected: !home.searchOpen && selected == tab, badge: tab == inboxTab ? inboxCount : 0)
                     .background {
                         if target == tab {
                             Capsule().strokeBorder(Theme.actionPrimary, lineWidth: 1.5).padding(.vertical, 3)
@@ -39,19 +38,25 @@ struct MexericaHomeBar: View {
                     .dropDestination(for: String.self) { values, _ in
                         target = nil
                         guard values.count == 1, let value = values.first, value.hasPrefix(dragPrefix),
-                              let source = Tab(rawValue: String(value.dropFirst(dragPrefix.count))),
-                              source != tab, let index = order.firstIndex(of: tab) else { return false }
-                        move(source, to: index)
+                              let source = MexericaBarTab(rawValue: String(value.dropFirst(dragPrefix.count))),
+                              source != tab, order.contains(source) else { return false }
+                        bar.move(source, to: tab)
                         return true
                     } isTargeted: { over in
                         if over { target = tab } else if target == tab { target = nil }
                     }
-                    .contextMenu { positions(for: tab, in: order) }
-                    .accessibilityActions { positions(for: tab, in: order) }
+                    .contextMenu {
+                        customize(tab)
+                        Menu("Move to") { positions(for: tab, in: order) }
+                    }
+                    .accessibilityActions {
+                        customize(tab)
+                        positions(for: tab, in: order)
+                    }
             }
         }
         .padding(.horizontal, 4)
-        .frame(maxWidth: 560)
+        .frame(maxWidth: width)
         .background {
             if #available(iOS 26, *) {
                 Capsule().fill(.clear).glassEffect(.regular, in: Capsule())
@@ -63,69 +68,40 @@ struct MexericaHomeBar: View {
         .padding(.horizontal, 10)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity)
-        // Five names share the width: past this size they would cut, and a long press shows them large.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .sheet(isPresented: $editing) { MexericaBarEditor() }
     }
 
     @ViewBuilder
-    private func button(_ tab: Tab) -> some View {
-        switch tab {
-        case .bots: item(tab.rawValue, "Bots", page: .chats)
-        case .inbox: item(tab.rawValue, "Inbox", short: "home.bar.inbox", page: .inbox, badge: inboxCount)
-        case .tasks: item(tab.rawValue, "Tasks", page: .agent)
-        case .search: item(tab.rawValue, "Search", selected: home.searchOpen) { home.searchOpen.toggle() }
-        case .areas: item(tab.rawValue, "Areas", image: "plugins", page: .areas)
-        }
+    private func customize(_ tab: MexericaBarTab) -> some View {
+        if tab.optional { MexericaBarPin(tab: tab) }
+        Button { editing = true } label: { Label("Shortcuts", image: "mx-move") }
+            .accessibilityIdentifier("home.dock.customize")
     }
 
-    private func positions(for tab: Tab, in order: [Tab]) -> some View {
+    private func positions(for tab: MexericaBarTab, in order: [MexericaBarTab]) -> some View {
         ForEach(order.indices, id: \.self) { index in
             if order[index] != tab {
                 let position = String(localized: "\(index + 1) of \(order.count)")
-                Button { move(tab, to: index) } label: {
+                Button { bar.move(tab, to: order[index]) } label: {
                     Text(verbatim: String(localized: "Move to") + " " + position)
                 }
             }
         }
     }
 
-    /// Keep the page identity independent of its position, including when Search moves.
-    private func move(_ tab: Tab, to index: Int) {
-        var order = Tab.restored(savedOrder)
-        guard let from = order.firstIndex(of: tab), from != index else { return }
-        order.remove(at: from)
-        order.insert(tab, at: index)
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-            savedOrder = order.map(\.rawValue).joined(separator: ",")
-        }
+    private func open(_ tab: MexericaBarTab) {
+        home.searchOpen = false
+        if tab == .tasks { home.tasksView = .list }
+        if let page = tab.page { select(page) }
+        if tab == .projects, home.projects.available { home.projectsRoute = .list }
+        if tab == .automations, home.showsAgenda { automations() }
     }
 
-    private func item(
-        _ id: String,
-        _ title: LocalizedStringKey,
-        short: LocalizedStringKey? = nil,
-        image: String? = nil,
-        page target: HomePage,
-        badge: Int = 0
-    ) -> some View {
-        item(id, title, short: short, image: image, selected: !home.searchOpen && page == target, badge: badge) {
-            home.searchOpen = false
-            select(target)
-        }
-    }
-
-    private func item(
-        _ id: String,
-        _ title: LocalizedStringKey,
-        short: LocalizedStringKey? = nil,
-        image: String? = nil,
-        selected: Bool,
-        badge: Int = 0,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
+    private func button(_ tab: MexericaBarTab, selected: Bool, badge: Int) -> some View {
+        Button { open(tab) } label: {
             VStack(spacing: 3) {
-                MexericaIcon(image ?? id, size: 19)
+                MexericaIcon(tab.icon, size: 19)
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             Text(badge > 99 ? "99+" : "\(badge)")
@@ -137,7 +113,7 @@ struct MexericaHomeBar: View {
                                 .offset(x: 11, y: -5)
                         }
                     }
-                Text(short ?? title)
+                (tab == .inbox ? Text("home.bar.inbox") : tab.title)
                     .font(.caption2.weight(selected ? .semibold : .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -151,12 +127,12 @@ struct MexericaHomeBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("home.dock.\(id)")
-        .accessibilityLabel(title)
+        .accessibilityIdentifier("home.dock.\(tab.rawValue)")
+        .accessibilityLabel(tab.title)
         .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
-            Label { Text(title) } icon: { Image("mx-\(image ?? id)") }
+            Label { tab.title } icon: { Image("mx-\(tab.icon)") }
         }
     }
 }

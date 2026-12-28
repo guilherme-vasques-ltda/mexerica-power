@@ -28,6 +28,7 @@ struct HomeView: View {
     var firstBotChat: PushTarget? = nil
 
     @State private var page: HomePage = Self.initialPage
+    @State private var chooseStart = true
     @State private var showTeamPicker = false
     @State private var sideTabBar = false
     @State private var showProfile = false
@@ -57,8 +58,14 @@ struct HomeView: View {
     init(user: NuphosUser, firstBotChat: PushTarget? = nil) {
         self.user = user
         self.firstBotChat = firstBotChat
+        #if DEBUG
+        if CommandLine.arguments.contains("-page") {
+            _chooseStart = State(initialValue: false)
+        }
+        #endif
         if firstBotChat != nil {
             _page = State(initialValue: .chats)
+            _chooseStart = State(initialValue: false)
         }
     }
     @State private var botTask: ChatSession?
@@ -153,7 +160,9 @@ struct HomeView: View {
             .navigationTitle(Text(pageTitle))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
-                if !hidesHomeHeader {
+                if !hidesHomeHeader, usesMexericaBar, page == .berga || page == .areas {
+                    ToolbarItem(placement: .topBarLeading) { searchButton }
+                } else if !hidesHomeHeader {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             if reduceMotion { home.railOpen = true }
@@ -302,7 +311,8 @@ struct HomeView: View {
                         .id(channel.channelId)
                         .toolbar { newAgentItem }
                 } else if let openChat, let chatSession = openChat.session {
-                    ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil })
+                    ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil },
+                                     sourcePage: page.rawValue, startWriting: openChat.startWriting)
                         .id(openChat.id)
                         // Wide layouts expose the same task-creation sheet.
                         .toolbar { newAgentItem }
@@ -419,12 +429,25 @@ struct HomeView: View {
         }
         // Unfolded or turned wide, the bar goes and its Areas tab with it.
         .onChange(of: usesMexericaBar, initial: true) { _, bar in
-            if !bar, page == .areas { page = .chats }
+            if !bar, page == .areas || page == .berga { page = .chats }
+        }
+        .onChange(of: home.berga.checked, initial: true) { _, checked in
+            // Only a cold start may choose the first tab. A slow capability
+            // response must never displace an opened link, draft or selection.
+            guard checked, chooseStart else { return }
+            chooseStart = false
+            if usesMexericaBar, home.berga.enabled, page == .chats, openChat == nil,
+               !home.searchOpen, !home.railOpen, !showNewBot, !showNewTask, !showProfile {
+                page = .berga
+            }
+        }
+        .onChange(of: home.berga.enabled) { _, offered in
+            if !offered, page == .berga { page = .chats }
         }
         .onChange(of: page) { oldPage, newPage in
             showBotTask = false
             botTask = nil
-            inbox?.selected = nil
+            if newPage != .inbox { inbox?.selected = nil }
             UIEventLog.pageTransition(from: oldPage.rawValue, to: newPage.rawValue)
             Analytics.shared.screen(newPage.rawValue, teamID: store?.selectedTeam?.id)
         }
@@ -455,7 +478,6 @@ struct HomeView: View {
         }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
             // Another team, or none left: the old team's questions leave the badge and the detail.
-            if inbox?.teamId != teamID { inbox = nil }
             Analytics.shared.screen(page.rawValue, teamID: teamID)
             // The polling above replaces the Inbox only when there is a team: with none left, the
             // last one's questions would stay on its badge and an open question.
@@ -536,6 +558,7 @@ struct HomeView: View {
     }
 
     private var pageTitle: LocalizedStringKey {
+        if usesMexericaBar, page == .berga { return "" }
         if usesMexericaBar, home.searchOpen { return "Search" }
         return page.title
     }
@@ -553,7 +576,24 @@ struct HomeView: View {
     }
 
     @ViewBuilder
+    private var searchButton: some View {
+        Button { chooseStart = false; home.searchOpen = true } label: {
+            MexericaIcon("search", size: 18).frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Search")
+        .accessibilityIdentifier("home.search")
+    }
+
+    @ViewBuilder
     private var homeActions: some View {
+        if usesMexericaBar, page == .berga || page == .areas {
+            Button { showProfile = true } label: {
+                MexericaIcon("settings", size: 18).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Settings")
+            .accessibilityIdentifier("home.settings")
+        } else {
+            if usesMexericaBar { searchButton }
             // "+" makes what its tab lists: on Tasks a Task at once, on Bots a Bot or a group
             // chat, and on Inbox, which lists neither, any of them.
             if page == .agent {
@@ -599,8 +639,9 @@ struct HomeView: View {
                 .accessibilityLabel("Create")
                 .disabled(store?.canStartTask != true && !(page == .chats && privateRoomEnabled))
             }
-            // On an iPhone both live in the account, in the floating bar.
-            if !usesMexericaBar {
+        }
+        // Wide layouts expose account and computer controls directly.
+        if !usesMexericaBar {
             Button { workspacePage = .runtimes } label: {
                 LucideIcon("monitor", size: 16).frame(width: 44, height: 44)
             }
@@ -610,18 +651,36 @@ struct HomeView: View {
                 AvatarView(user: user, size: 24).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Account")
-            }
+        }
     }
 
     /// The viewer moving to another page closes the open chat, but a Bot's stays on Bots. A link
     /// that moves the page sets it directly: it keeps the chat it opened, whichever lands first (#5389).
     private func show(_ newPage: HomePage) {
+        chooseStart = false
+        home.searchOpen = false
         if newPage != page, newPage != .chats || openChat?.channel == nil { openChat = nil }
         page = newPage
     }
 
+    private var inboxCount: Int { (inbox?.waiting.count ?? 0) + home.inboxExtras }
+
+    private var bergaLanding: some View {
+        BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show,
+                      question: inbox?.waiting.first, openQuestion: { question in
+                          guard inbox?.waiting.contains(where: { $0.id == question.id }) == true else { return }
+                          show(.inbox)
+                          inbox?.selected = question.id
+                      }, compose: { openBergaChat("", writing: true) }, inboxLoaded: inbox?.loaded == true)
+    }
+
     private var pageContent: some View {
         TabView(selection: Binding(get: { page }, set: show)) {
+            if usesMexericaBar, home.berga.enabled {
+                Tab("Berga", image: "mx-bots", value: HomePage.berga) {
+                    bergaLanding.mexericaTab(true)
+                }
+            }
             Tab("Agents", image: "mx-bots", value: HomePage.chats) {
                 withCoverHeader(homeList(.chats)).mexericaTab(usesMexericaBar)
             }
@@ -636,7 +695,7 @@ struct HomeView: View {
             // The iPhone's bar only: wider, the account and computers sit in the toolbar.
             if usesMexericaBar {
                 Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
-                    MexericaAreasPage(user: user, go: openAccount).mexericaTab(true)
+                    MexericaAreasPage(user: user, go: openAccount, select: show, inboxCount: inboxCount).mexericaTab(true)
                 }
             }
         }
@@ -717,15 +776,24 @@ struct HomeView: View {
         }
     }
 
-    /// Opens Berga with `text` in the composer, for the person to send. A failure is said on the Bots page.
-    private func askBerga(_ text: String) {
-        guard let store else { return }
-        show(.chats)
+    /// Opening the home tab only reads activity. Only an explicit tap opens the private conversation.
+    private func askBerga(_ text: String) { openBergaChat(text, writing: !text.isEmpty) }
+
+    private func openBergaChat(_ text: String, writing: Bool) {
+        guard let store, home.berga.enabled, !home.berga.opening else { return }
+        show(usesMexericaBar ? .berga : .chats)
+        let origin = page
+        let previous = openChat?.id
         Task {
-            guard let sessionId = await home.berga.open(locale: Locale.current.identifier(.bcp47)) else { return }
+            guard let sessionId = await home.berga.open(locale: Locale.current.identifier(.bcp47)),
+                  origin == page, previous == openChat?.id, !home.searchOpen else { return }
             let chat = store.session(sessionId: sessionId, title: bergaName)
-            ComposerDrafts.set(text, team: chat.teamId, session: sessionId, identity: store.token)
-            openChat = .init(session: chat)
+            if !text.isEmpty {
+                let draft = ComposerDrafts.text(team: chat.teamId, session: sessionId, identity: store.token)
+                let next = [draft, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                ComposerDrafts.set(next, team: chat.teamId, session: sessionId, identity: store.token)
+            }
+            openChat = .init(session: chat, startWriting: writing)
         }
     }
 
@@ -818,7 +886,7 @@ struct HomeView: View {
     private func homeList(_ tab: HomePage) -> some View {
         let list = AgentPage(page: .constant(tab),
                   openChat: $openChat, showNewBot: tab == .chats ? $showNewBot : .constant(false),
-                  insetSelection: usesCompactWorkspaceSwitcher)
+                  insetSelection: usesCompactWorkspaceSwitcher, separateBerga: usesMexericaBar)
         if tab == .agent {
             MexericaTasksPage(openConversation: openListed) { list }
         } else {

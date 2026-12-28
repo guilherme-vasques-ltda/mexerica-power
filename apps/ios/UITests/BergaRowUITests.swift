@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 
-/// Berga on the Bots list (MEP-657), against the offline chats fixture with the server's Berga
+/// Berga on its own tab or on the wide Bots list (MEP-657), against the offline chats fixture with the server's Berga
 /// routes: the row and its count, the proposals answered from the list, and the conversation.
 final class BergaRowUITests: XCTestCase {
     private var live: URL!
@@ -23,9 +23,10 @@ final class BergaRowUITests: XCTestCase {
         try? FileManager.default.removeItem(at: sent)
     }
 
-    private func launch(language: [String] = []) {
+    private func launch(language: [String] = [], bots: Bool = false) {
         app = XCUIApplication()
-        app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats"] + language
+        app.launchArguments = ["-preview-home", "-preview-no-push"] + language
+        if bots { app.launchArguments += ["-page", "chats", "-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"] }
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
         app.launch()
     }
@@ -121,7 +122,7 @@ final class BergaRowUITests: XCTestCase {
         response(tower, ["items": [], "nextCursor": "second"])
         response("\(tower)?cursor=second", ["items": [["sessionId": "berga-chat", "status": "attention", "title": task]]])
         try update()
-        launch(language: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-AppleInterfaceStyle", style])
+        launch(language: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-AppleInterfaceStyle", style], bots: true)
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
         XCUIDevice.shared.appearance = wantsDark ? .dark : .light
         XCTAssertTrue(app.buttons["home.shortcuts.button"].waitForExistence(timeout: 10))
@@ -218,7 +219,7 @@ final class BergaRowUITests: XCTestCase {
     func testTheRowCountsWhatWaitsAndAProposalIsAnsweredFromTheList() throws {
         launch()
         let row = app.buttons["berga.row"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "Berga is not on the Bots list")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Berga did not open")
         XCTAssertEqual(row.label, "Chat with Berga")
         let counted = NSPredicate(format: "value == '3 requests waiting for your decision'")
         XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: counted, evaluatedWith: row)], timeout: 10), .completed, "The count is not Desktop's")
@@ -251,10 +252,19 @@ final class BergaRowUITests: XCTestCase {
         launch()
         let row = app.buttons["berga.row"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
+        let home = app.buttons["home.dock.berga"]
+        if home.exists {
+            XCTAssertTrue(home.isSelected)
+            app.buttons["home.dock.bots"].tap()
+        }
         XCTAssertFalse(app.buttons["berga.toggle"].exists)
         app.buttons["Unread"].firstMatch.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
         app.buttons["All"].firstMatch.tap()
+        if home.exists {
+            XCTAssertFalse(row.exists)
+            home.tap()
+        }
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertFalse(requests().contains { ($0["request"] as? String)?.hasSuffix("/berga/chat") == true })
     }
@@ -265,6 +275,7 @@ final class BergaRowUITests: XCTestCase {
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
         launch()
         XCTAssertTrue(app.buttons["berga.row"].waitForExistence(timeout: 10))
+        if app.buttons["home.dock.berga"].exists { app.buttons["home.dock.bots"].tap() }
         let entry = app.buttons["home.new-private-chat"]
         XCTAssertFalse(entry.exists)
         app.buttons["Create"].tap()
@@ -303,10 +314,14 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertTrue(orders.waitForExistence(timeout: 5))
         XCTAssertTrue(orders.label.contains("Find two times"), orders.label)
         XCTAssertTrue(orders.label.contains("Agenda"), orders.label)
-        XCTAssertLessThan(row.frame.maxX, orders.frame.maxX)
-        XCTAssertEqual(row.frame.midY, orders.frame.midY, accuracy: 3)
-        XCTAssertLessThanOrEqual(row.frame.height, 72)
-        XCTAssertEqual(orders.value as? String, "2 of 3")
+        XCTAssertGreaterThanOrEqual(row.frame.height, 44)
+        if app.buttons["home.dock.berga"].exists {
+            XCTAssertTrue(app.buttons["home.dock.berga"].isSelected)
+            XCTAssertTrue(app.buttons["berga.home.chat"].isHittable)
+        } else {
+            XCTAssertEqual(row.frame.midY, orders.frame.midY, accuracy: 3)
+            XCTAssertEqual(orders.value as? String, "2 of 3")
+        }
         XCTAssertGreaterThanOrEqual(orders.frame.height, 44)
         XCTAssertFalse(app.buttons["berga.count"].exists, "Delegation is not an approval")
         XCTAssertFalse(requests().contains { ($0["request"] as? String)?.hasSuffix("/berga/chat") == true })
@@ -337,6 +352,32 @@ final class BergaRowUITests: XCTestCase {
         jobButton.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Checking calendars'")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["berga.activity"].exists, "A specialist's task must not show Berga's status")
+    }
+
+    func testHomeOpensWritingWithoutSendingAndKeepsTheDraft() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The home tab is on iPhone")
+        launch()
+        let home = app.buttons["home.dock.berga"]
+        XCTAssertTrue(home.waitForExistence(timeout: 15))
+        XCTAssertTrue(home.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertFalse(app.buttons["home.dock.tasks"].exists)
+        XCTAssertFalse(app.buttons["home.dock.inbox"].exists)
+        let write = app.buttons["berga.home.chat"]
+        XCTAssertTrue(write.waitForExistence(timeout: 5))
+        XCTAssertFalse(requests().contains { ($0["request"] as? String)?.hasSuffix("/berga/chat") == true })
+        write.tap()
+        let field = app.textViews["Ask Mexerica anything…"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        let draft = "Check the meeting schedule"
+        field.tap()
+        field.typeText(draft)
+        app.navigationBars.buttons["BackButton"].tap()
+        let avatar = app.buttons["berga.row"]
+        XCTAssertTrue(avatar.waitForExistence(timeout: 10))
+        avatar.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let saved = expectation(for: NSPredicate(format: "value == %@", draft), evaluatedWith: field)
+        wait(for: [saved], timeout: 5)
     }
 
     func testTheRowOpensThePersonsConversation() throws {

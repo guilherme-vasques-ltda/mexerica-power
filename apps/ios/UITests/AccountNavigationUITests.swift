@@ -44,6 +44,7 @@ final class AccountNavigationUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         return app
     }
@@ -140,6 +141,7 @@ final class AccountNavigationUITests: XCTestCase {
         let responseFile = FileManager.default.temporaryDirectory.appending(path: "account-\(UUID().uuidString).json")
         try! JSONSerialization.data(withJSONObject: responses).write(to: responseFile)
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responseFile.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         return app
     }

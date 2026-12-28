@@ -76,6 +76,7 @@ final class ConversationTriggersUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-AppleInterfaceStyle", "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         let tasks = app.buttons["home.dock.tasks"].firstMatch
         XCTAssertTrue(tasks.waitForExistence(timeout: 15))

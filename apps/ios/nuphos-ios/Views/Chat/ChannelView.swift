@@ -154,6 +154,19 @@ struct ChannelView: View {
         channel.botId != nil && channel.loaded && channel.loadError == nil && channel.teamId == store.selectedTeam?.id
     }
 
+    private func transcriptRow(_ row: ChatRow) -> AnyView {
+        AnyView(rowView(row)
+            .overlay(MessageRevealMark(reveal: reveal, row: row.id))
+            .padding(.horizontal, 16)
+            .padding(.bottom, channel.botId == nil ? 12 : 16)
+            .readableWidth())
+    }
+
+    private var optionsGesture: (() -> Void)? {
+        guard hasOptions else { return nil }
+        return { openOptions() }
+    }
+
     private func openOptions() {
         guard hasOptions else { return }
         options.open(channel.channelId)
@@ -712,13 +725,7 @@ struct ChannelView: View {
                        sessionID: channel.channelId,
                        composer: AnyView(onboardingComposer.environment(store).readableWidth()), placeholder: AnyView(placeholder),
                        animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction,
-                       optionsAction: hasOptions ? openOptions : nil) { row in
-            AnyView(rowView(row)
-                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
-                .padding(.horizontal, 16)
-                .padding(.bottom, channel.botId == nil ? 12 : 16)
-                .readableWidth())
-        }
+                       optionsAction: optionsGesture, rowContent: transcriptRow)
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
         .mexericaMessageReveal(reveal, sessionId: channel.channelId, ready: channel.loaded && channel.fresh && channel.loadError == nil,

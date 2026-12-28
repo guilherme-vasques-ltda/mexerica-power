@@ -11,11 +11,22 @@ struct MexericaAccountSheet: View {
 
     let user: NuphosUser
     let go: (Destination) -> Void
+    var select: (HomePage) -> Void
+    var inboxCount: Int
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List {
+            if let team = store.selectedTeam {
+                Section {
+                    shortcuts(team: team.id)
+                        .listRowInsets(EdgeInsets())
+                }
+                .listRowBackground(Color.clear)
+            }
+
             Section {
                 HStack(spacing: 12) {
                     AvatarView(user: user, size: 32).accessibilityHidden(true)
@@ -26,6 +37,7 @@ struct MexericaAccountSheet: View {
                 .frame(minHeight: 44)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 row("swap", Text("Switch workspace"), .switchTeam, value: store.selectedTeam.map { Text(verbatim: $0.name) })
+                MexericaBarSettings()
                 row("settings", Text("Settings"), .settings)
             }
             .listRowBackground(Theme.surface)
@@ -34,13 +46,8 @@ struct MexericaAccountSheet: View {
                 Section {
                     if home.showsMail { row("mail", Text("mail.title"), .mail) }
                     if home.showsDrive { row("drive", Text("Drive"), .drive) }
-                    row("notes", Text("Notes"), .notes)
                     row("people", Text("People"), .people)
                     row("tower", Text("Control Tower"), .tower)
-                    if home.showsAgenda {
-                        row("repeat", Text("Automations"), .automations)
-                            .accessibilityIdentifier("areas.automations")
-                    }
                 }
                 .listRowBackground(Theme.surface)
             }
@@ -66,6 +73,89 @@ struct MexericaAccountSheet: View {
         #endif
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)
+    }
+
+    private func shortcuts(team: String) -> some View {
+        let columns = typeSize.isAccessibilitySize ? 1 : 2
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
+            if home.projects.available, home.projects.teamId == team {
+                shortcut(.projects, count: home.projects.projects.count) {
+                    home.projectsRoute = .list
+                }
+            }
+            shortcut(.tasks, count: store.unreadTaskCount) {
+                home.tasksView = .list
+                select(.agent)
+            }
+            shortcut(.inbox, count: inboxCount) { select(.inbox) }
+            if home.showsAgenda {
+                shortcut(.automations) { go(.automations) }
+                tile("agenda", icon: "calendar", title: Text("Agenda")) { go(.agenda) }
+            }
+            tile("notes", icon: "notes", title: Text("Notes")) { go(.notes) }
+        }
+    }
+
+    private func shortcut(_ tab: MexericaBarTab, count: Int = 0, action: @escaping () -> Void) -> some View {
+        tile(tab.rawValue, icon: tab.icon, title: tab.title, count: count,
+             countColor: tab == .inbox ? Theme.attention : Theme.muted, action: action)
+            .accessibilityValue(countValue(count, for: tab))
+            .contextMenu { MexericaBarPin(tab: tab) }
+            .accessibilityActions { MexericaBarPin(tab: tab) }
+    }
+
+    private func tile(
+        _ id: String, icon: String, title: Text, count: Int = 0, countColor: Color = Theme.muted,
+        action: @escaping () -> Void
+    ) -> some View {
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+        return Button(action: action) {
+            layout {
+                HStack(spacing: 5) {
+                    MexericaIcon(icon, size: 19).foregroundStyle(tint(id))
+                    if count > 0 {
+                        Text(count, format: .number)
+                            .font(Theme.Text.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(countColor)
+                            .contentTransition(.numericText())
+                    }
+                }
+                title
+                    .font(Theme.Text.label.weight(.medium))
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(Theme.heading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: large ? 54 : 78, alignment: .leading)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.separator, lineWidth: 0.5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("areas.\(id)")
+        .accessibilityLabel(title)
+    }
+
+    private func tint(_ id: String) -> Color {
+        switch id {
+        case "projects", "agenda": Theme.link
+        case "tasks": Theme.success
+        case "inbox": Theme.attention
+        default: Theme.actionPrimary
+        }
+    }
+
+    private func countValue(_ count: Int, for tab: MexericaBarTab) -> Text {
+        guard count > 0 else { return Text(verbatim: "") }
+        switch tab {
+        case .inbox: return Text("\(count) waiting")
+        case .tasks: return Text(verbatim: "\(String(localized: "Unread")), \(count.formatted())")
+        default: return Text(count, format: .number)
+        }
     }
 
     private func row(_ icon: String, _ title: Text, _ destination: Destination, value: Text? = nil) -> some View {

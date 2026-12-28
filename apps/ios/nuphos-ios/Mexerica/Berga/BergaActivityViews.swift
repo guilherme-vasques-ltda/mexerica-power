@@ -97,7 +97,7 @@ struct MexericaBergaRow: View {
 
 /// The same state in the Bots list and inside the conversation. The number in the
 /// separate orange button always refers to decisions, never to running steps.
-private struct BergaStatus: View {
+struct BergaStatus: View {
     let berga: MexericaBergaStore
     let responding: Bool
 
@@ -307,7 +307,7 @@ struct BergaSteps: View {
     }
 }
 
-private extension BergaActivity.Step {
+extension BergaActivity.Step {
     var caption: String {
         let name = title.isEmpty ? String(localized: "Untitled") : title
         return bot.map { $0 + " · " + name } ?? name

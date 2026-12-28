@@ -11,6 +11,7 @@ struct AgentPage: View {
     @Binding var openChat: OpenChat?
     @Binding var showNewBot: Bool
     var insetSelection = false
+    var separateBerga = false
 
     /// Whether the keyboard on screen is this page's composer's.
     @State private var ownsKeyboard = false
@@ -45,6 +46,7 @@ struct AgentPage: View {
         var session: ChatSession?
         var prompt: ComposerSubmission?
         var channel: ChannelSession?
+        var startWriting = false
         var id: String { channel?.channelId ?? session?.sessionId ?? "" }
     }
 
@@ -62,7 +64,7 @@ struct AgentPage: View {
                         }
                         if !invitations.isEmpty { TeamInvitationsBanner(invitations: invitations) { showInvitations = true } }
                         TeamNoticeBanner()
-                        if berga.enabled, store.search.isEmpty, !unreadOnly {
+                        if !separateBerga, berga.enabled, store.search.isEmpty, !unreadOnly {
                             MexericaBergaRow(berga: berga,
                                             responding: openChat?.id == berga.chatId && openChat?.session?.isStreaming == true) {
                                 openBerga()
@@ -630,7 +632,7 @@ struct AgentPage: View {
     }
 
     private var botsEmpty: Bool {
-        page == .chats && store.nestedBots.isEmpty && (store.pins.isEmpty || !store.search.isEmpty) && !(berga.enabled && store.search.isEmpty)
+        page == .chats && store.nestedBots.isEmpty && (store.pins.isEmpty || !store.search.isEmpty) && !(!separateBerga && berga.enabled && store.search.isEmpty)
     }
 
     /// A slow reply must not replace a conversation selected in the meantime.

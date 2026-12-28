@@ -2,41 +2,95 @@ import XCTest
 import UIKit
 
 final class MexericaHomeBarUITests: XCTestCase {
-    func testReorderingKeepsTheCurrentPageAndPersists() throws {
+    private let app = XCUIApplication()
+
+    override func setUpWithError() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "The bar is on iPhone")
         continueAfterFailure = false
-        let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "tests/fixtures/mexerica-home-responses.json")
-        let app = XCUIApplication()
-        app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "chats"]
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
-        app.launch()
+    }
 
-        func tab(_ id: String) -> XCUIElement { app.buttons["home.dock.\(id)"] }
-        func order() -> [String] {
-            ["bots", "inbox", "tasks", "search", "areas"].sorted { tab($0).frame.midX < tab($1).frame.midX }
-        }
+    private func launch(fixture: String = "mexerica-home-responses", order: String? = nil) {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "tests/fixtures/\(fixture).json")
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-preview-home", "-preview-no-push", "-page", "chats"]
+        if let order { app.launchArguments += ["-mexerica.home.bar.order", order] }
+        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": file.path]
+        app.launch()
+        XCTAssertTrue(tab("bots").waitForExistence(timeout: 20))
+        if fixture == "mexerica-home-responses" { XCTAssertTrue(tab("berga").waitForExistence(timeout: 20)) }
+    }
+
+    private func tab(_ id: String) -> XCUIElement { app.buttons["home.dock.\(id)"] }
+
+    private func order() -> [String] {
+        let ids = ["berga", "bots", "areas", "tasks", "inbox", "projects", "automations"]
+        return ids.filter { tab($0).exists }.map { ($0, tab($0).frame.midX) }.sorted { $0.1 < $1.1 }.map { $0.0 }
+    }
+
+    func testReorderingKeepsTheCurrentPageAndPersists() throws {
+        launch()
         func drag(_ id: String, to destination: String) {
             tab(id).press(forDuration: 0.8, thenDragTo: tab(destination), withVelocity: .slow, thenHoldForDuration: 0.4)
         }
 
-        XCTAssertTrue(tab("bots").waitForExistence(timeout: 20))
         let before = order()
         let index = try XCTUnwrap(before.firstIndex(of: "bots"))
-        let destination = index < 2 ? 4 : 0
+        let destination = index == 0 ? before.count - 1 : 0
         var after = before
         after.remove(at: index)
         after.insert("bots", at: destination)
         drag("bots", to: before[destination])
         XCTAssertEqual(order(), after)
         XCTAssertTrue(tab("bots").isSelected)
-
-        app.launch()
-        XCTAssertTrue(tab("bots").waitForExistence(timeout: 20))
+        launch()
         XCTAssertEqual(order(), after)
         drag("bots", to: after[index])
         XCTAssertEqual(order(), before)
-        tab("inbox").tap()
+    }
+
+    func testPinTwoShortcutsAndRemoveThem() {
+        launch()
+        XCTAssertEqual(order(), ["berga", "bots", "areas"])
+        XCTAssertFalse(tab("search").exists)
+        edit()
+        tap("pin.tasks")
+        tap("pin.inbox")
+        XCTAssertTrue(tab("pin.automations").waitForExistence(timeout: 5))
+        XCTAssertFalse(tab("pin.automations").isEnabled)
+        tap("done")
+        XCTAssertEqual(order(), ["berga", "bots", "tasks", "inbox", "areas"])
+        tap("inbox")
         XCTAssertTrue(tab("inbox").wait(for: \.isSelected, toEqual: true, timeout: 5))
+        edit()
+        tap("unpin.tasks")
+        tap("unpin.inbox")
+        tap("done")
+        XCTAssertEqual(order(), ["berga", "bots", "areas"])
+    }
+
+    func testNoBergaAndMalformedPreferenceLeaveTheBaseTabs() {
+        launch(fixture: "channel-responses", order: "bots,bots,areas")
+        XCTAssertEqual(order(), ["bots", "areas"])
+    }
+
+    func testThePreviousOrderKeepsItsOptionalButtonsAndDropsSearch() {
+        launch(order: "inbox,bots,search,areas,tasks")
+        XCTAssertEqual(order(), ["berga", "inbox", "bots", "areas", "tasks"])
+        XCTAssertFalse(tab("search").exists)
+    }
+
+    private func tap(_ id: String) {
+        XCTAssertTrue(tab(id).waitForExistence(timeout: 5))
+        tab(id).tap()
+    }
+
+    private func edit() {
+        tap("areas")
+        let settings = tab("settings")
+        for _ in 0..<3 where !settings.waitForExistence(timeout: 2) || settings.frame.maxY > tab("areas").frame.minY {
+            app.swipeUp(velocity: .slow)
+        }
+        tap("settings")
     }
 }

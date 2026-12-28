@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// The last tab of the iPhone's bar: the person and their team, then every area that is not
-/// Bots, Inbox or Tasks, each opening its own screen.
+/// The iPhone's Areas tab keeps each destination reachable even when it is not pinned.
 struct MexericaAreasPage: View {
     let user: NuphosUser
     let go: (MexericaAccountSheet.Destination) -> Void
+    var select: (HomePage) -> Void
+    var inboxCount: Int
 
     var body: some View {
-        MexericaAccountSheet(user: user, go: go)
+        MexericaAccountSheet(user: user, go: go, select: select, inboxCount: inboxCount)
             .accessibilityIdentifier("home.areas")
     }
 }

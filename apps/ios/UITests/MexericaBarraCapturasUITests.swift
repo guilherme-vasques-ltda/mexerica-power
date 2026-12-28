@@ -28,11 +28,12 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         try team(from: fixture).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
     }
 
     func testEveryItemOpensItsPage() {
-        let items = [("bots", "Bots"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("search", "Pesquisar"), ("areas", "Áreas")]
+        let items = [("bots", "Bots"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("areas", "Áreas")]
         XCTAssertTrue(item("bots").waitForExistence(timeout: 25), "The bar is not on screen")
         for (id, label) in items {
             let button = item(id)
@@ -41,19 +42,19 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(button.frame.width, 44)
             if id != "bots" { button.tap() }
             XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(id) is not selected after a tap")
-            if id == "search" {
-                XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5))
-                XCTAssertTrue(app.buttons["search.close"].exists)
-            } else if id != "bots" {
+            if id != "bots" {
                 XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), "The title is not \(label)")
             }
             shot("\(id)-\(style)")
         }
-        // Search closes when another item opens, and Areas reaches Settings.
-        item("search").tap()
-        item("areas").tap()
-        XCTAssertFalse(item("search").isSelected)
-        let settings = app.buttons["Ajustes"].firstMatch
+        app.buttons["home.search"].tap()
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5))
+        let close = app.buttons["search.close"]
+        XCTAssertTrue(close.exists)
+        shot("search-\(style)")
+        close.tap()
+        XCTAssertTrue(item("areas").wait(for: \.isSelected, toEqual: true, timeout: 5))
+        let settings = app.buttons["home.settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings is not in Areas")
         XCTAssertLessThanOrEqual(settings.frame.maxY, item("areas").frame.minY, "The bar covers Settings")
         settings.tap()
@@ -61,11 +62,15 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         shot("ajustes-\(style)")
     }
 
-    func testTheBotsPageGroupsPinsAndShowsBergaInTheList() {
-        let berga = app.buttons["berga.row"]
-        XCTAssertTrue(berga.waitForExistence(timeout: 25), "Berga is not on the Bots page")
-        XCTAssertTrue(berga.isHittable)
-        XCTAssertFalse(app.buttons["berga.toggle"].exists)
+    func testTheBotsPageGroupsPinsAndKeepsBergaSeparate() {
+        let berga = item("berga")
+        XCTAssertTrue(berga.waitForExistence(timeout: 25))
+        XCTAssertFalse(app.buttons["berga.row"].exists, "Berga is duplicated in the Bots list")
+        berga.tap()
+        XCTAssertTrue(app.buttons["berga.row"].waitForExistence(timeout: 10))
+        shot("berga-inicio-\(style)")
+        item("bots").tap()
+        XCTAssertTrue(app.buttons["bots.grouping"].waitForExistence(timeout: 10))
         shot("bots-lista-\(style)")
         group("bots.grouping", by: "Por status")
         for state in ["Trabalhando agora", "Prontos para ver", "Sem novidade"] {
@@ -112,7 +117,7 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         item("inbox").tap()
         XCTAssertTrue(app.staticTexts["Do Berga"].waitForExistence(timeout: 10), "Berga's proposals are not in the inbox")
         shot("caixa-\(style)")
-        item("search").tap()
+        app.buttons["home.search"].tap()
         let field = app.textFields["search.field"].exists ? app.textFields["search.field"] : app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "Search has no field")
         field.tap()
