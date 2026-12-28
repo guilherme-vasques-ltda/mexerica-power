@@ -126,12 +126,11 @@ describe('claimConnectorOAuth', () => {
     })
   })
 
-  test.each<BindingShareChoice>([
+  test.each([
     { mode: 'team', memberIds: [] },
     { mode: 'members', memberIds: ['teammate'] },
-  ])('a grant keeps its chosen $mode access', async (share) => {
+  ] satisfies BindingShareChoice[])('a grant keeps its chosen $mode access', async (share) => {
     const { code = '' } = await stage(share)
-    const access = staged.get('s3')?.access
     const ready = await claimConnectorOAuth({
       state: 's3',
       code,
@@ -139,7 +138,9 @@ describe('claimConnectorOAuth', () => {
       userId: 'requester',
     })
 
-    expect(ready.access).toBe(access)
+    expect(ready.access.memberAllowList).toEqual(
+      share.mode === 'team' ? ['*'] : ['requester', ...share.memberIds],
+    )
   })
 
   test('the requester cannot complete without the callback code', async () => {
