@@ -4,6 +4,7 @@ import ai.nuphos.android.ui.theme.NuphosTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -45,6 +46,7 @@ class MyPagesScreenTest {
     @Volatile private var version = 1
     @Volatile private var title: String? = "Loja"
     @Volatile private var visibility = "private"
+    @Volatile private var reviewStatus: String? = null
 
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { exchange ->
@@ -77,7 +79,9 @@ class MyPagesScreenTest {
         method == "DELETE" -> { title = null; 200 to "{}" }
         else -> 200 to """{"used":3,"limit":10,"renewsAt":"2027-01-01T03:00:00.000Z","pages":[${title?.let {
             """{"id":"p1","slug":"loja","url":"https://loja.mexerica.page/","title":"$it","visibility":"$visibility","version":$version,
-                "shows":1,"updatedAt":"2026-11-20T10:00:00.000Z","origin":{"latest":2}}"""
+                "shows":1,"updatedAt":"2026-11-20T10:00:00.000Z","origin":{"latest":2}${reviewStatus?.let { status ->
+                    ""","review":{"status":"$status","reason":"unsafe_preview"}"""
+                }.orEmpty()}}"""
         }.orEmpty()}]}"""
     }
 
@@ -118,6 +122,28 @@ class MyPagesScreenTest {
         compose.onNodeWithTag("mexerica-page-p1").performClick()
         compose.waitUntil(10_000) { opened.isNotEmpty() }
         assertEquals(listOf("$origin/mexerica-pages/open#loja.ticket"), opened)
+    }
+
+    @Test fun showsPendingPublication() {
+        reviewStatus = "pending"
+        open()
+        waitForText("Em análise")
+        compose.onNodeWithText("Em análise").assertIsDisplayed()
+    }
+
+    @Test fun showsApprovedPublication() {
+        reviewStatus = "approved"
+        visibility = "link"
+        open()
+        waitForText("Aprovada")
+        compose.onNodeWithText("Aprovada").assertIsDisplayed()
+    }
+
+    @Test fun showsRejectedPublicationAndItsReason() {
+        reviewStatus = "rejected"
+        open()
+        waitForText("Recusada")
+        waitForText("Não foi possível ver o conteúdo com segurança.")
     }
 
     @Test fun changesWhoOpensItAndReadsTheListAgain() {
