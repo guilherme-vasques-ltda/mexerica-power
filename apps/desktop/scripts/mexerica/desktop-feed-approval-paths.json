@@ -4,6 +4,7 @@
   "apps/desktop/electron/mexerica/desktop-feed-*",
   "apps/desktop/electron/mexerica/desktop-update-channel.ts",
   "apps/desktop/electron/mexerica/release-signing.ts",
+  "apps/desktop/electron/mexerica/restart-into-update.ts",
   "apps/desktop/electron/mexerica/signed-update-feed.ts",
   "apps/desktop/package.json",
   "apps/desktop/pnpm-lock.yaml",
