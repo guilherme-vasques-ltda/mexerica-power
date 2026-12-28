@@ -40,7 +40,7 @@ export const linkProvider = (link: { provider?: ExternalBotProvider }): External
   link.provider ?? 'grok'
 
 export const supportsDelivery = (provider: ExternalBotProvider) =>
-  provider === 'grok' || provider === 'muse'
+  externalBotProviders[provider].bridge
 
 /** What this server announces, so a newer app knows which providers it may offer. */
 /**

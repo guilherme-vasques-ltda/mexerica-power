@@ -28,6 +28,8 @@ export type Turn = {
   text: string
   expiresAt: Date
   state: 'pending' | 'claimed' | 'answered' | 'canceled'
+  /** Only the first checkout has a lease. A second checkout is final. */
+  claimUntil?: Date
   answerHash?: string
   noticeAcceptedAt?: Date
   fetchedAt?: Date

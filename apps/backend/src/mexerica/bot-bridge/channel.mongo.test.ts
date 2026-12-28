@@ -297,9 +297,15 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const visit = { method: 'tools/call', params: { name: 'check_in', arguments: {} } }
 
       expect(await museDelivery()).toEqual({ requestId: museTurn.id })
-      expect(await (await byAddress(rotated.credential, {}, visit)).json()).toMatchObject({
-        result: { structuredContent: { waiting: [] } },
-      })
+      const view = (await (await byAddress(rotated.credential, {}, visit)).json()) as {
+        result: { structuredContent: { pending_rooms: string[] } }
+      }
+      const [handle] = view.result.structuredContent.pending_rooms
+
+      expect(view).toMatchObject({ result: { structuredContent: { waiting: [] } } })
+      expect(handle).toBeString()
+      expect(JSON.stringify(view)).not.toContain(museRoom)
+      expect(JSON.stringify(view)).not.toContain('Muse A')
       expect(await museDelivery()).toEqual({ requestId: museTurn.id })
       expect(
         await (
@@ -308,7 +314,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
             {},
             {
               ...visit,
-              params: { ...visit.params, arguments: { room_id: museRoom } },
+              params: { ...visit.params, arguments: { room_id: handle } },
             },
           )
         ).json(),
@@ -323,7 +329,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         method: 'tools/call',
         params: {
           name: 'return_directed_reply',
-          arguments: { room_id: museRoom, request_id: museTurn.id, text: 'Muse B' },
+          arguments: { room_id: handle, request_id: museTurn.id, text: 'Muse B' },
         },
       }
 
@@ -331,6 +337,8 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         result: { structuredContent: { status: 'applied' } },
       })
       const museAnswered = await museDelivery()
+
+      expect(await (await byAddress(rotated.credential, {}, visit)).text()).not.toContain(handle!)
 
       expect(museAnswered).toEqual({
         requestId: museTurn.id,
@@ -357,6 +365,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await museDelivery()).toEqual({
         requestId: headerTurn.id,
         fetchedAt: expect.any(String),
+      })
+      await mutate({ kind: 'pause', id: muse.id, channel: museRoom, paused: true })
+      expect((await rpc('check_in', { room_id: handle }, rotated.credential)).body).toMatchObject({
+        result: { isError: true },
       })
       await mutate({ kind: 'revoke', id: muse.id })
       expect(await readGrants(muse.id)).toBeUndefined()
@@ -599,6 +611,36 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           )
         ).body,
       ).toMatchObject({ result: { structuredContent: { status: 'rejected' } } })
+      // Reopening the room must not consume the lease. Two clients arriving after
+      // the timeout may recover the same unanswered turn only once between them.
+      const fetchRoom = async () => {
+        const view = (await rpc('pull_directed_message', { room_id: room }, credential)).body as {
+          result: { structuredContent: { request: { id: string } | null } }
+        }
+
+        return view.result.structuredContent.request?.id
+      }
+
+      expect(await fetchRoom()).toBeUndefined()
+      await bridgeLinks().updateOne(
+        { _id: offer.id, 'turns.id': replacement.id },
+        {
+          $set: {
+            'turns.$.claimUntil': new Date(0),
+            'turns.$.expiresAt': new Date(Date.now() + 60_000),
+          },
+        },
+      )
+      const recovered = await Promise.all([fetchRoom(), fetchRoom()])
+
+      expect(recovered.filter(Boolean)).toEqual([replacement.id])
+      const retried = (await bridgeLinks().findOne({ _id: offer.id }))?.turns.find(
+        (turn) => turn.id === replacement.id,
+      )
+
+      expect(retried?.claimUntil).toBeUndefined()
+      expect(retried!.expiresAt.getTime()).toBeGreaterThan(Date.now() + 29 * 60_000)
+      expect(await fetchRoom()).toBeUndefined()
       app = bridge()
       const reply = {
         room_id: room,

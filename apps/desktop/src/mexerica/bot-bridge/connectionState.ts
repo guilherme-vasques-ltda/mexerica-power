@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { linkProviderId } from '../../../shared/mexerica/bot-bridge.ts'
+import { isBridgeProvider, linkProviderId } from '../../../shared/mexerica/bot-bridge.ts'
 
 import type { BridgeLink } from '../../../shared/mexerica/bot-bridge'
 
@@ -67,13 +67,12 @@ function readDelivery(value: unknown): Delivery | undefined {
 }
 
 /**
- * Keeps a request's progress only when the server announces it (`delivery: 1`) and only for Grok
- * and Muse; anything else falls back to what an older server says.
+ * Only bridge providers report progress. A server without `delivery: 1` or without a
+ * receipt on this conversation keeps its previous status.
  */
 export function withDelivery(links: BridgeLink[], offer: 1 | undefined): BridgeLink[] {
   return links.map((link) => {
-    const provider = linkProviderId(link)
-    const keep = offer === 1 && (provider === 'grok' || provider === 'muse')
+    const keep = offer === 1 && isBridgeProvider(linkProviderId(link))
 
     return {
       ...link,
