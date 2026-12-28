@@ -8,6 +8,7 @@ import { useTriggerScheduler } from '@/lib/test/doubles/trigger-scheduler'
 import { removeAccess, seedTeam } from '@/mexerica/workflows/access-test-support'
 
 const scheduled: string[] = []
+
 useTriggerScheduler({
   scheduleCronTrigger: (id) => {
     scheduled.push(id)
@@ -69,8 +70,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const create = () => createTrigger(request, { teamId, userId, source: 'user' })
       const [first, second] = await Promise.all([create(), create()])
 
+      expect(first.id).toBeDefined()
       expect(first.id).toBe(second.id)
-      expect(scheduled).toEqual([first.id])
+      expect(scheduled.at(0)).toBe(first.id)
+      expect(scheduled).toHaveLength(1)
       expect(await agentTriggers().countDocuments({ teamId, userId, dedupeKey })).toBe(1)
 
       const allowed = await read()
