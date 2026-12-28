@@ -35,6 +35,7 @@ import type { SocialProvider } from '@/lib/identity/social'
 import type { NuphosUser } from '@/lib/identity'
 import type { NativeDeliveryTarget } from '@/lib/native-auth'
 import type { SecondFactor } from '@/mexerica/external-mcp/pages'
+import type { NativeConfirmationFlow } from '@/mexerica/social-link-handoff'
 import type { Context, Next } from 'hono'
 
 const linkCookie = { httpOnly: true, secure: true, sameSite: 'Strict', path: '/' } as const
@@ -117,8 +118,14 @@ export async function confirmSocialLink(c: Context) {
   try {
     const userId = await finishSocialLinkConfirmation(pending, code)
 
-    if (pending.signedIn && pending.handle && delivery)
-      return await deliverNative(c, pending.handle, userId, delivery, 'social-link')
+    if (pending.handle && delivery)
+      return await deliverNative(
+        c,
+        pending.handle,
+        userId,
+        delivery,
+        pending.signedIn ? 'social-link' : 'sign-in',
+      )
     deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
     const user = await getNuphosUserById(userId)
 
@@ -142,13 +149,14 @@ async function deliverNative(
   handle: string,
   userId: string,
   delivery: NativeDeliveryTarget,
-  purpose?: 'social-link',
+  flow?: NativeConfirmationFlow,
 ) {
+  const purpose = flow === 'social-link' ? flow : undefined
   const completed = await completeNativeSession(handle, userId, purpose)
 
   if (!completed) throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
-  if (purpose) {
-    const receipt = await makeSocialLinkReceipt(handle, completed.deliveryCode)
+  if (flow) {
+    const receipt = await makeSocialLinkReceipt(handle, completed.deliveryCode, flow)
 
     if (!receipt) throw new AppError(503, 'link_return_unavailable', 'Start again from the app')
     setCookie(c, SOCIAL_LINK_COOKIE, receipt.value, { ...linkCookie, maxAge: receipt.maxAge })

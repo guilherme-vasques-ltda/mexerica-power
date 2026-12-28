@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentProvider } from './runtime.ts'
+import type { ProfileReviewFields } from '../../shared/mexerica/publication-review'
 
-export type UserInfo = {
+export type UserInfo = ProfileReviewFields & {
   id: string
   name: string
   email: string

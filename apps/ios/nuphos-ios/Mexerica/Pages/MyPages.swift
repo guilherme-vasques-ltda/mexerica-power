@@ -23,6 +23,9 @@ nonisolated struct OnlinePage: Equatable, Identifiable, Sendable {
     let shows: Int?
     let expiresAt: Int?
     let deleting: Bool
+    let reviewsPublicChanges: Bool
+    let reviewStatus: String?
+    let reviewReason: String?
     var expired: Bool { expiresAt.map { TimeInterval($0) <= Date().timeIntervalSince1970 } ?? false }
     var offline: Bool { deleting || expired }
 
@@ -41,6 +44,10 @@ nonisolated struct OnlinePage: Equatable, Identifiable, Sendable {
         updatedAt = pagesDate(page["updatedAt"])
         expiresAt = BotStorageJSON.count(page["expiresAt"]).map { Int($0) }
         deleting = page["deleting"] as? Bool == true
+        reviewsPublicChanges = page["reviewsPublicChanges"] as? Bool == true
+        let review = page["review"] as? [String: Any]
+        reviewStatus = review?["status"] as? String
+        reviewReason = review?["reason"] as? String
         let origin = page["origin"] as? [String: Any]
         inDrive = origin != nil
         shows = BotStorageJSON.count(page["shows"]).map { Int($0) }

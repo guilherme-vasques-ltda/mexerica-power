@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import ai.nuphos.android.model.NuphosUser
+import ai.nuphos.android.mexerica.pages.PublicationReviewNotice
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.components.NuphosAvatar
 import ai.nuphos.android.ui.theme.NuphosRadius
@@ -39,6 +40,7 @@ fun EditProfileSheet(user: NuphosUser, onDismiss: () -> Unit) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val current = auth.user?.takeIf { it.id == user.id } ?: user
+    LaunchedEffect(user.id) { auth.refreshUser() }
     var busy by remember(user.id) { mutableStateOf(false) }
     var error by remember(user.id) { mutableStateOf<String?>(null) }
 
@@ -102,9 +104,11 @@ internal fun EditProfileForm(user: NuphosUser, busy: Boolean, error: String?,
                 TextButton(onClick = onChoosePhoto, enabled = !busy) {
                     Text(if (user.avatar == null) stringResource(R.string.profile_edit_choose_photo) else stringResource(R.string.profile_edit_change_photo))
                 }
-                if (user.avatar != null) TextButton(onClick = onRemovePhoto, enabled = !busy) { Text(stringResource(R.string.profile_edit_remove_photo)) }
+                if (user.avatar != null || user.review?.status == "pending") TextButton(onClick = onRemovePhoto, enabled = !busy) { Text(stringResource(R.string.profile_edit_remove_photo)) }
             }
-            Text(stringResource(R.string.mex_team_photo), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(if (user.reviewsProfilePhotos) R.string.publication_review_photo else R.string.mex_team_photo),
+                style = MaterialTheme.typography.bodySmall)
+            PublicationReviewNotice(user.review)
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.profile_name)) }, enabled = !busy, shape = NuphosRadius.button, modifier = Modifier.fillMaxWidth())
             val invalidName = name.trim().length !in 1..100
             if (invalidName) Text(stringResource(R.string.storetext_account_name_length), color = MaterialTheme.colorScheme.error)

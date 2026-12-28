@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">समीक्षा जारी है</string>
+    <string name="publication_review_approved">प्रकाशन की मंज़ूरी मिली</string>
+    <string name="publication_review_rejected">प्रकाशन की मंज़ूरी नहीं मिली</string>
+    <string name="publication_review_unsafe">झलक सुरक्षित रूप से नहीं दिखाई जा सकती।</string>
+    <string name="publication_review_offensive">आपत्तिजनक सामग्री।</string>
+    <string name="publication_review_private">निजी जानकारी उजागर होती है।</string>
+    <string name="publication_review_public_changes">सार्वजनिक बदलाव प्रकाशित होने से पहले जाँचे जाते हैं।</string>
+    <string name="publication_review_photo">प्रोफ़ाइल फ़ोटो को दूसरों को दिखाने से पहले जाँचा जाता है।</string>
+    <string name="publication_review_name">ऐसा नाम और उपयोगकर्ता नाम चुनें जिसमें आपत्तिजनक शब्द न हों।</string>
+    <string name="publication_review_cancel">अनुरोध रद्द करें</string>
+</resources>

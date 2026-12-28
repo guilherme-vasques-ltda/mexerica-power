@@ -474,11 +474,14 @@ private struct EditProfileSheet: View {
                         AvatarView(user: currentUser, size: 56)
                         PhotosPicker(currentUser.avatarURL.isEmpty ? "Choose photo" : "Change photo", selection: $photo, matching: .images)
                     }
-                    if !currentUser.avatarURL.isEmpty {
+                    PublicationReviewNotice(status: currentUser.review?.status, reason: currentUser.review?.reason)
+                    if !currentUser.avatarURL.isEmpty || currentUser.review?.status == "pending" {
                         Button("Remove photo", role: .destructive) { setAvatar(nil) }
                     }
                 } footer: {
-                    Text("Photo changes are saved immediately.")
+                    Text(verbatim: currentUser.reviewsProfilePhotos == true
+                         ? String(localized: "Profile photos are reviewed before others can see them.")
+                         : String(localized: "Photo changes are saved immediately."))
                 }
                 .onChange(of: photo) { _, item in
                     guard let item else { return }

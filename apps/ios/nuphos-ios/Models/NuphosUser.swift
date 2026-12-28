@@ -5,6 +5,11 @@ import Foundation
 /// landing page (`src/utils/api.ts`); unknown fields are ignored so a
 /// backend addition never breaks decoding.
 struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
+    struct Review: Codable, Equatable, Hashable, Sendable {
+        let status: String
+        let reason: String?
+    }
+
     static func validDisplayName(_ name: String) -> Bool {
         (1...100).contains(name.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)
     }
@@ -21,6 +26,8 @@ struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
     let avatarURL: String
     /// The account's saved language (MEP-402); older backends omit it.
     let language: String
+    var review: Review? = nil
+    var reviewsProfilePhotos: Bool? = nil
     /// A removed person (MEP-1272): the app's label and a neutral face.
     var removed = false
 
@@ -42,6 +49,8 @@ struct NuphosUser: Codable, Identifiable, Equatable, Hashable, Sendable {
         username = try c.decodeIfPresent(String.self, forKey: .username) ?? ""
         avatarURL = try c.decodeIfPresent(String.self, forKey: .avatarURL) ?? ""
         language = try c.decodeIfPresent(String.self, forKey: .language) ?? ""
+        review = try? c.decodeIfPresent(Review.self, forKey: .review)
+        reviewsProfilePhotos = try? c.decodeIfPresent(Bool.self, forKey: .reviewsProfilePhotos)
     }
 
     /// What to call the user when a name is missing — same fallback order

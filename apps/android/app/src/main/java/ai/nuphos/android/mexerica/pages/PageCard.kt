@@ -118,6 +118,7 @@ internal fun PageActions(api: PagesApi, page: BotPage) {
         if (online != null) Text(if (online.expired) stringResource(R.string.mexerica_pages_expired)
             else stringResource(R.string.mexerica_pages_published) + " · " + stringResource(online.visibility.label),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PublicationReviewNotice(online?.review)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (online != null && !online.offline) OutlinedButton(onClick = { sharing = true }, modifier = Modifier.testTag("mexerica-page-share")) {
                 Text(stringResource(R.string.chat_share))
@@ -168,7 +169,7 @@ private fun ConfirmPublish(ready: ReadyPage, publication: Publication, busy: Boo
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(when (online?.visibility) {
                     null -> R.string.mexerica_pages_publish_body
-                    PageVisibility.LINK -> R.string.mexerica_pages_update_link
+                    PageVisibility.LINK -> if (online?.reviewsPublicChanges == true) R.string.publication_review_public_changes else R.string.mexerica_pages_update_link
                     PageVisibility.PRIVATE -> R.string.mexerica_pages_update_private
                 }))
                 Text(when {
