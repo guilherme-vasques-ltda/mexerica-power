@@ -59,10 +59,12 @@ const keepModulesCached: Plugin = {
   },
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
   base: './',
   define: {
-    __E2E_DECISION_FILES__: JSON.stringify(command === 'serve' && process.env.NUPHOS_E2E === '1'),
+    __E2E_DECISION_FILES__: JSON.stringify(
+      (command === 'serve' || mode === 'e2e') && process.env.NUPHOS_E2E === '1',
+    ),
   },
   // The app icon picker shows the images in brand/, outside this package.
   server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },

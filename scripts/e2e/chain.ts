@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
 import { backendFailures, backendLines } from './backend-log.ts'
-import { startDesktop } from './desktop.ts'
+import { prepareLocalRenderer, startDesktop } from './desktop.ts'
 import { artifacts, stopAll } from './processes.ts'
 import { startStack } from './stack.ts'
 
@@ -23,6 +23,7 @@ export function chain(name: string, scenarios: Scenario[]) {
   test.describe.serial(name, () => {
     let stack: Stack
     let desktop: Desktop | undefined
+    let renderer: string | undefined
     let failed = false
     // The window's size as the app opened, which every scenario leaves it at.
     let size: number[]
@@ -36,6 +37,7 @@ export function chain(name: string, scenarios: Scenario[]) {
       if (existsSync(marker)) throw new Error(`Run one chain per artifacts dir: ${artifacts}`)
       writeFileSync(marker, name)
       console.log(`Artifacts: ${artifacts}`)
+      renderer = await prepareLocalRenderer(name)
       stack = await startStack()
       desktop = await startDesktop(stack.apiUrl)
       desktop.page.setDefaultTimeout(30_000)
@@ -47,6 +49,7 @@ export function chain(name: string, scenarios: Scenario[]) {
       await desktop?.close(failed)
       await stopAll()
       if (desktop) rmSync(desktop.profile, { recursive: true, force: true })
+      if (renderer) rmSync(renderer, { recursive: true, force: true })
     })
 
     // From the result rather than a catch: a scenario that times out never reaches one.
