@@ -14,6 +14,8 @@ import type {
 } from './contract.ts'
 
 export type DeliverableVersion = {
+  link?: string
+  approval?: { id: string; userId: string; at: string }
   revision: number
   kind: DeliverableKind
   title: string
@@ -60,6 +62,13 @@ export function parseVersion(value: unknown): DeliverableVersion | null {
   return {
     revision,
     kind: v.kind,
+    ...(typeof v.link === 'string' ? { link: v.link } : {}),
+    ...(v.approval &&
+    typeof v.approval.id === 'string' &&
+    typeof v.approval.userId === 'string' &&
+    typeof v.approval.at === 'string'
+      ? { approval: v.approval }
+      : {}),
     title: v.title,
     folder: v.folder,
     status: v.status,
@@ -144,3 +153,35 @@ export const restoreTrashed = async (teamId: string, projectId: string, delivera
 export async function purgeTrashed(teamId: string, projectId: string, deliverableId: string) {
   await request(teamId, { kind: 'purgeTrashedDeliverable', projectId, deliverableId })
 }
+
+export const decideApproval = (
+  teamId: string,
+  projectId: string,
+  deliverableId: string,
+  version: DeliverableVersion,
+) =>
+  request(teamId, {
+    kind: 'decideApproval',
+    projectId,
+    deliverableId,
+    revision: version.revision,
+    expectedApproval: version.approval?.id ?? null,
+  })
+
+export const listApprovals = async (teamId: string, projectId: string) =>
+  items(await request(teamId, { kind: 'deliverableApprovals', projectId }))
+    .flatMap((row) => {
+      const version = parseVersion(row)
+      const id = (row as { deliverableId?: unknown } | null)?.deliverableId
+
+      return version?.approval && !version.link && typeof id === 'string'
+        ? [{ ...version, approval: version.approval, deliverableId: id }]
+        : []
+    })
+    .sort(
+      (a, b) =>
+        a.folder.localeCompare(b.folder) ||
+        a.title.localeCompare(b.title) ||
+        a.deliverableId.localeCompare(b.deliverableId) ||
+        a.revision - b.revision,
+    )

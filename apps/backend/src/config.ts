@@ -24,6 +24,7 @@ import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import {
+  mexericaDeliverableApprovalsEnabled,
   mexericaDeliverableCommentsEnabled,
   mexericaProjectDeliverablesEnabled,
 } from './config/mexerica-deliverables'
@@ -173,6 +174,7 @@ export const config = {
   mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaRewind: mexericaRewindEnabled(),
+  mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),

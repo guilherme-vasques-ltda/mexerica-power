@@ -24,6 +24,7 @@ export type ZipDeliverable = {
   title: string
   content: string
   link: string | null
+  verbatim?: boolean
 }
 
 export type ZipResult =
@@ -92,6 +93,8 @@ function uniquePath(folder: string, title: string, used: Set<string>, fallback: 
 
 function markdownFor(item: ZipDeliverable): string {
   const text = item.content
+
+  if (item.verbatim) return text
   const hasText = text.trim() !== ''
 
   if (item.link) {

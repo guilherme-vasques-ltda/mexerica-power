@@ -686,6 +686,8 @@
     "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/comments/:commentId/replies",
     "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions",
     "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision",
+    "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/approval",
+    "GET /teams/:teamId/mexerica-project-deliverables/:projectId/approvals",
     "POST /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId/versions/:revision/restore",
     "GET /teams/:teamId/mexerica-project-deliverables/:projectId/trash",
     "DELETE /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId",

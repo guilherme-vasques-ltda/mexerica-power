@@ -19,6 +19,7 @@ export type DeliverableVersionDoc = Pick<
   revision: number
   author: DeliverableSource
   bytes: number
+  approval?: { id: string; userId: string; at: string }
   createdAt: Date
 }
 

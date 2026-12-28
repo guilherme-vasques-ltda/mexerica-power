@@ -12,7 +12,7 @@ const versions = () => db().collection('mexerica_deliverable_versions')
 export const DELIVERABLE_VERSIONS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_deliverable_versions',
   holds:
-    'Earlier versions of each project deliverable: its title, folder, kind, state, Markdown text, link and who saved it',
+    'Earlier versions of each project deliverable: its title, folder, kind, state, Markdown text, link and who saved or approved it',
   exported: false,
   why: 'They belong to the deliverables, which are not in the ZIP either',
   eraseTeam: (teamId) => versions().deleteMany({ teamId: sameTeam(teamId) }),
@@ -20,6 +20,7 @@ export const DELIVERABLE_VERSIONS_TEAM_DATA: TeamDataEntry = {
   // their name on them.
   eraseAccount: async (userId) => {
     await eraseOwnProjectRows(versions(), userId)
+    await versions().updateMany({ 'approval.userId': userId }, { $unset: { approval: '' } })
     await versions().updateMany({ 'author.userId': userId }, { $set: { 'author.userId': '' } })
   },
 }
