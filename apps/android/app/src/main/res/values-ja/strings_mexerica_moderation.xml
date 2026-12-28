@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">メッセージを報告</string>
+    <string name="moderation_report_member">メンバーを報告</string>
+    <string name="moderation_report_page">ページを報告</string>
+    <string name="moderation_reason">理由</string>
+    <string name="moderation_send">報告を送信</string>
+    <string name="moderation_received">報告を受け付けました</string>
+    <string name="moderation_block">メンバーをブロック</string>
+    <string name="moderation_unblock">ブロックを解除</string>
+    <string name="moderation_blocked">このチームでは直接連絡がブロックされています。</string>
+    <string name="moderation_page_link">ページの公開リンク</string>
+    <string name="moderation_message_info">サポートに理由、メッセージの抜粋、アカウントと会話の識別情報が送られます。添付ファイルや履歴は送られません。</string>
+    <string name="moderation_member_info">サポートに理由と、メンバー、チーム、アカウントの識別情報が送られます。メッセージは送られません。</string>
+    <string name="moderation_page_info">サポートに理由、公開リンク、アカウントの識別情報が送られます。</string>
+    <string name="moderation_block_info">このチーム内で、互いに直接メッセージや直接会話への招待を送れなくなり、お互いの@メンションの通知も届きません。履歴、グループ、チーム内の役割は変わりません。 ブロック中の直接会話に他の人やBotを追加することはできません。</string>
+    <string name="moderation_unblock_info">あなたのブロックを解除します。相手があなたをブロックしていない場合に限り、直接メッセージ、招待、@メンションの通知が再開します。</string>
+    <string name="moderation_unavailable">この項目は利用できなくなりました。</string>
+    <string name="moderation_rate_limit">報告が多すぎます。時間をおいて再度お試しください。</string>
+    <string name="moderation_failed">操作を完了できませんでした。もう一度お試しください。</string>
+    <string name="moderation_close">閉じる</string>
+</resources>

@@ -1,7 +1,9 @@
 {
   "refuses": [
     "GET /teams/:teamId/instructions/context",
+    "GET /teams/:teamId/instructions/policy",
     "PUT /teams/:teamId/instructions/context",
+    "PUT /teams/:teamId/instructions/policy",
     "GET /admin/account-deletions",
     "PATCH /admin/account-deletions/:id",
     "GET /admin/agent/conversations",

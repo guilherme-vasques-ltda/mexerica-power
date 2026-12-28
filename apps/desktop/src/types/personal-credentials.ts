@@ -34,6 +34,7 @@ export const isTeamScoped = (provider: PersonalCredentialProvider) =>
   TEAM_SCOPED_PROVIDERS.includes(provider)
 
 export type PersonalCredential = {
+  accountKey?: string
   /** The connection's own id: a member can connect several accounts of one provider. */
   id: string
   provider: PersonalCredentialProvider

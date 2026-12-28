@@ -75,3 +75,7 @@ Servers and connections that are Off, or On request and not loaded, are also ref
 When someone else talks to the Bot in its own shared conversation, the owner's connections are not named in the short list. In a group chat the Bot works on its owner's behalf, so an On request connection can be named and loaded there; one that is Off is still refused.
 A Mexerica Plugins connection carried over from an older setup is not in the list and keeps working as before.
 Choosing a state never gives the Bot new access: it can only narrow what it already has. Approvals and permissions stay exactly the same (a tool that asks for approval still asks). Another chat or another Bot does not inherit what was loaded, and if the Bot loses access to something, it is removed the next time. The short list is kept small (about 40 entries and 4 KB), and with no "On request" items there is no list at all.
+
+### Team controls
+
+In Settings → Memories and instructions → Team → Team instructions, an administrator can turn off memory and standing instructions independently. This keeps saved content. The instructions switch covers team and personal snippets, not the Bot's own identity or its project rules. Each member can turn off personal instructions separately. Turning the team switch back on preserves personal choices. New turns follow the settings. Older messages remain in history.

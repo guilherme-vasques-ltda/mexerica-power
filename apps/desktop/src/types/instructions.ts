@@ -52,3 +52,10 @@ export type InstructionContext = {
 }
 
 export type InstructionContextEdit = Omit<InstructionContext, 'title'> & { previous: string }
+
+export type ContextPolicy = {
+  memory: boolean
+  teamInstructions: boolean
+  personalInstructions: boolean
+}
+export type ContextChange = { field: keyof ContextPolicy; enabled: boolean }

@@ -21,7 +21,19 @@ export const GESTAO_CAPABILITIES = [
   'stock.write',
 ] as const
 
-export type GestaoCapability = (typeof GESTAO_CAPABILITIES)[number]
+const MODERATION_CAPABILITIES = ['moderation.read', 'moderation.decide'] as const
+const PUBLICATION_CAPABILITIES = ['publication_review.read', 'publication_review.decide'] as const
+
+export type GestaoCapability =
+  | (typeof GESTAO_CAPABILITIES)[number]
+  | (typeof MODERATION_CAPABILITIES)[number]
+  | (typeof PUBLICATION_CAPABILITIES)[number]
+
+export const restrictedCapabilities = (review: boolean): GestaoCapability[] => [
+  'self.read',
+  ...MODERATION_CAPABILITIES,
+  ...(review ? PUBLICATION_CAPABILITIES : []),
+]
 
 export const GESTAO_ROLES = ['owner', 'viewer'] as const
 
@@ -73,7 +85,13 @@ export function readGestaoMe(body: unknown): { capabilities: GestaoCapability[] 
 
   return {
     capabilities: raw.filter((item): item is GestaoCapability =>
-      (GESTAO_CAPABILITIES as readonly unknown[]).includes(item),
+      (
+        [
+          ...GESTAO_CAPABILITIES,
+          ...MODERATION_CAPABILITIES,
+          ...PUBLICATION_CAPABILITIES,
+        ] as readonly unknown[]
+      ).includes(item),
     ),
   }
 }

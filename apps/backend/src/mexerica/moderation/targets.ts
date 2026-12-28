@@ -1,10 +1,11 @@
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { agentMessages, getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
-import { pageUrl } from '../pages/gateway'
+import { callPages, pageUrl } from '../pages/gateway'
 import { maskReportText } from '../support-tickets/mask'
 
 const id = z
@@ -28,7 +29,14 @@ export const reportBody = z.strictObject({
 
 type Target = z.infer<typeof reportBody>['target']
 export type ModerationTarget =
-  Exclude<Target, { kind: 'message' }> | (Extract<Target, { kind: 'message' }> & { bot: boolean })
+  | (Extract<Target, { kind: 'page' }> & { pageId: string; version: number; accountId: string })
+  | (Extract<Target, { kind: 'member' }> & { accountId: string })
+  | (Extract<Target, { kind: 'message' }> & {
+      bot: boolean
+      rowId: string
+      ownerId: string
+      accountId?: string
+    })
 
 const missing = () =>
   new AppError(404, 'moderation_target_not_found', 'Content not available to report')
@@ -38,18 +46,8 @@ export const moderationTargetDeps = {
   readMessage: (sessionId: string, userId: string, messageId: string) =>
     agentMessages().findOne({ sessionId, userId, messageId }),
   readMember: getTeamMembership,
-  readPage: async (url: string) => {
-    const response = await fetch(url, {
-      method: 'HEAD',
-      redirect: 'error',
-      signal: AbortSignal.timeout(4000),
-    })
-
-    return (
-      response.status === 200 &&
-      Boolean(response.headers.get('Content-Type')?.startsWith('text/html'))
-    )
-  },
+  readPage: async (slug: string) =>
+    config.mexericaPages ? callPages(config.mexericaPages, 'find', '', { slug }) : null,
 }
 
 export async function validateTarget(
@@ -62,15 +60,19 @@ export async function validateTarget(
     const slug = new URL(target.url).hostname.split('.')[0]!
     const url = pageUrl(slug)
 
-    if (!(await deps.readPage(url).catch(() => false))) throw missing()
+    const page = await deps.readPage(slug)
 
-    return { target: { kind: 'page', url } }
+    if (page?.visibility !== 'link' || page.suspended) throw missing()
+
+    return {
+      target: { kind: 'page', url, pageId: page.id, version: page.version, accountId: page.owner },
+    }
   }
   if (target.kind === 'member') {
     if (!teamId || target.memberId === userId || !(await deps.readMember(target.memberId, teamId)))
       throw missing()
 
-    return { target }
+    return { target: { ...target, accountId: target.memberId } }
   }
   const conversation = await deps.readConversation(target.conversationId, userId, teamId)
 
@@ -85,6 +87,7 @@ export async function validateTarget(
 
   if (
     !message ||
+    message.moderationRemovedAt ||
     message.turnKind ||
     sender?.type === 'system' ||
     (!bot && (sender?.id ?? conversation.userId) === userId)
@@ -101,5 +104,19 @@ export async function validateTarget(
     if (excerpt.length >= 4000) break
   }
 
-  return { target: { ...target, bot }, excerpt: maskReportText(excerpt).slice(0, 1000) }
+  const accountId =
+    !bot && !message.metadata?.unattested && !sender?.removed
+      ? (sender?.id ?? conversation.userId)
+      : undefined
+
+  return {
+    target: {
+      ...target,
+      bot,
+      rowId: message._id.toHexString(),
+      ownerId: conversation.userId,
+      ...(accountId ? { accountId } : {}),
+    },
+    excerpt: maskReportText(excerpt).slice(0, 1000),
+  }
 }

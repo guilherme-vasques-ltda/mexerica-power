@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -8,7 +9,10 @@ import {
   filePreviewTitle,
   isFilePreviewId,
   putFilePreview,
+  putPdfPreview,
   readFilePreview,
+  readPdfPreview,
+  readSpreadsheetPreview,
   subscribeFilePreviews,
 } from './filePreviews.ts'
 import { artifactPagePath } from './sessionArtifacts.ts'
@@ -84,4 +88,21 @@ test('a preview opens and reopens as the same artifact tab', () => {
   assert.equal(navigation?.active, 'team.artifact')
   assert.equal(navigation?.filter, id)
   assert.equal(navigationFromAppPath(pageLocationForNavigation(navigation!).href)?.filter, id)
+})
+
+test('a PDF preview is held as a PDF, apart from XLSX previews', () => {
+  const id = filePreviewId('group-pdf', 'file-pdf')
+  const source = {
+    teamId: 't1',
+    groupId: 'group-pdf',
+    fileId: 'file-pdf',
+    channelId: 'c1',
+    size: 42,
+  }
+
+  putPdfPreview(id, 'plan.pdf', source)
+
+  assert.deepEqual(readPdfPreview(id), { kind: 'pdf', title: 'plan.pdf', source })
+  assert.equal(readSpreadsheetPreview(id), undefined)
+  assert.equal(readPdfPreview(filePreviewId('group-pdf', 'other')), undefined)
 })

@@ -102,6 +102,7 @@ export type ConversationPreviewContext = {
 }
 
 export type AgentConversation = ConversationTaskState & {
+  moderatedMessageIds?: string[]
   publicSearchPreview?: import('@/mexerica/engine/public-search-policy').SearchPreview
   _id?: ObjectId
   sessionId: string // Frontend-generated UUID
@@ -321,6 +322,7 @@ export type AgentMessage = {
   index: number
   role: 'user' | 'assistant'
   parts: unknown[]
+  moderationRemovedAt?: Date
   /** Runtime-originated assistant turn with no synthetic user message. */
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */

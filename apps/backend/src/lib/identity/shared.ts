@@ -13,6 +13,7 @@ import type {
   TeamBillingSummary,
 } from '@/lib/identity/types'
 import type { StoredLegalConsent } from '@/mexerica/legal-consent/store'
+import type { ReviewState } from '@/mexerica/publication-review/state'
 import type { Collection, ObjectId } from 'mongodb'
 
 export type NuphosUserDoc = {
@@ -21,6 +22,7 @@ export type NuphosUserDoc = {
   name: string
   username: string
   avatarURL: string
+  avatarReview?: ReviewState<{ hash: string }>
   language: string
   aiConsent?: { version: string; accepted: boolean; updatedAt: Date }
   legalConsent?: StoredLegalConsent
@@ -42,9 +44,12 @@ export type NuphosUserDoc = {
   createdAt: Date
   updatedAt: Date
   deletedAt?: Date
+  moderationSuspendedAt?: Date
 }
 
 export type NuphosTeamDoc = {
+  memoryOff?: boolean
+  instructionsOff?: boolean
   /** Approval claims serialize with team/member revocation on this document. */
   discordApprovalFence?: string
   cloudCheckoutFence?: string
@@ -59,6 +64,7 @@ export type NuphosTeamDoc = {
   /** Unset is `private`. */
   bindingShareDefault?: string
   members: {
+    instructionsOff?: boolean
     userId: ObjectId
     role: NuphosTeamRole
     joinedAt: Date

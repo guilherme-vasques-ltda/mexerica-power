@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moderation_report_message">Denunciar mensaje</string>
+    <string name="moderation_report_member">Denunciar miembro</string>
+    <string name="moderation_report_page">Denunciar página</string>
+    <string name="moderation_reason">Motivo</string>
+    <string name="moderation_send">Enviar denuncia</string>
+    <string name="moderation_received">Denuncia recibida</string>
+    <string name="moderation_block">Bloquear miembro</string>
+    <string name="moderation_unblock">Desbloquear miembro</string>
+    <string name="moderation_blocked">El contacto directo está bloqueado en este equipo.</string>
+    <string name="moderation_page_link">Enlace público de la página</string>
+    <string name="moderation_message_info">Soporte recibe tu motivo, un fragmento del mensaje y las referencias de la cuenta y la conversación. No recibe adjuntos ni el historial.</string>
+    <string name="moderation_member_info">Soporte recibe tu motivo y las referencias del miembro, el equipo y tu cuenta. No recibe mensajes.</string>
+    <string name="moderation_page_info">Soporte recibe tu motivo, el enlace público y la referencia de tu cuenta.</string>
+    <string name="moderation_block_info">En este equipo, no van a poder mandarse mensajes directos, enviarse invitaciones de chat directo ni recibir avisos de las @menciones del otro. El historial, los grupos y los roles del equipo no cambian. No van a poder agregar personas ni Bots al chat bloqueado.</string>
+    <string name="moderation_unblock_info">Quitás tu bloqueo. Los mensajes directos, las invitaciones y los avisos de @menciones solo vuelven si la otra persona no te bloqueó.</string>
+    <string name="moderation_unavailable">Este elemento ya no está disponible.</string>
+    <string name="moderation_rate_limit">Demasiadas denuncias. Probá más tarde.</string>
+    <string name="moderation_failed">No se pudo completar la acción. Probá de nuevo.</string>
+    <string name="moderation_close">Cerrar</string>
+</resources>

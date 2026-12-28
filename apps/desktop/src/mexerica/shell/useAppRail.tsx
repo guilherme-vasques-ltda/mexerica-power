@@ -116,7 +116,9 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const pending = useBergaPending(teamId ?? '', userId, bergaEnabled && Boolean(userId))
   const counts = useSidebarCounts(pageSections, teamId)
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
-  const archive = useSidebarArchive(teamId, teamView && !isFullWidthTeamPage(active))
+  const fullWidth = isFullWidthTeamPage(active)
+  const calendarActive = active === 'team.schedule'
+  const archive = useSidebarArchive(teamId, teamView && !fullWidth)
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const chatActive =
     props.chatShown !== false && Boolean(bergaSession) && props.agentSessionId === bergaSession
@@ -131,16 +133,12 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     }
   }
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
-  const tabs = { page: context.page, onPage: pickTab, counts, panels: teamView }
-  const navigation =
-    !teamView || isFullWidthTeamPage(active) ? 'apps' : context.listHidden ? 'rail' : 'footer'
-  const footer =
-    navigation === 'footer' ? (
-      <TeamFooter
-        tabs={tabs}
-        onAutomations={hiddenAreas.has('agenda') ? undefined : () => onSelect('team.schedule')}
-      />
-    ) : null
+  const tabs = { page: context.page, onPage: pickTab, counts, panels: teamView && !calendarActive }
+  const calendar = hiddenAreas.has('agenda')
+    ? undefined
+    : { active: calendarActive, onOpen: () => onSelect('team.schedule') }
+  const navigation = !teamView || fullWidth ? 'apps' : context.listHidden ? 'rail' : 'footer'
+  const footer = navigation === 'footer' ? <TeamFooter tabs={tabs} calendar={calendar} /> : null
   const rail = (
     <AppRail
       berga={
@@ -149,7 +147,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             key={`${userId}:${teamId}`}
             teamId={teamId}
             userId={userId}
-            botsActive={teamView && context.page === 0 && !isFullWidthTeamPage(active)}
+            botsActive={tabs.panels && context.page === 0 && !fullWidth}
             onOpenBots={() => pickTab(0)}
             onOpenComputers={props.onOpenComputers}
             urgent={attention.urgent}
@@ -176,11 +174,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             }
           : undefined
       }
-      calendar={
-        hiddenAreas.has('agenda')
-          ? undefined
-          : { active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }
-      }
+      calendar={calendar}
       sharedTasks={
         sharedTaskCapability.data
           ? { active: active === SHARED_TASKS_PAGE, onOpen: () => onSelect(SHARED_TASKS_PAGE) }

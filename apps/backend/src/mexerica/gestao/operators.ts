@@ -74,7 +74,11 @@ async function accountLive(userId: string) {
   if (!ObjectId.isValid(userId) || !/^[a-f0-9]{24}$/i.test(userId)) return false
   const [account, deletion] = await Promise.all([
     users().findOne(
-      { _id: new ObjectId(userId), deletedAt: { $exists: false } },
+      {
+        _id: new ObjectId(userId),
+        deletedAt: { $exists: false },
+        moderationSuspendedAt: { $exists: false },
+      },
       { projection: { _id: 1 } },
     ),
     deletionRequests().findOne(

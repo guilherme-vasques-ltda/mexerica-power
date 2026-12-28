@@ -185,19 +185,30 @@ export const threadModeScenario: Scenario = {
     const has = (event: string) => agentEvents(stack).includes(event)
 
     await newTask(page)
-    await send(page, 'Start a thread E2E_THREAD E2E_DELIVERY:parent')
+    const mode = page.getByRole('button', { name: 'Authorization mode', exact: true })
+
+    await mode.click()
+    await page.getByRole('menuitem', { name: /^Full Access\b/ }).click()
+    await send(page, 'Start a thread E2E_THREAD_MODE E2E_DELIVERY:parent')
     await page.getByText('ACK E2E_DELIVERY:parent').waitFor()
-    if (!has('thread-mode-refused E2E_DELIVERY:parent')) {
-      throw new Error(`The thread was given a mode of its own: ${agentEvents(stack).join(', ')}`)
+    const threadId = agentLog(stack).find(
+      (entry) => entry.event === 'thread-mode-refused' && entry.marker === 'E2E_DELIVERY:parent',
+    )?.threadId
+
+    if (!threadId) {
+      throw new Error('Expected the mode change to be refused for the new thread')
     }
     // Full Access above it: the thread's command is allowed without asking anyone.
     await until('the thread to run its command', async () =>
       has('permission-allow E2E_DELIVERY:thread'),
     )
-    await page.getByRole('button', { name: 'Authorization mode' }).click()
+    await mode.click()
     await page.getByRole('menuitem', { name: /^Auto Mode/ }).click()
-    await send(page, 'Message the thread E2E_POKE E2E_DELIVERY:poke')
+    await send(page, `Message the thread E2E_POKE:${threadId} E2E_DELIVERY:poke`)
     await page.getByText('ACK E2E_DELIVERY:poke').waitFor()
+    if (!has('thread-message-sent E2E_DELIVERY:poke')) {
+      throw new Error('The parent could not send a follow-up to its thread')
+    }
     await until('the thread to ask for its command', async () =>
       has('permission-asked E2E_DELIVERY:thread-again'),
     )
@@ -208,8 +219,12 @@ export const threadModeScenario: Scenario = {
     }
     // A later agent host restart would fail a turn still waiting for a person.
     await page.getByText('E2E thread', { exact: true }).click()
-    await page.getByRole('button', { name: /^Deny/ }).click()
+    await page.getByRole('button', { name: 'Not now', exact: true }).click()
     await until('the thread to finish', async () => has('finish E2E_DELIVERY:thread-again'))
+    if (!has('permission-reject E2E_DELIVERY:thread-again')) {
+      throw new Error('The thread did not receive the denial')
+    }
+    await page.getByText('ACK E2E_DELIVERY:thread-again').waitFor()
     // #4602: finished, read and no longer open, the thread stays under its Task past the
     // session list's 4 s poll, and the Task's fold hides it and brings it back.
     await newTask(page)

@@ -360,6 +360,15 @@ test('loading, initial error and Retry, empty, and ten computers share the same 
   )
 })
 
+test('runtime details show the last reported engine version on the right computer', async () => {
+  const agent = agents[0]!
+  const local = { ...agent.local!, engine: { origin: 'embedded' as const, version: '1.23.4' } }
+
+  await withView(row(studio, true, [{ ...agent, local }]), async (view) => {
+    assert.match(view.textContent ?? '', /Claude Code · 1\.23\.4/)
+  })
+})
+
 test('running cards show the full name, model and gauges; runtime details, setup and sign-in still open', async () => {
   await withView(row(studio, true, agents), async (view) => {
     assert.match(view.textContent ?? '', /This computer.*Running.*macOS · MacBook Pro/s)

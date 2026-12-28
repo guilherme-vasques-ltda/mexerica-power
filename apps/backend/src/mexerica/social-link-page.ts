@@ -3,6 +3,7 @@ import { BRAND_NAME } from '@/mexerica/brand'
 import { browserPage } from '@/mexerica/browser-page'
 
 export const SOCIAL_LINK_CONFIRM_PATH = '/auth/social/confirm-link'
+export const SOCIAL_LINK_RETURN_PATH = `${SOCIAL_LINK_CONFIRM_PATH}/return`
 export const SOCIAL_LINK_COOKIE = '__Host-mexerica-social-link'
 export const SOCIAL_LINK_CAPABILITY = 'X-Mexerica-Social-Link-Code'
 
@@ -103,6 +104,18 @@ export function socialLinkResultPage(acceptLanguage: string | undefined) {
     title: `${copy.done} · ${BRAND_NAME}`,
     heading: copy.done,
     body,
+  })
+}
+
+export function socialLinkReturnPage(acceptLanguage: string | undefined, handoff = false) {
+  const lang = language(acceptLanguage)
+  const { openApp } = copies[lang]
+  const href = handoff ? SOCIAL_LINK_RETURN_PATH : appLink('open')
+
+  return browserPage({
+    lang,
+    title: `${openApp} · ${BRAND_NAME}`,
+    body: `<a class="btn" href="${href}">${openApp}</a>`,
   })
 }
 

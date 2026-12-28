@@ -76,6 +76,11 @@ async function operatorAccount(by: { email: string } | { id: string }, now: Date
   )
 
   if (!account) return null
+  if (
+    config.mexericaModeration.operator &&
+    config.mexericaModeration.operator !== account._id.toHexString()
+  )
+    return null
   const operator = await findActiveOperator(account._id.toHexString(), now)
 
   return operator ? { account, operator } : null

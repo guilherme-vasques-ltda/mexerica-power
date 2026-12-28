@@ -2,6 +2,8 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+**Páginas de Bot:** quando o servidor oferece análise prévia, o cartão mostra o estado da versão pedida para publicação, em texto secundário e com o motivo se for recusada. A confirmação de atualizar uma página pública diz que a mudança passa por análise, sem prometer que a versão nova já está no ar.
+
 ## 5.5 Chat
 
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Bot e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.
@@ -76,6 +78,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
 
 ## Participação e menções em grupos
+
+- **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Bot abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.
 
 **Novo grupo** mantém o grupo mesmo com um único Bot. Ao incluir apenas parte da seleção, informe quem falta e repita as tentativas na mesma conversa. Antes de sair, confira quem assumirá o grupo ou se a conversa será arquivada. Se os participantes mudarem, atualize a confirmação.
 

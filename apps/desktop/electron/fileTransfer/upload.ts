@@ -97,7 +97,7 @@ async function uploadEntriesAsArchive(
   )
 
   try {
-    await zipEntriesToFile(entries, tmpZip)
+    await zipEntriesToFile(entries, tmpZip, control?.signal)
     control?.signal?.throwIfAborted()
     const size = (await fs.stat(tmpZip)).size
 

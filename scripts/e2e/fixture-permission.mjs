@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // How the fixture agent asks its client to allow a call, as a runtime does before it runs one.
 import { randomUUID } from 'node:crypto'
 
@@ -10,6 +11,13 @@ export const titledCall = {
   title: 'mcp__e2e__clear_build',
   kind: 'other',
   rawInput: { description: 'Clear the build cache', path: '/srv/app/build', recursive: true },
+  announce: true,
+}
+
+export const shellCall = {
+  title: 'echo e2e',
+  kind: 'execute',
+  rawInput: { command: 'echo e2e' },
   announce: true,
 }
 

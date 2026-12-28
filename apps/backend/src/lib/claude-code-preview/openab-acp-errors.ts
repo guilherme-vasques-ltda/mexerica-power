@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
 import {
@@ -36,6 +37,12 @@ type PendingSessionCall = {
   timer: ReturnType<typeof setTimeout>
 }
 type SessionSocket = { send: (data: string) => void }
+
+export function isSessionOutputSinkUnavailable(error: unknown) {
+  if (error instanceof OpenAbRpcError && error.kind) return error.kind === 'output_sink_unavailable'
+
+  return error instanceof Error && error.message.includes(SESSION_OUTPUT_SINK_UNAVAILABLE)
+}
 
 export const SESSION_OUTPUT_SINK_UNAVAILABLE = 'ACP session output sink is unavailable'
 
@@ -107,27 +114,27 @@ export function settlePendingCall(
   if (error && typeof error === 'object') {
     const detail = error as Record<string, unknown>
 
+    const data = detail.data as (Partial<AcpAdapterError> & { kind?: unknown }) | null | undefined
+    const rejection = new OpenAbRpcError(
+      typeof detail.message === 'string' ? detail.message : 'OpenAB ACP error',
+      typeof detail.code === 'number' ? detail.code : undefined,
+      typeof data?.code === 'number' && typeof data.message === 'string'
+        ? { code: data.code, message: data.message }
+        : undefined,
+      typeof data?.kind === 'string' ? data.kind : undefined,
+    )
+
     // Fence late cancellation output before the caller's catch can run.
     // A busy rejection must leave the other live prompt's observer intact.
     if (
       pending.sessionId &&
       pending.onTextDelta &&
-      detail.message !== SESSION_OUTPUT_SINK_UNAVAILABLE &&
+      !isSessionOutputSinkUnavailable(rejection) &&
       detail.code !== -32001
     ) {
       cancelledSessions?.add(pending.sessionId)
     }
-    const data = detail.data as Partial<AcpAdapterError> | null | undefined
-
-    pending.reject(
-      new OpenAbRpcError(
-        typeof detail.message === 'string' ? detail.message : 'OpenAB ACP error',
-        typeof detail.code === 'number' ? detail.code : undefined,
-        typeof data?.code === 'number' && typeof data.message === 'string'
-          ? { code: data.code, message: data.message }
-          : undefined,
-      ),
-    )
+    pending.reject(rejection)
 
     return
   }

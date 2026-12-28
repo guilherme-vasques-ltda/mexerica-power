@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { withTransaction } from '@/lib/db'
+import { withoutModeratedMessages } from '@/mexerica/moderation/transcript'
 import { rewoundUpTo } from '@/mexerica/rewind/floor'
 import { scheduleSearchDelete, writeMessagesAndIndex } from '@/mexerica/search/indexer'
 
@@ -57,8 +58,9 @@ function conversationShell(data: ConversationTranscriptSync) {
 
 /** Makes the stored transcript exactly `data.messages`: what it omits is deleted. */
 export async function syncConversationTranscriptUnlocked(
-  data: ConversationTranscriptSync,
+  proposed: ConversationTranscriptSync,
 ): Promise<{ isNew: boolean }> {
+  const data = await withoutModeratedMessages(proposed)
   const now = new Date()
   const messageIds = data.messages.map((message) => message.id)
   const shell = await conversationShell(data)
@@ -215,7 +217,8 @@ export async function appendTranscriptMessages(
   })
 }
 
-async function appendMessages(data: ConversationTranscriptSync, session?: ClientSession) {
+async function appendMessages(proposed: ConversationTranscriptSync, session?: ClientSession) {
+  const data = await withoutModeratedMessages(proposed, session)
   const now = new Date()
   const scope = { userId: data.userId, sessionId: data.sessionId }
   // Each read is served by an index: a long session holds tens of thousands of messages.

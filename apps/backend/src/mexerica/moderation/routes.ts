@@ -3,18 +3,18 @@ import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { supportTicketsAvailable } from '@/config/mexerica-support-tickets'
 import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 
-import { linearIssueCreator } from '../support-tickets/issue'
+import { createLinearIssue } from '../support-tickets/issue'
 import { maskReportText } from '../support-tickets/mask'
 import { requireSignedInPerson } from '../support-tickets/session'
 import { mongoSupportReportStore } from '../support-tickets/store'
 
 import { directPeer, moderationEnabled, readBlock, writeBlock } from './blocks'
-import { acceptModerationReport } from './delivery'
+import { saveReport } from './queue'
+import { moderationReportsReady } from './readiness'
 import { reportBody, validateTarget } from './targets'
 
 import type { AuthVariables } from '@/lib/identity/request-variables'
@@ -28,17 +28,20 @@ const blockBody = z.strictObject({ blocked: z.boolean() })
 const unavailable = () =>
   new AppError(404, 'moderation_unavailable', 'This server does not offer this action')
 
+export const moderationAlert = (reference: string) => ({
+  title: '[Moderation] Content report',
+  description: `Report: ${reference}`,
+})
+
 const liveDeps = {
   enabled: moderationEnabled,
-  reports: () => supportTicketsAvailable(config.mexericaSupportTickets),
+  reports: moderationReportsReady as () => boolean | Promise<boolean>,
   pages: () => Boolean(config.mexericaPages),
   validateTarget,
   consumeQuota: (userId: string, now: Date) => mongoSupportReportStore.consumeQuota(userId, now),
-  save: acceptModerationReport,
-  announce: async (report: Awaited<ReturnType<typeof acceptModerationReport>>) => {
-    const issue = await linearIssueCreator(config.mexericaSupportTickets.linear)(report)
-
-    await mongoSupportReportStore.setIssue(report._id.toHexString(), issue)
+  save: saveReport,
+  announce: async (reference: string) => {
+    await createLinearIssue(config.mexericaModeration.linear, moderationAlert(reference), reference)
   },
   readConversation: getReadableConversation,
   membership: getTeamMembership,
@@ -53,22 +56,24 @@ export function createModerationRoutes(
 ) {
   const deps = { ...liveDeps, ...overrides }
   const app = new Hono<Env>()
-  const reports = () => deps.enabled() && deps.reports()
+  const reports = async () => deps.enabled() && (await deps.reports())
 
   app.use(`${path}/*`, requireSignedInPerson, async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     await next()
   })
-  app.get(`${path}/capabilities`, (c) =>
-    c.json({
-      reports: reports(),
-      pages: reports() && deps.pages(),
+  app.get(`${path}/capabilities`, async (c) => {
+    const available = await reports()
+
+    return c.json({
+      reports: available,
+      pages: available && deps.pages(),
       blocks: deps.enabled(),
-    }),
-  )
+    })
+  })
 
   app.post(`${path}/reports`, bodyLimit({ maxSize: 4096 }), async (c) => {
-    if (!reports()) throw unavailable()
+    if (!(await reports())) throw unavailable()
     const body = reportBody.safeParse(await c.req.json().catch(() => null))
 
     if (!body.success) throw new AppError(400, 'invalid_request', 'Invalid report')

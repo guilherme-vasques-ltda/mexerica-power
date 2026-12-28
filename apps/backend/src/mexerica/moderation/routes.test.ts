@@ -4,10 +4,8 @@ import { ObjectId } from 'mongodb'
 
 import { errorHandler } from '@/lib/errors'
 
-import { issueBody } from '../support-tickets/issue'
-
 import { assertChatInvitation, assertDirectChannelContact, directPeer } from './blocks'
-import { createModerationRoutes } from './routes'
+import { createModerationRoutes, moderationAlert } from './routes'
 import { validateTarget } from './targets'
 
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
@@ -54,14 +52,20 @@ const targetDeps = (
   }),
   readMember: async (id: string, team: string) =>
     id === peer && team === teamId ? ({} as never) : null,
-  readPage: async (url: string) => url === page.url,
+  readPage: async (slug: string) => ({
+    id: 'page-id',
+    owner: peer,
+    version: 1,
+    visibility: slug === 'sample' ? ('link' as const) : ('private' as const),
+    suspended: 0,
+  }),
 })
 
 type Overrides = NonNullable<Parameters<typeof createModerationRoutes>[1]>
 
 function setup(overrides: Overrides = {}, signedIn = true) {
   const saved: unknown[] = []
-  const issues: ReturnType<typeof issueBody>[] = []
+  const issues: ReturnType<typeof moderationAlert>[] = []
   const root = new Hono<{ Variables: AuthVariables }>()
   let blocked = false
 
@@ -80,26 +84,14 @@ function setup(overrides: Overrides = {}, signedIn = true) {
       pages: () => true,
       validateTarget: async (target, user, team) =>
         validateTarget(target, user, team, targetDeps()),
-      save: async (input, now) => {
+      save: async (input) => {
         saved.push(input)
 
-        return {
-          _id: reportId,
-          userId: input.userId,
-          teamId: input.teamId,
-          sessionId: '',
-          origin: 'moderation',
-          kind: 'bug',
-          title: 'Content',
-          description: input.reason,
-          status: 'new',
-          createdAt: now,
-          expiresAt: now,
-        }
+        return reportId.toHexString()
       },
       consumeQuota: async () => ({ ok: true }),
       announce: async (report) => {
-        issues.push(issueBody(report))
+        issues.push(moderationAlert(report))
       },
       now: () => time,
       readConversation: async () => chat,
@@ -131,7 +123,13 @@ describe('moderation reports', () => {
       {
         userId: me,
         teamId,
-        target: { ...message, bot: false },
+        target: {
+          ...message,
+          bot: false,
+          rowId: reportId.toHexString(),
+          ownerId: peer,
+          accountId: peer,
+        },
         reason: 'Check [•••]',
         excerpt: 'Test text from sender',
       },
@@ -139,7 +137,7 @@ describe('moderation reports', () => {
     expect(issues).toEqual([
       {
         title: '[Moderation] Content report',
-        description: `Open the report in Management → Support tickets.\n\nReport: ${reportId.toHexString()}`,
+        description: `Report: ${reportId.toHexString()}`,
       },
     ])
   })
@@ -151,7 +149,7 @@ describe('moderation reports', () => {
       expect((await send(`${base}/reports`, { target, reason: 'Review' })).status).toBe(201)
     expect(
       (await validateTarget(message, me, teamId, targetDeps({ role: 'assistant' }))).target,
-    ).toEqual({ ...message, bot: true })
+    ).toEqual({ ...message, bot: true, rowId: reportId.toHexString(), ownerId: peer })
     await expect(validateTarget(message, me, teamId, targetDeps({}, null))).rejects.toMatchObject({
       status: 404,
     })

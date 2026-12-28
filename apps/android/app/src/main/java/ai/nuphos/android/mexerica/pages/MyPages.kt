@@ -7,6 +7,9 @@ import ai.nuphos.android.mexerica.files.ItemAction
 import ai.nuphos.android.mexerica.files.ItemMenu
 import ai.nuphos.android.mexerica.files.StorageCapabilities
 import ai.nuphos.android.mexerica.files.refusalText
+import ai.nuphos.android.mexerica.moderation.ModerationDialogs
+import ai.nuphos.android.mexerica.moderation.ReportTarget
+import ai.nuphos.android.mexerica.moderation.rememberModeration
 import ai.nuphos.android.mexerica.settings.SearchLine
 import ai.nuphos.android.model.HistoryTime
 import ai.nuphos.android.ui.profile.PushedPage
@@ -129,6 +132,8 @@ internal fun rememberPageTask(): PageTask {
 /** Settings → My pages: what the person has online, who opens it and the month's usage. */
 @Composable
 internal fun MyPages(api: PagesApi, publishes: Boolean, onDismiss: () -> Unit) {
+    val moderation = rememberModeration(api.moderation)
+    ModerationDialogs(moderation)
     val task = rememberPageTask()
     val busy = task.busy
     val uri = LocalUriHandler.current
@@ -167,6 +172,10 @@ internal fun MyPages(api: PagesApi, publishes: Boolean, onDismiss: () -> Unit) {
             item {
                 Text(stringResource(R.string.mexerica_pages_description), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (moderation.features.pages) TextButton(
+                    onClick = { moderation.report(ReportTarget.Page()) },
+                    modifier = Modifier.testTag("moderation-report-page-link"),
+                ) { Text(stringResource(R.string.moderation_report_page)) }
             }
             if (loadFailed) item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -194,6 +203,9 @@ internal fun MyPages(api: PagesApi, publishes: Boolean, onDismiss: () -> Unit) {
             }
             items(shown, key = { it.id }) { page ->
                 PageRow(page, publishes, enabled = !busy, onOpen = { open(page) },
+                    onReport = if (moderation.features.pages && !page.offline && page.visibility == PageVisibility.LINK) {
+                        { moderation.report(ReportTarget.Page(page.url)) }
+                    } else null,
                     onRenew = { change(null) { api.renew(page) } }) { asked = it to page.id }
             }
         }
@@ -247,7 +259,8 @@ private fun renewalDay(at: Instant, locale: Locale): String =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(at.atZone(ZoneId.of("America/Sao_Paulo")))
 
 @Composable
-private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOpen: () -> Unit, onRenew: () -> Unit, onAsk: (PageAsk) -> Unit) = Column {
+private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOpen: () -> Unit, onReport: (() -> Unit)?,
+                    onRenew: () -> Unit, onAsk: (PageAsk) -> Unit) = Column {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(
             Modifier.weight(1f).heightIn(min = 48.dp).testTag("mexerica-page-${page.id}")
@@ -264,6 +277,7 @@ private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOp
                 Text(listOfNotNull(stringResource(page.visibility.label), page.updatedAt?.let { HistoryTime.stamp(it, zone = ClockPreference.zone()) })
                     .joinToString(" · "), style = small, color = muted)
             }
+            PublicationReviewNotice(page.review)
             val deadline = page.expiresAt
             if (page.deleting) Text(stringResource(R.string.mexerica_pages_deletion_incomplete), style = small, color = MaterialTheme.colorScheme.error)
             else if (page.expired) Text(stringResource(R.string.mexerica_pages_expired), style = small, color = MaterialTheme.colorScheme.error)
@@ -283,6 +297,7 @@ private fun PageRow(page: OnlinePage, publishes: Boolean, enabled: Boolean, onOp
             }
             if (page.expiresAt != null && !page.deleting) add(ItemAction(R.string.mexerica_pages_renew, onClick = onRenew))
             if (!page.deleting) add(ItemAction(R.string.mexerica_home_rename) { onAsk(PageAsk.RENAME) })
+            if (onReport != null) add(ItemAction(R.string.moderation_report_page, onClick = onReport))
             add(ItemAction(R.string.mexerica_pages_delete, danger = true) { onAsk(PageAsk.DELETE) })
         }, enabled)
     }
@@ -305,6 +320,7 @@ internal fun SharePage(page: OnlinePage, busy: Boolean, onDismiss: () -> Unit, o
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(page.title, style = MaterialTheme.typography.titleMedium)
             SelectionContainer { Text(page.url, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr), color = muted) }
+            PublicationReviewNotice(page.review)
             Text(stringResource(R.string.mexerica_pages_access), style = MaterialTheme.typography.titleSmall)
             Column(Modifier.selectableGroup()) {
                 PageVisibility.entries.forEach { option ->
@@ -318,20 +334,29 @@ internal fun SharePage(page: OnlinePage, busy: Boolean, onDismiss: () -> Unit, o
                         Icon(painterResource(option.icon), null, Modifier.size(18.dp), tint = muted)
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(option.label), style = MaterialTheme.typography.bodyLarge)
-                            Text(stringResource(option.help), style = MaterialTheme.typography.bodySmall, color = muted)
+                            Text(stringResource(if (option == PageVisibility.LINK && page.reviewsPublicChanges)
+                                R.string.publication_review_public_changes else option.help),
+                                style = MaterialTheme.typography.bodySmall, color = muted)
                         }
                         RadioButton(selected = page.visibility == option, onClick = null, enabled = !busy)
                     }
                 }
             }
             val wide = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            Button(onClick = { shareLink(context, page) }, modifier = wide.testTag("mexerica-pages-share-link")) {
-                Text(stringResource(R.string.chat_share_link))
+            if (page.visibility == PageVisibility.PRIVATE && page.review?.status == "pending") {
+                TextButton(onClick = { onVisibility(PageVisibility.PRIVATE) }, enabled = !busy, modifier = wide) {
+                    Text(stringResource(R.string.publication_review_cancel))
+                }
             }
-            OutlinedButton(onClick = {
-                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(page.title, page.url))
-                Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-            }, modifier = wide.testTag("mexerica-pages-copy-link")) { Text(stringResource(R.string.chat_share_copy_link)) }
+            if (!page.reviewsPublicChanges || page.visibility == PageVisibility.LINK) {
+                Button(onClick = { shareLink(context, page) }, modifier = wide.testTag("mexerica-pages-share-link")) {
+                    Text(stringResource(R.string.chat_share_link))
+                }
+                OutlinedButton(onClick = {
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(page.title, page.url))
+                    Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                }, modifier = wide.testTag("mexerica-pages-copy-link")) { Text(stringResource(R.string.chat_share_copy_link)) }
+            }
             TextButton(onClick = onOpen, enabled = !busy, modifier = wide) { Text(stringResource(R.string.mexerica_drive_open)) }
         }
     }

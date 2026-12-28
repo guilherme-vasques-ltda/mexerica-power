@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { BoardDownload } from './BoardDownload'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { matchesLifecycle } from '../conversation-lifecycle/contract'
@@ -79,6 +80,13 @@ export function GroupListView({
       <BergaSuggestion teamId={teamId} projectId={project.id} views={views} onChanged={onChanged} />
       <div className="projects-toolbar">
         <ViewSwitch view={view} onChange={onView} />
+        {view === 'board' && (
+          <BoardDownload
+            title={project.name}
+            tasks={filteredViews.flatMap((group) => group.tasks)}
+            groups={by === 'group' ? filteredViews : undefined}
+          />
+        )}
         {lifecycleOn && (
           <LifecycleFilterSwitch value={lifecycleFilter} onChange={setLifecycleFilter} />
         )}

@@ -8,6 +8,11 @@ import { findLiveSession, isSessionToken } from '@/lib/identity/sessions'
 import { mapUser, teams, users } from '@/lib/identity/shared'
 import { verifyNuphosToken } from '@/lib/identity/token'
 import { assertEmailNotDisposable, isMexericaDisposableEmail } from '@/mexerica/disposable-email'
+import {
+  importedProfileName,
+  offensiveProfileName,
+  publicationReviewEnabled,
+} from '@/mexerica/publication-review/names'
 
 import type { NuphosUserDoc } from '@/lib/identity/shared'
 import type { AuthenticatedIdentity, NuphosUser } from '@/lib/identity/types'
@@ -22,6 +27,10 @@ export async function setupIdentityIndexes(): Promise<void> {
     users().createIndex({ googleID: 1 }, { unique: true, sparse: true, background: true }),
     users().createIndex({ oidcID: 1 }, { unique: true, sparse: true, background: true }),
     users().createIndex({ username: 1 }, { unique: true, background: true }),
+    users().createIndex(
+      { 'avatarReview.status': 1, 'avatarReview.id': -1 },
+      { partialFilterExpression: { 'avatarReview.status': 'pending' } },
+    ),
     teams().createIndex({ ownerID: 1 }, { background: true }),
     teams().createIndex({ 'members.userId': 1 }, { background: true }),
     teams().createIndex({ allowedEmailDomains: 1 }, { sparse: true, background: true }),
@@ -104,7 +113,12 @@ export async function signInWithGoogleCode(code: string, redirectUri: string): P
       googleID: profile.id,
       ...(user.profileEdited
         ? {}
-        : { name: profile.name || user.name, avatarURL: profile.picture || user.avatarURL || '' }),
+        : {
+            name: importedProfileName(profile.name || user.name, user.name),
+            ...(!publicationReviewEnabled()
+              ? { avatarURL: profile.picture || user.avatarURL || '' }
+              : {}),
+          }),
       updatedAt: now,
     }
 
@@ -115,13 +129,14 @@ export async function signInWithGoogleCode(code: string, redirectUri: string): P
 
     if (existing) throw new AppError(409, 'account_exists', 'Use the existing sign-in method')
     const _id = new MongoObjectId()
+    const username = await uniqueUsername(normalizedEmail)
 
     user = {
       _id,
       email: normalizedEmail,
-      name: profile.name || normalizedEmail,
-      username: await uniqueUsername(normalizedEmail),
-      avatarURL: profile.picture || '',
+      name: importedProfileName(profile.name || normalizedEmail, username),
+      username,
+      avatarURL: publicationReviewEnabled() ? '' : profile.picture || '',
       language: 'en-US',
       googleID: profile.id,
       createdAt: now,
@@ -149,11 +164,12 @@ export async function signInWithVerifiedEmail(email: string): Promise<NuphosUser
 
   if (!user) {
     const now = new Date()
+    const username = await uniqueUsername(normalizedEmail)
     const candidate: NuphosUserDoc = {
       _id: new MongoObjectId(),
       email: normalizedEmail,
-      name: normalizedEmail,
-      username: await uniqueUsername(normalizedEmail),
+      name: importedProfileName(normalizedEmail, username),
+      username,
       avatarURL: '',
       language: 'en-US',
       createdAt: now,
@@ -195,7 +211,11 @@ export async function getNuphosUserForCredential(
 ): Promise<NuphosUser | null> {
   if (!MongoObjectId.isValid(userId)) return null
   const user = await users().findOne(
-    { _id: new MongoObjectId(userId), deletedAt: { $exists: false } },
+    {
+      _id: new MongoObjectId(userId),
+      deletedAt: { $exists: false },
+      moderationSuspendedAt: { $exists: false },
+    },
     { session },
   )
 
@@ -214,7 +234,11 @@ export async function getNuphosUserForCredential(
 
 export async function uniqueUsername(email: string): Promise<string> {
   const local = email.split('@')[0] ?? 'user'
-  const base = local.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'user'
+  const raw = local.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'user'
+  const base =
+    publicationReviewEnabled() && (offensiveProfileName(local) || offensiveProfileName(raw))
+      ? `user${randomBytes(4).toString('hex')}`
+      : raw
   let candidate = base
 
   while (await users().findOne({ username: candidate })) {

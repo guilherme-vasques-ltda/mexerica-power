@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
+import { memoryOn } from '@/mexerica/context-policy'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
@@ -39,12 +40,16 @@ export const digest = (...parts: unknown[]) =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 const key = ({ userId, teamId }: Owner) => digest(userId, teamId)
 
-export async function preferences(owner: Owner, session?: ClientSession): Promise<Preferences> {
+export async function preferences(
+  owner: Owner,
+  session?: ClientSession,
+  personalOnly = false,
+): Promise<Preferences> {
   const row = await settings().findOne({ _id: key(owner) }, { session, maxTimeMS: 500 })
 
   return {
     revision: row?.revision ?? 0,
-    paused: row?.paused ?? false,
+    paused: Boolean(row?.paused) || (!personalOnly && !(await memoryOn(owner.teamId, session))),
     reviewEnabled: row?.reviewEnabled ?? false,
     ignoredSources: row?.ignoredSources ?? [],
     temporaryTasks: row?.temporaryTasks ?? [],
@@ -114,7 +119,7 @@ export function stale(): never {
   throw new AppError(409, 'conflict', 'The memory or preferences changed. Reload and retry.')
 }
 export async function updatePreferences(owner: Owner, input: PreferencePatch) {
-  const before = await preferences(owner)
+  const before = await preferences(owner, undefined, true)
 
   if (before.revision !== input.revision) stale()
   const after: Preferences = {

@@ -39,7 +39,9 @@ function providerParam(value: string | undefined): PersonalCredentialProvider {
 }
 
 personalCredentialRoutes.get('/', requireAuth, async (c) =>
-  c.json({ credentials: await listPersonalCredentials(c.get('userId')) }),
+  c.json({
+    credentials: await listPersonalCredentials(c.get('userId'), c.req.query('accountKeys') === '1'),
+  }),
 )
 
 // Gmail / Google Drive name the team whose OAuth client to connect through.

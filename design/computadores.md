@@ -49,3 +49,5 @@ Na barra da aba, o botão com o ícone de pessoa e o nome abre o modal **Perfis 
 ### Comentários na prévia privada (Desktop)
 
 Ao abrir uma página pelo cartão do Bot, a faixa do navegador mostra a versão do Drive em uso. **Publicada na web** e **Última revisão** abrem a versão indicada para conferência. **Comentar na página** marca um elemento. A caixa mostra a versão e **Adicionar ao chat** prepara o pedido sem enviar. Durante a marcação, a troca de versão fica desativada. Outra versão abre sem marcas. Sem referência segura, não há ação de comentar.
+
+Na lista de agentes, mostre a versão do motor depois do nome e do estado quando o computador a informar. Cartões de conexão mantêm o nome da conta.

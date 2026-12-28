@@ -2,6 +2,8 @@
 import { call } from './client'
 
 import type {
+  ContextChange,
+  ContextPolicy,
   CreateInstructionInput,
   InstructionContextEdit,
   InstructionContext,
@@ -14,6 +16,22 @@ function path(teamId: string, instructionId?: string): string {
   const base = `/teams/${encodeURIComponent(teamId)}/instructions`
 
   return instructionId ? `${base}/${encodeURIComponent(instructionId)}` : base
+}
+
+export async function contextPolicy(teamId: string, change?: ContextChange) {
+  let unsupported = false
+
+  try {
+    return await call<ContextPolicy>(change ? 'PUT' : 'GET', path(teamId, 'policy'), change, {
+      retry: false,
+      onHttpError: (status) => {
+        unsupported = status === 404 || status === 405
+      },
+    })
+  } catch (error) {
+    if (!change && unsupported) return null
+    throw error
+  }
 }
 
 export async function instructionContext(teamId: string): Promise<InstructionContext[] | null> {

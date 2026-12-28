@@ -18,17 +18,61 @@ import {
   SOCIAL_LINK_TTL_SECONDS,
 } from '@/mexerica/social-link-confirmation'
 import {
+  findSocialLinkHandoff,
+  makeSocialLinkReceipt,
+  readSocialLinkReceipt,
+} from '@/mexerica/social-link-handoff'
+import {
   SOCIAL_LINK_COOKIE,
+  SOCIAL_LINK_RETURN_PATH,
   socialLinkEmail,
   socialLinkPage,
   socialLinkResultPage,
+  socialLinkReturnPage,
 } from '@/mexerica/social-link-page'
 
 import type { SocialProvider } from '@/lib/identity/social'
 import type { NuphosUser } from '@/lib/identity'
 import type { NativeDeliveryTarget } from '@/lib/native-auth'
 import type { SecondFactor } from '@/mexerica/external-mcp/pages'
-import type { Context } from 'hono'
+import type { NativeConfirmationFlow } from '@/mexerica/social-link-handoff'
+import type { Context, Next } from 'hono'
+
+const linkCookie = { httpOnly: true, secure: true, sameSite: 'Strict', path: '/' } as const
+
+export async function socialBrowserHeaders(c: Context, next: Next) {
+  c.header('Cache-Control', 'no-store')
+  c.header('Referrer-Policy', 'no-referrer')
+  c.header(
+    'Content-Security-Policy',
+    "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  )
+  await next()
+}
+
+const isOtherSite = (c: Context) => {
+  const site = c.req.header('Sec-Fetch-Site')
+
+  return Boolean(site && site !== 'same-origin')
+}
+
+const handoffPage = (c: Context) =>
+  c.html(socialLinkReturnPage(c.req.header('Accept-Language'), true), 200, {
+    Refresh: `0; url=${SOCIAL_LINK_RETURN_PATH}`,
+  })
+
+export async function returnNativeSocialLink(c: Context) {
+  const lang = c.req.header('Accept-Language')
+
+  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart'), 403)
+  const token = getCookie(c, SOCIAL_LINK_COOKIE)
+  const receipt = token ? await readSocialLinkReceipt(token) : null
+
+  if (!receipt) return c.html(socialLinkPage(lang, 'restart'), 400)
+  const handoff = await findSocialLinkHandoff(receipt)
+
+  return handoff ? redirectToNative(c, handoff, receipt.code) : c.html(socialLinkReturnPage(lang))
+}
 
 export async function beginConfirmation(
   c: Context,
@@ -47,10 +91,7 @@ export async function beginConfirmation(
   )
 
   setCookie(c, SOCIAL_LINK_COOKIE, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'Strict',
-    path: '/',
+    ...linkCookie,
     maxAge: SOCIAL_LINK_TTL_SECONDS,
   })
 
@@ -59,13 +100,15 @@ export async function beginConfirmation(
 
 export async function confirmSocialLink(c: Context) {
   const lang = c.req.header('Accept-Language')
-  const site = c.req.header('Sec-Fetch-Site')
 
-  if (site && site !== 'same-origin') return c.html(socialLinkPage(lang, 'restart'), 403)
+  if (isOtherSite(c)) return c.html(socialLinkPage(lang, 'restart'), 403)
   const token = getCookie(c, SOCIAL_LINK_COOKIE)
   const pending = token ? await findSocialLinkConfirmation(token) : null
 
-  if (!pending) return c.html(socialLinkPage(lang, 'restart'), 400)
+  if (!pending)
+    return token && (await readSocialLinkReceipt(token))
+      ? handoffPage(c)
+      : c.html(socialLinkPage(lang, 'restart'), 400)
   const delivery = pending.handle ? await findPendingNativeSession(pending.handle) : null
 
   if (pending.handle && !delivery) return c.html(socialLinkPage(lang, 'restart'), 400)
@@ -75,9 +118,15 @@ export async function confirmSocialLink(c: Context) {
   try {
     const userId = await finishSocialLinkConfirmation(pending, code)
 
-    deleteCookie(c, SOCIAL_LINK_COOKIE, { path: '/', secure: true })
-    if (pending.signedIn && pending.handle && delivery)
-      return await deliverNative(c, pending.handle, userId, delivery, 'social-link')
+    if (pending.handle && delivery)
+      return await deliverNative(
+        c,
+        pending.handle,
+        userId,
+        delivery,
+        pending.signedIn ? 'social-link' : 'sign-in',
+      )
+    deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
     const user = await getNuphosUserById(userId)
 
     if (!user) return c.html(socialLinkPage(lang, 'restart'), 400)
@@ -86,7 +135,7 @@ export async function confirmSocialLink(c: Context) {
   } catch (error) {
     if (error instanceof AppError && error.code === 'otp_invalid')
       return c.html(socialLinkPage(lang, 'invalid'), 400)
-    deleteCookie(c, SOCIAL_LINK_COOKIE, { path: '/', secure: true })
+    deleteCookie(c, SOCIAL_LINK_COOKIE, linkCookie)
 
     return c.html(
       socialLinkPage(lang, 'restart'),
@@ -100,14 +149,28 @@ async function deliverNative(
   handle: string,
   userId: string,
   delivery: NativeDeliveryTarget,
-  purpose?: 'social-link',
+  flow?: NativeConfirmationFlow,
 ) {
+  const purpose = flow === 'social-link' ? flow : undefined
   const completed = await completeNativeSession(handle, userId, purpose)
 
   if (!completed) throw new AppError(400, 'invalid_handle', 'Start sign-in again from the app')
+  if (flow) {
+    const receipt = await makeSocialLinkReceipt(handle, completed.deliveryCode, flow)
+
+    if (!receipt) throw new AppError(503, 'link_return_unavailable', 'Start again from the app')
+    setCookie(c, SOCIAL_LINK_COOKIE, receipt.value, { ...linkCookie, maxAge: receipt.maxAge })
+
+    return handoffPage(c)
+  }
+
+  return redirectToNative(c, delivery, completed.deliveryCode)
+}
+
+function redirectToNative(c: Context, delivery: NativeDeliveryTarget, code: string) {
   const target = new URL(delivery.redirectUri)
 
-  target.searchParams.set('code', completed.deliveryCode)
+  target.searchParams.set('code', code)
   if (delivery.clientState) target.searchParams.set('state', delivery.clientState)
 
   return c.redirect(target.toString())

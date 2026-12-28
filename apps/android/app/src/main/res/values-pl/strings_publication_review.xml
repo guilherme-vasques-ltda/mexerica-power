@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publication_review_pending">W trakcie sprawdzania</string>
+    <string name="publication_review_approved">Zatwierdzono do publikacji</string>
+    <string name="publication_review_rejected">Odrzucono publikację</string>
+    <string name="publication_review_unsafe">Nie można bezpiecznie wyświetlić podglądu.</string>
+    <string name="publication_review_offensive">Obraźliwa treść.</string>
+    <string name="publication_review_private">Ujawnia prywatne informacje.</string>
+    <string name="publication_review_public_changes">Publiczne zmiany są sprawdzane przed opublikowaniem.</string>
+    <string name="publication_review_photo">Zdjęcia profilowe są sprawdzane, zanim zobaczą je inni.</string>
+    <string name="publication_review_name">Wybierz imię i nazwę użytkownika bez obraźliwych wyrażeń.</string>
+    <string name="publication_review_cancel">Anuluj prośbę</string>
+</resources>
