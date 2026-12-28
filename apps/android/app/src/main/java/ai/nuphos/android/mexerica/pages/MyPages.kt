@@ -132,7 +132,7 @@ internal fun rememberPageTask(): PageTask {
 /** Settings → My pages: what the person has online, who opens it and the month's usage. */
 @Composable
 internal fun MyPages(api: PagesApi, publishes: Boolean, onDismiss: () -> Unit) {
-    val moderation = rememberModeration()
+    val moderation = rememberModeration(api.moderation)
     ModerationDialogs(moderation)
     val task = rememberPageTask()
     val busy = task.busy
