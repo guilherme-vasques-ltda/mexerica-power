@@ -61,11 +61,11 @@ export async function inherit({ call, log, sessionId, child }) {
 }
 
 /** E2E_THREAD: starts a thread that asks for a permission, then tries to move it to Auto Mode. */
-export async function startThread({ call, log, sessionId, marker }) {
+export async function startThread({ call, log, sessionId, marker, shell }) {
   const started = await call(sessionId, 'create_thread', {
     label: 'Start a thread',
     title: 'E2E thread',
-    prompt: 'Run a command E2E_PERMISSION_SHELL E2E_DELIVERY:thread',
+    prompt: `Run a command ${shell ? 'E2E_PERMISSION_SHELL' : 'E2E_PERMISSION'} E2E_DELIVERY:thread`,
   })
   const threadId = started.result?.structuredContent?.threadId
 

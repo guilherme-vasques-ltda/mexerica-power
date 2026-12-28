@@ -189,7 +189,7 @@ export const threadModeScenario: Scenario = {
 
     await mode.click()
     await page.getByRole('menuitem', { name: /^Full Access\b/ }).click()
-    await send(page, 'Start a thread E2E_THREAD E2E_DELIVERY:parent')
+    await send(page, 'Start a thread E2E_THREAD_MODE E2E_DELIVERY:parent')
     await page.getByText('ACK E2E_DELIVERY:parent').waitFor()
     const threadId = agentLog(stack).find(
       (entry) => entry.event === 'thread-mode-refused' && entry.marker === 'E2E_DELIVERY:parent',

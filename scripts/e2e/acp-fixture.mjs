@@ -160,7 +160,7 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
   }
   // The thread's own prompt can carry its parent's words; only the parent starts one.
   if (text.includes('E2E_THREAD') && !text.includes('E2E_PERMISSION'))
-    await startThread({ call, log, sessionId, marker })
+    await startThread({ call, log, sessionId, marker, shell: text.includes('E2E_THREAD_MODE') })
   await pokeThread({ call, log, sessionId, marker, text })
   if (text.includes('E2E_PERMISSION_SHELL')) await permission(sessionId, marker, shellCall)
   else if (text.includes('E2E_PERMISSION'))
