@@ -43,8 +43,11 @@ const DESKTOP_DIR = resolve(import.meta.dirname, '../../apps/desktop')
 const BIN = join(DESKTOP_DIR, 'node_modules', '.bin')
 let localRenderer: string | undefined
 
-export async function prepareLocalRenderer(): Promise<string | undefined> {
-  if (process.env.CI || process.env.E2E_RENDERER === 'dev') return
+export async function prepareLocalRenderer(chain: string): Promise<string | undefined> {
+  const mode = process.env.E2E_RENDERER
+
+  if (process.env.CI || mode === 'dev') return
+  if (mode !== 'built' && (chain === '1' || chain === '2b')) return
 
   const outDir = join(artifacts, 'desktop-renderer')
   const build = spawn(
