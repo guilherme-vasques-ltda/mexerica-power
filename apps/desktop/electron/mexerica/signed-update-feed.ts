@@ -30,7 +30,6 @@ export const UPDATE_FEED_URL = desktopUpdates.url
 type Request = GenericProvider['httpRequest']
 
 const UNSIGNED = 'is not signed with the release key'
-const REVOKED = 'Desktop updates are temporarily revoked'
 
 export type SignedFeedProof = { clear: () => void; read: () => string | null }
 
@@ -39,9 +38,15 @@ export function unsignedFeed(err: unknown): boolean {
   return err instanceof Error && err.message.includes(UNSIGNED)
 }
 
-/** Whether a signed policy says no update is approved now, unlike a check that failed. */
-export function revokedUpdates(err: unknown): boolean {
-  return err instanceof Error && err.message.includes(REVOKED)
+/** A valid signature says what is offered now, but nothing here may be installed from it: updates
+ * are revoked, or it names a version older than one seen before. Unlike a check that failed. */
+export class SignedRefusal extends Error {
+  readonly offers: string | null
+
+  constructor(message: string, offers: string | null) {
+    super(message)
+    this.offers = offers
+  }
 }
 
 /** The address of the signature published beside a feed file. */
@@ -106,7 +111,8 @@ export async function verifiedFeed(
     const policy = readDesktopRecovery(policyText, publicKey, recovery)
 
     options.highest.activate(policy)
-    if (policy.publicKey === null) throw new Error(REVOKED)
+    if (policy.publicKey === null)
+      throw new SignedRefusal('Desktop updates are temporarily revoked', null)
     const announcementPath = desktopAnnouncementPath(policy.epoch)
 
     announcement.pathname = `/${announcementPath}`
@@ -135,7 +141,10 @@ export async function verifiedFeed(
   if (!version || !DESKTOP_VERSION.test(version))
     throw new Error(`The update feed ${url.pathname} names no valid version`)
   if (highest && olderDesktopVersion(version, highest))
-    throw new Error(`The update feed ${url.pathname} names ${version}, older than ${highest}`)
+    throw new SignedRefusal(
+      `The update feed ${url.pathname} names ${version}, older than ${highest}`,
+      version,
+    )
   if (!highest || olderDesktopVersion(highest, version)) options.highest?.write(version)
   if (policyId)
     options.recordProof?.(`${policyId}:${createHash('sha256').update(text).digest('hex')}`)

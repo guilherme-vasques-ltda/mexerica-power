@@ -4,8 +4,8 @@ import { appManagedCli, homeOf } from '../main/local-runtime/agent-cli-apps.ts'
 import { installsFromNpm } from '../main/local-runtime/agent-cli-install.ts'
 import { SELF_UPDATE_ARGS } from '../main/local-runtime/agent-cli-update.ts'
 
-import type { EngineMode } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
+import type { EngineMode } from './engine-updates.ts'
 
 /**
  * How the app keeps an engine current, from how it got onto this computer. Its own command knows its

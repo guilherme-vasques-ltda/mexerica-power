@@ -56,9 +56,16 @@ export async function stageForRestart(version: string, proof: string) {
   }
 }
 
-/** A newer download takes the place of one already staged, so quitting installs the newer one. */
-export async function replaceStaged(version: string, proof: string | null) {
-  if (proof && (stagedProof() || handing)) await stageForRestart(version, proof)
+/** A newer download takes the place of one already staged, so quitting installs the newer one.
+ * `live` asks the policy again: the download may have taken long. */
+export async function replaceStaged(
+  version: string,
+  proof: string | null,
+  live: () => Promise<{ proof: string | null }>,
+) {
+  if (!proof || !(stagedProof() || handing)) return
+  if ((await live()).proof !== proof) throw new Error('The update changed while it downloaded')
+  await stageForRestart(version, proof)
 }
 
 /** A Linux package asks for a password, so only the AppImage can restart unattended there. */

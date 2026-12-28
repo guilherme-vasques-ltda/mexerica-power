@@ -11,8 +11,8 @@ import { isDev } from '../main/env.ts'
 import { LOCAL_AGENT_NAMES, LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
 import { taskActivity } from '../main/local-runtime/sleep-prevention-electron.ts'
 
-import { engineMode } from './engine-update-mode.ts'
 import { probeEnv, probeProgram, probeVersion } from './engine-probe.ts'
+import { engineMode } from './engine-update-mode.ts'
 import { engineBusy, updateEngine } from './engine-update-run.ts'
 import { EngineUpdates } from './engine-updates.ts'
 

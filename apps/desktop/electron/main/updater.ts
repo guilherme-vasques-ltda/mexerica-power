@@ -26,8 +26,8 @@ import { checkedUpdate, configureStableUpdateChannel } from './updater-channel.t
 import { reportUpdaterErrors } from './updater-telemetry.ts'
 
 import type { UpdaterState } from '../../src/types/team.ts'
-import type { SignedFeedProof } from '../mexerica/signed-update-feed.ts'
 import type { IdleRestartGate } from '../mexerica/restart-gate.ts'
+import type { SignedFeedProof } from '../mexerica/signed-update-feed.ts'
 import type { UpdatePhase } from '../mexerica/update-failure.ts'
 import type { AppUpdater } from 'electron-updater'
 
@@ -135,7 +135,7 @@ async function downloadNewest() {
     lastProgressAt = 0
     setUpdaterState({ kind: 'available', version })
     await Promise.all([autoUpdater.downloadUpdate(), signedFeed ? undefined : stagedByOs()])
-    await replaceStaged(version, proof)
+    await replaceStaged(version, proof, () => checkedUpdate(autoUpdater, signedFeed))
     readyProof = proof
     captureMain('update_downloaded', { version })
     setUpdaterState({
@@ -197,8 +197,8 @@ function installVerified(version: string, gate?: IdleRestartGate): Promise<boole
 
   update = install
     .then(
-      () => undefined,
-      () => undefined,
+      () => {},
+      () => {},
     )
     .finally(() => {
       update = null

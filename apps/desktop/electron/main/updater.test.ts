@@ -13,7 +13,16 @@ import type * as UpdaterModule from './updater.ts'
 
 const userData = mkdtempSync(join(tmpdir(), 'updater-test-'))
 const restartFile = join(userData, 'update-restart.json')
+
 /** Electron's autoUpdater, which is Squirrel.Mac on macOS. */
+class SignedRefusal extends Error {
+  offers: string | null
+
+  constructor(offers: string | null) {
+    super('refused')
+    this.offers = offers
+  }
+}
 let stagingFails = false
 let stagingHangs = false
 const squirrel = Object.assign(new EventEmitter(), {
@@ -46,6 +55,7 @@ class FakeUpdater extends EventEmitter {
   published = '0.113.1'
   checkFails = false
   checkFailure = 'net::ERR_INTERNET_DISCONNECTED'
+  refusal: SignedRefusal | null = null
   stagingFails = false
   log: string[] = []
 
@@ -54,7 +64,7 @@ class FakeUpdater extends EventEmitter {
     this.emit('checking-for-update')
     await new Promise((resolve) => setImmediate(resolve))
     if (this.checkFails) {
-      const error = new Error(this.checkFailure)
+      const error = this.refusal ?? new Error(this.checkFailure)
 
       this.emit('error', error)
       throw error
@@ -148,7 +158,7 @@ before(() => {
     namedExports: {
       readSignedUpdateFeed: readSignedUpdateFeedMock,
       unsignedFeed: (err: Error) => err.message.includes('not signed'),
-      revokedUpdates: (err: Error) => err.message.includes('revoked'),
+      SignedRefusal,
     },
   })
   // A build that has a release feed; the shipped switch is covered in mexerica/release-channel.test.ts.
@@ -334,12 +344,17 @@ test('a staged update withdrawn meanwhile is said, and only a signed answer says
   await poll()
   assert.equal(updater.getUpdaterState().kind, 'error')
 
-  fake.checkFailure = 'Desktop updates are temporarily revoked'
+  // The words alone, as in the body of a server error, prove nothing.
+  fake.checkFailure = 'HTTP 500: Desktop updates are temporarily revoked'
+  await poll()
+  assert.equal(updater.getUpdaterState().kind, 'error')
+
+  fake.refusal = new SignedRefusal(null)
   await poll()
   assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
 
   // Losing the network later does not take the warning back.
-  fake.checkFailure = 'net::ERR_INTERNET_DISCONNECTED'
+  fake.refusal = null
   fake.log = []
   await poll()
   assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
@@ -367,7 +382,7 @@ test('an update Squirrel.Mac finishes taking after the wait ran out is still kno
   squirrel.emit('update-downloaded')
   await settle()
   fake.checkFails = true
-  fake.checkFailure = 'Desktop updates are temporarily revoked'
+  fake.refusal = new SignedRefusal(null)
   await poll()
   assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
 })
@@ -380,10 +395,32 @@ test('an announcement that no longer offers the staged update says so', async ()
   assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
 })
 
+test('an announcement taken back to an older version says so, and offers nothing', async () => {
+  await stagedAndOpen()
+  fake.checkFails = true
+  fake.refusal = new SignedRefusal('0.112.0')
+  await poll()
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
+  assert.ok(!fake.log.some((line) => line.startsWith('download')))
+})
+
+test('an update revoked while the newer one downloads is not handed to Squirrel.Mac', async () => {
+  await stagedAndOpen()
+  fake.published = '0.113.2'
+  nextProof = 'second'
+  fake.once('update-downloaded', () => {
+    fake.checkFails = true
+    fake.refusal = new SignedRefusal(null)
+  })
+  await poll()
+  assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
+  assert.ok(!fake.log.includes('squirrel staged 0.113.2'))
+})
+
 test('Restart on a withdrawn staged update does not restart, and says it was withdrawn', async () => {
   await stagedAndOpen()
   fake.checkFails = true
-  fake.checkFailure = 'Desktop updates are temporarily revoked'
+  fake.refusal = new SignedRefusal(null)
   await updater.installUpdate()
   assert.deepEqual(updater.getUpdaterState(), { kind: 'withdrawn', version: '0.113.1' })
   assert.ok(!fake.log.includes('quit'))
