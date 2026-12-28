@@ -6,19 +6,15 @@ import type { BrowseCard } from './browse-card'
 import type { CategoryPick } from './catalog-categories'
 import type { ReactNode } from 'react'
 
-/** What a section's title offers beside it: the whole category, when only its first few show. */
-export type BlockAction = { label: string; onClick: () => void }
-
-/** A section of the list: its title and the cards read so far. */
+/** A section of the list: its title and its cards. */
 export type CatalogBlock = {
   id: CategoryPick | 'popular'
   title: string
   cards: readonly BrowseCard[]
-  action?: BlockAction
 }
 
 type Row =
-  | { kind: 'title'; key: string; id: CatalogBlock['id']; title: string; action?: BlockAction }
+  | { kind: 'title'; key: string; id: CatalogBlock['id']; title: string }
   | { kind: 'cards'; key: string; id: CatalogBlock['id']; cards: readonly ReactNode[] }
 
 const CARD_MIN = 260
@@ -33,8 +29,8 @@ function columnsFor(width: number) {
 }
 
 function rowsOf(blocks: readonly CatalogBlock[], columns: number): Row[] {
-  return blocks.flatMap(({ id, title, cards, action }) => [
-    { kind: 'title' as const, key: `t-${id}`, id, title, action },
+  return blocks.flatMap(({ id, title, cards }) => [
+    { kind: 'title' as const, key: `t-${id}`, id, title },
     ...Array.from({ length: Math.ceil(cards.length / columns) }, (_, row) => ({
       kind: 'cards' as const,
       key: `c-${id}-${String(row)}`,
@@ -72,7 +68,14 @@ function CardSkeletons({ columns, count }: { columns: number; count: number }) {
   )
 }
 
-export function Title({ title, action }: { title: string; action?: BlockAction }) {
+/** A section's title and, beside it, the way to see all of it when only a part shows. */
+export function Title({
+  title,
+  action,
+}: {
+  title: string
+  action?: { label: string; onClick: () => void }
+}) {
   return (
     <div className="flex items-baseline justify-between gap-3 pb-3 pt-4 first:pt-0">
       <h2 className="text-[18px] font-semibold text-main">{title}</h2>
@@ -113,7 +116,7 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
           >
             {row.kind === 'title' ? (
               <div style={{ paddingTop: item.index > 0 ? GAP : 0 }}>
-                <Title title={row.title} action={row.action} />
+                <Title title={row.title} />
               </div>
             ) : (
               <div style={{ paddingBottom: GAP }}>
@@ -168,9 +171,9 @@ export function CatalogRows({
       {rows.length > VIRTUAL_FROM ? (
         <VirtualRows rows={rows} columns={columns} />
       ) : (
-        blocks.map(({ id, title, cards, action }) => (
+        blocks.map(({ id, title, cards }) => (
           <section key={id} data-category={id} className="pb-6">
-            <Title title={title} action={action} />
+            <Title title={title} />
             <Cards columns={columns}>{cards.map(({ node }) => node)}</Cards>
           </section>
         ))
