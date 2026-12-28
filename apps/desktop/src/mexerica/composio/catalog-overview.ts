@@ -9,7 +9,7 @@ import { popularCards } from './catalog-popular'
 import type { BrowseCard, CardSort } from './browse-card'
 import type { CatalogBlock } from './CatalogRows'
 
-/** Pinned services also arrive in ordinary pages. Keep their live card and action only once. */
+/** The first look of All: the connected apps, the popular ones and the rest, each card once. */
 export function catalogOverview(
   cards: readonly BrowseCard[],
   connected: number,

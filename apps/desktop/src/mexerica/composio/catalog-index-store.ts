@@ -5,7 +5,7 @@ import type { CatalogCapabilities, CatalogService } from './contract.ts'
 const PREFIX = 'mexerica.catalog-index.v1:'
 const CAPS_PREFIX = 'mexerica.catalog-caps.v1:'
 
-export type StoredIndex = { items: CatalogService[]; savedAt: number }
+type StoredIndex = { items: CatalogService[]; savedAt: number }
 
 /**
  * The last whole catalog this computer received for a team, so Connectors opens with it at once
