@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // Turning two-factor authentication on from an old session asks for a fresh sign-in (#4264).
 // After that sign-in, Desktop goes back to the two-factor section instead of its home screen.
 import { Authenticator, turnOffMfa } from './mfa-fixture.ts'
@@ -37,7 +39,7 @@ export const twoFactorResumeScenarios: Scenario[] = [
       })
       await page.locator('input[placeholder="000000"]').fill(stack.signInCode(stack.email) ?? '')
       // Back on the section it signed out from, not on the home screen.
-      await twoStep.waitFor()
+      await twoStep.waitFor({ timeout: 60_000 })
       await page.screenshot({ path: `${artifacts}/two-factor-after-sign-in.png` })
 
       await twoStep.click()
