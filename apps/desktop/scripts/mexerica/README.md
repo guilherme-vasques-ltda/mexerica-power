@@ -44,3 +44,9 @@ Para provar o motor de fundo num Mac ou num PC com Windows de verdade (12 × 7 n
 # Prova da atualização antes de anunciar uma versão (`feed-local.mjs`)
 
 O fluxo `Mexerica prova atualizacao Windows` (disparo manual) instala a versão publicada, deixa o atualizador do próprio app baixar e instalar a nova a partir de um servidor local e confere se o app reabre com o perfil mantido. A versão publicada vem do GitHub Release dela e a nova vem dos arquivos de Windows de um run do `Mexerica envio Desktop` (guardados por 7 dias). Passe em `assinatura` o conteúdo do `latest.yml.sig` desse run, assinado e ainda não publicado. O app continua conferindo a assinatura do feed e o sha512 do instalador; a máquina descartável passa a confiar no certificado HTTPS do servidor local, porque o app instalado recusa `--ignore-certificate-errors`.
+
+## openab reaproveitado no release
+
+O fluxo `Mexerica openab assinado` compila na `main` o openab que o release do Desktop leva, sempre que o código dele ou o `local-runtime/prepare.mjs` muda (e uma vez por mês, porque um artefato dura no máximo 90 dias), e assina a origem de cada binário. No `Mexerica envio Desktop`, o job **Check the signed openab** repassa um binário só quando a assinatura prova que esse fluxo o compilou na `main`, para aquela plataforma e com o mesmo código do commit do release. Cada build confere o sha256 de novo antes de usar. O que não for provado é compilado no próprio release, como antes.
+
+O resumo do run lista o que foi reaproveitado. Para obrigar o release a compilar tudo, apague os artefatos `openab-*` desse fluxo antes de disparar. Nenhum dos dois fluxos restaura o cache do Actions: restaurar um cache pode gravar qualquer arquivo na máquina antes da conferência.
