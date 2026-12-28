@@ -33,9 +33,9 @@ export type LegalConsentStatus = {
   allAccepted: boolean
 }
 
-export const LEGAL_TERMS_VERSION = '2026-12-28'
-export const LEGAL_PRIVACY_VERSION = '2026-12-28'
 export const LEGAL_CONSENT_VERSION = '2026-12-28'
+export const LEGAL_TERMS_VERSION = LEGAL_CONSENT_VERSION
+export const LEGAL_PRIVACY_VERSION = LEGAL_CONSENT_VERSION
 
 const VALID_DOC_VERSIONS: Record<LegalDocId, readonly string[]> = {
   terms: [LEGAL_TERMS_VERSION],
