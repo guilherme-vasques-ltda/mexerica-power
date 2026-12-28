@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { useId, useMemo, useState } from 'react'
+import { useContext, useId, useMemo, useState } from 'react'
 import {
   Area,
   AreaChart,
@@ -15,6 +15,7 @@ import {
   YAxis,
 } from 'recharts'
 
+import { ResponseCharts, dateGroup } from '../mexerica/chat-ui/chartDates'
 import { PieChartView } from '../mexerica/chat-ui/PieChartView'
 
 import { SERIES_COLORS } from './chartColors'
@@ -77,6 +78,8 @@ export function ChartPlot({
   fill?: boolean
 }) {
   const { type, xKey, series, data, stacked } = payload
+  const group = useContext(ResponseCharts)
+  const syncId = useMemo(() => dateGroup(payload, group), [payload, group])
   const gradientId = useId()
   const [hiddenKeys, setHiddenKeys] = useState<ReadonlySet<string>>(new Set())
 
@@ -114,7 +117,13 @@ export function ChartPlot({
       <div className={clsx('w-full', fill ? 'min-h-0 flex-1' : 'h-56')}>
         <ResponsiveContainer width="100%" height="100%">
           {type === 'area' ? (
-            <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+            <AreaChart
+              accessibilityLayer
+              syncId={syncId}
+              syncMethod="value"
+              data={data}
+              margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+            >
               <defs>
                 {visible.map((s, i) => (
                   <linearGradient
@@ -149,7 +158,13 @@ export function ChartPlot({
               ))}
             </AreaChart>
           ) : type === 'bar' ? (
-            <BarChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+            <BarChart
+              accessibilityLayer
+              syncId={syncId}
+              syncMethod="value"
+              data={data}
+              margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+            >
               <CartesianGrid stroke={GRID_STROKE} vertical={false} />
               <XAxis dataKey={xKey} tick={AXIS_STYLE} tickLine={false} axisLine={false} />
               <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={36} />
@@ -167,7 +182,13 @@ export function ChartPlot({
               ))}
             </BarChart>
           ) : (
-            <LineChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+            <LineChart
+              accessibilityLayer
+              syncId={syncId}
+              syncMethod="value"
+              data={data}
+              margin={{ top: 8, right: 8, left: -8, bottom: 0 }}
+            >
               <CartesianGrid stroke={GRID_STROKE} vertical={false} />
               <XAxis dataKey={xKey} tick={AXIS_STYLE} tickLine={false} axisLine={false} />
               <YAxis tick={AXIS_STYLE} tickLine={false} axisLine={false} width={36} />

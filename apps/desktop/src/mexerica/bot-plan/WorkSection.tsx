@@ -105,8 +105,8 @@ export function WorkSection({
       header={
         <p className="pt-0.5 text-[12px] leading-4 text-tertiary">
           {workStateLabel(view.state)}
-          {view.total > 0 &&
-            ` · ${summaryLabel(planProgress([...view.done, ...view.now, ...view.next]))}`}
+          {(view.total > 0 || view.partial) &&
+            ` · ${summaryLabel(planProgress([...view.done, ...view.now, ...view.next], view.partial))}`}
           {actions !== undefined &&
             ` · ${actions === 1 ? t('1 step so far') : t('{count} steps so far', { count: actions })}`}
           {view.earlier && <span className="block">{t('From an earlier reply')}</span>}

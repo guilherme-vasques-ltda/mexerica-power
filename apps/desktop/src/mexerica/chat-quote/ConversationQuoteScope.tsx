@@ -1,6 +1,7 @@
 import { ReopenTaskAtMark } from '../mark-unread/UnreadFromHere'
 
 import { QuoteJumpContext, useScopedQuoteJump } from './jumpToMessage'
+import { IndicatorQuote } from './indicatorQuote'
 import { QuotePopover } from './QuotePopover'
 
 import type { QuoteSelectionTarget } from './contract'
@@ -48,7 +49,9 @@ export function ConversationQuoteScope({
         loading={tab.loadingEarlier === true}
         onLoadEarlier={hasEarlier ? onLoadEarlier : undefined}
       />
-      {children}
+      <IndicatorQuote.Provider value={visible && !tab.readOnly ? onQuote : undefined}>
+        {children}
+      </IndicatorQuote.Provider>
       <QuotePopover
         rootRef={root}
         active={visible && !tab.readOnly && Boolean(onQuote)}

@@ -32,7 +32,7 @@ export function TaskCard({
       replies
       files={files}
       pulls={{ teamId, sessionId: tab.sessionId, since }}
-      steps={fresh ? { items: plan.items, at } : undefined}
+      steps={fresh ? { items: plan.items, partial: plan.partial, at } : undefined}
     />
   )
 }

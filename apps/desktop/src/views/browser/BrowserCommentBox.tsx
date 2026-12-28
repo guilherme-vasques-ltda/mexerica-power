@@ -13,12 +13,14 @@ const GAP = 8
 export function BrowserCommentBox({
   rect,
   version,
+  collecting,
   zoom = 1,
   saving,
   onSave,
   onCancel,
 }: {
   version?: number
+  collecting?: boolean
   zoom?: number
   saving?: boolean
   rect: PickedElement['rect']
@@ -86,7 +88,7 @@ export function BrowserCommentBox({
           {t('Cancel')}
         </Button>
         <Button size="xs" type="submit" disabled={saving || !note.trim()}>
-          {version ? t('Add to chat') : t('Comment')}
+          {collecting ? t('Add comment') : version ? t('Add to chat') : t('Comment')}
         </Button>
       </div>
     </InputGroup>

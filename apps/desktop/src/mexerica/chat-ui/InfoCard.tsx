@@ -1,5 +1,8 @@
 import clsx from 'clsx'
-import { ArrowDown, ArrowRight, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Quote } from 'lucide-react'
+import { useContext } from 'react'
+
+import { IndicatorQuote, quoteIndicator } from '../chat-quote/indicatorQuote'
 
 import { t } from '../../i18n'
 
@@ -36,16 +39,40 @@ function DeltaBadge({ delta }: { delta: InfoCardDelta }) {
   )
 }
 
-function Stat({ stat }: { stat: InfoCardStat }) {
+function Stat({ stat, period, title }: { stat: InfoCardStat; period?: string; title: string }) {
+  const quote = useContext(IndicatorQuote)
+  const value = formatStatValue(stat.value)
+  const delta = stat.delta && [DIRECTION_LABEL[stat.delta.direction](), stat.delta.value].join(' ')
+  const amount = (
+    <span className="text-[22px] font-bold leading-none text-main tabular-nums">{value}</span>
+  )
+
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <dt className="truncate text-[12px] text-tertiary" title={stat.label}>
         {stat.label}
       </dt>
       <dd className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-        <span className="text-[22px] font-bold leading-none text-main tabular-nums">
-          {formatStatValue(stat.value)}
-        </span>
+        {quote ? (
+          <button
+            type="button"
+            aria-label={[t('Quote'), stat.label, value, stat.unit].filter(Boolean).join(' ')}
+            title={t('Quote')}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-tertiary hover:text-main focus-visible:outline-2"
+            onClick={(e) =>
+              quoteIndicator(
+                e.currentTarget,
+                [stat.label, value, stat.unit, delta, period, title],
+                quote,
+              )
+            }
+          >
+            {amount}
+            <Quote aria-hidden className="size-3.5" />
+          </button>
+        ) : (
+          amount
+        )}
         {stat.unit && <span className="text-[12px] text-secondary">{stat.unit}</span>}
         {stat.delta && <DeltaBadge delta={stat.delta} />}
       </dd>
@@ -67,7 +94,12 @@ export function InfoCard({ block }: { block: InfoCardBlock }) {
       {subtitle && <p className="mt-0.5 text-[12.5px] text-tertiary">{subtitle}</p>}
       <dl className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
         {stats.map((stat, i) => (
-          <Stat key={`${String(i)}-${stat.label}`} stat={stat} />
+          <Stat
+            key={`${String(i)}-${stat.label}`}
+            stat={stat}
+            title={title}
+            period={asOf ? formatAsOf(asOf) : subtitle}
+          />
         ))}
       </dl>
       {meta && <p className="mt-3 text-[12px] text-tertiary">{meta}</p>}

@@ -34,3 +34,27 @@ test('simultaneous page drafts keep separate files and discard only their own un
   )
   assert.deepEqual(await readdir(join(root, 'pasted-attachments')), [second.id])
 })
+
+test('one page plus the remaining two review images in order, bounded and removable', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'page-review-'))
+
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const owner = sender()
+  const stage = (images: ArrayBuffer[]) =>
+    stagePage(owner, root, 'sample', Uint8Array.of(8), images)
+  const { files, id } = await stage([Uint8Array.of(1).buffer, Uint8Array.of(3).buffer])
+
+  assert.deepEqual(
+    await Promise.all(files.map(async (file) => (await readFile(file))[0])),
+    [8, 1, 3],
+  )
+  await finishPage(owner, id, false)
+  for (const batch of [
+    [],
+    [new ArrayBuffer(0)],
+    Array.from({ length: 6 }, () => new ArrayBuffer(1)),
+    [new ArrayBuffer(5 * 1024 * 1024), new ArrayBuffer(1)],
+  ])
+    await assert.rejects(stage(batch), /Invalid page images/)
+  assert.deepEqual(await readdir(join(root, 'pasted-attachments')), [])
+})

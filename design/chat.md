@@ -69,6 +69,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - No estúdio, só o pedido com prévia reserva o espaço dela. A imagem anterior permanece até a seguinte aparecer. O andamento vem do serviço e nunca avança por conta própria.
 - Sem visual nem texto alternativo, o bloco do Bot diz **Pré-visualização indisponível**. O conteúdo interno do bloco ou um erro da página interativa fica fora da conversa. A mensagem da pessoa continua intacta.
 
+### Listas longas de etapas no Desktop
+
+A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Bot para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.
+
 ### Rascunhos interativos no Desktop
 
 - A conversa direta com um Bot anuncia os visuais que o Desktop pode exibir. O Bot pode oferecer um rascunho quando a equipe usa **Visuais nas respostas**. Quem lê a resposta sem o cartão continua tendo o resumo em texto. O anúncio de uma conversa não habilita cartões em grupos nem em canais externos.
@@ -84,3 +88,9 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 **Novo grupo** mantém o grupo mesmo com um único Bot. Ao incluir apenas parte da seleção, informe quem falta e repita as tentativas na mesma conversa. Antes de sair, confira quem assumirá o grupo ou se a conversa será arquivada. Se os participantes mudarem, atualize a confirmação.
 
 Quando o servidor permitir, a menção identifica o Bot pelo responsável. **Apenas mencionar** registra a referência sem solicitar resposta. **Chamar Bot** pede a participação. O Bot convidado que ficou privado aparece inativo.
+
+### Perguntar por um indicador e comparar datas no computador
+
+Na conversa editável, o número de um indicador tem a ação **Citar**. Clique ou use o teclado para levar nome, valor e contexto disponível à caixa de mensagem, mantendo o rascunho. Em uma mesma resposta, gráficos de linha, área e barras com dias completos e únicos acompanham a mesma data. Sem data correspondente, não destaque outro valor. A tabela continua disponível.
+
+Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.
