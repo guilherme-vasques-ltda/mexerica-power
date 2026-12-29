@@ -94,3 +94,7 @@ O selo de origem na visualização em lista do Catálogo usa 11 px. Na lista de 
 ## Telas (seção 6)
 
 - Conectar um serviço da equipe pela chave no Android (`mexerica/ConnectorFormPage.kt`, ex.: Better Stack, AWS) é página empurrada sobre os Conectores, nunca janela de baixo. A barra tem voltar e "Conectar". Em cima, a logo num ladrilho neutro, o nome e uma frase do que o serviço deixa os Agentes fazerem; logo abaixo, "Como conseguir a chave", que abre a página do próprio serviço. Cada campo tem o nome em cima e, quando ajuda, uma frase embaixo (nome da conta, endereço). Serviço em que cada chave é opcional diz, antes das chaves, de qual ele precisa. Uma linha diz que as chaves ficam no servidor, e "Conectar" fica preso embaixo.
+
+## Verificação do servidor MCP
+
+Ao salvar no Desktop, o mesmo diálogo mostra o nome do servidor e o resultado do teste com a configuração salva. A área de estado anuncia a espera e mostra as ferramentas e seus avisos ou a causa da falha. **Tentar de novo** só repete o teste. **Editar** volta ao cadastro existente. Na conversa, **Concluído** após o teste bem-sucedido leva à escolha de permissões. Fechar mantém o cadastro.

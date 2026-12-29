@@ -115,6 +115,8 @@ Connections are **never** blindly shared with every Agent. For each Agent you co
 
 ### Why an external tool deserves attention (Desktop)
 
+On Desktop, when a team administrator saves a custom MCP server, Mexerica tests the saved address and headers. A failed check leaves the server saved. Choose **Retry** to repeat the check or **Edit** to correct the same server. In a conversation, choose **Done** after a successful check to review Agent permissions. The check does not grant access or sign you in with OAuth.
+
 The name and description of a tool in a connected MCP server are written by another company. When Mexerica notices something odd in them, the approval card and the result of **Test connection** say why, next to the tool: its description tries to give the Agent an order, asks for passwords, private files or your conversations, or has text that people cannot see; or its name can be mistaken for another one. Open **View the tool description** to read what the company wrote.
 
 - It is only a hint. Nothing is blocked, the buttons stay the same, you can still save the connection, and you decide.
