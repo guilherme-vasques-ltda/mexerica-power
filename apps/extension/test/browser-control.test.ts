@@ -12,6 +12,7 @@ import type {
   BrowserAction,
   ExtensionCallResult,
   ExtensionOp,
+  ManagedTabInfo,
 } from '../src/shared/protocol'
 
 const extRoot = resolve(import.meta.dir, '..')
@@ -228,7 +229,11 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
 
     cpSync(join(extRoot, 'static'), dist, { recursive: true })
     const build = await Bun.build({
-      entrypoints: [join(extRoot, 'src/background.ts'), join(extRoot, 'src/panel/chat-view.ts')],
+      entrypoints: [
+        join(extRoot, 'src/background.ts'),
+        join(extRoot, 'src/panel/chat-view.ts'),
+        join(extRoot, 'src/panel/browser-tabs.ts'),
+      ],
       root: join(extRoot, 'src'),
       outdir: dist,
       target: 'browser',
@@ -1437,6 +1442,153 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     await setAccess(true)
     await fresh()
     expect(changesOf(await act('Delete'))?.dialogs).toHaveLength(1)
+  }, 20_000)
+
+  const panelTabs = () =>
+    inExtension<ManagedTabInfo[]>(`
+      return new Promise((done) => {
+        const receive = (m) => {
+          if (m.type !== 'session-tabs') return;
+          port.onMessage.removeListener(receive);
+          done(m.tabs);
+        };
+        port.onMessage.addListener(receive);
+        port.postMessage({ type: 'list-session-tabs' });
+      });`)
+
+  const controlTab = (type: 'take-tab' | 'return-tab', tabId: number, scope = 's') =>
+    inExtension<boolean>(`
+      return new Promise((done) => {
+        const requestId = crypto.randomUUID();
+        const receive = (m) => {
+          if (m.type !== 'tab-control-result' || m.requestId !== requestId) return;
+          port.onMessage.removeListener(receive);
+          done(m.ok);
+        };
+        port.onMessage.addListener(receive);
+        port.postMessage({ type: '${type}', requestId, tabId: ${tabId}, sessionKey: '${scope}' });
+      });`)
+
+  test('the panel lists and releases the fifth tab without touching its neighbors', async () => {
+    await setAccess(true)
+    const ids: number[] = []
+
+    for (let i = 0; i < 5; i++) {
+      const opened = await call('open_background', { url: `${server.url}controlled?id=${i}` })
+
+      expect(opened.ok).toBe(true)
+      ids.push((opened.data as { tabId: number }).tabId)
+    }
+    const last = ids[4]!
+    const neighbor = ids[3]!
+    const tabs = await panelTabs()
+
+    expect(tabs.filter((tab) => ids.includes(tab.tabId)).map((tab) => tab.tabId)).toEqual(ids)
+    expect(
+      await inExtension<number>(`
+        const { renderBrowserTabs } = await import(chrome.runtime.getURL('panel/browser-tabs.js'));
+        const bar = document.createElement('section');
+        document.body.append(bar);
+        renderBrowserTabs(bar, {
+          tabs: ${JSON.stringify(tabs)}, pending: new Set(), open: true, error: '',
+          onControl: () => {}, onFocus: () => {}, onToggle: () => {}, onCloseAll: () => {},
+        });
+        const count = bar.querySelectorAll('[data-tab-control]').length;
+        bar.remove();
+        return count;`),
+    ).toBe(tabs.length)
+    expect(await call('look', { tabId: last })).toMatchObject({ ok: true })
+    expect(await controlTab('take-tab', last)).toBe(true)
+    expect(await panelTabs()).toContainEqual(
+      expect.objectContaining({ tabId: last, control: 'person' }),
+    )
+    expect(await attachedTabs()).not.toContain(last)
+    expect(await call('look', { tabId: neighbor })).toMatchObject({ ok: true })
+    for (const op of [
+      'look',
+      'capture',
+      'devtools',
+      'act',
+      'act_batch',
+      'handoff',
+      'focus_tab',
+      'close_tab',
+    ] as const) {
+      expect(await call(op, { tabId: last })).toMatchObject({ ok: false, code: 'no_tab' })
+    }
+    const list = await call('list_tabs')
+
+    expect((list.data as { tabs: ManagedTabInfo[] }).tabs.map((tab) => tab.tabId)).not.toContain(
+      last,
+    )
+
+    // An untrusted conversation cannot return an individually held tab, even with broad Chrome access.
+    await inExtension(`
+      port.postMessage({ type: 'panel-prefs', sessionKey: 'new-scope', driverMode: 'auto', backgroundMode: 'tab-group' });`)
+    expect(await controlTab('return-tab', last, 'new-scope')).toBe(false)
+    expect(await call('look', { tabId: last })).toMatchObject({ ok: false, code: 'no_tab' })
+    await inExtension(`
+      port.postMessage({ type: 'panel-prefs', sessionKey: 's', driverMode: 'auto', backgroundMode: 'tab-group' });
+      port.postMessage({ type: 'close-session-tabs' });`)
+    expect(await inExtension(`return (await chrome.tabs.get(${last})).id;`)).toBe(last)
+    expect(await controlTab('return-tab', last)).toBe(true)
+    expect(await call('look', { tabId: last })).toMatchObject({ ok: true })
+    await inExtension(`await chrome.tabs.remove(${last});`)
+  }, 30_000)
+
+  test('taking one tab cuts a pending step and queued read on that tab', async () => {
+    await setAccess(true, 'ask')
+    await inExtension('asked.length = 0; answer = null')
+    const running = call('act', {
+      tabId: back,
+      action: { kind: 'navigate', url: `${server.url}sent` },
+    })
+
+    while ((await inExtension<number>('return asked.length;')) === 0) await Bun.sleep(50)
+    const queued = call('look', { tabId: back })
+    const urlBefore = await inExtension<string>(`return (await chrome.tabs.get(${back})).url;`)
+
+    expect(await controlTab('take-tab', back)).toBe(true)
+    expect(await running).toMatchObject({ ok: false, code: 'no_tab' })
+    expect(await queued).toMatchObject({ ok: false, code: 'no_tab' })
+    expect(await inExtension(`return (await chrome.tabs.get(${back})).url;`)).toBe(urlBefore)
+    expect(await attachedTabs()).not.toContain(back)
+    expect(await call('look', { tabId: front })).toMatchObject({ ok: true })
+    expect(await controlTab('return-tab', back)).toBe(true)
+    await inExtension('answer = true')
+    await setAccess(true)
+  }, 20_000)
+
+  test('individual control is persisted for a new connection', async () => {
+    await setAccess(true)
+    expect(await call('look', { tabId: front })).toMatchObject({ ok: true })
+    expect(await controlTab('take-tab', front)).toBe(true)
+    const state = await inExtension(
+      `return (await chrome.storage.session.get('mexerica.personTabs'))['mexerica.personTabs'][${front}];`,
+    )
+
+    expect(state).toEqual({ sessionKey: 's', confirmed: true })
+    const nextPanel = await inExtension<{
+      availablePrimary: number | null
+      tabs: ManagedTabInfo[]
+    }>(`
+      return new Promise((done) => {
+        const next = chrome.runtime.connect({ name: 'mexerica-panel' });
+        next.onMessage.addListener((m) => {
+          if (m.type !== 'session-tabs') return;
+          next.disconnect();
+          done(m);
+        });
+        next.postMessage({ type: 'panel-init', tabId: ${front}, sessionKey: 's', sessionTitle: 'Test', driverMode: 'auto', backgroundMode: 'tab-group' });
+      });`)
+
+    expect(nextPanel.availablePrimary).toBeNull()
+    expect(nextPanel.tabs).toContainEqual(
+      expect.objectContaining({ tabId: front, control: 'person' }),
+    )
+    expect(await call('look')).toMatchObject({ ok: false, code: 'no_tab' })
+    expect(await controlTab('return-tab', front)).toBe(true)
+    expect(await call('look')).toMatchObject({ ok: true })
   }, 20_000)
 
   test('taking the yes back stops the reach at once', async () => {

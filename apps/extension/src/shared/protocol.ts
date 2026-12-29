@@ -162,6 +162,7 @@ export type PanelToBgMessage =
   | { type: 'handoff-continue'; callId: string }
   | { type: 'countdown-reply'; callId: string; go: boolean }
   | { type: 'list-session-tabs' }
+  | { type: 'take-tab' | 'return-tab'; sessionKey: string; tabId: number; requestId: string }
   | { type: 'close-session-tabs' }
   | { type: 'focus-tab'; tabId: number }
 
@@ -173,7 +174,13 @@ export type BgToPanelMessage =
   | { type: 'wait-settled'; callId: string }
   /** Asks the server for the countdown of the call `of`, before it sends something. */
   | { type: 'countdown-needed'; callId: string; of: string; what: string; to: string }
-  | { type: 'session-tabs'; tabs: ManagedTabInfo[] }
+  | {
+      type: 'session-tabs'
+      sessionKey: string
+      tabs: ManagedTabInfo[]
+      availablePrimary: number | null
+    }
+  | { type: 'tab-control-result'; sessionKey: string; requestId: string; ok: boolean }
   | { type: 'debugger-detached'; tabId: number; reason: string }
   | { type: 'x-mention-ready'; mentionId: string }
 
@@ -182,6 +189,9 @@ export type ManagedTabInfo = {
   title: string
   url: string
   background: boolean
+  canCloseWithGroup?: boolean
+  control?: 'taking' | 'person'
+  agentName?: string
   windowId?: number
   groupId?: number
 }

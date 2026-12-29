@@ -13,6 +13,7 @@ Chrome Manifest V3 extension ready for unpacked development and Chrome Web Store
 3. **Browser Control via CDP (`chrome.debugger`) + Background Tabs**:
    - Lets Mexerica see the screen (`capture`), inspect interactive elements (`look`), perform real clicks/typing/navigation (`act`), and read DevTools console & network logs (`devtools`, with credentials redacted).
    - **Background tab separation**: opens background work in color-coded Chrome Tab Groups or a dedicated unfocused Mexerica window without stealing focus.
+   - **Take control of one tab**: expand **Chrome tabs** to see all tabs available to the conversation and the last Agent known to be working in each one. Use **Take control** to keep a tab open and stop the extension from reading or acting there. **Return to Agent** restores access within the existing Chrome permissions. Other tabs keep working.
    - **Safety first**: top-layer notch (`popover="manual"` + closed Shadow DOM) with `isTrusted` Approve/Decline/Stop/Continue buttons, automatic blocking & handoff on password/card/OTP fields, and instant debugger detachment whenever the Side Panel closes.
 
 ## Build & Test
