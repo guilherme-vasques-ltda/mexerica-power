@@ -176,3 +176,8 @@ When searching attachments on Desktop, a PDF can still have useful text after an
 ### Review several areas of one private page on Desktop
 
 Choose **Review · Comments** in the private preview. Use **Comment on the page** and **Add comment** for each area. Review the numbered screenshots, edit the notes or remove a line. Up to five screenshots fit in 5 MB together. **Add to chat** appends the chosen page and captures to the private Agent draft. Check the version and send it yourself. The Agent should match each numbered note to its capture and keep the specified revision, even when a newer one exists. Closing or navigating away drops the unsent list. Cancel to choose another version. Nothing here changes the public page.
+
+### Compare two private Page proposals on Desktop
+
+- Offer private alternatives in an owner-only conversation. Make A first, then offer B under the same Page, explicitly referring to A by its Drive revision. The **Compare proposals** action appears when the server confirms the pair and private Page comments are enabled.
+- Preview A or B, choose the preferred option, and use the note to say what to carry over from the other. With neither selected, describe what should change. **Prepare private reply** adds both versions and the note to the private composer for the person to check and send. A third version does not replace either proposal on the original card. The separate publication action controls what goes online.

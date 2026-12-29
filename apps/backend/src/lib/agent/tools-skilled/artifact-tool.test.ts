@@ -123,3 +123,43 @@ test('a PDF request still delivers one versioned HTML page and no PDF upload rec
   expect(result.structuredContent).not.toHaveProperty('drive')
   expect((await call({ ...input, openAsPdf: 'yes' })).isError).toBe(true)
 })
+
+test('an explicit comparison is passed to the private Drive save only for HTML', async () => {
+  const saves: unknown[] = []
+  const artifact = createArtifactTool(async (input) => {
+    saves.push(input)
+
+    return {
+      botId: 'bot',
+      result: 'saved',
+      version: 4,
+      fileId: 'four',
+      proposal: { version: 2, fileId: 'two' },
+    }
+  })
+  const call = toolModuleFromAiSdkTools(
+    { render_artifact: artifact },
+    {
+      publish: async () => {},
+    },
+  ).handlers(ctx).render_artifact!
+  const input = {
+    label: 'Preparing another option',
+    artifactId: 'page',
+    title: 'Page',
+    kind: 'html',
+    content: page,
+    compareWithVersion: 2,
+  }
+
+  const result = await call(input)
+
+  expect(saves).toEqual([
+    { artifactId: 'page', title: 'Page', content: page, compareWithVersion: 2 },
+  ])
+  expect(result.structuredContent).toMatchObject({
+    drive: { version: 4, fileId: 'four', proposal: { version: 2, fileId: 'two' } },
+  })
+  await call({ ...input, kind: 'markdown' })
+  expect(saves).toHaveLength(1)
+})

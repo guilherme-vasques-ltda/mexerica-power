@@ -65,6 +65,8 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'document', true, id] as const,
+  pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
+    [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,
   teamGoogleClient: (teamId: string) => ['team', teamId, 'google-oauth-client'] as const,
   /** The people and Bots a chat can bring in. Under the team, so a Bot made public refreshes it. */
   teamDirectory: (teamId: string) => [...queryKeys.team(teamId), 'directory'] as const,
