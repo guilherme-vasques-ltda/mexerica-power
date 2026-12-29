@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "無法預覽此檔案格式。",
   "This file is on your computer": "此檔案在你的電腦上",
   "This file is too large to read.": "此檔案太大，無法讀取。",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "此檔案使用版本 {version}。伺服器可讀取版本 {supported}。請更新伺服器後再試一次。",
   "This folder already belongs to another project.": "此資料夾已屬於其他專案。",
   "This folder already sends to another place.": "此資料夾已在傳送到其他地方。",
   "This folder is empty": "此資料夾是空的",

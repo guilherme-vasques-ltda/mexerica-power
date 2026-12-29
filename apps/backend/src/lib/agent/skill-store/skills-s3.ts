@@ -50,7 +50,11 @@ export class SkillsS3Client {
   readonly bucket: string
   private readonly client: S3Client
 
-  private constructor(client: S3Client, bucket: string) {
+  private constructor(
+    client: S3Client,
+    bucket: string,
+    private readonly reader: S3Client,
+  ) {
     this.client = client
     this.bucket = bucket
   }
@@ -66,15 +70,22 @@ export class SkillsS3Client {
     const key = JSON.stringify([bucket, region, accessKeyId, secretAccessKey, endpoint])
 
     if (shared?.key !== key) {
-      const client = makeS3Client({
+      const options = {
         region,
         accessKeyId,
         secretAccessKey,
         endpoint,
-        requestChecksumCalculation: 'WHEN_REQUIRED',
-      })
+        requestChecksumCalculation: 'WHEN_REQUIRED' as const,
+      }
 
-      shared = { key, store: new SkillsS3Client(client, bucket) }
+      shared = {
+        key,
+        store: new SkillsS3Client(
+          makeS3Client(options),
+          bucket,
+          makeS3Client({ ...options, idleTimeoutMs: 5000 }),
+        ),
+      }
     }
 
     return shared.store
@@ -85,7 +96,7 @@ export class SkillsS3Client {
     let continuationToken: string | undefined
 
     do {
-      const page = await this.client.send(
+      const page = await this.reader.send(
         new ListObjectsV2Command({
           Bucket: this.bucket,
           Prefix: prefix,
@@ -108,7 +119,7 @@ export class SkillsS3Client {
     let continuationToken: string | undefined
 
     do {
-      const page = await this.client.send(
+      const page = await this.reader.send(
         new ListObjectsV2Command({
           Bucket: this.bucket,
           Prefix: prefix,
@@ -131,7 +142,7 @@ export class SkillsS3Client {
     key: string,
     options?: { ifMatch: string; maxBytes: number },
   ): Promise<Buffer> {
-    const out = await this.client.send(
+    const out = await this.reader.send(
       new GetObjectCommand({
         Bucket: this.bucket,
         Key: key,
@@ -163,7 +174,7 @@ export class SkillsS3Client {
     lastModified: Date | undefined
   } | null> {
     try {
-      const out = await this.client.send(
+      const out = await this.reader.send(
         new HeadObjectCommand({
           Bucket: this.bucket,
           Key: key,

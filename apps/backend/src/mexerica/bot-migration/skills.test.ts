@@ -149,16 +149,21 @@ test('apply uses only the selected skill folders of the declared Bot', async () 
   expect(archive.manifest.source.application).toBe('mexerica-migration')
 })
 
-test('no package for an empty selection or a regular import', async () => {
+test('a regular import installs only selected skills on that Agent', async () => {
   const archive = migration()
   const first = archive.manifest.bots[0]!
 
   using install = spyOn(mongoPackageStore, 'install').mockResolvedValue()
 
   await installMigrationSkills(OWNER, { ...first, skills: [] }, archive)
-  archive.manifest.source = { application: 'grok-bot', exportedAt: '2026-12-01T00:00:00Z' }
-  await installMigrationSkills(OWNER, first, archive)
   expect(install).not.toHaveBeenCalled()
+  archive.manifest.source = { application: 'grok-bot', exportedAt: '2026-12-01T00:00:00Z' }
+  await checkMigrationSkills(archive)
+  await installMigrationSkills(OWNER, first, archive)
+  expect(install).toHaveBeenCalledTimes(1)
+  expect(install.mock.calls[0]?.[0]).toEqual(OWNER)
+  expect(install.mock.calls[0]?.[1].packageId).toBe('import:desk')
+  expect(install.mock.calls[0]?.[1].skills.map((skill) => skill.key)).toEqual(['report'])
 })
 
 test('one Bot cannot borrow another skill directory during apply', async () => {

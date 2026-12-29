@@ -54,7 +54,7 @@ class ProjectRefusalLanguageTest {
 
     @Test fun aBotOthersTalkTo() {
         refuse("project_bot_shared", 409)
-        says("Bots com quem outras pessoas conversam só entram em projetos que a equipe toda vê.")
+        says("Agentes com quem outras pessoas conversam só entram em projetos que a equipe toda vê.")
     }
 
     @Test fun anyOtherRefusal() {

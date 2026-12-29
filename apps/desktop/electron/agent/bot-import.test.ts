@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -79,4 +80,23 @@ test('a picked ZIP over 100 MB is refused, and one of exactly 100 MB is sent', a
   } finally {
     await rm(dir, { recursive: true, force: true })
   }
+})
+
+test('shows the file and server versions with a recovery step', async () => {
+  answer(
+    Response.json(
+      {
+        error: {
+          code: 'unsupported_bundle_version',
+          message: 'future format',
+          details: { version: 4, supported: 1 },
+        },
+      },
+      { status: 400 },
+    ),
+  )
+  await assert.rejects(
+    () => chooseBotImport(target, false, template),
+    /version 4.*version 1.*Update the server/u,
+  )
 })

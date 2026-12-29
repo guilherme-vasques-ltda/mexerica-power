@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { sentContentHash } from '@/lib/agent/sent-content-hash'
 import { randomUUID } from 'node:crypto'
 
 import { initializeSessionBypass } from '@/lib/agent/auto-mode/store'
@@ -72,7 +73,15 @@ agent.post('/chat', async (c) => {
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
   if (!body.resume)
-    await assertConversationModel(c, conversationForResume ?? { ...body, teamId }, userId)
+    await assertConversationModel(
+      c,
+      conversationForResume ?? {
+        teamId,
+        runtimeId: body.runtimeId,
+        initialSessionConfig: body.initialSessionConfig,
+      },
+      userId,
+    )
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
@@ -83,6 +92,11 @@ agent.post('/chat', async (c) => {
     )
   }
   const readOnlyResume = body.resume === true && runOwnerUserId !== userId
+  const contentHash = sentContentHash(
+    userId,
+    body.messages.at(-1)?.parts,
+    body.messages.at(-1)?.metadata,
+  )
   const clientView = await acceptClientTail(
     body,
     id,
@@ -137,6 +151,7 @@ agent.post('/chat', async (c) => {
       !hasLegacyResponsesMedia(clientView),
   )
   const resumeParams = {
+    contentHash,
     requestId,
     userId,
     runOwnerUserId,

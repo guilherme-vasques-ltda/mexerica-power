@@ -90,7 +90,10 @@ async function readBytes(filename: string, size: number, sha256: string): Promis
 }
 
 /** Verifies and reads one scope; no file absent from its synced revision can be delivered. */
-export async function approvedScopePackages(scope: string): Promise<Map<string, Files>> {
+export async function approvedScopePackages(
+  scope: string,
+  stale?: ReadonlySet<string>,
+): Promise<Map<string, Files>> {
   const packages = new Map<string, Files>()
   const manifest = await readScopeManifest(scope)
 
@@ -115,6 +118,7 @@ export async function approvedScopePackages(scope: string): Promise<Map<string, 
     const record = records.get(name)
 
     if (
+      (stale?.has(scope) && !record?.scan) ||
       record?.status === 'deleted' ||
       record?.scan === null ||
       pending.has(name) ||
