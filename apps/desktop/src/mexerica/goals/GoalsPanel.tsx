@@ -47,7 +47,8 @@ export function GoalsPanel({
     },
     queryClient,
   )
-  if (read.data === null) return null
+  const result = read.data
+  if (result === null) return null
   const visible =
     read.data?.goals.filter((row) => {
       if (sessionId && row.sessionId !== sessionId) return false
@@ -86,14 +87,14 @@ export function GoalsPanel({
           {t('Retry')}
         </Button>
       )}
-      {read.data &&
+      {result &&
         (visible.length ? (
           <ul className="space-y-2">
             {visible.map((row) => (
               <GoalCard
                 key={row.id}
                 row={row}
-                sources={read.data.sources}
+                sources={result.sources}
                 busy={mutate.isPending}
                 agent={sessions.find(({ sessionId }) => row.sessionId === sessionId)?.title}
                 onOpen={() => onOpen(row.sessionId)}
@@ -104,10 +105,10 @@ export function GoalsPanel({
         ) : (
           <p className="text-[13px] text-secondary">{t('No goals yet.')}</p>
         ))}
-      {creating && read.data && (
+      {creating && result && (
         <GoalForm
           choices={sessions}
-          sources={read.data.sources}
+          sources={result.sources}
           pending={mutate.isPending}
           onSave={(goal) => mutate.mutate({ kind: 'createGoal', goal })}
           onClose={() => setCreating(false)}

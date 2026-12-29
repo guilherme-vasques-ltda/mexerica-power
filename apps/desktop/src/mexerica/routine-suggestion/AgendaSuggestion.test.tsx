@@ -249,6 +249,7 @@ test('a matching manual routine opens the existing one at confirmation', async (
     rows = [{ ...run, id: 'same', messageTemplate: instructions }]
     await press('Create automation')
     assert.equal(writes.length, 0)
+    for (let attempt = 0; !opened.length && attempt < 20; attempt++) await settle()
     assert.deepEqual(opened, ['same'])
   } finally {
     await app.close()
