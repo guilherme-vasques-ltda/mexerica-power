@@ -107,7 +107,7 @@ function ExpiredRow({
               <PocketCode command label={t('Command|noun')} value={asks.command} />
             )}
             {asks.changes && <FileChanges changes={asks.changes} />}
-            {asks.details !== undefined && <PocketCode label={t('Input')} value={asks.details} />}
+            {asks.details !== undefined && <PocketCode label={t('Data')} value={asks.details} />}
           </PocketMore>
         )}
       </div>

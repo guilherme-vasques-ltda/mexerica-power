@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import { applyEvent } from '../../components/agent/panel/applyEvent'
+import { ApprovalCardsContext } from '../../components/agent/panel/decisionAnswers'
 import { AuthorizationActionContext } from '../../components/agent/panel/parts'
 import { ToolPartView } from '../../components/agent/panel/ToolPartView'
 import { BotChatToolApproval } from '../../components/channels/BotChatToolApproval'
@@ -434,4 +435,42 @@ test('text hidden in a changed line is written out', async () => {
 
   for (const text of await everywhere({ title, input, step: { toolName: title, input, title } }))
     assert.match(text, /b\[U\+202E\]c\[U\+200E\]d\[U\+061C\]e\[U\+00AD\]f/)
+})
+
+test('conversation: a request that explains nothing offers to have it explained', async () => {
+  const part = live('Clean up', { title: 'Clean up' }, 'OpenAB tool request')
+  const shown = (askAgain?: true) =>
+    textOf(
+      <ApprovalCardsContext.Provider
+        value={
+          new Map([
+            [
+              'c',
+              {
+                waitId: 'w',
+                toolCallId: 'c',
+                toolName: 'tool',
+                askedAt: '2026-12-22T09:00:00Z',
+                status: 'waiting',
+                canAnswer: true,
+                askAgain,
+              },
+            ],
+          ])
+        }
+      >
+        <AuthorizationActionContext.Provider
+          value={{ activeToolCallId: 'c', readOnly: false, decide: () => {} }}
+        >
+          <ToolPartView part={part} now={0} />
+        </AuthorizationActionContext.Provider>
+      </ApprovalCardsContext.Provider>,
+    )
+  const card = await shown(true)
+
+  assert.match(card, /to explain/)
+  assert.match(card, /Deny/)
+  assert.doesNotMatch(card, /Approve/)
+  // An older server cannot take it back to the Agent.
+  assert.doesNotMatch(await shown(), /to explain/)
 })

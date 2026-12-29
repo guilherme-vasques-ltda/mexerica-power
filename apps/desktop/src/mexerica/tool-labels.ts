@@ -63,8 +63,46 @@ function known(tool: string): string | null {
   }
 }
 
+/**
+ * What tools of any connected app are often called, in the person's language. A name that says
+ * nothing without its input, such as `read` or `write`, stays out: approvals know it by that name.
+ */
+function common(tool: string): string | null {
+  switch (tool.toLowerCase().replaceAll('-', '_')) {
+    case 'share':
+      return t('Share')
+    case 'search':
+      return t('Search')
+    case 'send':
+      return t('Send')
+    case 'create':
+      return t('Create')
+    case 'delete':
+      return t('Delete')
+    case 'send_message':
+      return t('Send message')
+    case 'send_email':
+      return t('Send email')
+    case 'create_task':
+      return t('Create task')
+    case 'delete_task':
+      return t('Delete task')
+    case 'update_page':
+      return t('Update page')
+    case 'delete_page':
+      return t('Delete page')
+    case 'add_comment':
+      return t('Add comment')
+    default:
+      return null
+  }
+}
+
 /** A tool's own name as words: `plugin_status` reads "Plugin status". */
 export function plain(tool: string): string {
+  const known = common(tool)
+
+  if (known) return known
   const words = tool
     .replace(/nuphos/giu, '')
     .replace(/[_-]+/gu, ' ')
