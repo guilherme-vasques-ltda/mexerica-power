@@ -231,7 +231,7 @@ if (mac) {
 }
 if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e reinício na mesma conversa', async () => {
   const { chromium } = await import('playwright-core')
-  const { email } = await pede('conta')
+  const { email } = await until('servidor de teste', () => pede('conta'), 180_000)
   site.novo = '0.185.0'; site.revoked = false; site.epoch = 0
   await install('0.185.0')
   let app = await open(IDLE)
@@ -271,9 +271,9 @@ if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e 
     page = nav.contexts()[0].pages().find((p) => !p.url().startsWith('devtools')); page.setDefaultTimeout(40_000)
     await sleep(8000); await conectores('8c')
   })
-  await passo('abrir a conversa com o Berga', async () => {
+  await passo('abrir a conversa com um Bot', async () => {
     await page.getByRole('button', { name: 'Bots', exact: true }).first().click(); await sleep(2000)
-    await page.locator('button:visible', { hasText: 'Conversar com o Berga' }).last().click(); await sleep(3000)
+    await page.locator(':visible').getByText('Laranjinha', { exact: true }).first().click(); await sleep(4000)
     if (await pular().count()) await pular().click(); await sleep(1500)
     await page.locator('[contenteditable=true]:visible').last().waitFor(); await foto('8d-conversa')
   })

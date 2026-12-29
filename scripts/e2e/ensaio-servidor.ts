@@ -45,7 +45,9 @@ const acoes: Record<string, (email: string) => Promise<unknown>> = {
     const usado = signInCode(email)!
     const { token } = await chama('POST', '/auth/email/verify-code', { email, code: usado })
 
-    await chama('POST', '/teams', { name: 'Ensaio' }, token)
+    const { team } = await chama('POST', '/teams', { name: 'Ensaio' }, token)
+
+    await chama('POST', '/agent/bots', { teamId: team.id, title: 'Laranjinha', avatar: '02-leonardo' }, token)
     const me = await chama('GET', '/auth/me', undefined, token)
 
     contas.set(email, { token, userId: me.user?.id ?? me.id, usado })
