@@ -9,7 +9,6 @@ import {
   conversationSessionConfig,
   restoreSessionConfigForWrite,
   sessionConfigView,
-  shouldPrewarm,
 } from './session-config'
 import { catalogSessionConfig, offeredSessionConfig, namedModel } from './session-config-catalog'
 import {
@@ -499,18 +498,6 @@ test('a confirmed pick that differs from the start settings wins on the chip and
   ).toEqual({ model: 'c', effort: 'maximum', fast: 'on' })
   expect(storedPick({ runtimeDefaults: { model: 'a' } })).toEqual({ model: 'a' })
   expect(storedPick()).toEqual({})
-})
-
-test('prewarms only the owner’s recently active conversations', () => {
-  const now = Date.parse('2026-10-29T12:00:00Z')
-  const recent = { userId: 'owner', lastActiveAt: new Date(now - 30 * 60 * 1000) }
-  const old = { userId: 'owner', lastActiveAt: new Date(now - 2 * 24 * 60 * 60 * 1000) }
-
-  expect(shouldPrewarm(recent, 'owner', now)).toBe(true)
-  expect(shouldPrewarm(old, 'owner', now)).toBe(false)
-  expect(shouldPrewarm(recent, 'viewer', now)).toBe(false)
-  // A legacy doc without lastActiveAt fails closed instead of throwing.
-  expect(shouldPrewarm({ userId: 'owner' } as typeof recent, 'owner', now)).toBe(false)
 })
 
 test('Pi catalog choices and saved settings do not stand in for an unconfirmed active model', async () => {

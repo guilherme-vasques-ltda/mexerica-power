@@ -96,8 +96,8 @@ export const agentApi = {
     agentRuntime: AgentProvider
     withChildren?: boolean
   }) => window.api.agentImportLocalSession(args),
-  agentGetSessionConfig: (sessionId: string, teamId: string) =>
-    window.api.agentGetSessionConfig(sessionId, teamId),
+  agentGetSessionConfig: (sessionId: string, teamId: string, writing?: boolean) =>
+    window.api.agentGetSessionConfig(sessionId, teamId, writing),
   agentGetConversationParticipants: (sessionId: string, teamId?: string) =>
     window.api.agentGetConversationParticipants(sessionId, teamId),
   agentInviteConversationParticipants: (

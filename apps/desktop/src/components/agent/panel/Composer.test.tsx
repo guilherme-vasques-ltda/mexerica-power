@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { mock, test } from 'bun:test'
+import { mock, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, StrictMode, useState } from 'react'
 
@@ -1186,6 +1186,70 @@ test('the suggestion request waits for an empty editor outside composition, incl
     assert.equal(ready, undefined)
   } finally {
     await close()
+    clearComposerDrafts()
+  }
+})
+
+test('writing in a chat asks once for its agent to start, and says nothing of the text', async () => {
+  const read = spyOn(window.api, 'agentGetSessionConfig')
+  const warms = () => read.mock.calls.filter((call) => call[2])
+  const open = async (sessionId: string, device: object = {}, foreign = false) => {
+    const value = { ...runtime, local: { ...runtime.local, ...device } }
+
+    claimComposerDrafts('u')
+    saveComposerDraft(sessionId, { text: 'Kept draft', filePaths: [], folderPaths: [] })
+    const { host, close } = await mount(
+      <Composer
+        {...chat}
+        modelSession={foreign ? undefined : { ...session, sessionId }}
+        runtimeControl={{ ...control, value, options: [value] }}
+        draftKey={sessionId}
+      />,
+    )
+    const editor = host.querySelector<HTMLElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    const type = async (text: string) =>
+      act(async () => {
+        editor.textContent = text
+        editor.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+
+    return { host, close, editor, type }
+  }
+
+  try {
+    const own = await open('typed-chat')
+
+    assert.equal(own.editor.textContent, 'Kept draft')
+    await act(async () => own.editor.focus())
+    await own.type('')
+    assert.equal(warms().length, 0, 'a restored draft, focus and clearing it start nothing')
+    await own.type('S')
+    await own.type('Secret plan')
+    assert.deepEqual(warms(), [['typed-chat', 'team', true]])
+    await own.close()
+    for (const [name, device, foreign] of [
+      ['box-chat', { box: { provider: 'instabox' } }, false],
+      ['offline-chat', { online: false }, false],
+      ['foreign-chat', {}, true],
+    ] as const) {
+      const other = await open(name, device, foreign)
+
+      await other.type('Hello')
+      await other.close()
+      assert.equal(warms().length, 1, name)
+    }
+    const sent = await open('sent-chat')
+
+    await act(async () =>
+      sent.host.querySelector<HTMLButtonElement>('[aria-label="Send"]')?.click(),
+    )
+    await sent.type('And another')
+    await sent.close()
+    assert.equal(warms().length, 1, 'the sent message started the agent')
+  } finally {
+    read.mockRestore()
     clearComposerDrafts()
   }
 })
