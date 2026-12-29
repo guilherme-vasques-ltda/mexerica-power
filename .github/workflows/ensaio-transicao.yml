@@ -65,6 +65,8 @@ jobs:
         include:
           - os: macos-26
             chave: prova-mac-2
+          - os: windows-2025
+            chave: prova-win-1
     defaults:
       run:
         shell: bash

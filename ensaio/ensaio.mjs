@@ -250,7 +250,7 @@ if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e 
     await page.getByRole('button', { name: 'Aceitar e continuar' }).click(); await sleep(15_000)
     await foto('8a-entrou')
   })
-  const pular = page.getByRole('button', { name: 'Pular guia' })
+  const pular = () => page.getByRole('button', { name: 'Pular guia' })
   const conectores = async (n) => {
     await page.getByRole('button', { name: 'Catálogo', exact: true }).click()
     const tela = page.locator('main.plugins-page:visible')
@@ -274,7 +274,7 @@ if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e 
   await passo('abrir a conversa com o Berga', async () => {
     await page.getByRole('button', { name: 'Bots', exact: true }).first().click(); await sleep(2000)
     await page.locator('button:visible', { hasText: 'Conversar com o Berga' }).last().click(); await sleep(3000)
-    if (await pular.count()) await pular.click(); await sleep(1500)
+    if (await pular().count()) await pular().click(); await sleep(1500)
     await page.locator('[contenteditable=true]:visible').last().waitFor(); await foto('8d-conversa')
   })
   await passo('computador registrado e livre', () => until('servidor dizer livre', async () => (await pede('estado', email)).idle === true, 120_000))
