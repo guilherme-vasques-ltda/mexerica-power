@@ -1,6 +1,6 @@
 // The conversations of a deleted account. The ones only the person could open go whole, with what
 // hangs from them. Where other people go on, what the person wrote there loses its text and the
-// message stays in its place. Off by default: see config/mexerica-account-chats.ts.
+// message stays in its place. Off by default: see config/mexerica-account-erasure.ts.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { withTranscriptWriteLock } from '@/lib/agent/db/transcript-write-lock'
 import { purgeConversationAttribution } from '@/lib/agent/memory-slots/attribution-db'
@@ -21,7 +21,6 @@ export const REMOVED_MESSAGE_TEXT = 'Message removed'
 
 const name = 'account-chats'
 const chats = 'agent_conversations'
-const devices = 'agent_devices'
 const MESSAGES = ['agent_messages', REWOUND_MESSAGES_COLLECTION]
 const BATCH = 500
 /** A report about the person waits for its own decision and its own deadline. */
@@ -198,79 +197,60 @@ async function removeSharedTexts(target: Target, except: string[]) {
     })
 }
 
-/** The last address and country each of the person's computers was seen from. */
-const origins = ({ id }: Target) => ({
-  userId: sameId(id),
-  lastSeen: { $exists: true },
+const left = async (target: Target, ids: string[]) => ({
+  ...(await countSteps(privateSteps(target, ids))),
+  shared_texts: await countIn(written(target, ids)),
+  shared_notices: await countIn(notices(target, ids)),
 })
 
-export function accountChats(sharedText: 'remove' | 'keep'): Domain {
-  const left = async (target: Target, ids: string[]) => ({
-    ...(await countSteps(privateSteps(target, ids))),
-    ...(sharedText === 'remove'
-      ? {
-          shared_texts: await countIn(written(target, ids)),
-          shared_notices: await countIn(notices(target, ids)),
-        }
-      : {}),
-    [`${devices}.lastSeen`]: await collection(devices).countDocuments(origins(target)),
-  })
+export const accountChats: Domain = {
+  name,
+  kind: 'account',
+  collections: [chats, ...MESSAGES, ...CHILDREN.map(([row]) => row)],
+  async discover(target) {
+    const ids = await privateSessions(target)
 
-  return {
-    name,
-    kind: 'account',
-    collections: [chats, devices, ...MESSAGES, ...CHILDREN.map(([row]) => row)],
-    async discover(target) {
-      const ids = await privateSessions(target)
+    return {
+      counts: await left(target, ids),
+      refs: { sessions: ids.map((id) => ({ id })) },
+    }
+  },
+  effects: (target, manifest) => [
+    {
+      key: `chats:${target.id}`,
+      run: async () => {
+        const ids = await privateSessions(target, saved(manifest))
 
-      return {
-        counts: await left(target, ids),
-        refs: { sessions: ids.map((id) => ({ id })) },
-      }
-    },
-    effects: (target, manifest) => [
-      {
-        key: `chats:${target.id}`,
-        run: async () => {
-          const ids = await privateSessions(target, saved(manifest))
+        await revokeSessionTokens(ids, 'deleted')
+        await eraseTriggers({
+          _id: '',
+          teamId: '',
+          userId: target.id,
+          sessionIds: ids,
+        })
+        for (const id of ids) await purgeConversationAttribution(id)
+        await removeSharedTexts(target, ids)
 
-          await revokeSessionTokens(ids, 'deleted')
-          await eraseTriggers({
-            _id: '',
-            teamId: '',
-            userId: target.id,
-            sessionIds: ids,
-          })
-          for (const id of ids) await purgeConversationAttribution(id)
-          if (sharedText === 'remove') await removeSharedTexts(target, ids)
-
-          return true
-        },
+        return true
       },
-    ],
-    async erase(target, manifest, session) {
-      const ids = await privateSessions(target, saved(manifest))
+    },
+  ],
+  async erase(target, manifest, session) {
+    const ids = await privateSessions(target, saved(manifest))
 
-      await runSteps(privateSteps(target, ids), session)
-      // A chat of the team's forgets the Bots that went.
-      for (const field of ['agentSessionIds', 'guestAgentIds'])
-        await collection(chats).updateMany(
-          { [field]: { $in: ids } },
-          { $pull: { [field]: { $in: ids } } as never },
-          { session },
-        )
-      await collection(devices).updateMany(
-        origins(target),
-        { $unset: { lastSeen: '' } },
+    await runSteps(privateSteps(target, ids), session)
+    // A chat of the team's forgets the Bots that went.
+    for (const field of ['agentSessionIds', 'guestAgentIds'])
+      await collection(chats).updateMany(
+        { [field]: { $in: ids } },
+        { $pull: { [field]: { $in: ids } } as never },
         { session },
       )
-    },
-    residue: async (target, manifest) =>
-      left(target, await privateSessions(target, saved(manifest))),
-    stale: async (target, manifest) => {
-      const known = new Set(saved(manifest))
+  },
+  residue: async (target, manifest) => left(target, await privateSessions(target, saved(manifest))),
+  stale: async (target, manifest) => {
+    const known = new Set(saved(manifest))
 
-      return (await privateSessions(target)).some((id) => !known.has(id))
-    },
-  }
+    return (await privateSessions(target)).some((id) => !known.has(id))
+  },
 }

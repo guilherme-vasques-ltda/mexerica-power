@@ -5,7 +5,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { REMOVED_MESSAGE_TEXT, accountChats } from './account-chats'
 import { DAY, NOW, ago, col, count, reset, seedTeam, seedUser } from './fixtures'
-import { ORIGIN_DOMAINS, countAccountChats, eraseOriginData, originDomains } from './run'
+import { ORIGIN_DOMAINS, countFullAccounts, eraseOriginData, originDomains } from './run'
 import { jobs } from './store'
 
 import type { Domain } from './types'
@@ -13,10 +13,7 @@ import type { ObjectId } from 'mongodb'
 
 const none = () => []
 const later = (days: number) => new Date(NOW.getTime() + days * DAY)
-const withChats = (sharedText: 'remove' | 'keep' = 'remove', chats = accountChats(sharedText)) => [
-  ...ORIGIN_DOMAINS,
-  chats,
-]
+const withChats = (chats: Domain = accountChats) => [...ORIGIN_DOMAINS, chats]
 const erase = (domains: Domain[] = withChats(), now = NOW) => eraseOriginData(now, domains, none)
 
 async function request(user: ObjectId) {
@@ -244,8 +241,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the conversations of a deleted a
   test('is off unless a server asks for it', async () => {
     const w = await world()
 
-    expect(originDomains({ mode: 'off', sharedText: 'remove' })).toBe(ORIGIN_DOMAINS)
-    expect(originDomains({ mode: 'count', sharedText: 'remove' })).toBe(ORIGIN_DOMAINS)
+    expect(originDomains({ mode: 'off' })).toBe(ORIGIN_DOMAINS)
+    expect(originDomains({ mode: 'count' })).toBe(ORIGIN_DOMAINS)
     expect(originDomains()).toBe(ORIGIN_DOMAINS)
     await erase(originDomains())
     expect(await count('agent_conversations', { sessionId: { $in: w.mine } })).toBe(3)
@@ -255,18 +252,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the conversations of a deleted a
   test('count says how much it would take, and writes nothing', async () => {
     await world()
     const before = await dump([...KEPT, 'agent_devices'])
-    const [report] = await countAccountChats(NOW, {
-      mode: 'count',
-      sharedText: 'remove',
-    })
+    const [report] = await countFullAccounts(NOW)
 
-    expect(report?.counts).toMatchObject({
+    expect(report?.counts['account-computers']).toMatchObject({ agent_devices: 1 })
+    expect(report?.counts['account-chats']).toMatchObject({
       agent_conversations: 3,
       agent_messages: 3,
       agent_reminders: 3,
       shared_texts: 4,
       shared_notices: 1,
-      'agent_devices.lastSeen': 1,
     })
     expect(await dump([...KEPT, 'agent_devices'])).toBe(before)
     expect(await jobs().countDocuments({})).toBe(0)
@@ -309,18 +303,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the conversations of a deleted a
 
     for (const kept of ['bia notice', 'the agent answers']) expect(texts).toContain(kept)
     expect(await count('agent_messages', { 'parts.text': 'bia secret alone' })).toBe(3)
-    expect(await count('agent_devices', { lastSeen: { $exists: true } })).toBe(1)
-    expect(
-      await count('agent_devices', {
-        userId: w.bia.toHexString(),
-        'lastSeen.country': 'BR',
-      }),
-    ).toBe(1)
   })
 
   test('a stop halfway changes nothing twice and is finished by the next run', async () => {
     const w = await world()
-    const real = accountChats('remove')
+    const real = accountChats
     const stopping: Domain = {
       ...real,
       erase: async (...args) => {
@@ -329,7 +316,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the conversations of a deleted a
       },
     }
 
-    await erase(withChats('remove', stopping))
+    await erase(withChats(stopping))
     // The transaction undid the deletion; the texts had already gone.
     expect(await count('agent_conversations', { sessionId: { $in: w.mine } })).toBe(3)
     await erase(withChats(), later(1))
@@ -348,15 +335,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the conversations of a deleted a
     expect(Object.values(manifest.counts).reduce((a, b) => a + b, 0)).toBe(0)
     expect(await real.effects!(target, manifest)[0]!.run()).toBe(true)
     expect(await dump(KEPT)).toBe(after)
-  })
-
-  test('keep leaves the words in the conversations other people go on using', async () => {
-    const w = await world()
-
-    await erase(withChats('keep'))
-    expect(await count('agent_conversations', { sessionId: { $in: w.mine } })).toBe(0)
-    expect(await count('agent_messages', { 'parts.text': 'ana secret group' })).toBe(1)
-    expect(await count('agent_messages', { 'parts.text': 'ana secret open' })).toBe(1)
   })
 
   test('a team the person owned alone waits for its own erasure and goes with its conversations', async () => {

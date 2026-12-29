@@ -10,8 +10,8 @@ import { logError, logEvent } from '@/lib/observability'
 
 import { TEAM_RETENTION_MS } from '../retention'
 
-import { accountChats } from './account-chats'
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
+import { FULL_ACCOUNT_DOMAINS, stillPending } from './account-full'
 import { accountTeams, deletionRequests } from './account-teams'
 import { COPIES_VERSION } from './anonymize'
 import { accountOAuthPending, mexericaData, teamOAuthPending } from './before-parent'
@@ -56,17 +56,20 @@ export const ORIGIN_DOMAINS: Domain[] = [
   mexericaData('account'),
 ]
 
-/** The domains of this server: the conversations of a deleted account only when it asks for them. */
-export function originDomains(settings = config.mexericaAccountChats) {
-  return settings.mode === 'erase'
-    ? [...ORIGIN_DOMAINS, accountChats(settings.sharedText)]
-    : ORIGIN_DOMAINS
+/** The domains of this server: all a deleted account keeps only when it asks for that. */
+export function originDomains(settings = config.mexericaAccountErasure) {
+  return settings.mode === 'erase' ? [...ORIGIN_DOMAINS, ...FULL_ACCOUNT_DOMAINS] : ORIGIN_DOMAINS
 }
+
+const waitsFor = (kind: Kind, domains: Domain[]) =>
+  kind === 'account' && FULL_ACCOUNT_DOMAINS.every((domain) => domains.includes(domain))
+    ? stillPending(pendingCollections(kind))
+    : pendingCollections(kind)
 
 export const planFor = (
   kind: Kind,
   domains = originDomains(),
-  pending = pendingCollections,
+  pending: (kind: Kind) => string[] = (each) => waitsFor(each, domains),
 ): Plan => ({
   domains: domains.filter((domain) => domain.kind === kind),
   parent: kind === 'team' ? teamParent : accountParent,
@@ -148,7 +151,7 @@ async function reopen(domains: Domain[]) {
 export async function eraseOriginData(
   now = new Date(),
   domains = originDomains(),
-  pending = pendingCollections,
+  pending?: (kind: Kind) => string[],
 ) {
   const result = { done: 0, held: 0, superseded: 0 }
 
@@ -189,20 +192,18 @@ export async function eraseOriginData(
   return result
 }
 
-/** What erasing the conversations of each due account would take. Reads only. */
-export async function countAccountChats(now = new Date(), settings = config.mexericaAccountChats) {
-  const report: { job: string; counts: Record<string, number> }[] = []
+/** What erasing all of each due account would take, by eraser. Reads only. */
+export async function countFullAccounts(now = new Date()) {
+  const report: { job: string; counts: Record<string, Record<string, number>> }[] = []
 
   for (const { kind, id, generation } of await due(now)) {
     if (kind !== 'account') continue
     const job = jobId(kind, id, generation)
-    const { counts } = await accountChats(settings.sharedText).discover({
-      kind,
-      id,
-      oid: new ObjectId(id),
-      jobId: job,
-      now,
-    })
+    const target: Target = { kind, id, oid: new ObjectId(id), jobId: job, now }
+    const counts: Record<string, Record<string, number>> = {}
+
+    for (const domain of FULL_ACCOUNT_DOMAINS)
+      counts[domain.name] = (await domain.discover(target)).counts
 
     report.push({ job, counts })
   }
@@ -219,9 +220,9 @@ export async function originErasurePass(now = new Date()) {
   })
   if (!enabled) return
   try {
-    if (config.mexericaAccountChats.mode === 'count')
-      logEvent('info', 'mexerica.account_chats.dry_run', {
-        due: await countAccountChats(now),
+    if (config.mexericaAccountErasure.mode === 'count')
+      logEvent('info', 'mexerica.account_full.dry_run', {
+        due: await countFullAccounts(now),
       })
     if (!apply) {
       logEvent('info', 'mexerica.origin_erasure.dry_run', { due: await dryRunOriginErasure(now) })
