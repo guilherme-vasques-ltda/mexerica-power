@@ -254,3 +254,18 @@ test('conversation: a bare name repeated as the title approves nothing', async (
     assert.doesNotMatch(await inConversation(live(name, { title: name }, name)), /Approve/)
   assert.doesNotMatch(await inConversation(live('tool', { repo: 'shop' }, 'tool')), /Approve/)
 })
+
+test("conversation: the server's own line is read whole beside its other fields", async () => {
+  const title = `Allow on MacBook da Ana: ${'tar czf /tmp/a.tgz ~/Projects && '.repeat(4)}rm -rf ~/Projects`
+  const input = { title, deviceId: 'device-1', access: 'command' }
+
+  // With a current server, and with an older one, which sends no title.
+  for (const sent of [title, undefined])
+    for (const name of ['local_exec', 'neon_change']) {
+      const card = await inConversation(live(name, input, sent, 'openab:c'))
+
+      assert.ok(card.includes(title))
+      assert.doesNotMatch(card, /device-1/)
+      assert.match(card, /Approve/)
+    }
+})

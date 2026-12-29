@@ -103,7 +103,7 @@ const starts = (whole: string, text: string) =>
 const isOwnCard = ({ toolCallId, approval }: Step) =>
   approval?.id?.replace(/^openab:/u, '') === toolCallId
 
-/** Whether a title that is the whole input is the server's own line, not one a Bot wrote. */
+/** Whether the input's title is the server's own line, not one a Bot wrote. */
 const isServerLine = (step: Step, title: string) =>
   // An older server sends no title.
   step.approval?.title === undefined ? isOwnCard(step) : step.approval.title.trim() === title
@@ -121,7 +121,7 @@ export function stepAsks(
   const fields = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
   const { command } = split(input)
   const title =
-    typeof fields.title === 'string' && Object.keys(fields).length === 1
+    typeof fields.title === 'string' && (isOwnCard(step) || Object.keys(fields).length === 1)
       ? fields.title.trim()
       : undefined
 
