@@ -122,7 +122,12 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
   app.get('/:projectId/workflows/workflow-templates', workflowOnly, project, async (c) => {
     await visible(c, c.req.valid('param').projectId)
 
-    return c.json({ templates: workflowTemplates(config.mexericaWorkflowRepairs) })
+    const confirmationWait = config.mexericaWorkflowConfirmations
+
+    return c.json({
+      templates: workflowTemplates(config.mexericaWorkflowRepairs, confirmationWait),
+      ...(confirmationWait ? { confirmationWait } : {}),
+    })
   })
   app.get('/:projectId/workflows/stopped-automations', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
@@ -170,7 +175,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const { input, automationId } = c.req.valid('json')
+      const { input, automationId, confirmationRequest } = c.req.valid('json')
 
       return c.json(
         present(
@@ -182,6 +187,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               workflowId,
               startedBy: who.userId,
               ...(input === undefined ? {} : { input }),
+              ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
               ...(automationId === undefined ? {} : { automationId }),
             },
             live.now(),

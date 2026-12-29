@@ -240,6 +240,14 @@ A workflow is a short sequence of steps that runs inside one project, with an Ag
 - **When the project is deleted:** its open runs are cancelled, in about 30 seconds. The workflows are not erased, but none of them starts again.
 - **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Agents report finished agent stages and can start an enabled workflow only from the workflow's own conversation; a step handed to another Agent is reported from that Agent's conversation.
 
+
+### Wait for a signed confirmation
+
+- Choose **Wait for a confirmation** in Workflows when the server enables workflow confirmations. Choose a signed webhook that the workflow's owner owns in this team, the expected event, and a time limit. Use the exact order or request reference when starting the run. The same reference can belong to more than one run.
+- The integration sends the order reference, run, step and attempt shown for that run. The first attempt and first round are zero in the delivery contract. Resuming the wait starts a new round. An old notice about order 482 stays with the old round and leaves the new deadline alone. A notice that cannot identify its attempt requires review. Pausing, skipping or cancelling still counts after an external notice arrives.
+- The history shows when a notice arrived and when it was used. A notice can arrive before the step starts if it names the run and the exact upcoming attempt. It must still be valid when the wait starts. The Agent stays at rest during the wait. A separate human approval still needs a person.
+- Use **Resume** to begin a new wait, **Skip this step** after pausing to continue by decision, or **Cancel run** to end it. If a source changes or loses access, confirm its configuration before trying again. An accepted notice never starts a second continuation on retry. For an effect with an uncertain result in a later step, check what happened before repeating it.
+
 ## One-time checks
 
 A one-time check looks at one web address once, at the time you choose, and writes the result in the conversation. It does not wake the Agent and uses no AI.

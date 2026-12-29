@@ -2,6 +2,7 @@
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 
 import { cancelledStageView } from './cancel'
+import { presentConfirmation } from './confirmation/present'
 import { failureView } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
 
@@ -48,6 +49,8 @@ function runStage(stage: StageDef, showInstructions: boolean, showPrompt: boolea
       return { ...base, kind, gate: {} }
     case 'notify':
       return { ...base, kind, message: '' }
+    case 'confirmation_wait':
+      return { ...base, kind }
     case 'repair_action':
       return { ...base, kind, action: stage.action }
   }
@@ -91,6 +94,7 @@ export function presentRun(
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
     failure,
+    ...presentConfirmation(workflowRun, viewer, !hidden),
     setAside: (workflowRun.setAside ?? []).map(({ stageKey, choice }) => ({ stageKey, choice })),
     stepBots: (workflowRun.stepBots ?? []).map(({ stageKey, sessionId, userId }) => ({
       stageKey,
