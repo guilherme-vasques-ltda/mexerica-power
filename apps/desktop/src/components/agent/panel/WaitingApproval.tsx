@@ -4,8 +4,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useState } from 'r
 import { api } from '../../../api'
 import { locale } from '../../../i18n'
 import { isNameless, whatItAsks } from '../../../mexerica/approvals/what-it-asks'
-import { UnknownApproval } from '../../../mexerica/approvals/UnknownApproval'
-import { approvalSentence } from '../../../mexerica/chat/approval-copy'
+import { ApprovalCard } from '../../../mexerica/approvals/ApprovalCard'
 import { approvalMarks } from '../../../mexerica/outside-signals/approval-marks'
 import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
 import { useToolApproval } from '../../channels/useToolApproval'
@@ -85,28 +84,23 @@ export function WaitingApproval({
   if (!drawn) return null
   if (!whole)
     return (
-      <div
-        data-decision-card=""
+      <ApprovalCard
         data-tool-call-id={toolCallId}
-        className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2.5 text-[12.5px] text-main"
-      >
-        {approvalSentence(
+        name={name}
+        action={
           whatItAsks({
             title: call?.title ?? card.action?.title,
             description: card.action?.description,
-          }).action,
-          name,
-        )}
-        {!reply.result?.ok && (
-          <UnknownApproval
-            partial
-            disabled={reply.sending}
-            onAskAgain={card.askAgain ? () => void reply.decide('again') : undefined}
-            onDeny={() => void reply.decide('reject')}
-          />
-        )}
-        <ApprovalReplyStatus {...reply} />
-      </div>
+          }).action
+        }
+        known={false}
+        partial
+        status={<ApprovalReplyStatus {...reply} />}
+        disabled={reply.sending}
+        answered={reply.result?.ok}
+        onDeny={() => void reply.decide('reject')}
+        onAskAgain={card.askAgain ? () => void reply.decide('again') : undefined}
+      />
     )
 
   return (
@@ -118,6 +112,7 @@ export function WaitingApproval({
         activeToolCallId: answered ? null : toolCallId,
         decide: (_id, choice) => void reply.decide(choice === 'once' ? 'allow' : 'reject'),
         loadNativeCuaSummary,
+        problem: !answered && <ApprovalReplyStatus {...reply} />,
         explain: (id) => api.agentExplainToolApproval(sessionId, id, teamId, locale),
       }}
     >
@@ -140,7 +135,7 @@ export function WaitingApproval({
             },
           }}
         />
-        <ApprovalReplyStatus {...reply} />
+        {answered && <ApprovalReplyStatus {...reply} />}
       </div>
     </AuthorizationActionContext.Provider>
   )

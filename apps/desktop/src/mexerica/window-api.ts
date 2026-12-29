@@ -112,7 +112,8 @@ import type { ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { OIncognitoPreview, Provisioned, ReservedArchived } from './reserved-bots/client'
-import type { UnsentFolders } from '../../shared/mexerica/disk-space'
+import type { Cleanup, ReadySpace } from '../../shared/mexerica/disk-cleanup'
+import type { DiskAreaId, UnsentFolders } from '../../shared/mexerica/disk-space'
 import type { Maintenance, MaintenanceRun } from '../../shared/mexerica/specialists'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
@@ -538,6 +539,15 @@ type MexericaBridge = AiBridge & {
   ): Promise<MaintenanceRun>
   /** Folders with work not sent, from this computer itself; empty for another one or an old scan. */
   mexericaMaintenanceFolders(deviceId: string, scan: number): Promise<UnsentFolders>
+  /** What of that analysis can be removed, by area; null when it is another computer. */
+  mexericaMaintenanceReady(deviceId: string, scan: number): Promise<ReadySpace | null>
+  /** Asks the person in a system dialog and removes only that; null when they did not approve. */
+  mexericaMaintenanceClean(
+    teamId: string,
+    deviceId: string,
+    scan: number,
+    ids: DiskAreaId[],
+  ): Promise<Cleanup | null>
   mexericaPlanStatusRules(teamId: string, botId: string): Promise<StatusRule[]>
   mexericaRevokePlanStatus(teamId: string, botId: string, id: string): Promise<boolean>
   mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>

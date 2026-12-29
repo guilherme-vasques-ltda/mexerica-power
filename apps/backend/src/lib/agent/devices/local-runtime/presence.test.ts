@@ -46,6 +46,22 @@ describe('redis presence store', () => {
     expect(calls).toHaveLength(2)
   })
 
+  test('a computer asked for more than once in a tick is read and parsed once', async () => {
+    stalled = false
+    calls.length = 0
+    stored.set(key('d1'), JSON.stringify({ conn: 'c1', seenAt: 1 }))
+    stored.set(key('d3'), JSON.stringify({ conn: 'c3', seenAt: 3 }))
+    const store = createRedisPresenceStore()
+
+    const [first, other, again, last] = await Promise.all(
+      ['d1', 'd2', 'd1', 'd3'].map((d) => store.get('u1', d)),
+    )
+
+    expect(calls).toEqual([[key('d1'), key('d2'), key('d3')]])
+    expect(again).toBe(first!)
+    expect([first?.conn, other, last?.conn]).toEqual(['c1', null, 'c3'])
+  })
+
   test('a timed-out batch reads as absent for every caller', async () => {
     stalled = true
     const store = createRedisPresenceStore()

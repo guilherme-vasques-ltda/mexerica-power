@@ -6,12 +6,13 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { isAgentCaller } from '@/mexerica/berga/guard'
-import { analyzeSpace, maintenanceDeps } from '@/mexerica/specialists/maintenance'
+import { analyzeSpace, keepCleanup, maintenanceDeps } from '@/mexerica/specialists/maintenance'
+import { diskCleanup } from '@/mexerica/specialists/report'
 import { requireAuth } from '@/middleware/auth/core'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import type { MaintenanceDeps } from '@/mexerica/specialists/maintenance'
-import type { SpecialistRun } from '@/mexerica/specialists/store'
+import type { SpecialistCleanup, SpecialistRun } from '@/mexerica/specialists/store'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
@@ -21,6 +22,15 @@ const setBody = z.object({ on: z.boolean() }).strict()
 const analyzeBody = z
   .object({ deviceId: z.string().min(1).max(200), scan: z.number().int().nonnegative().optional() })
   .strict()
+
+const cleanupBody = diskCleanup.extend({ deviceId: z.string().min(1).max(200) }).strict()
+
+const shownCleanup = ({ _id, device, cleanup, at }: SpecialistCleanup) => ({
+  id: _id.toHexString(),
+  device,
+  ...cleanup,
+  at: at.toISOString(),
+})
 
 const shown = ({ _id, askedBy, device, report, at }: SpecialistRun) => ({
   id: _id.toHexString(),
@@ -58,17 +68,18 @@ export function createSpecialistRoutes(deps: MaintenanceDeps = maintenanceDeps) 
   routes.get('/capabilities', requireAuth, (c) => {
     available()
 
-    return c.json({ maintenance: 1 })
+    return c.json({ maintenance: 1, ...(deps.cleanup() ? { cleanup: 1 } : {}) })
   })
 
   routes.get('/maintenance', requireAuth, async (c) => {
     const scope = await person(c)
-    const [on, runs] = await Promise.all([
+    const [on, runs, cleanups] = await Promise.all([
       deps.store.isOn(scope.userId, 'maintenance'),
       deps.store.list(scope, 'maintenance'),
+      deps.store.listCleanups(scope, 'maintenance'),
     ])
 
-    return c.json({ on, runs: runs.map(shown) })
+    return c.json({ on, runs: runs.map(shown), cleanups: cleanups.map(shownCleanup) })
   })
 
   routes.put('/maintenance', requireAuth, async (c) => {
@@ -85,6 +96,13 @@ export function createSpecialistRoutes(deps: MaintenanceDeps = maintenanceDeps) 
     const { deviceId, scan } = await body(c, analyzeBody)
 
     return c.json(shown(await analyzeSpace(scope, deviceId, 'person', scan, deps)), 201)
+  })
+
+  routes.post('/maintenance/cleanups', requireAuth, async (c) => {
+    const scope = await person(c)
+    const { deviceId, ...cleanup } = await body(c, cleanupBody)
+
+    return c.json(shownCleanup(await keepCleanup(scope, deviceId, cleanup, deps)), 201)
   })
 
   return routes

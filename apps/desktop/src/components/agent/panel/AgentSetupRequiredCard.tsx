@@ -1,9 +1,9 @@
-import { KeyRound } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
+import { PocketCard } from '../../../mexerica/pocket/PocketCard'
 import { Button } from '../../ui/button'
 import { toast } from '../../ui/toast'
 
@@ -96,85 +96,86 @@ export function AgentSetupRequiredCard({
   }
 
   return (
-    <div className="rounded-md border border-action-primary/30 bg-action-primary/[0.07] px-3.5 py-3 flex flex-col gap-2">
-      <div className="flex items-center gap-2 text-[13.5px] font-medium text-main">
-        <KeyRound className="h-4 w-4 text-secondary" strokeWidth={1.8} />
-        <span>
-          {reason === 'reauthentication' || !failed
-            ? t('Sign in again to continue')
-            : t('Connect a runtime to get started')}
-        </span>
-      </div>
-      <p className="text-[13px] leading-relaxed text-secondary">
-        {ask === 'asked' && signInRequest
-          ? t('{name} asked you to sign this runtime in. Their message runs once you do.', {
-              name: signInRequest.requesterName,
-            })
-          : route.kind === 'none'
-            ? message
-            : t('This runtime needs to be signed in again before it can answer.')}
-      </p>
-      {route.kind === 'cli' && (
-        <AgentSignInButton
-          teamId={teamId}
-          route={route}
-          label={t('Sign in again')}
-          onSignedIn={signedIn}
-        />
-      )}
-      {route.kind === 'dialog' && (
-        <div>
+    <PocketCard
+      agentId={sessionId}
+      title={
+        reason === 'reauthentication' || !failed
+          ? t('Sign in again to continue')
+          : t('Connect a runtime to get started')
+      }
+      details={details && <p className="whitespace-pre-wrap break-words font-mono">{details}</p>}
+    >
+      <div className="flex flex-col items-start gap-3">
+        <p className="text-[13px] leading-relaxed text-secondary">
+          {ask === 'asked' && signInRequest
+            ? t('{name} asked you to sign this runtime in. Their message runs once you do.', {
+                name: signInRequest.requesterName,
+              })
+            : route.kind === 'none'
+              ? message
+              : t('This runtime needs to be signed in again before it can answer.')}
+        </p>
+        {route.kind === 'cli' && (
           <AgentSignInButton
             teamId={teamId}
             route={route}
-            label={retryText ? t('Sign in and resend') : t('Sign in')}
+            label={t('Sign in again')}
             onSignedIn={signedIn}
           />
-        </div>
-      )}
-      {route.kind === 'ask' && ask === 'requester' && signInRequest && (
-        <p className="text-[13px] leading-relaxed text-secondary">
-          {t('Asked {name}. Your message will run once they sign in.', {
-            name: signInRequest.askedName,
-          })}
-        </p>
-      )}
-      {route.kind === 'ask' && ask !== 'requester' && canAsk && (
-        <div>
-          <Button size="sm" variant="primary" disabled={sending} onClick={() => void askToSignIn()}>
-            {route.name ? t('Ask {name} to sign in', { name: route.name }) : t('Ask to sign in')}
-          </Button>
-        </div>
-      )}
-      {route.kind === 'ask' && ask !== 'requester' && !canAsk && (
-        <p className="text-[13px] leading-relaxed text-secondary">
-          {route.name
-            ? t('Ask {name} to sign this runtime in, then resend your message.', {
-                name: route.name,
-              })
-            : t('Ask a team administrator to reconnect this runtime.')}
-        </p>
-      )}
-      {route.kind === 'none' && personalAgent && !onThisComputer && (
-        <p className="text-[13px] leading-relaxed text-secondary">
-          {t(
-            'On the computer hosting this runtime, sign it in from Settings → Computers, then retry your message.',
-          )}
-        </p>
-      )}
-      {route.kind === 'none' && !personalAgent && isTeamAdmin && onOpenAgentSettings && (
-        <div>
-          <Button size="sm" variant="primary" onClick={onOpenAgentSettings}>
-            {t('Open runtime settings')}
-          </Button>
-        </div>
-      )}
-      {details && (
-        <details className="text-[12px] text-tertiary">
-          <summary className="cursor-pointer select-none">{t('Details')}</summary>
-          <p className="mt-1 whitespace-pre-wrap break-words font-mono">{details}</p>
-        </details>
-      )}
-    </div>
+        )}
+        {route.kind === 'dialog' && (
+          <div>
+            <AgentSignInButton
+              teamId={teamId}
+              route={route}
+              label={retryText ? t('Sign in and resend') : t('Sign in')}
+              onSignedIn={signedIn}
+            />
+          </div>
+        )}
+        {route.kind === 'ask' && ask === 'requester' && signInRequest && (
+          <p className="text-[13px] leading-relaxed text-secondary">
+            {t('Asked {name}. Your message will run once they sign in.', {
+              name: signInRequest.askedName,
+            })}
+          </p>
+        )}
+        {route.kind === 'ask' && ask !== 'requester' && canAsk && (
+          <div>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={sending}
+              onClick={() => void askToSignIn()}
+            >
+              {route.name ? t('Ask {name} to sign in', { name: route.name }) : t('Ask to sign in')}
+            </Button>
+          </div>
+        )}
+        {route.kind === 'ask' && ask !== 'requester' && !canAsk && (
+          <p className="text-[13px] leading-relaxed text-secondary">
+            {route.name
+              ? t('Ask {name} to sign this runtime in, then resend your message.', {
+                  name: route.name,
+                })
+              : t('Ask a team administrator to reconnect this runtime.')}
+          </p>
+        )}
+        {route.kind === 'none' && personalAgent && !onThisComputer && (
+          <p className="text-[13px] leading-relaxed text-secondary">
+            {t(
+              'On the computer hosting this runtime, sign it in from Settings → Computers, then retry your message.',
+            )}
+          </p>
+        )}
+        {route.kind === 'none' && !personalAgent && isTeamAdmin && onOpenAgentSettings && (
+          <div>
+            <Button size="sm" variant="primary" onClick={onOpenAgentSettings}>
+              {t('Open runtime settings')}
+            </Button>
+          </div>
+        )}
+      </div>
+    </PocketCard>
   )
 }

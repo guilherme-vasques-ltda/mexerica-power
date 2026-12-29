@@ -28,7 +28,15 @@ test('the Inbox list only announces a new Bot post for the account and team in v
     IS_REACT_ACT_ENVIRONMENT: true,
   }))
     Object.defineProperty(globalThis, key, { configurable: true, value })
-  Object.assign(dom, { api: { apiUrlSync: () => 'https://api.example.test' } })
+  const followed = new Set<string>()
+
+  Object.assign(dom, {
+    api: {
+      apiUrlSync: () => 'https://api.example.test',
+      onAgentChanges: () => () => {},
+      agentFollowChanges: async (teamId: string) => void followed.add(teamId),
+    },
+  })
   const { createRoot } = await import('react-dom/client')
   const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
@@ -63,6 +71,11 @@ test('the Inbox list only announces a new Bot post for the account and team in v
   try {
     await draw('one', 1)
     assert.deepEqual(notified, [])
+    assert.deepEqual(
+      [...followed],
+      ['team'],
+      'with no chat open, the push is followed all the same',
+    )
     await draw('one', 2)
     await draw('one', 2)
     await draw('two', 3)

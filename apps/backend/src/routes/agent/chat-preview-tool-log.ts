@@ -2,6 +2,7 @@ import type {
   PreviewToolAttribution,
   PreviewToolStep,
 } from '@/lib/claude-code-preview/preview-transcript'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 type ToolState = {
   name: string
@@ -11,6 +12,8 @@ type ToolState = {
   mcpToolName?: string
   /** Mexerica: the whole `mcp__<server>__<tool>` id, for a request that only names the call. */
   mcpToolId?: string
+  /** Mexerica: the files the call said it changes, for a request that only names the call. */
+  fileChanges?: AskedChange[]
 } & PreviewToolAttribution
 
 /**

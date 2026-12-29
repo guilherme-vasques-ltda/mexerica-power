@@ -1,12 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The run-side half of a blocking decision: while a Claude Code turn is
 // parked inside an MCP tool, the desktop expects the SSE stream to END (that
 // is what triggers its client-tool phase and its approve/deny resume POST)
 // and then re-attaches on a NEW streamId. This watcher tells the seam when to
 // close the current run and which stream to adopt for the continuation.
+import { pushedRequests } from '@/mexerica/decision-cards/pushed-requests'
+
 import { onDecisionHeard } from './decision-heard'
 import { listPendingPreviewWaits, takePreviewDecision } from './decision-waiter'
 
 import type { PreviewDecision, PreviewWait } from './decision-waiter'
+import type { PushedRequests } from '@/mexerica/decision-cards/pushed-requests'
 
 export type PreviewPauseWatcher = {
   userId: string
@@ -15,18 +19,21 @@ export type PreviewPauseWatcher = {
   onPause: (wait: PreviewWait) => void | Promise<void>
   onResume: (wait: PreviewWait, decision: PreviewDecision) => void | Promise<void>
   pollMs?: number
+  /** What the runtime pushes: with nothing open, the watcher then looks when that changes. */
+  pushed?: PushedRequests
 }
 
 const DEFAULT_POLL_MS = 500
 
 /**
- * Polls the wait store for the turn's lifetime. Each new wait fires `onPause`
+ * Watches the wait store for the turn's lifetime. Each new wait fires `onPause`
  * once; its decision fires `onResume` once, as soon as the call that waits for it
- * reads it here, or at the next poll when that call runs on another replica.
+ * reads it here, or at the next look when that call runs on another replica.
  * Resolves when the signal aborts.
  */
 export async function watchPreviewTurnPauses(watcher: PreviewPauseWatcher): Promise<void> {
   const pollMs = watcher.pollMs ?? DEFAULT_POLL_MS
+  const pushed = watcher.pushed ?? pushedRequests()
   const seen = new Map<string, PreviewWait>()
   const resolved = new Set<string>()
   const stopListening = onDecisionHeard(watcher.sessionId, async (wait, decision) => {
@@ -44,6 +51,8 @@ export async function watchPreviewTurnPauses(watcher: PreviewPauseWatcher): Prom
   })
 
   while (!watcher.signal.aborted) {
+    let looked = false
+
     try {
       const pending = await listPendingPreviewWaits(watcher.userId, watcher.sessionId)
 
@@ -62,10 +71,12 @@ export async function watchPreviewTurnPauses(watcher: PreviewPauseWatcher): Prom
         resolved.add(waitId)
         await watcher.onResume(wait, decision)
       }
+      looked = true
     } catch {
       // Store hiccups are transient; the next tick retries.
     }
-    await new Promise((resolve) => setTimeout(resolve, pollMs))
+    // A look that failed and a card still open keep the short wait.
+    await pushed.next(pollMs, looked && resolved.size === seen.size, watcher.signal)
   }
   stopListening()
 }

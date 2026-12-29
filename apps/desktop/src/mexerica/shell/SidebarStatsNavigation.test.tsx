@@ -26,6 +26,8 @@ Object.defineProperty(dom, 'api', {
     authListAccounts: () => Promise.resolve([]),
     agentListConversations: () => Promise.resolve({ conversations: [], nextCursor: null }),
     onUpdaterStatus: () => undefined,
+    onAgentChanges: () => () => {},
+    agentFollowChanges: async () => undefined,
     updaterGetState: () => Promise.resolve({ kind: 'idle' }),
   },
 })

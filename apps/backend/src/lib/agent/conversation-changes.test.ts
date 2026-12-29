@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { MEMBERSHIP_RECHECK_MS, conversationChangesBody, relay } from './conversation-changes'
 
-import type { ChangedConversation } from './conversation-changes'
+import type { ChangedConversation, ConversationChange } from './conversation-changes'
 import type { AgentConversation } from './db/shared'
 import type { ChangeStreamDocument } from 'mongodb'
 
@@ -69,6 +69,10 @@ function open(options: { isMember?: () => Promise<boolean>; clock?: { at: number
         (match) => JSON.parse(match[1]!).sessionId as string,
       ),
     photoChanges: () => (text.match(/"groupPhotoChanged":true/g) ?? []).length,
+    listedRows: () =>
+      [...text.matchAll(/^data: (.+)$/gm)].map(
+        (match) => (JSON.parse(match[1]!) as ConversationChange).listedRow,
+      ),
     ended: () => done,
     unsubscribed: () => unsubscribed,
     close: async () => {
@@ -79,6 +83,20 @@ function open(options: { isMember?: () => Promise<boolean>; clock?: { at: number
 }
 
 describe('conversation changes, as one member hears them', () => {
+  test("a turn's end is heard of by who lists the chat, unless too many do", async () => {
+    const stream = open()
+    const others = (count: number) => Array.from({ length: count }, (_, i) => `other-${i}`)
+    const ended = { listedRow: 'activity', generalAccess: 'view' } as const
+
+    stream.change({ ...ended, sessionId: 'own', userId: VIEWER, participantIds: others(9) })
+    stream.change({ ...ended, sessionId: 'joined', participantIds: [VIEWER] })
+    stream.change({ ...ended, sessionId: 'only-readable' })
+    stream.change({ ...ended, sessionId: 'crowded', userId: VIEWER, participantIds: others(10) })
+    await stream.settle()
+    expect(stream.heard()).toEqual(['own', 'joined'])
+    await stream.close()
+  })
+
   test("another member's private Task is never heard of", async () => {
     const stream = open()
 
@@ -170,6 +188,17 @@ describe('conversation changes, as one member hears them', () => {
     stream.update({ ...group, userId: VIEWER, participantIds: [] }, { groupPhoto: 'own photo' })
     await stream.settle()
     expect(stream.photoChanges()).toBe(3)
+    await stream.close()
+  })
+
+  test('a changed list row is told only to who has the chat in their list', async () => {
+    const stream = open()
+
+    stream.change({ sessionId: 'mine', userId: VIEWER, listedRow: 'changed' })
+    stream.change({ sessionId: 'joined', participantIds: [VIEWER], listedRow: 'restored' })
+    stream.change({ sessionId: 'team', generalAccess: 'view', listedRow: 'changed' })
+    await stream.settle()
+    expect(stream.listedRows()).toEqual(['changed', 'restored', undefined])
     await stream.close()
   })
 

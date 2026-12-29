@@ -7,11 +7,13 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
+import { FileChanges } from '../../../mexerica/approvals/FileChanges'
+import { PocketCode } from '../../../mexerica/pocket/PocketCode'
 import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
 import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
-import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
+import { ottoApprovalShowsPost, ottoPostSaysAll } from '../../../mexerica/otto/tool-labels'
 import { serverApprovalQuestion } from '../../../mexerica/todoist/tool-labels'
 import { nativeToolLabel, shortToolName } from '../../../mexerica/tool-labels'
 import { OttoApprovalPost } from '../../../mexerica/otto/OttoApprovalPost'
@@ -29,7 +31,7 @@ import { StoredApproval } from './StoredApproval'
 import { AuthorizationApprovalActions } from './AuthorizationActions'
 import { CodeSection, CommandTerminalView } from './CommandTerminalView'
 import { disclosureControlClass, LoadingText, ToolElapsedBadge } from './partChrome'
-import { describeAutoAuthorization } from './parts'
+import { asksHere, AuthorizationActionContext, describeAutoAuthorization } from './parts'
 import {
   extractCommandOutput,
   getCommandFromInput,
@@ -72,7 +74,15 @@ export function ToolPartView({
   // Mexerica: what the server asks is read whole on its card (MEP-1975, MEP-1961).
   const question = serverApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
-  const asks = stepAsks(part, label)
+  const post = ottoApprovalShowsPost(part.toolName)
+  const postSaysAll = post && ottoPostSaysAll(part.input)
+  const asking = part.state === 'approval-requested' && approvalOpen
+  // While its card asks, all there is to read is on the card.
+  const onCard = asksHere(useContext(AuthorizationActionContext), part.toolCallId) && asking
+  const asks = stepAsks(part, label, question)
+  // What the card says another way: the post drawn as it goes out, or a computer action in words.
+  const told = postSaysAll || (!question && part.approval?.hasNativeCuaSummary)
+  const folded = input === undefined ? undefined : told ? (asks.input ?? asks.rest) : asks.rest
   // Nothing to read, nothing to approve.
   const known = Boolean(question ?? part.approval?.hasNativeCuaSummary) || asks.known
   const conversation = useContext(CardConversationContext)
@@ -133,6 +143,7 @@ export function ToolPartView({
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>
       <button
+        disabled={onCard}
         onPointerDown={(event) => {
           if (event.button !== 0) return
           setOpen((v) => !v)
@@ -170,6 +181,7 @@ export function ToolPartView({
         <ChevronRight
           className={clsx(
             'w-3.5 h-3.5 flex-shrink-0 transition-all',
+            onCard && 'hidden',
             open ? 'rotate-90 opacity-60' : 'opacity-0 group-hover:opacity-60',
           )}
           strokeWidth={1.8}
@@ -178,7 +190,7 @@ export function ToolPartView({
       {/* Do not merely CSS-hide this subtree. CodeSection formats arbitrary
           output eagerly, and historical log results can be several MB; the
           Collapsible panel unmounts once its closing transition ends. */}
-      <Collapsible.Root open={open}>
+      <Collapsible.Root open={open && !onCard}>
         <Collapsible.Panel className="t-acc-collapsible">
           <div className="pt-2.5 space-y-1.5">
             {part.authorization?.decision === 'allow' && part.authorization.triggeredBy && (
@@ -205,10 +217,14 @@ export function ToolPartView({
               <CommandTerminalView part={storedEnd ? { ...part, errorText: undefined } : part} />
             ) : (
               <>
-                {ottoApprovalShowsPost(part.toolName) ? (
+                {post ? (
                   <OttoApprovalPost input={part.input} />
                 ) : (
-                  input !== undefined && <CodeSection label={t('Input')} value={input} />
+                  input !== undefined &&
+                  !asks.changes && <CodeSection label={t('Input')} value={input} />
+                )}
+                {asks.changes && part.state !== 'approval-requested' && (
+                  <FileChanges changes={asks.changes} />
                 )}
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />
@@ -222,27 +238,7 @@ export function ToolPartView({
         </Collapsible.Panel>
       </Collapsible.Root>
       {card && storedEnd && <StoredApproval key={card.waitId} card={card} />}
-      {question && part.state === 'approval-requested' && approvalOpen && (
-        <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
-      )}
-      {part.state === 'approval-requested' &&
-        approvalOpen &&
-        !question &&
-        !part.approval?.hasNativeCuaSummary && (
-          <>
-            {asks.line && (
-              <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">
-                {asks.line}
-              </p>
-            )}
-            {asks.command && !commandTool && (
-              <div className="mt-2">
-                <CodeSection label={t('Command|noun')} value={asks.command} />
-              </div>
-            )}
-          </>
-        )}
-      {part.state === 'approval-requested' && approvalOpen && (
+      {asking && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
           nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
@@ -253,7 +249,31 @@ export function ToolPartView({
           known={known}
           onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
           action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
-        />
+          details={
+            folded === undefined
+              ? undefined
+              : () => <PocketCode label={t('Input')} value={folded} />
+          }
+        >
+          {question && (
+            <p className="whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
+          )}
+          {(question ?? !part.approval?.hasNativeCuaSummary) && (
+            <>
+              {asks.line && !question && (
+                <p className="whitespace-pre-wrap break-words text-[13px] text-main">{asks.line}</p>
+              )}
+              {post && <OttoApprovalPost input={part.input} />}
+              {asks.changes && <FileChanges changes={asks.changes} />}
+              {asks.command && (
+                <PocketCode command label={t('Command|noun')} value={asks.command} />
+              )}
+              {asks.input !== undefined && !postSaysAll && (
+                <PocketCode label={t('Input')} value={asks.input} />
+              )}
+            </>
+          )}
+        </AuthorizationApprovalActions>
       )}
     </div>
   )

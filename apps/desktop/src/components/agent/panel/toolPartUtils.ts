@@ -9,7 +9,8 @@ import type { ToolPart } from './parts'
 export function getToolLabel(part: ToolPart): string {
   const description = getToolInputDescription(part.input)
 
-  if (description) return shownToolLabel(description, part.toolName)
+  if (description)
+    return shownToolLabel(description, titledByCommand(part) ? 'bash' : part.toolName)
   if (part.state === 'input-streaming') {
     if (part.toolName === 'bash' || part.toolName === 'local_exec') {
       return t('Preparing command…')
@@ -19,6 +20,11 @@ export function getToolLabel(part: ToolPart): string {
   }
 
   return mexericaToolLabel(part.toolName)
+}
+
+/** Some runtimes title a command with the command itself: that is what it runs, not a tool's name. */
+function titledByCommand(part: ToolPart): boolean {
+  return getCommandFromInput(part.input)?.trim() === part.toolName.trim()
 }
 
 export function getCommandFromInput(input: unknown): string | null {

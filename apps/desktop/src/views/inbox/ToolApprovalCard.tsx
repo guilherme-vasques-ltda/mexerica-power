@@ -1,14 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ShieldCheck } from 'lucide-react'
 import { api } from '../../api'
 import { ApprovalReplyStatus } from '../../components/channels/ApprovalReplyStatus'
 import { useToolApproval } from '../../components/channels/useToolApproval'
 import { ToolApprovalDetails } from '../../components/channels/ToolApprovalDetails'
-import { Button } from '../../components/ui/button'
-import { locale, t } from '../../i18n'
-import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
+import { locale } from '../../i18n'
+import { ApprovalCard } from '../../mexerica/approvals/ApprovalCard'
 import { ExpiredApprovals } from '../../mexerica/approvals/ExpiredApprovals'
-import { UnknownApproval } from '../../mexerica/approvals/UnknownApproval'
 import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
 
 import { InboxAuthor } from './InboxAuthor'
@@ -44,8 +41,6 @@ export function ToolApprovalCard({
     input: request.input,
   }
   const asks = whatItAsks(asked)
-  const known = saysWhatItAsks(asks)
-  const sent = reply.sending || reply.result?.ok
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -75,57 +70,41 @@ export function ToolApprovalCard({
               sessionId={conversation.sessionId}
               teamId={teamId}
               botName={source.title}
+              face={false}
             />
           </div>
         ) : (
-          <>
-            <h1 className="mt-3 flex items-start gap-2 text-[18px] font-semibold leading-7 text-main">
-              <ShieldCheck aria-hidden className="mt-1.5 size-5 shrink-0 text-warning" />
-              <span className="min-w-0 break-words">{request.question}</span>
-            </h1>
+          <ApprovalCard
+            className="mt-3"
+            agentId={null}
+            name={source.title || undefined}
+            action={asks.action}
+            known={saysWhatItAsks(asks)}
+            partial={asks.cut}
+            explain={
+              request.approvalExplainable && waitId
+                ? {
+                    id: waitId,
+                    ask: () =>
+                      api.agentExplainToolApproval(conversation.sessionId, waitId, teamId, locale),
+                  }
+                : undefined
+            }
+            status={<ApprovalReplyStatus {...reply} />}
+            disabled={reply.sending}
+            answered={reply.result?.ok}
+            onAllow={() => void reply.decide('allow')}
+            onDeny={() => void reply.decide('reject')}
+            onAskAgain={request.approvalAskAgain ? () => void reply.decide('again') : undefined}
+          >
             <ToolApprovalDetails
-              description={request.body}
-              input={request.input}
+              description={asks.said}
+              input={asks.details}
+              command={asks.command}
+              changes={asks.changes}
               risk={request.risk}
             />
-            {known && request.approvalExplainable && waitId && !reply.result?.ok && (
-              <ApprovalExplain
-                onAsk={() =>
-                  api.agentExplainToolApproval(conversation.sessionId, waitId, teamId, locale)
-                }
-              />
-            )}
-            <ApprovalReplyStatus {...reply} />
-            {!known && !reply.result?.ok && (
-              <UnknownApproval
-                partial={asks.cut}
-                disabled={sent}
-                onAskAgain={request.approvalAskAgain ? () => void reply.decide('again') : undefined}
-                onDeny={() => void reply.decide('reject')}
-              />
-            )}
-            {known && !reply.result?.ok && (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  type="button"
-                  disabled={sent}
-                  onClick={() => void reply.decide('allow')}
-                >
-                  {t('Approve once')}
-                </Button>
-                <Button
-                  size="sm"
-                  type="button"
-                  variant="secondary"
-                  disabled={sent}
-                  onClick={() => void reply.decide('reject')}
-                >
-                  {t('Deny')}
-                </Button>
-              </div>
-            )}
-          </>
+          </ApprovalCard>
         )}
       </article>
     </div>

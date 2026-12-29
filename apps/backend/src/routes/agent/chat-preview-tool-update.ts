@@ -14,6 +14,7 @@ import { shownToolError, shownToolOutput } from '@/mexerica/device-apps/model-on
 import { onlyRetitles } from '@/mexerica/dispatched-tool/title-words'
 import { outsideSignalsField } from '@/mexerica/outside-signals/detect'
 import { ownSearchSignals } from '@/mexerica/outside-signals/tool-result'
+import { withoutImageData } from '@/mexerica/tool-images'
 
 import type { createPreviewToolLog } from './chat-preview-tool-log'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
@@ -57,7 +58,12 @@ export function consumePreviewToolPresentation(
     if (step?.errorText !== undefined)
       emitToolError(emit, id, state.toolName, step.errorText, signals)
     else if (step?.output !== undefined)
-      emit({ type: 'tool-output-available', toolCallId: id, output: step.output, ...signals })
+      emit({
+        type: 'tool-output-available',
+        toolCallId: id,
+        output: withoutImageData(step.output),
+        ...signals,
+      })
   }
 
   return true
@@ -140,6 +146,7 @@ export function handlePreviewToolUpdate(
       hidden,
       ...(classic ? { mcpToolName: classic } : {}),
       ...(mcpToolId ? { mcpToolId } : {}),
+      ...(known?.fileChanges ? { fileChanges: known.fileChanges } : {}),
       ...attribution,
     })
     if (!lookup) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
@@ -153,6 +160,11 @@ export function handlePreviewToolUpdate(
       })
     }
   }
+  // Mexerica: the latest notice of what the call changes stands alone.
+  const fileChanges = update.acpCall?.fileChanges
+  const state = log.states.get(update.toolCallId)
+
+  if (fileChanges && state) log.states.set(update.toolCallId, { ...state, fileChanges })
   // A runtime can stamp the spawning call on a later update than the one that
   // recorded the step, so attribution is merged even when the fields above are
   // unchanged.
@@ -190,9 +202,15 @@ export function handlePreviewToolUpdate(
       return
     }
 
+    // The log keeps the whole result: the audit journal hashes it.
     log.complete(update.toolCallId, output)
     if (!hidden)
-      emit({ type: 'tool-output-available', toolCallId: update.toolCallId, output, ...signals })
+      emit({
+        type: 'tool-output-available',
+        toolCallId: update.toolCallId,
+        output: withoutImageData(output),
+        ...signals,
+      })
   } else if (update.status === 'failed') {
     const errorText = shownToolError(classic, input, update, `${name} failed`)
 

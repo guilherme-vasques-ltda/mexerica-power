@@ -10,6 +10,9 @@ import { queryClient } from '../../lib/query/client'
 import { mcpServersQuery } from '../../lib/query/mcp-servers'
 import { McpServerEditorDialog } from '../../views/connector-info/McpServerEditorDialog'
 import { AdminOnlyHint } from '../../views/settings/shared'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketLine } from '../pocket/PocketLine'
 
 import { finished, useCardBots } from './access'
 import { ChatConnectAccess } from './ChatConnectAccess'
@@ -109,40 +112,47 @@ export function ChatConnectMcpCard({
     }
   }
 
+  if (done)
+    return (
+      <PocketLine end={done.forThisBot ? 'done' : 'refused'}>
+        {chosen && <>{chosen.server.name} · </>}
+        {done.forThisBot
+          ? t('Selection saved. Access to the MCP server has not been verified yet.')
+          : t('This Bot cannot use what you chose.')}
+      </PocketLine>
+    )
+
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <div>
-        <h3 className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
-          {question}
-        </h3>
-        <p className="text-[12.5px] text-secondary">
-          {chosen ? chosen.server.name : t('Your own MCP server')}
-        </p>
-        {chosen && !done && (
-          <p className="break-all text-[12.5px] text-secondary">{chosen.server.url}</p>
-        )}
-      </div>
-      {done ? (
-        <p className="text-[13px] text-main">
-          {done.forThisBot
-            ? t('Selection saved. Access to the MCP server has not been verified yet.')
-            : t('This Bot cannot use what you chose.')}
-        </p>
-      ) : chosen ? (
-        <ChatConnectAccess
-          bots={bots}
-          thisBot={thisBot}
-          botIds={botIds}
-          onBots={setBotChoice}
-          effects={effects}
-          onEffects={setEffects}
-          allActions={
-            chosen.unclassified ? { checked: allActions, onChange: setAllActions } : undefined
-          }
-          busy={busy}
-          onBack={() => setChosen(null)}
-          onDone={() => void submit()}
-        />
+    <PocketCard
+      title={<h3>{question}</h3>}
+      why={
+        chosen ? (
+          <>
+            {chosen.server.name}
+            <span className="block break-all">{chosen.server.url}</span>
+          </>
+        ) : (
+          t('Your own MCP server')
+        )
+      }
+    >
+      {chosen ? (
+        <div className="flex flex-col gap-3">
+          <ChatConnectAccess
+            bots={bots}
+            thisBot={thisBot}
+            botIds={botIds}
+            onBots={setBotChoice}
+            effects={effects}
+            onEffects={setEffects}
+            allActions={
+              chosen.unclassified ? { checked: allActions, onChange: setAllActions } : undefined
+            }
+            busy={busy}
+            onBack={() => setChosen(null)}
+            onDone={() => void submit()}
+          />
+        </div>
       ) : role !== undefined && !isAdmin ? (
         <div className="flex flex-col gap-2">
           <p className="text-[13px] text-secondary">
@@ -172,7 +182,7 @@ export function ChatConnectMcpCard({
               {t('This server cannot be enabled for Bots from the chat.')}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
+          <PocketActions>
             {(listing.data ?? []).map((row) => (
               <Button key={row.id} variant="secondary" size="sm" onClick={() => void choose(row)}>
                 {t('Use {name}', { name: row.name })}
@@ -181,7 +191,7 @@ export function ChatConnectMcpCard({
             <Button size="sm" disabled={!isAdmin} onClick={() => setEditing(true)}>
               {t('Add an MCP server')}
             </Button>
-          </div>
+          </PocketActions>
         </>
       )}
       <McpServerEditorDialog
@@ -190,6 +200,6 @@ export function ChatConnectMcpCard({
         onClose={() => setEditing(false)}
         onCreated={(server) => void choose(server)}
       />
-    </div>
+    </PocketCard>
   )
 }

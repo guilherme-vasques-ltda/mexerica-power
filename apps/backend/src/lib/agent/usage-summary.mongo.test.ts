@@ -67,6 +67,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('team usage visibility', () => {
     })
   })
 
+  test('a team whose ranges together pass what one document may hold still gets its usage', async () => {
+    const big = new ObjectId().toHexString()
+    const aged = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+    // Few rows with long model names stand for a large team's many: 5 MB a range, 20 MB in all.
+    const rows = Array.from({ length: 60 }, (_, index) => ({
+      ...turnRow(ADMIN, `${big}-${String(index)}`, 10),
+      teamId: big,
+      modelId: String(index).padEnd(85_000, 'x'),
+    }))
+    const older = [10, 20].map((days) => ({
+      ...turnRow(ADMIN, `${big}-old-${String(days)}`, 10),
+      teamId: big,
+      modelCall: { route: 'anthropic-messages', cost: { usd: days } },
+      createdAt: aged(days),
+    }))
+
+    try {
+      await agentTokenUsage().insertMany([...rows, ...older] as never)
+      const { sessionsByRange } = await getTeamUsageSeries(big, {
+        userId: ADMIN,
+        teamRole: 'ADMINISTRATOR',
+      })
+      const old = (range: keyof typeof sessionsByRange) =>
+        sessionsByRange[range]
+          .filter(({ sessionId }) => sessionId.includes('old'))
+          .map(({ costUsd }) => costUsd)
+
+      expect(sessionsByRange.mtd).toHaveLength(20)
+      expect([old('7d'), old('14d'), old('30d')]).toEqual([[], [10], [20, 10]])
+    } finally {
+      await agentTokenUsage().deleteMany({ teamId: big })
+    }
+  })
+
   test.each(['EDITOR', 'VIEWER'] as const)(
     '%s sees the whole team’s usage, but no one else’s conversation titles',
     async (teamRole) => {

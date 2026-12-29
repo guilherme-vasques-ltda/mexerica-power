@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
+import { waitingKey } from '../../lib/agentInputRequests'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { useAgentActivityTimes, useAgentUnreadSessions } from '../../lib/agentUnreadSessions'
 import { runtimeTurnActive, runtimeBackgroundRunning } from '../../lib/runtimeExecution'
@@ -27,6 +28,7 @@ type SessionCacheInput = {
   conversation: AgentConversation
   teamId: string
   dayKey: string
+  waiting: string
   clock: ReturnType<typeof useClockPresentation>
   active: boolean
   runtimeState: RuntimeExecution | undefined
@@ -57,6 +59,7 @@ function sameEntry(prev: SessionCacheEntry, next: SessionCacheInput): boolean {
     prev.conversation !== next.conversation ||
     prev.teamId !== next.teamId ||
     prev.dayKey !== next.dayKey ||
+    prev.waiting !== next.waiting ||
     prev.clock !== next.clock ||
     prev.active !== next.active ||
     prev.runtimeState !== next.runtimeState ||
@@ -158,6 +161,7 @@ export function useChatItems({
       ])
 
   const dayKey = new Date().toDateString()
+  const waiting = waitingKey(agentSessions)
   const nextBySession = new Map<string, SessionCacheEntry>()
   const nextItems: Item[] = []
   let changed = agentSessions.length !== cacheState.bySession.size
@@ -193,6 +197,7 @@ export function useChatItems({
       conversation,
       teamId,
       dayKey,
+      waiting,
       clock,
       active,
       runtimeState,

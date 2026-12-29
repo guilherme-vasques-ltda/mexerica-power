@@ -96,3 +96,10 @@ export function buildSideBySide(rows: DiffRow[]): SideBySideRow[] {
 
   return result
 }
+
+/** Height of a file's rows before they are drawn; lines that wrap side by side make it taller. */
+export function diffBodyHeight(patch: string | undefined, layout: 'stacked' | 'side-by-side') {
+  const rows = parseUnifiedDiff(patch ?? '')
+
+  return (layout === 'stacked' ? rows : buildSideBySide(rows)).length * 20 + 8
+}

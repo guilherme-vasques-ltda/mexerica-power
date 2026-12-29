@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect } from 'react'
 
-import { forgetSessionDesktops, publishSessionDesktops } from '../../lib/sessionDesktops'
+import { forgetSessionDesktops, keepSessionDesktops } from '../../lib/sessionDesktops'
 import { sessionDesktopsOf } from '../agent/panel/shells'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
@@ -15,11 +16,14 @@ export function useBotDesktops(
 ) {
   useEffect(() => {
     if (!bot) return
-    publishSessionDesktops(bot, {
+    const stop = keepSessionDesktops(bot, {
       ...sessionDesktopsOf(teamId, { runtimeState: botState, foreign: !botOwned }),
       dock: channelId,
     })
 
-    return () => forgetSessionDesktops(bot, channelId)
+    return () => {
+      stop()
+      forgetSessionDesktops(bot, channelId)
+    }
   }, [bot, teamId, botState, botOwned, channelId])
 }
