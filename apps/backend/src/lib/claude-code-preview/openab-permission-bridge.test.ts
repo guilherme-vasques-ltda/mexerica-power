@@ -42,7 +42,11 @@ test('a connector with a command argument keeps its own approval policy', () => 
 })
 
 test.each([
-  ['Claude edit', { title: 'Edit src/a.ts', kind: 'edit', rawInput: { file_path: '/a.ts' } }, 'edit'],
+  [
+    'Claude edit',
+    { title: 'Edit src/a.ts', kind: 'edit', rawInput: { file_path: '/a.ts' } },
+    'edit',
+  ],
   ['Codex file change', { title: 'OpenAB tool request', kind: 'edit' }, 'edit'],
   ['Claude read', { title: 'Read src/a.ts', kind: 'read' }, 'read'],
   ['Claude search', { title: 'grep "x"', kind: 'search' }, 'grep'],
