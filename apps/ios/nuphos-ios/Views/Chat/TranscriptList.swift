@@ -342,9 +342,6 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
         }
     }
 
-    /// Something shown over the top, as a call's strip, moves the visible area without a layout of its own.
-    func scrollViewDidChangeAdjustedContentInset(_ scrollView: UIScrollView) { view.setNeedsLayout() }
-
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         // The visible area and content change without a scroll, so the button follows every layout.

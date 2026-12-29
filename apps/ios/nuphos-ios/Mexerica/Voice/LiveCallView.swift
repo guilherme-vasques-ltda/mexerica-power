@@ -41,11 +41,13 @@ extension View {
     @ViewBuilder
     func mexericaLiveCallStrip(_ chat: ChatSession?) -> some View {
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
-        safeAreaInset(edge: .top, spacing: 0) {
+        // Above the messages, not a safe area inset: the UIKit transcript does not move for one added outside it.
+        VStack(spacing: 0) {
             if let call = LiveCallCenter.shared.call, let chat, call.chat === chat {
                 LiveCallStrip(call: call).id(call.id)
             }
             if let chat { VoiceRequestsControl(chat: chat) }
+            self
         }
         #else
         self
