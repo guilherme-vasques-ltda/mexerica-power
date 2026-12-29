@@ -45,6 +45,7 @@ async function examined(
     throw new Error('Use an isolated nuphos_test database')
   const { was } = await db().command({ profile: -1 })
   const start = new Date()
+
   await db().command({ profile: 2 })
   try {
     await run()
