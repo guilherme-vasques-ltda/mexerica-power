@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.4 Cartões de conector e Mexerica Plugins
 
+No Desktop, Outlook, Calendário do Outlook, OneDrive e Teams usam a lista de contas pessoais da equipe atual. A ação de conectar outra conta fica na própria lista. Se a Microsoft não informar o endereço, mostre os oito caracteres finais do identificador da conexão também na confirmação de desconexão. O nome da equipe é o do Mexerica. Não o apresente como organização Microsoft.
+
 Google Sheets segue a regra do Confluence nas três plataformas: um cartão Native quando disponível, com acesso às contas anteriores dos Mexerica Plugins. Automação continua nos Plugins. A inclusão de linhas sempre mostra a planilha, o intervalo e os valores para aprovação.
 
 **Apps dos dispositivos** (`mexerica/device-apps/DeviceAppsPage.tsx`, Desktop, em **Catálogo** e em **Configurações → Computadores**): uma tela só, sem outro editor. A pessoa escolhe um **computador**, depois um **app**, depois os **Agentes**. Regras:

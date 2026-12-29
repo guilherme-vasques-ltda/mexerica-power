@@ -118,3 +118,7 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 - Em **Wiki da equipe**, a busca parcial mostra a quantidade de páginas verificadas só pelo título e oferece nova tentativa. No original, **Citações** compara rascunho e publicação. Só a publicação explícita altera a leitura da equipe.
 - Mesmo com uma busca aberta na Wiki, conferir a lista de publicações a cada 15 segundos com a janela ativa. Uma retirada tira o título da tela. Só repetir a busca no conteúdo quando a lista de edições mudar ou a pessoa pedir.
 - Confira o acesso ao original da equipe a cada 15 segundos com a janela ativa, inclusive depois de fechar a comparação. Se a permissão voltar, atualize os controles sem reabrir a comparação. Se a pessoa perder permissão de publicar, feche a comparação e retire os controles de publicação. Mostre o original apenas se ela ainda puder lê-lo.
+
+## Apps conectados
+
+Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.
