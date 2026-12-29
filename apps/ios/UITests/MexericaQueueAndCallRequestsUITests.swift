@@ -37,6 +37,21 @@ final class MexericaQueueAndCallRequestsUITests: XCTestCase {
         XCTAssertTrue(text.waitForNonExistence(timeout: 5))
     }
 
+    /// Typed fast, words came out with letters missing or out of order in most tries.
+    func testFastTypingKeepsEveryLetter() throws {
+        let phrase = "Please check the release notes, then the signed package, then the upload, and tell me in one list what is still missing before we ship it to the testers today"
+        for _ in 1...4 {
+            try launch([:])
+            let composer = app.textViews.firstMatch
+            composer.tap()
+            if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+            composer.typeText(phrase)
+            let whole = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", phrase), object: composer)
+            XCTAssertEqual(XCTWaiter().wait(for: [whole], timeout: 5), .completed, "Typed: \(composer.value ?? "")")
+            app.terminate()
+        }
+    }
+
     func testTheCallsRequestsStayClearOfTheMessages() throws {
         let relay: [String: Any] = ["protocol": 1, "providers": ["google"], "audio": ["pcm16-24k"], "maxCallSeconds": 1800, "requests": 1]
         try launch([
