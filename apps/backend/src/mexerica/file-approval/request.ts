@@ -15,11 +15,12 @@ export function withFileChanges(
   known?: KnownTool,
 ): OpenAbPermissionRequest {
   const { toolCall } = request
-  const changes = toolCall.changes ?? known?.fileChanges
+  // Its own diffs count alone, even when they cannot be shown.
+  const changes = toolCall.diffs ?? known?.fileChanges
 
   if (toolCall.kind !== 'edit' || toolCall.rawInput !== undefined || known?.mcpToolId)
     return request
-  if (!changes || toolCall.grantRoot) return request
+  if (!changes?.length || toolCall.grantRoot) return request
 
   // Cursor's title is its verb and the path, which the change says too. Any other one stays.
   const told =

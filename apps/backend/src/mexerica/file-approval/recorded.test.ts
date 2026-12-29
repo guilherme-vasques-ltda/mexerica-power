@@ -6,6 +6,7 @@ import { expect, test } from 'bun:test'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
 import { noReservedBots, useReservedBoundary } from '@/lib/test/doubles/reserved-boundary'
 import { createPreviewToolLog } from '@/routes/agent/chat-preview-tool-log'
 import { handlePreviewToolUpdate } from '@/routes/agent/chat-preview-tool-update'
@@ -90,4 +91,33 @@ test('each adapter request reaches the cards with what it asks', async () => {
     await Bun.write(`${import.meta.dir}/cards.json`, `${JSON.stringify(drawn, null, 2)}\n`)
 
   expect(drawn).toEqual(cards)
+})
+
+/** The notice of a Codex adapter from before it counted its files. */
+const older = (frames: Recorded[], keep: (path: string) => boolean = () => true) =>
+  frames.map(({ update, ...frame }) => ({
+    ...frame,
+    ...(update && {
+      update: {
+        ...update,
+        content: (update.content as { path: string }[])
+          .filter(({ path }) => keep(path))
+          .map((entry) => ({ ...entry, _meta: { kind: 'update' } })),
+      },
+    }),
+  }))
+
+test("an older Codex adapter's notice, which can leave a file out, names nothing", async () => {
+  const lost = older(recorded['codex file'], (path) => path.endsWith('notas.txt'))
+
+  for (const frames of [older(recorded['codex file']), older(recorded['codex move']), lost])
+    expect(await cardOf(frames)).toMatchObject({ title: UNNAMED, input: undefined })
+})
+
+test('a later notice that cannot be shown whole takes the place of the first', async () => {
+  const [first, ...rest] = recorded['codex file'] as Recorded[]
+  const later = { update: { ...first?.update, sessionUpdate: 'tool_call_update' } }
+  const [unreadable] = older([later])
+
+  expect(await cardOf([first!, unreadable!, ...rest])).toMatchObject({ title: UNNAMED })
 })

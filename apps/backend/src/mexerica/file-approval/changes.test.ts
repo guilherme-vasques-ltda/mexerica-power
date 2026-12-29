@@ -83,9 +83,19 @@ describe('what a request changes in its files', () => {
       diff('/w/\u202Etxt.exe', 'a\n', 'b\n'),
       diff('/w/raw.txt', null, '', { kind: 'update', patch: 'no hunk here' }),
     ])
-      expect(askedChanges([good, bad])).toBeUndefined()
+      expect(askedChanges([good, bad])).toEqual([])
     expect(askedChanges([])).toBeUndefined()
     expect(askedChanges(undefined)).toBeUndefined()
+  })
+})
+
+describe("a notice apart from the request, as Codex's", () => {
+  const counted = (files: number) => diff('/w/a.txt', 'a\n', 'b\n', { kind: 'update', files })
+
+  test('is believed only when it counts its files and brings them all', () => {
+    expect(askedChanges([counted(1)], true)).toHaveLength(1)
+    expect(askedChanges([counted(2)], true)).toEqual([])
+    expect(askedChanges([diff('/w/a.txt', 'a\n', 'b\n', { kind: 'update' })], true)).toEqual([])
   })
 })
 
@@ -116,6 +126,13 @@ describe('the request that carries them', () => {
     expect(withFileChanges(request, { fileChanges: changes, mcpToolId: 'mcp__x__edit' })).toBe(
       request,
     )
+  })
+
+  test('its own diffs count alone, even when they cannot be shown', () => {
+    const unreadable = { ...request, toolCall: { ...request.toolCall, diffs: [] } }
+
+    expect(withFileChanges(unreadable, { fileChanges: changes })).toBe(unreadable)
+    expect(withFileChanges(request, { fileChanges: [] })).toBe(request)
   })
 
   test('stays without a name when it also opens a folder to later writes', () => {

@@ -13,7 +13,7 @@ type FileToolEvidence = {
   fileKind?: 'read' | 'edit'
   fileLocations?: string[]
   filePatch?: ReportedPatch
-  /** What a call with no input of its own changes: its approval may name only the call. */
+  /** What a call with no input of its own changes, for its approval; none if not all is known. */
   fileChanges?: AskedChange[]
 }
 
@@ -162,7 +162,9 @@ export function fileToolEvidence(
   const filePatch =
     tool === 'Edit' || tool === 'MultiEdit' ? reportedFilePatch(response) : undefined
   const fileChanges =
-    kind === 'edit' && payload.rawInput === undefined ? askedChanges(payload.content) : undefined
+    kind === 'edit' && payload.rawInput === undefined
+      ? askedChanges(payload.content, true)
+      : undefined
 
   return {
     ...(kind === 'read' || kind === 'edit' ? { fileKind: kind } : {}),

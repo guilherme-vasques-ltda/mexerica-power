@@ -95,10 +95,21 @@ function askedChange(entry: unknown, spend: (cells: number) => boolean): AskedCh
   return patch ? { path, status: 'modified', patch } : undefined
 }
 
-/** Every file of the call, or undefined when one of them cannot be shown: nobody approves a part. */
-export function askedChanges(content: unknown): AskedChange[] | undefined {
+/** Whether the notice says how many files the change has, and brings them all. */
+const isWhole = (diffs: unknown[]) =>
+  diffs.every((entry) => fields(fields(entry)._meta).files === diffs.length)
+
+/**
+ * Every file of the call, none when one of them cannot be shown, since nobody approves a part, and
+ * undefined when the content is about no file. A `notice` comes apart from the request, and an older
+ * Codex adapter leaves files out of it without a word: only one that counts its files is believed.
+ */
+export function askedChanges(content: unknown, notice = false): AskedChange[] | undefined {
   if (!Array.isArray(content)) return
   const diffs = content.filter((entry) => fields(entry).type === 'diff')
+
+  if (diffs.length === 0) return
+  if (notice && !isWhole(diffs)) return []
   let cells = MAX_CELLS
   const spend = (needed: number) => {
     if (needed > cells) return false
@@ -108,5 +119,5 @@ export function askedChanges(content: unknown): AskedChange[] | undefined {
   }
   const changes = diffs.flatMap((entry) => askedChange(entry, spend) ?? [])
 
-  return changes.length > 0 && changes.length === diffs.length ? changes : undefined
+  return changes.length === diffs.length ? changes : []
 }

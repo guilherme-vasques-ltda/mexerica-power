@@ -304,6 +304,10 @@ test('a request to change files names each one and what leaves and enters it', a
     assert.doesNotMatch(text, /"patch"/)
   }
   for (const text of await everywhere(cards['cursor write'])) assert.match(text, /\+depois/)
+  for (const text of await everywhere(cards['codex move'])) {
+    assert.match(text, /Renamed from \/work\/notas\.txt/)
+    assert.match(text, /\/work\/pasta\/notas\.txt/)
+  }
 })
 
 test('files that came cut, or not at all, cannot be approved', async () => {
@@ -327,4 +331,15 @@ test("another tool's input shaped as files is read as what it is", async () => {
     assert.match(text, /[Pp]ublish/)
     assert.doesNotMatch(text, /Edit a\.txt/)
   }
+})
+
+test('text hidden in a changed line is written out', async () => {
+  const changes = [
+    { path: '/w/a.txt', status: 'modified', patch: '@@ -1,1 +1,1 @@\n-a\n+b\u202Ec' },
+  ]
+  const title = 'Edit a.txt'
+  const input = { changes }
+
+  for (const text of await everywhere({ title, input, step: { toolName: title, input, title } }))
+    assert.match(text, /b\[U\+202E\]c/)
 })

@@ -111,6 +111,33 @@
       "title": "Edit 2 files"
     }
   },
+  "codex move": {
+    "title": "Rename notas.txt",
+    "input": {
+      "changes": [
+        {
+          "path": "/work/pasta/notas.txt",
+          "status": "renamed",
+          "previousPath": "/work/notas.txt",
+          "patch": "@@ -1,1 +1,1 @@\n-antes\n+depois"
+        }
+      ]
+    },
+    "step": {
+      "toolName": "Rename notas.txt",
+      "input": {
+        "changes": [
+          {
+            "path": "/work/pasta/notas.txt",
+            "status": "renamed",
+            "previousPath": "/work/notas.txt",
+            "patch": "@@ -1,1 +1,1 @@\n-antes\n+depois"
+          }
+        ]
+      },
+      "title": "Rename notas.txt"
+    }
+  },
   "codex perm": {
     "title": "Gravar fora da pasta",
     "input": {

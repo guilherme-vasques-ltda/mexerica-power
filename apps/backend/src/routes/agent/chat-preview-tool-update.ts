@@ -131,7 +131,6 @@ export function handlePreviewToolUpdate(
   // Undefined until the call's input arrives; a steer can cut a call off before.
   const input = update.rawInput ?? known?.input
   const shownInput = shownCuaInput(classic, input)
-  const fileChanges = update.acpCall?.fileChanges ?? known?.fileChanges
   const revealing = known?.hidden === true && !hidden
   const parentToolUseId = update.parentToolUseId ?? known?.parentToolUseId
   const attribution: PreviewToolAttribution = {
@@ -139,13 +138,7 @@ export function handlePreviewToolUpdate(
     ...(update.subagent === true || known?.subagent === true ? { subagent: true as const } : {}),
   }
 
-  if (
-    !known ||
-    revealing ||
-    update.rawInput !== undefined ||
-    name !== known.name ||
-    fileChanges !== known.fileChanges
-  ) {
+  if (!known || revealing || update.rawInput !== undefined || name !== known.name) {
     log.states.set(update.toolCallId, {
       name,
       toolName: classic ?? name,
@@ -153,7 +146,7 @@ export function handlePreviewToolUpdate(
       hidden,
       ...(classic ? { mcpToolName: classic } : {}),
       ...(mcpToolId ? { mcpToolId } : {}),
-      ...(fileChanges ? { fileChanges } : {}),
+      ...(known?.fileChanges ? { fileChanges: known.fileChanges } : {}),
       ...attribution,
     })
     if (!lookup) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
@@ -167,6 +160,11 @@ export function handlePreviewToolUpdate(
       })
     }
   }
+  // Mexerica: the latest notice of what the call changes stands alone.
+  const fileChanges = update.acpCall?.fileChanges
+  const state = log.states.get(update.toolCallId)
+
+  if (fileChanges && state) log.states.set(update.toolCallId, { ...state, fileChanges })
   // A runtime can stamp the spawning call on a later update than the one that
   // recorded the step, so attribution is merged even when the fields above are
   // unchanged.

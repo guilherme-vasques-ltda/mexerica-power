@@ -233,7 +233,8 @@ export async function handleOpenAbPermissionRequest(
   const effectiveBypass = bypass && !mustAsk
   const asked: AskedCall = {
     name: revealedTool,
-    id: args.knownTool?.mcpToolId ?? request.toolCall.title,
+    // As the agent sent it: a file's name in the title is no tool.
+    id: args.knownTool?.mcpToolId ?? args.request.toolCall.title,
     server: elicitedBy(request.toolCall),
     input: call.input,
   }

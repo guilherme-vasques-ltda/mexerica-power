@@ -3,9 +3,9 @@ import test from 'node:test'
 
 import { patchCodexFileNotice } from '../image/codex-acp/file-notice.mjs'
 
-const source = `async function notice(changes, createPatchContent, recoverCorruptedDiff) {
+const source = `async function notice(item, createPatchContent, recoverCorruptedDiff) {
   const patches = [];
-  for (const change of changes) {
+  for (const change of item.changes) {
     const content = await createPatchContent(change);
     if (content) patches.push(content);
   }
@@ -13,7 +13,7 @@ const source = `async function notice(changes, createPatchContent, recoverCorrup
 }`
 const notice = (code, changes, contents) =>
   new Function(`${code}; return notice`)()(
-    changes,
+    { changes },
     async (change) => contents[change.path] ?? null,
     (diff) => diff.replace(/\n\nMoved to: .*$/, ''),
   )
@@ -42,9 +42,9 @@ test('every file of a Codex change is in its notice, with where a moved one was'
         oldText: null,
         newText: '',
         path: '/w/b.txt',
-        _meta: { kind: 'update', patch: '@@ -1 +1 @@\n-a\n+b', previousPath: '/w/a.txt' },
+        _meta: { kind: 'update', patch: '@@ -1 +1 @@\n-a\n+b', files: 2, previousPath: '/w/a.txt' },
       },
-      shown,
+      { ...shown, _meta: { kind: 'update', files: 2 } },
     ],
   )
   assert.throws(() => patchCodexFileNotice('nothing to patch'))

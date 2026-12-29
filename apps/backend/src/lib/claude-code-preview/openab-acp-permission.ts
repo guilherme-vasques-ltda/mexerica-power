@@ -24,7 +24,9 @@ export type OpenAbPermissionRequest = {
     rawInput?: unknown
     /** Mexerica (MEP-1790): where the file really is, links followed, as its own computer says. */
     realPath?: string
-    /** Mexerica: the files it would change, when only the request's diffs say it. */
+    /** Mexerica: the files in the request's own diffs; none when one cannot be shown. */
+    diffs?: AskedChange[]
+    /** Mexerica: the files it would change, whole, as the card shows them (`withFileChanges`). */
     changes?: AskedChange[]
     /** Mexerica: codex-acp also asks for every later write under this folder. */
     grantRoot?: true
@@ -54,10 +56,10 @@ function fileRequest(value: Record<string, unknown>, call: Record<string, unknow
   if (call.kind !== 'edit' || call.rawInput !== undefined) return {}
   const codex = (value._meta as { codex?: { params?: { grantRoot?: unknown } } } | null | undefined)
     ?.codex
-  const changes = askedChanges(call.content)
+  const diffs = askedChanges(call.content)
 
   return {
-    ...(changes ? { changes } : {}),
+    ...(diffs ? { diffs } : {}),
     ...(codex?.params?.grantRoot ? { grantRoot: true as const } : {}),
   }
 }

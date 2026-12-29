@@ -494,7 +494,8 @@
             "newText": "depois\n",
             "path": "/work/notas.txt",
             "_meta": {
-              "kind": "update"
+              "kind": "update",
+              "files": 2
             }
           },
           {
@@ -503,7 +504,8 @@
             "newText": "conteudo novo\n",
             "path": "/work/novo.txt",
             "_meta": {
-              "kind": "add"
+              "kind": "add",
+              "files": 2
             }
           }
         ]
@@ -556,7 +558,86 @@
               "threadId": "id",
               "turnId": "id",
               "itemId": "call_1",
-              "startedAtMs": 1798540017427,
+              "startedAtMs": 1798542233111,
+              "reason": null,
+              "grantRoot": null
+            }
+          }
+        }
+      }
+    }
+  ],
+  "codex move": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "Editing files",
+        "kind": "edit",
+        "status": "in_progress",
+        "content": [
+          {
+            "type": "diff",
+            "oldText": "antes\n",
+            "newText": "depois\n",
+            "path": "/work/pasta/notas.txt",
+            "_meta": {
+              "kind": "update",
+              "files": 1,
+              "previousPath": "/work/notas.txt"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "edit",
+          "status": "pending"
+        },
+        "options": [
+          {
+            "optionId": "allow_once",
+            "name": "Allow Once",
+            "kind": "allow_once",
+            "_meta": {
+              "codex": {
+                "decision": "accept"
+              }
+            }
+          },
+          {
+            "optionId": "allow_always",
+            "name": "Allow for Session",
+            "kind": "allow_always",
+            "_meta": {
+              "codex": {
+                "decision": "acceptForSession",
+                "grantRoot": null
+              }
+            }
+          },
+          {
+            "optionId": "reject_once",
+            "name": "Reject",
+            "kind": "reject_once",
+            "_meta": {
+              "codex": {
+                "decision": "decline"
+              }
+            }
+          }
+        ],
+        "_meta": {
+          "codex": {
+            "params": {
+              "threadId": "id",
+              "turnId": "id",
+              "itemId": "call_1",
+              "startedAtMs": 1798542238908,
               "reason": null,
               "grantRoot": null
             }
