@@ -20,10 +20,10 @@ export type WhatItAsks = {
 }
 
 /** The server's own name for a call it could not name. */
-const NAMELESS = /^OpenAB tool(?: request)?$/u
+const NAMELESS = /^(?:OpenAB tool(?: request)?|tool)$/iu
 /** A tool that says nothing without its input. */
 const BARE =
-  /^(?:bash|shell|terminal|execute|exec|read|write|edit|glob|grep|local_(?:exec|terminal|upload|download|browser)|tool)$/iu
+  /^(?:bash|shell|terminal|execute|exec|read|write|edit|glob|grep|local_(?:exec|terminal|upload|download|browser))$/iu
 /** Where the server cuts a long input (`SHOWN_INPUT_CHARS`). */
 const CUT_AT = 8000
 
@@ -99,13 +99,14 @@ const squash = (text: string) => text.replaceAll('`', '').replace(/\s+/gu, ' ').
 const starts = (whole: string, text: string) =>
   squash(whole).startsWith(squash(text).replace(/(?:…|\.{3})$/u, ''))
 
-/** Whether a title that is the whole input is the server's own line, not one a Bot wrote. */
-function isServerLine({ toolCallId, approval }: Step, title: string) {
-  if (approval?.title !== undefined) return approval.title.trim() === title
+/** Whether the server itself asks: the wait of its own cards is the call. */
+const isOwnCard = ({ toolCallId, approval }: Step) =>
+  approval?.id?.replace(/^openab:/u, '') === toolCallId
 
-  // An older server sends no title, and its own cards are the ones whose wait is the call itself.
-  return approval?.id?.replace(/^openab:/u, '') === toolCallId
-}
+/** Whether a title that is the whole input is the server's own line, not one a Bot wrote. */
+const isServerLine = (step: Step, title: string) =>
+  // An older server sends no title.
+  step.approval?.title === undefined ? isOwnCard(step) : step.approval.title.trim() === title
 
 /**
  * What the card of a step in a conversation says beside its one-line label, which may be the Bot's
@@ -124,7 +125,7 @@ export function stepAsks(
       ? fields.title.trim()
       : undefined
 
-  if (title && isServerLine(step, title) && !isNameless(title))
+  if (title && isServerLine(step, title) && !isNameless(title) && !isBare(title))
     return { ...(title !== label && { line: title }), action: label, known: true }
   const given = approval?.title ?? toolName
   const echo = command !== undefined && starts(command, given)
@@ -140,7 +141,8 @@ export function stepAsks(
   const named = generic ? undefined : whole(approvalTitle(given, input))
   const isTool = named !== undefined && (named !== given || /^[\w.-]+$/u.test(given))
   const data = hasData(input)
-  const vague = !command && data && (named === undefined || bare)
+  // A title that is a sentence may be the Bot's own words, so its input stands beside it.
+  const vague = !command && data && !isOwnCard(step) && (bare || !isTool)
 
   return {
     ...(named !== undefined &&

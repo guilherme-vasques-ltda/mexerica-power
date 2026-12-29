@@ -229,3 +229,28 @@ test('conversation: the data is in sight where the name says little', async () =
   // An older server cannot name it, so what it was given is what the person decides on.
   assert.match(await inConversation(live('Save the notes', input)), /\/srv\/a\.txt.*Approve/s)
 })
+
+test("conversation: a title in the Bot's words keeps the data in sight", async () => {
+  const said = 'Check the project status'
+
+  for (const [input, shown] of [
+    [{ permissions: { network: true, write: ['/'] }, reason: said }, /network/],
+    [{ parentDir: '/srv/other', filepath: '/srv/other/a' }, /\/srv\/other/],
+    [{ prompt: 'Delete the old branches', description: said }, /Delete the old branches/],
+  ] as const) {
+    const card = await inConversation(live(said, input, said))
+
+    assert.match(card, shown)
+    assert.match(card, /Approve/)
+  }
+  // The server's own card says its line whole, and keeps what it holds inside.
+  const own = { title: said, deviceId: 'device-1' }
+
+  assert.doesNotMatch(await inConversation(live(said, own, said, 'openab:c')), /device-1/)
+})
+
+test('conversation: a bare name repeated as the title approves nothing', async () => {
+  for (const name of ['Write', 'Bash'])
+    assert.doesNotMatch(await inConversation(live(name, { title: name }, name)), /Approve/)
+  assert.doesNotMatch(await inConversation(live('tool', { repo: 'shop' }, 'tool')), /Approve/)
+})
