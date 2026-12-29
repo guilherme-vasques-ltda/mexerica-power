@@ -54,6 +54,7 @@ import kotlinx.coroutines.withContext
 internal fun BergaNoticesSection(
     model: BergaNoticesModel,
     header: @Composable (title: String, count: Int) -> Unit,
+    followUps: @Composable () -> Unit = {},
     openSession: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -87,6 +88,7 @@ internal fun BergaNoticesSection(
         )
     }
     notices.items.forEach { NoticeRow(it, it.answers, model, act, open) }
+    followUps()
     if (notices.later.isNotEmpty()) Kept(notices.later, model, act, open)
     // The summary on screen already offers it.
     notices.pace?.takeIf { notices.items.none { item -> item.offersDaily } }?.let { DailySwitch(it, model, act) }

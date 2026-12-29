@@ -106,6 +106,8 @@ export type AgentTrigger = {
   eventOnlyMessage?: boolean
   createdAt: string
   updatedAt: string
+  /** Configuration revision the server supplies for a consent based on this editor. */
+  configRevision?: number
   // Present only on the single-trigger GET and the create POST; stripped from
   // list responses to avoid shipping every secret on every refresh.
   webhookSecret?: string

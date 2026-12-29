@@ -145,6 +145,10 @@ export type AgentTrigger = {
    * field are revision 0; new triggers start at revision 1.
    */
   configRevision?: number
+  /** Mexerica (MEP-1660): revisions of the instructions and schedule that a read grant covers. */
+  personalReadRevision?: string
+  /** Mexerica (MEP-1660): this schedule runs in the private reader, even after access is withdrawn. */
+  personalReads?: true
   lastRunAt?: Date
   /** Task archive epoch in which this Trigger was created. */
   archiveEpoch?: number

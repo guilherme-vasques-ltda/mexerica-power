@@ -113,6 +113,30 @@ export function createPersonalNotesService(secret: string, clock = Date.now) {
   }
 
   return {
+    /** The owner uses these category names in the automation's scope picker. */
+    activeCategories(owner: Owner): Promise<string[]> {
+      return collection().distinct('category', { owner: ownerKey(owner), archived: { $ne: true } })
+    },
+    /** Apply the category before projecting, ordering and limiting what leaves Notes. */
+    scheduledRead(owner: Owner, category: string | null, limit: number) {
+      return collection()
+        .aggregate<Pick<Note, 'title' | 'body' | 'category'>>(
+          [
+            {
+              $match: {
+                owner: ownerKey(owner),
+                archived: { $ne: true },
+                ...(category === null ? {} : { category }),
+              },
+            },
+            { $project: { _id: 0, title: 1, body: 1, category: 1 } },
+            { $sort: { title: 1, category: 1, body: 1 } },
+            { $limit: limit },
+          ],
+          { readConcern: { level: 'majority' } },
+        )
+        .toArray()
+    },
     list(owner: Owner): Promise<Summary[]> {
       return collection()
         .aggregate<Summary>(

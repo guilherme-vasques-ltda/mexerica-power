@@ -66,7 +66,7 @@ export type Item = Fields & {
 /** Puts a task back as it was; only the undo of a Bot's edit sends it, never a request (MEP-1983). */
 type Restore = { kind: 'item.restore'; id: string; opId: string; baseRev: number; item: Item }
 export type Operation = z.infer<typeof operation> | Restore
-export type List = { id: string; rev: number; name: string }
+export type List = { id: string; rev: number; name: string; createdRev?: number }
 /** `blocks` is absent on a list that never set time aside, as in every one saved before it existed. */
 export type Snapshot = { revision: number; lists: List[]; items: Item[]; blocks?: Block[] }
 export type Result = { revision: number }
@@ -219,7 +219,7 @@ function applyList(snapshot: Snapshot, command: Extract<Operation, { kind: `list
   if (command.kind === 'list.create') {
     if (list) conflict()
     if (lists.length >= MAX_LISTS) capacity()
-    lists.push({ name: command.name, id: command.id, rev })
+    lists.push({ name: command.name, id: command.id, rev, createdRev: rev })
 
     return
   }
@@ -228,15 +228,15 @@ function applyList(snapshot: Snapshot, command: Extract<Operation, { kind: `list
 
   switch (command.kind) {
     case 'list.rename':
-      lists[index] = { ...list, name: command.name, rev }
+      lists[index] = { ...list, name: command.name, rev, createdRev: list.createdRev ?? list.rev }
       break
     case 'list.move': {
       const siblingIndex = index + (command.direction === 'up' ? -1 : 1)
       const sibling = lists[siblingIndex]
 
       if (!sibling) return conflict()
-      lists[index] = { ...sibling, rev }
-      lists[siblingIndex] = { ...list, rev }
+      lists[index] = { ...sibling, rev, createdRev: sibling.createdRev ?? sibling.rev }
+      lists[siblingIndex] = { ...list, rev, createdRev: list.createdRev ?? list.rev }
       break
     }
     case 'list.delete':

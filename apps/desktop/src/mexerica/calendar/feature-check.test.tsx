@@ -4,6 +4,7 @@ import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { HomeOperation, HomeResponse } from '../home/contract'
 
 // The queries read the age of an answer from this clock.
@@ -90,6 +91,12 @@ let capabilities = offered
 let others: HomeResponse | undefined
 let heldRows = [held]
 let trigger: object = plain
+let calendarTriggers: AgentTrigger[] = []
+const defaultSessions = [{ sessionId: 'bot-1', title: 'Nina', teamId: 't1', isOwner: true }]
+let calendarSessions: ((typeof defaultSessions)[number] & {
+  avatar?: string
+  parentSessionId?: string
+})[] = defaultSessions
 let closed = 0
 const asked: string[] = []
 const saved: unknown[] = []
@@ -108,7 +115,7 @@ const api: Record<string, unknown> = {
     return { ok: true, value: answers[op.kind] ?? {} }
   },
   agentGetTrigger: async () => trigger,
-  agentListTriggers: async () => [],
+  agentListTriggers: async () => calendarTriggers,
   agentUpdateTrigger: async (_id: string, patch: object) => {
     saved.push(patch)
 
@@ -125,7 +132,7 @@ Object.assign(dom, {
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 mock.module('../../components/sidebar/agentSessions', () => ({
   useAgentSessions: () => ({
-    data: [{ sessionId: 'bot-1', title: 'Nina', teamId: 't1', isOwner: true }],
+    data: calendarSessions,
   }),
 }))
 mock.module('../../components/ui/select', () => ({
@@ -261,6 +268,8 @@ afterEach(async () => {
   others = undefined
   heldRows = [held]
   trigger = plain
+  calendarTriggers = []
+  calendarSessions = defaultSessions
   asked.length = 0
   saved.length = 0
   ahead = 0
@@ -387,4 +396,54 @@ test('held messages: a failed first feature check is asked again when the person
   capabilities = offered
   await returnAfter(10)
   assert.equal(cards(), 1)
+})
+
+test('month groups identify each agent when their automations and child tasks have the same name', async () => {
+  calendarSessions = [
+    { ...defaultSessions[0]!, sessionId: 'agent-nina', title: 'Nina', avatar: '1' },
+    { ...defaultSessions[0]!, sessionId: 'agent-sol', title: 'Sol', avatar: '2' },
+    {
+      ...defaultSessions[0]!,
+      sessionId: 'task-nina',
+      title: 'Inventory',
+      parentSessionId: 'agent-nina',
+    },
+    {
+      ...defaultSessions[0]!,
+      sessionId: 'task-sol',
+      title: 'Inventory',
+      parentSessionId: 'agent-sol',
+    },
+  ]
+  calendarTriggers = ['task-nina', 'task-sol'].map((targetSessionId, index) => ({
+    ...plain,
+    id: String(index + 1).repeat(24),
+    name: 'Stock',
+    targetSessionId,
+    triggerType: 'cron',
+    cronExpression: '0 9,10,11,12 * * *',
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }))
+
+  await mount(calendar())
+  const view = all<HTMLSelectElement>('select[aria-label="View"]')[0]!
+
+  await act(async () => {
+    view.value = 'month'
+    view.dispatchEvent(new dom.Event('change', { bubbles: true }) as unknown as Event)
+  })
+  const next = all<HTMLButtonElement>('button[aria-label="Next"]')[0]!
+
+  await act(async () => next.click())
+  const groups = () => all<HTMLButtonElement>('button[aria-label$="4 times · Open day view"]')
+
+  await settle(() => groups().length > 0, 'the grouped month rows')
+  const cell = groups()[0]?.closest('ul')
+  const labels = [...(cell?.querySelectorAll('button') ?? [])].map((row) =>
+    row.getAttribute('aria-label'),
+  )
+
+  assert.equal(labels.length, 2)
+  assert.match(labels.join('\n'), /^Stock · Nina · .+ · 4 times · Open day view$/m)
+  assert.match(labels.join('\n'), /^Stock · Sol · .+ · 4 times · Open day view$/m)
 })

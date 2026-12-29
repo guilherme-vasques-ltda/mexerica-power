@@ -30,6 +30,7 @@ export const TRIGGER_CONFIG = [
   'payloadFilters',
   'webhookAuthMode',
   'scheduledGate',
+  'personalReads',
   'composio',
   'place',
   'credentialMode',
