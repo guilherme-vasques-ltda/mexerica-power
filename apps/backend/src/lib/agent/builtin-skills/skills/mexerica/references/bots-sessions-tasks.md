@@ -55,6 +55,10 @@ Running several conversation reads as one batch is not available to people or Ag
 - In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
 - A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
+## Reading earlier messages on Desktop
+
+In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
+
 ## Commands on Desktop
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
