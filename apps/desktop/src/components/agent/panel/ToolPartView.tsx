@@ -7,13 +7,8 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
-import {
-  askedInFull,
-  isNameless,
-  saysWhatItAsks,
-  whatItAsks,
-} from '../../../mexerica/approvals/what-it-asks'
-import { approvalAction, detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
+import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
+import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
 import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
@@ -77,11 +72,9 @@ export function ToolPartView({
   // Mexerica: what the server asks is read whole on its card (MEP-1975, MEP-1961).
   const question = serverApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
+  const asks = stepAsks(part, label)
   // Nothing to read, nothing to approve.
-  const known =
-    Boolean(question ?? part.approval?.hasNativeCuaSummary) ||
-    (approvalAction(label) !== null && !isNameless(label)) ||
-    saysWhatItAsks(whatItAsks({ input }))
+  const known = Boolean(question ?? part.approval?.hasNativeCuaSummary) || asks.known
   const conversation = useContext(CardConversationContext)
   const reply = useToolApproval(
     conversation?.sessionId ?? '',
@@ -235,13 +228,20 @@ export function ToolPartView({
       {part.state === 'approval-requested' &&
         approvalOpen &&
         !question &&
-        !commandTool &&
-        !part.approval?.hasNativeCuaSummary &&
-        askedInFull(part, label).map((line) => (
-          <p key={line} className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">
-            {line}
-          </p>
-        ))}
+        !part.approval?.hasNativeCuaSummary && (
+          <>
+            {asks.line && (
+              <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">
+                {asks.line}
+              </p>
+            )}
+            {asks.command && !commandTool && (
+              <div className="mt-2">
+                <CodeSection label={t('Command|noun')} value={asks.command} />
+              </div>
+            )}
+          </>
+        )}
       {part.state === 'approval-requested' && approvalOpen && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
@@ -252,7 +252,7 @@ export function ToolPartView({
           automation={part.approval?.automation}
           known={known}
           onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
-          action={question ? nativeToolLabel(shortToolName(part.toolName)) : label}
+          action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
         />
       )}
     </div>

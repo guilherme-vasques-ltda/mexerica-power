@@ -19,9 +19,20 @@ export type AskedAction = {
 const LINE_MAX = 300
 const INPUT_MAX = 2000
 
+/** Values a command line takes beside a flag, with no name of their own to tell them by. */
+const FLAG_VALUES = [
+  { of: /\b(?:mysql|mariadb)/u, value: /(\s-p)(?:'[^']*'|"[^"]*"|[^\s'";|&]+)/gu },
+  { of: /\bsshpass\b/u, value: /(\s-p\s?)(?:'[^']*'|"[^"]*"|[^\s'";|&]+)/gu },
+  { of: /\bcurl\b/u, value: /(\s(?:-u|--user|--proxy-user)[\s=]?['"]?[^\s:'"]+:)[^\s'"]+/gu },
+]
+
 async function masked(value: unknown, max: number) {
   if (typeof value !== 'string' || !value.trim()) return undefined
-  const { redacted } = await redactSecrets(value.trim())
+  const { redacted: known } = await redactSecrets(value.trim())
+  const redacted = FLAG_VALUES.reduce(
+    (text, { of, value: flag }) => (of.test(text) ? text.replace(flag, '$1[REDACTED]') : text),
+    known,
+  )
 
   return redacted.length > max ? `${redacted.slice(0, max - 1)}…` : redacted
 }

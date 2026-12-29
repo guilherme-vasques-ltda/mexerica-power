@@ -621,3 +621,20 @@ test('a key inside JSON text is masked, and a command keeps the rest of its inpu
     input: '{"cwd":"/srv"}',
   })
 })
+
+test('a value given beside a flag is masked, and the rest of the command stays', async () => {
+  const value = 'made-up-value'
+  const shown = async (command: string) =>
+    (await askedAction({ title: 'Bash', input: { command } }))?.command
+
+  expect(await shown(`mysql -u root -p${value} shop -e "select 1"`)).toBe(
+    'mysql -u root -p[REDACTED] shop -e "select 1"',
+  )
+  expect(await shown(`mysqldump -p'${value} two' shop`)).toBe('mysqldump -p[REDACTED] shop')
+  expect(await shown(`sshpass -p ${value} ssh host`)).toBe('sshpass -p [REDACTED] ssh host')
+  for (const flag of ['-u ', '--user ', '--user=', "-u '"])
+    expect(await shown(`curl -s ${flag}ana:${value} https://a.example`)).not.toContain(value)
+  expect(await shown('mkdir -p build && curl https://a.example:8080')).toBe(
+    'mkdir -p build && curl https://a.example:8080',
+  )
+})

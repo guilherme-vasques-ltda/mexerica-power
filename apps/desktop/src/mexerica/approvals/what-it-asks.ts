@@ -43,12 +43,17 @@ const hasInput = (input: unknown) =>
   input !== '' &&
   !(typeof input === 'object' && Object.keys(input).length === 0)
 
+/** What a Bot writes about a call, which is no proof of what the call does. */
+const WORDS = new Set(['description', 'label'])
+const onlyWords = (input: unknown) =>
+  typeof input === 'object' && Object.keys(input ?? {}).every((key) => WORDS.has(key))
+
 /** The command apart from the rest of its input, such as where it runs. */
 function split(input: unknown): { command?: string; details?: unknown } {
   const command = (input as { command?: unknown } | null | undefined)?.command
 
   if (typeof command !== 'string' || !command.trim())
-    return hasInput(input) ? { details: input } : {}
+    return hasInput(input) && !onlyWords(input) ? { details: input } : {}
   const { command: _command, description: _said, ...rest } = input as Record<string, unknown>
 
   return { command: command.trim(), ...(hasInput(rest) && { details: rest }) }
@@ -80,21 +85,50 @@ export const saysWhatItAsks = ({ action, command, details, cut }: WhatItAsks) =>
   !cut &&
   ((action !== null && !isNameless(action)) || command !== undefined || details !== undefined)
 
+type Step = { toolName: string; input?: unknown; approval?: { title?: string } }
+
+const squash = (text: string) => text.replaceAll('`', '').replace(/\s+/gu, ' ').trim()
+/** Whether `text` is `whole` or its cut beginning. */
+const starts = (whole: string, text: string) =>
+  squash(whole).startsWith(squash(text).replace(/(?:…|\.{3})$/u, ''))
+
 /**
- * What the one-line label of a step leaves out: the name of the tool, when the line is the Bot's own
- * words, and the rest of a title too long for it.
+ * What the card of a step in a conversation says beside its one-line label, which may be the Bot's
+ * own words: the name of the tool or a title too long for the label, and the exact command. `known`
+ * is false when none of it says what would be done.
  */
-export function askedInFull(
-  part: { toolName: string; input?: unknown; approval?: { title?: string } },
+export function stepAsks(
+  { toolName, input, approval }: Step,
   label: string,
-): string[] {
-  const only = part.input as { title?: unknown } | null | undefined
-  const title =
-    typeof only?.title === 'string' && Object.keys(only).length === 1 ? only.title.trim() : ''
+): { line?: string; command?: string; action: string; known: boolean } {
+  const fields = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
+  const { command } = split(input)
+  const said = ['description', 'label', 'title']
+    .map((key) => fields[key])
+    .filter((value) => typeof value === 'string')
+  const given = approval?.title ?? toolName
+  const echo = command !== undefined && starts(command, given)
+  // An older server sends no title, and its name for the step may be what the Bot said.
+  const words = approval?.title === undefined && said.some((text) => starts(text, given))
+  const named = isNameless(given) || echo || words ? undefined : whole(approvalTitle(given, input))
+  const soleTitle =
+    typeof fields.title === 'string' && Object.keys(fields).length === 1
+      ? fields.title.trim()
+      : undefined
+  const isTool = named !== undefined && (named !== given || /^[\w.-]+$/u.test(given))
+  // A title that is all there is came from the server, unless a tool of its own is named.
+  const line = named === undefined ? soleTitle : isTool ? `${t('Tool')}: ${named}` : named
+  const { title: _title, ...others } = fields
 
-  if (title) return title === label ? [] : [title]
-  const name = part.approval?.title ?? part.toolName
-  const tool = isNameless(name) ? null : approvalAction(approvalTitle(name, part.input), Infinity)
-
-  return tool && tool !== label ? [`${t('Tool')}: ${tool}`] : []
+  return {
+    ...(line && line !== label && named !== label && { line }),
+    ...(command && { command }),
+    action: command && starts(command, label) ? t('Run a command') : label,
+    known:
+      !isCut(input) &&
+      (line !== undefined ||
+        command !== undefined ||
+        (typeof input === 'string' && input !== '') ||
+        (hasInput(others) && !onlyWords(others))),
+  }
 }

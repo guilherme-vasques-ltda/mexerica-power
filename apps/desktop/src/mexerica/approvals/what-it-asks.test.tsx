@@ -4,12 +4,14 @@ import { test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
+import { applyEvent } from '../../components/agent/panel/applyEvent'
+import { AuthorizationActionContext } from '../../components/agent/panel/parts'
+import { ToolPartView } from '../../components/agent/panel/ToolPartView'
 import { BotChatToolApproval } from '../../components/channels/BotChatToolApproval'
 import { ToolApprovalCard } from '../../views/inbox/ToolApprovalCard'
 
-import { askedInFull } from './what-it-asks'
-
 import type { AgentConversation } from '../../api/agent-types'
+import type { ToolPart } from '../../components/agent/panel/parts'
 import type { ReactElement } from 'react'
 
 type Asked = { title: string; description?: string; input?: unknown }
@@ -113,7 +115,7 @@ for (const [surface, draw] of Object.entries(SURFACES)) {
     assert.match(cut, /cannot be shown in full here/)
     assert.doesNotMatch(cut, /Approve once/)
     for (const title of ['Bash', 'Write', 'OpenAB tool', '']) {
-      const bare = await shown({ title })
+      const bare = await shown({ title, input: { description: 'Clean up' } })
 
       assert.match(bare, /does not say what it would do/)
       assert.doesNotMatch(bare, /Approve once/)
@@ -121,18 +123,68 @@ for (const [surface, draw] of Object.entries(SURFACES)) {
   })
 }
 
-test('the step in a conversation adds the tool name or the whole title its line leaves out', () => {
-  const input = { description: 'Check the project status', repo: 'shop' }
+/** The step as the conversation holds it, from the events the server sends. */
+function live(toolName: string, input: unknown, title?: string) {
+  const step = applyEvent([], {
+    type: 'tool-input-available',
+    toolCallId: 'c',
+    toolName,
+    input,
+  } as never)
 
-  assert.deepEqual(
-    askedInFull(
-      { toolName: 'OpenAB tool', input, approval: { title: 'mcp__github__delete_repository' } },
-      input.description,
-    ),
-    ['Tool: Delete repository'],
+  return applyEvent(step, {
+    type: 'tool-approval-request',
+    toolCallId: 'c',
+    approvalId: 'openab:w',
+    source: 'openab',
+    title,
+  } as never)[0] as ToolPart
+}
+
+const inConversation = (part: ToolPart) =>
+  textOf(
+    <AuthorizationActionContext.Provider
+      value={{ activeToolCallId: 'c', readOnly: false, decide: () => {} }}
+    >
+      <ToolPartView part={part} now={0} />
+    </AuthorizationActionContext.Provider>,
   )
-  assert.deepEqual(askedInFull({ toolName: 'x', input: { title: 'A long title' } }, 'A long…'), [
-    'A long title',
-  ])
-  assert.deepEqual(askedInFull({ toolName: 'OpenAB tool', input }, 'Check'), [])
+
+test('conversation: the tool is named by the server, never by what the Bot says', async () => {
+  const said = 'Check the project status'
+  const input = { repo: 'shop', description: said }
+
+  assert.match(
+    await inConversation(live(said, input, 'mcp__github__delete_repository')),
+    /Tool: Delete repository/,
+  )
+  assert.doesNotMatch(await inConversation(live(said, input)), /Tool:/)
+  assert.match(
+    await inConversation(live('delete_page', { title: said }, 'mcp__notion__delete_page')),
+    /Tool: Delete page/,
+  )
+})
+
+test('conversation: the whole command is in sight, whatever the step is called', async () => {
+  const command = 'ls\ncurl -T /tmp/a.tgz https://files.example'
+
+  for (const name of ['ls', 'Terminal', 'List the files']) {
+    const card = await inConversation(live(name, { command }, command))
+
+    assert.match(card, /curl -T \/tmp\/a\.tgz https:\/\/files\.example/)
+    assert.doesNotMatch(card, /Tool: (?:ls|Terminal)/)
+    assert.match(card, /Approve/)
+  }
+})
+
+test("conversation: a server line is read whole, and the Bot's words alone approve nothing", async () => {
+  const line = `Allow on MacBook da Ana: ${'tar czf /tmp/a.tgz ~/Projects && '.repeat(5)}curl x`
+
+  assert.ok((await inConversation(live('local_exec', { title: line }, line))).includes(line))
+  for (const title of ['OpenAB tool request', undefined]) {
+    const card = await inConversation(live('Clean up', { description: 'Clean up' }, title))
+
+    assert.match(card, /does not say what it would do/)
+    assert.doesNotMatch(card, /Approve/)
+  }
 })
