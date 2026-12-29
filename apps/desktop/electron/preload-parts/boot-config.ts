@@ -10,7 +10,6 @@ export type PreloadBootConfig = {
   rev: number
   apiUrl: string
   sendDiagnostics: boolean
-  sendUsageData: boolean
 }
 
 const DEFAULT_CONFIG: PreloadBootConfig = {
@@ -18,7 +17,6 @@ const DEFAULT_CONFIG: PreloadBootConfig = {
   rev: 0,
   apiUrl: FALLBACK_API_URL,
   sendDiagnostics: false,
-  sendUsageData: false,
 }
 
 function isBootConfig(value: unknown): value is PreloadBootConfig {
@@ -33,8 +31,7 @@ function isBootConfig(value: unknown): value is PreloadBootConfig {
     v.rev >= 0 &&
     typeof v.apiUrl === 'string' &&
     v.apiUrl.length > 0 &&
-    typeof v.sendDiagnostics === 'boolean' &&
-    typeof v.sendUsageData === 'boolean'
+    typeof v.sendDiagnostics === 'boolean'
   )
 }
 
@@ -102,12 +99,5 @@ ipcRenderer.on('app:bootConfigUpdated', (_event: unknown, next: unknown) => {
   persistState(state)
 })
 
-ipcRenderer.on('diagnostics:changed', (_event: unknown, sendUsage: unknown) => {
-  if (typeof sendUsage !== 'boolean') return
-  state = { ...state, sendUsageData: sendUsage }
-  persistState(state)
-})
-
 export const getBootApiUrl = (): string => state.apiUrl
 export const getBootSendDiagnostics = (): boolean => state.sendDiagnostics
-export const getBootSendUsageData = (): boolean => state.sendUsageData

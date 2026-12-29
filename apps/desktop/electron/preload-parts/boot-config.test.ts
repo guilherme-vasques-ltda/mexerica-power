@@ -39,7 +39,6 @@ test('parseBootConfigArg decodes valid args and rejects missing or malformed one
     rev: 2,
     apiUrl: 'https://custom.mexerica.test',
     sendDiagnostics: false,
-    sendUsageData: false,
   }
 
   assert.deepEqual(bootConfig.parseBootConfigArg(['--foo', encodeArg(sample)]), sample)
@@ -52,7 +51,6 @@ test('without a valid boot arg, the preload starts with diagnostics and usage da
   const config = bootConfig.resolveInitialBootConfig([], null)
 
   assert.equal(config.sendDiagnostics, false)
-  assert.equal(config.sendUsageData, false)
 })
 
 test('resolveInitialBootConfig prefers newer sessionStorage only for the same bootId', () => {
@@ -61,28 +59,24 @@ test('resolveInitialBootConfig prefers newer sessionStorage only for the same bo
     rev: 1,
     apiUrl: 'https://api.old.test',
     sendDiagnostics: true,
-    sendUsageData: true,
   }
   const newerStored: BootConfigModule.PreloadBootConfig = {
     bootId: 'boot-same',
     rev: 3,
     apiUrl: 'https://api.new.test',
     sendDiagnostics: false,
-    sendUsageData: false,
   }
   const staleStored: BootConfigModule.PreloadBootConfig = {
     bootId: 'boot-same',
     rev: 1,
     apiUrl: 'https://api.stale.test',
     sendDiagnostics: false,
-    sendUsageData: false,
   }
   const otherBootStored: BootConfigModule.PreloadBootConfig = {
     bootId: 'boot-other',
     rev: 9,
     apiUrl: 'https://api.other.test',
     sendDiagnostics: false,
-    sendUsageData: false,
   }
 
   const fromNewer = bootConfig.resolveInitialBootConfig([encodeArg(argCfg)], {
@@ -110,24 +104,18 @@ test('push IPC updates keep getters synchronized and ignore out-of-order lower r
     rev: 5,
     apiUrl: 'https://api.live.test',
     sendDiagnostics: false,
-    sendUsageData: false,
   })
   assert.equal(bootConfig.getBootApiUrl(), 'https://api.live.test')
   assert.equal(bootConfig.getBootSendDiagnostics(), false)
-  assert.equal(bootConfig.getBootSendUsageData(), false)
 
   emit('app:bootConfigUpdated', {
     bootId: 'boot-live',
     rev: 4,
     apiUrl: 'https://api.regressed.test',
     sendDiagnostics: true,
-    sendUsageData: true,
   })
   assert.equal(bootConfig.getBootApiUrl(), 'https://api.live.test')
   assert.equal(bootConfig.getBootSendDiagnostics(), false)
-
-  emit('diagnostics:changed', true)
-  assert.equal(bootConfig.getBootSendUsageData(), true)
 })
 
 test('parseBootConfigArg, resolveInitialBootConfig, and IPC push reject invalid rev or empty bootId', () => {
@@ -136,7 +124,6 @@ test('parseBootConfigArg, resolveInitialBootConfig, and IPC push reject invalid 
     rev: 1,
     apiUrl: 'https://api.valid.test',
     sendDiagnostics: true,
-    sendUsageData: true,
   }
 
   for (const invalid of [
@@ -181,7 +168,6 @@ test('parseBootConfigArg, resolveInitialBootConfig, and IPC push reject invalid 
       rev: 3,
       apiUrl: 'https://api.strict.test',
       sendDiagnostics: false,
-      sendUsageData: false,
     })
     assert.equal(bootConfig.getBootApiUrl(), 'https://api.strict.test')
     assert.equal(writes.length, 1)
@@ -192,35 +178,30 @@ test('parseBootConfigArg, resolveInitialBootConfig, and IPC push reject invalid 
         rev: -5,
         apiUrl: 'https://neg.evil.test',
         sendDiagnostics: true,
-        sendUsageData: true,
       },
       {
         bootId: 'boot-strict',
         rev: 4.5,
         apiUrl: 'https://frac.evil.test',
         sendDiagnostics: true,
-        sendUsageData: true,
       },
       {
         bootId: 'boot-strict',
         rev: Number.NaN,
         apiUrl: 'https://nan.evil.test',
         sendDiagnostics: true,
-        sendUsageData: true,
       },
       {
         bootId: 'boot-strict',
         rev: Number.POSITIVE_INFINITY,
         apiUrl: 'https://inf.evil.test',
         sendDiagnostics: true,
-        sendUsageData: true,
       },
       {
         bootId: '',
         rev: 10,
         apiUrl: 'https://empty-id.evil.test',
         sendDiagnostics: true,
-        sendUsageData: true,
       },
     ]) {
       emit('app:bootConfigUpdated', badPush)
@@ -228,7 +209,6 @@ test('parseBootConfigArg, resolveInitialBootConfig, and IPC push reject invalid 
 
     assert.equal(bootConfig.getBootApiUrl(), 'https://api.strict.test')
     assert.equal(bootConfig.getBootSendDiagnostics(), false)
-    assert.equal(bootConfig.getBootSendUsageData(), false)
     assert.equal(writes.length, 1)
   } finally {
     if (prevStorage) Object.defineProperty(globalThis, 'sessionStorage', prevStorage)

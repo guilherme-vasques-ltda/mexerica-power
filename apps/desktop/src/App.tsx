@@ -19,7 +19,7 @@ import { StepUpPrompt } from './components/StepUpPrompt'
 import { toast } from './components/ui/toast'
 import { CurrentUserContext } from './hooks/useCurrentUser'
 import { t } from './i18n'
-import { identifyUser, track } from './lib/analytics'
+import { UsageDataQuestion } from './mexerica/usage-data/UsageDataQuestion'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { useRestartProbe } from './mexerica/desktop-updates/useRestartProbe'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
@@ -116,7 +116,6 @@ function SignedInApp() {
     if (!signedIn) return
 
     return api.onAuthUserUpdated((user) => {
-      identifyUser(user)
       setAuth((prev) =>
         prev.status === 'authenticated' ? { status: 'authenticated', user } : prev,
       )
@@ -137,7 +136,7 @@ function SignedInApp() {
       // back, instead of showing a sign-in screen the next launch would skip.
       // A rejected session leaves anyway.
       if (!rejected && auth.status === 'authenticated') {
-        undo(auth.user)
+        undo()
         toast.apiError(t('Could not log out'), e)
 
         return
@@ -160,12 +159,7 @@ function SignedInApp() {
             }
           : undefined
       }
-      onLogin={(user, method, mfa) => {
-        // Who signed in first, so the event is theirs and not the last account's.
-        // Its team is none: the workspace behind Add account is the previous
-        // account's, and the scope stays as it is for what follows.
-        identifyUser(user)
-        track('login', { method, mfa, team_id: null })
+      onLogin={(user) => {
         cancelAddAccount()
         // Signed in over another account: every window reloads as this one.
         if (!signedIn) void enterAs(user).then(setAuth)
@@ -189,13 +183,11 @@ function SignedInApp() {
           <LegalConsentGate userId={auth.user.id} onLogout={() => void logout()}>
             <LazyWorkspace
               user={auth.user}
-              onUserUpdated={(user) => {
-                identifyUser(user)
-                setAuth({ status: 'authenticated', user })
-              }}
+              onUserUpdated={(user) => setAuth({ status: 'authenticated', user })}
               onLogout={() => logout()}
             />
             <TerminalKeyQuestion active={adding === null} />
+            <UsageDataQuestion active={adding === null} />
           </LegalConsentGate>
         </PanelErrorBoundary>
         <BoxPaywallHost />

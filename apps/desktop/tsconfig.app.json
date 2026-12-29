@@ -43,6 +43,7 @@
     "test-fixtures/bot-interview/*.tsx",
     "test-fixtures/team-notice/*.tsx",
     "test-fixtures/about-preview/*.tsx",
+    "test-fixtures/usage-data/*.tsx",
     "test-fixtures/meetings/*.tsx",
     "test-fixtures/grok-bridge/*.tsx",
     "test-fixtures/local-activity/*.tsx",

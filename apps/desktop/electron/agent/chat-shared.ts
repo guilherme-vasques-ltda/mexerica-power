@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { captureMain } from '../analytics.ts'
 
 import { agentAccount } from './http.ts'
 
@@ -136,7 +135,7 @@ export function reportFailure(streamId: string, payload: Record<string, unknown>
         body: JSON.stringify(payload),
       })
     } catch {
-      // Best effort: the failure is already surfaced + reported to PostHog.
+      // Best effort: the failure is already surfaced.
     }
   })()
 }
@@ -149,7 +148,7 @@ export function reportFailure(streamId: string, payload: Record<string, unknown>
  * backend never saw a request, and the renderer only reports once it gives up,
  * which a stuck turn never does.
  *
- * Everything goes to PostHog (batched, cheap). `beacon` additionally POSTs to
+ * Without `beacon` a transition stays here. With it, it is POSTed to
  * the backend so the breadcrumb lands in the same Tempo trace as the
  * server-side turn — reserved for transitions that mean something is wrong,
  * because each one is its own HTTP request.
@@ -160,14 +159,6 @@ export function traceStream(
   properties?: Record<string, unknown>,
   beacon?: 'info' | 'warn',
 ): void {
-  captureMain('agent_stream_lifecycle', {
-    phase: event,
-    stream_id: ctx.streamId,
-    session_id: ctx.sessionId,
-    ...properties,
-    // Debugging telemetry: skip PostHog person processing, billed per event.
-    $process_person_profile: false,
-  })
   if (beacon) {
     reportFailure(ctx.streamId, {
       sessionId: ctx.sessionId,

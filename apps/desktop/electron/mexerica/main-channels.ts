@@ -12,6 +12,7 @@ import { skillApprovalChannels } from './skill-approval'
 import { skillLinkChannels } from './skill-links'
 import { skillPackChannels } from './skill-packs'
 import { skillsDiscoverChannels } from './skills-discover'
+import { usageDataChannels } from './usage-data/channels'
 import { whatsappChannels } from './whatsapp'
 
 export { startCalendlyNotices } from './calendly-notices'
@@ -34,4 +35,5 @@ export const mexericaChannels = {
   ...researchChannels,
   ...outsideCheckChannels,
   ...imageChannels,
+  ...usageDataChannels,
 }

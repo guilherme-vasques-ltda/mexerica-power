@@ -13,6 +13,14 @@ Em **Dispositivo → Atualizações**, **Instalar atualizações automaticamente
 - **Ativação:** interruptor `Switch` em Configurações → Privacidade (com atalho `Kbd` `mod+shift+b` e aviso explícito de que é mitigação apenas visual), menu Visualizar e paleta de comandos (`⌘K`). Desligado por padrão.
 - **Indicador ativo:** pílula flutuante discreta (`BroadcastModeHost`, `z-floating`, `bottom-4 right-4`) em `surface.raised` com borda `line.control` (elevação única), ícone Lucide `EyeOff`, texto `text-xs` ("Modo transmissão ativado") e `Button` `ghost` `xs` ("Desativar"), respeitando `motion-reduce:transition-none`.
 
+## 5.12 Dados de uso (Configurações → Privacidade)
+
+`mexerica/usage-data/*` (Desktop). Só existe quando a montagem do app tem para onde enviar.
+
+- **Pergunta:** um cartão no canto inferior (`surface.raised`, 340 px, raio 12), uma vez por computador, depois de três dias de uso, nunca por cima de um diálogo nem numa janela sem foco. **Ativar** é o botão primário e **Agora não**, o `ghost`, com o mesmo tamanho. Fechar o app sem responder vale como não.
+- **Ajuste:** um `Switch` próprio, separado do de relatórios de falha. Aceitar um nunca liga o outro.
+- **Lista completa:** um `Modal` de 560 px, aberto pela pergunta e pelo ajuste, desenhado da mesma lista que o envio obedece (`shared/mexerica/usage-data.ts`). Diz também o que vai junto, o que nunca vai, quem recebe e que o endereço IP é visto por quem recebe. Não use a palavra "anônimo".
+
 ## 5.17 Sobre (Ajuda → Sobre)
 
 Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plataforma. Os destinos vêm do catálogo `packages/mexerica-about` (cópias nativas geradas por `scripts/mexerica/sync-about-links.mjs`); nenhuma tela monta link à mão nem mostra dado da conta.

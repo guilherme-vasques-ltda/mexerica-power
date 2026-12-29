@@ -5,7 +5,7 @@ import { BrowserWindow } from 'electron'
 
 import { apiUrl } from '../api-endpoint'
 import { authSession } from '../auth-session'
-import { isDiagnosticsEnabled, isUsageDataEnabled } from '../crash-reporter'
+import { isDiagnosticsEnabled } from '../crash-reporter'
 
 export const BOOT_CONFIG_ARG_PREFIX = '--mexerica-boot='
 export const BOOT_CONFIG_UPDATED_CHANNEL = 'app:bootConfigUpdated'
@@ -15,7 +15,6 @@ export type BootConfigSnapshot = {
   rev: number
   apiUrl: string
   sendDiagnostics: boolean
-  sendUsageData: boolean
 }
 
 const PROCESS_BOOT_ID = randomUUID()
@@ -28,7 +27,6 @@ export function currentBootConfig(): BootConfigSnapshot {
     rev: revision,
     apiUrl: apiUrl(),
     sendDiagnostics: isDiagnosticsEnabled(),
-    sendUsageData: isUsageDataEnabled(),
   }
 }
 
