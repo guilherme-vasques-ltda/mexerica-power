@@ -57,12 +57,14 @@ export function githubHealthTargets(event: string, payload: unknown) {
   else if (event === 'pull_request_review' && ['submitted', 'dismissed'].includes(action))
     numbers = body.pull_request ? [body.pull_request.number] : []
 
+  const sha = event === 'check_suite' ? body.check_suite?.head_sha : undefined
+
   return [...new Set(numbers)].map((number) => ({
     key: `github/${String(body.installation.id)}/${String(body.repository.id)}/${String(number)}`,
     installationId: body.installation.id,
     repository: body.repository.full_name!,
     number,
-    sha: event === 'check_suite' ? body.check_suite?.head_sha : undefined,
+    ...(sha ? { sha } : {}),
   }))
 }
 
