@@ -149,6 +149,10 @@ export async function readCommitChecks(
   const statusPending = statuses.items.some((status) => status.state === 'pending')
   const aggregate = statusFailure ? 'failure' : statusPending ? 'pending' : 'success'
   const reported = statuses.state === 'error' ? 'failure' : statuses.state
+  const statusFailure = statuses.items.some((status) => ['failure', 'error'].includes(status.state))
+  const statusPending = statuses.items.some((status) => status.state === 'pending')
+  const aggregate = statusFailure ? 'failure' : statusPending ? 'pending' : 'success'
+  const reported = statuses.state === 'error' ? 'failure' : statuses.state
   const complete =
     checks.complete &&
     statuses.complete &&

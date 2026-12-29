@@ -247,18 +247,13 @@ export async function readPull(
   if (!reviews.complete) unchecked.push('changes_requested')
   if (current.mergeable == null && !current.mergeable_state) unchecked.push('conflict')
   if (current.mergeable_state === 'unknown') unchecked.push('conflict')
-  const consistentStatuses =
-    !ci.statusState ||
-    ci.statusState === 'success' ||
-    (['failure', 'error'].includes(ci.statusState) &&
-      ci.statuses.some((status) => ['failure', 'error'].includes(status.state)))
   const settled =
-    ci.coverage.state === 'complete' && consistentStatuses && reviews.complete
+    ci.coverage.state === 'complete' && reviews.complete
       ? settledCi(sha, ci.checks, ci.statuses)
       : null
 
   return {
-    review: { observedAt, sha, blockers, unchecked },
+    review: { observedAt, sha, blockers, unchecked, checksSettled: Boolean(settled) },
     ci: settled ? { ...settled, sha } : null,
   }
 }
