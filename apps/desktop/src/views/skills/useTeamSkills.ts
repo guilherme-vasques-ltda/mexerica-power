@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { api, parseAtlasError } from '../../api'
+import { teamMembersQuery } from '../../lib/query/team'
 import { keepSkillManifest, keptSkillManifest } from '../../mexerica/skill-manifest-cache'
 import { useResetOnKey } from '../useResetOnKey'
 
@@ -14,7 +16,6 @@ import type {
   TeamSkillObject,
   TeamSkillObjectDetail,
 } from '../../api'
-import type { TeamMember } from '../../types'
 
 type ListArgs = {
   teamId: string
@@ -31,7 +32,7 @@ export function useTeamSkills({ teamId, scope, currentUserId, filter, onCount }:
     return manifest ? { kind: 'ready', manifest } : { kind: 'loading' }
   }
   const [state, setState] = useState<LoadState>(keptState)
-  const [members, setMembers] = useState<TeamMember[]>([])
+  const { data: members = [] } = useQuery(teamMembersQuery(teamId))
   const [teamNames, setTeamNames] = useState<ReadonlySet<string>>(new Set())
   const [selectedName, setSelectedName] = useState<string | null>(null)
   const [skillMd, setSkillMd] = useState<TeamSkillObjectDetail | null>(null)
@@ -53,23 +54,6 @@ export function useTeamSkills({ teamId, scope, currentUserId, filter, onCount }:
   const canPromote = canEditSkills(currentRole)
   const canEdit = scope === 'personal' || canPromote
   const canDelete = scope === 'personal' || canDeleteSkills(currentRole)
-
-  useEffect(() => {
-    let alive = true
-
-    api
-      .atlasListTeamMembers(teamId)
-      .then((nextMembers) => {
-        if (alive) setMembers(nextMembers)
-      })
-      .catch(() => {
-        if (alive) setMembers([])
-      })
-
-    return () => {
-      alive = false
-    }
-  }, [teamId])
 
   // On a name clash the agent uses the team skill, so the Personal tab needs the
   // team's names to say which personal skills that affects.

@@ -38,7 +38,7 @@ test('a chat opened with a prompt switches the sidebar to Tasks, where it sends'
     teamScope: { kind: 'team', teamId: TEAM },
   })
   let queue: AgentPromptSeed[] = []
-  let open: ((prompt: string) => void) | undefined
+  let open: ReturnType<typeof useWorkspaceScopeActions>['openAgentChatWithPrompt'] | undefined
   let draft: ReturnType<typeof useWorkspaceScopeActions>['openConversationWithDraft'] | undefined
   const Pane = () => {
     const actions = useWorkspaceScopeActions({
@@ -74,6 +74,29 @@ test('a chat opened with a prompt switches the sidebar to Tasks, where it sends'
       queue.map((seed) => [seed.text, seed.autoSend, seed.newChat]),
       [['Set up the Google Cloud connector.', true, true]],
     )
+
+    // The skill shortcut only seeds the home draft in its originating team.
+    queue = []
+    await act(async () =>
+      open?.('Create team skill', {
+        send: false,
+        preserveDraft: true,
+        teamId: TEAM,
+      }),
+    )
+    assert.deepEqual(
+      queue.map((seed) => [seed.teamId, seed.autoSend, seed.replace, seed.newChat]),
+      [[TEAM, false, false, true]],
+    )
+    await act(async () =>
+      open?.('Wrong team', {
+        send: false,
+        preserveDraft: true,
+        teamId: 'another-team',
+      }),
+    )
+    assert.equal(queue.length, 1)
+    assert.equal(queue[0]?.text, 'Create team skill')
 
     // A question for Berga opens its conversation and waits there, unsent, keeping any draft.
     queue = []
