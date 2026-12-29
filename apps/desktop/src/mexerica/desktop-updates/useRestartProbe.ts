@@ -11,8 +11,7 @@ const editable =
   'textarea, [contenteditable="true"], input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="url"], input[type="tel"]'
 
 // A toast is an alertdialog too, not modal: an error left on screen is not someone at work.
-const dialogs =
-  'dialog[open], [role="alertdialog"]:not([aria-modal="false"]), [aria-modal="true"]'
+const dialogs = 'dialog[open], [role="alertdialog"]:not([aria-modal="false"]), [aria-modal="true"]'
 
 /** Answers the main process before a restart nobody asked for. Only a page that answers with
  * nothing being written, recorded, running or waiting lets it go on. */
