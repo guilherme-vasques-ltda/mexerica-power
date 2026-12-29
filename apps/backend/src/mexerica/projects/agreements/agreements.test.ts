@@ -273,7 +273,7 @@ describe('read-only pilot on the decisions and drafts', () => {
     const f = harness()
 
     expect((await f.save()).status).toBe(204)
-    const get = f.store.get
+    const get = f.store.get.bind(f.store)
     let reads = 0
 
     f.store.get = async (...args) => {

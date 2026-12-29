@@ -65,7 +65,7 @@ function Selection({
   const deliveries = useQuery({ ...query, refetchOnMount: 'always' }, queryClient)
   const [a, chooseA] = useState<DecisionEvidence | null>(null)
   const [b, chooseB] = useState<DecisionEvidence | null>(null)
-  const options = (deliveries.isError ? [] : deliveries.data ?? []).filter((doc) => !doc.link)
+  const options = (deliveries.isError ? [] : (deliveries.data ?? [])).filter((doc) => !doc.link)
   const first = options.find((doc) => doc.id === a?.id && doc.revision === a.revision)
   const second = options.find((doc) => doc.id === b?.id && doc.revision === b.revision)
   const save = useMutation(
@@ -142,7 +142,12 @@ function Selection({
           {t('Cancel')}
         </Button>
         {check.checkId && (
-          <Button size="sm" variant="secondary" disabled={save.isPending} onClick={() => save.mutate(true)}>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={save.isPending}
+            onClick={() => save.mutate(true)}
+          >
             {t('Turn off')}
           </Button>
         )}
@@ -250,7 +255,13 @@ export function DecisionCheck(props: Props) {
 
   return (
     <>
-      <Button size="icon-sm" variant="ghost" aria-label={label} title={label} onClick={() => setOpen(true)}>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={label}
+        title={label}
+        onClick={() => setOpen(true)}
+      >
         <ListChecks className="size-3.5 text-link" />
       </Button>
       {open && <CheckDialog {...props} onClose={() => setOpen(false)} />}

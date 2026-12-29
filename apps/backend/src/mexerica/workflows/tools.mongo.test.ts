@@ -100,6 +100,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
     }
     const handles = libraryToolModule().handlers({ ...ctx(), turnHuman: true })
     const save = handles[WORKFLOW_DRAFT]!
+
     expect(await save(draft)).toMatchObject({ isError: true })
     await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'private' } })
     try {

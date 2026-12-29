@@ -9,7 +9,7 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { useSidebarMode } from '../../components/sidebar/useSidebarMode'
 import { recordSessionVisit } from '../../lib/sessionHistory'
 import { ConversationOnScreen } from '../../mexerica/favorite-panel/onScreen'
-import { SpecialistDraft } from '../../mexerica/specialist-choice/SpecialistChoice'
+import { SpecialistDraft } from '../../mexerica/specialist-choice/draft-context'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { SplitPaneCloseButton } from './PaneCloseButton'

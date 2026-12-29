@@ -31,6 +31,7 @@ function testDeps() {
     })) as typeof excerptDeps.runtime,
     answer: async (question) => {
       seen.push(question)
+
       return 'There is a 30 day wait.'
     },
   }
@@ -77,9 +78,11 @@ test('access loss during the answer or a removed message blocks the answer', asy
       expect(await ready?.()).toBe(true)
       revoke()
       expect(await ready?.()).toBe(false)
+
       return 'Cannot show this'
     },
   })
+
   await expect(pending).rejects.toMatchObject({ status: 404 })
 })
 

@@ -97,7 +97,10 @@ export function createDeliverableRoutes(
   )
 
   app.route('/', createHistoryRoutes(live))
-  app.route('/', deliveryCheckRoutes(live, () => config.projectNotes))
+  app.route(
+    '/',
+    deliveryCheckRoutes(live, () => config.projectNotes),
+  )
   app.get('/:projectId', project, zv('query', listDeliverablesSchema), async (c) =>
     c.json({
       items: await listDeliverables(

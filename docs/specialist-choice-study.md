@@ -2,13 +2,13 @@
 
 Uma consulta pede ajuda a outro Agente e traz o resultado à conversa de origem. Em alguns pedidos, a pessoa prefere trabalhar diretamente com o especialista. O piloto compara as duas opções usando as propostas de consulta que o Berga e outros Agentes já conseguem apresentar.
 
-| Situação | Decisão esperada |
-|---|---|
-| O Inbox recebeu uma dúvida que Vendas pode atender | Mostrar Vendas se houver uma proposta para esta conversa e a pessoa for dona dos dois Agentes. |
-| A pessoa quer seguir no Inbox | Dispensar a sugestão e manter a conversa. |
-| A pessoa quer uma consulta | Mostrar o pedido sugerido para revisão e usar a aprovação que já existe na Torre. A resposta retorna ao Inbox. |
-| A pessoa quer seguir com Vendas | Abrir o editor de contexto. A pessoa escreve e confirma o que deseja acrescentar ao rascunho de Vendas. A pessoa decide quando enviar. |
-| Dois Agentes foram sugeridos ou o especialista saiu da equipe | A conversa deixa a escolha para a pessoa. Nenhum rascunho é aberto com acesso desatualizado. |
+| Situação                                                      | Decisão esperada                                                                                                                       |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| O Inbox recebeu uma dúvida que Vendas pode atender            | Mostrar Vendas se houver uma proposta para esta conversa e a pessoa for dona dos dois Agentes.                                         |
+| A pessoa quer seguir no Inbox                                 | Dispensar a sugestão e manter a conversa.                                                                                              |
+| A pessoa quer uma consulta                                    | Mostrar o pedido sugerido para revisão e usar a aprovação que já existe na Torre. A resposta retorna ao Inbox.                         |
+| A pessoa quer seguir com Vendas                               | Abrir o editor de contexto. A pessoa escreve e confirma o que deseja acrescentar ao rascunho de Vendas. A pessoa decide quando enviar. |
+| Dois Agentes foram sugeridos ou o especialista saiu da equipe | A conversa deixa a escolha para a pessoa. Nenhum rascunho é aberto com acesso desatualizado.                                           |
 
 O piloto parte de uma conversa de trabalho ou de um chat privado do próprio Agente no Desktop. A Torre carrega os especialistas e as propostas de consulta. A confirmação refaz essa leitura. O rascunho usa a mesma abertura de conversa já usada pela busca. A origem continua acessível pela lista de conversas.
 

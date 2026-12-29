@@ -7,6 +7,7 @@ import { act, createElement } from 'react'
 
 test('a temporary question can be cancelled and retried before explicitly adding the answer', async () => {
   const dom = new Window()
+
   for (const [key, value] of Object.entries({
     window: dom,
     document: dom.document,
@@ -34,6 +35,7 @@ test('a temporary question can be cancelled and retried before explicitly adding
         assert.equal(request.excerpt, 'Wait 30 days')
         assert.equal(request.question, 'When?')
         sent.push(id)
+
         return new Promise<{ text: string }>((resolve) => pending.push(resolve))
       },
       mexericaCancelExcerpt: async (id: string) => {
@@ -44,6 +46,7 @@ test('a temporary question can be cancelled and retried before explicitly adding
   const { ExcerptQuestion } = await import('./ExcerptQuestion')
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
+
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
 
@@ -68,8 +71,10 @@ test('a temporary question can be cancelled and retried before explicitly adding
           .find((button) => button.textContent === label)!
           .click(),
       )
+
     await act(() => {
       const set = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')!.set!
+
       set.call(field, 'When?')
       field.dispatchEvent(new dom.Event('input', { bubbles: true }))
     })

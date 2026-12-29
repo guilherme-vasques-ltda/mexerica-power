@@ -12,14 +12,14 @@ Depois de revisar, ligue a rotina e escolha **Iniciar execução**. Informe mês
 
 Manter a biblioteca no projeto e apontar a conversa para a mesma definição. O motor atual já guarda cópias das etapas em execuções abertas, limita concorrência, registra resultados, pede aprovação e revalida acesso ao projeto. Os rascunhos da conversa são privados por padrão. O servidor só grava a mudança de etapas quando a revisão coincide e desliga a rotina editada para que a pessoa revise antes de ligá-la. Somente o autor que ainda pode editar o projeto muda as etapas. O interruptor já existente de Workflows controla o piloto. O servidor divulga a capacidade da biblioteca ao Desktop na resposta da lista.
 
-| Elemento | Já funciona | Próxima decisão |
-|---|---|---|
-| Biblioteca e conversa | Rotina pesquisável, listagem vinculada à conversa, rascunho pelo Agente em projeto privado | Navegação independente e atalhos de conversa e lateral |
-| Quadro em sequência | Etapas de Agente e aprovação alteráveis por teclado, comparação, desfazer local, cópia | Estudar edição em conversa da mesma definição e comparar com editor lado a lado |
-| Versão e execução | Revisão, conflito entre janelas, entradas repetíveis, versões dos trabalhos em curso | Histórico de versões da própria definição, com restauração como nova revisão |
-| Resultado e falha | Histórico dos trabalhos, pausa, cancelamento e recuperação do motor atual | Garantir ausência de duplicidade quando uma integração não confirmar efeitos |
-| Automação | Início manual ou pedido na conversa para uma versão ligada | Integrar convites de agenda e eventos ao motor existente, definir atraso e deduplicação |
-| Transformação | Agente e aprovação com prévia sem ações | Experimentar cálculo controlado e avaliar scripts isolados só depois |
+| Elemento              | Já funciona                                                                                | Próxima decisão                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Biblioteca e conversa | Rotina pesquisável, listagem vinculada à conversa, rascunho pelo Agente em projeto privado | Navegação independente e atalhos de conversa e lateral                                  |
+| Quadro em sequência   | Etapas de Agente e aprovação alteráveis por teclado, comparação, desfazer local, cópia     | Estudar edição em conversa da mesma definição e comparar com editor lado a lado         |
+| Versão e execução     | Revisão, conflito entre janelas, entradas repetíveis, versões dos trabalhos em curso       | Histórico de versões da própria definição, com restauração como nova revisão            |
+| Resultado e falha     | Histórico dos trabalhos, pausa, cancelamento e recuperação do motor atual                  | Garantir ausência de duplicidade quando uma integração não confirmar efeitos            |
+| Automação             | Início manual ou pedido na conversa para uma versão ligada                                 | Integrar convites de agenda e eventos ao motor existente, definir atraso e deduplicação |
+| Transformação         | Agente e aprovação com prévia sem ações                                                    | Experimentar cálculo controlado e avaliar scripts isolados só depois                    |
 
 O [Codync](https://github.com/leepokai/Codync) orientou a ideia de editar ao lado da conversa e o [OpenBot](https://github.com/openbot-hub/openbot) orientou o recorte do teste de uma etapa e de disparos perdidos. A implementação reaproveita o Mexerica. Não houve cópia do OpenBot, que tem licença não comercial.
 

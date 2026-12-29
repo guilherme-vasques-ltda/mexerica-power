@@ -7,6 +7,7 @@ import { act, createElement } from 'react'
 
 test('continuing with another Agent only opens the reviewed draft after a fresh check', async () => {
   const dom = new Window()
+
   for (const [key, value] of Object.entries({
     window: dom,
     document: dom.document,
@@ -52,10 +53,12 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     readTower: async () => ({ bots: [{ ...bot, owned }], proposals: [proposal] }),
     answerProposal: async (...args: unknown[]) => {
       decisions.push(args)
+
       return {}
     },
   }))
-  const { SpecialistChoice, SpecialistDraft } = await import('./SpecialistChoice')
+  const { SpecialistDraft } = await import('./draft-context')
+  const { SpecialistChoice } = await import('./SpecialistChoice')
   const { createRoot } = await import('react-dom/client')
   const { queryClient } = await import('../../lib/query/client')
   const { bergaKeys } = await import('../berga/queries')
@@ -63,6 +66,7 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
   const userId = 'viewer'
   const cacheKey = bergaKeys.tower(teamId, userId)
   const container = dom.document.createElement('div')
+
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
   const render = () =>
@@ -88,11 +92,13 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
         .find((button) => button.textContent === label)
         ?.click(),
     )
+
   async function typeDraft(text: string) {
     const field = dom.document.querySelector('textarea')!
 
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')!.set!
+
       set.call(field, text)
       field.dispatchEvent(new dom.Event('input', { bubbles: true }))
     })
@@ -102,11 +108,13 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     await render()
     await click('Continue with Vendas')
     assert.equal(dom.document.querySelector('textarea')?.value, '')
+    await click('Add to draft')
+    assert.equal(dom.document.querySelector('textarea')?.value, 'Private background')
     await typeDraft('Pergunta revisada')
     assert.deepEqual(opened, [])
     await click('Open with draft')
     assert.deepEqual(opened, [['sales', 'team', 'Pergunta revisada']])
-    assert.deepEqual(decisions, [])
+    assert.deepEqual(decisions, [['team', 'offer', false]])
     await render()
     assert.doesNotMatch(container.textContent ?? '', /Continue with Vendas/)
 
@@ -115,10 +123,18 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     await render()
     await click('Continue with Vendas')
     await typeDraft('Never share this text')
+    proposal.id = 'replacement'
+    await render()
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+    await click('Continue with Vendas')
+    assert.equal(dom.document.querySelector('textarea')?.value, '')
+    await typeDraft('Text for new proposal')
     owned = false
     await click('Open with draft')
     assert.equal(opened.length, 1)
-    assert.deepEqual(decisions, [])
+    assert.deepEqual(decisions, [['team', 'offer', false]])
   } finally {
     await act(async () => root.unmount())
     queryClient.clear()

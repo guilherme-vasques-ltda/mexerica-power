@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
@@ -12,16 +12,20 @@ import { bergaKeys, towerQuery } from '../berga/queries'
 
 import { ignoreOffer, ignoredOffers, specialistChoice } from './choice'
 
-export const SpecialistDraft = createContext<
-  ((sessionId: string, teamId: string, text: string) => void) | undefined
->(undefined)
+import { SpecialistDraft } from './draft-context'
 
 type Props = { teamId: string; userId: string; sessionId: string; agentId?: string }
 
 export function SpecialistChoice(props: Props) {
   const openDraft = useContext(SpecialistDraft)
 
-  return openDraft ? <OwnedChoice key={props.sessionId} {...props} openDraft={openDraft} /> : null
+  return openDraft ? (
+    <OwnedChoice
+      key={JSON.stringify([props.teamId, props.userId, props.sessionId, props.agentId])}
+      {...props}
+      openDraft={openDraft}
+    />
+  ) : null
 }
 
 function OwnedChoice({
@@ -33,6 +37,40 @@ function OwnedChoice({
 }: Props & { openDraft: NonNullable<React.ContextType<typeof SpecialistDraft>> }) {
   const tower = useInfiniteQuery({ ...towerQuery(teamId, userId), retry: false }, queryClient)
   const [ignored, setIgnored] = useState<ReadonlySet<string>>(() => ignoredOffers(teamId, userId))
+  const page = tower.data?.pages[0]
+  const scope = { sessionId, agentId }
+  const entry = page && specialistChoice(page, scope, ignored)
+
+  if (tower.isError || !entry) return null
+  return (
+    <Review
+      key={JSON.stringify([
+        entry.proposal.id,
+        entry.specialist.botId,
+        entry.proposal.role,
+        entry.proposal.createdAt,
+      ])}
+      {...{ teamId, userId, sessionId, agentId, entry, openDraft, ignored, setIgnored }}
+    />
+  )
+}
+
+function Review({
+  teamId,
+  userId,
+  sessionId,
+  agentId,
+  entry,
+  openDraft,
+  ignored,
+  setIgnored,
+}: Props & {
+  entry: NonNullable<ReturnType<typeof specialistChoice>>
+  openDraft: NonNullable<React.ContextType<typeof SpecialistDraft>>
+  ignored: ReadonlySet<string>
+  setIgnored: (value: ReadonlySet<string>) => void
+}) {
+  const scope = { sessionId, agentId }
   const [mode, review] = useState<'consult' | 'switch'>()
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
@@ -46,11 +84,6 @@ function OwnedChoice({
       active.current = false
     }
   }, [])
-  const page = tower.data?.pages[0]
-  const scope = { sessionId, agentId }
-  const entry = page && specialistChoice(page, scope, ignored)
-
-  if (!entry) return null
   const { proposal, specialist } = entry
   const refresh = () => queryClient.invalidateQueries({ queryKey: bergaKeys.tower(teamId, userId) })
   const close = () => {
@@ -79,18 +112,20 @@ function OwnedChoice({
         !latest ||
         latest.proposal.id !== proposal.id ||
         latest.specialist.botId !== specialist.botId ||
+        latest.proposal.createdAt !== proposal.createdAt ||
         latest.proposal.role !== proposal.role
       ) {
         toast.error(t('This suggestion is no longer available.'))
         ignore()
+
         return
       }
+      await answerProposal(teamId, proposal.id, choice === 'consult')
+      void refresh()
+      if (!active.current) return
       if (choice === 'switch') {
         // Only the person's reviewed, plain text enters the destination composer.
         openDraft(latest.specialist.botId, teamId, text)
-      } else {
-        await answerProposal(teamId, proposal.id, choice === 'consult')
-        void refresh()
       }
       ignore()
     } catch (error) {
@@ -140,21 +175,37 @@ function OwnedChoice({
               {proposal.role}
             </blockquote>
           ) : (
-            <label className="flex flex-col gap-1 text-sm text-main">
-              {t('What should the other Agent know?')}
-              <textarea
+            <div className="space-y-2">
+              <blockquote
+                className="max-h-28 overflow-auto whitespace-pre-wrap break-words text-xs text-secondary"
                 dir="auto"
-                rows={5}
-                maxLength={2000}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                disabled={pending}
-                className="resize-y rounded-lg border border-line-control bg-surface-sunken p-2"
-              />
-              <span className="text-xs text-secondary">
-                {t('Only this text is added to your draft. You decide when to send it.')}
-              </span>
-            </label>
+              >
+                {proposal.role}
+              </blockquote>
+              <Button
+                size="xs"
+                variant="secondary"
+                disabled={pending || !!draft || proposal.role.length > 2000}
+                onClick={() => setDraft(proposal.role)}
+              >
+                {t('Add to draft')}
+              </Button>
+              <label className="flex flex-col gap-1 text-sm text-main">
+                {t('What should the other Agent know?')}
+                <textarea
+                  dir="auto"
+                  rows={5}
+                  maxLength={2000}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  disabled={pending}
+                  className="resize-y rounded-lg border border-line-control bg-surface-sunken p-2"
+                />
+                <span className="text-xs text-secondary">
+                  {t('Only this text is added to your draft. You decide when to send it.')}
+                </span>
+              </label>
+            </div>
           )}
           <div className="flex flex-wrap justify-end gap-2">
             <Button size="sm" variant="ghost" disabled={pending} onClick={close}>

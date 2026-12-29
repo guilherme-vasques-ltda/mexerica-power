@@ -1,29 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
-import { queryKeys } from '../../lib/query/keys'
 
 import type { QuoteSelectionTarget } from '../chat-quote/contract'
-
-export function useExcerptQuestionAvailable(enabled: boolean) {
-  const userId = useCurrentUser()?.id
-
-  return (
-    useQuery({
-      queryKey: queryKeys.excerptQuestionAvailable(userId),
-      queryFn: async () => (await window.api.mexericaExcerptQuestionAvailable?.()) ?? false,
-      enabled: enabled && Boolean(userId),
-      retry: false,
-      staleTime: Infinity,
-    }).data === true
-  )
-}
 
 type Props = {
   teamId: string

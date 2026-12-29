@@ -7,6 +7,7 @@ function Examples({ words, meaning }: { words: string; meaning: string }) {
   const [corrected, changeCorrected] = useState('')
   const [approved, changeApproved] = useState('')
   const result = lessonTrial(words, corrected, approved)
+
   return (
     <div className="space-y-2 py-2 text-secondary">
       <p>
@@ -52,6 +53,7 @@ function Examples({ words, meaning }: { words: string; meaning: string }) {
 
 export function LessonTrial(props: { words: string; meaning: string }) {
   const [open, setOpen] = useState(false)
+
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)} className="text-start text-xs">
       <summary className="cursor-pointer text-secondary">

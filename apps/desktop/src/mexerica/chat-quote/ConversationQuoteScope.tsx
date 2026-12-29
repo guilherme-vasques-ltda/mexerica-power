@@ -3,7 +3,8 @@ import { useState } from 'react'
 
 import { insertTextIntoEditor } from '../../components/agent/panel/composerSerialize'
 import { t } from '../../i18n'
-import { ExcerptQuestion, useExcerptQuestionAvailable } from '../excerpt-question/ExcerptQuestion'
+import { useExcerptQuestionAvailable } from '../excerpt-question/useExcerptQuestionAvailable'
+import { ExcerptQuestion } from '../excerpt-question/ExcerptQuestion'
 import { ReopenTaskAtMark } from '../mark-unread/UnreadFromHere'
 
 import { QuoteJumpContext, useScopedQuoteJump } from './jumpToMessage'
@@ -44,6 +45,7 @@ export function ConversationQuoteScope({
   children: ReactNode
 }) {
   const [excerpt, setExcerpt] = useState<QuoteSelectionTarget>()
+
   if (
     excerpt &&
     (!visible || tab.readOnly || !tab.messages.some(({ id }) => id === excerpt.messageId))

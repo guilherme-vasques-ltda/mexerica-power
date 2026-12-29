@@ -445,6 +445,7 @@ test('library edits and undoes steps without starting a run', async () => {
     await settle(() => button(view.container, 'Editar') !== undefined, 'edit menu')
     await click(button(view.container, 'Editar'))
     const dialog = view.container.querySelector('[data-modal]')!
+
     await click(button(dialog, 'Adicionar aprovação'))
     assert.equal(dialog.querySelectorAll('textarea').length, 3)
     await click(button(dialog, 'Desfazer'))

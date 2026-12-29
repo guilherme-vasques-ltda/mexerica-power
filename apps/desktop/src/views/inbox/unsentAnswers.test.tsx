@@ -477,6 +477,7 @@ for (const [name, surface] of Object.entries(surfaces)) {
 
 test('a changed question or a change of account invalidates the interrupted draft', async () => {
   const request = form('interrupted')
+
   await reopen(inInbox, request)
   await fill()
   await reopen(inInbox, { ...request, revision: 2 })
@@ -494,6 +495,7 @@ test('a changed question or a change of account invalidates the interrupted draf
 
 test('an answer sent from another surface clears the draft', async () => {
   const request = form('draft-cross-surface')
+
   await reopen(inInbox, request)
   await fill()
   await act(async () => {

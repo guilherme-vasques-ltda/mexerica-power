@@ -96,7 +96,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       saveDeadlineCheck(deps, actor, projectId, note.id, options),
     ])
 
-    expect(racing.map((attempt) => attempt.status).toSorted()).toEqual(['fulfilled', 'rejected'])
+    expect(racing.map((attempt) => attempt.status).toSorted((a, b) => a.localeCompare(b))).toEqual([
+      'fulfilled',
+      'rejected',
+    ])
     expect(await readDeadlineCheck(deps, actor, projectId, note.id)).toMatchObject({
       status: 'verified',
       approvedBy: userId,

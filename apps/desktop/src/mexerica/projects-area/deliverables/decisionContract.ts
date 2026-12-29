@@ -30,10 +30,11 @@ export function decisionRequest(
     body: {
       decisionVersion: version(op.decisionVersion),
       expectedId: op.expectedId === null ? null : uuid(op.expectedId),
-      deliverables: op.deliverables?.map((item) => ({
-        id: uuid(item.id),
-        revision: version(item.revision),
-      })) ?? null,
+      deliverables:
+        op.deliverables?.map((item) => ({
+          id: uuid(item.id),
+          revision: version(item.revision),
+        })) ?? null,
     },
   }
 }
