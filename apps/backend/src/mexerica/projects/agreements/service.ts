@@ -2,10 +2,12 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
-import { changed, forbidden, notFound, seen } from '../deliverables/service'
+import { changed, forbidden, notFound } from '../deliverables/service'
 
-import { deadline } from './deadline'
+import { deadline, exactInstant } from './deadline'
 
+import type { Decision as PublishedDecision } from '../decision'
+import type { ProjectDoc } from '../schema'
 import type { DeliverableDoc } from '../deliverables/schema'
 import type { DeliverableDeps } from '../deliverables/service'
 import type { ProjectActor } from '../service'
@@ -18,8 +20,13 @@ export type DeadlineCheck = {
   approvedAt: Date
 }
 
-export type Decision = { version: number; text: string; deadlineCheck?: DeadlineCheck }
+export type Decision = {
+  version: number
+  decision?: PublishedDecision
+  deadlineCheck?: DeadlineCheck
+}
 export type DecisionStore = {
+  access(actor: ProjectActor, projectId: string): Promise<{ project: ProjectDoc; canEdit: boolean }>
   read(teamId: string, projectId: string, id: string): Promise<Decision | null>
   save(
     teamId: string,
@@ -64,8 +71,19 @@ async function deliveries(
   return Promise.all([load(ids[0]), load(ids[1])])
 }
 
-const pilotOwner = (actor: ProjectActor, createdBy: string) =>
-  actor.userId === createdBy && actor.role !== 'VIEWER'
+const pilotOwner = (actor: ProjectActor, scope: { project: ProjectDoc; canEdit: boolean }) =>
+  actor.userId === scope.project.createdBy && scope.canEdit
+
+function approvedDeadline(row: Decision) {
+  const field = row.decision?.conditions.find((item) => item.kind === 'deadline')
+
+  if (field?.value.kind !== 'instant') return
+  const instant = exactInstant(field.value.instant)
+
+  if (instant === null) return
+
+  return { instant, value: field.value.instant, timeZone: field.value.timeZone }
+}
 
 export async function saveDeadlineCheck(
   deps: CheckDeps,
@@ -74,9 +92,9 @@ export async function saveDeadlineCheck(
   id: string,
   input: CheckUpdate,
 ) {
-  const project = await seen(deps, actor, projectId)
+  const access = await deps.decisions.access(actor, projectId)
 
-  if (!pilotOwner(actor, project.createdBy)) throw forbidden()
+  if (!pilotOwner(actor, access)) throw forbidden()
   const row = await decision(deps, actor, projectId, id)
 
   if (row.version !== input.decisionVersion || (row.deadlineCheck?.id ?? null) !== input.expectedId)
@@ -85,8 +103,12 @@ export async function saveDeadlineCheck(
   let check: DeadlineCheck | null = null
 
   if (first && second) {
-    if (!deadline(row.text) || first.id === second.id)
-      throw new AppError(400, 'validation_error', 'Choose two deliveries and save a dated deadline')
+    if (!approvedDeadline(row) || first.id === second.id)
+      throw new AppError(
+        400,
+        'validation_error',
+        'Choose two deliverables and publish a deadline with a time and time zone',
+      )
     const [a, b] = await deliveries(deps, actor, projectId, [first.id, second.id])
 
     if (!a || !b) throw notFound()
@@ -99,9 +121,9 @@ export async function saveDeadlineCheck(
       approvedAt: deps.now(),
     }
   }
-  const current = await seen(deps, actor, projectId)
+  const current = await deps.decisions.access(actor, projectId)
 
-  if (!pilotOwner(actor, current.createdBy) || current.revision !== project.revision)
+  if (!pilotOwner(actor, current) || current.project.revision !== access.project.revision)
     throw conflict()
   if (
     !(await deps.decisions.save(actor.teamId, projectId, id, row.version, input.expectedId, check))
@@ -134,23 +156,24 @@ export async function readDeadlineCheck(
   id: string,
   onlyOwner = false,
 ) {
-  const project = await seen(deps, actor, projectId)
+  const access = await deps.decisions.access(actor, projectId)
 
-  if (onlyOwner && !pilotOwner(actor, project.createdBy)) throw forbidden()
+  if (onlyOwner && !pilotOwner(actor, access)) throw forbidden()
   const row = await decision(deps, actor, projectId, id)
   const check = row.deadlineCheck
-  const canManage = pilotOwner(actor, project.createdBy)
-  const expected = check?.decisionVersion === row.version ? deadline(row.text) : undefined
+  const canManage = pilotOwner(actor, access)
+  const expected = check?.decisionVersion === row.version ? approvedDeadline(row) : undefined
   const base = { version: row.version, canManage, checkId: check?.id ?? null }
 
   if (!check || !expected) return { ...base, status: check ? 'changed' : 'off' }
   const docs = await deliveries(deps, actor, projectId, check.deliverableIds)
   const latest = await deliveries(deps, actor, projectId, check.deliverableIds)
   const current = await decision(deps, actor, projectId, id)
-  const stillVisible = await seen(deps, actor, projectId)
+  const stillVisible = await deps.decisions.access(actor, projectId)
 
   if (
-    stillVisible.revision !== project.revision ||
+    stillVisible.project.revision !== access.project.revision ||
+    pilotOwner(actor, stillVisible) !== canManage ||
     current.version !== row.version ||
     current.deadlineCheck?.id !== check.id
   )
@@ -166,11 +189,12 @@ export async function readDeadlineCheck(
         ? 'verified'
         : 'unverified',
     expected: expected.value,
+    expectedTimeZone: expected.timeZone,
     items,
     checkedAt: deps.now(),
     approvedAt: check.approvedAt,
     approvedBy: check.approvedBy,
-    projectName: project.name,
-    audience: project.visibility,
+    projectName: stillVisible.project.name,
+    audience: stillVisible.project.visibility,
   }
 }

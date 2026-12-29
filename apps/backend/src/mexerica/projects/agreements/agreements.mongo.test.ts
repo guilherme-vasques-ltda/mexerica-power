@@ -7,8 +7,10 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
 import { entries } from '@/mexerica/notebooks/store'
 
+import { prepareDecision } from '../decision-preview'
 import { deliverableVersions } from '../deliverables/history'
 import { createDeliverableRoutes } from '../deliverables/routes'
 import { createDeliverable, updateDeliverable } from '../deliverables/service'
@@ -19,18 +21,54 @@ import { mongoProjectStore, projects } from '../store'
 import { readDeadlineCheck } from './service'
 import { mongoDecisions } from './store'
 
+import type { DecisionProposal } from '../decision'
 import type { ProjectActor } from '../service'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
+const colleague = new ObjectId().toHexString()
 const actor = { teamId, userId, role: 'EDITOR' as const }
 const now = () => new Date('2027-02-04T12:00:00Z')
-const agreedAt = '2027-02-05T18:00:00-03:00'
+const agreedAt = '2027-02-05T21:00:00.125Z'
 const pageAt = '2027-02-05T17:00:00-03:00'
 const emailAt = '2027-02-05T20:00:00-03:00'
 const declaration = (value: string) => `Deadline: ${value}`
 const confirmation = declaration(agreedAt)
+const decisionDraft = (instant: string, decisionId?: string): DecisionProposal => ({
+  action: 'edit',
+  decisionId,
+  subject: 'Holiday sales',
+  reason: 'Set the promotion cutoff',
+  conditions: [
+    {
+      action: 'set',
+      condition: {
+        key: 'deadline',
+        kind: 'deadline',
+        label: 'Prazo',
+        value: { kind: 'instant', instant, timeZone: 'America/Sao_Paulo' },
+      },
+    },
+  ],
+})
+const writes = () => true
+
+async function preview(projectId: string, proposal: DecisionProposal) {
+  const draft = await prepareDecision(actor, projectId, proposal, writes)
+
+  if (draft.status !== 'preview') throw new Error('Expected a publication preview')
+
+  return draft
+}
+
+async function confirm(projectId: string, proposal: DecisionProposal, receipt: string) {
+  const result = await prepareDecision(actor, projectId, proposal, writes, receipt)
+
+  if (result.status !== 'saved') throw new Error('Expected a published decision')
+
+  return result
+}
 const deps = {
   now,
   decisions: mongoDecisions,
@@ -70,10 +108,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
       throw new Error('Use an isolated test database')
     await connectDb()
+    await teams().insertOne({
+      _id: new ObjectId(teamId),
+      ownerID: new ObjectId(userId),
+      name: 'Draft agreement test',
+      avatarUrl: '',
+      contactEmails: [],
+      createdAt: now(),
+      updatedAt: now(),
+      members: [userId, colleague].map((id) => ({
+        userId: new ObjectId(id),
+        role: 'EDITOR',
+        joinedAt: now(),
+      })),
+    })
   })
 
   afterAll(async () => {
     await Promise.all([
+      teams().deleteOne({ _id: new ObjectId(teamId) }),
       entries().deleteMany({ teamId }),
       deliverableVersions().deleteMany({ teamId }),
       deliverables().deleteMany({ teamId }),
@@ -84,7 +137,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
 
   test('two disagreeing Agents converge on the approved time across draft revisions', async () => {
     const projectId = randomUUID()
-    const colleague = new ObjectId().toHexString()
     const h = harness()
 
     await deps.projects.insert({
@@ -101,10 +153,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       createdAt: now(),
       updatedAt: now(),
     })
-    const note = await createNote(deps.projects, actor, projectId, {
+    const legacy = await createNote(deps.projects, actor, projectId, {
       kind: 'decision',
       text: confirmation,
     })
+
+    expect((await h.read(`/${projectId}/decisions/${legacy.id}/delivery-check`)).status).toBe(404)
+    const initialProposal = decisionDraft(agreedAt)
+    const initialPreview = await preview(projectId, initialProposal)
+    const note = await confirm(projectId, initialProposal, initialPreview.receipt)
+
+    expect(note.current.decision?.conditions[0]).toMatchObject({ label: 'Prazo' })
     const drafts = [
       { title: 'Website draft', initialTime: pageAt, botId: randomUUID(), sessionId: randomUUID() },
       { title: 'Email draft', initialTime: emailAt, botId: randomUUID(), sessionId: randomUUID() },
@@ -138,7 +197,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
     }
     const options = {
       expectedId: null,
-      decisionVersion: note.version,
+      decisionVersion: note.current.version,
       deliverables: [
         { id: page.id, revision: page.revision },
         { id: email.id, revision: email.revision },
@@ -155,13 +214,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       status: 'divergent',
       approvedBy: userId,
       expected: agreedAt,
+      expectedTimeZone: 'America/Sao_Paulo',
       items: [
         { id: page.id, revision: 1, value: pageAt, status: 'divergent', line: 3 },
         { id: email.id, revision: 1, value: emailAt, status: 'divergent', line: 3 },
       ],
     })
     expect(await alerts()).toMatchObject({
-      items: [{ projectId, noteId: note.id, status: 'divergent', checkId: check.checkId }],
+      items: [
+        {
+          projectId,
+          noteId: note.id,
+          status: 'divergent',
+          checkId: check.checkId,
+          expectedTimeZone: 'America/Sao_Paulo',
+        },
+      ],
     })
 
     const correction = await updateDeliverable(
@@ -169,7 +237,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       actor,
       projectId,
       page.id,
-      { expectedRevision: 1, content: declaration('2027-02-06T00:00:00+03:00') },
+      { expectedRevision: 1, content: declaration('2027-02-06T00:00:00.125+03:00') },
       drafts[0],
     )
 
@@ -203,19 +271,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       ],
     })
 
-    const newDecision = await changeNote(deps.projects, actor, projectId, note.id, note.version, {
-      kind: 'decision',
-      text: declaration(emailAt),
-    })
+    const proposed = decisionDraft(emailAt, note.id)
+    const edited = await preview(projectId, proposed)
 
-    expect(newDecision).toMatchObject({ item: { version: note.version + 1 } })
+    expect(await (await h.read(checkPath)).json()).toMatchObject({
+      status: 'verified',
+      expected: agreedAt,
+    })
+    expect(await alerts()).toEqual({ items: [] })
+    const newDecision = await confirm(projectId, proposed, edited.receipt)
+
+    expect(newDecision.current.version).toBe(note.current.version + 1)
     expect(await (await h.read(checkPath)).json()).toMatchObject({ status: 'changed' })
     expect(await alerts()).toEqual({ items: [] })
     expect(
       (
         await h.patch(checkPath, {
           expectedId: check.checkId,
-          decisionVersion: note.version + 1,
+          decisionVersion: note.current.version + 1,
           deliverables: [
             { id: page.id, revision: 2 },
             { id: email.id, revision: 2 },
@@ -239,7 +312,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
     expect(await alerts()).toEqual({ items: [] })
     h.as(actor)
     expect(await alerts()).toMatchObject({ items: [{ status: 'divergent' }] })
-    await changeNote(deps.projects, actor, projectId, note.id, note.version + 1, 'forget')
+    const ownerMember = { _id: new ObjectId(teamId), 'members.userId': new ObjectId(userId) }
+
+    await teams().updateOne(ownerMember, { $set: { 'members.$.deletedAt': now() } })
+    expect((await h.read(checkPath)).status).toBe(404)
+    expect(await alerts()).toEqual({ items: [] })
+    await teams().updateOne(ownerMember, { $unset: { 'members.$.deletedAt': '' } })
+    const restore: DecisionProposal = {
+      action: 'restore',
+      decisionId: note.id,
+      restoreVersion: note.current.version,
+      subject: proposed.subject,
+      reason: 'Restore the first sale cutoff',
+    }
+    const restored = await confirm(projectId, restore, (await preview(projectId, restore)).receipt)
+
+    expect(await alerts()).toEqual({ items: [] })
+    expect(await (await h.read(checkPath)).json()).toMatchObject({ status: 'changed' })
+    await changeNote(deps.projects, actor, projectId, note.id, restored.current.version, 'forget')
     await expect(readDeadlineCheck(deps, actor, projectId, note.id)).rejects.toHaveProperty(
       'status',
       404,

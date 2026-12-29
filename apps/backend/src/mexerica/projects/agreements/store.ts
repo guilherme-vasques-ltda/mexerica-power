@@ -1,25 +1,22 @@
 import { entries, indexes } from '@/mexerica/notebooks/store'
 
+import { decisionAccess, decisionScope } from '../decision-store'
 import { PROJECT_ID } from '../schema'
-import { noteTarget } from '../notes'
 
 import type { DecisionStore } from './service'
 
 const activeDecision = (teamId: string, projectId: string, id: string) =>
   ({
     _id: id,
-    teamId,
-    audience: 'project',
-    kind: 'decision',
-    target: noteTarget(projectId),
-    forgottenAt: null,
-    purged: { $ne: true },
+    ...decisionScope(teamId, projectId),
+    decisionSubject: { $type: 'string' },
   }) as const
 
 export const mongoDecisions: DecisionStore = {
+  access: decisionAccess,
   read: (teamId, projectId, id) =>
     entries().findOne(activeDecision(teamId, projectId, id), {
-      projection: { text: 1, version: 1, deadlineCheck: 1 },
+      projection: { decision: 1, version: 1, deadlineCheck: 1 },
     }),
   async save(teamId, projectId, id, version, expectedId, check) {
     const result = await entries().updateOne(
@@ -45,7 +42,9 @@ export async function recentDeadlineChecks(teamId: string, userId: string) {
         teamId,
         audience: 'project',
         kind: 'decision',
+        decisionSubject: { $type: 'string' },
         forgottenAt: null,
+        sealed: { $exists: false },
         purged: { $ne: true },
         'deadlineCheck.approvedBy': userId,
         projectId: { $regex: PROJECT_ID },

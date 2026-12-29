@@ -2,11 +2,11 @@
 // examples, code blocks and unsupported formats are never accepted as proof.
 import { marked } from 'marked'
 
-const DECLARATION =
-  /^Deadline: (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2}))\s*$/u
+const DECLARATION = /^Deadline: (\S+)\s*$/u
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/u
 
-function asInstant(value: string): number | null {
-  if (value.endsWith('-00:00')) return null
+export function exactInstant(value: string): number | null {
+  if (!INSTANT.test(value) || value.endsWith('-00:00')) return null
   if (!value.endsWith('Z')) {
     const offsetHour = Number(value.slice(-5, -3))
     const offsetMinute = Number(value.slice(-2))
@@ -48,7 +48,7 @@ export function deadline(text: string) {
     line += token.raw.split('\n').length - 1
     if (token.type !== 'paragraph' || !/^[ \t]*deadline[ \t]*:/imu.test(token.raw)) continue
     const value = DECLARATION.exec(token.raw)?.[1]
-    const instant = value ? asInstant(value) : null
+    const instant = value ? exactInstant(value) : null
 
     if (found || !value || instant === null) return undefined
     found = { instant, value, line: start }

@@ -3,8 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import { errorHandler } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 
+import { canEditProject, canSeeProject } from '../access'
 import { createDeliverableRoutes } from '../deliverables/routes'
 
 import { deadline } from './deadline'
@@ -26,6 +27,17 @@ const expected = '2027-02-05T18:00:00-03:00'
 const same = '2027-02-06T00:00:00+03:00'
 const different = '2027-02-05T20:00:00-03:00'
 const declaration = (value: string) => `Deadline: ${value}`
+const savedDecision = (instant: string): Decision['decision'] => ({
+  subject: 'Sale',
+  conditions: [
+    {
+      key: 'deadline',
+      label: 'Prazo',
+      kind: 'deadline',
+      value: { kind: 'instant', instant, timeZone: 'America/Sao_Paulo' },
+    },
+  ],
+})
 const approved = declaration(expected)
 const ok = declaration(same)
 const wrong = declaration(different)
@@ -35,6 +47,9 @@ const path = `/${projectId}/decisions/${noteId}/delivery-check`
 describe('deadline evidence', () => {
   test('matches the same instant across a date boundary and locates the line in the document', () => {
     expect(deadline(approved)?.instant).toBe(deadline(ok)?.instant)
+    expect(deadline('Deadline: 2027-02-05T21:00:00.125Z')?.instant).toBe(
+      deadline('Deadline: 2027-02-06T00:00:00.125+03:00')?.instant,
+    )
     expect(deadline(`Friday publication date\r\n\r\n${approved}\r\n\r\nDraft`)).toMatchObject({
       value: expected,
       line: 3,
@@ -51,6 +66,7 @@ describe('deadline evidence', () => {
     'Deadline: 2027-02-05T18:00+14:01',
     'Deadline: 2027-02-05T18:00-15:00',
     'Deadline: 2027-02-05T18:00+01:60',
+    'Deadline: 2027-02-05T18:00:00.1234Z',
     `> ${approved}`,
     '```text\n' + approved + '\n```',
     `<!--\n${approved}\n-->`,
@@ -83,7 +99,7 @@ function harness(enabled = true) {
     createdAt: now,
     updatedAt: now,
   }
-  const row: Decision = { text: approved, version: 1 }
+  const row: Decision = { decision: savedDecision(expected), version: 1 }
   const deliveries = new Map<string, DeliverableDoc>(
     [first, second].map((id) => [
       id,
@@ -116,6 +132,15 @@ function harness(enabled = true) {
       team === teamId && id === projectId ? structuredClone(project) : null,
   } as ProjectStore
   const decisions: DecisionStore = {
+    access: async (actor, id) => {
+      if (id !== projectId || actor.teamId !== teamId || !canSeeProject(project, actor.userId))
+        throw new AppError(404, 'not_found', 'Decision unavailable')
+
+      return {
+        project: structuredClone(project),
+        canEdit: canEditProject(project, actor.userId, actor.role),
+      }
+    },
     read: async (_team, _project, id) => (id === noteId ? structuredClone(row) : null),
     save: async (_team, _project, _id, version, expectedId, check) => {
       if (row.version !== version || (row.deadlineCheck?.id ?? null) !== expectedId) return false
@@ -242,7 +267,7 @@ describe('read-only pilot on the decisions and drafts', () => {
 
     expect((await f.save()).status).toBe(204)
     expect((await f.save()).status).toBe(409)
-    Object.assign(f.row, { version: 2, text: wrong })
+    Object.assign(f.row, { version: 2, decision: savedDecision(different) })
     const expectedId = f.row.deadlineCheck?.id
 
     expect(await (await f.read()).json()).toEqual({
@@ -264,8 +289,28 @@ describe('read-only pilot on the decisions and drafts', () => {
       ).status,
     ).toBe(204)
     expect(await (await f.read()).json()).toMatchObject({ status: 'off' })
-    expect(f.row.text).toBe(wrong)
+    expect(f.row.decision).toEqual(savedDecision(different))
     expect(f.deliveries.size).toBe(2)
+  })
+
+  test('an unpublished or date-only deadline cannot become a comparison', async () => {
+    const f = harness()
+
+    delete f.row.decision
+    expect((await f.save()).status).toBe(400)
+    f.row.decision = {
+      subject: 'Sale',
+      conditions: [
+        {
+          key: 'deadline',
+          label: 'Prazo',
+          kind: 'deadline',
+          value: { kind: 'date', date: '2027-02-05' },
+        },
+      ],
+    }
+    expect((await f.save()).status).toBe(400)
+    expect(await (await f.read()).json()).toMatchObject({ status: 'off' })
   })
 
   test('only the owner opts in, readers get the result, and outsiders get no clues', async () => {
