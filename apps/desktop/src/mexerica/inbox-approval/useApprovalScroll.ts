@@ -1,5 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
+/** Leave the arrows to text and code readers in a tool approval. */
+export function readsApprovalDetails(target: Element | null): boolean {
+  return Boolean(
+    target?.closest?.(
+      '[data-approval-details], [data-approval-scroll], [data-tool-risk] [tabindex="0"]',
+    ),
+  )
+}
+
 type Layout = { detailsHeight?: number; pageScroll?: true }
 
 /** Cap the details only if there is room for two lines after the rest of the card. */

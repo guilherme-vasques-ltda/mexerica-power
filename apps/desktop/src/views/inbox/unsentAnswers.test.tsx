@@ -79,6 +79,7 @@ const { matchInputRequest, requestQuestion } =
 const { BotChatQuestion } = await import('../../components/channels/BotChatQuestions')
 const { TopicDecision } = await import('../../mexerica/bot-topics/TopicDecisionCard')
 const { atRevision } = await import('../../mexerica/decision-revision')
+const { readsApprovalDetails } = await import('../../mexerica/inbox-approval/useApprovalScroll')
 const { DecisionCard } = await import('./DecisionCard')
 const { dismissQuestion } = await import('./dismissQuestion')
 const { ToolApprovalCard } = await import('./ToolApprovalCard')
@@ -445,6 +446,7 @@ test('explaining an action keeps its risk and choices, and a second click cannot
           questions: undefined,
           toolCallId: id,
           approvalTitle: 'Clear the build cache',
+          input: { command: "printf 'cache file\\n'\n".repeat(25) },
           approvalWaitId: id,
           approvalExplainable: true,
           risk: { reasons: ['hidden_instruction'] },
@@ -458,6 +460,11 @@ test('explaining an action keeps its risk and choices, and a second click cannot
   await tap("I don't understand")
   assert.match(box.textContent!, /This explains the action/)
   assert.ok(box.querySelector('[data-tool-risk]'))
+  const command = box.querySelector('[data-approval-details] [role="group"][tabindex="0"]')
+
+  assert.ok(command)
+  assert.equal(command.closest('[data-approval-scroll]'), null)
+  assert.ok(readsApprovalDetails(command as unknown as Element))
   await tap('Approve once')
   assert.match(box.querySelector('[role="alert"]')!.textContent!, /Could not send/)
   assert.equal(decided.length, count + 1)

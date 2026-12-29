@@ -113,9 +113,10 @@ export function ToolApprovalCard({
                 tabIndex={detailsScroll ? 0 : undefined}
                 role={detailsScroll ? 'region' : undefined}
                 aria-label={detailsScroll ? t('Details') : undefined}
+                data-approval-details=""
                 data-approval-scroll={detailsScroll ? '' : undefined}
                 style={{ maxHeight: detailsHeight }}
-                className={`leading-5 ${detailsScroll ? `overflow-y-auto ${scrollFocus}` : ''}`}
+                className={detailsScroll ? `leading-5 overflow-y-auto ${scrollFocus}` : 'leading-5'}
               >
                 <div className="flow-root">{content}</div>
               </div>
