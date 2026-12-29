@@ -11,13 +11,17 @@ import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { holderChannel, revokeAckChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { agentDevices, getAgentDevice, upsertAgentDevice } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
+import { createAgentDeviceBoxRoutes } from '@/routes/agent/routes-devices-box'
 import { createDeviceShareRoutes } from '@/routes/agent/routes-devices-share'
 
 import { pendingRevocations, settleRevocation } from './revoking'
 import { revokeShare } from './share-revocation'
 
+import type { PendingRevocation } from './revoking'
 import type { TunnelBus } from '@/lib/agent/devices/local-runtime/bus'
+import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { AuthVariables } from '@/middleware/auth'
+import type { AgentDeviceRouteDependencies } from '@/routes/agent/routes-devices'
 
 const OWNER = new ObjectId().toHexString()
 const TEAM = new ObjectId().toHexString()
@@ -58,12 +62,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('sharing a computer that is off',
 
       void bus.publish(revokeAckChannel(ackId), JSON.stringify({ ackId, closed: 0, remaining }))
     })
-  /** Asks to share with these people only; `meanwhile` runs between the read and the write. */
-  const share = async (
-    userIds: string[],
-    meanwhile?: () => Promise<unknown>,
-    members = ['ana', 'bia', 'caio'],
-  ) => {
+  const access = {
+    getDevice: getAgentDevice,
+    listDevices: async () => [],
+    listBoxes: () => agentDevices().find({ 'box.teamId': TEAM }).toArray(),
+    listGranted: async () => [],
+    findGranted: async () => [],
+    role: async () => 'EDITOR' as const,
+  }
+  const revoke = (device: AgentDevice, lost: string[], team: string, one: PendingRevocation[]) =>
+    revokeShare(device, lost, team, one, {
+      close: (computer, actorId, teamId) => closeActorStreams(computer, actorId, teamId, bus),
+      settle: settleRevocation,
+    })
+  /** The status the owner gets for changing who may use the computer. */
+  const put = async (routes: Hono<{ Variables: AuthVariables }>, path: string, body: object) => {
     const server = new Hono<{ Variables: AuthVariables }>()
 
     server.use('*', async (c, next) => {
@@ -71,17 +84,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('sharing a computer that is off',
       await next()
     })
     server.onError((error, c) => c.body(null, 'status' in error ? (error.status as 400) : 500))
-    server.route(
-      '/',
+    server.route('/', routes)
+    const response = await server.request(`/devices/${deviceId}/${path}?teamId=${TEAM}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+    return response.status
+  }
+  /** Asks to share with these people only; `meanwhile` runs between the read and the write. */
+  const share = (
+    userIds: string[],
+    meanwhile?: () => Promise<unknown>,
+    members = ['ana', 'bia', 'caio'],
+  ) =>
+    put(
       createDeviceShareRoutes({
-        access: {
-          getDevice: getAgentDevice,
-          listDevices: async () => [],
-          listBoxes: async () => [],
-          listGranted: async () => [],
-          findGranted: async () => [],
-          role: async () => 'EDITOR',
-        },
+        access,
         isMember: async () => true,
         teamMembers: async () => [OWNER, ...members].map((id) => ({ id })),
         setUse: async (...change) => {
@@ -90,23 +110,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('sharing a computer that is off',
           return setTeamUse(...change)
         },
         waiting: pendingRevocations,
-        revokeStreams: (device, lost, teamId, pending) =>
-          revokeShare(device, lost, teamId, pending, {
-            close: (computer, actorId, team) => closeActorStreams(computer, actorId, team, bus),
-            settle: settleRevocation,
-          }),
+        revokeStreams: revoke,
         listTrusts: async () => [],
         dropTrusts: async () => {},
       }),
+      'share',
+      { level: 'full', everyone: false, userIds },
     )
-    const response = await server.request(`/devices/${deviceId}/share?teamId=${TEAM}`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ level: 'full', everyone: false, userIds }),
-    })
-
-    return response.status
-  }
 
   test('sharing with one person, when no one had use, is saved without a confirmation', async () => {
     expect(await share(['ana'])).toBe(200)
@@ -170,5 +180,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('sharing a computer that is off',
     await share([])
     await settleRevocation(computer, earlier!)
     expect(await waiting()).toEqual(new Set(['ana']))
+  })
+
+  test("a cloud computer's own access list follows the same rule", async () => {
+    await agentDevices().updateOne(
+      { userId: OWNER, deviceId },
+      { $set: { box: { provider: 'instabox', teamId: TEAM, createdBy: OWNER } as never } },
+    )
+    const allow = (...userIds: string[]) =>
+      put(
+        createAgentDeviceBoxRoutes({
+          access,
+          setTeamUse,
+          teamMembers: async () => [OWNER, 'ana', 'bia'].map((id) => ({ id, role: 'EDITOR' })),
+          waitingRevocations: pendingRevocations,
+          revokeStreams: revoke,
+        } as Partial<AgentDeviceRouteDependencies> as AgentDeviceRouteDependencies),
+        'box/access',
+        { everyone: false, userIds },
+      )
+
+    expect(await allow('ana')).toBe(200)
+    expect(await allow('bia')).toBe(503)
+    expect(await allow('bia')).toBe(503)
+    expect(await waiting()).toEqual(new Set(['ana']))
+
+    await online()
+    expect(await allow('bia')).toBe(200)
+    expect(await waiting()).toEqual(new Set())
   })
 })
