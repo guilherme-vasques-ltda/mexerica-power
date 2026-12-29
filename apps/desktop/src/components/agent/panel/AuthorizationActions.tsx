@@ -44,7 +44,7 @@ export function AuthorizationApprovalActions({
   known?: boolean
   onAskAgain?: () => void
   /** The rest of what the tool receives, folded. */
-  details?: ReactNode
+  details?: () => ReactNode
   /** Exactly what would run, always in sight, also where nobody can answer it. */
   children?: ReactNode
 }) {
@@ -106,7 +106,7 @@ export function AuthorizationApprovalActions({
       }
       known={known}
       details={details}
-      onExplain={explain && explainId ? () => explain(explainId) : undefined}
+      explain={explain && explainId ? { id: explainId, ask: () => explain(explainId) } : undefined}
       automation={automation && ctx?.teamId ? { teamId: ctx.teamId, offer: automation } : undefined}
       status={ctx?.problem}
       incomplete={!ready}

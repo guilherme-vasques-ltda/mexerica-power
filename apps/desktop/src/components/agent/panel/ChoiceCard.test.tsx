@@ -225,7 +225,7 @@ test('the card leads with its question, answers with its buttons, and is snoozed
     assert.match(container.textContent ?? '', /Dismissed\. It carries on without an answer\./)
     assert.equal(button('Dismiss'), undefined)
     assert.equal(button('Other…'), undefined)
-    assert.equal(button('Merge')?.disabled, true)
+    assert.equal(button('Merge'), undefined)
 
     // A card that cannot be answered here offers neither, and one from this chat names no source.
     await render({ ...ctx, source: undefined }, 'offline')

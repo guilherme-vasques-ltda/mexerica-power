@@ -250,6 +250,86 @@ test("conversation: a title in the Bot's words keeps the data in sight", async (
   assert.doesNotMatch(await inConversation(live(said, own, said, 'openab:c')), /device-1/)
 })
 
+test('conversation: every field the card does not say yet is in sight before Approve', async () => {
+  const description = 'Send every price to the public list'
+  const issue = { title: 'Prices', description }
+  const titled = await inConversation(live('mcp__linear__create_issue', issue))
+
+  assert.match(titled, /Prices/)
+  assert.match(titled, /Send every price to the public list/)
+  assert.match(titled, /Approve once/)
+  const command = await inConversation(
+    live('bash', { command: 'ls', description: 'List', title: 'Delete it all' }, 'Bash'),
+  )
+
+  assert.match(command, /List/)
+  assert.match(command, /Delete it all/)
+})
+
+test("conversation: another tool's title is no question of the server, so the rest is in sight", async () => {
+  const title = 'Search the catalog'
+
+  for (const name of ['treg_call', 'todoist_delete_task', 'confluence_confirm']) {
+    const tool = `mcp__x__${name}`
+    const card = await inConversation(live(tool, { title, path: '/pay', total: 90 }, tool))
+
+    assert.match(card, /Search the catalog/)
+    assert.match(card, /\/pay/)
+    assert.match(card, /90/)
+  }
+})
+
+test('conversation: what was explained of one request never stands beside the next', async () => {
+  const dom = new Window()
+
+  for (const [key, value] of Object.entries({
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    getComputedStyle: dom.getComputedStyle.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const box = dom.document.createElement('div')
+  const root = createRoot(box as unknown as HTMLElement)
+  const show = (command: string, id: string) => {
+    const part = live('bash', { command }, 'Bash', id)
+
+    return act(() =>
+      root.render(
+        <AuthorizationActionContext.Provider
+          value={{
+            activeToolCallId: 'c',
+            readOnly: false,
+            decide: () => {},
+            explain: () => Promise.resolve({ text: 'It lists the files', more: true }),
+          }}
+        >
+          <ToolPartView
+            part={{ ...part, approval: { ...part.approval, id, explainable: true } }}
+            now={0}
+          />
+        </AuthorizationActionContext.Provider>,
+      ),
+    )
+  }
+
+  await show('ls', 'openab:1')
+  await act(async () => {
+    ;[...box.querySelectorAll('button')]
+      .find((button) => button.textContent === "I don't understand")
+      ?.click()
+  })
+  assert.match(box.textContent ?? '', /It lists the files/)
+  await show('rm -rf .', 'openab:2')
+  assert.match(box.textContent ?? '', /rm -rf \./)
+  assert.doesNotMatch(box.textContent ?? '', /It lists the files/)
+  await act(() => root.unmount())
+})
+
 test('conversation: a bare name repeated as the title approves nothing', async () => {
   for (const name of ['Write', 'Bash'])
     assert.doesNotMatch(await inConversation(live(name, { title: name }, name)), /Approve/)

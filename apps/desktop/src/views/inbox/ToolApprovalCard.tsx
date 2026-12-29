@@ -81,9 +81,13 @@ export function ToolApprovalCard({
             action={asks.action}
             known={saysWhatItAsks(asks)}
             partial={asks.cut}
-            onExplain={
+            explain={
               request.approvalExplainable && waitId
-                ? () => api.agentExplainToolApproval(conversation.sessionId, waitId, teamId, locale)
+                ? {
+                    id: waitId,
+                    ask: () =>
+                      api.agentExplainToolApproval(conversation.sessionId, waitId, teamId, locale),
+                  }
                 : undefined
             }
             status={<ApprovalReplyStatus {...reply} />}

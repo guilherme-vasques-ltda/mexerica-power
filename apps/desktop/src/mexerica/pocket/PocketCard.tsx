@@ -17,8 +17,11 @@ export type PocketCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   why?: ReactNode
   /** What is always true of this card, such as that nothing runs before the answer. */
   note?: ReactNode
-  /** What only some people need. The whole action of an approval never goes here. */
-  details?: ReactNode
+  /**
+   * What only some people need. The whole action of an approval never goes here. A function is
+   * drawn only once opened.
+   */
+  details?: ReactNode | (() => ReactNode)
   /** Something to look at between the sentence and the pocket, free to fill the window. */
   above?: ReactNode
   /** The Agent that asks, when it is not the conversation's; null where the screen already shows it. */
@@ -104,7 +107,7 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
           hidden={!open}
           className="mt-2 px-0.5 text-[12.5px] text-secondary"
         >
-          {details}
+          {typeof details === 'function' ? open && details() : details}
         </div>
       )}
     </div>

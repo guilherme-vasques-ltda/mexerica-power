@@ -48,13 +48,23 @@ function title(order: ImageOrder): string {
   }
 }
 
-/** How each end without an image reads as one line. */
-const ENDS = {
-  uncertain: 'over',
-  failed: 'refused',
-  canceled: 'refused',
-  expired: 'over',
-} as const
+/** How a request that is over reads as one line; nothing while it waits or works. */
+function endOf(state: ImageOrder['state']) {
+  switch (state) {
+    case 'ready':
+      return 'done'
+    case 'failed':
+    case 'canceled':
+      return 'refused'
+    case 'uncertain':
+    case 'expired':
+      return 'over'
+    case 'waiting':
+    case 'sending':
+    case 'running':
+      return undefined
+  }
+}
 
 function why(problem: string | undefined): string {
   const said: Record<string, string> = {
@@ -186,10 +196,12 @@ export function ImageOrderCard({
     </div>
   )
 
-  if (order.state !== 'waiting' && !working)
+  const end = endOf(order.state)
+
+  if (end)
     return (
       <section aria-label={title(order)} className="flex flex-col gap-1.5">
-        <PocketLine end={order.state === 'ready' ? 'done' : ENDS[order.state]} role="status">
+        <PocketLine end={end} role="status">
           <span className="text-main">{title(order)}</span>
           {said && <> · {said}</>}
           {order.state === 'ready' && (

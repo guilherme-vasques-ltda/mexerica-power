@@ -78,7 +78,10 @@ export function ToolPartView({
   const asking = part.state === 'approval-requested' && approvalOpen
   // While its card asks, all there is to read is on the card.
   const onCard = asksHere(useContext(AuthorizationActionContext), part.toolCallId) && asking
-  const asks = stepAsks(part, label)
+  const asks = stepAsks(part, label, question)
+  // What the card says another way: the post drawn as it goes out, or a computer action in words.
+  const told = post || (!question && part.approval?.hasNativeCuaSummary)
+  const folded = input === undefined ? undefined : told ? (asks.input ?? asks.rest) : asks.rest
   // Nothing to read, nothing to approve.
   const known = Boolean(question ?? part.approval?.hasNativeCuaSummary) || asks.known
   const conversation = useContext(CardConversationContext)
@@ -246,27 +249,26 @@ export function ToolPartView({
           onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
           action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
           details={
-            input !== undefined &&
-            !question &&
-            asks.rest !== undefined && <PocketCode label={t('Input')} value={input} />
+            folded === undefined
+              ? undefined
+              : () => <PocketCode label={t('Input')} value={folded} />
           }
         >
-          {question ? (
+          {question && (
             <p className="whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
-          ) : (
-            !part.approval?.hasNativeCuaSummary && (
-              <>
-                {asks.line && (
-                  <p className="whitespace-pre-wrap break-words text-[13px] text-main">
-                    {asks.line}
-                  </p>
-                )}
-                {post && <OttoApprovalPost input={part.input} />}
-                {asks.changes && <FileChanges changes={asks.changes} />}
-                {asks.command && <PocketCode label={t('Command|noun')} value={asks.command} />}
-                {asks.input !== undefined && <PocketCode label={t('Input')} value={asks.input} />}
-              </>
-            )
+          )}
+          {(question ?? !part.approval?.hasNativeCuaSummary) && (
+            <>
+              {asks.line && !question && (
+                <p className="whitespace-pre-wrap break-words text-[13px] text-main">{asks.line}</p>
+              )}
+              {post && <OttoApprovalPost input={part.input} />}
+              {asks.changes && <FileChanges changes={asks.changes} />}
+              {asks.command && <PocketCode label={t('Command|noun')} value={asks.command} />}
+              {asks.input !== undefined && !post && (
+                <PocketCode label={t('Input')} value={asks.input} />
+              )}
+            </>
           )}
         </AuthorizationApprovalActions>
       )}
