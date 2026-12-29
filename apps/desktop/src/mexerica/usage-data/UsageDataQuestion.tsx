@@ -10,7 +10,7 @@ import { UsageDataList } from './UsageDataList'
 const canAsk = () => document.hasFocus() && !document.querySelector('[role="dialog"]')
 
 /**
- * Asked once on this computer, after some days of use. The main process saves a no as it answers
+ * Asked once per account on this computer, after some days of use. The main process saves a no as it answers
  * that it is time, so closing the app or ignoring the card is a no too, and it never comes back.
  */
 export function UsageDataQuestion({ active }: { active: boolean }) {
@@ -65,7 +65,7 @@ export function UsageDataQuestion({ active }: { active: boolean }) {
         </h2>
         <p className="mt-1.5 text-[13px] leading-5 text-secondary">
           {t(
-            'Send usage numbers: which screens you open, how many jobs your Bots finish, how long they take and which kinds of error appear. Never what you write, names, files or who you are.',
+            'Send usage numbers: which screens you open, how many jobs your Bots finish, how long they take and which kinds of error appear. Never what you write, names, files or your account.',
           )}
         </p>
         <Button

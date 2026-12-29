@@ -20,9 +20,20 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+type Said = { says: string; values?: Record<string, string> }
+
+function Codes({ children }: { children: string }) {
+  return (
+    <p dir="ltr" className="text-start font-mono text-[12px] break-words text-tertiary">
+      {children}
+    </p>
+  )
+}
+
 /** Drawn from the list the sender itself obeys (shared/mexerica/usage-data.ts). */
 export function UsageDataList({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [host, setHost] = useState('')
+  const [codes, setCodes] = useState(false)
   const events = eventWords()
   const along = alongWords()
 
@@ -56,21 +67,37 @@ export function UsageDataList({ open, onClose }: { open: boolean; onClose: () =>
           )}
         </p>
 
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ms-2.5 mt-1 text-action-primary"
+          aria-pressed={codes}
+          onClick={() => setCodes(!codes)}
+        >
+          {codes ? t('Hide technical names') : t('See technical names')}
+        </Button>
+
         <Part title={t('What happens in the app')}>
           <ul className="mt-2 space-y-3">
             {(Object.keys(USAGE_EVENTS) as UsageEventName[]).map((name) => (
               <li key={name}>
                 <p className="font-medium text-primary">{events[name].says}</p>
-                {Object.entries(USAGE_EVENTS[name]).map(([key, field]) => (
-                  <div key={key} className="text-secondary">
-                    <p>{(events[name].fields as Record<string, string>)[key]}</p>
-                    {'values' in field && (
-                      <p dir="ltr" className="text-[12px] text-tertiary">
-                        {[...field.values, 'other'].join(', ')}
+                {codes && <Codes>{name}</Codes>}
+                {Object.entries(USAGE_EVENTS[name]).map(([key, field]) => {
+                  const { says, values } = (events[name].fields as Record<string, Said>)[key]
+                  const sent = 'values' in field ? [...field.values, 'other'] : []
+
+                  return (
+                    <div key={key} className="text-secondary">
+                      <p>
+                        {values
+                          ? `${says}: ${[...new Set(sent.map((code) => values[code]))].join(', ')}`
+                          : says}
                       </p>
-                    )}
-                  </div>
-                ))}
+                      {codes && <Codes>{[key, sent.join(', ')].filter(Boolean).join(': ')}</Codes>}
+                    </div>
+                  )
+                })}
               </li>
             ))}
           </ul>
@@ -79,12 +106,15 @@ export function UsageDataList({ open, onClose }: { open: boolean; onClose: () =>
         <Part title={t('Along with each item')}>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-secondary">
             {USAGE_WITH_EVERY_EVENT.map((name) => (
-              <li key={name}>{along[name]}</li>
+              <li key={name}>
+                {along[name]}
+                {codes && <Codes>{name}</Codes>}
+              </li>
             ))}
           </ul>
           <p className="mt-2 text-secondary">
             {t(
-              'The random number shows that items came from the same opening of the app. It is not linked to your account, and the next opening gets another.',
+              'The random number shows that items came from the same opening of the app. It is not sent with your account, and the next opening gets another.',
             )}
           </p>
         </Part>

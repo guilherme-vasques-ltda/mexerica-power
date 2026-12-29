@@ -31,6 +31,9 @@ const { USAGE_EVENTS, USAGE_WITH_EVERY_EVENT } = await import('../../../shared/m
 const { UsageDataQuestion } = await import('./UsageDataQuestion')
 const { alongWords, eventWords } = await import('./words')
 const { UsageDataSetting } = await import('./UsageDataSetting')
+const { loadAllLocalesForTest } = await import('../../i18n/loadAllLocalesForTest')
+
+type Said = { says: string; values?: Record<string, string> }
 
 let root: Root
 let state: UsageDataState
@@ -118,7 +121,7 @@ test('the question waits while a dialog is open', async () => {
   expect(text()).toContain('Want to help improve Mexerica?')
 })
 
-test('the list names every event and field the sender lets out', async () => {
+test('the list names every event, field and code in words, and the codes on request', async () => {
   await act(async () => root.render(<UsageDataSetting />))
   await click('See everything that is sent')
   const words = eventWords()
@@ -127,14 +130,44 @@ test('the list names every event and field the sender lets out', async () => {
     const { says, fields: named } = words[name as keyof typeof words]
 
     expect(text()).toContain(says)
-    for (const said of Object.values(named)) expect(text()).toContain(said)
     expect(Object.keys(named)).toEqual(Object.keys(fields))
-    for (const field of Object.values(fields)) {
-      if ('values' in field) expect(text()).toContain(field.values.join(', '))
+    for (const [key, field] of Object.entries(fields)) {
+      const said = (named as Record<string, Said>)[key]
+
+      expect(text()).toContain(said.says)
+      if (!('values' in field)) continue
+      expect(Object.keys(said.values ?? {}).toSorted()).toEqual(
+        [...field.values, 'other'].toSorted(),
+      )
+      for (const word of Object.values(said.values ?? {})) expect(text()).toContain(word)
+      expect(text()).not.toContain(field.values.join(', '))
     }
   }
   for (const key of USAGE_WITH_EVERY_EVENT) expect(text()).toContain(alongWords()[key])
   expect(text()).toContain('usage.example.test')
+
+  await click('See technical names')
+  for (const [name, fields] of Object.entries(USAGE_EVENTS)) {
+    expect(text()).toContain(name)
+    for (const [key, field] of Object.entries(fields))
+      expect(text()).toContain('values' in field ? `${key}: ${field.values.join(', ')}` : key)
+  }
+})
+
+test('every word of the list exists in every language', () => {
+  const words = Object.values(eventWords()).flatMap(({ says, fields }) => [
+    says,
+    ...Object.values(fields as Record<string, Said>).flatMap((field) => [
+      field.says,
+      ...Object.values(field.values ?? {}),
+    ]),
+  ])
+
+  for (const [language, messages] of Object.entries(loadAllLocalesForTest())) {
+    const missing = [...words, ...Object.values(alongWords())].filter((word) => !messages[word])
+
+    expect({ language, missing }).toEqual({ language, missing: [] })
+  }
 })
 
 test('without a server to send to there is no setting', async () => {

@@ -156,7 +156,7 @@ export type UsageDataState = {
 export type UsageDataWindowApi = {
   usageDataState(): Promise<UsageDataState>
   usageDataSet(send: boolean): Promise<UsageDataState>
-  /** True once per computer, when it is time to ask. Answering true counts as asked. */
+  /** True once per account on this computer, when it is time to ask. Answering true counts as asked. */
   usageDataAsk(): Promise<boolean>
   usageDataCapture(name: UsageEventName, props?: Record<string, unknown>): void
 }

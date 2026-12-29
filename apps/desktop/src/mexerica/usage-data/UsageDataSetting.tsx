@@ -41,7 +41,7 @@ export function UsageDataSetting() {
         <div className="text-[13px] font-medium text-main">{t('Send usage data')}</div>
         <p className="mt-1 text-[12px] text-tertiary">
           {t(
-            'Off by default. Only numbers and kinds of screen and error, without your account, your team or anything you write. Turning it off stops it right away. Saved on this computer only.',
+            'Off by default. Only numbers and kinds of screen and error, without your account, your team or anything you write. Turning it off stops it right away. Saved only on this computer, for this account.',
           )}
         </p>
         <Button

@@ -1,5 +1,6 @@
-// What this computer keeps about usage data: the answer, and how many days the app was used, to
-// know when to ask. It stays in this file and is never sent.
+// What this computer keeps about usage data, for each account that uses it: the answer, and how many
+// days the app was used, to know when to ask. It stays in this file and is never sent.
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -15,23 +16,34 @@ export type Saved = {
 
 const EMPTY: Saved = { days: 0, lastDay: '' }
 
-export function readSaved(file: string): Saved {
-  try {
-    const { send, days, lastDay } = JSON.parse(readFileSync(file, 'utf8')) as Partial<Saved>
+/** The file names an account by this, not by its id. */
+const keyOf = (account: string) => createHash('sha256').update(account).digest('hex')
 
-    return {
-      ...(typeof send === 'boolean' ? { send } : {}),
-      days: typeof days === 'number' && days > 0 ? days : 0,
-      lastDay: typeof lastDay === 'string' ? lastDay : '',
-    }
+function readAll(file: string): Record<string, Partial<Saved>> {
+  try {
+    const all = JSON.parse(readFileSync(file, 'utf8')) as unknown
+
+    return typeof all === 'object' && all !== null ? (all as Record<string, Partial<Saved>>) : {}
   } catch {
-    return { ...EMPTY }
+    return {}
   }
 }
 
-export function writeSaved(file: string, saved: Saved): void {
+export function readSaved(file: string, account: string): Saved {
+  const { send, days, lastDay } = readAll(file)[keyOf(account)] ?? EMPTY
+
+  return {
+    ...(typeof send === 'boolean' ? { send } : {}),
+    days: typeof days === 'number' && days > 0 ? days : 0,
+    lastDay: typeof lastDay === 'string' ? lastDay : '',
+  }
+}
+
+export function writeSaved(file: string, account: string, saved: Saved): void {
   mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, JSON.stringify(saved), { mode: 0o600 })
+  writeFileSync(file, JSON.stringify({ ...readAll(file), [keyOf(account)]: saved }), {
+    mode: 0o600,
+  })
 }
 
 const two = (n: number) => String(n).padStart(2, '0')

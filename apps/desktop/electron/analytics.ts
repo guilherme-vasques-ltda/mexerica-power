@@ -24,29 +24,48 @@ const HOST = process.env.POSTHOG_HOST || ''
 const CONFIGURED = KEY !== '' && HOST.startsWith('https://')
 
 type Start = {
-  /** Where this computer keeps the answer. */
+  /** Where this computer keeps each account's answer. */
   file: string
   version: string
   /** Whether the backend is Mexerica Cloud, now: it can change while the app is open. */
   isCloud: () => boolean
+  /** Who is signed in, now, or null. Only used here, to find that account's answer. */
+  account: () => string | null
 }
 
 let started: Start | null = null
+let account: string | null = null
 let saved: Saved = { days: 0, lastDay: '' }
 let sender: UsageSender | null = null
 
-const available = () => CONFIGURED && started !== null && started.isCloud()
+/** Another account has its own answer and its own random number, and nothing waits across them. */
+function followAccount(): void {
+  const next = started?.account() ?? null
+
+  if (!started || next === account) return
+  sender?.clear()
+  sender = null
+  account = next
+  saved = next === null ? { days: 0, lastDay: '' } : readSaved(started.file, next)
+}
+
+function available(): boolean {
+  if (!CONFIGURED || !started?.isCloud()) return false
+  followAccount()
+
+  return account !== null
+}
+
 const sending = () => available() && saved.send === true
 
 /** Until this runs, as in a second copy of the app that quits at once, nothing is sent. */
 export function startUsageData(start: Start): void {
   started = start
-  if (CONFIGURED) saved = readSaved(start.file)
 }
 
 function save(next: Saved): void {
-  if (!started) return
-  writeSaved(started.file, next)
+  if (!started || account === null) return
+  writeSaved(started.file, account, next)
   saved = next
 }
 
@@ -58,6 +77,7 @@ export const usageDataState = (): UsageDataState => ({
 
 export function setUsageData(value: unknown): UsageDataState {
   if (typeof value !== 'boolean') throw new Error('Invalid usage data setting')
+  if (!available()) return usageDataState()
   // What was waiting is dropped, and turning it on again starts under a new random number.
   if (!value) {
     sender?.clear()

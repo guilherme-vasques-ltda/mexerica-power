@@ -98,6 +98,11 @@ export function watchCrashes(): void {
     file: path.join(app.getPath('userData'), 'usage-data.json'),
     version: app.getVersion(),
     isCloud: isNuphosCloud,
+    account: () => {
+      const { api, userId } = authSession.context()
+
+      return userId === null ? null : JSON.stringify([api, userId])
+    },
   })
   ipcMain.on('diagnostics:enabled', (event) => {
     event.returnValue = sendDiagnostics

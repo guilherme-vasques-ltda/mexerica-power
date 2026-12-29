@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What leaves this computer, read from the request itself: only the network is fake.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -22,9 +23,12 @@ const requests: { url: string; body: string }[] = []
 let launches = 0
 let file = ''
 let cloud = true
+let account: string | null = 'ana'
 
 const items = () => requests.flatMap(({ body }) => (JSON.parse(body) as { batch: Item[] }).batch)
-const saved = () => JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>
+const keyOf = (name: string) => createHash('sha256').update(name).digest('hex')
+const saved = () =>
+  (JSON.parse(readFileSync(file, 'utf8')) as Record<string, Record<string, unknown>>)[keyOf('ana')]
 
 /** The module as at a launch of a build given these options. */
 async function launch(options: { key?: string; host?: string } = {}): Promise<typeof Analytics> {
@@ -32,7 +36,7 @@ async function launch(options: { key?: string; host?: string } = {}): Promise<ty
   process.env.POSTHOG_HOST = options.host ?? 'https://usage.example.test'
   const mod = (await import(`./analytics.ts?launch=${String(++launches)}`)) as typeof Analytics
 
-  mod.startUsageData({ file, version: '1.2.3', isCloud: () => cloud })
+  mod.startUsageData({ file, version: '1.2.3', isCloud: () => cloud, account: () => account })
 
   return mod
 }
@@ -40,6 +44,7 @@ async function launch(options: { key?: string; host?: string } = {}): Promise<ty
 beforeEach(() => {
   file = path.join(mkdtempSync(path.join(tmpdir(), 'usage-data-')), 'usage-data.json')
   cloud = true
+  account = 'ana'
   requests.length = 0
   mock.method(globalThis, 'fetch', (url: string, init: { body: string }) => {
     requests.push({ url, body: init.body })
@@ -64,7 +69,9 @@ test('nothing is sent before the person turns it on, and again after turning it 
 
 test('a build with no key or no server never asks, counts a day or sends', async () => {
   for (const options of [{ key: '' }, { host: '' }, { host: 'http://usage.example.test' }]) {
-    writeFileSync(file, JSON.stringify({ send: true, days: 9, lastDay: '2026-01-01' }))
+    const yes = { send: true, days: 9, lastDay: '2026-01-01' }
+
+    writeFileSync(file, JSON.stringify({ [keyOf('ana')]: yes }))
     const analytics = await launch(options)
 
     analytics.noteUsageDay()
@@ -109,6 +116,39 @@ test('whoever already chose in Settings is never asked', async () => {
   analytics.setUsageData(false)
   for (const day of [1, 2, 3, 4]) analytics.noteUsageDay(new Date(2026, 0, day))
   assert.equal(analytics.askUsageData(), false)
+})
+
+test('a yes belongs to the account that gave it', async () => {
+  const analytics = await launch()
+
+  analytics.setUsageData(true)
+  analytics.captureMain('agent_chat_started')
+  account = 'bruno'
+  assert.equal(analytics.usageDataState().send, false)
+  analytics.captureMain('agent_chat_started')
+  await analytics.shutdownMainAnalytics()
+  assert.equal(requests.length, 0, 'nothing of either account leaves')
+  for (const day of [1, 2, 3]) analytics.noteUsageDay(new Date(2026, 0, day))
+  assert.equal(analytics.askUsageData(), true, 'and this one gets its own question')
+
+  account = null
+  assert.equal(analytics.usageDataState().available, false)
+  assert.equal(analytics.setUsageData(true).send, false)
+
+  account = 'ana'
+  assert.equal(analytics.usageDataState().send, true)
+  assert.ok(!/ana|bruno/u.test(readFileSync(file, 'utf8')))
+})
+
+test('two accounts that said yes never share the random number', async () => {
+  const analytics = await launch()
+
+  for (account of ['ana', 'bruno']) {
+    analytics.setUsageData(true)
+    analytics.captureMain('agent_chat_started')
+    await analytics.shutdownMainAnalytics()
+  }
+  assert.equal(new Set(items().map((item) => item.distinct_id)).size, 2)
 })
 
 test('a request carries the listed fields and nothing else, with no saved identifier', async () => {
