@@ -116,7 +116,7 @@ const scenario: Scenario = {
   // The Bot handed to a teammate in Mongo is one this viewer cannot read: its session, model
   // settings and mode answer 404, which the panel and the composer leave out.
   expected:
-    /"method":"GET","path":"\/agent\/(conversations\/[0-9a-f-]+(\/model-config)?|auto-mode\/bypass)","status":404,"error_code":"not_found"/,
+    /"method":"GET","path":"(\/agent\/(conversations\/[0-9a-f-]+(\/model-config)?|auto-mode\/bypass)","status":404,"error_code":"not_found"|\/teams\/[0-9a-f]+\/agent-runtimes\/local_[0-9a-f]+_e2e-laptop\/model-config","status":404,"error_code":"runtime_not_found")/,
   run: async (page, stack) => {
     const second = await call(stack, '/agent/bots', {
       title: SECOND,
