@@ -511,6 +511,8 @@ On Desktop, **All / Unread** is below **Active / Snoozed / Done** and only appli
 
 Hover over a pinned Agent or focus it with the keyboard to preview its latest message and status without opening or reading the conversation. Press Esc to close the preview. When a collapsed Job or project hides several statuses, a failure takes precedence over a Job that is still working.
 
+On Desktop, if a pinned Agent asks for your input while you are looking at the sidebar, its background briefly changes color. The Agent stays where it is, and the request is in the Inbox. Requests that are already waiting when you open the sidebar or switch teams are in the Inbox too.
+
 ## Search documents, files, memories, skills and notes (Desktop)
 With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
 
