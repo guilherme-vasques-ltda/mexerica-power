@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { UnreadDirections } from '../../mexerica/home/UnreadDirections'
 import clsx from 'clsx'
 import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -213,6 +214,7 @@ export function SidebarPageList({
               </button>
             ))}
           </div>
+          <UnreadDirections list={taskList} />
         </div>
       )}
       <nav
