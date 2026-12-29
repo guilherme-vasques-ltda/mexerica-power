@@ -1,0 +1,204 @@
+// Ensaio descartável da transição: 0.183.0 -> 0.185.0 pelo canal antigo, depois canal novo.
+import { execFileSync, spawn } from 'node:child_process'
+import { createPrivateKey, sign } from 'node:crypto'
+import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const root = resolve(import.meta.dirname, '..')
+const out = join(root, '..', 'prova')
+const mac = process.platform === 'darwin'
+const FEED = mac ? 'latest-mac.yml' : 'latest.yml'
+const logs = join(out, 'registros')
+mkdirSync(logs, { recursive: true })
+const start = Date.now()
+const say = (...a) => { const l = `${((Date.now() - start) / 1000).toFixed(0).padStart(4)}s ${a.join(' ')}`; console.log(l); appendFileSync(join(logs, 'ensaio.log'), l + '\n') }
+const keys = JSON.parse(readFileSync(join(out, 'chaves.json')))
+const S = new URL('../apps/desktop/', import.meta.url)
+const { signedMessage } = await import(new URL('electron/mexerica/release-signing.ts', S))
+const { signRecovery } = await import(new URL('scripts/mexerica/desktop-feed-recovery-sign.mjs', S))
+const key = (k) => createPrivateKey(k.priv)
+const signed = (k, path, bytes) => sign(null, signedMessage(path, bytes), key(k)).toString('base64')
+
+const site = { legacy: '0.183.0', novo: '0.185.0', epoch: 0, revoked: false }
+const yml = (v) => readFileSync(join(out, v, FEED), 'utf8')
+const policy = () => signRecovery({ epoch: site.epoch, publicKey: site.revoked ? null : keys.nova.pub, minVersion: '0.185.0' }, key(keys.antiga), keys.nova.pub, { offlineKey: keys.antiga.pub, bridgeVersion: '0.185.0' })
+const announcement = () => {
+  const v = site.novo
+  const other = `version: ${v}\nfiles:\n  - url: outro-${v}\n    sha512: x\n    size: 1\npath: outro-${v}\nsha512: x\n`
+  const payload = Buffer.from(JSON.stringify({ version: v, feeds: Object.fromEntries(['latest-mac.yml', 'latest.yml', 'latest-linux.yml'].map((n) => [n, n === FEED ? yml(v) : other])) }))
+  return JSON.stringify({ payload: payload.toString('base64'), signature: signed(keys.nova, 'desktop/releases/current.json', payload) }) + '\n'
+}
+createServer((q, r) => {
+  const path = q.url.split('?')[0].slice(1)
+  let status = 200
+  const text = (t) => r.writeHead(200).end(t)
+  if (path === 'desktop/stable/' + FEED) text(yml(site.legacy))
+  else if (path === `desktop/stable/${FEED}.sig`) text(signed(keys.antiga, 'desktop/stable/' + FEED, Buffer.from(yml(site.legacy))) + '\n')
+  else if (path === 'desktop/recovery/current.json') text(policy())
+  else if (path === 'desktop/releases/current.json') text(announcement())
+  else {
+    const m = /^desktop\/(?:stable|releases)\/(Mexerica-(\d+\.\d+\.\d+)-[\w.-]+)$/.exec(path)
+    const file = m && join(out, m[2], m[1])
+    if (!file || !existsSync(file)) { status = 404; r.writeHead(404).end() }
+    else {
+      const size = statSync(file).size
+      const g = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range ?? '')
+      const a = g ? +g[1] : 0, b = g && g[2] ? Math.min(+g[2], size - 1) : size - 1
+      r.writeHead(g ? 206 : 200, { 'content-length': b - a + 1, 'accept-ranges': 'bytes', ...(g && { 'content-range': `bytes ${a}-${b}/${size}` }) })
+      createReadStream(file, { start: a, end: b }).pipe(r)
+    }
+  }
+  appendFileSync(join(logs, 'servidor.log'), `${((Date.now() - start) / 1000).toFixed(1)} ${status} ${q.method} /${path}\n`)
+}).listen(39200, '127.0.0.1')
+createServer((_q, r) => r.writeHead(503).end()).listen(39100, '127.0.0.1')
+
+const appDir = mac ? join(homedir(), 'Applications/Mexerica.app') : join(process.env.LOCALAPPDATA, 'Programs/Mexerica')
+const exe = mac ? join(appDir, 'Contents/MacOS/Mexerica') : join(appDir, 'Mexerica.exe')
+const data = mac ? join(homedir(), 'Library/Application Support/Mexerica') : join(process.env.APPDATA, 'Mexerica')
+const sh = (c, a) => { try { return execFileSync(c, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { return '' } }
+const installed = () => mac
+  ? sh('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(appDir, 'Contents/Info.plist')])
+  : sh('powershell', ['-NoProfile', '-Command', `(Get-Item '${exe}').VersionInfo.ProductVersion`]).split('.').slice(0, 3).join('.')
+const running = () => mac ? sh('pgrep', ['-f', exe]).split('\n').filter(Boolean) : sh('powershell', ['-NoProfile', '-Command', "(Get-Process Mexerica -ErrorAction SilentlyContinue).Id -join ' '"]).split(' ').filter(Boolean)
+const until = async (what, f, ms = 60_000) => { const end = Date.now() + ms; for (;;) { const v = await Promise.resolve().then(f).catch(() => null); if (v) return v; if (Date.now() > end) throw new Error('não aconteceu: ' + what); await sleep(1000) } }
+const kill = async () => { if (mac) sh('pkill', ['-KILL', '-f', appDir]); else sh('taskkill', ['/F', '/T', '/IM', 'Mexerica.exe']); await sleep(3000) }
+const shot = (n) => mac ? sh('screencapture', ['-x', join(logs, n + '.png')]) : sh('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size); $i.Save('${join(logs, n + '.png')}')`])
+
+let port = 39300
+async function open(env = {}) {
+  const p = ++port
+  spawn(exe, [`--remote-debugging-port=${p}`], { env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ...env }, detached: true, stdio: ['ignore', 'ignore', 'ignore'] }).unref()
+  const page = await until('janela do app', async () => (await (await fetch(`http://127.0.0.1:${p}/json`)).json()).find((t) => t.type === 'page' && !t.url.startsWith('devtools')), 120_000)
+  const ws = new WebSocket(page.webSocketDebuggerUrl)
+  await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
+  let id = 0
+  const wait = new Map()
+  ws.onmessage = ({ data: d }) => { const m = JSON.parse(d); wait.get(m.id)?.(m); wait.delete(m.id) }
+  const send = (method, params = {}) => new Promise((ok, no) => { const n = ++id; wait.set(n, (m) => (m.error ? no(new Error(m.error.message)) : ok(m.result))); ws.send(JSON.stringify({ id: n, method, params })); setTimeout(() => no(new Error('sem resposta: ' + method)), 20_000).unref() })
+  const evaluate = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? 'erro na página'); return r.result.value }
+  await until('api do app', () => evaluate('typeof window.api?.updaterGetState === "function"'))
+  await sleep(8000)
+  return { send, evaluate, state: () => evaluate('window.api.updaterGetState()'), check: () => evaluate('window.api.updaterCheck()').catch(() => {}), close: () => ws.close() }
+}
+const ready = (app, v) => until(`${v} pronta`, async () => { const s = await app.state(); return s.kind === 'ready' && s.version === v }, 180_000)
+const became = (v, ms = 180_000) => until(`instalar ${v}`, () => installed() === v, ms)
+const only = (v) => { if (installed() !== v) throw new Error(`esperava ${v} e está ${installed()}`) }
+const quit = async (app) => {
+  if (mac) sh('osascript', ['-e', 'tell application id "computer.mexerica.desktop" to quit']); else await app.send('Browser.close').catch(() => {})
+  await until('app fechar', () => !running().length, 40_000).catch(async () => { say('  não fechou pelo pedido normal; usando Browser.close'); await app.send('Browser.close').catch(() => {}); await until('app fechar', () => !running().length, 40_000) })
+}
+const IDLE = { NUPHOS_AUTO_UPDATE_IDLE_SECONDS: '30' }
+const results = []
+const step = async (name, f) => {
+  say('INÍCIO', name)
+  try { await f(); results.push(['PASSOU', name]); say('PASSOU', name) } catch (e) { results.push(['FALHOU', name + ': ' + e.message]); say('FALHOU', name, e.message); shot('falha-' + results.length) }
+}
+async function install(v) {
+  await kill()
+  rmSync(appDir, { recursive: true, force: true })
+  if (mac) { rmSync(join(homedir(), 'Library/Caches/computer.mexerica.desktop.ShipIt'), { recursive: true, force: true }); mkdirSync(join(homedir(), 'Applications'), { recursive: true }); execFileSync('ditto', ['-x', '-k', join(out, v, `Mexerica-${v}-arm64.zip`), join(homedir(), 'Applications')]) }
+  else execFileSync(join(out, v, `Mexerica-${v}-x64.exe`), ['/S'])
+  only(v)
+}
+const shipit = join(homedir(), 'Library/Caches/computer.mexerica.desktop.ShipIt')
+const staging = () => existsSync(shipit) && readdirSync(shipit).some((n) => n.startsWith('update.'))
+
+await step('1. 0.183.0 atualiza para 0.185.0 pelo canal antigo, com o perfil', async () => {
+  await install('0.183.0')
+  let app = await open()
+  await app.evaluate("localStorage.setItem('ensaio-transicao','perfil-da-0.183.0')")
+  writeFileSync(join(data, 'marcador-ensaio.txt'), 'de 0.183.0')
+  site.legacy = '0.185.0'
+  await app.check()
+  await ready(app, '0.185.0')
+  only('0.183.0')
+  await app.evaluate('window.api.updaterInstall()').catch(() => {})
+  await became('0.185.0')
+  await until('reabrir sozinho', () => running().length)
+  await sleep(15_000); shot('1-reaberto')
+  await kill()
+  app = await open()
+  if ((await app.evaluate("localStorage.getItem('ensaio-transicao')")) !== 'perfil-da-0.183.0') throw new Error('perfil da janela perdido')
+  if (readFileSync(join(data, 'marcador-ensaio.txt'), 'utf8') !== 'de 0.183.0') throw new Error('pasta do perfil perdida')
+  await app.check(); await sleep(5000)
+  say('  estado', JSON.stringify(await app.state()))
+  if (!readFileSync(join(logs, 'servidor.log'), 'utf8').includes('200 GET /desktop/releases/current.json')) throw new Error('não consultou o canal novo')
+  await kill()
+})
+await step('2. canal novo: reinício pelo botão, 0.185.0 para 0.185.1', async () => {
+  if (installed() !== '0.185.0') await install('0.185.0')
+  const before = readFileSync(join(logs, 'servidor.log'), 'utf8').length
+  const app = await open()
+  site.novo = '0.185.1'
+  await app.check(); await ready(app, '0.185.1'); only('0.185.0')
+  if (mac && staging()) throw new Error('o Squirrel recebeu o pacote antes do pedido')
+  await app.evaluate('window.api.updaterInstall()').catch(() => {})
+  await became('0.185.1')
+  await until('reabrir sozinho', () => running().length)
+  if (/desktop\/stable/.test(readFileSync(join(logs, 'servidor.log'), 'utf8').slice(before))) throw new Error('voltou a consultar o canal antigo')
+  await sleep(10_000)
+})
+await step('3. canal novo: reinício sozinho com ninguém usando', async () => {
+  site.novo = '0.185.0'; await install('0.185.0')
+  const app = await open(IDLE)
+  site.novo = '0.185.1'
+  await app.check(); await ready(app, '0.185.1')
+  await became('0.185.1', 300_000)
+  await until('reabrir sozinho', () => running().length)
+  await sleep(10_000); shot('3-reaberto')
+})
+await step('4. baixado e fechado sem pedir reinício: não instala', async () => {
+  site.novo = '0.185.1'; await install('0.185.0')
+  const app = await open()
+  await app.check(); await ready(app, '0.185.1')
+  await quit(app); await sleep(20_000)
+  only('0.185.0')
+})
+if (mac) {
+  const prepared = async () => {
+    site.revoked = false; site.epoch = 0; site.novo = '0.185.1'
+    await install('0.185.0')
+    const app = await open(IDLE)
+    await app.check(); await ready(app, '0.185.1')
+    await until('Squirrel começar', staging, 300_000)
+    await app.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 })
+    await app.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 })
+    await app.evaluate("history.replaceState(history.state,'',location.href)")
+    await sleep(15_000)
+    if (!running().length || installed() !== '0.185.0') throw new Error('reiniciou mesmo com a pessoa de volta')
+    say('  a pessoa voltou e o app ficou aberto;', JSON.stringify(await app.state()))
+    await app.evaluate('window.api.updaterSetAutoInstall(false)')
+    return app
+  }
+  await step('5. Mac: pessoa volta depois do preparo; entra na próxima saída', async () => {
+    const app = await prepared()
+    await quit(app); await became('0.185.1', 60_000)
+  })
+  await step('6. Mac: versão mais nova toma o lugar da preparada', async () => {
+    const app = await prepared()
+    site.novo = '0.185.2'
+    await app.check(); await ready(app, '0.185.2'); await sleep(5000)
+    await quit(app); await became('0.185.2', 60_000)
+  })
+  await step('7. Mac: versão cancelada com o app aberto avisa, e ao abrir consulta de novo', async () => {
+    let app = await prepared()
+    site.epoch = 1; site.revoked = true
+    await app.check()
+    await until('aviso de cancelada', async () => (await app.state()).kind === 'withdrawn', 30_000)
+    shot('7-aviso')
+    await quit(app); await became('0.185.1', 60_000)
+    const before = readFileSync(join(logs, 'servidor.log'), 'utf8').length
+    app = await open()
+    if (!readFileSync(join(logs, 'servidor.log'), 'utf8').slice(before).includes('/desktop/recovery/current.json')) throw new Error('não consultou a política ao abrir')
+    const s = await app.state(); say('  ao abrir', JSON.stringify(s))
+    if (s.kind === 'ready') throw new Error('ofereceu versão com a chave cancelada')
+  })
+}
+await kill()
+const text = results.map(([r, n]) => `- ${r}: ${n}`).join('\n')
+say('\n' + text)
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${process.platform}\n${text}\n`)
+process.exit(results.some(([r]) => r === 'FALHOU') ? 1 : 0)

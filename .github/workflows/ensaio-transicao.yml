@@ -1,0 +1,65 @@
+name: Ensaio descartavel da transicao Desktop
+# Só neste ramo, nunca na main. Chaves geradas na própria máquina; sem segredo, ambiente ou publicação.
+on:
+  push:
+    branches: [ensaio/desktop-transicao]
+permissions: {}
+concurrency:
+  group: ensaio-transicao
+  cancel-in-progress: true
+jobs:
+  ensaio:
+    name: Transicao (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/desktop/local-runtime/rtc-host/go.mod
+          cache: false
+      - name: Certificado descartavel
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          printf '[req]\ndistinguished_name=d\nx509_extensions=e\nprompt=no\n[d]\nCN=Ensaio Mexerica\n[e]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\n' > c.cnf
+          /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout k.pem -out c.pem -config c.cnf
+          /usr/bin/openssl pkcs12 -export -inkey k.pem -in c.pem -out c.p12 -passout pass:ensaio
+          security create-keychain -p ensaio ensaio.keychain
+          security set-keychain-settings -lut 21600 ensaio.keychain
+          security unlock-keychain -p ensaio ensaio.keychain
+          security import c.p12 -k ensaio.keychain -P ensaio -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ensaio ensaio.keychain > /dev/null
+          security list-keychains -d user -s ensaio.keychain $(security list-keychains -d user | tr -d '"')
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain c.pem
+      - name: Montar as quatro versoes de teste
+        run: node ensaio/montar.mjs
+      - name: Ensaiar
+        run: node ensaio/ensaio.mjs
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: always()
+        with:
+          name: ensaio-${{ matrix.os }}-${{ github.run_attempt }}
+          path: ../prova/registros
+          if-no-files-found: warn
+          retention-days: 7
