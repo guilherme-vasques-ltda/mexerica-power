@@ -372,6 +372,6 @@ test("a post a Task wrote in its Bot's name joins the Bot's run under the Bot's 
   const chat = open('c6', [post('t1', 'a-task-under-ada'), post('b1', 'ada')])
 
   assert.deepEqual([...new Set(faces)], ['ada'])
-  assert.equal(document.querySelectorAll('button[title="Bot details"]').length, 1)
+  assert.equal(document.querySelectorAll('button[title="Agent details"]').length, 1)
   chat.close()
 })

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">카탈로그에서 추가</string>
-    <string name="mexerica_catalog_empty">다른 서비스를 내 계정으로 연결하세요. 각 Bot은 Bot 세부 정보에서 허용합니다.</string>
-    <string name="mexerica_catalog_each_starts_empty">각 연결은 허용된 Bot 없이 시작합니다. Bot 세부 정보에서 Bot별로 허용하세요.</string>
+    <string name="mexerica_catalog_empty">다른 서비스를 내 계정으로 연결하세요. 각 에이전트는 에이전트 세부 정보에서 허용합니다.</string>
+    <string name="mexerica_catalog_each_starts_empty">각 연결은 허용된 에이전트 없이 시작합니다. 에이전트 세부 정보에서 에이전트별로 허용하세요.</string>
     <string name="mexerica_catalog_reconnect_required">다시 연결 필요</string>
     <string name="mexerica_catalog_reconnect">다시 연결</string>
     <string name="mexerica_catalog_rename">이름 변경</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">나만</string>
     <string name="mexerica_catalog_project_confirmed">프로젝트 확인됨</string>
     <string name="mexerica_catalog_remove_title">이 연결을 제거할까요?</string>
-    <string name="mexerica_catalog_remove_body">Bot은 즉시 %1$s에 대한 접근을 잃고, 계정은 서비스에서 연결 해제됩니다.</string>
+    <string name="mexerica_catalog_remove_body">에이전트는 즉시 %1$s에 대한 접근을 잃고, 계정은 서비스에서 연결 해제됩니다.</string>
     <string name="mexerica_catalog_remove_failed">연결을 제거할 수 없습니다</string>
     <string name="mexerica_catalog_remove_changed">연결이 변경되었습니다. 목록을 다시 불러왔으니 다시 시도하세요.</string>
     <string name="mexerica_catalog_stays_private">Google 직접 연결에서 가져온 계정입니다. 나만 사용할 수 있습니다.</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s 연결됨</string>
     <string name="mexerica_catalog_cancelled">연결이 취소되었습니다.</string>
     <string name="mexerica_catalog_search">서비스 검색</string>
-    <string name="mexerica_catalog_sign_in_note">로그인은 서비스 페이지에서 합니다. Mexerica는 비밀번호를 보지 않습니다. 새 연결은 허용된 Bot 없이 시작합니다.</string>
+    <string name="mexerica_catalog_sign_in_note">로그인은 서비스 페이지에서 합니다. Mexerica는 비밀번호를 보지 않습니다. 새 연결은 허용된 에이전트 없이 시작합니다.</string>
     <string name="mexerica_catalog_connect">연결</string>
     <string name="mexerica_catalog_show_more">더 보기</string>
     <string name="mexerica_catalog_none_found">이 검색과 일치하는 서비스가 없습니다.</string>

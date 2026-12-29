@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">क्षेत्र</string>
     <string name="mexerica_look_inbox">इनबॉक्स</string>
-    <string name="mexerica_look_your_bots">आपके Bots</string>
-    <string name="mexerica_look_group_bots">Bot को समूह में रखें</string>
+    <string name="mexerica_look_your_bots">आपके एजेंट</string>
+    <string name="mexerica_look_group_bots">एजेंट को समूह में रखें</string>
     <string name="mexerica_look_by_status">स्थिति के अनुसार</string>
     <string name="mexerica_look_by_section">अनुभाग के अनुसार</string>
     <string name="mexerica_look_by_project">परियोजना के अनुसार</string>

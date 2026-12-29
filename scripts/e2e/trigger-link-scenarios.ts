@@ -88,7 +88,7 @@ export const triggerLinkScenarios: Scenario[] = [
       await page.getByRole('button', { name: 'Close tab Files' }).click()
 
       // And from the Bot's chat, the Bot.
-      await page.getByRole('tab', { name: /^Bots/ }).click()
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'Metrics Bot' }).first().click()
       await page.locator('[aria-placeholder="Message Metrics Bot"]').waitFor()
       await send(page, 'Report E2E_FILE_LINK E2E_DELIVERY:link-file-bot')

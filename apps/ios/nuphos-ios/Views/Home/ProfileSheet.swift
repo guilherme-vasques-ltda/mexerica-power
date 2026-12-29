@@ -119,25 +119,45 @@ struct ProfileSheet: View {
         return HomeSearch.normalized(query).isEmpty || HomeSearch.matches(query, [page.title] + page.holds + undo)
     }
 
+    /// Show what matched while searching. At rest, only show values the app already knows.
+    private func detail(_ page: Page) -> Text? {
+        if !HomeSearch.normalized(query).isEmpty,
+           let match = page.holds.first(where: { HomeSearch.matches(query, [$0]) }) {
+            return Text(verbatim: match)
+        }
+        switch page {
+        case .appearance:
+            return Text(appearance.title)
+        case .notifications:
+            guard let silence = noticeSilence.silence, silence.active(at: .now) != .off else { return nil }
+            return Text("Do not disturb")
+        case .computers:
+            guard let store, store.agentDevicesLoaded, !store.agentDevicesError else { return nil }
+            return Text(store.agentDevices.count, format: .number)
+        case .about:
+            return (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String).map { Text(verbatim: $0) }
+        default:
+            return nil
+        }
+    }
+
     private func row(_ page: Page) -> some View {
-        NavigationLink {
+        let value = detail(page)
+        return NavigationLink {
             destination(page)
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 LucideIcon(page.icon, size: 18)
-                    .frame(width: 24)
-                    .foregroundStyle(page == .deletion ? Theme.danger : Theme.heading)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(page.title).foregroundStyle(page == .deletion ? Theme.danger : Theme.heading)
-                    if !page.holds.isEmpty {
-                        Text(page.holds.joined(separator: ", ")).font(.footnote).foregroundStyle(Theme.muted).lineLimit(1)
-                    }
-                }
+                AccountRowText(title: Text(verbatim: page.title), value: value)
             }
-            .padding(.vertical, 4)
+            .foregroundStyle(page == .deletion ? Theme.danger : Theme.heading)
+            .frame(minHeight: 44)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(page.title)
+            .accessibilityValue(value ?? Text(verbatim: ""))
+            .accessibilityHint(page.holds.joined(separator: ", "))
         }
+        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
         .accessibilityIdentifier(page == .vault ? "profile-vault" : "settings.\(page.rawValue)")
     }
 
@@ -324,23 +344,32 @@ struct ProfileSheet: View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 12) {
                         MexericaIcon("search", size: 18).foregroundStyle(Theme.muted)
                         TextField("Search settings", text: $query)
+                            .font(Theme.Text.body)
+                            .frame(minHeight: 44)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("settings.search")
                         if !query.isEmpty {
-                            Button { query = "" } label: { MexericaIcon("x", size: 16).foregroundStyle(Theme.muted).frame(width: 32, height: 32) }
-                                .buttonStyle(.borderless)
-                                .accessibilityLabel("Clear search")
+                            Button { query = "" } label: {
+                                MexericaIcon("x", size: 16)
+                                    .foregroundStyle(Theme.muted)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("Clear search")
                         }
                     }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8))
                 }
                 .listRowBackground(Theme.surface)
 
                 if HomeSearch.normalized(query).isEmpty {
                     Section("Signed-in accounts") {
                         SavedAccountsView(allowAdding: true, editProfile: { editing = true })
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     }
                     .listRowBackground(Theme.surface)
                 }
@@ -361,23 +390,32 @@ struct ProfileSheet: View {
                 Section {
                     VStack(spacing: 6) {
                         Image("NuphosMark").resizable().scaledToFit()
-                            .frame(width: 36, height: 36)
+                            .frame(width: 28, height: 28)
                             .accessibilityLabel("Mexerica logo")
-                        Text("Mexerica").font(.headline)
+                        Text("Mexerica").font(.subheadline.weight(.medium))
                         Text(verbatim: versionLabel)
                             .font(.caption)
                             .accessibilityIdentifier("account.version")
                     }
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 20)
+                    .padding(.vertical, 12)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 }
             }
-            .listRowSeparator(.hidden)
+            #if os(iOS)
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
+            .scrollDismissesKeyboard(.interactively)
+            #endif
             .scrollContentBackground(.hidden)
             .background(Theme.canvas)
+            .task(id: noticeSilence.silence) {
+                guard case .until(let end) = noticeSilence.silence else { return }
+                try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow) + 0.05))
+                if !Task.isCancelled { noticeSilence.refresh() }
+            }
             // Read as Settings opens, so the voice page is ready when it does.
             .mexericaVoiceOffer()
             #if os(iOS)

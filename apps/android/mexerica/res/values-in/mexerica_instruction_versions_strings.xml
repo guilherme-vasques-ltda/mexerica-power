@@ -5,8 +5,8 @@
     <string name="mexerica_instruction_versions_intro">Setiap perubahan menyimpan teks yang digantikan. Hanya Anda yang melihat versi ini.</string>
     <string name="mexerica_instruction_versions_current">Versi saat ini · v%1$d</string>
     <string name="mexerica_instruction_versions_person">Diedit oleh Anda</string>
-    <string name="mexerica_instruction_versions_card">Diminta Bot, disetujui Anda</string>
-    <string name="mexerica_instruction_versions_bot">Ditulis oleh Bot</string>
+    <string name="mexerica_instruction_versions_card">Diminta Agen, disetujui Anda</string>
+    <string name="mexerica_instruction_versions_bot">Ditulis oleh Agen</string>
     <string name="mexerica_instruction_versions_restored">Dipulihkan oleh Anda</string>
     <string name="mexerica_instruction_versions_earlier">Dari sebelum ada riwayat</string>
     <string name="mexerica_instruction_versions_empty_title">Tidak ada versi sebelumnya</string>
@@ -15,7 +15,7 @@
     <string name="mexerica_instruction_versions_unsaved">Simpan atau urungkan perubahan Anda sebelum memulihkan versi.</string>
     <string name="mexerica_instruction_versions_restore">Pulihkan versi</string>
     <string name="mexerica_instruction_versions_confirm_title">Pulihkan versi %1$d?</string>
-    <string name="mexerica_instruction_versions_confirm">Bot mengikuti teks ini mulai pesan berikutnya. Teks saat ini tetap ada di daftar versi, dan hal lain pada Bot tidak berubah.</string>
+    <string name="mexerica_instruction_versions_confirm">Agen mengikuti teks ini mulai pesan berikutnya. Teks saat ini tetap ada di daftar versi, dan hal lain pada Agen tidak berubah.</string>
     <string name="mexerica_instruction_versions_confirm_action">Pulihkan</string>
     <string name="mexerica_instruction_versions_changed">Instruksi diubah di tempat lain. Periksa lagi versinya.</string>
     <string name="mexerica_instruction_versions_load_failed">Tidak dapat memuat riwayat</string>

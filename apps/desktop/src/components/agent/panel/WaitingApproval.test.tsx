@@ -333,7 +333,7 @@ test('requests that expired in a row are one group, each says what it was, and n
 
 test('an older server takes neither answer: the expired request can only be refused', async () => {
   await show([late('e1', { askAgain: undefined })])
-  assert.match(box.textContent ?? '', /ask the Bot in the chat/)
+  assert.match(box.textContent ?? '', /ask the Agent in the chat/)
   await press(rows()[0], 'Ask again')
   assert.deepEqual(sent, [])
   await press(rows()[0], 'Dismiss')

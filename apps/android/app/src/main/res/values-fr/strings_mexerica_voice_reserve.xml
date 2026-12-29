@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Fournisseur de secours</string>
     <string name="mexerica_voice_reserve_activate">Activer le secours</string>
     <string name="mexerica_voice_reserve_save_first">Enregistrez la voix principale avant de configurer le secours.</string>
-    <string name="mexerica_voice_reserve_all_help">S\'applique uniquement aux Bots dont la voix principale enregistrée est %1$s ; les autres échouent individuellement et restent inchangés.</string>
+    <string name="mexerica_voice_reserve_all_help">S\'applique uniquement aux Agents dont la voix principale enregistrée est %1$s ; les autres échouent individuellement et restent inchangés.</string>
     <string name="mexerica_voice_reserve_undo_note">L\'ancien secours ne revient pas tout seul : configurez-le et autorisez-le à nouveau si vous le souhaitez.</string>
     <string name="mexerica_voice_reserve_notice_title">Activer le secours ?</string>
     <string name="mexerica_voice_reserve_notice_primary">Fournisseur principal : %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">Ce qui est envoyé : l\'enregistrement du micro et, le cas échéant, les suggestions de termes de la dictée.</string>
     <string name="mexerica_voice_reserve_notice_cost">L\'utilisation peut être facturée sur votre clé %1$s.</string>
     <string name="mexerica_voice_reserve_notice_when">Le basculement n\'a lieu que lorsqu\'on peut confirmer que la première tentative n\'a envoyé aucune donnée. Chaque fournisseur conserve les données selon ses propres règles.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bots : %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">Agents : %1$s</string>
     <string name="mexerica_voice_reserve_accept">Autoriser et activer</string>
     <string name="mexerica_voice_reserve_problem_invalid">Ce secours ne correspond pas à la voix principale. Choisissez à nouveau.</string>
     <string name="mexerica_voice_reserve_problem_notice">L\'avis doit être autorisé à nouveau.</string>

@@ -2,7 +2,7 @@
 <resources>
     <string name="phone_runtime_channel">इस फ़ोन का AI इंजन</string>
     <string name="phone_runtime_notification_title">Nuphos इस फ़ोन पर चल रहा है</string>
-    <string name="phone_runtime_notification_text">Nuphos पृष्ठभूमि में रहते हुए भी Bots काम कर सकते हैं।</string>
+    <string name="phone_runtime_notification_text">Nuphos पृष्ठभूमि में रहते हुए भी एजेंट काम कर सकते हैं।</string>
     <string name="phone_runtime_this_phone">यह फ़ोन</string>
     <string name="phone_runtime_off">बंद</string>
     <string name="phone_runtime_starting">प्रारंभ</string>
@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">शुरू नहीं हो सका</string>
     <string name="phone_runtime_failed_body">फ़ोन का AI इंजन शुरू होते ही रुक गया। फिर प्रयास करें।</string>
     <string name="phone_runtime_use">इस फ़ोन का उपयोग करें</string>
-    <string name="phone_runtime_use_body">इस फ़ोन पर Bots चलाएँ। रोकने तक यह जुड़ा रहेगा।</string>
+    <string name="phone_runtime_use_body">इस फ़ोन पर एजेंट चलाएँ। रोकने तक यह जुड़ा रहेगा।</string>
     <string name="phone_runtime_stop">रुकें</string>
 </resources>

@@ -5,11 +5,11 @@
     <string name="team_role_viewer">Leitor</string>
     <string name="team_role_summary_administrator">Pode fazer tudo que um editor faz e também gerenciar membros, integrações e configurações da equipe.</string>
     <string name="team_role_summary_editor">Edita o trabalho compartilhado e usa os acessos da equipe, mas não pode conectar integrações nem gerenciar membros.</string>
-    <string name="team_role_summary_viewer">Vê o trabalho da equipe, conversa com Bots e faz consultas de leitura. Não pode editar o trabalho compartilhado nem usar os acessos de nuvem, Kubernetes ou Git.</string>
+    <string name="team_role_summary_viewer">Vê o trabalho da equipe, conversa com Agentes e faz consultas de leitura. Não pode editar o trabalho compartilhado nem usar os acessos de nuvem, Kubernetes ou Git.</string>
     <string name="team_role_can">Pode</string>
     <string name="team_role_cannot">Não pode</string>
     <string name="team_capability_view_team">Ver membros, quadros, painéis e contas conectadas da equipe</string>
-    <string name="team_capability_chat">Conversar com Bots e colaborar em trabalhos</string>
+    <string name="team_capability_chat">Conversar com Agentes e colaborar em trabalhos</string>
     <string name="team_capability_query_databases">Fazer consultas de leitura nos bancos de dados da equipe</string>
     <string name="team_capability_use_credentials">Usar os acessos de nuvem, Kubernetes e Git da equipe</string>
     <string name="team_capability_edit_shared_work">Criar e editar quadros, designs, diagramas de arquitetura e painéis da equipe</string>

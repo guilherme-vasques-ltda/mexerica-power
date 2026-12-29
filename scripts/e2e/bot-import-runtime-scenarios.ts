@@ -34,14 +34,14 @@ export const botImportRuntimeScenarios: Scenario[] = [
         await page.evaluate(() =>
           window.dispatchEvent(new Event('nuphos:runtime-instances-changed')),
         )
-        await page.getByRole('tab', { name: /^Bots/ }).click()
+        await page.getByRole('tab', { name: /^Conversations/ }).click()
         await page.getByRole('button', { name: 'New', exact: true }).click()
-        await page.getByRole('menuitem', { name: 'New Bot', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'New Agent', exact: true }).click()
         await page
-          .getByRole('dialog', { name: 'New Bot', exact: true })
-          .getByRole('button', { name: 'Import Bots', exact: true })
+          .getByRole('dialog', { name: 'New Agent', exact: true })
+          .getByRole('button', { name: 'Import Agents', exact: true })
           .click()
-        const dialog = page.getByRole('dialog', { name: 'Import Bots', exact: true })
+        const dialog = page.getByRole('dialog', { name: 'Import Agents', exact: true })
         const choose = dialog.getByRole('button', { name: 'Choose ZIP…', exact: true })
 
         await dialog.getByRole('heading', { name: 'Grok Bot', exact: true }).waitFor()

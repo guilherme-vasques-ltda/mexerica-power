@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">खोजें</string>
     <string name="mexerica_home_tabs">मुख्य टैब</string>
     <string name="mexerica_home_new_section">नया सत्र</string>
-    <string name="mexerica_home_no_section">मेरा Bots</string>
-    <string name="mexerica_home_hint">Bot को दबाकर रखें और सत्र में खींचें। खोलने या बंद करने के लिए नाम पर टैप करें</string>
+    <string name="mexerica_home_no_section">मेरा एजेंट</string>
+    <string name="mexerica_home_hint">एजेंट को दबाकर रखें और सत्र में खींचें। खोलने या बंद करने के लिए नाम पर टैप करें</string>
     <string name="mexerica_home_hint_dismiss">सुझाव छिपाएँ</string>
     <string name="mexerica_home_section_open">खुला</string>
     <string name="mexerica_home_section_close">बंद करें</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">सत्र का नाम बदलें</string>
     <string name="mexerica_home_delete">हटाएँ</string>
     <string name="mexerica_home_delete_title">सत्र %1$s हटाएँ?</string>
-    <string name="mexerica_home_delete_body">इसके Bots मेरे Bots में लौट जाएँगे। कोई Bot नहीं हटेगा</string>
+    <string name="mexerica_home_delete_body">इसके एजेंट मेरे एजेंट में लौट जाएँगे। कोई एजेंट नहीं हटेगा</string>
     <string name="mexerica_home_section_name">नाम</string>
     <string name="mexerica_home_section_placeholder">जैसे स्टोर, ग्राहक, निजी</string>
     <string name="mexerica_home_create">बनाएँ</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">आप 50 तक सत्र रख सकते हैं</string>
     <string name="mexerica_home_move_to">इसमें ले जाएँ</string>
     <string name="mexerica_home_move_title">%1$s को ले जाएँ</string>
-    <string name="mexerica_home_move_new">इस Bot के साथ नया सत्र</string>
+    <string name="mexerica_home_move_new">इस एजेंट के साथ नया सत्र</string>
     <string name="mexerica_home_current">वर्तमान</string>
     <string name="mexerica_home_moved">%1$s को %2$s में स्थानांतरित कर दिया गया</string>
     <string name="mexerica_home_deleted">सत्र %1$s हटाया गया</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">सेटिंग्स</string>
     <string name="mexerica_home_sign_out_confirm">इस खाते से साइन आउट करें?</string>
     <string name="mexerica_home_search_label">खोजें</string>
-    <string name="mexerica_home_search_placeholder">Bots, काम और इनबॉक्स खोजें</string>
+    <string name="mexerica_home_search_placeholder">एजेंट, काम और इनबॉक्स खोजें</string>
     <string name="mexerica_home_search_clear">स्पष्ट खोज</string>
     <string name="mexerica_home_filter_all">सब</string>
     <string name="mexerica_home_recent">हाल की खोजें</string>
     <string name="mexerica_home_searching">खोज जारी</string>
     <string name="mexerica_home_nothing">कुछ नहीं मिला</string>
-    <string name="mexerica_home_nothing_body">“%1$s” वाला कोई Bot, काम या प्रश्न नहीं</string>
+    <string name="mexerica_home_nothing_body">“%1$s” वाला कोई एजेंट, काम या प्रश्न नहीं</string>
     <string name="mexerica_home_search_failed">काम खोजे नहीं जा सके</string>
     <string name="mexerica_home_list">सूची</string>
     <string name="mexerica_home_agenda">अनुसूची</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">खुली बातचीत</string>
     <string name="mexerica_home_toggle_failed">ऑटोमेशन बदला नहीं जा सका</string>
     <string name="mexerica_home_automation_of">%1$s का ऑटोमेशन</string>
-    <string name="mexerica_home_drop_here">Bots यहाँ खींचें</string>
-    <string name="mexerica_home_all_in_sections">सभी Bots सत्रों में हैं</string>
+    <string name="mexerica_home_drop_here">एजेंट यहाँ खींचें</string>
+    <string name="mexerica_home_all_in_sections">सभी एजेंट सत्रों में हैं</string>
     <string name="mexerica_home_rule_daily">हर दिन %1$s बजे</string>
     <string name="mexerica_home_rule_weekdays">कार्यदिवसों पर %1$s बजे</string>
     <string name="mexerica_home_rule_on_days">%1$s पर %2$s</string>

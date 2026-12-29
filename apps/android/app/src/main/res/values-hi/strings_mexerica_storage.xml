@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">फिर प्रयास करेगा</string>
     <string name="mexerica_storage_move_running">एक स्थानांतरण पहले से चल रहा है। पूरा होने दें।</string>
     <string name="mexerica_storage_backup_title">बैकअप और एक्सपोर्ट</string>
-    <string name="mexerica_storage_backup_note">Bot या उसकी बातचीत की कॉपी उसके स्पेस में सहेजता है।</string>
-    <string name="mexerica_storage_backup_make">Bot का बैकअप लें</string>
+    <string name="mexerica_storage_backup_note">एजेंट या उसकी बातचीत की कॉपी उसके स्पेस में सहेजता है।</string>
+    <string name="mexerica_storage_backup_make">एजेंट का बैकअप लें</string>
     <string name="mexerica_storage_export_make">बातचीत निर्यात करें</string>
     <string name="mexerica_storage_backup_done">बैकअप में सहेजा गया।</string>
     <string name="mexerica_storage_backup_left">कुछ आइटम बैकअप में नहीं समाए: %1$d।</string>

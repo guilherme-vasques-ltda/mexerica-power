@@ -3,7 +3,7 @@ import { t } from '../../i18n'
 import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
 import type { ReactNode } from 'react'
 
-const titles = () => [t('Bots'), t('Tasks'), t('Inbox')] as const
+const titles = () => [t('Conversations'), t('Tasks'), t('Inbox')] as const
 
 /** The name of the area the list shows, at the top of the list card. */
 export function AreaTitle({ page }: { page: SidebarPage }) {

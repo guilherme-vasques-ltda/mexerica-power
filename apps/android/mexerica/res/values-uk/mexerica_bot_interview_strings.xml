@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_bot_interview_open">Співбесіда</string>
-    <string name="mexerica_bot_interview_card">Провести співбесіду з Bot</string>
+    <string name="mexerica_bot_interview_card">Провести співбесіду з Агентом</string>
     <string name="mexerica_bot_interview_title">Співбесіда з %1$s</string>
     <string name="mexerica_bot_interview_intro">Перегляньте, як він відповідає, перш ніж почати справжню роботу. Тут у нього немає інструментів: він нічого не надсилає, не читає й не змінює.</string>
-    <string name="mexerica_bot_interview_cost">Кожен тест використовує власний ШІ цього Bot.</string>
+    <string name="mexerica_bot_interview_cost">Кожен тест використовує власний ШІ цього Агента.</string>
     <string name="mexerica_bot_interview_suggest">Запропонувати 3 кейси</string>
     <string name="mexerica_bot_interview_suggesting">Пишемо кейси…</string>
     <string name="mexerica_bot_interview_write">Написати кейс</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_bot_interview_start">Перевірити кейс</string>
     <string name="mexerica_bot_interview_again">Перевірити знову</string>
     <string name="mexerica_bot_interview_stop">СТІЙ</string>
-    <string name="mexerica_bot_interview_answering">Bot відповідає…</string>
+    <string name="mexerica_bot_interview_answering">Агент відповідає…</string>
     <string name="mexerica_bot_interview_you_stopped">Ви зупинили цей кейс.</string>
     <string name="mexerica_bot_interview_answer">Його відповідь</string>
     <string name="mexerica_bot_interview_changed">Інструкції змінилися після цієї відповіді. Перевірте знову, щоб побачити, як він відповідає зараз.</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_bot_interview_note">Що має бути інакше?</string>
     <string name="mexerica_bot_interview_note_hint">Приклад: запитувати номер замовлення перед відповіддю.</string>
     <string name="mexerica_bot_interview_proposal">Нові інструкції</string>
-    <string name="mexerica_bot_interview_writes">Новий текст пише власний ШІ цього Bot. Нічого не зміниться, доки ви не збережете.</string>
+    <string name="mexerica_bot_interview_writes">Новий текст пише власний ШІ цього Агента. Нічого не зміниться, доки ви не збережете.</string>
     <string name="mexerica_bot_interview_accept">Зберегти й перевірити знову</string>
     <string name="mexerica_bot_interview_writing">Пише…</string>
     <string name="mexerica_bot_interview_rewrite">Написати інший варіант</string>
@@ -38,11 +38,11 @@
     <string name="mexerica_bot_interview_status_waiting">Очікує вашої оцінки</string>
     <string name="mexerica_bot_interview_status_improve">Потрібне доопрацювання</string>
     <string name="mexerica_bot_interview_status_old">Пройдено до зміни інструкцій</string>
-    <string name="mexerica_bot_interview_unsupported_title">Співбесіда з ШІ цього Bot поки неможлива</string>
-    <string name="mexerica_bot_interview_unsupported">Поки що співбесіда працює з Bot, які використовують Claude Code або ШІ, підключений за ключем у Mexerica.</string>
-    <string name="mexerica_bot_interview_failure_unsupported">Перед співбесідою потрібно оновити комп’ютер цього Bot.</string>
-    <string name="mexerica_bot_interview_failure_offline">Комп’ютер, на якому працює цей Bot, не в мережі. Увімкніть його й повторіть спробу.</string>
-    <string name="mexerica_bot_interview_failure_sign_in">ШІ цього Bot просить вас увійти знову.</string>
+    <string name="mexerica_bot_interview_unsupported_title">Співбесіда з ШІ цього Агента поки неможлива</string>
+    <string name="mexerica_bot_interview_unsupported">Поки що співбесіда працює з Агентом, які використовують Claude Code або ШІ, підключений за ключем у Mexerica.</string>
+    <string name="mexerica_bot_interview_failure_unsupported">Перед співбесідою потрібно оновити комп’ютер цього Агента.</string>
+    <string name="mexerica_bot_interview_failure_offline">Комп’ютер, на якому працює цей Агент, не в мережі. Увімкніть його й повторіть спробу.</string>
+    <string name="mexerica_bot_interview_failure_sign_in">ШІ цього Агента просить вас увійти знову.</string>
     <string name="mexerica_bot_interview_failure_timeout">ШІ надто довго не відповідав.</string>
     <string name="mexerica_bot_interview_failure_no_answer">ШІ не відповів. Повторіть спробу.</string>
     <string name="mexerica_bot_interview_busy">Інший кейс ще виконується. Дочекайтеся його або зупиніть.</string>
@@ -53,5 +53,5 @@
     <string name="mexerica_bot_interview_cancel_failed">Не вдалося зупинити кейс</string>
     <string name="mexerica_bot_interview_review_failed">Не вдалося зберегти вашу оцінку</string>
     <string name="mexerica_bot_interview_adjust_failed">Не вдалося написати нові інструкції</string>
-    <string name="mexerica_bot_interview_save_failed">Не вдалося зберегти Bot</string>
+    <string name="mexerica_bot_interview_save_failed">Не вдалося зберегти Агента</string>
 </resources>

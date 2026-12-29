@@ -212,8 +212,8 @@ test('one computer: its apps and who has access, and only the person’s own Bot
   assert.equal(all('[data-destinations="calendar"]').length, 1)
   assert.deepEqual(reads, ['devices:team-a:account-a'])
 
-  await press('button', 'Choose Bots')
-  await until(() => html().includes('All my Bots (3)'))
+  await press('button', 'Choose Agents')
+  await until(() => html().includes('All my Agents (3)'))
   assert.doesNotMatch(html(), /Wrong team|Shared|Group|Unverified owner/)
   assert.deepEqual(writes, [], 'opening the choice changes nothing')
 })
@@ -221,8 +221,8 @@ test('one computer: its apps and who has access, and only the person’s own Bot
 test('all my Bots at once: a summary by name, an explicit confirmation, then one write each', async () => {
   saved = [grant('first', 'here'), grant('second', 'here', { access: 'readWrite' })]
   await show()
-  await press('button', 'Choose Bots')
-  await check('All my Bots')
+  await press('button', 'Choose Agents')
+  await check('All my Agents')
   await press('button', 'Review changes')
   await until(() => html().includes('More access: Writer'))
   assert.match(html(), /Less access: Helper/)
@@ -254,7 +254,7 @@ test('several Bots on another connected Mac: only that Mac and those Bots change
   assert.doesNotMatch(apps(), /Planner/)
   assert.equal(all('[data-destinations]').length, 0)
 
-  await press('[data-testid="device-app-calendar"] button', 'Choose Bots')
+  await press('[data-testid="device-app-calendar"] button', 'Choose Agents')
   await press('[role="radio"]', 'View and create')
   await check('Planner')
   await check('Helper')
@@ -270,8 +270,8 @@ test('several Bots on another connected Mac: only that Mac and those Bots change
 test('a Bot the server refuses is named and stays chosen; the others are saved', async () => {
   stubs.refuse.add('second')
   await show()
-  await press('button', 'Choose Bots')
-  await check('All my Bots')
+  await press('button', 'Choose Agents')
+  await check('All my Agents')
   await press('button', 'Review changes')
   await press('[role="alertdialog"] button', 'Apply')
   await until(() => html().includes('Access did not change for Helper. Try again.'))
@@ -296,11 +296,11 @@ test('an offline Mac shows its kind and not its address, and only lets access be
   await until(() => apps().includes('MacBook Air is offline.'))
   assert.doesNotMatch(html(), /travel-mac/)
   assert.match(html(), /shows only its model\. Rename/)
-  assert.doesNotMatch(apps(), /Contacts|Choose Bots/)
+  assert.doesNotMatch(apps(), /Contacts|Choose Agents/)
 
   await press('button', 'Remove access')
-  await until(() => html().includes('All Bots with access (2)'))
-  assert.doesNotMatch(html(), /Writer|What the chosen Bots/)
+  await until(() => html().includes('All Agents with access (2)'))
+  assert.doesNotMatch(html(), /Writer|What the chosen Agents/)
   await check('Planner')
   await press('button', 'Review changes')
   await press('[role="alertdialog"] button', 'Remove access')
@@ -350,18 +350,18 @@ test('Refresh asks the chosen Mac again, so one that dropped stops taking new ac
   stubs.devices = async () => [office]
   await show()
   await press('[role="radio"]', 'Office Mac')
-  await until(() => apps().includes('Choose Bots'))
+  await until(() => apps().includes('Choose Agents'))
   stubs.devices = async () => [{ ...office, online: false }]
   stubs.status = async () => ({ state: 'offline' })
   await press('button', 'Refresh')
   await until(() => apps().includes('Office Mac is offline.'))
   assert.match(computers().join(' '), /Office MacOffline/)
-  assert.doesNotMatch(apps(), /Choose Bots/)
+  assert.doesNotMatch(apps(), /Choose Agents/)
 
   stubs.devices = async () => [office]
   stubs.status = fixture().status
   await press('button', 'Refresh')
-  await until(() => apps().includes('Choose Bots'))
+  await until(() => apps().includes('Choose Agents'))
   assert.doesNotMatch(apps(), /offline/)
 
   stubs.devices = async () => {
@@ -372,7 +372,7 @@ test('Refresh asks the chosen Mac again, so one that dropped stops taking new ac
   assert.equal(all('[data-testid="computer-apps"]').length, 0, 'no other computer takes its place')
   stubs.devices = async () => [office]
   await press('button', 'Retry')
-  await until(() => apps().includes('Apps on Office Mac') && apps().includes('Choose Bots'))
+  await until(() => apps().includes('Apps on Office Mac') && apps().includes('Choose Agents'))
 })
 
 test('while it loads, and when several readings fail, the apps say it once', async () => {
@@ -386,7 +386,7 @@ test('while it loads, and when several readings fail, the apps say it once', asy
   await until(() => computers().length === 1 && apps().includes('Loading…'))
   assert.equal(apps().split('Loading…').length, 2)
   await act(() => slow.resolve([]))
-  await until(() => apps().includes('Choose Bots'))
+  await until(() => apps().includes('Choose Agents'))
 
   await act(() => root?.unmount())
   root = undefined
@@ -401,7 +401,7 @@ test('while it loads, and when several readings fail, the apps say it once', asy
   assert.doesNotMatch(apps(), /Could not load app access|Loading/)
   Object.assign(stubs, { ...fixture(), devices: stubs.devices })
   await press('[data-testid="computer-apps"] button', 'Retry')
-  await until(() => apps().includes('Choose Bots'))
+  await until(() => apps().includes('Choose Agents'))
 })
 
 test('a failed grant read shows no app as without access', async () => {
@@ -410,7 +410,7 @@ test('a failed grant read shows no app as without access', async () => {
   }
   await show()
   await until(() => apps().includes('Could not load app access.'))
-  assert.doesNotMatch(html(), /No Bot has access|Choose Bots|fictitious grant error/)
+  assert.doesNotMatch(html(), /No Agent has access|Choose Agents|fictitious grant error/)
 })
 
 test('another team or account never shows the devices of the one before', async () => {
@@ -461,11 +461,11 @@ test('an older server: this Mac works, another one only lets saved access be rem
   stubs.devices = async () => [{ deviceId: 'office', label: 'Office Mac', online: true }]
   saved = [grant('first', 'office')]
   await show()
-  await until(() => apps().includes('Choose Bots'))
+  await until(() => apps().includes('Choose Agents'))
   await press('[role="radio"]', 'Office Mac')
   await until(() => apps().includes('Remove access'))
   assert.match(apps(), /Could not verify compatible apps/)
-  assert.doesNotMatch(apps(), /Choose Bots/)
+  assert.doesNotMatch(apps(), /Choose Agents/)
   assert.deepEqual(reads, ['computers:team-a:account-a'], 'the route it lacks is never called')
 })
 
@@ -477,7 +477,7 @@ test('Windows or Linux opens on the first Mac; phones are only to see', async ()
     { deviceId: 'android', platform: 'android', apps: [] },
   ]
   await show()
-  await until(() => apps().includes('Apps on Office Mac') && apps().includes('Choose Bots'))
+  await until(() => apps().includes('Apps on Office Mac') && apps().includes('Choose Agents'))
   assert.deepEqual(computers(), ['This computerOnline · No compatible apps.', 'Office MacOnline'])
   assert.match(html(), /iPhoneCan connect: Calendar and Contacts/)
   assert.match(html(), /AndroidNo compatible apps/)
@@ -486,8 +486,8 @@ test('Windows or Linux opens on the first Mac; phones are only to see', async ()
 test('without a Bot there is nothing to choose, and a server without it says so', async () => {
   stubs.bots = async () => []
   await show()
-  await until(() => apps().includes('Create a Bot first to choose its app access.'))
-  assert.doesNotMatch(apps(), /Choose Bots/)
+  await until(() => apps().includes('Create an Agent first to choose its app access.'))
+  assert.doesNotMatch(apps(), /Choose Agents/)
   stubs.apps = []
   await act(() => queryClient.invalidateQueries())
   await until(() => html().includes('Device apps are not available on this server.'))

@@ -15,7 +15,7 @@ export const botTurnScenarios: Scenario[] = [
     run: async (page, stack) => {
       const marker = 'E2E_DELIVERY:bot-usage'
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await page.getByText('Message E2E Bot', { exact: true }).waitFor()
       await openBotTask(page)
@@ -91,10 +91,10 @@ export const botTurnScenarios: Scenario[] = [
       ).length
 
       // A Bot of its own: a Bot with an open question says so instead of Thinking.
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.getByRole('button', { name: 'New', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'New Bot' }).click()
-      await page.getByRole('textbox', { name: 'Bot name' }).fill('Pill Bot')
+      await page.getByRole('menuitem', { name: 'New Agent' }).click()
+      await page.getByRole('textbox', { name: 'Agent name' }).fill('Pill Bot')
       await page.getByRole('button', { name: 'Create', exact: true }).click()
       await until(
         'the new Bot to introduce itself',

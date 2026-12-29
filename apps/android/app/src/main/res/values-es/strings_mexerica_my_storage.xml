@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Conectar mi almacenamiento</string>
-    <string name="mexerica_my_storage_intro">Guarda los archivos nuevos de tus Bots en un bucket que es tuyo. Mexerica prueba el bucket antes de guardar, y tu clave secreta nunca vuelve a la app.</string>
+    <string name="mexerica_my_storage_intro">Guarda los archivos nuevos de tus Agentes en un bucket que es tuyo. Mexerica prueba el bucket antes de guardar, y tu clave secreta nunca vuelve a la app.</string>
     <string name="mexerica_my_storage_choose">Elige el servicio</string>
     <string name="mexerica_my_storage_testing">En prueba</string>
     <string name="mexerica_my_storage_bucket">Nombre del bucket</string>

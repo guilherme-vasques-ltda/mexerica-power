@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Gunakan kunci sandi</string>
-    <string name="fixed_bot_make_failed">Tidak bisa menjadikannya Bot. Coba lagi.</string>
+    <string name="fixed_bot_make_failed">Tidak bisa menjadikannya Agen. Coba lagi.</string>
     <string name="fixed_bot_turn_task_failed">Tidak bisa mengubahnya menjadi Pekerjaan. Coba lagi.</string>
-    <string name="fixed_bot_open_failed">Tidak bisa membuka Bot ini. Coba lagi.</string>
+    <string name="fixed_bot_open_failed">Tidak bisa membuka Agen ini. Coba lagi.</string>
     <string name="fixed_agent_rename_owner_only">Hanya pemilik yang dapat mengganti nama tugas ini.</string>
     <string name="fixed_agent_archive_participant_only">Hanya orang di pekerjaan ini yang dapat mengarsipkannya.</string>
     <string name="fixed_title_length">Judul harus berisi 1–120 karakter.</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">Tidak dapat terhubung ke komputer ini. Periksa komputer lalu coba lagi.</string>
     <string name="fixed_desktop_unsupported">Aliran layar tidak didukung.</string>
     <string name="fixed_model_unconfirmed">Model belum dikonfirmasi</string>
-    <string name="fixed_bot_archive_search_failed">Tidak dapat memeriksa chat Anda dengan Bot ini, jadi tidak ada yang diarsipkan. Coba lagi.</string>
+    <string name="fixed_bot_archive_search_failed">Tidak dapat memeriksa chat Anda dengan Agen ini, jadi tidak ada yang diarsipkan. Coba lagi.</string>
     <string name="fixed_bot_archive_search_incomplete">Tidak dapat membaca semua chat Anda, jadi tidak ada yang diarsipkan. Coba lagi nanti.</string>
-    <string name="fixed_bot_archive_failed">Tidak dapat mengarsipkan Bot ini. Tidak ada yang diubah. Coba lagi.</string>
+    <string name="fixed_bot_archive_failed">Tidak dapat mengarsipkan Agen ini. Tidak ada yang diubah. Coba lagi.</string>
     <string name="fixed_bot_archive_stopped">Pengarsipan dihentikan karena akses atau tim Anda berubah. Tidak ada lagi yang dikirim.</string>
     <string name="fixed_bot_archive_no_access">Mexerica menolak perubahan untuk akun ini, jadi tidak ada lagi yang dikirim.</string>
     <string name="fixed_bot_archive_not_restored">Pengarsipan gagal, dan tidak semua yang sudah diarsipkan dapat dipulihkan.</string>
-    <string name="fixed_bot_archive_restored">Chat Anda dengan Bot ini sudah kembali.</string>
+    <string name="fixed_bot_archive_restored">Chat Anda dengan Agen ini sudah kembali.</string>
     <string name="fixed_queue_refresh_failed">Tidak dapat memuat ulang pesan antrean. Coba lagi untuk memeriksa keadaannya saat ini.</string>
     <string name="fixed_queue_message_gone">Pesan ini tidak lagi menunggu. Mungkin sudah berjalan.</string>
     <string name="fixed_queue_take_back_unconfirmed">Tidak dapat memastikan pesan sudah ditarik kembali. Muat ulang antrean sebelum mencoba lagi.</string>

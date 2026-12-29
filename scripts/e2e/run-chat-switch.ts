@@ -31,7 +31,7 @@ const MAX_TYPED_FRAMES = 3
 const ACK_A = 'ACK E2E_DELIVERY:switch-a'
 const ACK_B = 'ACK E2E_DELIVERY:switch-b'
 
-type Chat = { tab: 'Tasks' | 'Bots'; title: string; sessionId: string }
+type Chat = { tab: 'Tasks' | 'Conversations'; title: string; sessionId: string }
 type Case = {
   name: string
   watch: SwitchWatch
@@ -64,7 +64,7 @@ async function chat(stack: Stack, title: string, posts = POSTS): Promise<Chat> {
       text: `${title} post ${String(n)}`,
     })
 
-  return { tab: 'Bots', title, sessionId: made.sessionId }
+  return { tab: 'Conversations', title, sessionId: made.sessionId }
 }
 
 const named = new Set<string>()

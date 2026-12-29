@@ -34,12 +34,12 @@
     <string name="bypass_permissions">Voller Zugriff</string>
     <string name="shell_desktop_trackpad">Ziehen für den Zeiger. Tippen zum Klicken, zwei Finger zum Scrollen.</string>
     <string name="reply_failed_tools">Dieses Modell akzeptiert keine Werkzeuge. Wähle ein anderes Modell.</string>
-    <string name="reply_failed_offline">Der Computer des Bots ist ausgeschaltet oder nicht verbunden.</string>
-    <string name="reply_failed_auth">Der Schlüssel oder Anbieter des Bots wurde abgelehnt.</string>
+    <string name="reply_failed_offline">Der Computer des Agenten ist ausgeschaltet oder nicht verbunden.</string>
+    <string name="reply_failed_auth">Der Schlüssel oder Anbieter des Agenten wurde abgelehnt.</string>
     <string name="reply_failed_usage">Das Nutzungslimit wurde erreicht.</string>
-    <string name="reply_failed_timeout">Der Bot hat zu lange für die Antwort gebraucht.</string>
+    <string name="reply_failed_timeout">Der Agent hat zu lange für die Antwort gebraucht.</string>
     <string name="reply_failed_opencode_config">Mexerica auf diesem Computer ist veraltet. Aktualisiere die App.</string>
-    <string name="reply_failed_no_model">Kein Modell gewählt. Verbinde eine KI oder wähle ein Modell für diesen Bot.</string>
-    <string name="reply_failed_unknown">Der Bot konnte nicht antworten.</string>
+    <string name="reply_failed_no_model">Kein Modell gewählt. Verbinde eine KI oder wähle ein Modell für diesen Agenten.</string>
+    <string name="reply_failed_unknown">Der Agent konnte nicht antworten.</string>
     <string name="reply_failed_chat_model_incompatible">Dieses Modell unterstützt keine Chats. Wähle ein anderes Modell.</string>
 </resources>

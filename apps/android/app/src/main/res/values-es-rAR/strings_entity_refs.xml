@@ -3,7 +3,7 @@
     <string name="entity_todo">Tarea pendiente</string>
     <string name="entity_schedule">Programación</string>
     <string name="entity_inbox">Bandeja de entrada</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">Agente</string>
     <string name="entity_task">Trabajo</string>
     <string name="entity_done">Listo</string>
     <string name="entity_overdue">Vencida</string>

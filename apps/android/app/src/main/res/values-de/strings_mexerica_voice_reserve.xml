@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Ersatzanbieter</string>
     <string name="mexerica_voice_reserve_activate">Ersatz einschalten</string>
     <string name="mexerica_voice_reserve_save_first">Speichere die Hauptstimme, bevor du den Ersatz einrichtest.</string>
-    <string name="mexerica_voice_reserve_all_help">Gilt nur für die Bots, deren gespeicherte Hauptstimme %1$s ist; die anderen schlagen einzeln fehl und bleiben unverändert.</string>
+    <string name="mexerica_voice_reserve_all_help">Gilt nur für die Agenten, deren gespeicherte Hauptstimme %1$s ist; die anderen schlagen einzeln fehl und bleiben unverändert.</string>
     <string name="mexerica_voice_reserve_undo_note">Der frühere Ersatz kommt nicht von selbst zurück: Richte ihn ein und autorisiere ihn erneut, wenn du ihn möchtest.</string>
     <string name="mexerica_voice_reserve_notice_title">Ersatz einschalten?</string>
     <string name="mexerica_voice_reserve_notice_primary">Hauptanbieter: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">Was gesendet wird: die Mikrofonaufnahme und, falls genutzt, die Begriffshinweise des Diktats.</string>
     <string name="mexerica_voice_reserve_notice_cost">Die Nutzung kann über deinen %1$s-Schlüssel abgerechnet werden.</string>
     <string name="mexerica_voice_reserve_notice_when">Der Wechsel erfolgt nur, wenn bestätigt werden kann, dass der erste Versuch keine Daten gesendet hat. Jeder Anbieter speichert Daten nach eigenen Regeln.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">Agenten: %1$s</string>
     <string name="mexerica_voice_reserve_accept">Autorisieren und einschalten</string>
     <string name="mexerica_voice_reserve_problem_invalid">Dieser Ersatz passt nicht zur Hauptstimme. Wähle erneut.</string>
     <string name="mexerica_voice_reserve_problem_notice">Der Hinweis muss erneut autorisiert werden.</string>

@@ -208,8 +208,8 @@ test('a server that announces the new screen puts one shared action above the vo
 
 test('audio permissions and Bot voices each belong to a single panel', async () => {
   const container = await mount({ ...offer, settingsV2: true, botVoice: true })
-  const tools = 'Audio tools for Bots'
-  const voices = "Bots' voices"
+  const tools = 'Audio tools for Agents'
+  const voices = "Agents' voices"
 
   for (const tab of [...TABS, TABS[0]]) {
     await click(tab)
@@ -283,13 +283,13 @@ test('the tools tab does not inherit the team Bot editor or grant access on conn
   assert.equal(toggle?.getAttribute('aria-checked'), 'false')
   await click('Live voice')
   assert.equal(editor.closest('[hidden]'), null)
-  assert.doesNotMatch(activePanel(), /Audio tools for Bots/)
+  assert.doesNotMatch(activePanel(), /Audio tools for Agents/)
 })
 
 test('a server before it, or with its switch off, keeps the earlier screen', () => {
   for (const html of [show(offer), show({ ...offer, settingsV2: false })]) {
     assert.ok(html.includes('Engine'), html)
-    for (const title of [TABS[0], TABS[2], 'Add connection', 'Audio tools for Bots'])
+    for (const title of [TABS[0], TABS[2], 'Add connection', 'Audio tools for Agents'])
       assert.ok(!html.includes(title), title)
   }
 })
@@ -565,8 +565,8 @@ test('no visible word of jargon on the new screen', () => {
 })
 
 test("the Bots' voices row shows only where the server keeps a voice per Bot", () => {
-  assert.ok(!show({ ...offer, settingsV2: true }).includes('Bots&#x27; voices'))
-  assert.ok(show({ ...offer, settingsV2: true, botVoice: 1 }).includes('Bots&#x27; voices'))
+  assert.ok(!show({ ...offer, settingsV2: true }).includes('Agents&#x27; voices'))
+  assert.ok(show({ ...offer, settingsV2: true, botVoice: 1 }).includes('Agents&#x27; voices'))
 })
 
 test('only active Bots owned by the signed-in person are targets for the new voice areas', () => {

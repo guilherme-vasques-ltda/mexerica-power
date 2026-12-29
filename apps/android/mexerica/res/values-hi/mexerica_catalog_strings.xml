@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">कैटलॉग से जोड़ें</string>
-    <string name="mexerica_catalog_empty">अन्य सेवाओं को अपने खाते से जोड़ें. Bot विवरण में प्रत्येक Bot को अनुमति दें।</string>
-    <string name="mexerica_catalog_each_starts_empty">प्रत्येक कनेक्शन बिना किसी Bot की अनुमति के प्रारंभ होता है। इसे Bot विवरण में Bot के अनुसार अनुमति दें।</string>
+    <string name="mexerica_catalog_empty">अन्य सेवाओं को अपने खाते से जोड़ें. एजेंट विवरण में प्रत्येक एजेंट को अनुमति दें।</string>
+    <string name="mexerica_catalog_each_starts_empty">प्रत्येक कनेक्शन बिना किसी एजेंट की अनुमति के प्रारंभ होता है। इसे एजेंट विवरण में एजेंट के अनुसार अनुमति दें।</string>
     <string name="mexerica_catalog_reconnect_required">पुनः कनेक्ट करना आवश्यक है</string>
     <string name="mexerica_catalog_reconnect">पुनः कनेक्ट करें</string>
     <string name="mexerica_catalog_rename">नाम बदलें</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">केवल मैं</string>
     <string name="mexerica_catalog_project_confirmed">परियोजना की पुष्टि की गई</string>
     <string name="mexerica_catalog_remove_title">यह कनेक्शन हटाएँ?</string>
-    <string name="mexerica_catalog_remove_body">Bots तुरंत %1$s तक पहुंच खो देता है, और खाता सेवा से डिस्कनेक्ट हो जाता है।</string>
+    <string name="mexerica_catalog_remove_body">एजेंट तुरंत %1$s तक पहुंच खो देता है, और खाता सेवा से डिस्कनेक्ट हो जाता है।</string>
     <string name="mexerica_catalog_remove_failed">कनेक्शन नहीं हटाया जा सका</string>
     <string name="mexerica_catalog_remove_changed">कनेक्शन बदल गया; सूची फिर लोड हुई। फिर प्रयास करें।</string>
     <string name="mexerica_catalog_stays_private">खाता सीधे Google कनेक्शन से लाया गया: यह केवल आपके पास रहता है।</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s जुड़ा हुआ</string>
     <string name="mexerica_catalog_cancelled">कनेक्शन रद्द कर दिया गया.</string>
     <string name="mexerica_catalog_search">सेवाएँ खोजें</string>
-    <string name="mexerica_catalog_sign_in_note">आप सेवा पृष्ठ पर साइन इन करें; Mexerica आपका पासवर्ड कभी नहीं देखता. नए कनेक्शन Bot की अनुमति के बिना शुरू होते हैं।</string>
+    <string name="mexerica_catalog_sign_in_note">आप सेवा पृष्ठ पर साइन इन करें; Mexerica आपका पासवर्ड कभी नहीं देखता. नए कनेक्शन एजेंट की अनुमति के बिना शुरू होते हैं।</string>
     <string name="mexerica_catalog_connect">कनेक्ट करें</string>
     <string name="mexerica_catalog_show_more">और दिखाएँ</string>
     <string name="mexerica_catalog_none_found">कोई भी सेवा इस खोज से मेल नहीं खाती.</string>

@@ -68,7 +68,7 @@ test('the reason is said in the language of the app, in plain words', () => {
     failureText('chat_model_incompatible'),
     'Este modelo não serve para conversar. Escolha outro modelo.',
   )
-  assert.equal(failureText('offline'), 'O computador do bot está desligado ou sem conexão.')
+  assert.equal(failureText('offline'), 'O computador do Agente está desligado ou sem conexão.')
   assert.equal(failureText('unknown'), 'Não foi possível responder à mensagem. Tente de novo.')
 })
 

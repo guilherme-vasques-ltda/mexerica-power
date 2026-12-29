@@ -338,7 +338,7 @@ test('lists the deliverables in folders and filters by type and status', async (
     assert.match(sections[1]?.textContent ?? '', /revisoes3/)
     assert.match(view.container.textContent ?? '', /Você/)
     assert.match(view.container.textContent ?? '', /Bia/)
-    assert.match(view.container.textContent ?? '', /Bot/)
+    assert.match(view.container.textContent ?? '', /Agente/)
 
     await choose(view, 'Tipo', 'plan')
     await settle(() => view.container.querySelectorAll('section').length === 1, 'the type filter')
@@ -380,7 +380,7 @@ test('an empty project invites the first deliverable and creates it', async () =
       'the first-use empty state',
     )
     assert.ok(view.container.textContent?.includes('Ainda não há entregáveis neste projeto.'))
-    assert.ok(view.container.textContent?.includes('Crie o primeiro ou peça a um Bot.'))
+    assert.ok(view.container.textContent?.includes('Crie o primeiro ou peça a um Agente.'))
     assert.equal(view.container.textContent?.includes('aparecem aqui'), false)
     await act(async () => button(view, 'Novo entregável').click())
     assert.ok(view.container.querySelector('h1')?.textContent)
@@ -521,14 +521,14 @@ test('each deliverable offers the delivery summary of its conversation, and hide
       new RegExp(`/projects/${projectId}/deliverables/10000000-0000-4000-8000-000000000005$`),
     )
     await act(async () => button(view, 'Pedir guia do que mudou').click())
-    await settle(() => started.length === 1, 'the request to the Bot')
+    await settle(() => started.length === 1, 'the request to the Agente')
     assert.equal(started[0]?.sessionId, 's1')
     assert.equal(started[0]?.teamId, team)
     assert.equal(
       started[0]?.messages[0]?.parts?.[0]?.text,
       'Crie o guia do que mudou nesta entrega, na área de Entregáveis do projeto.',
     )
-    assert.deepEqual(messages, ['Guia do que mudou pedido ao Bot.'])
+    assert.deepEqual(messages, ['Guia do que mudou pedido ao Agente.'])
   } finally {
     await view.close()
   }

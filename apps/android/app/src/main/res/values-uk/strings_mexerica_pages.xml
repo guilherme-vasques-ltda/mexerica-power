@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">Мої сторінки</string>
-    <string name="mexerica_pages_description">Сторінки, які створили ваші Боти, а ви опублікували в інтернеті.</string>
+    <string name="mexerica_pages_description">Сторінки, які створили ваші Агенти, а ви опублікували в інтернеті.</string>
     <string name="mexerica_pages_load_failed">Не вдалося завантажити ваші сторінки.</string>
-    <string name="mexerica_pages_empty">Поки нічого не опубліковано. У Mexerica на комп’ютері попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці.</string>
+    <string name="mexerica_pages_empty">Поки нічого не опубліковано. У Mexerica на комп’ютері попросіть Агента зробити сторінку й натисніть «Опублікувати» на її картці.</string>
     <string name="mexerica_pages_search">Пошук сторінок</string>
     <string name="mexerica_pages_no_match">Нічого не збігається.</string>
     <string name="mexerica_pages_usage">Нових сторінок цього місяця: %1$s з %2$s</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">Видалити сторінку</string>
     <string name="mexerica_pages_delete_title">Видалити цю сторінку з інтернету?</string>
     <string name="mexerica_pages_delete_body">Адреса перестане працювати для всіх, і використати її знову не можна.</string>
-    <string name="mexerica_pages_delete_keeps_file">Файл залишиться на Drive Бота.</string>
+    <string name="mexerica_pages_delete_keeps_file">Файл залишиться на Drive Агента.</string>
     <string name="mexerica_pages_changed">Тим часом сторінка змінилася. Перевірте її та спробуйте ще раз.</string>
     <string name="mexerica_pages_monthly_limit">Ви використали всі свої сторінки за цей місяць.</string>
     <string name="mexerica_pages_size">Ця сторінка завелика для публікації</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s (імпортує більше модулів з Інтернету)</string>
     <string name="mexerica_pages_published">Опубліковано в інтернеті</string>
     <string name="mexerica_pages_publish_failed">Не вдалося опублікувати сторінку</string>
-    <string name="mexerica_pages_empty_card">Поки нічого не опубліковано. Попросіть Бота зробити сторінку й натисніть «Опублікувати» на її картці.</string>
+    <string name="mexerica_pages_empty_card">Поки нічого не опубліковано. Попросіть Агента зробити сторінку й натисніть «Опублікувати» на її картці.</string>
     <string name="mexerica_pages_outdated_card">На Drive є новіша версія. Оновіть сторінку на картці в чаті.</string>
     <string name="mexerica_pages_renew">Поновити сторінку</string>
     <string name="mexerica_pages_deletion_incomplete">Видалення не завершено</string>
-    <string name="mexerica_pages_delete_all">Сторінку й усі її версії в Drive Бота буде видалено назавжди.</string>
+    <string name="mexerica_pages_delete_all">Сторінку й усі її версії в Drive Агента буде видалено назавжди.</string>
     <string name="mexerica_pages_expires">Термін дії закінчується: %1$s</string>
     <string name="mexerica_pages_expired">Термін дії минув</string>
 </resources>

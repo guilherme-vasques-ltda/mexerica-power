@@ -183,7 +183,7 @@ test('each source has its count, a few rows, and what it did not look at', async
   assert.ok(text.includes('Wiki pages searched only by title: 3'))
   assert.ok(text.includes('Some project files were not searched.'))
   assert.ok(text.includes('Not on this computer, so not searched: Longe'))
-  assert.ok(!text.includes('No Bots or tasks found'))
+  assert.ok(!text.includes('No Agents or tasks found'))
 
   const all = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Show all')
 
@@ -207,7 +207,7 @@ test('nothing found where a source failed is not told as nothing found', async (
   drive = () => refused(503)
   const { host, close } = await show('xyz')
 
-  assert.ok(!/No Bots or tasks found|No results/u.test(host.textContent ?? ''))
+  assert.ok(!/No Agents or tasks found|No results/u.test(host.textContent ?? ''))
   await close()
 })
 
