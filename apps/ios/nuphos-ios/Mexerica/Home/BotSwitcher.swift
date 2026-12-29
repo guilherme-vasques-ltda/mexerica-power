@@ -258,7 +258,7 @@ struct BotSwitcher: View {
                 }
                 section("other", String(localized: "Conversations"), groups.loose)
                 if rows.isEmpty, !showsBerga {
-                    ContentUnavailableView.search()
+                    empty("No matches")
                 }
             }
             .padding(.horizontal, 8)
