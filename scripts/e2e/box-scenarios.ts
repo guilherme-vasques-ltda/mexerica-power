@@ -40,7 +40,7 @@ export async function me(stack: Stack): Promise<string> {
 function conversationRow(mongoUri: string, row: Record<string, unknown>) {
   inDatabase(
     mongoUri,
-    `await db.collection('agent_conversations').insertOne({ ...JSON.parse(process.argv[2]), createdAt: new Date(), updatedAt: new Date() })`,
+    `await db.collection('agent_conversations').insertOne({ ...JSON.parse(process.argv[2]), createdAt: new Date(), updatedAt: new Date(), lastActiveAt: new Date() })`,
     JSON.stringify(row),
   )
 }

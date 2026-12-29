@@ -61,7 +61,7 @@ export async function finishAdding(page: Page) {
   await page.getByRole('button', { name: 'Continue' }).click()
   // Saved with its runtime, it has no sign-in to go through.
   await page.getByText(/ is ready on /).waitFor({ timeout: 60_000 })
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
   await page.getByText('Back to app', { exact: true }).click()
 }
 

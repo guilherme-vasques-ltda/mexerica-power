@@ -18,6 +18,7 @@ import {
   spawn,
   stop,
   until,
+  withoutAgentClis,
 } from './processes.ts'
 
 import type { Page } from 'playwright-core'
@@ -35,7 +36,7 @@ function fixturePath(): string {
   rmSync(join(bin, 'node'), { force: true })
   symlinkSync(realpathSync(node), join(bin, 'node'))
 
-  return [bin, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(delimiter)
+  return withoutAgentClis([bin, '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(delimiter))
 }
 
 const DESKTOP_DIR = resolve(import.meta.dirname, '../../apps/desktop')
