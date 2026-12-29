@@ -33,6 +33,7 @@ type Props = {
   project: ServerProject
   place: ProjectPlace
   tasks: AreaTask[]
+  tasksSettled: boolean
   now: number
   host: ProjectChatHost
   onNavigate: (filter: string) => void
@@ -102,6 +103,9 @@ export function ProjectHome(props: Props) {
         <div className="project-home-panel" hidden={side !== 'work'}>
           <WorkPanel
             teamId={teamId}
+            projectId={project.id}
+            visible={side === 'work'}
+            settled={props.tasksSettled}
             tasks={tasks}
             openId={workId}
             now={now}
@@ -222,7 +226,7 @@ function ProjectChat({
           <div className="project-home-one">
             {project.visibility === 'private' && (
               <ProjectRuleReceipt
-                key={workId}
+                key={`rules:${workId}`}
                 teamId={teamId}
                 projectId={project.id}
                 sessionId={workId}

@@ -62,7 +62,10 @@ mock.module('../projects/queries', () => ({
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
   useProjectBotEnabled: () => false,
-  useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
+  useProjectCatalog: () => ({
+    projects: [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
+    complete: true,
+  }),
 }))
 let chatOffered = true
 let behindSince: string | null | undefined
@@ -84,9 +87,14 @@ mock.module('./useAreaData', () => ({
   linkedConnections: (list: { mexericaProjectId?: string }[], id?: string) =>
     list.filter((d) => d.mexericaProjectId === id),
   areaKeys: { area: () => ['area'], external: () => ['external'] },
-  useNativeTasks: () =>
-    new Map([[P, [task('task:a', 'done'), task('task:b', 'waiting'), task('task:c', 'working')]]]),
+  useNativeTasks: () => ({
+    byProject: new Map([
+      [P, [task('task:a', 'done'), task('task:b', 'waiting'), task('task:c', 'working')]],
+    ]),
+    settled: true,
+  }),
   useExternalTasks: () => ({
+    settled: true,
     byProject: new Map([
       [
         P,

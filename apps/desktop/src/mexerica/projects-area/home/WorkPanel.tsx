@@ -10,6 +10,7 @@ import { t } from '../../../i18n'
 import { TaskLifecycleMenu } from '../../conversation-lifecycle/TaskLifecycleActions'
 import { sinceLabel } from '../model'
 
+import { useWorkListPosition } from './useWorkListPosition'
 import { groupWork, WORK_GROUPS, workGroupLabel, workReason } from './work'
 
 import type { AreaTask } from '../model'
@@ -18,6 +19,9 @@ import type { ReactNode } from 'react'
 
 export function WorkPanel({
   teamId,
+  projectId,
+  visible,
+  settled,
   tasks,
   openId,
   now,
@@ -26,6 +30,9 @@ export function WorkPanel({
   actions,
 }: {
   teamId: string
+  projectId: string
+  visible: boolean
+  settled: boolean
   tasks: AreaTask[]
   /** The Trabalho whose chat is open beside the list. */
   openId?: string
@@ -35,8 +42,13 @@ export function WorkPanel({
   actions?: ReactNode
 }) {
   const [search, setSearch] = useState('')
-  const [only, setOnly] = useState<WorkGroup | 'all'>('all')
-  const [showReady, setShowReady] = useState(false)
+  const position = useWorkListPosition(teamId, projectId, visible, settled, Boolean(search.trim()))
+  const [only, setOnly] = useState<WorkGroup | 'all'>(position.saved?.only ?? 'all')
+  const [showReady, setShowReady] = useState(position.saved?.readyOpen ?? false)
+  const changeFilter = (next: WorkGroup | 'all') => {
+    setOnly(next)
+    position.write({ only: next })
+  }
   // What is done opens by itself around the Trabalho in the chat, unless folded over that one.
   const [foldedOver, setFoldedOver] = useState<string>()
   const input = useRef<HTMLInputElement>(null)
@@ -48,7 +60,12 @@ export function WorkPanel({
   }
 
   return (
-    <>
+    <div
+      className="contents"
+      onPointerDownCapture={position.interrupt}
+      onWheelCapture={position.interrupt}
+      onKeyDownCapture={position.interrupt}
+    >
       <div className="project-home-tools">
         <InputGroup
           render={<label />}
@@ -72,14 +89,14 @@ export function WorkPanel({
           size="sm"
           ariaLabel={t('Filter')}
           value={only}
-          onValueChange={(value) => setOnly(value as WorkGroup | 'all')}
+          onValueChange={(value) => changeFilter(value as WorkGroup | 'all')}
           options={[
             { value: 'all', label: t('All') },
             ...WORK_GROUPS.map((group) => ({ value: group, label: workGroupLabel(group) })),
           ]}
         />
       </div>
-      <div className="project-home-scroll">
+      <div ref={position.view} className="project-home-scroll" onScroll={position.capture}>
         {groups.map(({ group, items }) => {
           // What is done stays folded until the person looks for it.
           const around =
@@ -97,6 +114,7 @@ export function WorkPanel({
                     aria-expanded={!folded}
                     onClick={() => {
                       setShowReady(folded)
+                      position.write({ readyOpen: folded })
                       setFoldedOver(folded ? undefined : openId)
                     }}
                   >
@@ -115,7 +133,11 @@ export function WorkPanel({
               {!folded && (
                 <ul>
                   {items.map((task) => (
-                    <li key={task.ref} data-open={task.sessionId === openId && Boolean(openId)}>
+                    <li
+                      key={task.ref}
+                      data-work-ref={task.ref}
+                      data-open={task.sessionId === openId && Boolean(openId)}
+                    >
                       <button
                         type="button"
                         aria-current={openId && task.sessionId === openId ? 'true' : undefined}
@@ -172,7 +194,7 @@ export function WorkPanel({
         </Button>
         {actions}
       </footer>
-    </>
+    </div>
   )
 }
 
