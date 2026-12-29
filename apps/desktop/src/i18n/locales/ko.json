@@ -11342,6 +11342,7 @@
   "The tool stopped waiting. Nothing was run.": "도구가 대기를 종료했습니다. 실행된 작업은 없습니다.",
   "The transcript may go to Claude on a shared computer.": "녹취록이 공유 컴퓨터의 Claude로 전송될 수 있습니다.",
   "The trash is empty": "휴지통이 비어 있습니다",
+  "The trial ended without enough comparable results. Keep your settings or discard the trial to start over.": "비교할 수 있는 결과가 충분하지 않은 상태로 테스트가 종료되었습니다. 현재 설정을 유지하거나 테스트를 폐기하고 다시 시작하세요.",
   "The trial history will be removed. The automation will keep its current settings.": "테스트 기록이 삭제됩니다. 자동화의 현재 설정은 유지됩니다.",
   "The trial stopped because the automation, task or access changed.": "자동화, 작업 또는 접근 권한이 변경되어 테스트가 중지됐습니다.",
   "The trust agency you create is exactly what Nuphos can do in your account — note its name, it goes in the last step.": "생성한 신뢰 위임이 곧 Nuphos가 계정에서 할 수 있는 작업입니다. 이름을 기록해 두세요. 마지막 단계에서 입력합니다.",

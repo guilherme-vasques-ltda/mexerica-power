@@ -165,7 +165,7 @@ export function SavingsTrialPanel({
   )
 }
 
-function TrialReport({
+export function TrialReport({
   report,
   disabled,
   onReview,
@@ -193,7 +193,13 @@ function TrialReport({
         </p>
       )}
       {!report.readyToReview && !report.missed && (
-        <p>{t('Wait for a matching run with news and a matching quiet run before reviewing.')}</p>
+        <p>
+          {report.state === 'finished'
+            ? t(
+                'The trial ended without enough comparable results. Keep your settings or discard the trial to start over.',
+              )
+            : t('Wait for a matching run with news and a matching quiet run before reviewing.')}
+        </p>
       )}
       {report.runs.length > 0 && (
         <details className="space-y-1">

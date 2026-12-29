@@ -11342,6 +11342,7 @@
   "The tool stopped waiting. Nothing was run.": "工具已停止等待，未执行任何操作。",
   "The transcript may go to Claude on a shared computer.": "转写内容可能会发送给共享电脑上的 Claude。",
   "The trash is empty": "回收站是空的",
+  "The trial ended without enough comparable results. Keep your settings or discard the trial to start over.": "测试已结束，可供比较的结果不足。请保留当前设置，或放弃本次测试后重新开始。",
   "The trial history will be removed. The automation will keep its current settings.": "测试记录将被删除，自动化将保留当前设置。",
   "The trial stopped because the automation, task or access changed.": "自动化、任务或访问权限发生变化，测试已停止。",
   "The trust agency you create is exactly what Nuphos can do in your account — note its name, it goes in the last step.": "你创建的信任委托决定了 Nuphos 能在你的账号中做什么。请记下它的名称，最后一步会用到。",

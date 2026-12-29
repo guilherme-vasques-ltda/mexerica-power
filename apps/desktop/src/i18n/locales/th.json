@@ -11342,6 +11342,7 @@
   "The tool stopped waiting. Nothing was run.": "เครื่องมือหยุดรอแล้ว ไม่มีการดำเนินการใดๆ",
   "The transcript may go to Claude on a shared computer.": "ข้อความถอดเสียงอาจถูกส่งไปยัง Claude บนคอมพิวเตอร์ที่ใช้ร่วมกัน",
   "The trash is empty": "ถังขยะว่างเปล่า",
+  "The trial ended without enough comparable results. Keep your settings or discard the trial to start over.": "การทดสอบสิ้นสุดลงโดยมีผลที่เปรียบเทียบได้ไม่เพียงพอ ใช้การตั้งค่าเดิมต่อไปหรือยกเลิกการทดสอบเพื่อเริ่มใหม่",
   "The trial history will be removed. The automation will keep its current settings.": "ประวัติการทดสอบจะถูกลบ ระบบอัตโนมัติจะใช้การตั้งค่าปัจจุบันต่อไป",
   "The trial stopped because the automation, task or access changed.": "การทดสอบหยุดลงเพราะระบบอัตโนมัติ งาน หรือสิทธิ์เข้าถึงเปลี่ยนไป",
   "The trust agency you create is exactly what Nuphos can do in your account — note its name, it goes in the last step.": "trust agency ที่คุณสร้างคือสิ่งที่ Nuphos ทำได้ในบัญชีของคุณ — จดชื่อไว้ เพราะต้องใช้ในขั้นตอนสุดท้าย",

@@ -11342,6 +11342,7 @@
   "The tool stopped waiting. Nothing was run.": "Narzędzie przestało czekać. Nic nie było uruchamiane.",
   "The transcript may go to Claude on a shared computer.": "Transkrypcja może trafić do Claude na udostępnionym komputerze.",
   "The trash is empty": "Kosz jest pusty",
+  "The trial ended without enough comparable results. Keep your settings or discard the trial to start over.": "Test się zakończył, ale zabrakło porównywalnych wyników. Zachowaj ustawienia lub odrzuć test, aby zacząć od nowa.",
   "The trial history will be removed. The automation will keep its current settings.": "Historia testu zostanie usunięta. Automatyzacja zachowa bieżące ustawienia.",
   "The trial stopped because the automation, task or access changed.": "Test zatrzymał się, ponieważ zmieniła się automatyzacja, zadanie lub dostęp.",
   "The trust agency you create is exactly what Nuphos can do in your account — note its name, it goes in the last step.": "Agencja zaufania, którą utworzysz, jest dokładnie tym, co Nuphos może zrobić na Twoim koncie — zanotuj jej nazwę, znajduje się ona na ostatnim etapie.",

@@ -11342,6 +11342,7 @@
   "The tool stopped waiting. Nothing was run.": "ツールは待機を終了しました。何も実行されていません。",
   "The transcript may go to Claude on a shared computer.": "文字起こしは、共有コンピューターの Claude に送られることがあります。",
   "The trash is empty": "ゴミ箱は空です",
+  "The trial ended without enough comparable results. Keep your settings or discard the trial to start over.": "比較できる結果が十分に得られないままテストが終了しました。現在の設定を維持するか、テストを破棄して最初からやり直してください。",
   "The trial history will be removed. The automation will keep its current settings.": "テスト履歴を削除します。自動化の設定はそのままです。",
   "The trial stopped because the automation, task or access changed.": "自動化、タスク、またはアクセス権が変わったため、テストが停止しました。",
   "The trust agency you create is exactly what Nuphos can do in your account — note its name, it goes in the last step.": "作成する信頼委任が、Nuphos があなたのアカウントでできることそのものになります。名前を控えておいてください。最後のステップで使います。",

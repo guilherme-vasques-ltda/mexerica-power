@@ -11342,6 +11342,7 @@
   "The tool stopped waiting. Nothing was run.": "उपकरण ने प्रतीक्षा करना बंद कर दिया. कुछ भी नहीं चलाया गया.",
   "The transcript may go to Claude on a shared computer.": "ट्रांसक्रिप्ट किसी साझा कंप्यूटर के Claude को जा सकती है।",
   "The trash is empty": "कचरा खाली है",
+  "The trial ended without enough comparable results. Keep your settings or discard the trial to start over.": "तुलना के लिए पर्याप्त नतीजे मिले बिना परीक्षण समाप्त हो गया। मौजूदा सेटिंग रखें या फिर से शुरू करने के लिए परीक्षण हटाएँ।",
   "The trial history will be removed. The automation will keep its current settings.": "परीक्षण का इतिहास हट जाएगा। स्वचालन की मौजूदा सेटिंग बनी रहेगी।",
   "The trial stopped because the automation, task or access changed.": "स्वचालन, कार्य या पहुँच में बदलाव के कारण परीक्षण रुक गया।",
   "The trust agency you create is exactly what Nuphos can do in your account — note its name, it goes in the last step.": "आपके द्वारा बनाई गई ट्रस्ट एजेंसी बिल्कुल वही है जो Nuphos आपके खाते में कर सकती है - इसका नाम नोट करें, यह अंतिम चरण में जाती है।",
