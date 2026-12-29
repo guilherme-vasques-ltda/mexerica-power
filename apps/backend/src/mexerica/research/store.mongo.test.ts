@@ -62,13 +62,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('research with MongoDB', () => {
     await choices.allowBot(other, 'exa', 'a', true)
     await choices.allowBot(other, 'exa', 'b', true)
     await choices.allowBot(other, 'firecrawl', 'b', true)
+    const before = await choices.read(other)
+
     await choices.allowBot(other, 'exa', 'b', false)
 
     expect(await choices.read(other)).toEqual({
       active: null,
       revision: '',
+      grantRevision: expect.any(String),
       bots: { exa: ['a'], firecrawl: ['b'] },
     })
+    expect((await choices.read(other)).grantRevision).not.toBe(before.grantRevision)
   })
 
   test('a turn keeps its first choice and its limit, with calls at once', async () => {
