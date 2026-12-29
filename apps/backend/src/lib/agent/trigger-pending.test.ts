@@ -103,10 +103,11 @@ describe('liveTriggerMessages', () => {
         Date.parse(stamp.deadline) > now.getTime(),
     }
 
-    expect(await liveTriggerMessages('task', [held, event(live), other], checks)).toEqual([
-      event(live),
-      other,
-    ])
+    // The sender stamps each new message. Compare the original, even across a clock tick.
+    const ordinary = event(live)
+    const expected = structuredClone([ordinary, other])
+
+    expect(await liveTriggerMessages('task', [held, ordinary, other], checks)).toEqual(expected)
     now.setTime(now.getTime() - 1)
     expect(await liveTriggerMessages('task', [held, other], checks)).toEqual([held, other])
   })

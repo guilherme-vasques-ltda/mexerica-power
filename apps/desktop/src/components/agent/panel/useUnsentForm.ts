@@ -10,7 +10,7 @@ import {
 } from '../../../mexerica/question-drafts/drafts'
 import { holdAnswer, unsentStates } from '../../../views/inbox/unsentAnswers'
 
-import { blankStates, clickOptions, dropsAnswer, keepWords } from './decisionFormModel'
+import { blankStates, clickOptions, keepWords } from './decisionFormModel'
 import { useChangeNotice } from './useQuestionChange'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
@@ -59,7 +59,7 @@ export function useUnsentForm({
       first,
       states: first,
       opened: 0,
-      lost: false,
+      started: false,
     }
   })
 
@@ -81,10 +81,10 @@ export function useUnsentForm({
       first,
       states: first,
       opened: form.opened + 1,
-      lost: dropsAnswer(form.states, first),
+      started: form.states.some(({ picked, words }) => picked.length > 0 || words.trim() !== ''),
     })
   }
-  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.lost)
+  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
   const reopened = form.opened > 0 || form.kept !== undefined || form.restored
   const settle = useStableCallback(() => {
     // The card's option keys rest while the words are in their field, as while they are typed.
