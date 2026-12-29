@@ -27,6 +27,7 @@ const TEAM = {
 }
 
 const ROLES: Record<string, string> = { [ADMIN.id]: 'ADMINISTRATOR' }
+
 useIdentity({
   authenticateSession: (async (token: string) => {
     const user =

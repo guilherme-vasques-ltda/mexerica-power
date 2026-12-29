@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import {
@@ -238,4 +239,10 @@ test('the history is never cut, however long it grows', async () => {
 
   expect(history()).toHaveLength(250)
   expect(history()?.[0]?.model?.from?.value).toBe('m0')
+})
+
+test('a replacement session keeps its history pending until the first prompt', async () => {
+  conversation({})
+  await setConversationPreviewAttachment('c', 't', attached().claudeCodePreview)
+  expect(stored().claudeCodePreviewWorkLost).toMatchObject({ reason: 'session_lost' })
 })

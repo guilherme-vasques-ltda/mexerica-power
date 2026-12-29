@@ -138,6 +138,7 @@ async function addPasskey(id = 'key-1') {
 }
 
 const notice = spyOn(notices, 'notify').mockResolvedValue(undefined)
+
 afterAll(() => {
   notice.mockRestore()
 })
