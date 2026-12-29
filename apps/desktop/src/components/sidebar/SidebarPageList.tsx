@@ -30,6 +30,7 @@ import type { ComponentProps, UIEventHandler } from 'react'
 export function SidebarPageList({
   page,
   sections,
+  partial = false,
   listProps,
   onScroll,
   lifecycle,
@@ -37,6 +38,8 @@ export function SidebarPageList({
 }: {
   page: 0 | 1
   sections: Section[]
+  /** More rows may still come, so a page without any is still loading. */
+  partial?: boolean
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
   lifecycle?: SidebarLifecycle
@@ -136,7 +139,7 @@ export function SidebarPageList({
   const content = (message: string, filled: boolean) => (
     <SkeletonReveal
       className="t-sidebar-section-reveal"
-      ready={!loading}
+      ready={!loading && (filled || !partial)}
       skeleton={<SidebarSectionSkeleton />}
     >
       {filled ? (

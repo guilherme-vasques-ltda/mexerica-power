@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import { api } from '../../api.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { newestChatsQuery } from '../../mexerica/conversation-lifecycle/newestChats.ts'
 import { readConversationLifecycleEnabled } from '../../mexerica/conversation-lifecycle/preference.ts'
 
 import { loadSidebarChats } from './load-sidebar-chats.ts'
@@ -26,6 +27,8 @@ const sameChats = (a: QueryKey, b: QueryKey) => {
 
   return first === second
 }
+
+const listed = (rows: Rows) => rows.filter((row) => !row.archivedAt)
 
 /** The team's Chats, newest activity first; an optional lifecycle filter is asked of the server. */
 export const agentSessionsQuery = (
@@ -51,7 +54,7 @@ export const agentSessionsQuery = (
     queryFn: async ({ client, queryKey, signal }) => {
       // The poll reads first pages only; a first listing or an invalidated one reads them all.
       const state = client.getQueryState<Rows>(queryKey)
-      const listed = state?.isInvalidated ? undefined : state?.data
+      const known = state?.isInvalidated ? undefined : state?.data
       const load = (filter?: ConversationLifecycleFilter) =>
         // A cancelled listing (an archive, Undo or rename replaced it) stops paging.
         loadSidebarChats(
@@ -78,7 +81,10 @@ export const agentSessionsQuery = (
             )
           },
           () => !signal.aborted,
-          listed,
+          known,
+          lifecycle || state?.data
+            ? undefined
+            : (rows) => client.setQueryData(newestChatsQuery(teamId).queryKey, listed(rows)),
         )
       let rows: Rows | null
 
@@ -90,20 +96,22 @@ export const agentSessionsQuery = (
         rows = await load()
       }
 
-      return (rows ?? []).filter((row) => !row.archivedAt)
+      return listed(rows ?? [])
     },
   })
 }
 
 /**
  * {@link agentSessionsQuery}, polled; undefined until listed once. Given the rows another list
- * `shared`, it holds those and asks for nothing itself while they are complete.
+ * `shared`, it holds those and asks for nothing itself while they are complete, nor while it has
+ * to `wait` for them.
  */
 export function useAgentSessions(
   teamId: string,
   lifecycle?: ConversationLifecycleFilter,
   taskCompletion?: boolean,
   shared?: SharedListing,
+  wait = false,
 ) {
   const client = useQueryClient()
   const sharing = useRef(false)
@@ -117,12 +125,13 @@ export function useAgentSessions(
         shared.rows,
         { updatedAt: 0 },
       )
-    sharing.current = shared?.complete ?? false
-  }, [client, teamId, lifecycle, taskCompletion, shared])
+    // The rows waited for are a full list too, so this one goes on from them.
+    sharing.current = shared?.complete ?? wait
+  }, [client, teamId, lifecycle, taskCompletion, shared, wait])
 
   return useQuery({
     ...agentSessionsQuery(teamId, lifecycle, taskCompletion),
-    enabled: !shared?.complete,
+    enabled: !shared?.complete && !wait,
     refetchInterval: AGENT_SESSIONS_POLL_MS,
   })
 }

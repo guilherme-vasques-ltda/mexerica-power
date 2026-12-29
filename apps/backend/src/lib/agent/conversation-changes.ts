@@ -3,6 +3,7 @@
 // catches up at once instead of on its next poll (#3523). Lossy by design: a
 // client that reconnects revalidates what it shows.
 import { errorMessage, logEvent } from '@/lib/observability'
+import { LISTED_ROW, LISTED_ROW_CHANGE } from '@/mexerica/chat-relist/listed-row'
 import { REQUEST_LIST_CHANGE } from '@/mexerica/entity-ref-changes'
 
 import { ACCESS_PROJECTION, generalAccessOf, isBot, isParticipant } from './db/access'
@@ -10,16 +11,22 @@ import { agentConversations } from './db/shared'
 import { CHANGE_WAIT_MS, teamChangeWatcher } from './team-change-watcher'
 
 import type { AgentConversation } from './db/shared'
+import type { ListedRow } from '@/mexerica/chat-relist/listed-row'
 import type { ChangeStreamDocument } from 'mongodb'
 
 /** What decides who hears of a change, read from the conversation as it is now. */
 export type ChangedConversation = Pick<
   AgentConversation,
   'sessionId' | 'teamId' | 'userId' | 'generalAccess' | 'kind' | 'participantIds' | 'avatar'
-> & { transcriptUpdatedAt?: Date; groupPhotoChanged?: true }
+> & { transcriptUpdatedAt?: Date; groupPhotoChanged?: true; listedRow?: ListedRow }
 
 /** What a viewer hears: which conversation changed, never what it says. */
-export type ConversationChange = { sessionId: string; revision: string; groupPhotoChanged?: true }
+export type ConversationChange = {
+  sessionId: string
+  revision: string
+  groupPhotoChanged?: true
+  listedRow?: ListedRow
+}
 
 /** A member's membership is checked again at least this often, so a removed member stops hearing. */
 export const MEMBERSHIP_RECHECK_MS = 30_000
@@ -78,11 +85,17 @@ export function relay(
   const removed = 'updateDescription' in event ? event.updateDescription.removedFields : undefined
   const groupPhotoChanged = 'groupPhoto' in (updated ?? {}) || removed?.includes('groupPhoto')
 
-  publish(groupPhotoChanged ? { ...conversation, groupPhotoChanged: true } : conversation)
+  const listedRow = 'listedRow' in event ? (event.listedRow as ListedRow | null) : undefined
+
+  publish({
+    ...conversation,
+    ...(groupPhotoChanged && { groupPhotoChanged: true }),
+    ...(listedRow && { listedRow }),
+  })
   if (!SHOWN_IN_CHATS.some((field) => updated && field in updated)) return
   void chatsOf(conversation).then(
     (chats) => {
-      chats.forEach(publish)
+      for (const chat of chats) publish(listedRow ? { ...chat, listedRow } : chat)
     },
     (error: unknown) => {
       logEvent('warn', 'agent.conversation_changes.chats_failed', { error: errorMessage(error) })
@@ -102,6 +115,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
               { 'updateDescription.updatedFields.groupPhoto': { $exists: true } },
               { 'updateDescription.removedFields': 'groupPhoto' },
               REQUEST_LIST_CHANGE,
+              LISTED_ROW_CHANGE,
               ...WATCHED.map((field) => ({
                 [`updateDescription.updatedFields.${field}`]: { $exists: true },
               })),
@@ -112,6 +126,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
           $project: Object.fromEntries([
             ['updateDescription.updatedFields.groupPhoto', 1],
             ['updateDescription.removedFields', 1],
+            ['listedRow', LISTED_ROW],
             ...GRANTS.map((field) => [`fullDocument.${field}`, 1] as const),
             ...SHOWN_IN_CHATS.map(
               (field) => [`updateDescription.updatedFields.${field}`, 1] as const,
@@ -213,10 +228,11 @@ export function conversationChangesBody({
         const change: ConversationChange = {
           sessionId: conversation.sessionId,
           revision: conversation.transcriptUpdatedAt?.toISOString() ?? '',
-          ...(conversation.groupPhotoChanged &&
-          (conversation.userId === viewerId || isParticipant(conversation, viewerId))
-            ? { groupPhotoChanged: true as const }
-            : {}),
+          // Only who has the chat in their own list reads that list again.
+          ...((conversation.userId === viewerId || isParticipant(conversation, viewerId)) && {
+            ...(conversation.groupPhotoChanged && { groupPhotoChanged: true }),
+            ...(conversation.listedRow && { listedRow: conversation.listedRow }),
+          }),
         }
 
         void stillMember()

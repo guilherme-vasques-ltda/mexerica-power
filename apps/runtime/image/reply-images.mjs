@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { nuphosStreamReplyImages } from './reply-image-stream.mjs'
 
 // Installed beside both native adapters, so local and cloud use the same contract.
@@ -57,7 +58,11 @@ export function nuphosReplyImages(agent, params, response) {
           return
         }
         await flush(state)
-        return send(notification)
+        return send(
+          update?.sessionUpdate === 'tool_call_update'
+            ? { ...notification, update: withoutRepeatedPictures(update) }
+            : notification,
+        )
       }
       const result = queue.then(work)
       queue = result.catch(() => {})
@@ -89,6 +94,30 @@ export function nuphosReplyImages(agent, params, response) {
       pending: null,
     })
   return response
+}
+
+// A tool's picture goes up three times: in `rawOutput`, in `content` and in Claude's own
+// `toolResponse`. The backend reads it from the first alone, so the other two go without its bytes.
+function withoutRepeatedPictures({ rawOutput, ...update }) {
+  return { ...withoutPictureBytes(update), ...(rawOutput === undefined ? {} : { rawOutput }) }
+}
+
+function withoutPictureBytes(value) {
+  if (Array.isArray(value)) return value.map(withoutPictureBytes)
+  if (!value || typeof value !== 'object') return value
+  if (value.type === 'image') {
+    // MCP's picture, Claude's, and the file Claude's Read answers with.
+    if (typeof value.data === 'string') return { ...value, data: '' }
+    for (const [holder, bytes] of [
+      ['source', 'data'],
+      ['file', 'base64'],
+    ])
+      if (typeof value[holder]?.[bytes] === 'string')
+        return { ...value, [holder]: { ...value[holder], [bytes]: '' } }
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, withoutPictureBytes(item)]),
+  )
 }
 
 export async function nuphosUploadReplyImages(text, state) {

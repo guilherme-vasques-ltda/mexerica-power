@@ -8,33 +8,48 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { hasLifecycleField } from './api'
+import { newestChatsQuery } from './newestChats'
 import { useConversationLifecycleEnabled } from './preference'
 import { sharedListing } from './sharedListing'
-import { useTaskCompletionSupported } from './taskCompletion'
+import { useTaskCompletionPreference } from './taskCompletion'
 
 import type { AgentConversation } from '../../api'
 import type { ConversationLifecycleFilter } from './contract'
 
 export function useSidebarLifecycleListing(teamId: string) {
   const lifecyclePref = useConversationLifecycleEnabled()
-  const supported = useTaskCompletionSupported()
+  const { data: completion, isPending: asking } = useTaskCompletionPreference()
+  const supported = completion?.supported === true
   const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
   // The Inbox badge polls the whole list anyway: this list is taken from it wherever it holds it all.
-  const { data: whole, isRefetchError: behind } = useAgentSessions(teamId)
+  const { data: whole, isRefetchError: behind, isError: failed } = useAgentSessions(teamId)
+  const { data: newest } = useQuery(newestChatsQuery(teamId))
+  const shares = lifecyclePref && (supported || asking)
   const shared = useMemo(() => {
-    const rows = lifecyclePref && supported ? sharedListing(whole, lifecycleFilter) : undefined
+    const rows = shares ? sharedListing(whole, lifecycleFilter) : undefined
 
     // Its last read failed: this list tries on its own until the whole one reads again.
     return rows && behind ? { ...rows, complete: false } : rows
-  }, [lifecyclePref, supported, whole, behind, lifecycleFilter])
+  }, [shares, whole, behind, lifecycleFilter])
+  const early = lifecyclePref
+    ? shares && !whole
+      ? sharedListing(newest, lifecycleFilter)?.rows
+      : shared?.rows
+    : newest
+  // One listing reads the pages: this list waits for it, unless it fails or cannot be shared.
+  const wait = shares && !whole && (newest ? Boolean(early) : !failed)
   const own = useAgentSessions(
     teamId,
     lifecyclePref ? lifecycleFilter : undefined,
     supported,
     shared,
+    wait,
   )
   // Not from the cache: an answer of its own still on the way may be older than these.
-  const listing = shared?.complete ? { data: shared.rows } : own
+  const full = shared?.complete ? { data: shared.rows } : own
+  // Until it is whole, the newest rows show; none of them here is not an empty list.
+  const partial = !full.data && Boolean(early?.length)
+  const listing = partial ? { data: early } : full
   const needsProbe = lifecyclePref && listing.data?.length === 0
   const probe = useQuery(
     {
@@ -56,6 +71,8 @@ export function useSidebarLifecycleListing(teamId: string) {
     lifecycleEnabled,
     lifecycleFilter,
     setLifecycleFilter,
+    /** More rows may still come: these are for showing, not for counting or finding none. */
+    partial,
     listing: listing as {
       data?: AgentConversation[]
       error?: unknown
