@@ -218,6 +218,22 @@ Quem criou o projeto e administradores com acesso podem editar, exceto no papel 
 
 Agentes privados vinculados ao projeto podem usar decisões confirmadas em respostas de turno humano quando todos os leitores têm acesso. Canais, vínculos externos e solicitações delegadas ficam fora dessa consulta. O operador pode desligar a escrita de revisões sem perder a leitura.
 
+### Check the same deadline in two deliverables
+
+On Desktop, open the current published decision in the project Wiki or Berga and choose **Check deliverables**. The decision must have a deadline with a date, time and time zone. A preview does not change the current decision. Publishing an edit or restoring a version requires choosing the pair again. Only the project owner can choose the pair or turn the check off. People who see the project can read the result. Both notes and deliverables must be enabled on the server.
+
+For a request about an agreed deadline, ask which decision applies before writing a draft. Reuse its exact date and time, including the offset. Read the published deadline field. Save a separate plain paragraph in each internal draft. Never infer a time from a date alone. For example:
+
+```text
+Deadline: 2027-02-05T18:00:00-03:00
+```
+
+Keep the label `Deadline:` as written. Don't quote or wrap the paragraph in markup. Use only one declaration. The check compares the current versions and treats the same instant in different time zones as equal. A missing, ambiguous or inaccessible declaration does not pass. The owner chooses the drafts again if the decision changes. Read the evidence and fix the draft yourself or ask the responsible Agent to review it. A check does not publish, approve or change any draft. **Turn off** removes the comparison and keeps all three original documents.
+
+In the Desktop **Control Tower**, the project owner sees divergences from the most recent checks under **Check deliverables**. Compare each draft's version, deadline and line with the agreed date. **Open** takes you to that deliverable. **Copy request** prepares an adjustment you can paste and review in the responsible Agent's conversation. Opening or copying checks permissions and versions again. After you fix a divergence, the next check removes it from the Tower.
+
+When the owner explicitly asks Berga to have both authors review a checked pair, use the current decision card. Pass its projectId, decisionId and version in the same `projectDeadline` reference on both independent `berga_delegate` steps. Only the two original Agents owned by this person, still assigned to that project, are eligible. Do not paste decision text, amounts, documents or other conditions into either prompt. The server checks the current pair again and shares just the deadline. Each author can suggest wording. The person reviews and saves corrections separately. If the check has been turned off, a draft was removed or the version changed, stop and ask the owner to review the pairing.
+
 ### When access changes in the Wiki
 
 If the audience changes during a selection, select the source again after checking access. Never redirect the excerpt to another destination. If publishing rights end during comparison, the comparison closes. Verify access to the original separately from access to its publication. If a search returns several pages, match the requested title and read the page before reporting a policy. If reading fails, say the policy could not be verified. Never infer its terms from a title.

@@ -67,3 +67,17 @@ Quando a pessoa muda o horário, o fuso ou a validade no editor do Desktop, a pr
 ## Telas (seção 6)
 
 Automações (iPhone, Áreas › Automações, `apps/ios/nuphos-ios/Mexerica/Automations/`): lista em três grupos (**Por lugar**, **Por horário**, **Por aviso de outro serviço**), cada linha com nome, começo, Agente, próxima ou última vez e o `Toggle`; no fim, **Ver na agenda**. **+** abre o formulário: quando começa, o lugar (ou **Guardar outro lugar** ali mesmo), quem faz e o que fazer; **Criar** só acende com tudo preenchido. A permissão “Sempre” é pedida só depois de salvar uma automação por lugar, num cartão que explica o porquê antes de o iOS perguntar; depois da recusa o botão vira **Abrir Ajustes**, e **Agora não** deixa a automação salva, à espera. O detalhe tem o `Toggle`, o que fazer, **Rodar agora** (com confirmação), as últimas vezes e apagar. Uma vez que não rodou diz o motivo em palavras (sem internet, estava pausada). Automação por lugar criada em outro iPhone pede, em cor de aviso, para escolher o lugar neste. Sem o anúncio do servidor, as opções de lugar não aparecem. No CarPlay ela se cria só por voz, na tela de voz de sempre: a voz lê tudo de volta e o “sim” falado cria, porque é um pedido da própria pessoa e não a aprovação de um Agente.
+
+### Piloto de frequência da sugestão de agenda
+
+No Desktop, a preferência local de ensaio `mexerica.agenda.distinctDays.<conta>` com valor `1` conta pedidos respondidos em dias locais diferentes da mesma semana móvel. Dispensar silencia essa intenção por 14 dias para a conta, equipe e Agente. Remover a preferência volta à cadência atual. A preferência geral de ocultar sugestões vale nos dois grupos.
+
+No piloto voluntário, comparar por grupo as dispensas e prévias por convite e as rotinas ainda ativas sete dias depois da criação. Usar contagens agregadas dos participantes sem recolher mensagens. Manter a cadência atual se o teste reduzir prévias úteis sem reduzir dispensas.
+
+### Reserva em consultas flexíveis
+
+No editor de uma agenda própria do Desktop, escolher o saldo a preservar e o tempo máximo de espera. O valor inicial é desligado. A escolha fica oculta nas automações de relatório privado, que usam o saldo do modelo selecionado. A consulta adiada mostra o horário de renovação. Para cancelar, desligar a reserva e salvar. Uma edição da agenda também invalida a espera anterior. A linha da última execução informa a data e se a consulta adiada falhou ou foi cancelada.
+
+### Metas
+
+Na página de verificações e nos detalhes do Agente, **Metas** reúne fonte, alvo, prazo, próxima conferência e histórico. O cartão separa último valor confirmado de tentativa indisponível. A Torre mostra só metas que pedem atenção. Um alvo atingido oferece **Concluído**. A edição do alvo preserva o valor esperado em cada registro anterior. Os controles se reorganizam em janelas estreitas e o sentido do texto segue o idioma.

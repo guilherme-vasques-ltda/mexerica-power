@@ -252,3 +252,32 @@ test('quotes require the offered project capability and one job per item', () =>
     { patch: { requireQuote: false } },
   )
 })
+
+test('only an owner on a supporting server can request or cancel a reserve', () => {
+  const current = { ...trigger, reserve: null }
+  const reserve = { percent: 10, hours: 3 }
+  const choice = { ...initialTriggerDraft(current), reserve }
+
+  assert.deepEqual(triggerEditPatch(trigger, choice, now), { patch: {} })
+  assert.deepEqual(triggerEditPatch(current, choice, now), { patch: { reserve } })
+  assert.deepEqual(triggerEditPatch({ ...current, reserve }, initialTriggerDraft(current), now), {
+    patch: { reserve: null },
+  })
+})
+
+test('turning on per-item quotes ignores an unsaved reserve choice', () => {
+  const current = { ...trigger, reserve: null, itemJobs: false, quoteEditable: true as const }
+  const draft = {
+    ...initialTriggerDraft(current),
+    itemJobs: true,
+    requireQuote: true,
+    reserve: { percent: 10, hours: 3 },
+  }
+
+  assert.deepEqual(triggerEditPatch(current, draft, now), {
+    patch: { itemJobs: true, requireQuote: true },
+  })
+  assert.deepEqual(triggerEditPatch(current, { ...draft, itemJobs: false }, now), {
+    patch: { reserve: draft.reserve },
+  })
+})

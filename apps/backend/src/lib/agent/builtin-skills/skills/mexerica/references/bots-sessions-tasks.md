@@ -136,6 +136,8 @@ Before the first message of a topic, you can pick another model or connection in
 
 While you stay in the main conversation, a topic can send a short result, ask the Agent for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Agent can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
 
+On Desktop, choose **Quote topic results** in the private main conversation. Select the received results you want, review the topic titles and excerpts, then choose **Add to draft**. The quotes appear after anything you already wrote. Edit them and use the regular **Send** button when you are ready. Questions and decisions stay in their own exchanges. The server needs to support the feature and an administrator can turn it off.
+
 Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Agent cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). Once saved in the main chat, your reply returns to that topic under your name, without starting a new turn in the main chat. It is information, not permission or approval.
 
 Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
@@ -627,3 +629,25 @@ Choose the number on an indicator to quote it in an editable conversation. The d
 Open the work summary and choose **View initial request** to read the full visible text of the first request in your own work. This works while the transcript shows only its recent messages. If the first message or its author cannot be verified, the app says that the request is unavailable. **Where you left off** shows the latest request instead. Under **Outputs**, choose **View** for an image preview or choose the file name to download it. Escape returns to the summary. An unavailable or expired image leaves the summary open.
 
 In the Desktop Work summary, **Image album** gathers confirmed, unexpired image deliveries from your own Work and its direct sub-tasks. It groups by source, marks new, unseen images on that computer, and loads additional pages on request. **Open conversation** links to the source. Images an Agent only read stay outside the album. This requires Work image albums to be enabled on the server.
+
+### Retomar uma resposta no computador
+
+Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, procure “Rascunho de resposta recuperado”. Confira as opções e o texto antes de enviar. Você pode descartar o preenchimento e começar de novo. Uma nova versão da pergunta não recupera a cópia anterior. Se a pergunta mudar enquanto você digita, o texto fica no campo para revisão. As escolhas são limpas e o envio exige uma nova ação. A recuperação não inclui senhas ou aprovações e não funciona depois de fechar a janela.
+
+### Reencontrar um pedido no computador
+
+Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra, abra a mensagem original ou copie o texto integral. Se o pedido estiver antes do trecho carregado, volte à conversa e carregue as mensagens anteriores.
+
+### Dúvida rápida sobre um trecho no computador
+
+Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+### Escolher outro Agente no computador
+
+Para participar do ensaio no computador, abra **Configurações → Este computador → Aparência** e ligue **Testar sugestões de especialistas** para a equipe atual. A opção começa desligada. Quando um Agente sugere consultar um especialista seu, você pode ficar onde está, conferir e autorizar a consulta ou abrir a conversa do especialista com um rascunho. No caso da consulta, a resposta retorna à origem. Para continuar no especialista, escreva apenas as informações que ele deve receber, revise o texto e escolha **Abrir com rascunho**. O texto permanece editável e só é enviado quando você clicar em enviar. Abrir o rascunho preserva as regras de consulta que você já autorizou. A sugestão depende do especialista estar disponível e pertencer à sua conta. Se duas sugestões estiverem pendentes para a mesma conversa, confira os trabalhos na Torre.
+
+### Keep one public source current
+
+In an Agent's **Web research** settings, on Desktop and a supported server, save a public HTTPS page address without a query or fragment and choose the minimum time between reads and how long the copy is valid. Ask the Agent to read its monitored source in your private conversation. That read can refresh the copy when the interval has passed. **Check now** in the settings requests a direct read, at most once every five minutes. These reads send no key and do not spend credit on Exa or Firecrawl. They do not start a job or read in the background. The last attempt and the last successful read appear separately.
+
+When reading the saved address, use the recorded timestamp rather than the page's publication date. A temporary failure can keep the previous copy. If so, state that it may be out of date beside any claim supported by it, and cite the recorded date and link. For a recommendation or decision that needs current confirmation, use a read that requires a current copy. Tell the person when it fails and do not invent the missing information. The sources card records the copy used by that reply, even when a later read succeeds. **Remove** deletes the saved reference and its copy from future reads. Losing access, a page becoming private, or a page being removed blocks reuse of its old copy.

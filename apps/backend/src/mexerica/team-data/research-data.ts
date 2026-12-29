@@ -1,4 +1,5 @@
 // What research keeps for each person, for the registry: keys, choice and use.
+import { researchSources } from '../research/sources/store'
 import {
   eraseAccountResearch,
   researchTurnCollection,
@@ -14,9 +15,19 @@ const sweep = sweepErasedAccountRows([
   ['mexerica_research_choices', '_id'],
   ['mexerica_research_turns', 'payerUserId'],
   ['mexerica_research_usage', 'payerUserId'],
+  ['mexerica_research_sources', 'userId'],
 ])
 
 export const RESEARCH_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_research_sources',
+    holds: "A person's monitored public source settings and the last usable copy for their Agent",
+    exported: false,
+    why: 'A private preference and a cache refreshed at its public origin',
+    eraseTeam: (teamId) => researchSources().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: eraseAccountResearch,
+    sweep,
+  },
   {
     collection: 'mexerica_research_keys',
     holds: "Each person's sealed web research keys",
