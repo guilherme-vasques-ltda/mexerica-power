@@ -73,7 +73,11 @@ export const agentWordScenarios: Scenario[] = [
         // The section loads its data after it opens; shoot it once it has settled.
         await page.waitForTimeout(1_500)
         await page.screenshot({ path: `${artifacts}/${shot!}.png` })
-        const lines = (await main.innerText()).split('\n').filter((line) => /\bbots?\b/i.test(line))
+        // The Audit log names the Agent an earlier scenario made, whose own name says Bot.
+        const lines = (await main.innerText())
+          .replaceAll('E2E Bot', '')
+          .split('\n')
+          .filter((line) => /\bbots?\b/i.test(line))
 
         said.push(...lines.map((line) => `${section!}: ${line}`))
         await page.getByRole('button', { name: 'Back to app' }).click()
