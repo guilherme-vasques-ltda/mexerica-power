@@ -519,6 +519,32 @@
         "ur": "جب ٹیم کے پاس ابھی کوئی ڈیش بورڈ نہ ہو تو منتظم اب سابق ممبران کے چھوڑے ہوئے ذاتی ڈیش بورڈز دیکھ سکتا ہے اور انہیں رکھ سکتا ہے۔ پہلے صفحہ صرف پہلا ڈیش بورڈ بنانے کی پیشکش کرتا تھا۔",
         "gn": "Peteĩ equipo ndorekóiramo gueteri cuadro de mando, administrador ohecha ko'ág̃a umi personal miembro-kue ohejava'ekue ha ikatu oñongatu. Yma, pe kuatiarogue oikuave'ẽnte ojejapo hag̃ua peteĩha."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When an AI is out of usage, the conversation now always says that the messages waiting are sent when it renews. Before, the notice sometimes did not appear.",
+        "pt-BR": "Quando uma IA fica sem uso, a conversa agora sempre avisa que as mensagens em espera são enviadas quando ele renovar. Antes, o aviso às vezes não aparecia.",
+        "pt-PT": "Quando uma IA fica sem utilização, a conversa avisa agora sempre que as mensagens em espera são enviadas quando esta for renovada. Antes, o aviso por vezes não aparecia.",
+        "es": "Cuando una IA se queda sin uso, la conversación ahora siempre avisa de que los mensajes en espera se envían cuando se renueve. Antes, a veces el aviso no aparecía.",
+        "es-AR": "Cuando una IA se queda sin uso, la conversación ahora siempre avisa que los mensajes en espera se envían cuando se renueve. Antes, a veces el aviso no aparecía.",
+        "fr": "Quand une IA a épuisé son quota, la conversation indique désormais toujours que les messages en attente partiront à son renouvellement. Avant, cet avis n’apparaissait pas toujours.",
+        "it": "Quando un’IA ha esaurito l’utilizzo, la conversazione ora avvisa sempre che i messaggi in attesa vengono inviati al rinnovo. Prima, a volte l’avviso non compariva.",
+        "de": "Wenn das Kontingent einer KI aufgebraucht ist, sagt die Unterhaltung jetzt immer, dass wartende Nachrichten nach der Erneuerung gesendet werden. Vorher fehlte dieser Hinweis manchmal.",
+        "pl": "Gdy AI wyczerpie limit, rozmowa zawsze informuje teraz, że oczekujące wiadomości zostaną wysłane po jego odnowieniu. Wcześniej ta informacja czasem się nie pojawiała.",
+        "ru": "Когда лимит ИИ исчерпан, в разговоре теперь всегда сказано, что ожидающие сообщения отправятся после его обновления. Раньше это уведомление иногда не появлялось.",
+        "uk": "Коли ліміт ШІ вичерпано, у розмові тепер завжди сказано, що повідомлення в очікуванні буде надіслано після його оновлення. Раніше це сповіщення іноді не з’являлося.",
+        "id": "Saat batas pemakaian AI habis, percakapan kini selalu memberi tahu bahwa pesan yang menunggu dikirim setelah batas itu diperbarui. Sebelumnya, pemberitahuan ini kadang tidak muncul.",
+        "ja": "AI の利用上限に達したとき、待機中のメッセージは上限の更新後に送信されることが、会話に必ず表示されるようになりました。以前は表示されないことがありました。",
+        "ko": "AI 사용 한도에 도달하면 대기 중인 메시지가 한도 갱신 후 전송된다는 안내가 이제 대화에 항상 표시됩니다. 이전에는 안내가 나타나지 않을 때가 있었습니다.",
+        "zh-CN": "当 AI 的用量用完时，对话现在始终会说明等待中的消息会在用量恢复后发送。以前，这条提示有时不会出现。",
+        "zh-TW": "當 AI 的用量用完時，對話現在一律會說明等待中的訊息會在用量恢復後傳送。以前，這則提示有時不會出現。",
+        "th": "เมื่อ AI ใช้งานครบโควตา การสนทนาจะแจ้งเสมอว่าข้อความที่รออยู่จะถูกส่งเมื่อโควตาต่ออายุ ก่อนหน้านี้บางครั้งข้อความแจ้งนี้ไม่ปรากฏ",
+        "hi": "जब किसी AI की उपयोग सीमा पूरी हो जाती है, तो बातचीत अब हमेशा बताती है कि प्रतीक्षा कर रहे संदेश सीमा के नवीनीकृत होने पर भेजे जाएँगे। पहले यह सूचना कभी-कभी नहीं दिखती थी।",
+        "bn": "কোনো AI-এর ব্যবহারসীমা শেষ হলে কথোপকথন এখন সব সময় জানায় যে অপেক্ষমাণ বার্তাগুলো সীমা নবায়ন হলে পাঠানো হবে। আগে এই বার্তাটি কখনও কখনও দেখা যেত না।",
+        "ur": "جب کسی AI کے استعمال کی حد پوری ہو جائے تو گفتگو اب ہمیشہ بتاتی ہے کہ انتظار میں موجود پیغامات حد کی تجدید پر بھیجے جائیں گے۔ پہلے یہ اطلاع کبھی کبھی ظاہر نہیں ہوتی تھی۔",
+        "gn": "Peteĩ IA oguahẽvo ijehepyme’ẽ apýpe, ko’ág̃a ñomongeta akóinte he’i umi marandu oha’arõva oñemondotaha oñembopyahúvo. Upe mboyve, sapy’ánte ndojehechái pe marandu."
+      }
     }
   ]
 }
