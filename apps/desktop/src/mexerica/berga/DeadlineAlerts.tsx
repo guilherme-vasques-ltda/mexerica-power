@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { deadlineLabel } from '../projects-area/deliverables/deadlineLabel'
 import {
   deadlineAlertsQuery,
   decisionCheckQuery,
@@ -82,7 +83,7 @@ function AlertCard({ item, teamId, userId }: Scope & { item: DeadlineAlert }) {
         </span>
       </p>
       <p className="text-xs text-secondary">
-        {t('Deadline')} · <bdi>{item.expected}</bdi>
+        {t('Deadline')} · <bdi>{deadlineLabel(item.expected)}</bdi>
       </p>
       <ul className="space-y-2">
         {item.items.map((row, i) => (
@@ -100,7 +101,7 @@ function AlertCard({ item, teamId, userId }: Scope & { item: DeadlineAlert }) {
                   {row.value && (
                     <>
                       {' '}
-                      · <bdi>{row.value}</bdi>
+                      · <bdi>{deadlineLabel(row.value)}</bdi>
                     </>
                   )}
                   {row.line && <> · {t('Line {line}', { line: String(row.line) })}</>}

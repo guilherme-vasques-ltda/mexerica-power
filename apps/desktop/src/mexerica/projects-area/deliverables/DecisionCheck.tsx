@@ -10,6 +10,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 
+import { deadlineLabel } from './deadlineLabel'
 import { deadlineAlertsQuery, decisionCheckQuery, saveDecisionCheck } from './decisionQueries'
 import { openDeliverablesPage } from './navigation'
 import { deliverablesListQuery } from './queries'
@@ -46,7 +47,8 @@ function Evidence({
       </p>
       {result.value && (
         <p className="tabular-nums">
-          <bdi>{result.value}</bdi> · {t('Line {line}', { line: String(result.line) })}
+          <bdi>{deadlineLabel(result.value)}</bdi> ·{' '}
+          {t('Line {line}', { line: String(result.line) })}
         </p>
       )}
     </li>
@@ -201,7 +203,8 @@ function CheckDialog({ teamId, projectId, note, onClose }: Props & { onClose: ()
             {result && (
               <>
                 <p>
-                  {t('Deadline')} · <bdi className="tabular-nums">{result.expected}</bdi>
+                  {t('Deadline')} ·{' '}
+                  <bdi className="tabular-nums">{deadlineLabel(result.expected)}</bdi>
                 </p>
                 <ul className="space-y-3">
                   {result.items.map((item, i) => (

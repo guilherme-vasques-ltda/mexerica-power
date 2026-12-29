@@ -16,7 +16,12 @@ export async function deadlineAlerts(deps: CheckDeps, actor: ProjectActor, candi
       try {
         const check = await readDeadlineCheck(deps, actor, item.projectId, item.noteId, true)
 
-        if (check.status !== 'divergent' || check.approvedBy !== actor.userId) return null
+        if (
+          check.status !== 'divergent' ||
+          !('approvedBy' in check) ||
+          check.approvedBy !== actor.userId
+        )
+          return null
 
         return { ...item, ...check }
       } catch (error) {

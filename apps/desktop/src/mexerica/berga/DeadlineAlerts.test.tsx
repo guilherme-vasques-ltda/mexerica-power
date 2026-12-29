@@ -102,6 +102,8 @@ test('Tower opens or prepares a request only for a freshly confirmed divergence'
     await settle()
     assert.match(node.textContent ?? '', /Draft offer/)
     assert.match(node.textContent ?? '', /Not verified/)
+    assert.match(node.textContent ?? '', /UTC-03:00/)
+    assert.doesNotMatch(node.textContent ?? '', /T20:00:00/)
     await click('Copy request')
     assert.equal(copied.length, 1)
     assert.match(copied[0] ?? '', /18:00:00-03:00/)

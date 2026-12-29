@@ -12,7 +12,7 @@ import { reserveView } from './reserve-policy'
 import { cronScheduleId } from './trigger-start-schedules'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
-import type { TriggerFireOptions } from '@/lib/agent/trigger-executor'
+import type { TriggerFireOptions } from '@/lib/agent/trigger-executor-context'
 
 const url = process.env.TEST_REDIS_URL
 const reading = { account: 'a', runtime: 'r', revision: 1, reset: 'ready' as const }
@@ -27,6 +27,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
   const trigger = {
     _id: id,
     userId: 'test',
+    name: 'Check the list',
+    messageTemplate: 'Count open items',
+    createdAt: slot,
+    updatedAt: slot,
     targetSessionId: 'session',
     triggerType: 'cron',
     cronExpression: '0 0 1 3 *',

@@ -10,8 +10,8 @@ import { errorHandler } from '@/lib/errors'
 import { entries } from '@/mexerica/notebooks/store'
 
 import { deliverableVersions } from '../deliverables/history'
-import { createDeliverable, updateDeliverable } from '../deliverables/service'
 import { createDeliverableRoutes } from '../deliverables/routes'
+import { createDeliverable, updateDeliverable } from '../deliverables/service'
 import { deliverables, mongoDeliverableStore } from '../deliverables/store'
 import { changeNote, createNote } from '../notes'
 import { mongoProjectStore, projects } from '../store'
@@ -50,6 +50,7 @@ function harness() {
     await next()
   })
   app.route('/', createDeliverableRoutes({ enabled: () => true, now }))
+
   return {
     as: (next: ProjectActor) => {
       viewer = next
@@ -123,6 +124,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
         origin,
       )
     const [page, email] = await Promise.all([write(drafts[0]), write(drafts[1])])
+
     expect(page.source).toMatchObject({ by: 'bot', botId: drafts[0].botId })
     expect(email.source).toMatchObject({ by: 'bot', botId: drafts[1].botId })
     const checkPath = `/${projectId}/decisions/${note.id}/delivery-check`
@@ -131,6 +133,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
 
       expect(response.status).toBe(200)
       expect(response.headers.get('cache-control')).toBe('private, no-store')
+
       return response.json() as Promise<{ items: unknown[] }>
     }
     const options = {
@@ -141,11 +144,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
         { id: email.id, revision: email.revision },
       ],
     }
+
     expect(await alerts()).toEqual({ items: [] })
     const racing = await Promise.all([h.patch(checkPath, options), h.patch(checkPath, options)])
 
     expect(racing.map((attempt) => attempt.status).toSorted((a, b) => a - b)).toEqual([204, 409])
     const check = (await (await h.read(checkPath)).json()) as { checkId: string }
+
     expect(check).toMatchObject({
       status: 'divergent',
       approvedBy: userId,
@@ -202,6 +207,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       kind: 'decision',
       text: declaration(emailAt),
     })
+
     expect(newDecision).toMatchObject({ item: { version: note.version + 1 } })
     expect(await (await h.read(checkPath)).json()).toMatchObject({ status: 'changed' })
     expect(await alerts()).toEqual({ items: [] })

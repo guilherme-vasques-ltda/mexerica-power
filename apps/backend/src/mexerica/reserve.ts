@@ -80,7 +80,7 @@ export async function scheduledWithReserve(
   const match = {
     _id,
     enabled: true,
-    personalReads: { $ne: true },
+    personalReads: { $ne: true as const },
     ...triggerConfigRevisionFilter(revision),
   }
 
@@ -177,7 +177,7 @@ export async function resumeReservedFire(
   const ready = {
     ...claimed,
     enabled: true,
-    personalReads: { $ne: true },
+    personalReads: { $ne: true as const },
     ...triggerConfigRevisionFilter(held.revision),
   }
 
