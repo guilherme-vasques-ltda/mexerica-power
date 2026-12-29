@@ -249,6 +249,7 @@ export function summarizeMerge(
 
 export type PullRequestStatus = {
   checks: StatusSummary | null
+  checksIncomplete: boolean
   review: ReviewSummary
   merge: StatusSummary
   timeline: TimelineItem[]
@@ -256,18 +257,26 @@ export type PullRequestStatus = {
 
 /** Everything the PR page derives from one payload, computed once per payload. */
 export function pullRequestStatus(pull: GithubPRDetail): PullRequestStatus {
+  const results = [...pull.checks, ...(pull.commitStatuses ?? [])]
+  let coverage = pull.checkCoverage
+
+  // Older servers can report coverage before dropping runs with the same name.
+  if (
+    (coverage?.state === 'complete' &&
+      (coverage.loaded !== results.length || coverage.total !== results.length)) ||
+    (!coverage && results.length > 0)
+  )
+    coverage = { state: 'partial', loaded: results.length, total: coverage?.total ?? null }
   const checks = summarizeChecks(
-    [...pull.checks, ...(pull.commitStatuses ?? [])],
-    pull.checkCoverage ??
-      (pull.checks.length
-        ? { state: 'partial', loaded: pull.checks.length, total: null }
-        : undefined),
+    results,
+    coverage,
     pull.statusFailed || pull.blockers?.includes('checks_failed'),
   )
   const review = summarizeReviews(pull)
 
   return {
     checks,
+    checksIncomplete: Boolean(coverage && coverage.state !== 'complete'),
     review,
     merge: summarizeMerge(pull, checks, review),
     timeline: timelineItems(pull),

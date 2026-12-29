@@ -60,6 +60,8 @@ routing events. Enable the corresponding events on the installed GitHub App:
   again. The wake names the head commit and any failed checks, and the agent reads
   the PR's current state on every wake. The server checks that it read every
   result reported by GitHub for that head commit before it announces completion.
+  Jobs with the same name count separately. Skipped and neutral results alone
+  cannot make CI pass.
   The Desktop pull request page shows unread or missing results and keeps any
   failures already found visible.
 - Status: success, failure or error. A commit status names a commit, not a PR, so

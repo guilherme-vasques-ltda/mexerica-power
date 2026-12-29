@@ -159,6 +159,9 @@ export function summarizeChecks(
     }
   }
 
+  if (counts.success === 0)
+    return { tone: 'neutral', icon: 'pending', headline: t('Check results'), detail }
+
   return { tone: 'success', icon: 'check', headline: t('All checks have passed'), detail }
 }
 

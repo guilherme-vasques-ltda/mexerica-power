@@ -1,6 +1,8 @@
 // What happened to the conversation's pull requests while the person was away (MEP-1777): only what
 // the server already holds, each with the time it was read.
 
+import { needsPullReview } from '../pr-watch/prWatch.ts'
+
 import type { SessionResource } from '../../api/session-resource-types'
 
 export type PullNews = {
@@ -21,7 +23,7 @@ function newsOf(resource: SessionResource): Pick<PullNews, 'what' | 'at'> | null
   const read = watch?.enabled && watch.updatedAt ? Date.parse(watch.updatedAt) : undefined
 
   if (read === undefined) return linked
-  if (watch?.status === 'green' && !health) return { what: 'passed', at: read }
+  if (watch?.status === 'green' && !needsPullReview(resource)) return { what: 'passed', at: read }
   if (health === 'checks_failed' && watch?.status !== 'watching')
     return { what: 'failed', at: read }
 

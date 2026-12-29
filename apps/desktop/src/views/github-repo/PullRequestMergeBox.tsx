@@ -153,9 +153,7 @@ export function PullRequestMergeBox({
         />
       )}
       {!closed && mergeRow}
-      {(pull.checkCoverage?.state === 'partial' ||
-        pull.checkCoverage?.state === 'unavailable' ||
-        pull.reviewsComplete === false) && (
+      {(status.checksIncomplete || pull.reviewsComplete === false) && (
         <div className="px-4 py-2">
           <Button size="xs" variant="ghost" onClick={onRetry}>
             {t('Try again')}

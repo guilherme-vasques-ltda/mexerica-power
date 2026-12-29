@@ -1,9 +1,22 @@
 import { describe, expect, test } from 'bun:test'
 
-import { readingOf } from './checks'
+import { useByosGithub } from '@/lib/test/doubles/byos-github'
+import { useGithubHttp } from '@/lib/test/doubles/github-http'
+
+import { readChecks, readingOf } from './checks'
 import { untilShape } from './types'
 
 const pull = { head: { sha: 'abc' } }
+const until = {
+  pullRequest: 'https://github.com/acme/site/pull/12',
+  maxAttempts: 3,
+  maxMinutes: 60,
+  maxCostUsd: 5,
+}
+
+useByosGithub({ getInstallationToken: async () => ({ token: 'token', expiresAt: new Date() }) })
+const github = useGithubHttp({})
+
 const run = (id: number, conclusion: string | null, name = `check ${String(id)}`) => ({
   id,
   name,
@@ -34,9 +47,10 @@ describe('the reading of a pull request', () => {
     expect(state({ ...pull, mergeable_state: 'dirty' }, [], [])).toBe('failed')
   })
 
-  test('ignores a run a newer one of the same name replaced', () => {
-    expect(state(pull, [run(1, 'cancelled', 'unit'), run(2, 'success', 'unit')], [])).toBe('passed')
-    expect(state(pull, [run(2, 'cancelled', 'unit'), run(1, 'success', 'unit')], [])).toBe('failed')
+  test('retains same-named jobs even when GitHub sends no suite information', () => {
+    expect(state(pull, [run(1, 'cancelled', 'unit'), run(2, 'success', 'unit')], [])).toBe('failed')
+    expect(state(pull, [run(1, null, 'unit'), run(2, 'success', 'unit')], [])).toBe('pending')
+    expect(state(pull, [run(2, 'success', 'unit')], [])).toBe('passed')
   })
 
   test('a new commit or result is another reading; the order GitHub lists them is not', () => {
@@ -49,14 +63,22 @@ describe('the reading of a pull request', () => {
   })
 })
 
-test('the condition needs a pull request and the three limits', () => {
-  const until = {
-    pullRequest: 'https://github.com/acme/site/pull/12',
-    maxAttempts: 3,
-    maxMinutes: 60,
-    maxCostUsd: 5,
-  }
+test('duplicate IDs in the GitHub response cannot count as a complete reading', async () => {
+  const passing = run(1, 'success')
 
+  github({
+    githubFetch: async (url) => {
+      if (url.endsWith('/pulls/12')) return Response.json(pull)
+      if (url.includes('/check-runs?filter=latest'))
+        return Response.json({ total_count: 2, check_runs: [passing, passing] })
+
+      return Response.json({ total_count: 0, statuses: [] })
+    },
+  })
+  await expect(readChecks(1, until)).rejects.toThrow('GitHub returned an incomplete list of checks')
+})
+
+test('the condition needs a pull request and the three limits', () => {
   expect(untilShape.safeParse(until).success).toBe(true)
   for (const name of ['maxAttempts', 'maxMinutes', 'maxCostUsd'])
     expect(untilShape.safeParse({ ...until, [name]: undefined }).success).toBe(false)

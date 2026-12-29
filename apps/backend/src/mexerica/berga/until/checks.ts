@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
+import { readCommitChecks } from '@/mexerica/github/commit-checks'
 import { githubScopeOf, inGithubScope } from '@/mexerica/projects/github-scope'
 import { teamByosBindings } from '@/models'
 
@@ -13,17 +14,10 @@ import { pullOf, UNTIL_LIMITS } from './types'
 
 import type { BergaUntil, CheckReading } from './types'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { CheckRun, CommitStatus } from '@/mexerica/github/commit-checks'
 
-type CheckRun = {
-  id: number
-  name: string
-  status: string
-  conclusion: string | null
-}
-type CommitStatus = { id: number; context: string; state: string }
 type Pull = { head: { sha: string }; mergeable_state?: string | null }
 
-const PAGES = 10
 const TIMEOUT_MS = 10_000
 const NEUTRAL = new Set(['neutral', 'skipped'])
 
@@ -38,46 +32,15 @@ async function getJson<T>(token: string, path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-/** Every entry of a counted list; an incomplete list is an error, never a shorter answer. */
-async function getAll<T>(
-  token: string,
-  path: string,
-  entries: (body: Record<string, unknown>) => T[],
-) {
-  const all: T[] = []
-
-  for (let page = 1; page <= PAGES; page++) {
-    const body = await getJson<{ total_count: number }>(
-      token,
-      `${path}per_page=100&page=${String(page)}`,
-    )
-    const batch = entries(body)
-
-    all.push(...batch)
-    if (all.length >= body.total_count) return all
-    if (!batch.length) break
-  }
-  throw new Error('GitHub returned an incomplete list of checks')
-}
-
-/** A run cancelled because a newer one of the same name replaced it says nothing. */
-const counted = (runs: CheckRun[]) =>
-  runs.filter(
-    (run) =>
-      run.conclusion !== 'cancelled' ||
-      !runs.some((other) => other.name === run.name && other.id > run.id),
-  )
-
 const byText = (a: string, b: string) => a.localeCompare(b)
 
 export function readingOf(pull: Pull, runs: CheckRun[], statuses: CommitStatus[]): CheckReading {
   const { sha } = pull.head
-  const live = counted(runs)
   const id = createHash('sha256')
     .update(
       JSON.stringify([
         sha,
-        ...live
+        ...runs
           .map((run) => `r${String(run.id)}:${run.status}:${String(run.conclusion)}`)
           .sort(byText),
         ...statuses.map((status) => `s${String(status.id)}:${status.state}`).sort(byText),
@@ -94,17 +57,17 @@ export function readingOf(pull: Pull, runs: CheckRun[], statuses: CommitStatus[]
   })
 
   // GitHub runs no pull request workflow while the branch conflicts with its base.
-  if (!live.length && !statuses.length)
+  if (!runs.length && !statuses.length)
     return pull.mergeable_state === 'dirty'
       ? reading('failed', ['merge conflict'])
       : reading('pending')
   if (
-    live.some((run) => run.status !== 'completed') ||
+    runs.some((run) => run.status !== 'completed') ||
     statuses.some((status) => status.state === 'pending')
   )
     return reading('pending')
   const failed = [
-    ...live
+    ...runs
       .filter((run) => run.conclusion !== 'success' && !NEUTRAL.has(run.conclusion ?? ''))
       .map((run) => run.name),
     ...statuses.filter((status) => status.state !== 'success').map((status) => status.context),
@@ -112,7 +75,7 @@ export function readingOf(pull: Pull, runs: CheckRun[], statuses: CommitStatus[]
 
   if (failed.length) return reading('failed', failed)
 
-  return live.some((run) => run.conclusion === 'success') || statuses.length
+  return runs.some((run) => run.conclusion === 'success') || statuses.length
     ? reading('passed')
     : reading('pending')
 }
@@ -121,13 +84,13 @@ export async function readChecks(installationId: number, until: BergaUntil): Pro
   const { repository, number } = pullOf(until)
   const { token } = await getInstallationToken(installationId)
   const pull = await getJson<Pull>(token, `/repos/${repository}/pulls/${String(number)}`)
-  const commit = `/repos/${repository}/commits/${pull.head.sha}`
-  const [runs, statuses] = await Promise.all([
-    getAll(token, `${commit}/check-runs?filter=latest&`, (body) => body.check_runs as CheckRun[]),
-    getAll(token, `${commit}/status?`, (body) => body.statuses as CommitStatus[]),
-  ])
+  const { checks, statuses, coverage } = await readCommitChecks(token, repository, pull.head.sha, {
+    timeoutMs: TIMEOUT_MS,
+  })
 
-  return readingOf(pull, runs, statuses)
+  if (coverage.state !== 'complete') throw new Error('GitHub returned an incomplete list of checks')
+
+  return readingOf(pull, checks, statuses)
 }
 
 /** Whether this conversation may use the installation now; asked again at every reading. */

@@ -50,6 +50,15 @@ test('what the server cannot date or no longer holds is not said', () => {
   assert.deepEqual(said({ watch: watch('watching', AFTER), health: 'checks_failed' }), [])
 })
 
+test('a previous green watch cannot override the latest check coverage', () => {
+  const watched = { watch: watch('green', AFTER) }
+  const review = { sha: 'head', blockers: [] }
+
+  assert.deepEqual(said({ ...watched, pullReview: { ...review, checksSettled: true } }), ['passed'])
+  assert.deepEqual(said({ ...watched, pullReview: { ...review, checksSettled: false } }), [])
+  assert.deepEqual(said({ ...watched, pullReview: review }), [])
+})
+
 test('only GitHub pull requests', () => {
   assert.deepEqual(said({ provider: 'linear', linkedAt: AFTER }), [])
   assert.deepEqual(said({ kind: 'issue', linkedAt: AFTER }), [])

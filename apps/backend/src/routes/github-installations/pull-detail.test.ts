@@ -44,15 +44,15 @@ const pull = {
   milestone: null,
 }
 
-function checkRun(id: number, conclusion: string, headSha = SHA) {
+function checkRun(id: number, conclusion: string | null, headSha = SHA) {
   return {
     id,
     head_sha: headSha,
     name: 'backend',
-    status: 'completed',
+    status: conclusion === null ? 'in_progress' : 'completed',
     conclusion,
     details_url: `https://github.com/acme/app/actions/runs/${String(id)}`,
-    app: { name: 'GitHub Actions' },
+    app: { id: 15368, name: 'GitHub Actions' },
   }
 }
 
@@ -61,6 +61,8 @@ function serveGithub(checkRuns: unknown[]) {
     const path = new URL(input as string).pathname
 
     if (path.endsWith('/pulls/7')) return Promise.resolve(Response.json(pull))
+    if (path.endsWith('/status'))
+      return Promise.resolve(Response.json({ total_count: 0, state: 'pending', statuses: [] }))
     if (path.endsWith('/check-runs')) {
       return Promise.resolve(
         Response.json({ total_count: checkRuns.length, check_runs: checkRuns }),
@@ -144,16 +146,27 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     expect(await res.json()).toEqual({ code: 'github_unavailable' })
   })
 
-  test('lists only the newest run of each check', async () => {
-    // The older run was cancelled by `cancel-in-progress` and replaced on the same commit.
-    serveGithub([checkRun(100, 'cancelled'), checkRun(200, 'success')])
+  test.each(['failure', 'cancelled', null])(
+    'lists both jobs from different suites named backend with older conclusion %p',
+    async (conclusion) => {
+      serveGithub([
+        { ...checkRun(100, conclusion), check_suite: { id: 10 } },
+        { ...checkRun(200, 'success'), check_suite: { id: 20 } },
+      ])
 
-    const res = await app.request('/repositories/acme/app/pulls/7')
-    const body = (await res.json()) as { checks: { id: number; conclusion: string | null }[] }
+      const res = await app.request('/repositories/acme/app/pulls/7')
 
-    expect(res.status).toBe(200)
-    expect(body.checks).toEqual([expect.objectContaining({ id: 200, conclusion: 'success' })])
-  })
+      expect(res.status).toBe(200)
+      expect(await res.json()).toMatchObject({
+        checks: [
+          { id: 100, conclusion, detailsUrl: 'https://github.com/acme/app/actions/runs/100' },
+          { id: 200, conclusion: 'success' },
+        ],
+        checkCoverage: { state: 'complete', loaded: 2, total: 2 },
+        blockers: conclusion === null ? [] : ['checks_failed'],
+      })
+    },
+  )
 
   test('starts every read before the pull request answers', async () => {
     const answer = Promise.withResolvers<void>()

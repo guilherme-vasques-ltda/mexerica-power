@@ -431,11 +431,15 @@ const suite = {
 
 test('the suites of one push wake the session once, when the last of them finishes', async () => {
   statuses = []
-  checkRuns = [backend, { id: 2, name: 'Desktop', status: 'in_progress', conclusion: null }]
+  const testRun = { ...backend, name: 'test', app: { id: 15368 } }
+  const first = { ...testRun, check_suite: { id: 11 } }
+  const second = { ...testRun, id: 2, check_suite: { id: 22 } }
+
+  checkRuns = [{ ...first, status: 'in_progress', conclusion: null }, second]
   await routeResourceWebhook('check_suite', suite, 'delivery-1')
   expect(queued).toHaveLength(0)
 
-  checkRuns = [backend, { id: 2, name: 'Desktop', status: 'completed', conclusion: 'success' }]
+  checkRuns = [first, second]
   await routeResourceWebhook('check_suite', suite, 'delivery-2')
   await routeResourceWebhook('check_suite', suite, 'delivery-3')
   expect(queued.map((turn) => turn.summary)).toEqual([
@@ -461,6 +465,16 @@ test('a re-run that settles again wakes the session again', async () => {
     'GitHub CI finished on aaaaaaa: passed.',
   ])
   expect(new Set(queued.map((turn) => turn.messageId)).size).toBe(2)
+})
+
+test('a completed head with only skipped and neutral checks sends no green wake', async () => {
+  statuses = []
+  checkRuns = [
+    { ...backend, conclusion: 'skipped' },
+    { ...backend, id: 2, conclusion: 'neutral' },
+  ]
+  await routeResourceWebhook('check_suite', suite, 'delivery')
+  expect(queued).toHaveLength(0)
 })
 
 const passingRuns = (count: number) =>

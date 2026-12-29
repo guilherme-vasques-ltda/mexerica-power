@@ -14,6 +14,14 @@ export function watchedPull(resource: SessionResource): PrWatch | null {
   return resource.watch ?? null
 }
 
+export function needsPullReview(resource: SessionResource): boolean {
+  const review = resource.pullReview
+
+  if (resource.health) return true
+
+  return Boolean(review && (review.checksSettled !== true || review.blockers.length > 0))
+}
+
 /** The watch's state as a person reads it, e.g. "Fixing a failure (1/3)". */
 export function prWatchText(watch: PrWatch): string {
   if (!watch.enabled) return t('Review watch off')

@@ -131,36 +131,16 @@ export async function verifiedMergedPull(
 }
 
 /**
- * The head commit's CI once nothing in it is queued, running or pending, else
- * null. `id` names this exact set of results, so a re-run settles anew.
+ * The head commit's CI after every result settles and at least one succeeds
+ * or fails. `id` names this exact set of results, so a re-run settles anew.
  */
 export type SettledCi = { id: string; summary: string; sha?: string }
 
-/**
- * Each check's newest run. GitHub's `filter=latest` keeps one per check suite,
- * so a run that a later workflow run replaced on the same commit, such as one
- * cancelled by `cancel-in-progress`, still comes back beside its replacement.
- */
-export function latestRuns<T extends Pick<CheckRun, 'id' | 'name' | 'app'>>(runs: T[]): T[] {
-  const newest = new Map<string, T>()
-
-  for (const run of runs) {
-    const key = `${run.app?.id ?? ''}:${run.name}`
-
-    if (run.id > (newest.get(key)?.id ?? -1)) newest.set(key, run)
-  }
-
-  return [...newest.values()]
-}
-
 export function settledCi(
   sha: string,
-  allRuns: CheckRun[],
+  runs: CheckRun[],
   statuses: CommitStatus[],
 ): SettledCi | null {
-  const runs = latestRuns(allRuns)
-
-  if (!runs.length && !statuses.length) return null
   if (
     runs.some(
       (run) =>
@@ -177,6 +157,13 @@ export function settledCi(
       .filter((status) => ['failure', 'error'].includes(status.state))
       .map((status) => status.context),
   ]
+
+  if (
+    !failed.length &&
+    !runs.some((run) => run.conclusion === 'success') &&
+    !statuses.some((status) => status.state === 'success')
+  )
+    return null
 
   return {
     id: [...runs.map((run) => `r${String(run.id)}`), ...statuses.map((s) => `s${String(s.id)}`)]
@@ -229,7 +216,7 @@ export async function readPull(
   if (!current || !samePullVersion(pull, current)) return null
 
   const blockers = pullBlockers({
-    checkConclusions: latestRuns(ci.checks).map((run) => run.conclusion),
+    checkConclusions: ci.checks.map((run) => run.conclusion),
     statusState: ci.statuses.some((status) => ['failure', 'error'].includes(status.state))
       ? 'failure'
       : ci.statusState,

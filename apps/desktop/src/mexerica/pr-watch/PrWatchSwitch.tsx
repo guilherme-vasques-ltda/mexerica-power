@@ -5,7 +5,7 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { prWatchOn, prWatchText } from './prWatch'
+import { needsPullReview, prWatchOn, prWatchText } from './prWatch'
 
 import type { PrWatch, SessionResource } from '../../api/session-resource-types'
 
@@ -28,10 +28,10 @@ export function PrWatchSwitch({
 }) {
   const [override, setOverride] = useState<{ previous: PrWatch; saved: PrWatch } | null>(null)
   const shown = override?.previous === watch ? override.saved : watch
-  const review = resource.pullReview
-  const needsReview = review?.checksSettled === false || Boolean(review?.blockers.length)
   const textWatch =
-    shown.status === 'green' && needsReview ? { ...shown, status: 'watching' as const } : shown
+    shown.status === 'green' && needsPullReview(resource)
+      ? { ...shown, status: 'watching' as const }
+      : shown
   const [saving, setSaving] = useState(false)
   const change = (enabled: boolean) => {
     setSaving(true)

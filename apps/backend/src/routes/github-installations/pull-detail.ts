@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { latestRuns, pullBlockers, reviewDecisions } from '@/lib/agent/github-pull-health'
+import { pullBlockers, reviewDecisions } from '@/lib/agent/github-pull-health'
 import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
@@ -135,7 +135,9 @@ export function registerGithubPullDetailRoute(
           githubJson<RawComment[]>(`/pulls/${String(pullNumber)}/comments?per_page=100`),
           githubJson<RawCommit[]>(`/pulls/${String(pullNumber)}/commits?per_page=100`),
           githubJson<RawFile[]>(`/pulls/${String(pullNumber)}/files?per_page=100`),
-          pull.then((pr) => readCommitChecks(token, repository, pr.head.sha, firstPage)),
+          pull.then((pr) =>
+            readCommitChecks(token, repository, pr.head.sha, { prefetched: firstPage }),
+          ),
         ])
 
         // The pull request's own error decides the answer, so the others wait for it.
@@ -157,14 +159,13 @@ export function registerGithubPullDetailRoute(
           a.created_at.localeCompare(b.created_at),
         )
 
-        const checks = latestRuns(rawChecks.checks)
         const statusFailed =
           ['failure', 'error'].includes(rawChecks.statusState ?? '') ||
           rawChecks.statuses.some((status) => ['failure', 'error'].includes(status.state))
         const blockers =
           pr.state === 'open'
             ? pullBlockers({
-                checkConclusions: checks.map((run) => run.conclusion),
+                checkConclusions: rawChecks.checks.map((run) => run.conclusion),
                 statusState: statusFailed ? 'failure' : rawChecks.statusState,
                 mergeable: current.mergeable,
                 mergeableState: current.mergeable_state,
@@ -237,8 +238,6 @@ export function registerGithubPullDetailRoute(
             committedAt: commit.commit.committer?.date ?? pr.created_at,
             htmlUrl: commit.html_url,
           })),
-          // A run replaced on the same commit, such as one cancelled by
-          // `cancel-in-progress`, would otherwise show as a failed check.
           checkCoverage: rawChecks.coverage,
           statusFailed,
           commitStatuses: rawChecks.statuses.map((status) => ({
@@ -249,7 +248,7 @@ export function registerGithubPullDetailRoute(
             detailsUrl: status.target_url ?? null,
             appName: null,
           })),
-          checks: checks.map((check) => ({
+          checks: rawChecks.checks.map((check) => ({
             id: check.id,
             name: check.name,
             status: check.status,

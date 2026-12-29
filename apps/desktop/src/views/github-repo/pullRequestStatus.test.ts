@@ -402,6 +402,35 @@ test('incomplete check coverage keeps failures and never shows all checks passed
   )
 })
 
+test('a server that omits same-named runs cannot make the check summary green', () => {
+  const status = pullRequestStatus(
+    detail({
+      checks: [check(1, 'completed', 'success')],
+      checkCoverage: { state: 'complete', loaded: 2, total: 2 },
+    }),
+  )
+
+  assert.equal(status.checksIncomplete, true)
+  assert.equal(status.checks?.headline, 'Some check results are missing')
+  assert.equal(status.checks?.detail, '1 of 2 check results loaded')
+
+  const legacy = pullRequestStatus(detail({ commitStatuses: [check(-1, 'completed', 'success')] }))
+
+  assert.equal(legacy.checksIncomplete, true)
+  assert.equal(legacy.checks?.tone, 'warning')
+})
+
+test('only skipped and neutral checks give a neutral result', () => {
+  const summary = summarizeChecks([
+    check(1, 'completed', 'skipped'),
+    check(2, 'completed', 'neutral'),
+  ])
+
+  assert.equal(summary?.tone, 'neutral')
+  assert.equal(summary?.headline, 'Check results')
+  assert.equal(summary?.detail, '1 skipped, 1 neutral checks')
+})
+
 test('the detail keeps failing CI, a requested change and a conflict visible together', () => {
   const pull = detail({
     draft: true,

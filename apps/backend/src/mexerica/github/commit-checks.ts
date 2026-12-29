@@ -29,6 +29,7 @@ async function fetchPage<T>(
   path: string,
   page: number,
   field: 'check_runs' | 'statuses',
+  timeoutMs?: number,
 ): Promise<Page<T> | null> {
   const url = `${GITHUB_API}${path}${path.includes('?') ? '&' : '?'}per_page=${PAGE_SIZE}${
     page === 1 ? '' : `&page=${String(page)}`
@@ -37,6 +38,7 @@ async function fetchPage<T>(
   try {
     const response = await githubFetch(url, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+      ...(timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
     })
 
     if (!response.ok) {
@@ -112,7 +114,10 @@ export async function readCommitChecks(
   token: string,
   repository: string,
   sha: string,
-  prefetched?: Promise<Page<CheckRun> | null>,
+  {
+    prefetched,
+    timeoutMs,
+  }: { prefetched?: Promise<Page<CheckRun> | null>; timeoutMs?: number } = {},
 ) {
   const path = `/repos/${repository}/commits/${encodeURIComponent(sha)}`
   const [checks, statuses] = await Promise.all([
@@ -130,7 +135,15 @@ export async function readCommitChecks(
             return ref
         }
 
-        return fetchPage<CheckRun>(token, `${path}/check-runs?filter=latest`, page, 'check_runs')
+        // GitHub selects the latest runs. A shared name, even from the same app,
+        // can belong to distinct jobs and gives no evidence of supersession.
+        return fetchPage<CheckRun>(
+          token,
+          `${path}/check-runs?filter=latest`,
+          page,
+          'check_runs',
+          timeoutMs,
+        )
       },
       (run) =>
         (run.head_sha === undefined || run.head_sha === sha) &&
@@ -139,7 +152,7 @@ export async function readCommitChecks(
         (run.conclusion === null || typeof run.conclusion === 'string'),
     ),
     readPages<CommitStatus>(
-      (page) => fetchPage<CommitStatus>(token, `${path}/status`, page, 'statuses'),
+      (page) => fetchPage<CommitStatus>(token, `${path}/status`, page, 'statuses', timeoutMs),
       (status) =>
         typeof status.context === 'string' &&
         ['pending', 'success', 'failure', 'error'].includes(status.state),

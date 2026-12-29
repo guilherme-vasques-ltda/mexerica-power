@@ -78,6 +78,12 @@ test('CI settles only when no run is unfinished and no status is pending', () =>
   const sha = 'a'.repeat(40)
 
   expect(settledCi(sha, [], [])).toBeNull()
+  expect(
+    settledCi(sha, [run(1, 'completed', 'skipped'), run(2, 'completed', 'neutral')], []),
+  ).toBeNull()
+  expect(
+    settledCi(sha, [run(1, 'completed', 'skipped')], [{ id: 5, context: 'ci', state: 'success' }]),
+  ).toEqual({ id: 'r1,s5', summary: 'GitHub CI finished on aaaaaaa: passed.' })
   expect(settledCi(sha, [run(1, 'completed', 'success'), run(2, 'queued', null)], [])).toBeNull()
   expect(
     settledCi(sha, [run(1, 'completed', 'success')], [{ id: 5, context: 'ci', state: 'pending' }]),
@@ -91,24 +97,23 @@ test('CI settles only when no run is unfinished and no status is pending', () =>
   ).toEqual({ id: 'r1,r2,s5', summary: 'GitHub CI finished on aaaaaaa: failed (job-2, council).' })
 })
 
-const lint = (id: number, conclusion: string) => ({
-  id,
-  name: 'Lint',
-  status: 'completed',
-  conclusion,
-})
-
-test('a run replaced on the same commit no longer counts, but a cancelled run nothing replaced fails', () => {
+test('a newer job with the same name cannot hide another pending or failing run', () => {
   const sha = 'a'.repeat(40)
+  const first = { ...run(1, 'in_progress', null), name: 'test', app: { id: 15368 } }
+  const newer = { ...first, id: 2, status: 'completed', conclusion: 'success' }
 
-  // cancel-in-progress stopped the first run when another one started on this commit.
-  expect(settledCi(sha, [lint(1, 'cancelled'), lint(2, 'success')], [])).toEqual({
+  expect(settledCi(sha, [first, newer], [])).toBeNull()
+  for (const conclusion of ['failure', 'cancelled'])
+    expect(settledCi(sha, [{ ...first, status: 'completed', conclusion }, newer], [])).toEqual({
+      id: 'r1,r2',
+      summary: 'GitHub CI finished on aaaaaaa: failed (test).',
+    })
+
+  // When GitHub's latest view only returns the replacement, that is the whole result.
+  expect(settledCi(sha, [newer], [])).toEqual({
     id: 'r2',
     summary: 'GitHub CI finished on aaaaaaa: passed.',
   })
-  expect(settledCi(sha, [lint(2, 'cancelled')], [])?.summary).toBe(
-    'GitHub CI finished on aaaaaaa: failed (Lint).',
-  )
 })
 
 test('partial reads retain only unresolved blockers from the same version', () => {
