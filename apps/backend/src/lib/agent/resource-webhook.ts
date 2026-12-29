@@ -11,6 +11,7 @@ import {
 } from '@/mexerica/bot-dispatch/resource-guard'
 import { watchedCi } from '@/mexerica/pr-watch/apply'
 import { settleLinkedTasks } from '@/mexerica/task-completion/merge'
+import { forgetMergeProofs } from '@/mexerica/task-completion/merge-proof'
 import { getConversationBySessionId } from './db'
 import { commitPullKeys } from './github-commit-pulls'
 import { bindOpenedPull, canPush, pullHead } from './github-pull-autobind'
@@ -220,6 +221,7 @@ export async function routeResourceWebhook(
   deliveryId: string,
   options?: ResourceWakeOptions,
 ) {
+  forgetMergeProofs(event, payload)
   await wakeLinkedSessions(event, payload, deliveryId, options)
   await autoBindOpenedPull(event, payload)
   await settleLinkedTasks(githubPullState(event, payload), deliveryId, options)

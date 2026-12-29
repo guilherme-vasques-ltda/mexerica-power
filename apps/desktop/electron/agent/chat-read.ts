@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   streamErrorContext,
   AGENT_STREAM_DONE_EVENT,
@@ -192,7 +193,12 @@ export async function consumeChatStream(
 
       if (done) break
       armIdleTimer() // any bytes (incl. heartbeat) = alive, reset window
-      buffer += decoder.decode(value, { stream: true })
+      const text = decoder.decode(value, { stream: true })
+
+      buffer += text
+      // A separator ends in a newline, so a chunk without one completes no event. Searching the
+      // buffer on every chunk of a multi-megabyte image frame would block the main process.
+      if (!text.includes('\n')) continue
       // SSE events separated by blank line.
       let match = /\r?\n\r?\n/.exec(buffer)
 
