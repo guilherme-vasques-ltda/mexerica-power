@@ -41,6 +41,7 @@ export type NewBot = {
   madeByOwner?: boolean
   /** Only the new external migration requires a separate choice for each account. */
   migration?: boolean
+  recovery?: Pick<import('@/mexerica/bot-migration/recovery').ImportRecovery, 'shell' | 'mode'>
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string
   runtimeLabel?: string
@@ -92,35 +93,39 @@ export async function createBot(
       : selection
 
   if (gmailAccountsEnabled()) await legacyGmailAccount(userId, teamId)
-  await upsertConversationShell({
-    sessionId,
-    userId,
-    teamId,
-    title,
-    firstMessage: '',
-    ...(credentialAccess ? { credentialAccess } : {}),
-    bot: {
-      avatar,
-      ...(bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
-      ...(background ? { background } : {}),
-      ...(isPublic ? { public: true } : {}),
-      ...(bot.reserved ? { reserved: true as const } : {}),
-      ...(bot.projectBotOf ? { projectBotOf: bot.projectBotOf } : {}),
-      ...(madeByOwner ? { madeByOwner: true as const } : {}),
-      ...(migratedBot ? { migratedBot: true as const } : {}),
-      change: botChange({ actorId: userId, ...source }, avatar),
+  await upsertConversationShell(
+    {
+      sessionId,
+      userId,
+      teamId,
+      title,
+      firstMessage: '',
+      ...(credentialAccess ? { credentialAccess } : {}),
+      bot: {
+        avatar,
+        ...(bot.visualOnlyAvatar ? { visualOnlyAvatar: true } : {}),
+        ...(background ? { background } : {}),
+        ...(isPublic ? { public: true } : {}),
+        ...(bot.reserved ? { reserved: true as const } : {}),
+        ...(bot.projectBotOf ? { projectBotOf: bot.projectBotOf } : {}),
+        ...(madeByOwner ? { madeByOwner: true as const } : {}),
+        ...(migratedBot ? { migratedBot: true as const } : {}),
+        change: botChange({ actorId: userId, ...source }, avatar),
+      },
+      ...(bot.instructions ? { instructions: bot.instructions } : {}),
+      ...(!bot.instructions && bot.starter ? { botStarter: bot.starter } : {}),
+      ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
+      ...(bot.locale ? { locale: bot.locale } : {}),
+      agentRuntime,
+      ...((agentRuntime === 'mexerica-engine' || migratedBot) && bot.initialModel
+        ? { initialModel: bot.initialModel }
+        : {}),
+      ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
     },
-    ...(bot.instructions ? { instructions: bot.instructions } : {}),
-    ...(!bot.instructions && bot.starter ? { botStarter: bot.starter } : {}),
-    ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
-    ...(bot.locale ? { locale: bot.locale } : {}),
-    agentRuntime,
-    ...((agentRuntime === 'mexerica-engine' || migratedBot) && bot.initialModel
-      ? { initialModel: bot.initialModel }
-      : {}),
-    ...(runtimeId ? { runtimeId, ...(runtimeLabel ? { runtimeLabel } : {}) } : {}),
-  })
-  await initializeSessionBypass(sessionId, userId, bypass)
+    undefined,
+    bot.recovery?.shell,
+  )
+  await initializeSessionBypass(sessionId, userId, bypass, bot.recovery?.mode)
   if (madeByOwner && !bot.projectBotOf) await openAccountsToNewBot(userId, teamId, sessionId)
 
   return {
