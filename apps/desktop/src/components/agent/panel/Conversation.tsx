@@ -11,7 +11,7 @@ import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposa
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
-import { FollowUps } from '../../../mexerica/mail/FollowUps'
+import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 import { HistoryExcerpt } from '../../../mexerica/search/HistoryExcerpt'
 import { useSearchHistory } from '../../../mexerica/search/historyPage'
@@ -214,7 +214,7 @@ export function Conversation({
             />
             {berga && (
               <>
-                <FollowUps key={tab.sessionId} scope={berga} compact />
+                <ChatFollowUps scope={berga} tab={tab} />
                 <BergaInlineProposals
                   key={`proposals:${teamId}:${tab.sessionId}`}
                   {...berga}
@@ -265,7 +265,6 @@ export function Conversation({
   )
 }
 
-/** Keep hidden conversations mounted so switching back preserves the transcript. */
 export function RetainedConversations({
   tabs,
   shown,

@@ -29,6 +29,7 @@ export type WindowSessionAccessApi = {
     requestId: string,
     teamId: string,
     muted: boolean,
+    requestSource?: string,
   ): Promise<{ ok: boolean; muted: boolean }>
   agentGetSessionResources(sessionId: string, teamId: string): Promise<SessionResourcesResponse>
   /** Writes a secret to a file on the session's runtime; only the path comes back. */

@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useLayoutEffect, useRef } from 'react'
+
+import { useFollowOnResize } from '../../../mexerica/chat/useFollowOnResize'
 
 import { followNewContent } from './conversationFollow'
 import { AUTO_SCROLL_BOTTOM_THRESHOLD, EARLIER_MESSAGES_SCROLL_THRESHOLD } from './model'
@@ -248,6 +251,7 @@ export function useConversationScroll({
     userLockedScrollRef,
   ])
 
+  useFollowOnResize(ref, shouldFollowRef, userLockedScrollRef)
   useConversationFollowEffects({
     tab,
     lastMsg,

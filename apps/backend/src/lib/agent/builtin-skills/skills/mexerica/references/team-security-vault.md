@@ -24,7 +24,7 @@
 - **Roles:**
   - **Viewer:** view team, Boards, dashboards, and accounts; chat with Agents/Jobs; read-only database queries.
   - **Editor:** everything Viewer has + use cloud/K8s/Git credentials, edit Boards/Maps/Screens/dashboards, approve/run DB changes, manage monitors, edit team Skills/Instructions/Memories, create Triggers, rename team/icon.
-  - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, AI connections, the team's default model for new Agents, and allowed e-mail domains.
+  - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, AI connections, the team's default model for new Agents, and allowed e-mail domains. In Desktop, on the dashboards page, an Administrator also sees the personal dashboards of former members and can open them, move them to Team or delete them.
 
 ## Data Migration (`Settings → General`)
 - **Export ZIP (Admin):** exports settings, knowledge, conversation text, and work items plus a reconnect checklist. **Excludes** credentials, running sessions, and files.

@@ -81,7 +81,7 @@ class OfflineChatTest {
             hub.connection(true)
             until("both went") { posts.size == 2 && chat.offline!!.sends.isEmpty() }
             assertEquals(ids, posts.map { it["messages"]!!.get(0)!!["id"]!!.stringValue })
-            assertEquals(ids, posts.map { it["streamId"]!!.stringValue })
+            assertEquals("the turn never takes the message's id", ids.map { "$it-turn" }, posts.map { it["streamId"]!!.stringValue })
             assertTrue(posts.all { it["sendOnce"]?.boolValue == true && it["id"]?.stringValue == "chat" && it["teamId"]?.stringValue == "team" })
             assertNotNull("the first one creates the conversation", posts[0]["permissionMode"]?.stringValue)
             assertNull(posts[1]["permissionMode"]?.stringValue)

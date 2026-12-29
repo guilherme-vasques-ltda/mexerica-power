@@ -1,7 +1,10 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { eraseTriggerItemsOf } from '@/mexerica/item-jobs/store'
-import { removeAutomationPermissions } from '@/mexerica/automation-permissions/store'
+import {
+  erasePrivateAutomationReads,
+  removeAutomationPermissions,
+} from '@/mexerica/automation-permissions/store'
 import { revokeReadsGateState } from '@/mexerica/scheduled-gate/reads/state'
 
 import { assertTriggerAccess } from '../trigger-access'
@@ -31,16 +34,17 @@ export async function deleteTrigger(triggerId: string, actor: TriggerActor): Pro
   if (!trigger) return
   await assertTriggerAccess(trigger, actor, 'delete')
 
-  const deleted = await writeTrigger(
-    { before: trigger, by: changedBy(actor) },
-    async (session) =>
-      (
-        await agentTriggers().deleteOne(
-          { _id, ...triggerConfigRevisionFilter(trigger.configRevision ?? 0) },
-          { session },
-        )
-      ).deletedCount > 0,
-  )
+  const deleted = await writeTrigger({ before: trigger, by: changedBy(actor) }, async (session) => {
+    const result = await agentTriggers().deleteOne(
+      { _id, ...triggerConfigRevisionFilter(trigger.configRevision ?? 0) },
+      { session },
+    )
+
+    if (!result.deletedCount) return false
+    if (trigger.triggerType === 'cron') await erasePrivateAutomationReads(triggerId, session)
+
+    return true
+  })
 
   if (!deleted) {
     throw new AppError(409, 'trigger_changed', 'Trigger changed concurrently; reload it and retry')

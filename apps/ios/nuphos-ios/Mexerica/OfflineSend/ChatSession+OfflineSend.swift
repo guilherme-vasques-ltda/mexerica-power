@@ -44,7 +44,7 @@ extension ChatSession {
         var text = message
         text.parts = message.parts.filter { if case .text = $0 { true } else { false } }
         let request = AgentChatAPI.ChatRequest(
-            id: sessionId, teamId: teamId, messages: [text.forWire], streamId: message.id,
+            id: sessionId, teamId: teamId, messages: [text.forWire], streamId: KeptSend.turnId(message.id),
             credentialAccess: credentialAccess?.json, clientCapabilities: Self.clientCapabilities)
         var creation: [String: JSONValue]?
         if isNew {

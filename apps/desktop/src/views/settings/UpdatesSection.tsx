@@ -11,6 +11,7 @@ import { useUpdaterState } from '../../components/useReadyUpdate'
 import { t } from '../../i18n'
 import { withdrawnText } from '../../mexerica/desktop-updates/withdrawnText'
 import { UpdateErrorDetails } from '../../mexerica/UpdateErrorDetails'
+import { PRODUCT_SITE_URL } from '../../mexerica/product-urls'
 import { updateErrorText } from '../../mexerica/updateErrorText'
 
 import { SectionHeader } from './shared'
@@ -54,15 +55,17 @@ export function UpdatesSection() {
     state.kind === 'ready' || state.kind === 'error' ? (state.installerUrl ?? null) : null
   const [autoInstall, setAutoInstall] = useState<boolean | null>(null)
   const [autoRestartSupported, setAutoRestartSupported] = useState(true)
+  const [checks, setChecks] = useState(true)
   // A restart stops Bots and tasks on this computer, so ask first, as the sidebar does.
   const [asking, setAsking] = useState(false)
 
   useEffect(() => {
     api
       .updaterGetAutoInstall()
-      .then(({ enabled, supported }) => {
+      .then(({ enabled, supported, checks }) => {
         setAutoInstall(enabled)
         setAutoRestartSupported(supported !== false)
+        setChecks(checks !== false)
       })
       .catch(() => null)
     api
@@ -78,7 +81,13 @@ export function UpdatesSection() {
     <div>
       <SectionHeader
         title={t('Updates')}
-        description={t('Nuphos downloads updates in the background.')}
+        description={
+          checks
+            ? t('Nuphos downloads updates in the background.')
+            : t(
+                'This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.',
+              )
+        }
       />
       <div className="rounded-lg border border-line-control bg-surface p-4">
         <div className="flex items-center justify-between gap-4">
@@ -91,7 +100,11 @@ export function UpdatesSection() {
             </p>
             {state.kind === 'error' && state.detail && <UpdateErrorDetails detail={state.detail} />}
           </div>
-          {state.kind === 'ready' ? (
+          {!checks ? (
+            <Button variant="secondary" onClick={() => void api.appOpenExternal(PRODUCT_SITE_URL)}>
+              {t('Download installer')}
+            </Button>
+          ) : state.kind === 'ready' ? (
             <div className="flex shrink-0 gap-2">
               {installerUrl && (
                 <Button variant="secondary" onClick={() => void api.appOpenExternal(installerUrl)}>
@@ -143,12 +156,12 @@ export function UpdatesSection() {
           </div>
         )}
       </div>
-      {autoInstall !== null && !autoRestartSupported && (
+      {checks && autoInstall !== null && !autoRestartSupported && (
         <p className="mt-3 text-xs text-secondary">
           {t('Restart manually to install updates on this computer.')}
         </p>
       )}
-      {autoInstall !== null && autoRestartSupported && (
+      {checks && autoInstall !== null && autoRestartSupported && (
         <label className="mt-3 flex items-start justify-between gap-3 rounded-lg border border-line-control bg-surface p-4">
           <div>
             <div className="text-[13px] font-medium text-main">
