@@ -42,6 +42,7 @@ On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its
 ## Skills (`Settings → Skills`)
 Reusable instruction packages that teach Agents how your team works. Skills guide behavior — they never grant extra tools or permissions beyond what an Agent already has.
 - **Scopes:** **Team** (shared with everyone; overrides a Personal skill with the same name) and **Personal** (used only in your own turns on your Agents and Jobs). Requires skills storage configured on the server.
+- If storage is slow, a skill may be missing. Mexerica waits up to three seconds for a refresh and checks saved copies before use. If you need a missing skill, wait and try again.
 - **Ways to add skills:**
   - Ask an Agent (**Create a skill for me**) or upload/edit files in the detail panel.
   - **Import from this computer** (or mirror continuously via **Settings → Sync my setup**).
