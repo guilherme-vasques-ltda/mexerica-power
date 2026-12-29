@@ -6,6 +6,7 @@ import { useToolApproval } from '../../components/channels/useToolApproval'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { FileChanges } from './FileChanges'
 import { saysWhatItAsks, whatItAsks } from './what-it-asks'
 
 import type { AskedRequest } from './what-it-asks'
@@ -90,13 +91,14 @@ function ExpiredRow({
         <p className="break-words text-[12.5px] text-secondary">{asks.said}</p>
       )}
       <p className="text-[12px] text-tertiary">{[botName, when].filter(Boolean).join(' · ')}</p>
-      {named && (asks.command !== undefined || asks.details !== undefined) && (
+      {named && (asks.command ?? asks.changes ?? asks.details) !== undefined && (
         <details className="text-[12px] text-secondary">
           <summary className="w-fit cursor-pointer">{t('View details')}</summary>
           <div className="mt-1.5">
             {asks.command !== undefined && (
               <CodeSection label={t('Command|noun')} value={asks.command} />
             )}
+            {asks.changes && <FileChanges changes={asks.changes} />}
             {asks.details !== undefined && <CodeSection label={t('Input')} value={asks.details} />}
           </div>
         </details>

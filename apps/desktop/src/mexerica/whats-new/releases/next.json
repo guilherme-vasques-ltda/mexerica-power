@@ -107,6 +107,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "When an Agent asks to change files, the request shows each file, with what leaves and what enters it, before you approve.",
+        "pt-BR": "Quando um Agente pede para mudar arquivos, o pedido mostra cada arquivo, com o que sai e o que entra, antes de você aprovar.",
+        "pt-PT": "Quando um Agente pede para alterar ficheiros, o pedido mostra cada ficheiro, com o que sai e o que entra, antes de aprovar.",
+        "es": "Cuando un Agente pide cambiar archivos, la solicitud muestra cada archivo, con lo que sale y lo que entra, antes de que la apruebes.",
+        "es-AR": "Cuando un Agente pide cambiar archivos, el pedido muestra cada archivo, con lo que sale y lo que entra, antes de que lo apruebes.",
+        "fr": "Quand un Agent demande à modifier des fichiers, la demande montre chaque fichier, avec ce qui est retiré et ce qui est ajouté, avant votre accord.",
+        "it": "Quando un Agente chiede di modificare dei file, la richiesta mostra ogni file, con ciò che esce e ciò che entra, prima che tu approvi.",
+        "de": "Wenn ein Agent Dateien ändern möchte, zeigt die Anfrage jede Datei mit dem, was entfernt und was hinzugefügt wird, bevor du sie genehmigst.",
+        "pl": "Gdy Agent prosi o zmianę plików, prośba pokazuje każdy plik oraz to, co zostanie usunięte i dodane, zanim ją zatwierdzisz.",
+        "ru": "Когда Агент просит изменить файлы, запрос показывает каждый файл и то, что из него убирается и что добавляется, до вашего одобрения.",
+        "uk": "Коли Агент просить змінити файли, запит показує кожен файл і те, що з нього прибирається та що додається, до вашого схвалення.",
+        "id": "Saat Agen meminta izin mengubah file, permintaan menampilkan setiap file, beserta apa yang dihapus dan ditambahkan, sebelum Anda menyetujuinya.",
+        "ja": "エージェントがファイルの変更を求めるとき、承認する前に、各ファイルと、削除される内容と追加される内容が表示されます。",
+        "ko": "에이전트가 파일 변경을 요청하면, 승인하기 전에 각 파일과 삭제되는 내용, 추가되는 내용이 요청에 표시됩니다.",
+        "zh-CN": "当智能体请求更改文件时，请求会在您批准之前显示每个文件，以及其中删除和新增的内容。",
+        "zh-TW": "當智慧體請求變更檔案時，請求會在您核准之前顯示每個檔案，以及其中刪除和新增的內容。",
+        "th": "เมื่อเอเจนต์ขอเปลี่ยนไฟล์ คำขอจะแสดงแต่ละไฟล์ พร้อมสิ่งที่ถูกลบและสิ่งที่เพิ่มเข้ามา ก่อนที่คุณจะอนุมัติ",
+        "hi": "जब कोई एजेंट फ़ाइलें बदलने की अनुमति माँगता है, तो मंज़ूरी देने से पहले अनुरोध हर फ़ाइल दिखाता है, साथ में क्या हटेगा और क्या जुड़ेगा।",
+        "bn": "কোনো এজেন্ট ফাইল বদলাতে চাইলে, আপনি অনুমোদন দেওয়ার আগে অনুরোধটি প্রতিটি ফাইল দেখায়, কী বাদ যাবে ও কী যোগ হবে তা সহ।",
+        "ur": "جب کوئی ایجنٹ فائلیں بدلنے کی اجازت مانگتا ہے تو منظوری سے پہلے درخواست ہر فائل دکھاتی ہے، ساتھ ہی یہ کہ کیا نکلے گا اور کیا شامل ہوگا۔",
+        "gn": "Peteĩ Agente ojerurérõ omoambue haguã archivo, mba'ejerure ohechauka opaite archivo, mba'épa osẽta ha mba'épa oikéta, eaprobá mboyve."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "With many conversations, the app opens faster: the newest ones appear first and the rest arrive right after.",
         "pt-BR": "Com muitas conversas, o app abre mais rápido: as mais novas aparecem primeiro e as outras chegam logo depois.",
         "pt-PT": "Com muitas conversas, a app abre mais depressa: as mais recentes aparecem primeiro e as outras chegam logo a seguir.",
@@ -154,6 +180,58 @@
         "bn": "উইন্ডো লুকানো থাকলেও এজেন্টদের বিজ্ঞপ্তি আগে পৌঁছায়, আর নিষ্ক্রিয় থাকলে অ্যাপ কম ব্যাটারি খরচ করে।",
         "ur": "ونڈو چھپی ہو تب بھی ایجنٹس کی اطلاعات جلد پہنچتی ہیں، اور فارغ ہونے پر ایپ کم بیٹری خرچ کرتی ہے۔",
         "gn": "Umi Agente momarandu og̃uahẽ pya'eve, ovetã oñeñomi jave jepe, ha pe app oiporu sa'ive batería ndojejapói jave mba'eve."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If you send a new message while an Agent waits for your approval to change a file, the old request is cancelled. Before, it could still be approved.",
+        "pt-BR": "Se você manda uma mensagem nova enquanto um Agente espera sua autorização para mudar um arquivo, o pedido antigo é cancelado. Antes, ainda dava para aprovar.",
+        "pt-PT": "Se enviar uma mensagem nova enquanto um Agente espera a sua autorização para alterar um ficheiro, o pedido antigo é cancelado. Antes, ainda podia ser aprovado.",
+        "es": "Si envías un mensaje nuevo mientras un Agente espera tu autorización para cambiar un archivo, la solicitud anterior se cancela. Antes todavía se podía aprobar.",
+        "es-AR": "Si mandás un mensaje nuevo mientras un Agente espera tu autorización para cambiar un archivo, el pedido anterior se cancela. Antes todavía se podía aprobar.",
+        "fr": "Si vous envoyez un nouveau message pendant qu’un Agent attend votre autorisation pour modifier un fichier, l’ancienne demande est annulée. Avant, elle pouvait encore être approuvée.",
+        "it": "Se invii un nuovo messaggio mentre un Agente aspetta la tua autorizzazione per modificare un file, la vecchia richiesta viene annullata. Prima si poteva ancora approvare.",
+        "de": "Wenn du eine neue Nachricht sendest, während ein Agent auf deine Freigabe zum Ändern einer Datei wartet, wird die alte Anfrage abgebrochen. Vorher ließ sie sich noch freigeben.",
+        "pl": "Jeśli wyślesz nową wiadomość, gdy Agent czeka na Twoją zgodę na zmianę pliku, stara prośba zostanie anulowana. Wcześniej nadal można ją było zatwierdzić.",
+        "ru": "Если вы отправите новое сообщение, пока Агент ждёт вашего разрешения изменить файл, старый запрос отменяется. Раньше его всё ещё можно было одобрить.",
+        "uk": "Якщо ви надішлете нове повідомлення, поки Агент чекає на ваш дозвіл змінити файл, старий запит скасовується. Раніше його ще можна було схвалити.",
+        "id": "Jika Anda mengirim pesan baru saat Agen menunggu persetujuan Anda untuk mengubah file, permintaan lama dibatalkan. Sebelumnya, permintaan itu masih bisa disetujui.",
+        "ja": "エージェントがファイル変更の承認を待っている間に新しいメッセージを送ると、前のリクエストは取り消されます。以前は、そのまま承認できてしまいました。",
+        "ko": "에이전트가 파일 변경 승인을 기다리는 동안 새 메시지를 보내면 이전 요청이 취소됩니다. 전에는 그 요청을 계속 승인할 수 있었습니다.",
+        "zh-CN": "智能体等待你授权修改文件时，如果你发送新消息，旧的请求会被取消。以前，旧请求仍然可以被批准。",
+        "zh-TW": "智慧體等待你授權修改檔案時，如果你傳送新訊息，舊的請求會被取消。以前，舊請求仍然可以被核准。",
+        "th": "หากคุณส่งข้อความใหม่ขณะที่เอเจนต์รอการอนุมัติจากคุณเพื่อเปลี่ยนไฟล์ คำขอเดิมจะถูกยกเลิก ก่อนหน้านี้ยังอนุมัติคำขอเดิมได้อยู่",
+        "hi": "जब कोई एजेंट फ़ाइल बदलने के लिए आपकी मंज़ूरी का इंतज़ार कर रहा हो और आप नया संदेश भेजें, तो पुराना अनुरोध रद्द हो जाता है। पहले उसे तब भी मंज़ूर किया जा सकता था।",
+        "bn": "কোনো এজেন্ট ফাইল বদলানোর জন্য আপনার অনুমোদনের অপেক্ষায় থাকার সময় আপনি নতুন বার্তা পাঠালে পুরোনো অনুরোধটি বাতিল হয়। আগে সেটি তখনও অনুমোদন করা যেত।",
+        "ur": "جب کوئی ایجنٹ فائل بدلنے کے لیے آپ کی منظوری کا انتظار کر رہا ہو اور آپ نیا پیغام بھیجیں، تو پرانی درخواست منسوخ ہو جاتی ہے۔ پہلے اسے تب بھی منظور کیا جا سکتا تھا۔",
+        "gn": "Remondóramo peteĩ mensaje pyahu Agente oha'arõ aja ne autorización omoambue hag̃ua peteĩ archivo, pe mba'ejerure tuja ojeheja. Yma ikatúnte gueteri oñemoneĩ."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",
+        "pt-BR": "Quando uma mensagem nova cancela um comando que esperava sua autorização, a conversa agora mostra qual comando não rodou.",
+        "pt-PT": "Quando uma mensagem nova cancela um comando que esperava a sua autorização, a conversa mostra agora qual o comando que não foi executado.",
+        "es": "Cuando un mensaje nuevo cancela un comando que esperaba tu autorización, la conversación ahora muestra qué comando no se ejecutó.",
+        "es-AR": "Cuando un mensaje nuevo cancela un comando que esperaba tu autorización, la conversación ahora muestra qué comando no se ejecutó.",
+        "fr": "Quand un nouveau message annule une commande qui attendait votre autorisation, la conversation indique maintenant quelle commande n’a pas été exécutée.",
+        "it": "Quando un nuovo messaggio annulla un comando che aspettava la tua autorizzazione, la conversazione ora mostra quale comando non è stato eseguito.",
+        "de": "Wenn eine neue Nachricht einen Befehl abbricht, der auf deine Freigabe wartete, zeigt die Unterhaltung jetzt, welcher Befehl nicht ausgeführt wurde.",
+        "pl": "Gdy nowa wiadomość anuluje polecenie czekające na Twoją zgodę, rozmowa pokazuje teraz, które polecenie nie zostało wykonane.",
+        "ru": "Когда новое сообщение отменяет команду, ожидавшую вашего разрешения, в разговоре теперь видно, какая команда не была выполнена.",
+        "uk": "Коли нове повідомлення скасовує команду, що чекала на ваш дозвіл, у розмові тепер видно, яку команду не було виконано.",
+        "id": "Saat pesan baru membatalkan perintah yang menunggu persetujuan Anda, percakapan kini menunjukkan perintah mana yang tidak dijalankan.",
+        "ja": "承認待ちのコマンドが新しいメッセージで取り消されたとき、実行されなかったコマンドが会話に表示されるようになりました。",
+        "ko": "승인을 기다리던 명령이 새 메시지로 취소되면 이제 대화에 어떤 명령이 실행되지 않았는지 표시됩니다.",
+        "zh-CN": "当新消息取消了等待你授权的命令时，对话现在会显示哪条命令没有运行。",
+        "zh-TW": "當新訊息取消了等待你授權的指令時，對話現在會顯示哪個指令沒有執行。",
+        "th": "เมื่อข้อความใหม่ยกเลิกคำสั่งที่รอการอนุมัติจากคุณ ตอนนี้การสนทนาจะแสดงว่าคำสั่งใดไม่ได้ทำงาน",
+        "hi": "जब नया संदेश आपकी मंज़ूरी का इंतज़ार कर रहे कमांड को रद्द करता है, तो अब बातचीत में दिखता है कि कौन सा कमांड नहीं चला।",
+        "bn": "নতুন বার্তা আপনার অনুমোদনের অপেক্ষায় থাকা কোনো কমান্ড বাতিল করলে, কোন কমান্ডটি চলেনি তা এখন কথোপকথনে দেখা যায়।",
+        "ur": "جب نیا پیغام آپ کی منظوری کی منتظر کسی کمانڈ کو منسوخ کرتا ہے، تو اب گفتگو میں نظر آتا ہے کہ کون سی کمانڈ نہیں چلی۔",
+        "gn": "Peteĩ mensaje pyahu ombogue jave peteĩ comando oha'arõva ne autorización, ko'ág̃a pe ñemongeta ohechauka mba'e comando-pa noñemboguatái."
       }
     }
   ]

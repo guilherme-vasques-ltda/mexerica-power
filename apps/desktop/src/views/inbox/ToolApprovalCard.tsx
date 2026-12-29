@@ -85,7 +85,8 @@ export function ToolApprovalCard({
             </h1>
             <ToolApprovalDetails
               description={request.body}
-              input={request.input}
+              input={asks.changes ? undefined : request.input}
+              changes={asks.changes}
               risk={request.risk}
             />
             {known && request.approvalExplainable && waitId && !reply.result?.ok && (
