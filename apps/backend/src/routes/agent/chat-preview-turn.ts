@@ -45,6 +45,7 @@ import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
 import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
 import { pushedRequests } from '@/mexerica/decision-cards/pushed-requests'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
+import { livePostDraft } from '@/mexerica/live-reply/draft'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
 import {
@@ -287,12 +288,14 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     : undefined
 
   await outside?.started
+  const postDraft = livePostDraft({ sessionId, teamId, userId, actorUserId, run: state.current })
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
     repeats.tool(update)
     proof.tool(update)
     pausing.tool(update)
     outside?.tool(update)
     todoAdoption?.observe(update)
+    postDraft.tool(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     nativeReads.tool(update)
     journal.tool(update)
@@ -391,6 +394,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         diagnostic.progress()
         void handOff.take()
         steer.observe()
+        postDraft.leftOff()
         acc.text += delta
         if (orderedParts.appendText(delta, metadata)) {
           state.emit({ type: 'text-start', messageId: metadata?.messageId, phase: metadata?.phase })
@@ -402,6 +406,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         if (update.kind === 'turn-quiet') {
           // A paused turn's stream already ended; its card owns the wait.
           if (!state.current().done) state.emit(turnQuietFrame(update))
+
+          return
+        }
+        if (update.kind === 'post-draft') {
+          diagnostic.progress()
+          postDraft.write(update)
 
           return
         }
@@ -418,6 +428,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         steer.observe(update)
         if (update.kind === 'steering') {
           spokenTo = true
+          postDraft.leftOff()
           repeats.stopFailures()
           automation?.join()
           outside?.message()
@@ -520,6 +531,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   void prompt.then(repeats.clear, repeats.clear)
   void prompt.then(pausing.dispose, pausing.dispose)
   void prompt.then(journal.end, journal.end)
+  void prompt.then(postDraft.end, postDraft.end)
 
   try {
     if ((await Promise.race([prompt, handedOff(state.signal)])) === HANDED_OFF) {

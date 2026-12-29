@@ -1,9 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { postDraftReader } from '@/mexerica/live-reply/reader'
+
 import { SSE_HEARTBEAT_INTERVAL_MS } from './constants'
 import { traceAgentChatError, traceAgentChatEvent } from './trace'
 
 import type { AgentRun, AgentRunSubscriber } from './types'
 
-export function streamAgentRunResponse(run: AgentRun, resumeFrom?: number): Response {
+export function streamAgentRunResponse(
+  run: AgentRun,
+  resumeFrom?: number,
+  postDrafts = false,
+): Response {
+  const nextPostDraft = postDrafts ? postDraftReader() : undefined
+
   run.lastAccessAt = Date.now()
   const encoder = new TextEncoder()
   const responseStartedAt = Date.now()
@@ -74,6 +83,12 @@ export function streamAgentRunResponse(run: AgentRun, resumeFrom?: number): Resp
             controller.enqueue(encoder.encode(frame))
             emittedFrames += 1
             emittedBytes += frame.length
+          }
+          const draft = nextPostDraft?.(run.postDraft)
+
+          if (draft) {
+            controller.enqueue(encoder.encode(draft))
+            emittedBytes += draft.length
           }
           if (run.done) close('run_done')
         } catch (err) {

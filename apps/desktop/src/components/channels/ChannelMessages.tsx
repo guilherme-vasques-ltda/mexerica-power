@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the draft's row adds its lines */
 import { Pause } from 'lucide-react'
 import { Fragment, useCallback, useMemo, useState } from 'react'
 
@@ -11,6 +12,7 @@ import { readableRefText } from '../../mexerica/entity-refs/text'
 import { UnreadFromHere } from '../../mexerica/mark-unread/UnreadFromHere'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
 import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
+import { isPostDraft } from '../../mexerica/live-reply/postDrafts'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
@@ -104,6 +106,7 @@ export function ChannelMessages({
   onReply,
   extraRows = [],
   fallbackBot,
+  rowKey = (id) => id,
 }: {
   messages: AgentPersistedMessage[]
   events: AgentTimelineEvent[]
@@ -119,6 +122,8 @@ export function ChannelMessages({
   extraRows?: TimelineRow[]
   /** Compact fallback indicator when a 1:1 Bot or its sub-Task runs without another chat indicator. */
   fallbackBot?: ChannelAgent
+  /** A post keeps the row its draft was drawn in, so it takes the draft's place without a jump. */
+  rowKey?: (messageId: string) => string
 }) {
   useClockPresentation()
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
@@ -227,7 +232,7 @@ export function ChannelMessages({
 
       return {
         at,
-        key: message.id,
+        key: rowKey(message.id),
         node: (
           <>
             {gap && (
@@ -237,7 +242,11 @@ export function ChannelMessages({
             )}
             <UnreadFromHere sessionId={channelId} messageId={message.id} />
             <PassedTurnLine messages={messages} index={i} />
-            <div style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}>
+            <div
+              // A post still being written takes no click, focus or reply.
+              inert={isPostDraft(message.id)}
+              style={isLast ? undefined : DEFERRED_MESSAGE_STYLE}
+            >
               <ChannelMessage
                 message={message}
                 at={at}

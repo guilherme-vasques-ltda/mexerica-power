@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logEvent } from '@/lib/observability'
 
 import { lastTextChunkTracker } from './codex-turn-settle'
@@ -42,6 +43,12 @@ export function redactedPromptUpdates(
       live.deliver({ kind: 'text', text: delta, ...metadata })
     },
     onAgentUpdate: (update: PreviewAgentUpdate) => {
+      // Mexerica: a piece alone may hold half a key; mexerica/live-reply masks the text so far.
+      if (update.kind === 'post-draft') {
+        onAgent?.(update)
+
+        return
+      }
       if (update.kind === 'thought' || update.kind === 'tool' || update.kind === 'plan')
         firstOutput()
       live.deliver({ kind: 'agent', update })

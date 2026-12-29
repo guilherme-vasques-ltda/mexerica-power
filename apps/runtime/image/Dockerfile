@@ -85,6 +85,7 @@ COPY claude-agent-acp/package.json claude-agent-acp/package-lock.json \
      claude-agent-acp/turn-completion.mjs claude-agent-acp/default-effort.mjs \
      claude-agent-acp/project-instructions.mjs claude-agent-acp/ask-user-question.mjs \
      claude-agent-acp/mcp-delivery.mjs claude-agent-acp/real-path.mjs \
+     claude-agent-acp/post-draft.mjs \
      /opt/nuphos-claude-agent-acp/
 # The lockfile carries no libc field, so npm installs the musl build of the
 # SDK's native CLI beside the glibc one this Debian image runs.

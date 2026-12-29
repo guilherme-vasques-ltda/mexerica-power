@@ -5,6 +5,7 @@ import type { SpanLike } from '@/lib/agent/tracing'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { IdleReplay } from '@/mexerica/idle-replay/replay'
+import type { PostDraft } from '@/mexerica/live-reply/reader'
 import type { UIMessage } from 'ai'
 
 export type AgentChatBody = {
@@ -21,6 +22,8 @@ export type AgentChatBody = {
   streamId?: string
   resume?: boolean
   resumeFrom?: number
+  /** Mexerica: this reader draws a post its Bot is still writing (mexerica/live-reply). */
+  postDrafts?: boolean
   // Set by the client when the previous turn ended without a turn-complete
   // signal — injects a system message asking the model to pick up from the
   // partial state in the transcript rather than treating the request as a new
@@ -150,6 +153,8 @@ export type AgentRun = {
   /** Every message the turn started with was a channel's wake-up notice. */
   channelWoken?: boolean
   frames: string[]
+  /** Mexerica: the post its Bot is writing now. Never a frame: not kept, replayed or mirrored. */
+  postDraft?: PostDraft
   idleReplay?: IdleReplay
   /** The last runtime snapshot this run carried, to drop an unchanged repeat. */
   lastRuntimeSnapshot?: string

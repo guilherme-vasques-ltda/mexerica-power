@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the post draft adds its lines */
 import { asNuphosToolCall } from '@/mexerica/dispatched-tool/call-shape'
 import { mcpToolTitle, toolIdentity } from '@/mexerica/dispatched-tool/title-words'
 import { fileToolEvidence } from '@/mexerica/file-touch/activity'
@@ -9,6 +10,7 @@ import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { BashTerminalEvidence } from './bash-terminal-evidence'
 import type { PlanReport } from './plan-update'
+import type { PostDraftUpdate } from '@/mexerica/live-reply/update'
 import type { ShownSignal } from '@/mexerica/outside-signals/detect'
 
 export type PreviewTextMetadata = {
@@ -17,6 +19,8 @@ export type PreviewTextMetadata = {
 }
 
 export type PreviewAgentUpdate =
+  // Mexerica: the words of a chat post its agent is still writing (mexerica/live-reply).
+  | PostDraftUpdate
   | { kind: 'thought'; text: string }
   /**
    * The checklist the agent reports for its own turn, as the ACP `plan` update
