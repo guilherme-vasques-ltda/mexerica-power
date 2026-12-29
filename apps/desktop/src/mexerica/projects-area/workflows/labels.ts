@@ -5,6 +5,7 @@ import { isOpenRun } from './model.ts'
 import { repairPhaseLabel } from './repair.ts'
 
 import type {
+  ConfirmationWait,
   WorkflowRepairPhase,
   WorkflowRun,
   WorkflowRunStatus,
@@ -19,6 +20,7 @@ const KNOWN_TEMPLATES = new Set([
   'incident-triage',
   'review-and-publish',
   'stopped-automation',
+  'confirmation-wait',
 ])
 
 export function templateTitle(template: WorkflowTemplate): string {
@@ -29,6 +31,8 @@ export function templateTitle(template: WorkflowTemplate): string {
       return t('Triage an incident')
     case 'review-and-publish':
       return t('Review and publish')
+    case 'confirmation-wait':
+      return t('Wait for confirmation')
     case 'stopped-automation':
       return t('Stopped automation')
     default:
@@ -63,6 +67,8 @@ function knownStageTitle(key: string): string | null {
       return t('Triage')
     case 'fix':
       return t('Fix')
+    case 'confirmation':
+      return t('Wait for confirmation')
     case 'approve':
       return t('Approve')
     case 'announce':
@@ -92,12 +98,19 @@ export function templateStageSummary(template: WorkflowTemplate): string {
   return template.stages.map((stage) => templateStageTitle(template.id, stage)).join(' · ')
 }
 
+type ConfirmationSettings = { triggerId: string; event: string; timeoutMinutes: number }
+
 /** The stages a new workflow gets from the selected template, in the app's language. */
-export function workflowStagesFromTemplate(template: WorkflowTemplate): WorkflowStage[] {
+export function workflowStagesFromTemplate(
+  template: WorkflowTemplate,
+  confirmation?: ConfirmationSettings,
+): WorkflowStage[] {
   return template.stages.flatMap((stage): WorkflowStage[] => {
     const title = templateStageTitle(template.id, stage)
     const base = { key: stage.key, title, timeoutMinutes: stage.timeoutMinutes }
 
+    if (stage.kind === 'confirmation_wait' && confirmation)
+      return [{ ...base, kind: 'confirmation_wait', ...confirmation }]
     if (stage.kind === 'agent_step')
       return [
         {
@@ -237,4 +250,19 @@ export function runDateLabel(iso: string): string {
   if (Number.isNaN(date.getTime())) return ''
 
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
+
+export function confirmationStatusLabel(status: ConfirmationWait['status']): string {
+  switch (status) {
+    case 'waiting':
+      return t('Waiting for confirmation')
+    case 'received':
+      return t('Confirmation received')
+    case 'expired':
+      return t('Confirmation deadline passed')
+    case 'paused':
+      return t('Paused')
+    case 'needs_review':
+      return t('Check which attempt this notice belongs to')
+  }
 }

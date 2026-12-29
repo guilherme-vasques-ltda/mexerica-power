@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { isOpenRun, isWorkflowsOperation, WORKFLOW_LIMITS, workflowsRequest } from './contract.ts'
+import { parseRepair, parseStoppedAutomations } from './parse-repair.ts'
 import {
   parseWorkflow,
   parseWorkflowList,
   parseWorkflowRun,
   parseWorkflowTemplates,
 } from './parse.ts'
-import { parseRepair, parseStoppedAutomations } from './parse-repair.ts'
 
 import type { Workflow, WorkflowDraft, WorkflowRun, WorkflowsOperation } from './contract.ts'
 
@@ -560,4 +560,72 @@ test('a malformed or ambiguous receipt never lends its text to a step', () => {
   assert.deepEqual(parseWorkflowRun({ ...run, workflowRevision: 1 })?.stages, [])
   assert.deepEqual(parseWorkflowRun({ ...original, stages: [agentStage, agentStage] })?.stages, [])
   assert.deepEqual(parseWorkflowRun({ ...original, stages: [null, approvalStage] })?.stages, [])
+})
+
+test('confirmation setup and request use the workflow routes and reject malformed values', () => {
+  const stage = {
+    key: 'confirmation',
+    title: 'Wait for confirmation',
+    kind: 'confirmation_wait',
+    timeoutMinutes: 60,
+    triggerId: automationId,
+    event: 'request.confirmed',
+  }
+
+  assert.deepEqual(create({ ...draft, stages: [stage] }), {
+    method: 'POST',
+    path: base,
+    body: { ...draft, name: 'Ship it', sessionId: 'session-a', stages: [stage] },
+  })
+  assert.throws(() => create({ ...draft, stages: [{ ...stage, triggerId: 'other' }] }))
+  assert.throws(() => create({ ...draft, stages: [{ ...stage, event: 'some event' }] }))
+  assert.throws(() => create({ ...draft, stages: [{ ...stage, timeoutMinutes: 1_441 }] }))
+  const start = (confirmationRequest: string) =>
+    workflowsRequest(team, { kind: 'startWorkflowRun', projectId, workflowId, confirmationRequest })
+
+  assert.deepEqual(start('482'), {
+    method: 'POST',
+    path: `${base}/${workflowId}/runs`,
+    body: { confirmationRequest: '482' },
+  })
+  assert.throws(() => start('482/483'))
+})
+
+test('confirmation snapshots keep stage order and never carry fields from the raw notice', () => {
+  const stage = {
+    key: 'confirmation',
+    title: 'Wait for confirmation',
+    kind: 'confirmation_wait',
+    timeoutMinutes: 60,
+  }
+  const receipt = {
+    stageKey: stage.key,
+    attempt: 0,
+    round: 1,
+    status: 'closed_attempt',
+    receivedAt: run.createdAt,
+    usedAt: null,
+  }
+  const parsed = parseWorkflowRun({
+    ...run,
+    workflowRevision: 1,
+    stages: [stage, approvalStage],
+    confirmationRequest: '482',
+    confirmationWait: {
+      stageKey: stage.key,
+      status: 'needs_review',
+      attempt: 0,
+      round: 2,
+      canSkip: true,
+    },
+    confirmationHistory: [
+      { ...receipt, payload: 'private notice', request: '483' },
+      { ...receipt, receivedAt: 'invalid' },
+    ],
+  })
+
+  assert.deepEqual(parsed?.stages, [stage, approvalStage])
+  assert.equal(parsed?.confirmationRequest, '482')
+  assert.equal(parsed?.confirmationWait?.canSkip, undefined)
+  assert.deepEqual(parsed?.confirmationHistory, [receipt])
 })
