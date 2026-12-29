@@ -294,6 +294,7 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
       revision: 2,
       expiry: { date: '2020-01-01', timeZone: 'UTC' },
     }
+
     await store.update(team, privateProject._id, 1, { rules: [current, draft, expired] }, at)
     const startup = await loadInstructionsBlock(team, ana, task, undefined, false, true)
 

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { captureWorkPosition, createWorkListMemory, restoreWorkPosition } from './work-list-memory'
+import {
+  captureWorkPosition,
+  createWorkListMemory,
+  restoreWorkPosition,
+} from './work-list-memory.ts'
 
 function list(refs: string[], scrollTop = 0) {
   const rect = (top: number, height: number) => ({ top, bottom: top + height })

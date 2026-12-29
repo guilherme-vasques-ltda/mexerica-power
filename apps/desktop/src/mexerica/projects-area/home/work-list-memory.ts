@@ -28,6 +28,7 @@ export function createWorkListMemory() {
     },
     keepVisible(team: string, available: Set<string>) {
       const projects = teams.get(team)
+
       visible.set(team, available)
       for (const id of projects?.keys() ?? []) if (!available.has(id)) projects?.delete(id)
     },
