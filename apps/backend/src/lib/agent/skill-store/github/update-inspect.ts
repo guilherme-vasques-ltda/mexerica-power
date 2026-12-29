@@ -23,6 +23,7 @@ export type GithubSkillUpdate = {
   changes: { added: string[]; changed: string[]; removed: string[] }
   /** Why the upstream version cannot be installed, if it cannot. */
   problem: GithubSkillCandidate['problem']
+  skipped?: boolean
   reviewKey?: string
   instructions?: InstructionComparison | null
   pendingApproval?: boolean
@@ -87,6 +88,11 @@ export async function inspect(
   const problem = unchanged ? null : await assess(upstream, empty)
   const report: GithubSkillUpdate = {
     ...base,
+    // A manually linked local copy can differ even at the same revision.
+    edited:
+      base.edited ||
+      Boolean(origin.linkedWithEdits) ||
+      (!unchanged && origin.commitSha === archive.commitSha),
     path: problem ? '' : base.path,
     status: unchanged ? 'up_to_date' : 'update_available',
     changes: problem ? NO_CHANGES : changesSince(origin, skillFileHashes(found.files)),

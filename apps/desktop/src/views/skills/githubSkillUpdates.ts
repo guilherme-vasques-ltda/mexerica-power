@@ -47,7 +47,7 @@ export const changedFileRows = ({ added, changed, removed }: GithubSkillUpdate['
 /** Update all: every skill with an update except those edited in Nuphos. */
 export function defaultUpdateSelection(updates: GithubSkillUpdate[]): string[] {
   return updates
-    .filter((u) => canUpdate(u) && !u.edited)
+    .filter((u) => canUpdate(u) && !u.edited && !u.skipped)
     .map((u) => u.name)
     .slice(0, MAX_UPDATE_NAMES)
 }

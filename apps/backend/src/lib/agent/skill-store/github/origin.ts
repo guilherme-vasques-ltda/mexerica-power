@@ -22,6 +22,7 @@ export type SkillOrigin = {
   fileHashes?: Record<string, string>
   /** Object ETags right after install; a mismatch later means the skill was edited. */
   installedEtags: Record<string, string>
+  linkedWithEdits?: boolean
   installedAt: Date
   installedByUserId: string | null
 }

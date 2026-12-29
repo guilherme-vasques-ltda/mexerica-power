@@ -113,7 +113,12 @@ useDb({
 
         return legacyOrigin ?? origin
       },
-      find: () => ({ toArray: async () => [legacyOrigin ?? origin] }),
+      find: () => ({
+        toArray: async () =>
+          name === 'mexerica_skill_links'
+            ? [{ name: 'pdf', skippedCommit: v2 }]
+            : [legacyOrigin ?? origin],
+      }),
       replaceOne: async (_filter: unknown, doc: SkillOrigin) => {
         recorded.push(doc)
 
@@ -389,6 +394,21 @@ describe('GitHub skill updates', () => {
 describe('review of a linked skill', () => {
   const key = 'skills/pdf/SKILL.md'
   const checked = () => checkGithubSkillUpdates(scope, download, { enabled: true })
+
+  test('a skipped revision stays out of bulk selection until a newer one arrives', async () => {
+    expect((await checked())[0]?.skipped).toBe(true)
+    latest = { ...upstream, commitSha: 'c'.repeat(40) }
+    expect((await checked())[0]?.skipped).toBeUndefined()
+  })
+
+  test('a manually linked custom skill needs consent even with matching local tags', async () => {
+    legacyOrigin = { ...origin, commitSha: v2 }
+    expect((await checked())[0]?.edited).toBe(true)
+    legacyOrigin = { ...origin, linkedWithEdits: true }
+    await expect(apply()).rejects.toMatchObject({ code: 'skill_edited' })
+    expect(puts).toEqual([])
+  })
+
   const read = async (_scope: string, fullKey: string, options?: { ifMatch: string }) => {
     expect(fullKey).toBe(`${scope}/${key}`)
     expect(options?.ifMatch).toBe(stored[key])

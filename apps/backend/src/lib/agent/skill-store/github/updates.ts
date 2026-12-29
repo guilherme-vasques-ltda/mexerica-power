@@ -7,6 +7,7 @@ import {
 } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 import { heldForApproval } from '@/mexerica/skill-approval/edits'
+import { skillLinks } from '@/mexerica/skill-links/store'
 import { scanProblemError } from '@/mexerica/skill-validation/problem'
 import { sameSkillEtags, skillSnapshotChanged } from '@/mexerica/skill-validation/store-snapshot'
 
@@ -86,12 +87,28 @@ export async function checkGithubSkillUpdates(
   download = fetchRepoArchive,
   review: { enabled: boolean; name?: string } = { enabled: false },
 ): Promise<GithubSkillUpdate[]> {
-  return (
+  const reports = (
     await inspectAll(scope, review.enabled && review.name ? [review.name] : null, download, {
       issueReviewKeys: review.enabled,
       reviewName: review.enabled ? review.name : undefined,
     })
   ).map((entry) => entry.report)
+
+  if (review.enabled && !review.name && reports.length) {
+    const links = await skillLinks()
+      .find(
+        { scope, skippedCommit: { $type: 'string' } },
+        { projection: { name: 1, skippedCommit: 1 } },
+      )
+      .toArray()
+    const skipped = new Map(links.map((link) => [link.name, link.skippedCommit]))
+
+    for (const report of reports)
+      if (report.latestCommit && skipped.get(report.name) === report.latestCommit)
+        report.skipped = true
+  }
+
+  return reports
 }
 
 function assertUpdatable(entry: Inspected | undefined, name: string, overwrite: string[]) {
@@ -206,6 +223,7 @@ export async function updateGithubSkills(
         }).catch(keepIfEdited)
     await recordSkillOrigin({
       ...origin,
+      linkedWithEdits: false,
       commitSha: report.latestCommit ?? origin.commitSha,
       contentHash: skillContentHash(upstream.files),
       fileHashes: skillFileHashes(upstream.files),

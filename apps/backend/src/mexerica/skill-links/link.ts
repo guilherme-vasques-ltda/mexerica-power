@@ -76,6 +76,7 @@ export async function linkSkill(
     contentHash,
     fileHashes: skillFileHashes(stored.files),
     installedEtags: stored.etags,
+    linkedWithEdits: skillContentHash(match.files) !== contentHash,
     installedAt: new Date(),
     installedByUserId: userId,
   })

@@ -28,6 +28,7 @@ const update = (name: string, over: Partial<GithubSkillUpdate> = {}): GithubSkil
 const updates = [
   update('pdf'),
   update('docx', { edited: true }),
+  update('kept', { skipped: true }),
   update('xlsx', { status: 'up_to_date' }),
   update('leaky', { problem: { code: 'secret', message: 'secret' } }),
 ]

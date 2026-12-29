@@ -192,6 +192,7 @@ export type GithubSkillUpdate = {
   edited: boolean
   changes: { added: string[]; changed: string[]; removed: string[] }
   problem: { code: string; message: string } | null
+  skipped?: boolean
   reviewKey?: string
   instructions?: { current: string; incoming: string; original: string | null } | null
   pendingApproval?: boolean
