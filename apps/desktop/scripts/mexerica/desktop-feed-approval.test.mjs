@@ -16,8 +16,10 @@ const NAME = 'Sign and publish the approved Desktop update'
 const list = (page = 1) =>
   `/actions/workflows/mexerica-envio-desktop.yml/runs?event=workflow_dispatch&branch=main&per_page=100&page=${page}`
 const jobs = (run) => `/actions/runs/${run}/jobs?filter=all&per_page=100&page=1`
+const app = 'c'.repeat(40)
 const release = (id, sha = base) => ({
   id,
+  display_title: `Desktop ${app}`,
   path: changed,
   event: 'workflow_dispatch',
   head_branch: 'main',
@@ -73,6 +75,7 @@ test('approval comparison uses the last protected run, including an approved fai
   assert.deepEqual(await desktopToolsApproval(input), {
     sha: base,
     run: '79',
+    source: app,
     digest,
     files: [changed],
     undone: [],
@@ -81,6 +84,13 @@ test('approval comparison uses the last protected run, including an approved fai
     desktopToolsApproval({ ...input, bootstrap: head }),
     /differs from the last approved/u,
   )
+})
+
+test('a release whose title names no commit is compared from the first known version', async () => {
+  const { entries, input } = history()
+
+  entries[list()].workflow_runs[1].display_title = 'Mexerica envio Desktop'
+  assert.match((await desktopToolsApproval(input)).source, /^abd5cbe2/u)
 })
 
 test('a refused job is not an approval, and neither are the other jobs of a release', async () => {
@@ -181,6 +191,7 @@ test('a first publication needs a full, explicit, first-parent comparison point'
   assert.deepEqual(await desktopToolsApproval({ ...input, bootstrap: base }), {
     sha: base,
     run: 'bootstrap',
+    source: 'abd5cbe2f0132ba83b02309ebf96a888aec5ee61',
     digest,
     files: [changed],
     undone: [],
