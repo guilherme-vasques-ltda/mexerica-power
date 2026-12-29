@@ -84,7 +84,7 @@ test('the separate publication pins the artifact and exposes release credentials
   assert.equal(stage.environment, 'desktop-feed-staging')
   assert.match(stage.if, /github\.ref == 'refs\/heads\/main'/u)
   assert.match(stage.steps.at(-1).run, /desktop-feed-actions\.mjs stage/u)
-  assert.deepEqual(publish.permissions, { actions: 'read', contents: 'read', deployments: 'read' })
+  assert.deepEqual(publish.permissions, { actions: 'read', contents: 'read' })
   assert.match(publish.if, /github\.ref == 'refs\/heads\/main'/u)
   assert.match(publish.if, /!inputs\.enviar && !inputs\.ensaiar_feeds/u)
   assert.equal(conferir.steps.find((step) => step.id === 'receipt').if, 'inputs.promover_feeds')
