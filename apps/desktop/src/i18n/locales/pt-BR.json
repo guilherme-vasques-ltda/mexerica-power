@@ -11815,7 +11815,7 @@
   "Threshold must be a number": "O limite deve ser um número",
   "Threshold: {threshold}": "Limite: {threshold}",
   "Threshold: {threshold} · evaluated over {periods}×{seconds}s": "Limite: {threshold} · avaliado em {periods}×{seconds}s",
-  "Through the end of the day in {zone}.": "Até o fim do dia no fuso {zone}.",
+  "Through the end of the day in {zone}.": "Até o fim do dia · {zone}",
   "Through {date} · {zone}": "Até {date} · {zone}",
   "Thu": "Qui",
   "Tick read, drafts and publishing, so your Bots can write and schedule.": "Marque leitura, rascunhos e publicação, para seus Agentes poderem escrever e agendar.",
