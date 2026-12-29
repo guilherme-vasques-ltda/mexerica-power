@@ -218,7 +218,7 @@ export const MEXERICA_DOCS_TOOL = {
   ) {
     const flags = liveServerFlags()
 
-    if (args.appearance) return appearanceGuide(actor.locale)
+    if (args.appearance) return { ...appearanceGuide(actor.locale), serverFlags: flags }
 
     if (args.gmailSetup) {
       const status = scope ? await gmailSetup(scope).catch(() => 'unknown') : 'unknown'
