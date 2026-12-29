@@ -1,6 +1,7 @@
 import { clearConversationPreviewTurn, setConversationPreviewContext } from '@/lib/agent/db'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
+import { withContentRule } from '@/mexerica/agent-prompt/content-rule'
 import { ownAiAnswer } from '@/mexerica/own-ai-answer'
 
 import { answerBotTopicQuestion, RELAY_LIMIT } from './relay'
@@ -35,7 +36,7 @@ export async function isolatedTopicAnswer(
     {
       provider: endpoint.provider,
       endpoint,
-      system: prompt,
+      system: withContentRule(prompt),
       text: relayBody(text),
       model,
       maxChars: RELAY_LIMIT,

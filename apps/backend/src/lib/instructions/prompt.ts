@@ -160,7 +160,7 @@ export async function loadInstructionsBlock(
   engine = false,
   captureOpeningRules = false,
 ): Promise<string | null> {
-  if (!ObjectId.isValid(teamId)) return null
+  if (!ObjectId.isValid(teamId)) return contentRule() || null
   const conversation =
     knownConversation === undefined && sessionId
       ? await getConversationBySessionId(sessionId).catch(() => null)
@@ -183,7 +183,8 @@ export async function loadInstructionsBlock(
       message: error instanceof Error ? error.message : String(error),
     })
 
-    return null
+    // Only the standing instructions fail soft: the rule needs no read, so it always arrives.
+    return contentRule() || null
   }
 }
 
@@ -276,7 +277,7 @@ export async function instructionsUpdate(
 function render(block: string | null): string {
   return [
     '<nuphos_instructions_update>',
-    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_response_style>, <nuphos_bot_identity>, <nuphos_task_reporting> and <mexerica_project> block and earlier role notes and coordination preferences, including the one in your system prompt. Follow it from now on.',
+    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_response_style>, <nuphos_bot_identity>, <nuphos_task_reporting>, <nuphos_content_rule> and <mexerica_project> block and earlier role notes and coordination preferences, including the one in your system prompt. Follow it from now on.',
     block ?? 'There are none now: disregard the earlier ones.',
     '</nuphos_instructions_update>',
   ].join('\n\n')
