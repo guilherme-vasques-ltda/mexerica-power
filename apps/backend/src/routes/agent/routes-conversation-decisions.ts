@@ -24,39 +24,13 @@ import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
 import { resolveByReply } from '@/mexerica/chat-connect-reply'
+import { answerBody } from '@/mexerica/decision-answer-files/schema'
 import { answerHasAttachments } from '@/mexerica/decision-answer-files/validate'
 import { answeringRevision } from '@/mexerica/decision-revision'
 import { explainDecision } from '@/mexerica/question-explain/request'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
-const choices = z.array(z.string().trim().min(1).max(300)).max(10)
-const text = z.string().trim().min(1).max(8_000)
-const attachments = z
-  .array(z.string().regex(/^[0-9a-f]{24}$/u))
-  .min(1)
-  .max(20)
-const oneAnswer = z.object({
-  choices: choices.optional(),
-  text: text.optional(),
-  attachments: attachments.optional(),
-})
-const answerBody = oneAnswer
-  .extend({
-    questions: z.array(oneAnswer.strict()).max(4).optional(),
-    answeredIn: z.literal('inbox').optional(),
-    suggestedFrom: z.string().min(1).max(200).optional(),
-    editedSuggestion: z.literal(true).optional(),
-    revision: z.number().int().nonnegative().optional(),
-  })
-  .strict()
-  .refine(
-    (answer) =>
-      answer.choices?.length ||
-      answer.text ||
-      answer.questions?.length ||
-      answer.attachments?.length,
-  )
 const resolveBody = z.object({
   resolution: z.enum(['answered', 'dismissed']),
   reason: z.string().trim().max(1_000).optional(),

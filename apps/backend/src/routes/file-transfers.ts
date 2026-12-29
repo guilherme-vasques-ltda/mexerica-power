@@ -86,6 +86,7 @@ fileTransfersRoutes.post('/', zv('json', createSchema), async (c) => {
   const { direction, files, label } = c.req.valid('json')
   const scope = scopeOf(c)
   const maker = reservedObserver(c)
+
   if (label?.startsWith(ANSWER_FILE_PREFIX)) {
     const parts = /^mexerica:answer:(\d+):([0-3]):(.{1,200})$/u.exec(label)
     const conversation =

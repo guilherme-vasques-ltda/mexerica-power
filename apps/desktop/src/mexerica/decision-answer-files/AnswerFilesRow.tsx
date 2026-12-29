@@ -15,7 +15,6 @@ export function AnswerFilesRow({ index, upload }: { index: number; upload: Answe
         .filter((file) => file.index === index)
         .map((file) => {
           const expired = upload.expired(file)
-          file.state === 'ready' && Date.parse(file.reference?.expiresAt ?? '') <= Date.now()
           const uploading = file.state === 'uploading'
 
           return (

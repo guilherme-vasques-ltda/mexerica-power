@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { beforeEach, expect, mock, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
+
+import { useModels } from '@/lib/test/doubles/models'
+import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
+import { useIdentity } from '@/lib/test/doubles/identity'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -38,7 +42,7 @@ const expected = {
 let lookups: Filter<FileTransferGroup>[] = []
 let expectedLabel = ''
 
-mock.module('@/models', () => ({
+useModels({
   fileTransferGroups: () => ({
     findOne: async (filter: Filter<FileTransferGroup>) => {
       lookups.push(filter)
@@ -46,18 +50,18 @@ mock.module('@/models', () => ({
       return filter.label === expectedLabel ? { groupId: one } : null
     },
   }),
-}))
-mock.module('@/lib/agent/channel-attachments', () => ({
-  channelUploadPart: async (_team: string, _user: string, groupId: string) => ({
-    type: 'transfer-upload',
+})
+useFileTransferService({
+  getTransferGroup: async (_scope, groupId) => ({
+    direction: 'upload',
     groupId,
     status: 'ready',
     files: [{ fileName: 'reference.png', size: 2048, status: 'ready' }],
   }),
-}))
-mock.module('@/lib/identity', () => ({
+})
+useIdentity({
   getTeamMembership: async (user: string) => user === 'owner',
-}))
+})
 const { validateAnswerAttachments } = await import('./validate')
 const { decisionAnswerMessage } = await import('./wake')
 
