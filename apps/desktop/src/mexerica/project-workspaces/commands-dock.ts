@@ -44,7 +44,7 @@ export function openTurnChanges(
     ...createWorkspaceTab(teamId),
     active: 'team.turn-changes',
     turnChanges: { worktreeId },
-    restoredTitle: t('What the Bot changed'),
+    restoredTitle: t('Changes in this copy'),
   }
 
   if (sessionId) actions.openTabInSession(sessionId, tab, { openDock: true })

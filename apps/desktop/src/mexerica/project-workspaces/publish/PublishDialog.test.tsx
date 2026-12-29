@@ -8,6 +8,16 @@ import { record, renderUi } from '../ui-test-fixtures.tsx'
 
 import { PublishDialog } from './PublishDialog.tsx'
 
+const PREVIEW = {
+  selection: { scope: 'staged', token: 'preview-token' },
+  savedCount: 2,
+  draftCount: 1,
+  fileCount: 1,
+  files: ['feature.txt'],
+  head: 'before-save',
+}
+const previewChannel = 'project-workspaces:publish-preview'
+
 async function flush() {
   await act(async () => {
     for (let i = 0; i < 12; i++) await Promise.resolve()
@@ -26,12 +36,14 @@ test('requires a summary and shows all steps as waiting', async () => {
       assert.match(body.textContent ?? '', /Summary of the changes/)
       assert.equal((body.textContent ?? '').match(/Waiting/g)?.length, 3)
     },
+    () => Promise.resolve(PREVIEW),
   )
 })
 
 test('runs the three steps, reports progress and opens the review link', async () => {
   const seen: string[] = []
   const request = (channel: string, _team: string, input: unknown) => {
+    if (channel === previewChannel) return Promise.resolve(PREVIEW)
     seen.push(channel)
     if (channel !== 'project-workspaces:publish') return Promise.resolve(false)
     const step = (input as { step: string }).step
@@ -83,6 +95,7 @@ test('shows the active step and cancelling stops it while keeping the message', 
   const seen: { channel: string; input: unknown }[] = []
   let rejectCommit: ((error: Error) => void) | undefined
   const request = (channel: string, _team: string, input: unknown) => {
+    if (channel === previewChannel) return Promise.resolve(PREVIEW)
     seen.push({ channel, input })
     if (channel === 'project-workspaces:publish')
       return new Promise((_resolve, reject) => {
@@ -150,7 +163,7 @@ test('translates blocked files and authentication errors by kind', async () => {
       )
       assert.match(body.textContent ?? '', /Stopped/)
     },
-    () => Promise.reject(secret),
+    (channel) => (channel === previewChannel ? Promise.resolve(PREVIEW) : Promise.reject(secret)),
   )
 
   await renderUi(
@@ -163,10 +176,12 @@ test('translates blocked files and authentication errors by kind', async () => {
         /Your GitHub account can't send to this repository\. Check the connection in GitHub settings\./,
       )
     },
-    () =>
-      Promise.reject(
-        new Error('__ATLAS_API_ERROR__' + JSON.stringify({ message: 'denied', code: 'auth' })),
-      ),
+    (channel) =>
+      channel === previewChannel
+        ? Promise.resolve(PREVIEW)
+        : Promise.reject(
+            new Error('__ATLAS_API_ERROR__' + JSON.stringify({ message: 'denied', code: 'auth' })),
+          ),
   )
 
   await renderUi(
@@ -179,11 +194,85 @@ test('translates blocked files and authentication errors by kind', async () => {
         /This repository has Git settings that could send your access elsewhere\. Remove them and try again\./,
       )
     },
-    () =>
-      Promise.reject(
-        new Error(
-          '__ATLAS_API_ERROR__' + JSON.stringify({ message: 'unsafe', code: 'unsafe-config' }),
-        ),
+    (channel) =>
+      channel === previewChannel
+        ? Promise.resolve(PREVIEW)
+        : Promise.reject(
+            new Error(
+              '__ATLAS_API_ERROR__' + JSON.stringify({ message: 'unsafe', code: 'unsafe-config' }),
+            ),
+          ),
+  )
+})
+
+test('requires an explicit choice before saving everything and refreshes a stale preview', async () => {
+  const changes = { ...PREVIEW, savedCount: 0, selection: { scope: 'all', token: 'all-token' } }
+  const sent: unknown[] = []
+  const request = (channel: string, _team: string, input: unknown) => {
+    if (channel === previewChannel) return Promise.resolve(changes)
+    sent.push(input)
+
+    return Promise.reject(
+      new Error(
+        '__ATLAS_API_ERROR__' + JSON.stringify({ code: 'selection-changed', message: 'changed' }),
       ),
+    )
+  }
+
+  await renderUi(
+    <PublishDialog record={record} teamId="team" suggestedMessage="Summary" onClose={() => {}} />,
+    async ({ body, click }) => {
+      const start = [...body.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Save and send',
+      ) as HTMLButtonElement
+
+      assert.equal(start.disabled, true)
+      assert.match(body.textContent ?? '', /No changes are selected/)
+      const checkbox = body.querySelector('input[type="checkbox"]') as HTMLInputElement
+
+      await act(async () => checkbox.click())
+      await click('Save and send')
+      assert.deepEqual(sent, [
+        { id: record.id, step: 'commit', message: 'Summary', selection: changes.selection },
+      ])
+      await click('Check again')
+      assert.equal(body.querySelector('[role="checkbox"]')?.getAttribute('aria-checked'), 'false')
+    },
+    request,
+  )
+})
+
+test('retries a send from the commit already saved', async () => {
+  const seen: { step: string; expectedHead?: string }[] = []
+  const request = (channel: string, _team: string, input: unknown) => {
+    if (channel === previewChannel) return Promise.resolve(PREVIEW)
+    const step = input as (typeof seen)[number]
+
+    seen.push(step)
+    if (step.step === 'commit') return Promise.resolve({ sha: 'saved-version' })
+    if (step.step === 'push' && seen.length === 2)
+      return Promise.reject(new Error('simulated push failure'))
+
+    return Promise.resolve({})
+  }
+
+  await renderUi(
+    <PublishDialog record={record} teamId="team" suggestedMessage="Summary" onClose={() => {}} />,
+    async ({ click }) => {
+      await click('Save and send')
+      await flush()
+      await click('Send changes')
+      await flush()
+      assert.deepEqual(
+        seen.map(({ step, expectedHead }) => [step, expectedHead]),
+        [
+          ['commit', undefined],
+          ['push', 'saved-version'],
+          ['push', 'saved-version'],
+          ['review', 'saved-version'],
+        ],
+      )
+    },
+    request,
   )
 })

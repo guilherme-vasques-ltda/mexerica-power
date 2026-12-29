@@ -8,6 +8,7 @@ export type GithubGitErrorKind =
   | 'unknown'
   | 'not-github'
   | 'secret-files'
+  | 'selection-changed'
   | 'invalid-message'
   | 'unavailable'
   | 'unsafe-config'
