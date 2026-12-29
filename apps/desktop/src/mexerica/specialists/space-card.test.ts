@@ -25,6 +25,16 @@ test('a finished analysis is a card under the answer that names the Mac to open'
   assert.ok(isLiftedCardPart(part()) && isAlwaysVisiblePart(part()) && !isPlainToolPart(part()))
 })
 
+test('OpenCode’s way of naming the tool and wrapping its result is read too', () => {
+  const output = { metadata: { truncated: false }, output: JSON.stringify(answer) }
+
+  for (const toolName of ['berga_disk_space', 'nuphos-tools_berga_disk_space'])
+    assert.deepEqual(readSpaceCard(part({ toolName, output })), {
+      deviceId: 'mac',
+      label: 'Mac da Ana',
+    })
+})
+
 test('an analysis still going, a failure and another server’s tool are not', () => {
   for (const other of [
     part({ output: { ...answer, goOnWith: 1 } }),
