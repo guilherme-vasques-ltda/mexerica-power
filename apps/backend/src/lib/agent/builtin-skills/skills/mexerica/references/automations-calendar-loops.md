@@ -234,6 +234,16 @@ Loops let an Agent schedule a future check on itself when waiting for something 
 - **Change summaries (optional):** a Loop progress report or final note can end with a `## Verdict` (or `## Veredito`) section listing `- ITEM: STATE - short reason` lines; the server stores the previous snapshot (one level deep) and exposes what was added, removed, or changed to Agents and the API. Malformed sections are flagged as a contract violation instead of guessing.
 - **Safety:** waking a loop never approves new actions; normal permission cards still apply. Proposals to pause, resume, or cancel a Loop require explicit confirmation and are refused if the Loop changed after the proposal card was created.
 
+## Goals
+
+On Desktop, open **Goals** in your Agent's details or in **Automation calendar → Loops**. Choose a number to reach, whether to be at or above it or at or below it, and a deadline. For example, choose “at most 5” and Friday evening to track how many orders are late. For the pilot, use your own list in **My tasks** or choose **Manual** and enter each measured value yourself.
+
+- For a task list, the goal counts incomplete, unarchived tasks that have passed their due day or exact due time. You select the list before saving. With a deadline but no due time, a task is late after its due day in your selected time zone. Appointments are left out.
+- The goal checks the list when you save it, at the frequency you chose, when you pick **Check now** and near its deadline. A manual goal waits for the value you enter. Its history keeps the target as it was for each check.
+- **Pause** stops checks. If the list can no longer be read, its last confirmed count stays and the goal pauses. When the schedule was missed and the deadline passed, the final result is **Not verified**.
+- In the **Control tower** overview, see goals that reached their target, stalled across three checks, lost their source or need a closer look after the deadline. Choose **Done** to close a reached goal. You can open **My tasks** to verify the source.
+- Reading a goal wakes no Agent, consumes no AI and sends no messages. Other people in the team do not see the goal. The server switch for Loops also turns off Goals. Editing actions outside the goal still use their normal permissions and approvals.
+
 ## Workflows
 
 A workflow is a short sequence of steps that runs inside one project, with an Agent doing the work and a person approving when needed. On the project page, open **Workflows** to create one from a template with **New workflow**, turn it on or off, start a run with **Start run**, approve a waiting step with **Approve** or **Ask for changes**, pause, resume or cancel runs, and remove a workflow.

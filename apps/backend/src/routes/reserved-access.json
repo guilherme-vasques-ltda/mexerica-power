@@ -2,6 +2,9 @@
   "refuses": [
     "GET /agent/triggers/:triggerId/items/:itemId/quote",
     "GET /teams/:teamId/agent-triggers/:triggerId/items/:itemId/quote",
+    "GET /teams/:teamId/mexerica-home/goals",
+    "POST /teams/:teamId/mexerica-home/goals",
+    "POST /teams/:teamId/mexerica-home/goals/:goalId",
     "GET /teams/:teamId/instructions/context",
     "GET /teams/:teamId/instructions/policy",
     "PUT /teams/:teamId/instructions/context",

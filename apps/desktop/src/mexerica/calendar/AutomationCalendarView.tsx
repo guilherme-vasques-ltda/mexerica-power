@@ -175,6 +175,9 @@ export function AutomationCalendarView({
         <LoopsPanel
           teamId={teamId}
           userId={userId}
+          sessions={ownChats.filter(
+            (row) => !row.credentialSource && !row.group && row.kind !== 'channel',
+          )}
           botName={(sessionId) => sessions.get(sessionId)?.title}
           onOpenConversation={onOpenConversation}
         />

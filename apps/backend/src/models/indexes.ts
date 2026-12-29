@@ -69,6 +69,7 @@ import { setupTriggerItemIndexes } from '@/mexerica/item-jobs/store'
 import { setupTurnPauseIndexes } from '@/mexerica/turn-pause/store'
 import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupInitiativeIndexes } from '@/mexerica/bot-initiative/store'
+import { setupGoalIndexes } from '@/mexerica/goals/store'
 import { setupLoopIndexes } from '@/mexerica/loops/store'
 import { setupScheduledCheckIndexes } from '@/mexerica/scheduled-gate/once/store'
 import { setupConversationRewindIndexes } from '@/mexerica/rewind/store'
@@ -143,6 +144,7 @@ export async function setupIndexes(): Promise<void> {
     ['mexerica-turn-pauses', setupTurnPauseIndexes],
     ['mexerica-trigger-items', setupTriggerItemIndexes],
     ['mexerica-loops', setupLoopIndexes],
+    ['mexerica-goals', setupGoalIndexes],
     ['mexerica-bot-initiative', setupInitiativeIndexes],
     ['mexerica-held-messages', setupHeldMessageIndexes],
     ['mexerica-scheduled-checks', setupScheduledCheckIndexes],
