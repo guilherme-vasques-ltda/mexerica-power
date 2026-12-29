@@ -237,6 +237,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "An Agent’s details no longer show an error about teammates’ chats when sharing Agents with teammates is off on the server.",
+        "pt-BR": "Os detalhes de um Agente não mostram mais um erro sobre as conversas de colegas quando o servidor não permite compartilhar Agentes com a equipe.",
+        "pt-PT": "Os detalhes de um Agente já não mostram um erro sobre as conversas de colegas quando o servidor não permite partilhar Agentes com a equipa.",
+        "es": "Los detalles de un Agente ya no muestran un error sobre las conversaciones de compañeros cuando el servidor no permite compartir Agentes con el equipo.",
+        "es-AR": "Los detalles de un Agente ya no muestran un error sobre las conversaciones de compañeros cuando el servidor no permite compartir Agentes con el equipo.",
+        "fr": "Les détails d’un Agent n’affichent plus d’erreur sur les conversations des collègues quand le serveur ne permet pas de partager des Agents avec l’équipe.",
+        "it": "I dettagli di un Agente non mostrano più un errore sulle conversazioni dei colleghi quando il server non permette di condividere Agenti con il team.",
+        "de": "Die Details eines Agenten zeigen keinen Fehler mehr zu Gesprächen von Teammitgliedern, wenn der Server das Teilen von Agenten mit dem Team nicht erlaubt.",
+        "pl": "Szczegóły Agenta nie pokazują już błędu o rozmowach współpracowników, gdy serwer nie pozwala udostępniać Agentów zespołowi.",
+        "ru": "В сведениях об Агенте больше не появляется ошибка о разговорах коллег, когда сервер не разрешает делиться Агентами с командой.",
+        "uk": "У відомостях про Агента більше не з’являється помилка про розмови колег, коли сервер не дозволяє ділитися Агентами з командою.",
+        "id": "Detail Agen tidak lagi menampilkan kesalahan tentang percakapan rekan tim saat server tidak mengizinkan berbagi Agen dengan tim.",
+        "ja": "サーバーでエージェントをチームと共有できない場合に、エージェントの詳細でチームメンバーの会話に関するエラーが表示されなくなりました。",
+        "ko": "서버에서 에이전트를 팀과 공유할 수 없을 때 에이전트 세부 정보에 팀원의 대화에 관한 오류가 더 이상 표시되지 않습니다.",
+        "zh-CN": "当服务器不允许与团队共享智能体时，智能体详情中不再显示有关队友对话的错误。",
+        "zh-TW": "當伺服器不允許與團隊共用智慧體時，智慧體詳細資料中不再顯示有關隊友對話的錯誤。",
+        "th": "รายละเอียดของเอเจนต์ไม่แสดงข้อผิดพลาดเกี่ยวกับบทสนทนาของเพื่อนร่วมทีมอีกต่อไป เมื่อเซิร์ฟเวอร์ไม่อนุญาตให้แชร์เอเจนต์กับทีม",
+        "hi": "जब सर्वर टीम के साथ एजेंट साझा करने की अनुमति नहीं देता, तब एजेंट के विवरण में साथियों की बातचीत के बारे में त्रुटि अब नहीं दिखती।",
+        "bn": "সার্ভার টিমের সাথে এজেন্ট শেয়ার করার অনুমতি না দিলে এজেন্টের বিবরণে সহকর্মীদের কথোপকথন নিয়ে আর ত্রুটি দেখা যায় না।",
+        "ur": "جب سرور ٹیم کے ساتھ ایجنٹ شیئر کرنے کی اجازت نہیں دیتا تو ایجنٹ کی تفصیلات میں ساتھیوں کی بات چیت کے بارے میں خرابی اب نہیں دکھتی۔",
+        "gn": "Agente detalle ndohechaukavéima jejavy irũnguéra ñomongeta rehegua, pe servidor ndohejáiramo oñemoherakuã Agente equipo ndive."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "If you send a new message while an Agent waits for your approval to change a file, the old request is cancelled. Before, it could still be approved.",
         "pt-BR": "Se você manda uma mensagem nova enquanto um Agente espera sua autorização para mudar um arquivo, o pedido antigo é cancelado. Antes, ainda dava para aprovar.",
         "pt-PT": "Se enviar uma mensagem nova enquanto um Agente espera a sua autorização para alterar um ficheiro, o pedido antigo é cancelado. Antes, ainda podia ser aprovado.",
