@@ -256,8 +256,8 @@
     {
      "sessionId": "t5",
      "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
-     "title": "Planejar a promoção de Natal",
-     "firstMessage": "Planejar a promoção de Natal",
+     "title": "Planejar a promoção do mês",
+     "firstMessage": "Planejar a promoção do mês",
      "messageCount": 4,
      "createdAt": "2026-12-11T08:00:00Z",
      "lastActiveAt": "2026-12-11T08:00:00Z",
@@ -296,7 +296,7 @@
      "activitySeq": 10,
      "readSeq": 10,
      "lastMessage": {
-      "text": "Pedido 4821 conferido e enviado",
+      "text": "Pedido 4817 conferido e enviado",
       "from": "Bling Pedidos"
      },
      "faces": [
@@ -1577,7 +1577,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "Três itens venderam menos de 5 unidades no mês: caneca azul, agenda 2026 e o kit viagem. Sugiro uma promoção antes do Natal. Quer que eu prepare o texto com a Redatora?"
+       "text": "Três itens venderam menos de 5 unidades no mês: caneca azul, agenda 2026 e o kit viagem. Sugiro uma promoção nesta semana. Quer que eu prepare o texto com a Redatora?"
       }
      ]
     }
@@ -1803,7 +1803,7 @@
      "kind": "handoff",
      "name": "Estoque",
      "botId": "estoque",
-     "role": "Repor os 3 itens abaixo do mínimo\n\nPedir ao fornecedor as canecas, as agendas e os kits antes do Natal.",
+     "role": "Repor os 3 itens abaixo do mínimo\n\nPedir ao fornecedor as canecas, as agendas e os kits até sexta.",
      "originSessionId": "berga-chat",
      "createdAt": "2026-12-11T12:30:00Z"
     },
@@ -1888,7 +1888,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "Bom dia, Ana. O resumo de hoje:\n\n- **Bling Pedidos** conferiu e enviou 14 pedidos.\n- **Estoque** avisou que 3 itens estão abaixo do mínimo.\n- **Financeiro** espera a sua resposta sobre o boleto do fornecedor.\n\nPosso pedir ao Estoque para repor os itens antes do Natal."
+       "text": "Bom dia, Ana. O resumo de hoje:\n\n- **Bling Pedidos** conferiu e enviou 14 pedidos.\n- **Estoque** avisou que 3 itens estão abaixo do mínimo.\n- **Financeiro** espera a sua resposta sobre o boleto do fornecedor.\n\nPosso pedir ao Estoque para repor os itens até sexta."
       }
      ]
     },
