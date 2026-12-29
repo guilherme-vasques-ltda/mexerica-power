@@ -92,6 +92,8 @@ export type Item = {
   leavable?: boolean
   /** Why the row carries its dot, for attention navigation. */
   dot?: RowDot
+  /** When the latest pending human request was made. */
+  inputRequestedAt?: number
   /** Its run already reports a failure (the alert mark in ChatRowStatus). */
   failed?: boolean
   /** A task's project folder. */
