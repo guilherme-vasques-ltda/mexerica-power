@@ -55,10 +55,6 @@ Running several conversation reads as one batch is not available to people or Ag
 - In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
 - A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
-## Reading earlier messages on Desktop
-
-In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
-
 ## Commands on Desktop
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
@@ -179,6 +175,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
 
 ## Group Chats & Adding People
+
+**Reading earlier messages on Desktop.** In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
 
 In a group, you can see when an Agent is working on a reply to that group even if someone else owns it. This indicator never shares the Agent's private messages, tools or work in other chats. It stops while the Agent waits for an answer or approval. An older server may show the indicator only to people who can open the Agent's own conversation.
 
