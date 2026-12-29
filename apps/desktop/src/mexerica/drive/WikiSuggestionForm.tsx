@@ -7,6 +7,7 @@ import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { ModalFooter } from '../dialog/ModalLayout'
 
 import { decideWikiSuggestion, suggestWiki } from './client'
 
@@ -66,27 +67,33 @@ export function WikiSuggestionForm({ teamId, existing, onBack, onSaved }: Props)
       scrollResetKey={String(preview)}
       width={540}
       footer={
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            variant="ghost"
-            disabled={save.isPending}
-            onClick={() => (preview ? setPreview(false) : onBack())}
-          >
-            {preview ? t('Back') : t('Cancel')}
-          </Button>
-          {existing && !preview && (
-            <Button variant="secondary" disabled={save.isPending} onClick={() => commit('decline')}>
-              {t('Decline')}
+        <ModalFooter>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="ghost"
+              disabled={save.isPending}
+              onClick={() => (preview ? setPreview(false) : onBack())}
+            >
+              {preview ? t('Back') : t('Cancel')}
             </Button>
-          )}
-          <Button
-            type="submit"
-            form={form}
-            disabled={!draft.title || !draft.text || save.isPending}
-          >
-            {preview ? (existing ? t('Publish to Wiki') : t('Send for review')) : t('Preview')}
-          </Button>
-        </div>
+            {existing && !preview && (
+              <Button
+                variant="secondary"
+                disabled={save.isPending}
+                onClick={() => commit('decline')}
+              >
+                {t('Decline')}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              form={form}
+              disabled={!draft.title || !draft.text || save.isPending}
+            >
+              {preview ? (existing ? t('Publish to Wiki') : t('Send for review')) : t('Preview')}
+            </Button>
+          </div>
+        </ModalFooter>
       }
     >
       <form

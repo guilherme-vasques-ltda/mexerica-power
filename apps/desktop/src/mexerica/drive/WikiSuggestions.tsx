@@ -9,6 +9,7 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { LoadFailed } from '../../views/settings/shared'
+import { ModalFooter } from '../dialog/ModalLayout'
 
 import { decideWikiSuggestion, listWikiSuggestions } from './client'
 import { useWikiSuggestionsEnabled } from './useDriveEnabled'
@@ -76,7 +77,11 @@ function Suggestions({ teamId, userId, onClose }: Props & { onClose: () => void 
       onClose={onClose}
       title={t('Wiki suggestions')}
       width={540}
-      footer={<Button onClick={() => setEditing('new')}>{t('Suggest guidance')}</Button>}
+      footer={
+        <ModalFooter>
+          <Button onClick={() => setEditing('new')}>{t('Suggest guidance')}</Button>
+        </ModalFooter>
+      }
     >
       <div className="space-y-4 px-5 py-4 text-sm">
         <p className="text-secondary">
