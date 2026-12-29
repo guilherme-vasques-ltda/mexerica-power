@@ -80,7 +80,11 @@ export function useChatWhereYouLeftOff({
       : undefined
   const reminder = useReturnReminderCard(scope, visible)
 
-  if (!back) return reminder
+  if (!back) {
+    if (!reminder) return null
+
+    return reminder
+  }
   const { brief, since, dismiss } = back
   const first = brief.fresh[0]
   const steps = plan && brief.fresh.includes(plan.after) ? plan : null

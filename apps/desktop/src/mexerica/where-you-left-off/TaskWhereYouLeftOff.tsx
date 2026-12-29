@@ -81,7 +81,11 @@ export function useTaskWhereYouLeftOff({
       : undefined
   const reminder = useReturnReminderCard(scope, visible)
 
-  if (!back || !tab || !teamId) return reminder
+  if (!back || !tab || !teamId) {
+    if (!reminder) return null
+
+    return reminder
+  }
   const { brief, since, dismiss } = back
   const first = brief.fresh[0]
 
