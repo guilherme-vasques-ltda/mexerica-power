@@ -493,6 +493,32 @@
         "ur": "ماڈل کے انتخاب میں اب آپ پہلے سے دکھایا گیا ماڈل چن کر **لگائیں** دبا سکتے ہیں تاکہ وہی برقرار رہے۔ پہلے یہ بٹن بند رہتا تھا، اور گفتگو کو کسی دوسرے AI پر منتقل کرنے سے ماڈل بدل سکتا تھا۔",
         "gn": "Modelo poravorãme, ko'ág̃a ikatu reiporavo pe modelo ojehechaukámava ha rembopyta **Eiporu** rupive. Yma, upe votõ oñembotýnte, ha rembohasáramo ñemongeta ambue IA-pe ikatu oñemoambue pe modelo."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a team has no dashboards yet, an administrator now sees the personal dashboards left by former members and can keep them. Before, the page only offered to create the first one.",
+        "pt-BR": "Quando a equipe ainda não tem painéis, um administrador agora vê os painéis pessoais deixados por ex-membros e pode ficar com eles. Antes, a tela só oferecia criar o primeiro.",
+        "pt-PT": "Quando a equipa ainda não tem painéis, um administrador vê agora os painéis pessoais deixados por ex-membros e pode ficar com eles. Antes, o ecrã só oferecia a criação do primeiro.",
+        "es": "Cuando un equipo aún no tiene paneles, un administrador ahora ve los paneles personales que dejaron los exmiembros y puede conservarlos. Antes, la pantalla solo ofrecía crear el primero.",
+        "es-AR": "Cuando un equipo todavía no tiene paneles, un administrador ahora ve los paneles personales que dejaron los exmiembros y puede quedarse con ellos. Antes, la pantalla solo ofrecía crear el primero.",
+        "fr": "Quand une équipe n’a pas encore de tableau de bord, un administrateur voit maintenant ceux laissés par d’anciens membres et peut les garder. Avant, la page proposait seulement de créer le premier.",
+        "it": "Quando un team non ha ancora dashboard, un amministratore ora vede quelle personali lasciate dagli ex membri e può conservarle. Prima la pagina proponeva solo di creare la prima.",
+        "de": "Wenn ein Team noch keine Dashboards hat, sieht ein Administrator jetzt die persönlichen Dashboards ehemaliger Mitglieder und kann sie behalten. Vorher bot die Seite nur an, das erste zu erstellen.",
+        "pl": "Gdy zespół nie ma jeszcze dashboardów, administrator widzi teraz osobiste dashboardy byłych członków i może je zachować. Wcześniej strona proponowała tylko utworzenie pierwszego.",
+        "ru": "Если у команды ещё нет дашбордов, администратор теперь видит личные дашборды бывших участников и может их сохранить. Раньше страница предлагала только создать первый.",
+        "uk": "Якщо в команди ще немає інформаційних панелей, адміністратор тепер бачить особисті панелі колишніх учасників і може їх зберегти. Раніше сторінка пропонувала лише створити першу.",
+        "id": "Saat tim belum memiliki dasbor, administrator kini melihat dasbor pribadi yang ditinggalkan mantan anggota dan dapat menyimpannya. Sebelumnya, halaman itu hanya menawarkan untuk membuat yang pertama.",
+        "ja": "チームにダッシュボードがまだない場合でも、管理者は元メンバーが残した個人ダッシュボードを確認して引き継げるようになりました。以前は、最初の 1 つを作成する案内だけが表示されていました。",
+        "ko": "팀에 아직 대시보드가 없어도 이제 관리자는 전 구성원이 남긴 개인 대시보드를 보고 보관할 수 있습니다. 이전에는 첫 대시보드를 만들라는 안내만 표시되었습니다.",
+        "zh-CN": "当团队还没有仪表盘时，管理员现在可以看到前成员留下的个人仪表盘并保留它们。以前，页面只提示创建第一个。",
+        "zh-TW": "當團隊還沒有儀表板時，管理員現在可以看到前成員留下的個人儀表板並保留它們。以前，頁面只提示建立第一個。",
+        "th": "เมื่อทีมยังไม่มีแดชบอร์ด ผู้ดูแลจะเห็นแดชบอร์ดส่วนตัวที่อดีตสมาชิกทิ้งไว้และเก็บไว้ใช้ต่อได้ ก่อนหน้านี้หน้านี้มีเพียงตัวเลือกให้สร้างแดชบอร์ดแรก",
+        "hi": "जब टीम के पास अभी कोई डैशबोर्ड न हो, तब भी एडमिन अब पूर्व सदस्यों के छोड़े हुए व्यक्तिगत डैशबोर्ड देख सकता है और उन्हें रख सकता है। पहले पेज केवल पहला डैशबोर्ड बनाने को कहता था।",
+        "bn": "দলের এখনও কোনো ড্যাশবোর্ড না থাকলেও প্রশাসক এখন প্রাক্তন সদস্যদের রেখে যাওয়া ব্যক্তিগত ড্যাশবোর্ড দেখতে ও রেখে দিতে পারেন। আগে পাতাটি শুধু প্রথমটি তৈরি করতে বলত।",
+        "ur": "جب ٹیم کے پاس ابھی کوئی ڈیش بورڈ نہ ہو تو منتظم اب سابق ممبران کے چھوڑے ہوئے ذاتی ڈیش بورڈز دیکھ سکتا ہے اور انہیں رکھ سکتا ہے۔ پہلے صفحہ صرف پہلا ڈیش بورڈ بنانے کی پیشکش کرتا تھا۔",
+        "gn": "Peteĩ equipo ndorekóiramo gueteri cuadro de mando, administrador ohecha ko'ág̃a umi personal miembro-kue ohejava'ekue ha ikatu oñongatu. Yma, pe kuatiarogue oikuave'ẽnte ojejapo hag̃ua peteĩha."
+      }
     }
   ]
 }
