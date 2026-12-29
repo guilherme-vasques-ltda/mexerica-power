@@ -1018,6 +1018,7 @@ test('adds only reviewed topic results to the main draft and cancels a pending r
   const button = (label: string, container: Element = dom.document.body) =>
     [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)
   const review = () => dom.document.body.querySelector('[role="dialog"]')
+
   async function click(label: string, container?: Element) {
     const item = button(label, container)
 
@@ -1088,16 +1089,13 @@ test('adds only reviewed topic results to the main draft and cancels a pending r
       await render()
       await click('Quote topic results', host)
       await choose(0)
-      let finish: (rows: unknown) => void = () => assert.fail('No validation request')
+      const pendingRead = Promise.withResolvers<unknown>()
 
-      readTopicResults = () =>
-        new Promise((resolve) => {
-          finish = resolve
-        })
+      readTopicResults = () => pendingRead.promise
       await click('Add to draft', review()!)
       await render(next)
       assert.equal(review(), null)
-      await act(async () => finish(read([notes[0].messageId])))
+      await act(async () => pendingRead.resolve(read([notes[0].messageId])))
       assert.equal(frames.at(-1)?.pendingSeed, null)
     }
     assert.equal(channelPostCalls.length, postsBefore, 'only the normal composer sends')

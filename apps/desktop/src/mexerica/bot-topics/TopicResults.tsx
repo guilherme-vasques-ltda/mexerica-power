@@ -164,6 +164,7 @@ function TopicResultsReview({
         setPicked([])
         void results.refetch()
         toast.error(t('Topic results changed. Select them again.'))
+
         return
       }
       onInsert(quoteResults(selected))

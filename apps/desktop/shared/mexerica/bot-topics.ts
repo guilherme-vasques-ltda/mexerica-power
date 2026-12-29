@@ -36,6 +36,7 @@ const TOPIC_CAPABILITIES = [
   'repick_model',
   'quote_results',
 ] as const
+
 export type BotTopicCapability = (typeof TOPIC_CAPABILITIES)[number]
 export type BotTopics = {
   topics: BotTopic[]

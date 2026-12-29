@@ -809,6 +809,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       createdAt: date,
       lastActiveAt: date,
     }
+
     await agentConversations().insertMany([
       bot,
       topic,
