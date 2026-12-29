@@ -42,6 +42,7 @@ export type GithubSkillCandidate = {
   /** Links and other entries in the folder that are not installed. */
   skipped: string[]
   problem: { code: string; message: string } | null
+  ambiguous: boolean
   warnings?: SkillReadinessWarning[]
 }
 
@@ -192,6 +193,7 @@ async function candidates(scope: string, archive: RepoArchive, subpath: string |
       totalBytes: [...skill.files.values()].reduce((sum, data) => sum + data.byteLength, 0),
       skipped: (await safePreviewLabels(skipped)) ? skipped : [],
       problem,
+      ambiguous: Boolean(skill.ambiguous),
       warnings,
     }
 

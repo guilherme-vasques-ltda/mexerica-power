@@ -45,7 +45,7 @@ Reusable instruction packages that teach Agents how your team works. Skills guid
 - **Ways to add skills:**
   - Ask an Agent (**Create a skill for me**) or upload/edit files in the detail panel.
   - **Import from this computer** (or mirror continuously via **Settings → Sync my setup**).
-  - **Install & update from GitHub.**
+  - **Install & update from GitHub.** On Desktop you can also paste a single-skill instruction such as `npx skills add owner/repo --skill meeting-notes`. Mexerica reads the repository and name, shows the preview and selects only the verified match. If the name cannot be confirmed, paste the skill's GitHub folder. Click **Install** to add the selection.
   - **Link to GitHub** (when enabled, on by default): links a skill to a GitHub repo/branch/folder, tracks commits, lets you pick **Tell me and wait for my review** or **Do not check**, review changed/executable files, skip a version, or unlink.
   - **Skill packs** (on by default; the server can turn it off): official curated packs downloaded from reviewed GitHub commits (up to **50 skills** per install/update; locally edited skills are never overwritten). Current packs:
     - **Matt Pocock skills** (MIT): engineering and productivity skills for coding agents.

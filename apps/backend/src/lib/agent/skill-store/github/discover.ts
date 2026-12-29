@@ -12,6 +12,8 @@ export type DiscoveredSkill = {
   files: Map<string, Uint8Array>
   /** Set when SKILL.md lacks the frontmatter `skills add` requires. */
   malformed: boolean
+  /** Another folder in the same search has the exact same name. */
+  ambiguous?: true
 }
 
 // Search order and depths follow vercel-labs/skills `discoverSkills`.
@@ -118,15 +120,15 @@ export function discoverSkills(
     for (const container of CONTAINERS) walk(join(base, container), CONTAINER_DEPTH)
     if (found.size === 0) walk(base, FALLBACK_DEPTH)
   }
-  const seen = new Set<string>()
+  const byName = new Map<string, DiscoveredSkill>()
 
-  return [...filesByFolder(files, found)]
-    .map(([dir, own]) => readSkill(dir, own))
-    .filter((skill) => {
-      const fresh = !seen.has(skill.name)
+  for (const [dir, own] of filesByFolder(files, found)) {
+    const skill = readSkill(dir, own)
+    const first = byName.get(skill.name)
 
-      seen.add(skill.name)
+    if (first) first.ambiguous = true
+    else byName.set(skill.name, skill)
+  }
 
-      return fresh
-    })
+  return [...byName.values()]
 }

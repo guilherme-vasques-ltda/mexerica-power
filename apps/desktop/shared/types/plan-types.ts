@@ -162,6 +162,7 @@ export type GithubSkillCandidate = {
   fileCount: number
   totalBytes: number
   skipped: string[]
+  ambiguous?: boolean
   problem: { code: string; message: string } | null
 }
 

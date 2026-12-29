@@ -28,6 +28,7 @@ describe('discoverSkills', () => {
       ['docx', 'skills/.curated/docx', 'docx skill'],
       ['pdf', 'skills/pdf', 'pdf skill'],
     ])
+    expect(found.map((entry) => Boolean(entry.ambiguous))).toEqual([false, true])
     expect([...found[1]!.files.keys()]).toEqual(['SKILL.md', 'scripts/run.py'])
   })
 
