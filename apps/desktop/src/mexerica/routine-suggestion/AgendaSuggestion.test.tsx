@@ -254,3 +254,56 @@ test('a matching manual routine opens the existing one at confirmation', async (
     await app.close()
   }
 })
+
+test('trial uses the viewer calendar, skips same-day repeats and never borrows another account', () => {
+  const date = new Date('2026-11-01T03:10:00Z')
+  const timed = cases.map((item, i) => ({
+    ...item,
+    metadata: {
+      ...(item.metadata as object),
+      sentAt: i < 2 ? '2026-11-01T02:59:00Z' : date.toISOString(),
+    },
+  }))
+  const read = (zone: string, who = 'ana') => agendaSuggestion(timed, who, 'bot', ask, date, zone)
+
+  assert.equal(read('UTC'), null)
+  assert.equal(read('America/Sao_Paulo'), '3')
+  assert.equal(read('America/Sao_Paulo', 'other'), null)
+  assert.equal(
+    agendaSuggestion([...timed, ...timed.slice(2)], 'ana', 'bot', ask, date, 'America/Sao_Paulo'),
+    '3',
+  )
+})
+
+test('trial dismissal silences the intent, not other agents, without reading or scheduling', async () => {
+  const key = 'mexerica.agenda.distinctDays.ana'
+  const quiet = JSON.stringify(['agenda-quiet-until', 'team', 'ana', 'bot'])
+  const prev = cases[0]
+
+  localStorage.setItem(key, '1')
+  cases[0] = {
+    ...prev,
+    metadata: {
+      ...(prev.metadata as object),
+      sentAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+    },
+  }
+  const app = await mount('trial')
+
+  try {
+    await press('Dismiss')
+    assert.ok(Number(localStorage.getItem(quiet)) > Date.now() + 13 * 86400000)
+    assert.equal(
+      localStorage.getItem(JSON.stringify(['agenda-quiet-until', 'team', 'ana', 'other'])),
+      null,
+    )
+    await app.draw('trial-2')
+    assert.ok(!buttons().some((b) => b.textContent === 'Try once'))
+    assert.equal(reads + writes.length, 0)
+  } finally {
+    cases[0] = prev
+    localStorage.removeItem(quiet)
+    localStorage.removeItem(key)
+    await app.close()
+  }
+})

@@ -88,6 +88,8 @@ A blocked automation that never started creates no work to check. A missing quot
 
 When you ask for the same automation agenda twice, Desktop may offer a weekly summary. **Try once** lets you confirm a preview that reads your Power automation schedule for the next seven days. The preview uses no Agent balance. It shows the next time each enabled scheduled automation runs.
 
+In the optional Desktop trial, only matching requests answered on different local days within a week count. Dismissing the offer hides it for that Agent, account and team on this device for 14 days. You can still schedule it yourself.
+
 After the preview, **Choose a schedule** opens the editor. Check the Agent, instructions, time zone and next run. **Create automation** saves the schedule. If the same routine already exists, Desktop opens it. Future runs may use the Agent’s balance. An Agent running this routine can read names and times in its owner's private internal conversation while access continues. No connector contents are part of the agenda. Turning off chat suggestions hides the offer.
 
 ### Create an automation in the calendar
