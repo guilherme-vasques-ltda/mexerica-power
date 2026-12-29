@@ -3,7 +3,7 @@
 // running until the stall check (MEP-715). The request stays open: when the
 // Task runs again the step is back to running; a Task that is never resumed
 // ends as failed when its request reaches its deadline.
-import { bergaRequests, isTerminal, RUN_CRASHED } from './dispatch-store'
+import { bergaRequests, isAwaitingOutcome, isTerminal, RUN_CRASHED } from './dispatch-store'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { Collection } from 'mongodb'
@@ -48,9 +48,9 @@ export const isCrash = (end: RunEnd) => end === 'error' || end === 'timeout'
 export const isCrashed = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
   step.status === 'failed' && step.reasonCode === RUN_CRASHED
 
-/** Terminal, except a crash that may still be resumed. */
+/** A closing state may still wait for a resumed run or valid completion evidence. */
 export const isSettled = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
-  isTerminal(step.status) && !isCrashed(step)
+  isTerminal(step.status) && !isCrashed(step) && !isAwaitingOutcome(step)
 
 type Requests = Pick<Collection<BergaRequestDoc>, 'updateOne'>
 type CrashRequests = Pick<Collection<BergaRequestDoc>, 'updateOne' | 'findOne'>

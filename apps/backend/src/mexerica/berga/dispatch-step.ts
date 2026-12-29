@@ -206,7 +206,13 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
   if (doc.pausedAt && !step.repeat) return false
   const task = await getConversationBySessionId(step.sessionId)
 
-  if (!task || task.archivedAt || task.parentSessionId !== step.botId)
+  if (
+    !task ||
+    task.archivedAt ||
+    task.parentSessionId !== step.botId ||
+    task.userId !== doc.userId ||
+    task.teamId !== doc.teamId
+  )
     return setStep(doc, step, [step.status], {
       status: 'failed',
       reason: 'The job was archived or moved before it reported.',

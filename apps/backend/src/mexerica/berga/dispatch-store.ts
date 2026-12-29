@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
@@ -38,6 +39,7 @@ export type BergaStepStatus =
   | 'skipped'
 export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed' | 'missing_outcome'
 export const RUN_CRASHED = 'run_crashed'
+export const MISSING_OUTCOME = 'missing_outcome'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -171,7 +173,12 @@ const TERMINAL: ReadonlySet<BergaStepStatus> = new Set([
 ])
 
 export const isTerminal = (status: BergaStepStatus) => TERMINAL.has(status)
-export const isSatisfied = (status: BergaStepStatus) => status === 'done' || status === 'ready'
+/** A plain "ready" is intentional. Only "done" without evidence awaits another report. */
+export const isAwaitingOutcome = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
+  config.mexericaBergaOutcomes && step.status === 'ready' && step.reasonCode === MISSING_OUTCOME
+
+export const isSatisfied = (step: Pick<StoredStep, 'status' | 'reasonCode'>) =>
+  step.status === 'done' || (step.status === 'ready' && !isAwaitingOutcome(step))
 /** A step whose Task may be running now, and so may need a stop. */
 export const isLive = (step: StoredStep) =>
   step.status === 'starting' || step.status === 'running' || step.status === 'waiting'
