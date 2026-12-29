@@ -2,8 +2,9 @@
 // #3699: every change of a conversation's model is recorded, whoever made it and from where,
 // and shows as one line among the messages.
 import { agentLog } from './agent-log.ts'
+import { applyPicks, modelPicker, openModelChip } from './model-picker.ts'
 import { artifacts, until } from './processes.ts'
-import { newTask, openModelChip, pickAgent, send } from './ui.ts'
+import { newTask, pickAgent, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -90,8 +91,8 @@ export const settingsHistoryScenarios: Scenario[] = [
         await line(page, /\(a Job\)\s*changed the model .*to\s*fixture-small/).waitFor()
 
         // The person picks a model only this agent offers and the highest effort, in one go.
-        // The chip opens on the model list, with effort pinned below it.
-        await page.getByText('Context usage unavailable', { exact: true }).waitFor()
+        // The chip opens on the model list, with effort in the column beside it.
+        await page.getByTitle('Conversation usage').filter({ hasText: 'Unavailable' }).waitFor()
         await openModelChip(page)
         const search = page.getByRole('combobox', { name: 'Search models' })
 
@@ -101,11 +102,9 @@ export const settingsHistoryScenarios: Scenario[] = [
         await page.getByRole('option', { name: 'fixture-large', exact: true }).waitFor()
         await search.press('ArrowDown')
         await search.press('Enter')
+        await modelPicker(page).getByRole('radio').last().click()
+        await applyPicks(page)
         await page.getByRole('button', { name: /^Model settings: fixture-large/ }).waitFor()
-        await openModelChip(page)
-        await page.getByRole('slider').press('End')
-        await page.waitForTimeout(500)
-        await page.keyboard.press('Escape')
         await line(page, /changed the model to\s*fixture-large\s*and effort to\s*High/).waitFor()
 
         await send(page, 'Next, fast mode E2E_DELIVERY:retune-fast')

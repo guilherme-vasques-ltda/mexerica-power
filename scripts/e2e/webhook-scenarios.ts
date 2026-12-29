@@ -7,6 +7,7 @@ import { client, must } from './binding-access-scenarios.ts'
 import { REPORT_DATA } from './fixture-mcp.mjs'
 import { mcp } from './mcp-scenarios.ts'
 import { artifacts, until } from './processes.ts'
+import { openFromSearch } from './ui.ts'
 import { replyWith, webhookRequests, webhookUrl } from './webhook-receiver.ts'
 
 import type { Scenario } from './ui.ts'
@@ -16,12 +17,7 @@ import type { Page } from 'playwright-core'
 const KEY = 'Bearer e2e-webhook-key'
 
 async function openWebhooks(page: Page) {
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.keyboard.type('Team settings')
-  await page.getByRole('option', { name: 'Team settings' }).first().click()
+  await openFromSearch(page, 'Team settings')
   await page.getByRole('searchbox', { name: 'Search settings' }).fill('Webhooks')
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: /Add webhook/ }).waitFor()

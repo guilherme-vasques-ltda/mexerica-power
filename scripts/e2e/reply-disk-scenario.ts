@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { fixtureRuntimeId } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
-import { laptopOnline, LAPTOP } from './laptop-fixture.ts'
+import { diskPressure, laptopOnline, LAPTOP } from './laptop-fixture.ts'
 import { artifacts } from './processes.ts'
 import { pickInRow, pickInSubmenu, settingButton } from './ui.ts'
 
@@ -55,7 +55,7 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
   let switched = false
   let deletionStatus: number
   let deletionOk: boolean
-  const warning = page.getByRole('status').filter({ hasText: 'disk is almost full (91%)' })
+  const warning = diskPressure(page, LAPTOP, 91)
   const cancel = page.getByRole('button', { name: 'Cancel reply' })
   const editor = page.locator('[contenteditable="true"]').last()
   const showReply = async () => {

@@ -4,7 +4,7 @@ import { agentEvents, agentLog } from './agent-log.ts'
 import { must } from './binding-access-scenarios.ts'
 import { checkDockToggleClear } from './chat-presentation.ts'
 import { artifacts, until } from './processes.ts'
-import { openBotTask, pickInRow, send, setBotDetails } from './ui.ts'
+import { openBotTask, pickInRow, send, setBotDetails, USAGE_LIMIT } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -52,7 +52,7 @@ export const botTurnScenarios: Scenario[] = [
       await task.getByRole('textbox').last().click()
       await page.keyboard.type(`Out of usage E2E_USAGE_LIMIT ${marker}`)
       await page.keyboard.press('Enter')
-      await task.getByText('You’ve hit your usage limit').last().waitFor()
+      await task.getByText(USAGE_LIMIT).last().waitFor()
       await task.getByRole('button', { name: 'Switch AI' }).click()
       const lists = page.getByRole('menu')
 

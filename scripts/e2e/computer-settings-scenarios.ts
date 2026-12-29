@@ -6,7 +6,7 @@ import { hostname } from 'node:os'
 import { join } from 'node:path'
 
 import { artifacts, until } from './processes.ts'
-import { openComputers, shootBothThemes } from './ui.ts'
+import { openComputers, openFromSearch, shootBothThemes } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -25,14 +25,9 @@ async function openSettings(page: Page) {
   await page.getByRole('switch', { name: 'Install updates automatically' }).waitFor()
 }
 
-/** This computer's Updates page, through ⌘K's User settings. */
+/** This computer's Updates page, through ⌘K's Settings. */
 async function openUpdates(page: Page) {
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.getByRole('combobox', { name: 'Search Agents and jobs' }).fill('User settings')
-  await page.getByRole('option', { name: 'User settings' }).first().click()
+  await openFromSearch(page, 'Settings')
   await page.getByRole('navigation').getByText('Updates', { exact: true }).click()
 }
 

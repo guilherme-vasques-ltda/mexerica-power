@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { client, joinAsAdmin, must } from './binding-access-scenarios.ts'
 import { startDesktop } from './desktop.ts'
 import { artifacts } from './processes.ts'
+import { openFromSearch } from './ui.ts'
 
 import type { Client } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
@@ -21,12 +22,7 @@ async function viewerDomainPublic(stack: Stack, as: Client) {
 }
 
 async function openTeamGeneral(page: Page) {
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.getByRole('combobox', { name: 'Search Agents and jobs' }).fill('Team settings')
-  await page.getByRole('option', { name: 'Team settings' }).first().click()
+  await openFromSearch(page, 'Team settings')
   await page.getByText("Manage your team's name and icon.", { exact: true }).waitFor()
 }
 

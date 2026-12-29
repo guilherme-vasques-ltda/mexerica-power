@@ -3,7 +3,7 @@
 import { updateBot } from '../bot-access-db.ts'
 import { me } from '../box-scenarios.ts'
 import { joinTeam } from '../dashboard-scenarios.ts'
-import { LAPTOP, laptopOnline } from '../laptop-fixture.ts'
+import { diskPressure, LAPTOP, laptopOnline } from '../laptop-fixture.ts'
 import { rest } from '../leave-helpers.ts'
 import { artifacts } from '../processes.ts'
 import {
@@ -79,7 +79,7 @@ async function stopsAbove(page: Page, bar: Locator) {
 /** On a computer whose disk is almost full, a status banner sits on the composer (#3181). */
 async function shootBanner(page: Page, stack: Stack, cdp: CDPSession) {
   const goOffline = await laptopOnline(stack, { diskPercent: 93 })
-  const banner = page.getByRole('status').filter({ hasText: 'disk is almost full' })
+  const banner = diskPressure(page, LAPTOP, 93)
   const pick = async (runtime: string, agent: RegExp) => {
     await (await settingButton(page, /^AI:/)).click()
     await pickInRow(page, runtime, agent)

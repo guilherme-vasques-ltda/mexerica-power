@@ -1,16 +1,17 @@
-// #3427: the model chip opens one picker, with the effort slider, whether or not the Task has started.
+// #3427: the model chip opens one picker, with the effort levels, whether or not the Task has started.
 import { agentEvents } from './agent-log.ts'
+import { modelPicker } from './model-picker.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, pickAgent, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
-/** Opens the model chip, captures the whole window in light theme, and says whether the effort slider shows. */
+/** Opens the model chip, captures the whole window in light theme, and says whether the effort levels show. */
 async function openChip(page: Page, shot: string) {
   await page.getByRole('button', { name: /^Model settings/ }).click()
-  const effortCard = await page
-    .getByRole('slider')
+  const effortCard = await modelPicker(page)
+    .getByRole('radiogroup', { name: 'Effort' })
     .waitFor({ timeout: 10_000 })
     .then(() => true)
     .catch(() => false)
@@ -52,7 +53,7 @@ export const effortCardScenarios: Scenario[] = [
         await newTask(page)
         await pickAgent(page, 'E2E fixture agent')
         if (!(await openChip(page, 'effort-card-new-task')))
-          throw new Error('A new Task opened the picker without its effort slider')
+          throw new Error('A new Task opened the picker without its effort levels')
         await send(page, 'Hold on E2E_HOLD E2E_DELIVERY:effort-held')
         await until('the held turn to start', async () =>
           agentEvents(stack).includes('start E2E_DELIVERY:effort-held'),
@@ -63,7 +64,7 @@ export const effortCardScenarios: Scenario[] = [
         await until('the held turn to be cancelled', async () =>
           agentEvents(stack).includes('cancelled E2E_DELIVERY:effort-held'),
         )
-        if (!started) throw new Error('A started Task opened the picker without its effort slider')
+        if (!started) throw new Error('A started Task opened the picker without its effort levels')
       } finally {
         await stopOffering()
         await page.evaluate((previous) => {
