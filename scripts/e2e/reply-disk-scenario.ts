@@ -99,7 +99,8 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
       ])
 
       if (!p || !w || !e || !c) throw new Error('A required control has no visible box')
-      if (p.y + p.height > w.y + 1 || w.y + w.height > e.y + 1)
+      // The warning on top, then the reply, which stays joined to the composer.
+      if (w.y + w.height > p.y + 1 || p.y + p.height > e.y + 1)
         throw new Error(
           `Overlapping reply, warning or editor at ${name}: ${JSON.stringify({ p, w, e })}`,
         )
