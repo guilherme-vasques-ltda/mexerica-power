@@ -61,6 +61,9 @@ export function parseTodoistAccount(value: unknown): TodoistAccount | null {
     name: row.name,
     status: row.status,
     readOnly: row.readOnly,
+    ...(text(row.accountKey) && { accountKey: row.accountKey }),
+    ...(text(row.accessRevision) && { accessRevision: row.accessRevision }),
+    ...(yesNo(row.canDelete) && { canDelete: row.canDelete }),
     bots,
     ...(yesNo(row.newBots) ? { newBots: row.newBots } : {}),
     allProjects: row.allProjects,
@@ -161,6 +164,7 @@ export function parseTodoistState(value: unknown): TodoistState | null {
 
   return {
     available: row.available,
+    ...(row.draftAccess === true ? { draftAccess: true as const } : {}),
     ...(row.openTasks === true ? { openTasks: true as const } : {}),
     ...(row.botAccess === true ? { botAccess: true as const } : {}),
     bots,

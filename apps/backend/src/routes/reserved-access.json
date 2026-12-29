@@ -777,6 +777,7 @@
     "GET /teams/:teamId/todoist",
     "PUT /teams/:teamId/todoist/bots/:botId",
     "POST /teams/:teamId/todoist/complete",
+    "PUT /teams/:teamId/todoist/draft-access",
     "DELETE /teams/:teamId/todoist/connections/:purpose",
     "GET /teams/:teamId/todoist/connections/:purpose/projects",
     "PUT /teams/:teamId/todoist/new-bots",

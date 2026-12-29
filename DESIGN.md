@@ -115,6 +115,8 @@ Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previst
 
 O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
 
+Uma conexão aberta pela menção do Todoist mantém a [caixa de mensagem](design/chat-compositor.md) no lugar e pede a [confirmação de acesso](design/conectores.md) antes de voltar ao rascunho.
+
 ## 7. Texto
 
 O app fala com quem não programa: frase curta, voz ativa, uma frase de explicação.
