@@ -42,7 +42,9 @@ async function readable(scope: Scope) {
     conversation.memberArchivedAt?.[scope.viewer] ||
     conversation.botTopicOf ||
     conversation.external ||
-    conversation.metadata?.trigger?.id ||
+    (conversation.metadata &&
+      'trigger' in conversation.metadata &&
+      conversation.metadata.trigger) ||
     isBerga(conversation) ||
     isSkybergaChat(conversation)
   )
