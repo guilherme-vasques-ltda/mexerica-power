@@ -11,7 +11,7 @@ final class AgeCheck {
     private(set) var asking = false
     /// Nothing of the app shows before the first answer.
     private(set) var waiting: Bool
-    @ObservationIgnored private var last: AgeAnswer?
+    @ObservationIgnored private var answered = false
     @ObservationIgnored let policy: AgeCheckPolicy
     @ObservationIgnored private let read: @MainActor (AgeCheckPolicy) async -> AgeAnswer
 
@@ -51,15 +51,14 @@ final class AgeCheck {
 
     /// On opening, however many windows do, and on coming back while the system gave no answer.
     func start() async {
-        guard last == nil || last == .unavailable else { return }
-        await check()
+        if !answered { await check() }
     }
 
     func check() async {
         guard policy.isOn, !asking else { return }
         asking = true
         let answer = await read(policy)
-        last = answer
+        answered = answer != .unavailable
         verdict = policy.verdict(answer)
         waiting = false
         asking = false
