@@ -25,16 +25,6 @@ mock.module('../../components/useReadyUpdate', () => ({
   useReadyUpdate: () => update,
   useUpdaterState: () => ({ kind: 'idle' }),
 }))
-mock.module('../../components/useChangelog', () => ({
-  useChangelog: () => ({
-    entries: [],
-    unread: false,
-    markSeen: () => {},
-    readerEntry: null,
-    openEntry: () => {},
-    closeReader: () => {},
-  }),
-}))
 
 const { AppRail } = await import('./AppRail')
 const { createRoot } = await import('react-dom/client')

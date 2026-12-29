@@ -57,17 +57,6 @@ export type MfaSetup = { secret: string; otpauthUrl: string }
 
 export * from './personal-credentials.ts'
 
-export type ChangelogEntry = {
-  slug: string
-  title: string
-  summary: string
-  date: string
-  coverUrl: string
-  url: string
-}
-
-export type ChangelogState = { kind: 'unavailable' } | { kind: 'ready'; entries: ChangelogEntry[] }
-
 /** Compatibility with older servers; never used to restrict access. */
 export type TeamBillingSummary = { activated: boolean; active: boolean }
 

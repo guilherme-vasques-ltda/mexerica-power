@@ -108,7 +108,7 @@ On by default on a server that keeps Agents' files; the server administrator can
 
 ## Computers (`Settings → Computers & AI`)
 
-On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. Otherwise **Computers** opens settings; a supported cloud computer you manage can offer **Free space**, which asks before clearing caches. The warning goes away when the reading returns to normal or stops being live.
+On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. Otherwise **Computers** opens settings; a supported cloud computer you manage can offer **Free space**, which asks before clearing caches; and on your own Mac, **See space** opens the Maintenance Agent. The warning goes away when the reading returns to normal or stops being live.
 
 **On Windows:** if DeepSeek sign-in stopped before it finished, update Mexerica on the computer running it and sign in again. The update also makes Codex startup errors easier to read on systems using Chinese, Japanese or Korean text.
 
@@ -116,6 +116,15 @@ On Desktop, a live near-full disk reading is shown once above the message box. I
 - **Server memory:** the server can reduce the memory it uses for finished replies after 15 minutes of inactivity by default. Administrators can change the delay or turn it off. This does not pause the computer, move the conversation, or change how AI running on your computer keeps its working context.
 - **Long pauses:** after four hours without activity by default, the server releases its local copy of the conversation's working state. It does not delete messages or close the saved conversation. Send your next message as usual. A server administrator can extend this delay or turn it off.
 - **Idle conversations sleep (on by default):** after 30 minutes without activity, the AI program of a conversation stops and frees the computer's or server's memory. Nothing to do: the next message starts it again with the same history, and that first reply can take a few seconds longer. A conversation that is answering, waiting for an approval or running a background task stays awake, and the Agent's schedules still run. A server administrator can turn this off for everyone.
+
+### What Takes Space on Your Mac (Maintenance Agent)
+
+- The **Maintenance Agent** is in no Agent list. It sleeps until you choose **See space**, in the full-disk notice or on your own Mac's card in **Settings → Computers & AI**, or until you ask Berga what fills your Mac.
+- It looks at known places (developer tool caches, builds, Downloads, work folders of AI programs, virtual machines, simulators, AI models) and lists each with the reason, the time without changes and the most it could give back. A large Mac takes a few minutes: the list grows as places are measured, and closing the window stops it. Three groups: **Can be made again** (unchanged for more than 5 days), **In use lately** and **Only you can decide**.
+- **Codex, Claude, Capy, Devin and Cursor are listed apart:** chats, project copies (worktrees), work folders and other files. It counts the chats and project folders, how many are unchanged for more than 5 days, and, for the folders, how many are **With work that exists only on this Mac** (changes, commits or stashes that no remote has), **With no known copy anywhere else** (outside Git) and **Could not be checked**. **View details** explains this in Git's words and, only on the measured Mac itself, lists the folders with work only there; those names go neither to the server nor to Berga. Git only reads and never uses the network, so it goes by the last time the folder talked to its remote. Devin keeps its chats in one database, which shows a size and no count.
+- **It removes nothing.** There is no cleanup yet, and it has no AI, terminal or conversation of its own. Sizes, ages, counts and kinds of place go to your server; names of files, folders and projects never leave the Mac. macOS may ask before it reads Downloads. Docker Desktop's data is not measured.
+- **What it did** keeps your analyses for 90 days, with who asked, you or Berga. Only you see them. **Maintenance Agent on** turns it off; Berga cannot call it while it is off.
+- Only your own Mac, signed in to your account, on an updated Desktop. Windows and Linux are not covered yet, and the phone apps have no screen for it: ask Berga there. A server administrator can turn it off.
 
 ### Moving a Conversation With Its Files (Desktop)
 
