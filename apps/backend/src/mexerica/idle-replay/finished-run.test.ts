@@ -2,6 +2,7 @@
 import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
+import { setImmediate } from 'node:timers/promises'
 
 import { useRedis } from '@/lib/test/doubles/redis'
 
@@ -11,6 +12,7 @@ const { appendAgentRunDone, appendAgentRunFrame, appendAgentRunTurnComplete, fin
   await import('@/routes/agent/run-frames')
 const { agentRuns, createAgentRun, registerAgentRun } = await import('@/routes/agent/run-registry')
 const { streamAgentRunResponse } = await import('@/routes/agent/run-stream')
+const { relieveFinishedRun } = await import('./sweeper')
 
 const frame = (payload: object) => `data: ${JSON.stringify(payload)}\n\n`
 const shot = 'A'.repeat(300_000)
@@ -48,9 +50,28 @@ const parse = (body: string) =>
     .split('\n\n')
     .filter((line) => line.startsWith('data: '))
     .map((line) => JSON.parse(line.slice('data: '.length)) as Record<string, unknown>)
-const settle = () => Bun.sleep(100)
 
-test('a saved turn is packed as it ends, and a client that dropped resumes at its cursor', async () => {
+test('a client that dropped as the turn ended resumes with every frame whole', async () => {
+  const run = turn()
+  const reader = streamAgentRunResponse(run).body!.getReader()
+
+  await reader.read()
+  await reader.cancel()
+  end(run)
+  const full = [...run.frames]
+  const relief = relieveFinishedRun(run, 300)
+
+  await Bun.sleep(200)
+  expect(parse(await streamAgentRunResponse(run, 1).text())).toEqual(parse(full.slice(1).join('')))
+  // Reading starts the wait again.
+  await Bun.sleep(200)
+  expect(run.frames).toEqual(full)
+  await relief
+  expect(run.idleReplay!.candidate()).toBe(false)
+  agentRuns.delete(run.key)
+})
+
+test('after the wait a saved turn is packed, and a client still resumes at its cursor', async () => {
   const run = turn()
   const reader = streamAgentRunResponse(run).body!.getReader()
 
@@ -59,7 +80,7 @@ test('a saved turn is packed as it ends, and a client that dropped resumes at it
   end(run)
   const full = [...run.frames]
 
-  await settle()
+  await relieveFinishedRun(run, 0)
   expect(run.idleReplay!.candidate()).toBe(false)
   const resumed = parse(await streamAgentRunResponse(run, 1).text())
 
@@ -76,6 +97,26 @@ test('a saved turn is packed as it ends, and a client that dropped resumes at it
   agentRuns.delete(run.key)
 })
 
+test('a client that comes back while a turn is being trimmed stops it', async () => {
+  const run = turn()
+
+  for (let i = 0; i < 9; i++)
+    appendAgentRunFrame(
+      run,
+      frame({ type: 'tool-output-available', toolCallId: `${i}`, output: shot }),
+    )
+  end(run)
+  const full = [...run.frames]
+  const relief = relieveFinishedRun(run, 0)
+
+  while (run.frames[1] === full[1]) await setImmediate()
+  streamAgentRunResponse(run)
+  await relief
+  expect(run.frames.at(-4)).toBe(full.at(-4)!)
+  expect(run.idleReplay!.candidate()).toBe(true)
+  agentRuns.delete(run.key)
+})
+
 test('a slow reader attached as the turn ends still gets every frame whole', async () => {
   const run = turn()
   const response = streamAgentRunResponse(run)
@@ -83,7 +124,7 @@ test('a slow reader attached as the turn ends still gets every frame whole', asy
   end(run)
   const full = [...run.frames]
 
-  await settle()
+  await relieveFinishedRun(run, 0)
   expect(parse(await response.text())).toEqual(parse(full.join('')))
   agentRuns.delete(run.key)
 })
@@ -97,7 +138,7 @@ test('a turn that was not saved, or still waits on a decision, keeps its full fr
   end(waiting)
   const full = [unsaved, waiting].map((run) => ({ run, frames: run.frames, copy: [...run.frames] }))
 
-  await settle()
+  await Promise.all([unsaved, waiting].map((run) => relieveFinishedRun(run, 0)))
   for (const { run, frames, copy } of full) {
     expect(run.frames).toBe(frames)
     expect(run.frames).toEqual(copy)

@@ -1,10 +1,13 @@
+import { CLEANUP_RESULTS } from './disk-cleanup.ts'
 import { DISK_AREAS } from './disk-space.ts'
 
+import type { Cleanup } from './disk-cleanup.ts'
 import type { DiskAreaId, DiskItem, DiskParts, DiskReport } from './disk-space.ts'
 
 /**
  * Specialists: Bots in no list, called when needed. A server announces the Maintenance Bot as
- * `maintenance: 1` on /mexerica-specialists/capabilities; without it, nothing shows.
+ * `maintenance: 1` on /mexerica-specialists/capabilities; without it, nothing shows. `cleanup: 1`
+ * says the person may also approve removing what tools make again.
  */
 const PATH = '/mexerica-specialists'
 const ID = /^[\w-]{1,64}$/u
@@ -25,7 +28,19 @@ export type MaintenanceRun = {
   at: string
 }
 
-export type Maintenance = { on: boolean; runs: MaintenanceRun[] }
+/** What the person approved removing. Kept without names or paths, like an analysis. */
+export type MaintenanceCleanup = Cleanup & {
+  id: string
+  device: { id: string; label: string }
+  at: string
+}
+
+export type Maintenance = {
+  on: boolean
+  runs: MaintenanceRun[]
+  /** Empty on a server from before the cleanup. */
+  cleanups: MaintenanceCleanup[]
+}
 
 const invalid = () => new Error('Invalid reply')
 
@@ -107,10 +122,36 @@ export function parseRun(value: unknown): MaintenanceRun {
   }
 }
 
+function parseCleanup(value: unknown): MaintenanceCleanup {
+  const body = record(value)
+  const device = record(body.device)
+  const at = text(body.at)
+
+  if (Number.isNaN(Date.parse(at))) throw invalid()
+
+  return {
+    id: text(body.id),
+    device: { id: text(device.id), label: text(device.label) },
+    freeBefore: number(body.freeBefore),
+    freeAfter: number(body.freeAfter),
+    items: list(body.items).flatMap((each) => {
+      const { id, result: came } = record(each)
+      const result = CLEANUP_RESULTS.find((known) => known === came)
+
+      return isArea(id) && result ? [{ id, result }] : []
+    }),
+    at,
+  }
+}
+
 export function parseMaintenance(value: unknown): Maintenance {
   const body = record(value)
 
-  return { on: body.on === true, runs: list(body.runs).map(parseRun) }
+  return {
+    on: body.on === true,
+    runs: list(body.runs).map(parseRun),
+    cleanups: list(body.cleanups ?? []).map(parseCleanup),
+  }
 }
 
 const at = (path: string, teamId: string) => {
@@ -119,8 +160,20 @@ const at = (path: string, teamId: string) => {
   return `${PATH}${path}?teamId=${encodeURIComponent(teamId)}`
 }
 
+const offers = async (request: Request) =>
+  record(await request('GET', `${PATH}/capabilities`).catch(() => null))
+
 export const readMaintenanceOffer = async (request: Request) =>
-  record(await request('GET', `${PATH}/capabilities`).catch(() => null)).maintenance === 1
+  (await offers(request)).maintenance === 1
+
+export const readCleanupOffer = async (request: Request) => (await offers(request)).cleanup === 1
+
+export const reportCleanup = (
+  request: Request,
+  teamId: string,
+  deviceId: string,
+  cleanup: Cleanup,
+) => request('POST', at('/maintenance/cleanups', teamId), { deviceId, ...cleanup })
 
 export const readMaintenance = async (request: Request, teamId: string) =>
   parseMaintenance(await request('GET', at('/maintenance', teamId)))

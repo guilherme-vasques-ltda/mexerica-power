@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { setImmediate } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { gzip, gunzipSync } from 'node:zlib'
 
@@ -28,13 +29,18 @@ export function createIdleReplay() {
     },
     /**
      * Large tool inputs and results go, as in the Redis copy: the transcript-tail frame, kept
-     * whole, replaces them in the client. Every frame keeps its place.
+     * whole, replaces them in the client. Every frame keeps its place. Other work runs between
+     * two frames, and it stops once `idle` says somebody is reading.
      */
-    trim() {
+    async trim(idle: () => boolean) {
       if (!this.persisted || packed) return
-      for (const [index, frame] of frames.entries()) {
+      const original = frames
+
+      for (const [index, frame] of original.entries()) {
         if (frame.length <= RUN_STREAM_FRAME_MAX_BYTES) continue
-        if (frameType(frame)?.startsWith('tool-')) frames[index] = replayFrame(frame)
+        await setImmediate()
+        if (!idle()) return
+        if (frameType(frame)?.startsWith('tool-')) original[index] = replayFrame(frame)
       }
     },
     candidate() {

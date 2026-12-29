@@ -6,6 +6,7 @@ import { useToolApproval } from '../../components/channels/useToolApproval'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { FileChanges } from './FileChanges'
 import { saysWhatItAsks, whatItAsks } from './what-it-asks'
 
 import type { AskedRequest } from './what-it-asks'
@@ -83,23 +84,21 @@ function ExpiredRow({
     <li data-expired-approval={approval.waitId} className="flex flex-col gap-1.5 py-2 last:pb-0">
       {named && (
         <p className="break-words text-[13px] text-main">
-          {asks.action ??
-            (known
-              ? t('Needs your OK before it continues. Nothing runs before that.')
-              : t('There is no way to tell what this request was.'))}
+          {known ? asks.action : t('There is no way to tell what this request was.')}
         </p>
       )}
       {named && asks.said && (
         <p className="break-words text-[12.5px] text-secondary">{asks.said}</p>
       )}
       <p className="text-[12px] text-tertiary">{[botName, when].filter(Boolean).join(' · ')}</p>
-      {named && (asks.command !== undefined || asks.details !== undefined) && (
+      {named && (asks.command ?? asks.changes ?? asks.details) !== undefined && (
         <details className="text-[12px] text-secondary">
           <summary className="w-fit cursor-pointer">{t('View details')}</summary>
           <div className="mt-1.5">
             {asks.command !== undefined && (
               <CodeSection label={t('Command|noun')} value={asks.command} />
             )}
+            {asks.changes && <FileChanges changes={asks.changes} />}
             {asks.details !== undefined && <CodeSection label={t('Input')} value={asks.details} />}
           </div>
         </details>

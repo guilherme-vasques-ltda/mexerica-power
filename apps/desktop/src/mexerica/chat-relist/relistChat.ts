@@ -1,16 +1,45 @@
 import { api } from '../../api.ts'
 import { publishRuntimeStates } from '../../lib/agentRuntimeStates.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { readAgain } from '../../lib/query/readAgain.ts'
 import { PAGE_ROWS } from '../conversation-lifecycle/sharedListing.ts'
+
+import { readNews } from './readNews.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { QueryClient } from '@tanstack/react-query'
 
 // A row changed elsewhere without new activity (archived, renamed, settled) shows only in a full
-// list, so a chat opened this long after the last one still asks for it.
+// list. The server's push asks for one (relistRow); for what the push missed, or a server without
+// it, so does a chat opened this long after the last one.
 const EVERY_PAGE_MS = 5 * 60_000
 const started = Date.now()
 const everyPageAt = new Map<string, number>()
+
+const placeOf = (client: QueryClient, teamId: string, sessionId: string) =>
+  (client.getQueryData<AgentConversation[]>(queryKeys.agentSessions(teamId)) ?? []).findIndex(
+    (row) => row.sessionId === sessionId,
+  )
+
+/**
+ * Reads every page again when a row the poll cannot reach changed on another device: one listed
+ * past the first page, or one restored that is not listed. A burst reads once, then once more.
+ * New activity brings its row to the first pages, so those are read, now instead of on the poll.
+ */
+export async function relistRow(
+  client: QueryClient,
+  teamId: string,
+  sessionId: string,
+  change: 'changed' | 'restored' | 'activity',
+) {
+  if (change === 'activity') return readNews(client, queryKeys.agentSessions(teamId))
+  const place = placeOf(client, teamId, sessionId)
+
+  if (place >= PAGE_ROWS || (place < 0 && change === 'restored')) {
+    everyPageAt.set(teamId, Date.now())
+    await readAgain(client, { queryKey: queryKeys.agentSessions(teamId) })
+  }
+}
 
 /**
  * Lists the team's Chats again after one of them opened or ended its turn, from the first pages
@@ -23,10 +52,7 @@ export async function relistChat(client: QueryClient, teamId: string, sessionId:
 
     return client.invalidateQueries({ queryKey })
   }
-  const place = () =>
-    (client.getQueryData<AgentConversation[]>(queryKey) ?? []).findIndex(
-      (row) => row.sessionId === sessionId,
-    )
+  const place = () => placeOf(client, teamId, sessionId)
 
   if (Date.now() - (everyPageAt.get(teamId) ?? started) >= EVERY_PAGE_MS) return everyPage()
   // Only past this place can the row be on a page that is not read again.
@@ -63,6 +89,7 @@ async function readRow(teamId: string, sessionId: string) {
   if (detail.runtimeState) publishRuntimeStates([[sessionId, detail.runtimeState]])
 
   return {
+    title: detail.title,
     activeRun: detail.activeRun,
     lastActiveAt: detail.lastActiveAt,
     activitySeq: detail.activitySeq,

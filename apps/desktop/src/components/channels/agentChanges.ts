@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
+import { relistRow } from '../../mexerica/chat-relist/relistChat.ts'
 
 import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query'
 
@@ -14,6 +15,7 @@ type Change = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  listedRow?: 'changed' | 'restored' | 'activity'
 }
 
 // Teams whose push stream is up. Any other team's chats poll: before the first connect, while
@@ -46,7 +48,7 @@ type Cached = { agents?: { sessionId: string }[] } | undefined
  */
 export function applyChange(
   client: QueryClient,
-  { teamId, sessionId, connected: up, groupPhotoChanged }: Change,
+  { teamId, sessionId, connected: up, groupPhotoChanged, listedRow }: Change,
 ) {
   if (up !== undefined) {
     // Told again what it already knows (every view that asks to follow hears it): nothing to read.
@@ -58,6 +60,9 @@ export function applyChange(
   // Older rows beyond the first page also need to catch up after a photo change.
   if (groupPhotoChanged)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+  if (sessionId && listedRow) void relistRow(client, teamId, sessionId, listedRow)
+  // Only a list shows it: an open chat was told of the message itself.
+  if (listedRow === 'activity') return
 
   const shown: QueryFilters = {
     queryKey: [...queryKeys.team(teamId), 'channel'],

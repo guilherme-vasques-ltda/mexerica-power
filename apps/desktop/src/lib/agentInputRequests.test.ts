@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
 
-import { openInputRequests, openQuestionCount } from './agentInputRequests.ts'
+import { openInputRequests, openQuestionCount, waitingKey } from './agentInputRequests.ts'
 
 test('only open requests are listed, oldest first', () => {
   assert.deepEqual(openInputRequests({}), [])
@@ -31,4 +31,29 @@ test('a row counts its open questions beside the title only when there are sever
   assert.equal(openQuestionCount(1), null)
   assert.equal(openQuestionCount(2), '2 questions')
   assert.equal(openQuestionCount(7), '7 questions')
+})
+
+test('a snooze that ends changes the waiting key, though no conversation does', () => {
+  const now = Date.parse('2026-10-27T10:00:00Z')
+  const question = { category: 'decision', question: '?', askedAt: '2026-10-27T09:00:00Z' }
+  const conversations = [
+    { inputRequests: [{ ...question, id: 'a', status: 'open' as const }] },
+    {
+      inputRequests: [
+        {
+          ...question,
+          id: 'b',
+          status: 'open' as const,
+          snoozedUntil: new Date(now + 1000).toISOString(),
+        },
+      ],
+    },
+    {},
+  ]
+
+  mock.timers.enable({ apis: ['Date'], now })
+  assert.equal(waitingKey(conversations), 'a')
+  mock.timers.setTime(now + 1000)
+  assert.equal(waitingKey(conversations), 'a,b')
+  mock.timers.reset()
 })

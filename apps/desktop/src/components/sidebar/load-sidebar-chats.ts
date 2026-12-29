@@ -21,29 +21,41 @@ type ReadPage = (options: {
  * Given the rows `listed` before, it reads only each listing's first page (#4710). A chat
  * changes page only by new activity, which brings it to the first page; an archive, Undo or
  * rename edits the listed rows directly and lists again in full.
+ *
+ * A listing of more than one page gives its newest rows to `onNewest` before the later pages.
  */
 export async function loadSidebarChats(
   readPage: ReadPage,
   isCurrent: () => boolean,
   listed?: AgentConversation[],
+  onNewest?: (rows: AgentConversation[]) => void,
 ): Promise<AgentConversation[] | null> {
-  const conversations = new Map<string, AgentConversation>()
-  // Rows at or before this time may sit on a page not read again.
-  let unread = -Infinity
-
   // Side by side, so the list waits for the slowest listing and not for all four in turn.
+  const firstPages = LISTINGS.map((listing) => readListing(readPage, listing, isCurrent, true))
+
+  if (onNewest && !listed)
+    void Promise.all(firstPages).then(
+      (reads) => {
+        if (isCurrent() && reads.some((read) => read?.cursor)) onNewest(newestRows(reads))
+      },
+      // The listing below fails with it.
+      () => {},
+    )
   const reads = await Promise.all(
-    LISTINGS.map((listing) => readListing(readPage, listing, isCurrent, Boolean(listed))),
+    firstPages.map(async (firstPage, index) => {
+      const read = await firstPage
+
+      if (!read?.cursor || listed) return read
+      const rest = await readListing(readPage, LISTINGS[index]!, isCurrent, false, read.cursor)
+
+      return rest && { ...rest, rows: [...read.rows, ...rest.rows] }
+    }),
   )
 
-  for (const read of reads) {
-    if (!read) return null
-    for (const conversation of read.rows) {
-      if (!conversations.has(conversation.sessionId))
-        conversations.set(conversation.sessionId, conversation)
-    }
-    unread = Math.max(unread, read.unread)
-  }
+  if (reads.includes(null)) return null
+  const conversations = merged(reads)
+  // Rows at or before this time may sit on a page not read again.
+  const unread = Math.max(...reads.map((read) => read?.unread ?? -Infinity))
 
   // A listed row missing from the first pages is gone, unless a later page may still hold it.
   for (const row of listed ?? []) {
@@ -52,8 +64,53 @@ export async function loadSidebarChats(
   }
 
   // Agents and group chats share one list (Chats), newest activity first.
-  return [...conversations.values()].sort((a, b) => activityTime(b) - activityTime(a))
+  return byActivity(conversations)
 }
+
+type Read = { rows: AgentConversation[]; unread: number; cursor?: string }
+
+/** The listings' rows, each once: its first copy. */
+function merged(reads: (Read | null)[]): Map<string, AgentConversation> {
+  const conversations = new Map<string, AgentConversation>()
+
+  for (const conversation of reads.flatMap((read) => read?.rows ?? []))
+    if (!conversations.has(conversation.sessionId))
+      conversations.set(conversation.sessionId, conversation)
+
+  return conversations
+}
+
+/** Channels, and agents apart, down to where a later page may still put a row between them, with
+ *  the Tasks above each: what follows is added after these rows and moves none. */
+function newestRows(reads: (Read | null)[]): AgentConversation[] {
+  const conversations = merged(reads)
+  const unread = (channels: boolean) =>
+    Math.max(
+      ...LISTINGS.map((listing, index) =>
+        'kind' in listing === channels ? (reads[index]?.unread ?? -Infinity) : -Infinity,
+      ),
+    )
+  const until = { channels: unread(true), agents: unread(false) }
+  const kept = new Map<string, AgentConversation>()
+
+  for (const conversation of conversations.values()) {
+    if (
+      activityTime(conversation) <= until[conversation.kind === 'channel' ? 'channels' : 'agents']
+    )
+      continue
+    let row: AgentConversation | undefined = conversation
+
+    while (row && !kept.has(row.sessionId)) {
+      kept.set(row.sessionId, row)
+      row = row.parentSessionId ? conversations.get(row.parentSessionId) : undefined
+    }
+  }
+
+  return byActivity(kept)
+}
+
+const byActivity = (conversations: Map<string, AgentConversation>) =>
+  [...conversations.values()].sort((a, b) => activityTime(b) - activityTime(a))
 
 const LISTINGS = [
   { scope: 'mine' },
@@ -62,16 +119,17 @@ const LISTINGS = [
   { scope: 'shared', kind: 'channel' },
 ] as const
 
-/** One listing's rows, every page or only the first; null once it is no longer current. */
+/** One listing's rows from a cursor on, or only its first page; null once no longer current. */
 async function readListing(
   readPage: ReadPage,
   listing: (typeof LISTINGS)[number],
   isCurrent: () => boolean,
   firstPageOnly: boolean,
-): Promise<{ rows: AgentConversation[]; unread: number } | null> {
+  from?: string,
+): Promise<Read | null> {
   const rows: AgentConversation[] = []
-  const cursors = new Set<string>()
-  let cursor: string | undefined
+  const cursors = new Set(from ? [from] : [])
+  let cursor = from
 
   do {
     const page = await readPage({
@@ -89,7 +147,7 @@ async function readListing(
     if (cursor && firstPageOnly) {
       const last = page.conversations.at(-1)
 
-      return { rows, unread: last ? activityTime(last) : Infinity }
+      return { rows, unread: last ? activityTime(last) : Infinity, cursor }
     }
     if (cursor && cursors.has(cursor)) throw new Error('Repeated conversation cursor')
     if (cursor) cursors.add(cursor)

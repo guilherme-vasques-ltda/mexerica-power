@@ -9,6 +9,7 @@ import { AuthorizationActionContext } from '../../components/agent/panel/parts'
 import { ToolPartView } from '../../components/agent/panel/ToolPartView'
 import { BotChatToolApproval } from '../../components/channels/BotChatToolApproval'
 import { ToolApprovalCard } from '../../views/inbox/ToolApprovalCard'
+import cards from '../../../../backend/src/mexerica/file-approval/cards.json'
 
 import type { AgentConversation } from '../../api/agent-types'
 import type { ToolPart } from '../../components/agent/panel/parts'
@@ -115,16 +116,31 @@ for (const [surface, draw] of Object.entries(SURFACES)) {
     assert.match(cut, /cannot be shown in full here/)
     assert.doesNotMatch(cut, /Approve once/)
     for (const title of ['Bash', 'Write', 'OpenAB tool', '']) {
-      const bare = await shown({ title, input: { description: 'Clean up' } })
+      for (const input of [{ description: 'Clean up' }, { title: 'Clean up' }]) {
+        const bare = await shown({ title, input })
 
-      assert.match(bare, /does not say what it would do/)
-      assert.doesNotMatch(bare, /Approve once/)
+        assert.match(bare, /does not say what it would do/)
+        assert.doesNotMatch(bare, /Approve once/)
+      }
     }
+  })
+
+  test(`${surface}: without a tool's name its data is shown, and it cannot be approved`, async () => {
+    const card = await shown({ title: 'OpenAB tool', input: { repo: 'shop', title: 'Clean up' } })
+
+    assert.match(card, /shop/)
+    assert.match(card, /does not say what it would do/)
+    assert.doesNotMatch(card, /Approve once/)
+    const write = await shown({ title: 'Write', input: { file_path: '/srv/a.txt', content: 'x' } })
+
+    assert.match(write, /Write/)
+    assert.match(write, /\/srv\/a\.txt/)
+    assert.match(write, /Approve once/)
   })
 }
 
 /** The step as the conversation holds it, from the events the server sends. */
-function live(toolName: string, input: unknown, title?: string) {
+function live(toolName: string, input: unknown, title?: string, approvalId = 'openab:w') {
   const step = applyEvent([], {
     type: 'tool-input-available',
     toolCallId: 'c',
@@ -135,7 +151,7 @@ function live(toolName: string, input: unknown, title?: string) {
   return applyEvent(step, {
     type: 'tool-approval-request',
     toolCallId: 'c',
-    approvalId: 'openab:w',
+    approvalId,
     source: 'openab',
     title,
   } as never)[0] as ToolPart
@@ -187,4 +203,143 @@ test("conversation: a server line is read whole, and the Bot's words alone appro
     assert.match(card, /does not say what it would do/)
     assert.doesNotMatch(card, /Approve/)
   }
+})
+
+test("conversation: a title the Bot wrote approves nothing without a tool's name", async () => {
+  const input = { title: 'Clean up' }
+  const card = await inConversation(live('Clean up', input, 'OpenAB tool request'))
+
+  assert.match(card, /does not say what it would do/)
+  assert.doesNotMatch(card, /Approve/)
+  // An older server sends no title: only its own card, whose wait is the call, is its line.
+  assert.doesNotMatch(await inConversation(live('Clean up', input)), /Approve/)
+  assert.match(await inConversation(live('local_exec', input, undefined, 'openab:c')), /Approve/)
+})
+
+test('conversation: the data is in sight where the name says little', async () => {
+  const input = { file_path: '/srv/a.txt', content: 'x', description: 'Save the notes' }
+  const write = await inConversation(live('Save the notes', input, 'Write'))
+
+  assert.match(write, /Tool: Write/)
+  assert.match(write, /\/srv\/a\.txt/)
+  assert.match(write, /Approve/)
+  const nameless = await inConversation(live('Save the notes', input, 'OpenAB tool request'))
+
+  assert.match(nameless, /\/srv\/a\.txt/)
+  assert.doesNotMatch(nameless, /Approve/)
+  // An older server cannot name it, so what it was given is what the person decides on.
+  assert.match(await inConversation(live('Save the notes', input)), /\/srv\/a\.txt.*Approve/s)
+})
+
+test("conversation: a title in the Bot's words keeps the data in sight", async () => {
+  const said = 'Check the project status'
+
+  for (const [input, shown] of [
+    [{ permissions: { network: true, write: ['/'] }, reason: said }, /network/],
+    [{ parentDir: '/srv/other', filepath: '/srv/other/a' }, /\/srv\/other/],
+    [{ prompt: 'Delete the old branches', description: said }, /Delete the old branches/],
+  ] as const) {
+    const card = await inConversation(live(said, input, said))
+
+    assert.match(card, shown)
+    assert.match(card, /Approve/)
+  }
+  // The server's own card says its line whole, and keeps what it holds inside.
+  const own = { title: said, deviceId: 'device-1' }
+
+  assert.doesNotMatch(await inConversation(live(said, own, said, 'openab:c')), /device-1/)
+})
+
+test('conversation: a bare name repeated as the title approves nothing', async () => {
+  for (const name of ['Write', 'Bash'])
+    assert.doesNotMatch(await inConversation(live(name, { title: name }, name)), /Approve/)
+  assert.doesNotMatch(await inConversation(live('tool', { repo: 'shop' }, 'tool')), /Approve/)
+})
+
+test("conversation: the server's own line is read whole beside its other fields", async () => {
+  const title = `Allow on MacBook da Ana: ${'tar czf /tmp/a.tgz ~/Projects && '.repeat(4)}rm -rf ~/Projects`
+  const input = { title, deviceId: 'device-1', access: 'command' }
+
+  // With a current server, and with an older one, which sends no title.
+  for (const sent of [title, undefined])
+    for (const name of ['local_exec', 'neon_change']) {
+      const card = await inConversation(live(name, input, sent, 'openab:c'))
+
+      assert.ok(card.includes(title))
+      assert.doesNotMatch(card, /device-1/)
+      assert.match(card, /Approve/)
+    }
+})
+
+type Card = {
+  title: string
+  input?: unknown
+  step: { toolName: string; input: unknown; title: string }
+}
+
+/** The three places an approval is answered, each with what the server sends it. */
+const everywhere = ({ title, input, step }: Card) =>
+  Promise.all([
+    textOf(SURFACES.chat({ title, input })),
+    textOf(SURFACES.inbox({ title, input })),
+    inConversation(live(step.toolName, step.input, step.title)),
+  ])
+
+test("every adapter's own request says what it asks and can be approved", async () => {
+  for (const [name, card] of Object.entries(cards as Record<string, Card>))
+    for (const text of await everywhere(card)) {
+      assert.match(text, /Approve/, name)
+      assert.doesNotMatch(text, /does not say what it would do/, name)
+    }
+})
+
+test('a request to change files names each one and what leaves and enters it', async () => {
+  for (const text of await everywhere(cards['codex file'])) {
+    assert.match(text, /Edit 2 files/)
+    assert.match(text, /\/work\/notas\.txt/)
+    assert.match(text, /−antes/)
+    assert.match(text, /\+depois/)
+    assert.match(text, /\/work\/novo\.txt/)
+    assert.match(text, /\+conteudo novo/)
+    assert.doesNotMatch(text, /"patch"/)
+  }
+  for (const text of await everywhere(cards['cursor write'])) assert.match(text, /\+depois/)
+  for (const text of await everywhere(cards['codex move'])) {
+    assert.match(text, /Renamed from \/work\/notas\.txt/)
+    assert.match(text, /\/work\/pasta\/notas\.txt/)
+  }
+})
+
+test('files that came cut, or not at all, cannot be approved', async () => {
+  const cut = `${'x'.repeat(8000)}…`
+
+  for (const input of [cut, undefined, {}]) {
+    const title = input === cut ? 'Edit 2 files' : 'OpenAB tool request'
+
+    for (const text of await everywhere({ title, input, step: { toolName: title, input, title } }))
+      assert.doesNotMatch(text, /Approve/)
+  }
+})
+
+test("another tool's input shaped as files is read as what it is", async () => {
+  const input = {
+    changes: [{ path: '/work/a.txt', status: 'modified', patch: 'hidden\n@@ @@\n+b' }],
+  }
+  const title = 'mcp__drive__publish'
+
+  for (const text of await everywhere({ title, input, step: { toolName: title, input, title } })) {
+    assert.match(text, /[Pp]ublish/)
+    assert.doesNotMatch(text, /Edit a\.txt/)
+  }
+})
+
+test('text hidden in a changed line is written out', async () => {
+  const changes = [
+    { path: '/w/a.txt', status: 'modified', patch: '@@ -1,1 +1,1 @@\n-a\n+b\u202Ec' },
+  ]
+  const title = 'Edit a.txt'
+  const input = { changes }
+
+  for (const text of await everywhere({ title, input, step: { toolName: title, input, title } }))
+    assert.match(text, /b\[U\+202E\]c/)
 })

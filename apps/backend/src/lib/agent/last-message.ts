@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { plainText } from '@/lib/push/turn-outcome'
+import { newestMessagesOf } from '@/mexerica/chat-list/newest-messages'
 
-import { agentConversations, agentMessages } from './db/shared'
+import { agentMessages } from './db/shared'
 import { parseMessageMetadata } from './message-metadata'
 import { withCurrentAgentNames } from './sender-names'
 
 import type { AgentConversation } from './db/shared'
+import type { MessageMetadata } from './message-metadata'
 
 /**
  * A chat's newest message, for its list row's preview. `text` is plain text,
@@ -62,76 +64,60 @@ export async function lastMessage(
     .project<StoredMessage>(PREVIEW_FIELDS)
     .toArray()
 
-  return preview(message, conversation, viewerId)
+  return (await previews([{ conversation, message }], viewerId))[0]
 }
 
 /**
- * `lastMessage` for a page of stored chats, in their order, with one read for all of them.
- * A row that cannot be read has none.
+ * `lastMessage` for a page of one team's stored chats, in their order, with one read for all of
+ * their messages and one for the names. A row that cannot be read has none.
  */
 export async function lastMessagesOf(
   conversations: Chat[],
   viewerId: string,
 ): Promise<(LastMessage | null | undefined)[]> {
-  let newest: Map<string, StoredMessage | undefined>
-
   try {
-    newest = await newestMessages(conversations)
+    const newest = await newestMessagesOf<StoredMessage>(conversations, {
+      shown: SHOWN,
+      limit: 1,
+      fields: PREVIEW_FIELDS,
+    })
+
+    return await previews(
+      conversations.map((conversation) => ({
+        conversation,
+        message: newest.get(conversation.sessionId)?.[0],
+      })),
+      viewerId,
+    )
   } catch {
     // One malformed message fails the read of the whole page: alone, it costs only its own row.
     return Promise.all(
       conversations.map((conversation) => lastMessage(conversation, viewerId).catch(() => null)),
     )
   }
+}
 
-  return Promise.all(
-    conversations.map((conversation) =>
-      preview(newest.get(conversation.sessionId), conversation, viewerId).catch(() => null),
-    ),
+type Newest = { conversation: Chat; message?: StoredMessage }
+
+async function previews(rows: Newest[], viewerId: string): Promise<(LastMessage | undefined)[]> {
+  const parsed = rows.map((row) => ({
+    ...row,
+    metadata: parseMessageMetadata(row.message?.metadata),
+  }))
+  // Only a group chat's row names its sender, so only those names are looked up.
+  const named = await withCurrentAgentNames(
+    parsed.filter(({ conversation }) => conversation.kind === 'channel'),
+    rows[0]?.conversation.teamId,
   )
+  const bySession = new Map(named.map((row) => [row.conversation.sessionId, row]))
+
+  return parsed.map((row) => preview(bySession.get(row.conversation.sessionId) ?? row, viewerId))
 }
 
-/** Each chat's newest shown message, by session: a session belongs to one conversation. */
-async function newestMessages(
-  conversations: Chat[],
-): Promise<Map<string, StoredMessage | undefined>> {
-  if (conversations.length === 0) return new Map()
-  const rows = await agentConversations()
-    .aggregate<{ sessionId: string; newest: StoredMessage[] }>([
-      { $match: { sessionId: { $in: conversations.map(({ sessionId }) => sessionId) } } },
-      { $project: { _id: 0, sessionId: 1, userId: 1 } },
-      {
-        $lookup: {
-          from: agentMessages().collectionName,
-          let: { sessionId: '$sessionId', userId: '$userId' },
-          pipeline: [
-            {
-              $match: {
-                // Both, as `lastMessage` does: the session alone could show another user's messages.
-                $expr: {
-                  $and: [{ $eq: ['$userId', '$$userId'] }, { $eq: ['$sessionId', '$$sessionId'] }],
-                },
-                ...SHOWN,
-              },
-            },
-            { $sort: { index: -1 } },
-            { $limit: 1 },
-            { $project: PREVIEW_FIELDS },
-          ],
-          as: 'newest',
-        },
-      },
-    ])
-    .toArray()
-
-  return new Map(rows.map((row) => [row.sessionId, row.newest[0]]))
-}
-
-async function preview(
-  message: StoredMessage | undefined,
-  conversation: Chat,
+function preview(
+  { conversation, message, metadata }: Newest & { metadata?: MessageMetadata },
   viewerId: string,
-): Promise<LastMessage | undefined> {
+): LastMessage | undefined {
   if (!message) return undefined
   const parts = message.parts ?? []
   // An agent's reply ends with its answer, so the last text says the most.
@@ -143,13 +129,8 @@ async function preview(
   const files = parts.some((part) => FILE_PARTS.has(part.type as string))
 
   if (!text && !files) return undefined
-  const metadata = parseMessageMetadata(message.metadata)
   const mine = metadata?.sender.id === viewerId
-  // Only a group chat's row names its sender, so only it looks the name up.
-  const sender =
-    conversation.kind === 'channel' && metadata && !mine
-      ? (await withCurrentAgentNames([{ metadata }], conversation.teamId))[0]?.metadata.sender
-      : undefined
+  const sender = conversation.kind === 'channel' && !mine ? metadata?.sender : undefined
   const from = sender && shortName(sender.type, sender.displayName)
 
   return {

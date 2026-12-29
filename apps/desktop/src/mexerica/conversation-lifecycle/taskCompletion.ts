@@ -20,7 +20,8 @@ import type { ConversationLifecycle } from './contract'
 
 export const taskCompletionPreferenceKey = ['mexerica', 'task-completion-preference'] as const
 
-/** The account's automatic Task completion; an older server answers `supported: false`. */
+/** The account's automatic Task completion; an older server answers `supported: false`. Lists and
+ *  details ask for it only when the server announced it. */
 export function useTaskCompletionPreference() {
   return useQuery(
     {
@@ -35,11 +36,6 @@ export function useTaskCompletionPreference() {
     },
     queryClient,
   )
-}
-
-/** Lists and details ask for automatic completion only when the server announced it. */
-export function useTaskCompletionSupported(): boolean {
-  return useTaskCompletionPreference().data?.supported === true
 }
 
 const refreshLists = () =>

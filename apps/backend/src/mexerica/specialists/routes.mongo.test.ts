@@ -98,8 +98,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the Maintenance Bot’s routes',
   test('a person sees and switches only what is theirs', async () => {
     const [ana, bia] = people
 
-    expect((await call(ana, 'GET', '/capabilities')).body).toEqual({ maintenance: 1 })
-    expect((await call(ana, 'GET', '/maintenance')).body).toEqual({ on: true, runs: [] })
+    expect((await call(ana, 'GET', '/capabilities')).body).toEqual({
+      maintenance: 1,
+      cleanup: 1,
+    })
+    expect((await call(ana, 'GET', '/maintenance')).body).toEqual({
+      on: true,
+      runs: [],
+      cleanups: [],
+    })
     const made = await call(ana, 'POST', '/maintenance/analyses', { deviceId: `mac-${ana}` })
 
     expect(made).toMatchObject({ status: 201, body: { askedBy: 'person', report } })
@@ -109,6 +116,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the Maintenance Bot’s routes',
     expect(
       (await call(bia, 'POST', '/maintenance/analyses', { deviceId: `mac-${ana}` })).status,
     ).toBe(404)
+    const cleanup = { freeBefore: 1, freeAfter: 2, items: [{ id: 'npm', result: 'removed' }] }
+
+    for (const [who, mac, status] of [
+      [ana, ana, 201],
+      [bia, ana, 404],
+    ] as const)
+      expect(
+        (await call(who, 'POST', '/maintenance/cleanups', { deviceId: `mac-${mac}`, ...cleanup }))
+          .status,
+      ).toBe(status)
+    expect((await call(ana, 'GET', '/maintenance')).body).toMatchObject({
+      runs: [{ report }],
+      cleanups: [{ device: { label: 'Mac' }, ...cleanup }],
+    })
+    expect((await call(bia, 'GET', '/maintenance')).body.cleanups).toEqual([])
     await call(ana, 'PUT', '/maintenance', { on: false })
     expect((await call(ana, 'GET', '/maintenance')).body.on).toBe(false)
     expect((await call(bia, 'GET', '/maintenance')).body.on).toBe(true)
@@ -124,6 +146,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the Maintenance Bot’s routes',
   })
   test('an erased account leaves nothing', async () => {
     for (const entry of SPECIALISTS_TEAM_DATA) await entry.eraseAccount?.(people[0])
-    expect((await call(people[0], 'GET', '/maintenance')).body).toEqual({ on: true, runs: [] })
+    expect((await call(people[0], 'GET', '/maintenance')).body).toEqual({
+      on: true,
+      runs: [],
+      cleanups: [],
+    })
   })
 })
