@@ -15,6 +15,7 @@ import { mongoProjectStore } from './store'
 
 import type { ProjectDoc } from './schema'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { AgentTeamMemory } from '@/lib/agent/memory-native/types'
 
 async function authorized(project: ProjectDoc, sessionId: string, userId: string) {
   const live = await getConversation(sessionId, userId, project.teamId)
@@ -97,7 +98,7 @@ export async function confirmedDecisionLines(
   if (!lines.length) return []
   const viewer = await playbookScope(project.teamId, { userId, conversationId: sessionId })
   const rules = await playbookRows({ ...viewer, status: 'active' })
-    .project({ gene: 1, revision: 1 })
+    .project<Pick<AgentTeamMemory, '_id' | 'gene' | 'revision'>>({ gene: 1, revision: 1 })
     .sort({ updatedAt: -1 })
     .limit(80)
     .toArray()
