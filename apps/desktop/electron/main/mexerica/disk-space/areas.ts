@@ -1,0 +1,36 @@
+import type { DiskAreaId } from '../../../../shared/mexerica/disk-space.ts'
+
+/** Where each area is, below the person's home. `except` is counted by areas of its own. */
+export const AREA_PATHS: Record<DiskAreaId, { paths: string[]; except?: string[] }> = {
+  xcodeBuilds: { paths: ['Library/Developer/Xcode/DerivedData'] },
+  xcodeDevices: { paths: ['Library/Developer/Xcode/iOS DeviceSupport'] },
+  goBuilds: { paths: ['Library/Caches/go-build'] },
+  npm: { paths: ['.npm/_cacache', '.npm/_npx'] },
+  pnpm: { paths: ['Library/pnpm/store', 'Library/Caches/pnpm'] },
+  yarn: { paths: ['Library/Caches/Yarn', '.yarn/berry/cache'] },
+  bun: { paths: ['.bun/install/cache'] },
+  pip: { paths: ['Library/Caches/pip'] },
+  cargo: { paths: ['.cargo/registry'] },
+  gradle: { paths: ['.gradle/caches'] },
+  maven: { paths: ['.m2/repository'] },
+  goModules: { paths: ['go/pkg/mod'] },
+  cocoapods: { paths: ['Library/Caches/CocoaPods'] },
+  homebrew: { paths: ['Library/Caches/Homebrew'] },
+  playwright: { paths: ['Library/Caches/ms-playwright'] },
+  otherCaches: {
+    paths: ['Library/Caches'],
+    except: ['go-build', 'pnpm', 'Yarn', 'pip', 'CocoaPods', 'Homebrew', 'ms-playwright'],
+  },
+  downloads: { paths: ['Downloads'] },
+  xcodeArchives: { paths: ['Library/Developer/Xcode/Archives'] },
+  capyWork: { paths: ['.capy/worktrees', '.capy/work'] },
+  codex: { paths: ['.codex'] },
+  claude: { paths: ['.claude'] },
+  simulators: { paths: ['Library/Developer/CoreSimulator/Devices'] },
+  androidEmulators: { paths: ['.android/avd'] },
+  podman: { paths: ['.local/share/containers/podman/machine'] },
+  claudeMachine: { paths: ['Library/Application Support/Claude/vm_bundles'] },
+  linuxMachines: { paths: ['.colima', '.lima'] },
+  ollama: { paths: ['.ollama/models'] },
+  huggingface: { paths: ['.cache/huggingface'] },
+}

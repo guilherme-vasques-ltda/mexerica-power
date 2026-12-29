@@ -572,6 +572,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       'berga_delegate',
       'berga_director_lessons',
       'berga_director_settings',
+      'berga_disk_space',
       'berga_overview',
       'berga_propose_bot',
       'berga_propose_loop_action',

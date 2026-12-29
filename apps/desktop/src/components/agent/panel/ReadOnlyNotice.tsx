@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react'
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { conversationReadOnlyLabel } from '../../../lib/conversationActivityBadges'
+import { useSeeSpace } from '../../../mexerica/specialists/use-maintenance'
 import { SlackIcon } from '../../BrandIcons'
 import { Button } from '../../ui/button'
 import { toast } from '../../ui/toast'
@@ -176,6 +177,7 @@ export function AgentStatusBanner({
   const askedName = useAskedName(control.sessionId, selected?.id)
   const outdatedFix = useOutdatedFix(control.teamId ?? '', device, selected?.id, reloadDevice)
   const clearFix = useClearCachesFix(control.teamId ?? '', device)
+  const space = useSeeSpace(control.teamId ?? '', device)
   const fix =
     unreachableOf(spoken) && selected
       ? agentProblem(selected, undefined, fixes.viewer)?.fix
@@ -191,6 +193,7 @@ export function AgentStatusBanner({
     copy = noticeCopy(noticed, {
       ...outdatedFix,
       clear: clearFix.clear,
+      see: space.see,
       openComputers: control.onSettings,
       // The agent's own sign-in, where a provider of the person's own is added.
       connect: selected ? () => fixes.run({ kind: 'signIn', instance: selected }) : undefined,
@@ -285,6 +288,7 @@ export function AgentStatusBanner({
       {dialogs}
       {outdatedFix.dialog}
       {clearFix.dialog}
+      {space.dialog}
     </>
   )
 }

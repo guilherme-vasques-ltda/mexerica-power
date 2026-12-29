@@ -144,6 +144,7 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
       check: searchTerm,
     },
   },
+  storage: { analyze: { fields: {} } },
   notes: {
     search_notes: {
       fields: { query: text(true), folderId: id, limit },

@@ -1,0 +1,63 @@
+// What each specialist did for a person, and whether the person turned it off. Rows belong to one
+// person in one team and are never shown to anyone else.
+import { ObjectId } from 'mongodb'
+
+import { db } from '@/lib/db'
+
+import type { DiskReport } from './report'
+
+export type SpecialistId = 'maintenance'
+export type SpecialistScope = { userId: string; teamId: string }
+
+export type SpecialistRun = SpecialistScope & {
+  _id: ObjectId
+  specialist: SpecialistId
+  askedBy: 'person' | 'berga'
+  device: { id: string; label: string }
+  report: DiskReport
+  at: Date
+}
+
+type SpecialistSetting = { userId: string; specialist: SpecialistId; off: boolean }
+
+const KEPT_SECONDS = 90 * 24 * 60 * 60
+const SHOWN = 20
+
+const runs = () => db().collection<SpecialistRun>('mexerica_specialist_runs')
+const settings = () => db().collection<SpecialistSetting>('mexerica_specialist_settings')
+
+let indexed: Promise<unknown> | null = null
+
+function ensureIndexes(): Promise<unknown> {
+  indexed ??= Promise.all([
+    runs().createIndex({ at: 1 }, { expireAfterSeconds: KEPT_SECONDS }),
+    runs().createIndex({ userId: 1, teamId: 1, specialist: 1, at: -1 }),
+    settings().createIndex({ userId: 1, specialist: 1 }, { unique: true }),
+  ]).catch((error: unknown) => {
+    indexed = null
+    throw error
+  })
+
+  return indexed
+}
+
+export const specialistStore = {
+  isOn: async (userId: string, specialist: SpecialistId) =>
+    (await settings().findOne({ userId, specialist }))?.off !== true,
+  setOn: async (userId: string, specialist: SpecialistId, on: boolean) => {
+    await ensureIndexes()
+    await settings().updateOne({ userId, specialist }, { $set: { off: !on } }, { upsert: true })
+  },
+  add: async (run: Omit<SpecialistRun, '_id'>): Promise<SpecialistRun> => {
+    await ensureIndexes()
+    const doc = { _id: new ObjectId(), ...run }
+
+    await runs().insertOne(doc)
+
+    return doc
+  },
+  list: ({ userId, teamId }: SpecialistScope, specialist: SpecialistId) =>
+    runs().find({ userId, teamId, specialist }).sort({ at: -1 }).limit(SHOWN).toArray(),
+}
+
+export type SpecialistStore = typeof specialistStore

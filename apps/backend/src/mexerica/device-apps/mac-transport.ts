@@ -24,6 +24,7 @@ import type {
   DeviceAppsTransport,
   DeviceAppTarget,
 } from './transport'
+import type { MacSubject } from './writes'
 import type { DeviceRuntimeSocketDeps } from '@/lib/agent/devices/local-runtime/socket'
 
 /** The helper's own limit on the Mac is 30 s; this leaves room for the tunnel. */
@@ -55,8 +56,11 @@ const NOTES_VERSION = 3
 /** What a Desktop answers to a version it does not know, before reading anything else. */
 const UNKNOWN_VERSION = 'unsupported protocol version'
 
+type MacTarget = Pick<DeviceAppTarget, 'userId' | 'teamId' | 'deviceId'>
+type MacCall = Omit<DeviceAppCall, 'app'> & { app: MacSubject }
+
 /** The version a call goes out as: a Notes call as 3, any other write as 2, a read as 1. */
-function versionOf(call: DeviceAppCall): number {
+function versionOf(call: MacCall): number {
   if (call.app === 'notes') return NOTES_VERSION
 
   return isWrite(call.app, call.op) ? WRITE_VERSION : 1
@@ -69,8 +73,8 @@ function versionOf(call: DeviceAppCall): number {
  */
 function callOverTunnel(
   deps: MacTransportDeps,
-  { userId, teamId, deviceId }: Pick<DeviceAppTarget, 'userId' | 'teamId' | 'deviceId'>,
-  call: DeviceAppCall,
+  { userId, teamId, deviceId }: MacTarget,
+  call: MacCall,
   still: DeviceAppStillValid,
 ): Promise<DeviceAppResult> {
   const socket = new DeviceRuntimeSocket(
@@ -178,7 +182,7 @@ const STATUS_MS = 10_000
  * bot: the `status` operation reads no content and raises no prompt. Null while it is not connected.
  */
 export async function askMacStatus(
-  target: Pick<DeviceAppTarget, 'userId' | 'teamId' | 'deviceId'>,
+  target: MacTarget,
   still: DeviceAppStillValid,
   overrides: Partial<MacTransportDeps> = {},
 ): Promise<DeviceAppResult | null> {
@@ -191,6 +195,28 @@ export async function askMacStatus(
     deps,
     target,
     { id, session: id, turn: id, app: 'calendar', op: 'status', args: {} },
+    still,
+  )
+}
+
+/** The Mac's own analysis stops at 45 s; this leaves room for the tunnel. */
+const DISK_MS = 60_000
+
+/** What takes space on a Mac, by kind of area: sizes and ages only. Null while it is not connected. */
+export async function askMacDisk(
+  target: MacTarget,
+  still: DeviceAppStillValid,
+  overrides: Partial<MacTransportDeps> = {},
+): Promise<DeviceAppResult | null> {
+  const deps = withDefaults(overrides, DISK_MS)
+
+  if (!(await deps.presence.get(target.userId, target.deviceId))) return null
+  const id = randomUUID()
+
+  return await callOverTunnel(
+    deps,
+    target,
+    { id, session: id, turn: id, app: 'storage', op: 'analyze', args: {} },
     still,
   )
 }
