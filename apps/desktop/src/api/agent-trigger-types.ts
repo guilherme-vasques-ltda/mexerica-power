@@ -50,6 +50,8 @@ export type AgentTrigger = {
   canManage?: boolean
   /** MEP-1780: this server runs one "Run now" press once, paused or not. Absent from older servers. */
   canRunNow?: true
+  /** Offered only for an owned schedule whose restrictions can be preserved. */
+  canCopy?: true
   nextRunAt?: string | null
   id: string
   userId: string
@@ -189,6 +191,7 @@ export type CreateAgentTriggerInput = {
   cronExpression: string
   timeZone: string
   dedupeKey: string
+  copyFrom?: { id: string; configRevision: number }
   itemJobs?: boolean
   requireQuote?: boolean
 }
