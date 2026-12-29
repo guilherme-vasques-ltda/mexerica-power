@@ -1,10 +1,11 @@
 import { Collapsible } from '@base-ui/react/collapsible'
-import { CalendarClock, ChevronDown } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
+import type { ReactNode } from 'react'
 
 const clock = (timeZone: string) =>
   new Intl.DateTimeFormat(locale, { timeZone, timeStyle: 'short' })
@@ -50,73 +51,77 @@ export function FollowUpWhen({ at, item, now }: { at: string; item: FollowUpCard
   )
 }
 
-export function FollowUpTiming({ item, now }: { item: FollowUpCard; now: Date }) {
+export function FollowUpTiming({
+  item,
+  now,
+  deadlineId,
+  children,
+}: {
+  item: FollowUpCard
+  now: Date
+  deadlineId: string
+  children: ReactNode
+}) {
   const { checkedAt, dueAt, nextAt, state, timeZone } = item
   const deadline = new Date(dueAt)
-  const exact = new Intl.DateTimeFormat(locale, { timeZone, dateStyle: 'full', timeStyle: 'long' })
+  const clockFormat = clock(timeZone)
+  const exact = new Intl.DateTimeFormat(locale, {
+    timeZone,
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
   const details = [
     { label: t('Deadline'), date: dueAt },
-    ...(state === 'scheduled' ? [{ label: t('Scheduled'), date: nextAt }] : []),
+    ...(state === 'scheduled' ? [{ label: t('Next check'), date: nextAt }] : []),
+    ...(checkedAt ? [{ label: t('Checked'), date: checkedAt }] : []),
   ]
 
   return (
-    <Collapsible.Root>
+    <Collapsible.Root
+      render={<li />}
+      data-hour12={clockFormat.resolvedOptions().hour12}
+      className="grid grid-cols-[4.25rem_minmax(0,1fr)_auto] items-start gap-x-3 px-0.5 py-3 [overflow-wrap:anywhere] data-[hour12=true]:grid-cols-[5rem_minmax(0,1fr)_auto]"
+    >
       <Collapsible.Trigger
         render={
           <Button
             variant="ghost"
-            className="follow-up-deadline group h-auto w-full min-w-0 justify-start gap-2 rounded-lg px-2 py-1.5 text-start whitespace-normal enabled:hover:text-primary"
+            className="group -ms-1 h-auto min-w-0 justify-start gap-1 rounded-md px-1 pt-0.5 pb-1 text-start whitespace-normal enabled:hover:text-link data-[panel-open]:text-link"
           />
         }
       >
-        <CalendarClock
-          aria-hidden
-          className="size-4 shrink-0 text-[rgb(var(--follow-up-accent))]"
-        />
-        <span className="min-w-0 shrink-0 text-xs text-secondary">{t('Deadline')}</span>
-        <time
-          dateTime={dueAt}
-          className="flex min-w-0 flex-1 flex-wrap items-baseline justify-end gap-x-1.5 gap-y-0.5 text-[13px] leading-tight text-primary tabular-nums"
-        >
-          <bdi className="first-letter:uppercase">{shortDay(deadline, timeZone, now)}</bdi>
-          <span aria-hidden className="text-secondary">
-            ·
-          </span>
-          <bdi className="whitespace-nowrap text-[15px] font-bold">
-            {clock(timeZone).format(deadline)}
+        <span className="sr-only">{t('Deadline')}</span>
+        <time id={deadlineId} dateTime={dueAt} className="min-w-0">
+          <bdi className="block text-[16px] leading-tight font-semibold whitespace-nowrap tabular-nums">
+            {clockFormat.format(deadline)}
           </bdi>
+          <span className="mt-0.5 flex items-start gap-0.5 text-[11px] leading-snug text-tertiary group-focus-visible:text-link group-data-[panel-open]:text-link">
+            <bdi className="first-letter:uppercase">{shortDay(deadline, timeZone, now)}</bdi>
+            <ChevronDown
+              aria-hidden
+              className="size-3 shrink-0 transition-transform duration-150 group-data-[panel-open]:rotate-180 motion-reduce:transition-none"
+            />
+          </span>
         </time>
-        <ChevronDown
-          aria-hidden
-          className="size-3.5 shrink-0 text-secondary transition-transform duration-200 group-data-[panel-open]:rotate-180 motion-reduce:transition-none"
-        />
       </Collapsible.Trigger>
-      <Collapsible.Panel className="t-acc-collapsible">
-        <div className="space-y-1 px-2 pt-2 text-xs text-secondary">
-          <dl className="space-y-1">
-            <div>
-              <dt className="inline font-medium">{t('Time zone')}</dt>{' '}
-              <dd className="inline">
-                <bdi>{timeZone}</bdi>
+      {children}
+      <Collapsible.Panel className="t-acc-collapsible col-span-full">
+        <dl className="grid grid-cols-[fit-content(44%)_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 px-1 pt-2 text-xs text-secondary">
+          {details.map(({ label, date }) => (
+            <div className="contents" key={date + label}>
+              <dt className="text-tertiary">{label}</dt>
+              <dd className="font-medium text-primary tabular-nums">
+                <time dateTime={date}>
+                  <bdi>{exact.format(new Date(date))}</bdi>
+                </time>
               </dd>
             </div>
-            {details.map(({ label, date }) => (
-              <div key={date + label}>
-                <dt className="inline font-medium">{label}</dt>{' '}
-                <dd className="inline">
-                  <time dateTime={date}>
-                    <bdi>{exact.format(new Date(date))}</bdi>
-                  </time>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          {checkedAt && (
-            <p>
-              {t('Checked {time}', { time: `\u2068${exact.format(new Date(checkedAt))}\u2069` })}
-            </p>
-          )}
-        </div>
+          ))}
+          <dt className="text-tertiary">{t('Time zone')}</dt>
+          <dd className="font-medium text-primary">
+            <bdi>{timeZone.replaceAll('_', ' ')}</bdi>
+          </dd>
+        </dl>
       </Collapsible.Panel>
     </Collapsible.Root>
   )

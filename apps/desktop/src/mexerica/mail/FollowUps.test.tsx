@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { beforeEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import type { MailOp } from '../../../shared/mexerica/mail-contract'
-import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
+import type { FollowUpCard, FollowUpIntent } from '../../../shared/mexerica/mail-follow-ups'
 
 const dom = new Window()
 
@@ -28,6 +28,17 @@ let items: FollowUpCard[] = []
 let supported = false
 let managed = false
 let holdRetry: Promise<void> | undefined
+let emailNotices = true
+let failList = false
+
+beforeEach(() => {
+  supported = true
+  managed = false
+  emailNotices = true
+  failList = false
+  items = []
+})
+
 const source = {
   id: 'b',
   accountId: 'a',
@@ -60,9 +71,24 @@ Object.assign(dom, {
       assert.equal(op.kind, 'followUps')
       const body = op.body
 
-      if (body.action === 'list') return { items }
+      if (body.action === 'list') {
+        if (failList) throw new Error('Read lost')
+
+        return { items, emailNotices }
+      }
       if (body.action === 'detail') return { ok: true, current: true, source, state: 'pending' }
-      if (body.action === 'retry') await holdRetry
+      if (body.action === 'retry') {
+        await holdRetry
+        items = items.map((item) =>
+          item.version === body.version ? { ...item, state: 'pending' } : item,
+        )
+      }
+      if (body.action === 'snooze')
+        items = items.map((item) =>
+          item.version === body.version
+            ? { ...item, state: 'scheduled', version: 'snoozed', nextAt: body.until }
+            : item,
+        )
       if (body.action === 'dismiss') items = items.filter((item) => item.version !== body.version)
 
       return { ok: true }
@@ -92,11 +118,7 @@ const settle = async () =>
     await new Promise((resolve) => setTimeout(resolve, 30))
   })
 
-async function mount(
-  compact = false,
-  sessionId?: string,
-  offer?: import('../../../shared/mexerica/mail-follow-ups').FollowUpIntent,
-) {
+async function mount(compact = false, sessionId?: string, offer?: FollowUpIntent) {
   queryClient.clear()
   asks.length = 0
   const node = document.createElement('div')
@@ -161,12 +183,10 @@ test('private RTL card offers an editable draft only for verified outstanding re
     const text = view.node.textContent
 
     assert.ok(text && !text.includes('Review me'))
-    assert.ok(text.includes('Could not verify this conversation.'))
+    assert.ok(text.includes('Could not check'))
     assert.ok(text.includes('Your reply'))
     assert.equal(view.node.querySelectorAll('textarea').length, 0)
-    const opener = Array.from(view.node.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Open',
-    )
+    const opener = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
 
     assert.ok(opener)
     await act(async () => opener.click())
@@ -177,14 +197,20 @@ test('private RTL card offers an editable draft only for verified outstanding re
       document.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click(),
     )
     await settle()
-    const dismiss = Array.from(view.node.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Dismiss',
-    )
+    const more = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
+
+    assert.ok(more)
+    await act(async () => {
+      more.focus()
+      more.click()
+    })
+    const dismiss = menuItem('Dismiss')
 
     assert.ok(dismiss)
     await act(async () => dismiss.click())
     await settle()
     assert.equal(view.node.querySelectorAll('textarea').length, 0)
+    assert.equal(document.activeElement, view.node.querySelector('button[aria-haspopup="menu"]'))
     assert.equal(
       asks.filter((op) => op.kind === 'followUps' && op.body.action === 'dismiss').length,
       1,
@@ -196,16 +222,17 @@ test('private RTL card offers an editable draft only for verified outstanding re
 
 test('companion chat has one generic entry and hides future, private details', async () => {
   supported = true
-  items = [held, { ...held, state: 'scheduled', version: 'next' }]
+  items = [held, { ...held, messageId: 'next', state: 'scheduled', version: 'next' }]
   const view = await mount(true)
 
   try {
     assert.equal(view.node.querySelectorAll('button').length, 1)
-    assert.match(view.node.textContent ?? '', /Attention\s*1/)
+    assert.match(view.node.textContent ?? '', /Attention\s*·\s*1/)
     assert.ok(!view.node.textContent?.includes(held.address))
     assert.equal(view.node.querySelector('[aria-haspopup=dialog]')?.tagName, 'BUTTON')
     assert.ok(!view.node.textContent?.includes('ana@example.org'))
     assert.ok(!view.node.textContent?.includes('Review me'))
+    assert.doesNotMatch(view.node.textContent ?? '', /Waiting for approval|#42|UTC|17:00/)
   } finally {
     await view.close()
   }
@@ -272,12 +299,10 @@ test('a server with the earlier pilot can still open the list and source without
   const view = await mount(false)
 
   try {
-    const close = Array.from(view.node.querySelectorAll('button')).find(
-      (button) => button.textContent === 'Open',
-    )
+    const open = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
 
-    assert.ok(close)
-    await act(async () => close.click())
+    assert.ok(open)
+    await act(async () => open.click())
     await settle()
     assert.match(document.querySelector('[role=dialog]')?.textContent ?? '', /Fictitious source/)
     assert.ok(asks.some((request) => request.kind === 'message'))
@@ -299,7 +324,7 @@ test('a card abbreviates dates and keeps the exact deadline, next check and zone
     checkedAt: '2030-01-20T16:15:00Z',
   } as const
 
-  items = [scheduled, { ...held, version: 'paused', state: 'paused' }]
+  items = [scheduled, { ...held, messageId: 'paused', version: 'paused', state: 'paused' }]
   const view = await mount()
 
   try {
@@ -322,14 +347,14 @@ test('a card abbreviates dates and keeps the exact deadline, next check and zone
     const panel = card.querySelector(`[id="${trigger.getAttribute('aria-controls')}"]`)
 
     assert.ok(panel)
-    assert.match(panel.textContent ?? '', /America\/Argentina\/Buenos_Aires/)
+    assert.match(panel.textContent ?? '', /America\/Argentina\/Buenos Aires/)
     assert.deepEqual(
       [...panel.querySelectorAll('dt')].map((term) => term.textContent),
-      ['Time zone', 'Deadline', 'Scheduled'],
+      ['Deadline', 'Next check', 'Checked', 'Time zone'],
     )
     assert.deepEqual(
       [...panel.querySelectorAll('time')].map((time) => time.dateTime),
-      [date, date],
+      [date, date, scheduled.checkedAt],
     )
     assert.equal(
       asks.some((op) => op.kind === 'followUps' && op.body.action !== 'list'),
@@ -345,7 +370,7 @@ test('retry stays in the failing card and locks its actions only while the reque
   managed = true
   items = [
     { ...held, state: 'unavailable' },
-    { ...held, state: 'review', version: 'review' },
+    { ...held, messageId: 'review', state: 'review', version: 'review' },
   ]
   const request = Promise.withResolvers<undefined>()
 
@@ -362,10 +387,15 @@ test('retry stays in the failing card and locks its actions only while the reque
     const open = card.querySelector<HTMLButtonElement>('button[aria-haspopup=dialog]')
 
     assert.ok(retry && open)
-    await act(async () => retry.click())
+    await act(async () => {
+      retry.focus()
+      retry.click()
+    })
     assert.equal(retry.getAttribute('aria-disabled'), 'true')
     assert.equal(open.disabled, true)
     assert.equal(card.querySelector('[aria-busy=true]')?.contains(retry), true)
+    assert.equal(card.querySelector('button[aria-haspopup="menu"]')?.hasAttribute('disabled'), true)
+    await act(async () => retry.click())
     assert.equal(
       other.querySelector('button[aria-haspopup=dialog]')?.hasAttribute('disabled'),
       false,
@@ -380,6 +410,118 @@ test('retry stays in the failing card and locks its actions only while the reque
   } finally {
     request.resolve(undefined)
     holdRetry = undefined
+    await view.close()
+  }
+})
+
+function menuItem(label: string) {
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+    (item) => item.textContent === label,
+  )
+}
+
+test('the title shows a shared account once in the Tower and in the open list', async () => {
+  items = [held, { ...held, messageId: 'next', version: 'next' }]
+  const tower = await mount()
+
+  try {
+    assert.equal(tower.node.querySelector('header p bdi')?.textContent, held.address)
+    assert.doesNotMatch(tower.node.querySelector('ul')?.textContent ?? '', /me@example.org/)
+  } finally {
+    await tower.close()
+  }
+
+  const chat = await mount(true)
+
+  try {
+    assert.doesNotMatch(chat.node.textContent ?? '', /me@example.org/)
+    await act(async () => chat.node.querySelector('button')?.click())
+    const modal = document.querySelector('[role=dialog]')
+
+    assert.ok(modal)
+    assert.equal(modal.textContent?.split(held.address).length, 2)
+    assert.doesNotMatch(modal.querySelector('ul')?.textContent ?? '', /me@example.org/)
+  } finally {
+    await chat.close()
+  }
+})
+
+test('different connected accounts identify each row, even if their address matches', async () => {
+  items = [
+    held,
+    { ...held, accountId: 'other', version: 'other' },
+    { ...held, address: 'team@example.org', messageId: 'third', version: 'third' },
+  ]
+  const tower = await mount()
+
+  try {
+    assert.doesNotMatch(tower.node.querySelector('header')?.textContent ?? '', /example.org/)
+    const rows = [...tower.node.querySelectorAll('li')]
+
+    assert.match(rows[0]?.textContent ?? '', /me@example.org/)
+    assert.match(rows[1]?.textContent ?? '', /me@example.org/)
+    assert.match(rows[2]?.textContent ?? '', /team@example.org/)
+  } finally {
+    await tower.close()
+  }
+})
+
+test('off and failed lists never show account, count or reminder details', async () => {
+  items = [held]
+  emailNotices = false
+  const off = await mount()
+
+  try {
+    assert.doesNotMatch(off.node.textContent ?? '', /example.org|Attention|#42/)
+    assert.match(off.node.textContent ?? '', /Turn on Email/)
+  } finally {
+    await off.close()
+  }
+
+  emailNotices = true
+  failList = true
+  const error = await mount()
+
+  try {
+    assert.doesNotMatch(error.node.textContent ?? '', /example.org|Attention|#42/)
+    assert.match(error.node.querySelector('[role=alert]')?.textContent ?? '', /Could not load/)
+  } finally {
+    await error.close()
+  }
+})
+
+test('the overflow menu snoozes once and keeps the new row and its trigger in place', async () => {
+  items = [held]
+  const view = await mount()
+
+  try {
+    const more = view.node.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
+
+    assert.ok(more)
+    assert.match(more.getAttribute('aria-label') ?? '', /More actions for Waiting for approval #42/)
+    assert.equal(more.getAttribute('aria-describedby'), view.node.querySelector('time')?.id)
+    await act(async () => {
+      more.focus()
+      more.click()
+    })
+    const snooze = menuItem('Snooze · 1 hour')
+
+    assert.ok(snooze)
+    await act(async () => {
+      snooze.click()
+      snooze.click()
+    })
+    await settle()
+    assert.equal(
+      asks.filter((op) => op.kind === 'followUps' && op.body.action === 'snooze').length,
+      1,
+    )
+    assert.equal(view.node.querySelector('button[aria-haspopup="menu"]'), more)
+    assert.match(view.node.textContent ?? '', /Scheduled/)
+    await act(async () => more.click())
+    assert.equal(menuItem('Snooze · 1 hour'), undefined)
+    assert.ok(menuItem('Dismiss'))
+  } finally {
     await view.close()
   }
 })

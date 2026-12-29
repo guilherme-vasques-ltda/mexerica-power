@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   BellOff,
+  CalendarPlus,
   ChevronRight,
   ListChecks,
   LoaderCircle,
@@ -23,7 +24,7 @@ import { FollowUpSource } from './FollowUpSource'
 import { mailKeys } from './keys'
 import { useMailState } from './queries'
 
-import type { FollowUpIntent } from '../../../shared/mexerica/mail-follow-ups'
+import type { FollowUpCard, FollowUpIntent } from '../../../shared/mexerica/mail-follow-ups'
 import type { MailScope } from './client'
 import type { OpenFollowUp } from './follow-up-intent'
 import type { ReactNode } from 'react'
@@ -47,26 +48,36 @@ function AttentionCount({ count }: { count: number }) {
   if (!count) return null
 
   return (
-    <span className="ms-auto inline-flex max-w-full items-center gap-1.5 text-xs font-semibold leading-tight text-status-attention">
-      <span className="min-w-0">{t('Attention')}</span>{' '}
-      <span className="grid min-h-5 min-w-5 shrink-0 place-items-center rounded-full bg-action-primary px-1 text-[11px] leading-none text-inverse tabular-nums">
-        {count.toLocaleString(locale)}
-      </span>
+    <span className="inline-flex shrink-0 items-baseline gap-1 rounded-full bg-state-selected px-2 py-0.5 text-[11px] leading-tight font-semibold text-link">
+      <span>{t('Attention')}</span> <span aria-hidden>·</span>
+      <bdi className="tabular-nums">{count.toLocaleString(locale)}</bdi>
     </span>
   )
 }
 
-const summaryMark =
-  'grid size-9 shrink-0 place-items-center rounded-lg bg-action-primary text-inverse'
+function commonAccount(items: FollowUpCard[]) {
+  const first = items.at(0)
+
+  if (!first) return
+
+  if (
+    items.every(
+      ({ accountId, address }) => accountId === first.accountId && address === first.address,
+    )
+  )
+    return first.address
+}
 
 function CommitmentList({
   reminders,
   scope,
   managed,
+  showAccount,
 }: {
   reminders: ReturnType<typeof useFollowUps>
   scope: MailScope
   managed: boolean
+  showAccount: boolean
 }) {
   if (reminders.isError)
     return (
@@ -114,14 +125,18 @@ function CommitmentList({
   const now = new Date(reminders.dataUpdatedAt)
 
   return (
-    <ul aria-label={t('Email commitments')} className="space-y-2">
+    <ul
+      aria-label={t('Email commitments')}
+      className="flex flex-col divide-y divide-line-control/60"
+    >
       {reminders.data.items.map((item) => (
         <FollowUpCardRow
-          key={item.version + item.state}
+          key={JSON.stringify([item.accountId, item.messageId])}
           scope={scope}
           item={item}
           managed={managed}
           now={now}
+          showAccount={showAccount}
         />
       ))}
     </ul>
@@ -163,25 +178,45 @@ export function FollowUps({
   }, [enabled, sessionId])
 
   if (!enabled) return state.isPending || !whenUnavailable ? null : <>{whenUnavailable}</>
-  const items = reminders.isError ? [] : (reminders.data?.items ?? [])
+  const items =
+    reminders.data && !reminders.isError && reminders.data.emailNotices !== false
+      ? reminders.data.items
+      : []
+  const account = commonAccount(items)
   const needsYou = items.filter(
     (item) => item.state !== 'scheduled' && item.state !== 'paused',
   ).length
-  const list = <CommitmentList reminders={reminders} scope={scope} managed={managed} />
+  const list = (
+    <div
+      data-commitment-list
+      tabIndex={-1}
+      className="outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+    >
+      <CommitmentList
+        reminders={reminders}
+        scope={scope}
+        managed={managed}
+        showAccount={account === undefined}
+      />
+    </div>
+  )
 
   if (!compact)
     return (
-      <section className="space-y-2.5" aria-label={t('Email commitments')}>
-        <header className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 px-1 pb-1 pt-2">
-          <div className="flex min-w-0 flex-1 basis-44 items-center gap-2.5">
-            <span className={summaryMark}>
-              <MailCheck aria-hidden className="size-5" />
-            </span>
-            <h3 className="min-w-0 text-[16px] font-semibold leading-tight text-primary text-balance [overflow-wrap:anywhere]">
-              {t('Email commitments')}
+      <section className="min-w-0 space-y-1.5" aria-label={t('Email commitments')}>
+        <header className="space-y-0.5 px-0.5 pt-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <h3 className="flex min-w-0 items-center gap-2 text-[16px] font-semibold leading-tight text-primary [overflow-wrap:anywhere]">
+              <MailCheck aria-hidden className="size-4 shrink-0 text-link" />
+              <span className="text-balance">{t('Email commitments')}</span>
             </h3>
+            <AttentionCount count={needsYou} />
           </div>
-          <AttentionCount count={needsYou} />
+          {account && (
+            <p className="ps-6 text-xs leading-snug text-tertiary [overflow-wrap:anywhere]">
+              <bdi>{account}</bdi>
+            </p>
+          )}
         </header>
         {list}
       </section>
@@ -192,21 +227,19 @@ export function FollowUps({
       <div className="mx-3 mb-2 flex flex-wrap items-center gap-2">
         <Button
           size="sm"
-          variant="secondary"
-          className="group h-auto max-w-full gap-2.5 py-1.5 text-start whitespace-normal enabled:hover:bg-state-hover motion-safe:enabled:hover:-translate-y-0.5"
+          variant="ghost"
+          className="group h-auto min-h-8 max-w-full gap-2 py-1.5 text-start whitespace-normal text-primary"
           aria-haspopup="dialog"
           onClick={() => setOpen({ action: 'list' })}
         >
-          <span className={summaryMark}>
-            <MailCheck aria-hidden className="size-5" />
-          </span>
+          <MailCheck aria-hidden className="size-4 shrink-0 text-link" />
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 [overflow-wrap:anywhere]">
             <span>{t('Email commitments')}</span>
             <AttentionCount count={needsYou} />
           </span>
           <ChevronRight
             aria-hidden
-            className="size-4 shrink-0 text-tertiary transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 rtl:rotate-180 motion-safe:rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none"
+            className="size-3.5 shrink-0 text-tertiary transition-colors duration-150 group-hover:text-link rtl:rotate-180 motion-reduce:transition-none"
           />
         </Button>
         {offer?.action === 'prepare' && (
@@ -226,20 +259,26 @@ export function FollowUps({
         <Modal
           open
           title={t('Email commitments')}
+          description={
+            account !== undefined || needsYou > 0 ? (
+              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 [overflow-wrap:anywhere]">
+                {account && <bdi>{account}</bdi>}
+                <AttentionCount count={needsYou} />
+              </span>
+            ) : undefined
+          }
           onClose={() => setOpen(undefined)}
           focusFirstControl={false}
           footer={
             <ModalFooter>
-              <Button variant="secondary" onClick={() => setOpen({ action: 'prepare' })}>
+              <Button variant="ghost" onClick={() => setOpen({ action: 'prepare' })}>
+                <CalendarPlus aria-hidden className="size-4 shrink-0 text-link" />
                 {t('Reminder')}
               </Button>
             </ModalFooter>
           }
         >
-          <ModalBody className="space-y-2.5">
-            <AttentionCount count={needsYou} />
-            {list}
-          </ModalBody>
+          <ModalBody>{list}</ModalBody>
         </Modal>
       )}
       {open?.action === 'prepare' && (

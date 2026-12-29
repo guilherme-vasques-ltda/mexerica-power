@@ -1,112 +1,68 @@
-import clsx from 'clsx'
-import { ClockPlus, LoaderCircle, MailOpen, RotateCw, X } from 'lucide-react'
+import { ClockPlus, Ellipsis, LoaderCircle, X } from 'lucide-react'
 
-import { Button } from '../../components/ui/button'
+import { IconButton } from '../../components/ui/icon-button'
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
 
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
 
-const actionMarks = { open: MailOpen, retry: RotateCw, snooze: ClockPlus, dismiss: X }
-
-export type FollowUpCardAction = keyof typeof actionMarks
-
-function ActionMark({
-  action,
-  pending,
-}: {
-  action: FollowUpCardAction
-  pending?: FollowUpCardAction
-}) {
-  const Icon = pending === action ? LoaderCircle : actionMarks[action]
-
-  return (
-    <Icon
-      aria-hidden
-      className={clsx('size-3.5 shrink-0', pending === action && 'motion-safe:animate-spin')}
-    />
-  )
-}
+export type FollowUpCardAction = 'open' | 'retry' | 'snooze' | 'dismiss'
 
 export function FollowUpActions({
+  deadlineId,
+  title,
   state,
-  managed,
   pending,
   onChange,
 }: {
+  deadlineId: string
+  title: string
   state: FollowUpCard['state']
-  managed: boolean
   pending?: FollowUpCardAction
   onChange: (action: FollowUpCardAction) => void
 }) {
   const busy = pending !== undefined
-  const retry = managed && state === 'unavailable'
-  const openVariant = retry ? 'ghost' : 'secondary'
   const canSnooze = state !== 'scheduled' && state !== 'paused'
-  const actionClass =
-    'h-auto min-h-7 justify-start gap-1.5 px-2 py-1.5 text-start text-xs leading-tight whitespace-normal'
+  const changing = pending === 'dismiss' || pending === 'snooze'
 
   return (
-    <div
-      className={clsx(
-        'inline-grid max-w-full items-center gap-1.5 align-top',
-        retry
-          ? 'grid-cols-[repeat(2,minmax(0,max-content))] @[22rem]/commitment:grid-cols-[repeat(4,minmax(0,max-content))]'
-          : 'grid-flow-col auto-cols-[minmax(0,max-content)]',
-      )}
-      aria-busy={busy}
-    >
-      {retry && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className={clsx(
-            actionClass,
-            'bg-status-danger text-inverse enabled:hover:bg-status-danger enabled:hover:text-inverse enabled:hover:shadow-[var(--surface-shadow)]',
-          )}
+    <Menu>
+      <MenuTrigger
+        render={
+          <IconButton
+            label={t('More actions for {title}', { title })}
+            aria-describedby={deadlineId}
+            icon={
+              changing ? (
+                <LoaderCircle aria-hidden className="motion-safe:animate-spin" />
+              ) : (
+                <Ellipsis aria-hidden />
+              )
+            }
+            disabled={busy}
+            focusableWhenDisabled={changing}
+            className="self-start data-[popup-open]:text-link motion-reduce:transition-none"
+          />
+        }
+      />
+      <MenuContent align="end" finalFocus>
+        {canSnooze && (
+          <MenuItem
+            icon={<ClockPlus aria-hidden className="size-3.5" />}
+            disabled={busy}
+            onClick={() => onChange('snooze')}
+          >
+            {t('Snooze')} · {t('1 hour')}
+          </MenuItem>
+        )}
+        <MenuItem
+          icon={<X aria-hidden className="size-3.5" />}
           disabled={busy}
-          focusableWhenDisabled={pending === 'retry'}
-          onClick={() => onChange('retry')}
+          onClick={() => onChange('dismiss')}
         >
-          <ActionMark action="retry" pending={pending} />
-          {t('Retry')}
-        </Button>
-      )}
-      <Button
-        size="sm"
-        variant={state === 'pending' ? 'primary' : openVariant}
-        className={actionClass}
-        disabled={busy || state === 'paused'}
-        focusableWhenDisabled={pending === 'open'}
-        aria-haspopup="dialog"
-        onClick={() => onChange('open')}
-      >
-        <ActionMark action="open" pending={pending} />
-        {t('Open')}
-      </Button>
-      {canSnooze && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className={actionClass}
-          disabled={busy}
-          focusableWhenDisabled={pending === 'snooze'}
-          onClick={() => onChange('snooze')}
-        >
-          <ActionMark action="snooze" pending={pending} />
-          {`${t('Snooze')} · ${t('1 hour')}`}
-        </Button>
-      )}
-      <Button
-        size="sm"
-        variant="ghost"
-        className={actionClass}
-        disabled={busy}
-        focusableWhenDisabled={pending === 'dismiss'}
-        onClick={() => onChange('dismiss')}
-      >
-        <ActionMark action="dismiss" pending={pending} />
-        {t('Dismiss')}
-      </Button>
-    </div>
+          {t('Dismiss')}
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   )
 }

@@ -1,25 +1,26 @@
 import clsx from 'clsx'
-import { CircleAlert, CirclePause, Clock3, ScanEye, TriangleAlert } from 'lucide-react'
-import { useState } from 'react'
+import {
+  CircleAlert,
+  CirclePause,
+  Clock3,
+  LoaderCircle,
+  ScanEye,
+  TriangleAlert,
+} from 'lucide-react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
 import { modeLabel } from './follow-up-label'
 import { FollowUpActions } from './FollowUpActions'
-import { FollowUpButton } from './FollowUpButton'
+import { FollowUpMessage } from './FollowUpMessage'
 import { FollowUpTiming, FollowUpWhen } from './FollowUpTiming'
 import { mailKeys } from './keys'
-import { MessageFrame } from './MessageFrame'
-
-import './follow-up.css'
 
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
@@ -37,11 +38,11 @@ function draftFor(item: FollowUpCard) {
 }
 
 const stateMarks = {
-  pending: { Icon: CircleAlert, tint: 'bg-status-attention/10', tone: 'text-status-attention' },
-  review: { Icon: ScanEye, tint: 'bg-status-warning/10', tone: 'text-status-warning' },
-  unavailable: { Icon: TriangleAlert, tint: 'bg-status-danger/10', tone: 'text-status-danger' },
-  scheduled: { Icon: Clock3, tint: 'bg-diff-added/10', tone: 'text-diff-added' },
-  paused: { Icon: CirclePause, tint: 'bg-surface-muted', tone: 'text-secondary' },
+  pending: { Icon: CircleAlert, tone: 'text-link' },
+  review: { Icon: ScanEye, tone: 'text-link' },
+  unavailable: { Icon: TriangleAlert, tone: 'text-status-danger' },
+  scheduled: { Icon: Clock3, tone: 'text-secondary' },
+  paused: { Icon: CirclePause, tone: 'text-secondary' },
 }
 
 export function FollowUpCardRow({
@@ -49,18 +50,58 @@ export function FollowUpCardRow({
   scope,
   managed,
   now,
+  showAccount,
 }: {
   item: FollowUpCard
   scope: MailScope
   managed: boolean
   now: Date
+  showAccount: boolean
 }) {
   const { accountId, messageId, version } = item
-  const [source, setSource] = useState<Message>()
+  const deadlineId = useId()
+  const [detail, setDetail] = useState<{
+    message?: Message
+    version: string
+    state: FollowUpCard['state']
+  }>()
+  const currentDetail = detail?.version === version && detail.state === item.state
+
+  if (detail && !currentDetail) setDetail(undefined)
+  const source = currentDetail ? detail.message : undefined
   const [pending, setPending] = useState<FollowUpCardAction>()
   const [reviewedCheck, setReviewedCheck] = useState<string>()
   const [draft, setDraft] = useState<string>()
+  const inFlight = useRef(false)
+  const opener = useRef<HTMLButtonElement>(null)
+  const retry = useRef<HTMLButtonElement>(null)
+  const restoreOpenFocus = useRef(false)
+  const focusAfterDismiss = useRef<{ list: HTMLElement; neighbor?: HTMLElement } | undefined>(
+    undefined,
+  )
+
+  useEffect(
+    () => () => {
+      const fallback = focusAfterDismiss.current
+
+      if (fallback && document.activeElement === document.body) {
+        const target = fallback.neighbor?.isConnected ? fallback.neighbor : fallback.list
+
+        target.focus({ preventScroll: true })
+      }
+    },
+    [],
+  )
+
+  useLayoutEffect(() => {
+    if (pending || item.state === 'unavailable' || !restoreOpenFocus.current) return
+    restoreOpenFocus.current = false
+    if (document.activeElement === document.body) opener.current?.focus({ preventScroll: true })
+  }, [item.state, pending])
+
   const change = async (action: FollowUpCardAction) => {
+    if (inFlight.current) return
+    inFlight.current = true
     setPending(action)
     try {
       const client = mailClient(scope)
@@ -81,136 +122,152 @@ export function FollowUpCardRow({
             result.state === 'pending' ? draftFor({ ...item, state: result.state }) : undefined,
           )
           setReviewedCheck(result.reviewedCheck)
-          setSource(result.source)
+          setDetail({ message: result.source, version, state: item.state })
 
           return
         }
         setDraft(draftFor(item))
-        setSource(await client.message(accountId, messageId, false))
+        const message = await client.message(accountId, messageId, false)
+
+        setDetail({ message, version, state: item.state })
 
         return
       }
       await client.changeReminder(
         action === 'snooze' ? { ...key, action, until: oneHourLater() } : { ...key, action },
       )
+      const active = document.activeElement
+
+      if (action === 'retry') restoreOpenFocus.current = active === retry.current
+      if (action === 'dismiss') {
+        const row = opener.current?.closest('li')
+        const list = row?.closest<HTMLElement>('[data-commitment-list]')
+
+        if (row && list) {
+          const neighbor = row.nextElementSibling ?? row.previousElementSibling
+          const button = neighbor?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')
+
+          focusAfterDismiss.current = { list, neighbor: button ?? undefined }
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
     } catch (error) {
       mailError(t('Could not verify this conversation.'), error)
     } finally {
+      inFlight.current = false
       setPending(undefined)
     }
   }
 
-  const { Icon, tint, tone } = stateMarks[item.state]
+  const { Icon, tone } = stateMarks[item.state]
   const stateLabel = {
     pending: t('Needs attention'),
-    unavailable: t('Could not verify this conversation.'),
+    unavailable: t('Could not check'),
     review: t('Review'),
     scheduled: t('Scheduled'),
     paused: t('Follow-up paused'),
   }[item.state]
+  const name = modeLabel(item.mode)
+  const title = item.reference ? `${name} #${item.reference}` : name
+  const busy = pending !== undefined
 
   return (
-    <li
-      data-state={item.state}
-      className="follow-up-card @container/commitment space-y-2.5 rounded-xl border p-3 [overflow-wrap:anywhere] shadow-[var(--surface-shadow)] hover:shadow-[var(--surface-shadow-raised)] focus-within:shadow-[var(--surface-shadow-raised)]"
-    >
-      <div className="flex items-start gap-2.5">
-        <span className={clsx('grid size-9 shrink-0 place-items-center rounded-lg', tint, tone)}>
-          <Icon aria-hidden className="size-5" strokeWidth={2} />
-        </span>
+    <>
+      <FollowUpTiming item={item} now={now} deadlineId={deadlineId}>
         <div className="min-w-0 space-y-0.5">
-          <p className="text-[15px] font-semibold leading-tight text-primary">
-            {modeLabel(item.mode)}
-            {item.reference && (
-              <>
-                {' '}
-                <bdi>#{item.reference}</bdi>
-              </>
-            )}
-          </p>
-          <p className="text-xs leading-snug text-secondary">
-            <bdi>{item.address}</bdi>
-          </p>
-          <p className={clsx('text-xs font-medium leading-snug', tone)}>
-            {stateLabel}
-            {item.state === 'scheduled' && Date.parse(item.nextAt) !== Date.parse(item.dueAt) && (
-              <>
-                {' · '}
-                <FollowUpWhen at={item.nextAt} item={item} now={now} />
-              </>
-            )}
-          </p>
-        </div>
-      </div>
-      <FollowUpTiming item={item} now={now} />
-      <FollowUpActions
-        state={item.state}
-        managed={managed}
-        pending={pending}
-        onChange={(action) => void change(action)}
-      />
-      {source && (
-        <Modal
-          open
-          title={source.subject}
-          onClose={() => setSource(undefined)}
-          footer={
-            <ModalFooter>
-              <FollowUpButton
-                message={source}
-                scope={scope}
-                address={item.address}
-                current={item}
-                managed={managed}
-                reviewedCheck={reviewedCheck}
-                onClose={() => setSource(undefined)}
-              />
-            </ModalFooter>
-          }
-        >
-          <ModalBody>
-            <div className="mb-2 text-xs text-secondary">
-              <p>
-                {t('From')} · <bdi>{source.from[0]?.address}</bdi>
-              </p>
-              <p>
-                {t('To')} · <bdi>{source.to[0]?.address}</bdi>
-              </p>
-            </div>
-            {draft !== undefined && (
-              <div className="space-y-1">
-                <textarea
-                  className={`${fieldClass} min-h-20 py-1`}
-                  aria-label={t('Draft')}
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                />
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={!draft}
-                  onClick={() => {
-                    void navigator.clipboard.writeText(draft).then(
-                      () => toast.success(t('Copied')),
-                      () => toast.error(t('Could not copy')),
-                    )
-                  }}
-                >
-                  {t('Copy')}
-                </Button>
-              </div>
-            )}
-            <div dir="auto" className="min-h-60 break-words whitespace-pre-wrap">
-              {source.html === null ? (
-                source.text
-              ) : (
-                <MessageFrame html={source.html} images={false} />
+          <Button
+            ref={opener}
+            size="sm"
+            variant="ghost"
+            className="-ms-1 h-auto min-h-6 max-w-[calc(100%+0.25rem)] items-baseline justify-start gap-1 rounded-md px-1 py-0.5 text-start text-[15px] leading-tight font-semibold whitespace-normal text-primary enabled:hover:bg-transparent enabled:hover:text-link enabled:hover:underline focus-visible:text-link focus-visible:underline data-[disabled]:bg-transparent"
+            disabled={busy || item.state === 'paused'}
+            focusableWhenDisabled={pending === 'open'}
+            aria-label={t('Open {name}', { name: title })}
+            aria-describedby={deadlineId}
+            aria-haspopup="dialog"
+            onClick={() => void change('open')}
+          >
+            <span className="min-w-0 text-balance">
+              {name}
+              {item.reference && (
+                <>
+                  {' '}
+                  <bdi>#{item.reference}</bdi>
+                </>
               )}
-            </div>
-          </ModalBody>
-        </Modal>
+            </span>
+            {pending === 'open' && (
+              <LoaderCircle
+                aria-hidden
+                className="size-3 shrink-0 self-center text-link motion-safe:animate-spin"
+              />
+            )}
+          </Button>
+          <div
+            className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-snug"
+            aria-busy={busy}
+          >
+            <span
+              className={clsx(
+                'inline-flex min-w-0 items-start gap-1.5',
+                item.state === 'unavailable' ? 'text-secondary' : tone,
+              )}
+            >
+              <Icon aria-hidden className={clsx('mt-px size-3.5 shrink-0', tone)} />
+              <span>
+                {stateLabel}
+                {item.state === 'scheduled' &&
+                  Date.parse(item.nextAt) !== Date.parse(item.dueAt) && (
+                    <>
+                      {' · '}
+                      <FollowUpWhen at={item.nextAt} item={item} now={now} />
+                    </>
+                  )}
+              </span>
+            </span>
+            {managed && item.state === 'unavailable' && (
+              <Button
+                ref={retry}
+                size="xs"
+                variant="ghost"
+                className="h-auto min-h-6 gap-1 rounded-md px-0.5 text-link enabled:hover:bg-transparent enabled:hover:text-link enabled:hover:underline focus-visible:underline data-[disabled]:bg-transparent"
+                disabled={busy}
+                focusableWhenDisabled={pending === 'retry'}
+                onClick={() => void change('retry')}
+              >
+                {pending === 'retry' && (
+                  <LoaderCircle aria-hidden className="size-3 shrink-0 motion-safe:animate-spin" />
+                )}
+                {t('Retry')}
+              </Button>
+            )}
+          </div>
+          {showAccount && (
+            <p className="text-xs leading-snug text-tertiary">
+              <bdi>{item.address}</bdi>
+            </p>
+          )}
+        </div>
+        <FollowUpActions
+          deadlineId={deadlineId}
+          title={title}
+          state={item.state}
+          pending={pending}
+          onChange={(action) => void change(action)}
+        />
+      </FollowUpTiming>
+      {source && (
+        <FollowUpMessage
+          source={source}
+          item={item}
+          scope={scope}
+          managed={managed}
+          reviewedCheck={reviewedCheck}
+          draft={draft}
+          setDraft={setDraft}
+          close={() => setDetail(undefined)}
+        />
       )}
-    </li>
+    </>
   )
 }
