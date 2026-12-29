@@ -7,11 +7,11 @@ import { inspectMissingCheckout, removeEmptyDirectory } from './worktree-cleanup
 import { commitOf } from './git.ts'
 import { emptyStatus, removalFingerprint } from './worktree-status.ts'
 
-import type { Registry, WorktreeRecord, WorkspaceSetRecord, WorktreeStatus } from './registry.ts'
+import type { Registry, StoredWorktree, WorktreeRecord, WorkspaceSetRecord, WorktreeStatus } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
 
 export type SetAction = 'complete' | 'discard'
-export type SetMemberStatus = { record: WorktreeRecord; status: WorktreeStatus }
+export type SetMemberStatus = { record: StoredWorktree; status: WorktreeStatus }
 export type SetStatusMember = { id: string; status: WorktreeStatus; closed: boolean }
 export type WorkspaceSetStatus = {
   set: WorkspaceSetRecord

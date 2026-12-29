@@ -9,11 +9,13 @@ import { t } from '../i18n.ts'
 import { confirm } from '../project-workspace-ipc.ts'
 import type { ipcContext } from '../project-workspace-ipc.ts'
 
-import type { SetMemberStatus } from '../../project-workspaces/worktree-set-actions.ts'
+import type { WorktreeRecord, WorktreeStatus } from '../../project-workspaces/registry.ts'
+
+type RemovalMember = { record: WorktreeRecord; status: WorktreeStatus }
 
 type Context = Awaited<ReturnType<typeof ipcContext>>
 
-export function removalHasLocalFiles({ status }: SetMemberStatus) {
+export function removalHasLocalFiles({ status }: RemovalMember) {
   return !status.missing && (status.dirty || status.ignored > 0)
 }
 
@@ -21,7 +23,7 @@ export async function confirmWorktreeRemoval(
   { account, event, guard, store }: Context,
   title: string,
   detail: string,
-  members: SetMemberStatus[],
+  members: RemovalMember[],
   setRoot?: string,
 ) {
   const affected = members.filter(removalHasLocalFiles)
