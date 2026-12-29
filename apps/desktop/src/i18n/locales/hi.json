@@ -2655,6 +2655,7 @@
   "Could not compare the two sides": "दोनों तरफ़ की तुलना नहीं हो सकी",
   "Could not complete the update. Try again.": "अद्यतन पूरा नहीं किया जा सका. पुनः प्रयास करें।",
   "Could not confirm that it was remembered.": "पुष्टि नहीं हो सकी कि इसे याद रखा गया।",
+  "Could not confirm that the agent stopped.": "पुष्टि नहीं हो सकी कि एजेंट रुक गया है।",
   "Could not confirm that the task reached the topic": "पुष्टि नहीं हो सकी कि काम विषय तक पहुँचा या नहीं",
   "Could not confirm the device": "डिवाइस की पुष्टि नहीं हो सकी",
   "Could not confirm the email was sent. Check Sent before trying again.": "ईमेल भेजे जाने की पुष्टि नहीं हो सकी. दोबारा प्रयास करने से पहले भेजा गया चेक करें.",

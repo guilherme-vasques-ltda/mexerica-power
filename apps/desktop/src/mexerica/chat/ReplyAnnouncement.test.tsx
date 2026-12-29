@@ -8,6 +8,9 @@ import { createRoot } from 'react-dom/client'
 import { t } from '../../i18n'
 
 import { ReplyAnnouncement } from './ReplyAnnouncement'
+import { STOP_NOTICE_INTERVAL } from './stopAnnouncement'
+
+import type { StopAnnouncement } from './stopAnnouncement'
 
 const dom = new Window()
 
@@ -52,4 +55,56 @@ test('channel posts announce new replies only and interrupted turns stay quiet',
   assert.equal(update(undefined, true), '')
   assert.equal(update(undefined, false), '')
   assert.equal(update('loaded', false), '')
+})
+
+test('Stop has a request and one outcome with or without partial text, and keeps focus in place', async () => {
+  document.body.append(host)
+  const editor = document.createElement('input')
+
+  document.body.append(editor)
+  editor.focus()
+  try {
+    const update = (stop?: StopAnnouncement, reply?: string, running = true) => {
+      act(() => root.render(<ReplyAnnouncement name="Garden" {...{ stop, reply, running }} />))
+
+      return host.textContent
+    }
+
+    assert.equal(update(), '')
+    assert.equal(update({ id: 1 }), `Garden: ${t('Stop requested')}`)
+    assert.equal(update({ id: 1 }, undefined, false), `Garden: ${t('Stop requested')}`)
+    update({ id: 1, outcome: 'stopped' }, undefined, false)
+    await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
+    assert.equal(host.textContent, `Garden: ${t('Stopped by you')}`)
+
+    assert.equal(update(), '')
+    assert.equal(update({ id: 2 }, 'partial'), `Garden: ${t('Stop requested')}`)
+    update({ id: 2, outcome: 'unconfirmed' }, 'partial', false)
+    await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
+    assert.equal(host.textContent, `Garden: ${t('Could not confirm that the agent stopped.')}`)
+    assert.equal(document.activeElement, editor)
+    assert.equal(
+      update({ id: 2, outcome: 'stopped' }, 'partial', false),
+      `Garden: ${t('Could not confirm that the agent stopped.')}`,
+    )
+  } finally {
+    editor.remove()
+    host.remove()
+  }
+})
+
+test('switching conversations drops a pending announcement and opening a previous attempt is quiet', async () => {
+  const update = (name: string, stop?: StopAnnouncement) => {
+    act(() => root.render(<ReplyAnnouncement key={name} name={name} stop={stop} />))
+
+    return host.textContent
+  }
+
+  assert.equal(update('Garden'), '')
+  assert.equal(update('Garden', { id: 3 }), `Garden: ${t('Stop requested')}`)
+  update('Garden', { id: 3, outcome: 'stopped' })
+  assert.equal(update('Other'), '')
+  assert.equal(update('Garden', { id: 3, outcome: 'stopped' }), '')
+  await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
+  assert.equal(host.textContent, '')
 })

@@ -2655,6 +2655,7 @@
   "Could not compare the two sides": "Die beiden Seiten konnten nicht verglichen werden",
   "Could not complete the update. Try again.": "Das Update konnte nicht abgeschlossen werden. Versuche es erneut.",
   "Could not confirm that it was remembered.": "Es ließ sich nicht bestätigen, dass sie gemerkt wurde.",
+  "Could not confirm that the agent stopped.": "Es konnte nicht bestätigt werden, dass der Agent angehalten hat.",
   "Could not confirm that the task reached the topic": "Es ließ sich nicht bestätigen, ob der Auftrag beim Thema angekommen ist",
   "Could not confirm the device": "Das Gerät konnte nicht bestätigt werden",
   "Could not confirm the email was sent. Check Sent before trying again.": "Der Versand der E-Mail konnte nicht bestätigt werden. Überprüfe „Gesendet“, bevor du es erneut versuchst.",

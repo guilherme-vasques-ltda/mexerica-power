@@ -2655,6 +2655,7 @@
   "Could not compare the two sides": "無法比較兩邊的內容",
   "Could not complete the update. Try again.": "無法完成更新，請再試一次。",
   "Could not confirm that it was remembered.": "無法確認是否已記住。",
+  "Could not confirm that the agent stopped.": "無法確認代理是否已停止。",
   "Could not confirm that the task reached the topic": "無法確認工作是否已送達話題",
   "Could not confirm the device": "無法確認該裝置",
   "Could not confirm the email was sent. Check Sent before trying again.": "無法確認郵件是否已寄出。請先查看「寄件備份」，再重試。",

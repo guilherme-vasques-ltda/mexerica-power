@@ -2655,6 +2655,7 @@
   "Could not compare the two sides": "両方の内容を比較できませんでした",
   "Could not complete the update. Try again.": "アップデートを完了できませんでした。もう一度お試しください。",
   "Could not confirm that it was remembered.": "記憶できたか確認できませんでした。",
+  "Could not confirm that the agent stopped.": "エージェントが停止したことを確認できませんでした。",
   "Could not confirm that the task reached the topic": "ジョブがトピックに届いたか確認できませんでした",
   "Could not confirm the device": "デバイスを確認できませんでした",
   "Could not confirm the email was sent. Check Sent before trying again.": "メールが送信されたか確認できませんでした。もう一度試す前に「送信済み」を確認してください。",

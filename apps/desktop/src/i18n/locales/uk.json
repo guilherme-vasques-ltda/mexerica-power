@@ -2655,6 +2655,7 @@
   "Could not compare the two sides": "Не вдалося порівняти обидва боки",
   "Could not complete the update. Try again.": "Не вдалося завершити оновлення. Спробуйте знову.",
   "Could not confirm that it was remembered.": "Не вдалося підтвердити, що це запам’ятовано.",
+  "Could not confirm that the agent stopped.": "Не вдалося підтвердити, що агент зупинився.",
   "Could not confirm that the task reached the topic": "Не вдалося підтвердити, чи доручення надійшло в тему",
   "Could not confirm the device": "Не вдалося підтвердити пристрій",
   "Could not confirm the email was sent. Check Sent before trying again.": "Не вдалося підтвердити, що електронний лист надіслано. Перевірте Надіслані перед повторною спробою.",
