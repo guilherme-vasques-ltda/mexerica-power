@@ -71,9 +71,8 @@ async function aboutPerson(person: Person, topic: string, open: string) {
     source: { area: 'people', open },
     ...(notes && !hideNotes ? { notes } : {}),
     history: entries,
-    incomplete: Boolean(
+    incomplete:
       notes?.clipped || hideNotes || history.length < log.length || entries.length < nearby.length,
-    ),
   }
 }
 
