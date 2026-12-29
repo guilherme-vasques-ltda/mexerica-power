@@ -26,7 +26,7 @@ export function WikiSuggestions(props: Props) {
   if (!supported) return null
 
   return (
-    <div className="mb-4">
+    <div className="mt-2">
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
         <Lightbulb aria-hidden className="size-4 text-action-primary" />
         {t('Wiki suggestions')}

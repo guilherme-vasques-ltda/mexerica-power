@@ -160,7 +160,7 @@ export async function createTrigger(
       ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
       name,
       triggerType: input.triggerType,
-      ...(cronExpression ? { cronExpression } : {}),
+      ...(cronExpression ? { cronExpression, scheduleEffectiveAt: now } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
       ...(precheck ? { precheck, precheckRevision: 1 } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),

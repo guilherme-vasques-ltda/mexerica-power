@@ -16,7 +16,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
 - Agentes: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
-- Conectores, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
+- Conectores, contas Microsoft, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
 - Projetos, código, fluxos, entregáveis: [design/projetos.md](design/projetos.md)
 - Automações: [design/automacoes.md](design/automacoes.md)
@@ -26,7 +26,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - E-mail: [design/email.md](design/email.md)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
-- Configurações, instruções dos Agentes, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Configurações, instruções dos Agentes, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
@@ -167,3 +167,8 @@ Confira só na tela que mudou. No PR basta uma linha dizendo que seguiu o DESIGN
 - Corrigiu um item de `inventario.md`: tire-o da lista.
 
 As orientações de prévia de PDF, exportação de quadros e controles da equipe ficam em [Arquivos](design/arquivos.md), [Projetos](design/projetos.md) e [Configurações](design/configuracoes.md).
+
+- As Wikis do Projeto e da Empresa mantêm públicos separados. Busca, citações, revisão e salvamento seguem os fluxos de Projetos, Configurações e Chat.
+
+O cuidado com a confirmação de remoção e a atualização da Wiki durante uma busca está em [Projetos](design/projetos.md) e [Configurações](design/configuracoes.md).
+Ao salvar uma seleção ou manter um original da equipe aberto, verifique novamente o acesso com a janela ativa. Veja [Chat](design/chat.md) e [Configurações](design/configuracoes.md).

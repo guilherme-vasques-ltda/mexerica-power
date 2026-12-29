@@ -23,7 +23,7 @@ import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 import { assertRepairRevision, repairInTime, repairMark } from '@/mexerica/trigger-repair-write'
 
 import { assertTriggerAccess } from '../trigger-access'
-import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
+import { agentTriggers, triggerConfigRevisionFilter, triggerScheduleSince } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
 import { parsePayloadFilters } from '../trigger-payload-filter'
 
@@ -207,6 +207,7 @@ export async function updateTrigger(
   const filtersChanged =
     JSON.stringify(nextFilters ?? []) !== JSON.stringify(trigger.payloadFilters ?? [])
   const enabledChanged = nextEnabled !== trigger.enabled
+  const scheduleChanged = cronChanged || timeZoneChanged || enabledChanged
   const expiresAtChanged =
     patch.expiresAt !== undefined && patch.expiresAt?.getTime() !== trigger.expiresAt?.getTime()
   const timeoutChanged =
@@ -297,6 +298,11 @@ export async function updateTrigger(
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
       ...(placeChanged && nextPlace ? { place: nextPlace } : {}),
     }
+
+    // On the first edit of a legacy row, keep the previous conservative bound.
+    if (trigger.triggerType === 'cron' && (scheduleChanged || !trigger.scheduleEffectiveAt))
+      $set.scheduleEffectiveAt = scheduleChanged ? $set.updatedAt : triggerScheduleSince(trigger)
+
     const updated: AgentTrigger = {
       ...trigger,
       ...$set,
@@ -320,7 +326,7 @@ export async function updateTrigger(
     const $unset: Record<string, true> = {}
 
     // A missed-run marker belongs to the schedule it was raised for.
-    if (cronChanged || timeZoneChanged || enabledChanged) $unset.missedRunAt = true
+    if (scheduleChanged) $unset.missedRunAt = true
     // The reason it was paused for, which its owner has now acted on.
     if (enabledChanged && nextEnabled) $unset.executionAuthorizationError = true
     const armed = humanArmUpdate(actor, enabledChanged && nextEnabled)
@@ -398,8 +404,7 @@ export async function updateTrigger(
   if (previousInstanceId && previousInstanceId !== updated.composio?.triggerInstanceId)
     await releaseComposioInstance(trigger.composio, _id)
 
-  const reconcileCron =
-    trigger.triggerType === 'cron' && (cronChanged || timeZoneChanged || enabledChanged)
+  const reconcileCron = trigger.triggerType === 'cron' && scheduleChanged
 
   await reconcileUpdatedCronTrigger({
     _id,

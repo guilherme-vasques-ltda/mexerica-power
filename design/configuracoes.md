@@ -89,6 +89,8 @@ No Desktop, **Memórias e instruções › Equipe › Instruções da equipe** t
 
 ## Entrada em equipes no primeiro uso
 
+Enquanto a primeira equipe está sendo criada, a tela aguarda a mesma resposta mesmo que a inicialização se repita.
+
 No primeiro uso do Desktop, a conta que já tem convite, ou uma equipe aberta ao domínio dela, vê **Join a team** (`views/onboarding/JoinTeamsStep.tsx`) antes de ganhar uma equipe própria. Reuse o `InvitationList` no modo de seleção: **Join** só marca, e a única ação primária, **Continue**, entra em tudo de uma vez; **Create a new team instead** fica em `ghost`. O que falhar avisa e continua marcado.
 
 O convite prevalece quando a mesma equipe também aceita entrada pelo domínio. A tela exibe uma escolha por equipe, com a função proposta. Se o convite foi aceito, uma falha ao atualizar as listas oferece **Atualizar equipes**. A nova tentativa só atualiza as listas. A pessoa que já está na equipe conserva sua função.
@@ -112,3 +114,13 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 ## Suporte
 
 - **Suporte (só Desktop, `mexerica/support-chat/`):** em Configurações → Ajuda, só quando o servidor anuncia `supportChat`; perder a conexão não a esconde. O ponto laranja (`StatusDot` `unread`) com "Resposta nova" aparece ao lado do nome e na lista até a pessoa abrir a resposta. "Abrir" (`secondary`) leva a uma subpágina da própria Ajuda com `PageCrumbs` (Ajuda › Suporte › assunto): a lista traz só as conversas da pessoa, com situação (Recebida, Em andamento, Resolvida) e data; "Nova conversa" é a ação primária da lista e "Enviar mensagem" (também Cmd/Ctrl+Enter), a da conversa. Os balões e a hora são os do resto do app: pessoa em `.user-message-bubble`, equipe em `state.selected`. Embaixo do campo, uma linha diz que o Mexerica oculta o que reconhece e pede para não enviar senhas de propósito. O texto não enviado fica guardado enquanto o app está aberto, também ao sair da página; falha ao enviar vira toast mesmo depois de sair. O foco entra no campo ao abrir uma conversa e volta à ação principal ao retornar. Vazio, carregando e erro com "Tentar de novo" previstos.
+
+## Wiki da equipe
+
+- Em **Wiki da equipe**, a busca parcial mostra a quantidade de páginas verificadas só pelo título e oferece nova tentativa. No original, **Citações** compara rascunho e publicação. Só a publicação explícita altera a leitura da equipe.
+- Mesmo com uma busca aberta na Wiki, conferir a lista de publicações a cada 15 segundos com a janela ativa. Uma retirada tira o título da tela. Só repetir a busca no conteúdo quando a lista de edições mudar ou a pessoa pedir.
+- Confira o acesso ao original da equipe a cada 15 segundos com a janela ativa, inclusive depois de fechar a comparação. Se a permissão voltar, atualize os controles sem reabrir a comparação. Se a pessoa perder permissão de publicar, feche a comparação e retire os controles de publicação. Mostre o original apenas se ela ainda puder lê-lo.
+
+## Apps conectados
+
+Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.

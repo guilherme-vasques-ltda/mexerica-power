@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
 import { entries } from '@/mexerica/notebooks/store'
 
 import { createNote, listNotes } from './notes'
@@ -69,12 +70,26 @@ async function project(visibility: 'team' | 'private' = 'team') {
 describe.skipIf(!mongoEnabled)('sealed "só eu" notes in Mongo', () => {
   beforeAll(async () => {
     await connectDb()
+    await teams().insertOne({
+      _id: new ObjectId(team),
+      name: 'Loja',
+      avatarUrl: '',
+      ownerID: new ObjectId(ana),
+      contactEmails: [],
+      members: [
+        { userId: new ObjectId(ana), role: 'ADMINISTRATOR', joinedAt: at },
+        { userId: new ObjectId(bia), role: 'EDITOR', joinedAt: at },
+      ],
+      createdAt: at,
+      updatedAt: at,
+    })
   })
 
   afterAll(async () => {
     await projects().deleteMany({ teamId: team })
     await entries().deleteMany({ teamId: team })
     await keyEpochs().deleteMany({ teamId: team })
+    await teams().deleteOne({ _id: new ObjectId(team) })
     await closeDb()
   })
 

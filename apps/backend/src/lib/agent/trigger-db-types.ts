@@ -93,6 +93,8 @@ export type AgentTrigger = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** When the current cron schedule took effect. Older rows may have only updatedAt. */
+  scheduleEffectiveAt?: Date
   /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
   precheck?: TriggerPrecheck
   /** Mexerica (MEP-902): incremented only when `precheck` changes, independent of unrelated edits. */

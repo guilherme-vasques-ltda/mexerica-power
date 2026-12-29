@@ -181,6 +181,7 @@ export function Conversation({
       >
         <ConversationQuoteScope
           root={ref}
+          teamId={teamId}
           onBeforeJump={lockScrollToHistory}
           {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote }}
         >

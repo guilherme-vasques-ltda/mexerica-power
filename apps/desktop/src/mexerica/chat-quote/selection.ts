@@ -14,7 +14,7 @@ export type SelectionRect = {
 export type PopoverSize = { width: number; height: number }
 export type ViewportSize = { width: number; height: number }
 export type PopoverPosition = { top: number; left: number; placement: 'above' | 'below' }
-export type ReadSelectionResult = QuoteSelectionTarget & { rect: SelectionRect }
+export type ReadSelectionResult = QuoteSelectionTarget & { rect: SelectionRect; fullText: string }
 
 const QUOTE_IGNORE_SELECTOR =
   '[data-quote-ignore], button, input, textarea, select, [contenteditable="true"]'
@@ -106,7 +106,8 @@ export function readSelectionQuote(
 
   if (!messageId) return null
 
-  const text = sanitizeQuoteSelectionText(selection.toString())
+  const fullText = selection.toString().trim()
+  const text = sanitizeQuoteSelectionText(fullText)
 
   if (!text) return null
 
@@ -118,7 +119,7 @@ export function readSelectionQuote(
 
   const authorName = anchorMessage.getAttribute('data-quotable-author')?.trim() || ''
 
-  return { messageId, authorName, text, rect }
+  return { messageId, authorName, text, rect, fullText }
 }
 
 /** Computes a viewport-clamped popover position above or below `selectionRect`. */

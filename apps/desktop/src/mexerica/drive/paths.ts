@@ -109,6 +109,7 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
       if (!op.wiki) return { method: 'GET', path: docs }
       const search = new URLSearchParams({ wiki: 'true' })
 
+      if (op.coverage === true) search.set('coverage', 'true')
       if (op.query) search.set('q', op.query)
 
       return { method: 'GET', path: `${docs}?${search.toString()}` }
