@@ -63,6 +63,43 @@ test('an optional Drive probe excuses only the disabled-feature GET', () => {
   )
 })
 
+test('the models of an AI removed meanwhile may be missing, but not those of another', () => {
+  const device = '01234567-89ab-cdef-0123-456789abcdef'
+  const added = '89abcdef-0123-4567-89ab-cdef01234567'
+  const http = { level: 'info', event: 'http.request' }
+  const read = (agent: string) => ({
+    ...http,
+    method: 'GET',
+    path: `/teams/123456789012345678901234/agent-runtimes/local_123456789012345678901234_${device}_${agent}/model-config`,
+    status: 404,
+    error_code: 'runtime_not_found',
+  })
+  const removed = (agent: string) => ({
+    ...http,
+    method: 'DELETE',
+    path: `/agent/devices/${device}/agents/${agent}`,
+    status: 204,
+  })
+  const unexpected = [
+    read('opencode'),
+    { ...read('codex'), status: 503 },
+    { ...read('codex'), method: 'POST' },
+    { ...removed('opencode'), status: 404, error_code: 'not_found' },
+  ]
+
+  log([
+    read('codex'),
+    removed('codex'),
+    read(`claude-code_${added}`),
+    removed(added),
+    ...unexpected,
+  ])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
 test('AI consent may refuse optional offers but not writes or unrelated endpoints', () => {
   const http = {
     level: 'info',

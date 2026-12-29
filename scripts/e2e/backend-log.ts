@@ -92,9 +92,31 @@ export function backendLog(from = 0): string[] {
 // Counting it would make `backendLog(backendLines())` skip the first line logged after the mark.
 export const backendLines = () => backendLog().length - 1
 
+/** The app reads every AI's models again as the list changes, so also those of one on its way out. */
+function readOfRemovedAgent(line: string, lines: string[]): boolean {
+  const read =
+    /"level":"info".*"method":"GET","path":"[^"]+\/agent-runtimes\/local_[0-9a-f]+_([0-9a-f-]{36})_([^"/]+)\/model-config","status":404,"error_code":"runtime_not_found"/.exec(
+      line,
+    )
+
+  if (!read) return false
+  const [, device = '', agent = ''] = read
+
+  return lines.some((other) => {
+    const removed =
+      /"method":"DELETE","path":"\/agent\/devices\/([0-9a-f-]{36})\/agents\/([^"/]+)","status":204/.exec(
+        other,
+      )
+
+    return removed?.[1] === device && (agent === removed[2] || agent.endsWith(`_${removed[2]}`))
+  })
+}
+
 /** The backend's refused or failed requests and logged errors since `from` lines in, but those `expected` of the scenario asking. */
 export function backendFailures(from: number, expected?: RegExp): string[] {
-  return backendLog(from).filter(
+  const lines = backendLog(from)
+
+  return lines.filter(
     (line) =>
       /"level":"error"|"status":[45]\d\d/.test(line) &&
       !EXPECTED_FAILURE.test(line) &&
@@ -102,6 +124,7 @@ export function backendFailures(from: number, expected?: RegExp): string[] {
       !HOST_STOPPED.test(line) &&
       !NOT_RESUMABLE.test(line) &&
       !optionalReadRefusal(line) &&
+      !readOfRemovedAgent(line, lines) &&
       !expected?.test(line),
   )
 }
