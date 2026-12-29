@@ -729,9 +729,11 @@ struct HomeView: View {
     }
 
     private var pageContent: some View {
-        TabView(selection: Binding(get: { page }, set: show)) {
+        // UIKit puts a sixth tab behind a second navigation bar, even when the
+        // system tab strip is hidden. Areas and You share one native slot.
+        TabView(selection: Binding(get: { page == .you ? HomePage.areas : page }, set: show)) {
             if usesMexericaBar, home.berga.enabled {
-                Tab("Berga", image: "mx-bots", value: HomePage.berga) {
+                Tab("Berga", image: "mexeriquinha-berga", value: HomePage.berga) {
                     bergaLanding.mexericaTab(true)
                 }
             }
@@ -749,10 +751,11 @@ struct HomeView: View {
             // The iPhone's bar only: wider, the account and computers sit in the toolbar.
             if usesMexericaBar {
                 Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
-                    MexericaAreasPage(go: openAccount, select: show, inboxCount: inboxCount).mexericaTab(true)
-                }
-                Tab("You", image: "mx-you", value: HomePage.you) {
-                    MexericaAccountSheet(user: user, go: openAccount).mexericaTab(true)
+                    if page == .you {
+                        MexericaAccountSheet(user: user, go: openAccount).mexericaTab(true)
+                    } else {
+                        MexericaAreasPage(go: openAccount, select: show, inboxCount: inboxCount).mexericaTab(true)
+                    }
                 }
             }
         }

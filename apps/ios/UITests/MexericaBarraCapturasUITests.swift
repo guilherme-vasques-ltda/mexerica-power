@@ -104,6 +104,9 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         let connectors = app.buttons["areas.connectors"]
         XCTAssertTrue(connectors.waitForExistence(timeout: 8))
         XCTAssertTrue(connectors.isHittable)
+        let settings = app.buttons["home.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        XCTAssertLessThan(connectors.frame.minY - settings.frame.maxY, 54, "Unexpected extra navigation bar")
         XCTAssertLessThanOrEqual(connectors.frame.maxY, app.buttons["areas.tasks"].frame.minY)
         shot("areas-inicio-\(style)")
         item("bots").tap()

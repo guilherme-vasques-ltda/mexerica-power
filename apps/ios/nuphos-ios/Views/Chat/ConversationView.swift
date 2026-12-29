@@ -256,7 +256,7 @@ struct ConversationView: View {
             // The transcript's controller also docks the composer, so it is
             // there while the chat loads too.
             transcript
-                .safeAreaInset(edge: .top, spacing: 0) { activity }
+                .safeAreaInset(edge: .top, spacing: 0) { activity.background(Theme.chatCanvas) }
                 .botOptions(options, source: session.sessionId, title: bergaName, items: choices, perform: choose)
                 .mexericaLiveCallStrip(session)
             #else

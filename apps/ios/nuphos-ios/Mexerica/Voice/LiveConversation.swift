@@ -140,7 +140,8 @@ struct LiveConversation: View {
     private func lines(_ entries: [LiveCallTranscript.Line]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 18) {
+                // The transcript is capped at 256 lines. Measure them before deciding whether to scroll.
+                VStack(spacing: 18) {
                     ForEach(entries) { line in
                         let own = line.speaker == .user
                         let speaker = own ? String(localized: "You") : call.chat.title
@@ -161,12 +162,20 @@ struct LiveConversation: View {
                 .padding(.horizontal, 24)
                 .padding(.vertical, 12)
             }
-            .defaultScrollAnchor(.bottom, for: .initialOffset)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.visibleRect.maxY >= geometry.contentSize.height - 44
-            } action: { _, nearBottom in following = nearBottom }
-            .onChange(of: entries.last) { _, line in
-                if following, let line { proxy.scrollTo(line.id, anchor: .bottom) }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                guard geometry.containerSize.height > 0 else { return 0 }
+                return max(0, geometry.contentSize.height - geometry.containerSize.height)
+            } action: { _, overflow in
+                if overflow == 0 {
+                    following = true
+                } else if following, let last = entries.last {
+                    proxy.scrollTo(last.id, anchor: .bottom)
+                }
+            }
+            .onScrollPhaseChange { _, phase, context in
+                let geometry = context.geometry
+                following = phase == .idle && geometry.visibleRect.maxY >= geometry.contentSize.height - 44
             }
         }
     }

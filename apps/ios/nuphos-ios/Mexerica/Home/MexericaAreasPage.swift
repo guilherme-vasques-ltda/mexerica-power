@@ -28,6 +28,9 @@ struct MexericaAreasPage: View {
             Image("mx-orchard")
                 .renderingMode(.original)
                 .resizable()
+                .scaledToFill()
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .bottom)
+                .clipped()
                 .ignoresSafeArea(.container, edges: .top)
                 .frame(height: 8)
                 .accessibilityHidden(true)
@@ -63,8 +66,9 @@ struct MexericaAreasPage: View {
     }
 
     private func shortcut(_ tab: MexericaBarTab, count: Int = 0, action: @escaping () -> Void) -> some View {
-        tile(tab.rawValue, title: tab.title, count: count,
+        tile(tab.rawValue, title: tab == .inbox ? Text("home.bar.inbox") : tab.title, count: count,
              countColor: tab == .inbox ? Theme.attention : Theme.body, action: action)
+            .accessibilityLabel(tab.title)
             .accessibilityValue(countValue(count, for: tab))
             .contextMenu { MexericaBarPin(tab: tab) }
             .accessibilityActions { MexericaBarPin(tab: tab) }

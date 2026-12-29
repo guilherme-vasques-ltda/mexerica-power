@@ -358,7 +358,7 @@ struct ChannelView: View {
         // compact, they come up as a sheet.
         HStack(spacing: 0) {
             transcript
-                .safeAreaInset(edge: .top, spacing: 0) { progress }
+                .safeAreaInset(edge: .top, spacing: 0) { progress.background(Theme.chatCanvas) }
                 .botOptions(options, source: channel.channelId, title: channel.title, items: choices, perform: choose)
                 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
                 .mexericaLiveCallStrip(liveCallBot)
