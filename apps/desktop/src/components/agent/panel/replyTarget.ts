@@ -16,6 +16,7 @@ export type ReplyQuestion = {
   multiSelect?: boolean
   questions?: AgentInputRequest['questions']
   files?: string[]
+  answerFiles?: true
   secret?: true
   secretName?: string
   secretDestination?: AgentInputRequest['secretDestination']
@@ -58,6 +59,7 @@ export function requestQuestion({
   multiSelect,
   questions,
   files,
+  answerFiles,
   category,
   secretName,
   secretDestination,
@@ -84,6 +86,7 @@ export function requestQuestion({
     ...(multiSelect && { multiSelect }),
     ...(questions?.length && { questions }),
     ...(files?.length && { files }),
+    ...(answerFiles === true && { answerFiles }),
     ...(category === 'credential' && { secret: true as const }),
     ...(secretName && { secretName }),
     ...(secretName && secretDestination && { secretDestination }),

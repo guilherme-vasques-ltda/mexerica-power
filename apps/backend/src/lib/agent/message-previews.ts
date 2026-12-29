@@ -45,6 +45,14 @@ export function answeredCardPreview(m: Partial<MessageMetadata>) {
     answeredCard: {
       ...(typeof card.body === 'string' ? { body: card.body } : {}),
       options: card.options,
+      ...(Array.isArray(card.files) && {
+        files: card.files.filter(
+          (file) =>
+            Number.isSafeInteger(file?.index) &&
+            /^[0-9a-f]{24}$/u.test(file.groupId) &&
+            typeof file.fileName === 'string',
+        ),
+      }),
       ...(typeof card.bergaSaidAt === 'string' ? { bergaSaidAt: card.bergaSaidAt } : {}),
     },
   }

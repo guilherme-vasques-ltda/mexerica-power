@@ -5,6 +5,7 @@ import { useContext, useId, useState } from 'react'
 import { t } from '../../../i18n'
 import { saidOn } from '../../../mexerica/berga/answer-suggestion'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { PushedFiles } from '../../channels/ChannelFiles'
 import { MessageResponse } from '../MessageResponse'
 
 import { computerOutcome, parseComputerRequest } from './computerCardModel'
@@ -63,7 +64,10 @@ export function AnsweredNotice({
                 t('{name} answered', { name: notice.answeredBy })
               )
             }
-            pill={tookOver ? outcome.after : answer}
+            pill={
+              tookOver ? outcome.after : answer === '(files attached)' ? t('Sent a file') : answer
+            }
+            files={snapshot?.files?.filter((file) => file.index === index)}
             question={question}
             answer={answer}
             body={
@@ -104,6 +108,7 @@ function AnsweredLine({
   options,
   times,
   origin,
+  files,
 }: {
   /** "Sam answered", or "Sam took over Studio Box ·". */
   who: ReactNode
@@ -116,6 +121,7 @@ function AnsweredLine({
   times: { asked: string | undefined; answered: string }
   /** Whose earlier answer it was, when Berga suggested it. */
   origin?: string
+  files?: NonNullable<NonNullable<AgentMessageMetadata['answeredCard']>['files']>
 }) {
   const [open, setOpen] = useState(false)
   const cardId = useId()
@@ -163,7 +169,7 @@ function AnsweredLine({
               ))}
             </div>
           )}
-          {picked.length === 0 && (
+          {picked.length === 0 && answer !== '(files attached)' && (
             <div
               className={clsx(
                 'selectable rounded-[9px] bg-[rgba(var(--color-text-primary),0.05)] px-3 py-2 text-[13.5px] leading-5 whitespace-pre-wrap text-main',
@@ -171,6 +177,18 @@ function AnsweredLine({
               )}
             >
               {answer}
+            </div>
+          )}
+          {!!files?.length && (
+            <div className="mt-2">
+              <ul className="space-y-1 break-all text-xs text-secondary">
+                {files.map(({ fileName, groupId }) => (
+                  <li key={groupId}>{fileName}</li>
+                ))}
+              </ul>
+              {teamId && (
+                <PushedFiles teamId={teamId} groupIds={files.map((file) => file.groupId)} />
+              )}
             </div>
           )}
           {origin && <div className="mt-2.5 text-[12px] leading-4 text-secondary">{origin}</div>}

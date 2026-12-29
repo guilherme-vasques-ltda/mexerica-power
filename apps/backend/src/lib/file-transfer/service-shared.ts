@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { fileTransferGroups } from '@/models'
+import { ANSWER_FILE_PREFIX } from '@/mexerica/decision-answer-files/scope'
 
 import type { getStorageProvider } from '@/lib/storage'
 import type {
@@ -151,7 +152,14 @@ export async function loadGroup(scope: TransferScope, groupId: string): Promise<
   })
 
   // Mexerica (MEP-1574): the files of a conversation reserved from the calling agent are not there for it.
-  if (!group || (group.sessionId && isHiddenSession(group.sessionId))) {
+  const privateAnswer = group?.label?.startsWith(ANSWER_FILE_PREFIX)
+
+  if (
+    !group ||
+    (group.sessionId && isHiddenSession(group.sessionId)) ||
+    (privateAnswer &&
+      (group.userId !== scope.userId || (scope.sessionId && scope.sessionId !== group.sessionId)))
+  ) {
     throw new AppError(404, 'transfer_not_found', 'File transfer not found')
   }
   if (group.expiresAt.getTime() <= Date.now()) {

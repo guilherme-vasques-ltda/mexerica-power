@@ -11,6 +11,7 @@ export type AttachmentUpload = {
   scope: string
   sessionId?: string
   path: string
+  answer?: { requestId: string; revision: number; index: number }
 }
 
 export type AttachmentProgress = { uploadId: string; percent: number }
