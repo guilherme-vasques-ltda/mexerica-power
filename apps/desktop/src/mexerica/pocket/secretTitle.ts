@@ -9,7 +9,6 @@ const KEYS: Record<string, readonly string[]> = {
   Airtable: ['AIRTABLE_API_KEY'],
   Anthropic: ['ANTHROPIC_API_KEY'],
   Cerebras: ['CEREBRAS_API_KEY'],
-  Cloudflare: ['CLOUDFLARE_API_TOKEN'],
   Deepgram: ['DEEPGRAM_API_KEY'],
   DeepSeek: ['DEEPSEEK_API_KEY'],
   ElevenLabs: ['ELEVENLABS_API_KEY'],

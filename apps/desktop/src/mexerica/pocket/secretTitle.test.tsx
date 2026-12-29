@@ -42,7 +42,14 @@ test('a well-known key is asked for by the name of its service', () => {
 })
 
 test('any other key is asked for by its own name, however close to a known one', () => {
-  for (const key of ['FAL_KEY_2', 'MY_FAL_KEY', 'OPENAI', 'constructor', 'AWS_SECRET_ACCESS_KEY'])
+  for (const key of [
+    'FAL_KEY_2',
+    'MY_FAL_KEY',
+    'OPENAI',
+    'constructor',
+    'AWS_SECRET_ACCESS_KEY',
+    'CLOUDFLARE_API_TOKEN',
+  ])
     assert.equal(secretTitle(key, 'Nina'), `Nina needs a key or password: ${key}`)
 })
 
