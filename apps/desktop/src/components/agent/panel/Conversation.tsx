@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { PanelRightOpen } from 'lucide-react'
-import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
@@ -18,7 +18,6 @@ import { useSearchHistory } from '../../../mexerica/search/historyPage'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
-import { hidingRetracted } from './composerRecall'
 import { FeedbackCommentDialog } from './conversationBanners'
 import { isOwnMessage } from './conversationFollow'
 import { ConversationMessageList } from './conversationMessageList'
@@ -37,7 +36,6 @@ import { useJumpToLatest } from './useJumpToLatest'
 import { useTranscriptPageKeys } from './useTranscriptPageKeys'
 
 import type { ConversationProps } from './conversationProps'
-import type { Tab } from './model'
 
 const sessionHref = (teamId: string, agentSessionId: string) =>
   pageLocationForNavigation(
@@ -242,7 +240,13 @@ export function Conversation({
           </ChatColumn>
         </ConversationQuoteScope>
       </div>
-      <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
+      <TurnRail
+        key={tab.sessionId}
+        messages={tab.messages}
+        scrollRef={ref}
+        onBeforeJump={lockScrollToHistory}
+        {...{ visible, foreign: tab.foreign, userId: currentUserId, hasEarlier }}
+      />
       <JumpToLatestButton
         unseen={jump.unseen}
         visible={jump.show || !!history?.page}
@@ -263,36 +267,4 @@ export function Conversation({
       )}
     </div>
   )
-}
-
-export function RetainedConversations({
-  tabs,
-  shown,
-  visible,
-  composer,
-  onLoadEarlier,
-  ...props
-}: Omit<ConversationProps, 'tab' | 'onLoadEarlier'> & {
-  tabs: Tab[]
-  shown: Tab | null
-  onLoadEarlier: (tabId: string) => void
-}) {
-  return tabs.map((tab) => (
-    <Activity key={tab.id} mode={tab === shown ? 'visible' : 'hidden'}>
-      <RetainedConversation
-        {...props}
-        tab={tab}
-        visible={visible && tab === shown}
-        composer={tab === shown ? composer : null}
-        onLoadEarlier={() => onLoadEarlier(tab.id)}
-      />
-    </Activity>
-  ))
-}
-
-/** A kept chat as it shows: without the message being taken back. */
-function RetainedConversation({ tab, ...props }: ConversationProps) {
-  const shown = useMemo(() => hidingRetracted(tab), [tab])
-
-  return <Conversation tab={shown} {...props} />
 }

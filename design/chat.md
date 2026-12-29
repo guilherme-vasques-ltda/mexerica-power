@@ -103,3 +103,7 @@ Na visualização ampliada, um vídeo que começou sem imagem mantém os control
 Em **Entregas**, **Ver** abre uma imagem no visualizador já usado pela conversa. O clique no nome continua sendo **Baixar**. Escape volta ao mesmo ponto do resumo e o foco retorna a **Ver**. Se uma imagem venceu, o aviso mantém o resumo aberto.
 
 **Álbum de imagens** reúne as entregas confirmadas do Trabalho e das subtarefas diretas. As imagens aparecem por conversa de origem, com **Novo** para o que chegou desde a visita anterior. **Carregar mais** busca a próxima página. **Abrir conversa** leva à origem daquele grupo, e **Ver** abre a imagem em tamanho maior.
+
+### Meus pedidos no Desktop
+
+O botão de lista ao lado da conversa abre **Meus pedidos**. A pessoa pode buscar no texto, abrir a mensagem, reabrir a lista na mesma posição ou copiar o pedido por inteiro. Os números seguem a ordem dos pedidos carregados. Uma linha avisa quando há mensagens anteriores fora da lista. Pedidos só com arquivo aparecem como **Anexo**. A lista exclui mensagens de outras pessoas, respostas do Agente e respostas a cartões. Esc devolve o foco ao botão.

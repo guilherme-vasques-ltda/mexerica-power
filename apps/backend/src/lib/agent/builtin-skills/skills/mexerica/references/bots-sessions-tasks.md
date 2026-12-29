@@ -621,3 +621,7 @@ In the Desktop Work summary, **Image album** gathers confirmed, unexpired image 
 ### Retomar uma resposta no computador
 
 Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, procure “Rascunho de resposta recuperado”. Confira as opções e o texto antes de enviar. Você pode descartar o preenchimento e começar de novo. Uma nova versão da pergunta não recupera a cópia anterior. A recuperação não inclui senhas ou aprovações e não funciona depois de fechar a janela.
+
+### Reencontrar um pedido no computador
+
+Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra, abra a mensagem original ou copie o texto integral. Se o pedido estiver antes do trecho carregado, volte à conversa e carregue as mensagens anteriores.
