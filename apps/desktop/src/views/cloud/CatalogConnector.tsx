@@ -103,10 +103,10 @@ export function CatalogConnector({
               {connectedSummary ? (
                 <>
                   <span className="sr-only">{status} </span>
-                  <span className="line-clamp-2 [overflow-wrap:anywhere]">{info}</span>
+                  <span className="line-clamp-3 [overflow-wrap:anywhere]">{info}</span>
                 </>
               ) : (
-                <span className={note ? '' : 'line-clamp-3'}>{note ?? firstSentence(info)}</span>
+                <span className={note ? '' : 'line-clamp-4'}>{note ?? firstSentence(info)}</span>
               )}
             </span>
           )}
