@@ -47,7 +47,8 @@ const acoes: Record<string, (email: string) => Promise<unknown>> = {
 
     const { team } = await chama('POST', '/teams', { name: 'Ensaio' }, token)
 
-    await chama('POST', '/agent/bots', { teamId: team.id, title: 'Laranjinha', avatar: '02-leonardo' }, token)
+    await chama('PUT', '/auth/ai-consent', { version: '2026-11-23', accepted: true }, token)
+    await chama('POST', '/agent/bots', { teamId: team.id, title: 'Laranjinha', avatar: '02-leonardo', agentRuntime: 'claude-code' }, token)
     const me = await chama('GET', '/auth/me', undefined, token)
 
     contas.set(email, { token, userId: me.user?.id ?? me.id, usado })
@@ -128,6 +129,7 @@ frente.on('upgrade', (q, socket, head) => {
   para.on('error', () => socket.destroy())
   para.end()
 })
+console.log('autoteste', await acoes.conta(''))
 frente.listen(39500, '127.0.0.1', () => console.log('SERVIDOR PRONTO'))
 if (process.env.TESTAR) {
   const { email } = (await acoes.conta('')) as { email: string }
