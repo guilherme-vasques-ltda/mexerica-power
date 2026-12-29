@@ -9,7 +9,7 @@ import { usePinnedInputHighlight } from '../../mexerica/home/usePinnedInputHighl
 
 import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
 import { bubbled, bubbleSpan, LANE, PIN_FACE, PIN_LABEL, previewPinOrder } from './bot-pin-order'
-import { TypingPreview } from './bot-status-line'
+import { pinDescription, showsDraft, typingCorner, TypingPreview } from './bot-status-line'
 import { BotPinFace } from './BotPinFace'
 import { BotPinPreview } from './BotPinPreview'
 import { PinBubble } from './PinBubble'
@@ -288,18 +288,4 @@ export function SidebarBotPins({
       </div>
     </div>
   )
-}
-
-/** A pin whose chat types shows small dots on the face's top corner, never over the face. */
-const typingCorner = (bot: Item) => bubbled(bot) && bot.typing === true
-
-const showsDraft = (bot: Item) => bot.hasDraft && !bot.active && bot.dot !== 'waiting'
-
-function pinDescription(bot: Item): string | undefined {
-  const labels = [
-    bot.dot === 'waiting' ? t('Needs your input') : bot.dot ? t('Unread reply') : null,
-    showsDraft(bot) ? t('Draft') : null,
-  ].filter(Boolean)
-
-  return labels.length ? labels.join('. ') : undefined
 }
