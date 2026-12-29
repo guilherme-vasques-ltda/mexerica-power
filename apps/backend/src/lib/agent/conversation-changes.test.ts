@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { MEMBERSHIP_RECHECK_MS, conversationChangesBody, relay } from './conversation-changes'
 
-import type { ChangedConversation } from './conversation-changes'
+import type { ChangedConversation, ConversationChange } from './conversation-changes'
 import type { AgentConversation } from './db/shared'
 import type { ChangeStreamDocument } from 'mongodb'
 
@@ -69,6 +69,10 @@ function open(options: { isMember?: () => Promise<boolean>; clock?: { at: number
         (match) => JSON.parse(match[1]!).sessionId as string,
       ),
     photoChanges: () => (text.match(/"groupPhotoChanged":true/g) ?? []).length,
+    listedRows: () =>
+      [...text.matchAll(/^data: (.+)$/gm)].map(
+        (match) => (JSON.parse(match[1]!) as ConversationChange).listedRow,
+      ),
     ended: () => done,
     unsubscribed: () => unsubscribed,
     close: async () => {
@@ -170,6 +174,17 @@ describe('conversation changes, as one member hears them', () => {
     stream.update({ ...group, userId: VIEWER, participantIds: [] }, { groupPhoto: 'own photo' })
     await stream.settle()
     expect(stream.photoChanges()).toBe(3)
+    await stream.close()
+  })
+
+  test('a changed list row is told only to who has the chat in their list', async () => {
+    const stream = open()
+
+    stream.change({ sessionId: 'mine', userId: VIEWER, listedRow: 'changed' })
+    stream.change({ sessionId: 'joined', participantIds: [VIEWER], listedRow: 'restored' })
+    stream.change({ sessionId: 'team', generalAccess: 'view', listedRow: 'changed' })
+    await stream.settle()
+    expect(stream.listedRows()).toEqual(['changed', 'restored', undefined])
     await stream.close()
   })
 

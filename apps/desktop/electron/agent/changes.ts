@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Which of a team's conversations changed, as the backend pushes it (#3523), passed to every
 // window so a chat on screen reads again at once instead of on its next poll.
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
@@ -15,6 +16,7 @@ export type AgentChange = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
+  listedRow?: 'changed' | 'restored'
 }
 
 // The backend's heartbeat is 5 s: three missed is a dead stream.
@@ -113,9 +115,10 @@ async function listen(teamId: string, signal: AbortSignal, opened: () => void) {
 
         buffer = buffer.slice(end + 2)
         if (!data) continue
-        const { sessionId, groupPhotoChanged } = JSON.parse(data.slice(6)) as {
+        const { sessionId, groupPhotoChanged, listedRow } = JSON.parse(data.slice(6)) as {
           sessionId?: unknown
           groupPhotoChanged?: unknown
+          listedRow?: unknown
         }
 
         if (typeof sessionId === 'string')
@@ -123,6 +126,7 @@ async function listen(teamId: string, signal: AbortSignal, opened: () => void) {
             teamId,
             sessionId,
             ...(groupPhotoChanged === true && { groupPhotoChanged }),
+            ...((listedRow === 'changed' || listedRow === 'restored') && { listedRow }),
           } satisfies AgentChange)
       }
     }
