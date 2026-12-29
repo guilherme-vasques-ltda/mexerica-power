@@ -1,10 +1,13 @@
-import { ImageIcon } from 'lucide-react'
-
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { locale, t } from '../../i18n'
 import { BotMotion, ImagePlaceholder } from '../chat/BotMotion'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketFacts } from '../pocket/PocketFacts'
+import { PocketLine } from '../pocket/PocketLine'
+import { PocketMore } from '../pocket/PocketMore'
 import { useMediaUrl } from '../whatsapp/use-media'
 
 import { imageOrderId } from './contract'
@@ -44,6 +47,14 @@ function title(order: ImageOrder): string {
       return t('This card expired')
   }
 }
+
+/** How each end without an image reads as one line. */
+const ENDS = {
+  uncertain: 'over',
+  failed: 'refused',
+  canceled: 'refused',
+  expired: 'over',
+} as const
 
 function why(problem: string | undefined): string {
   const said: Record<string, string> = {
@@ -155,88 +166,87 @@ export function ImageOrderCard({
   const said = outcome(order)
   const working = order.state === 'sending' || order.state === 'running'
   const terms = (
-    <div className="rounded-lg border border-main px-3 py-2.5">
+    <div className="flex flex-col gap-2">
       <p
         dir="auto"
         className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words text-[13px] text-main"
       >
         {order.prompt}
       </p>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
-        <dt className="text-tertiary">{t('Size')}</dt>
-        <dd className="text-main">
-          {SIZE[order.size]()} · {order.width} × {order.height}
-        </dd>
-        <dt className="text-tertiary">{t('Model')}</dt>
-        <dd className="text-main">{model}</dd>
-        <dt className="text-tertiary">{t('Maximum cost')}</dt>
-        <dd className="text-main">
-          {t('{cost}, on your fal.ai account', { cost: cost(order.maxCostUsd) })}
-        </dd>
-      </dl>
+      <PocketFacts
+        facts={[
+          [t('Size'), `${SIZE[order.size]()} · ${String(order.width)} × ${String(order.height)}`],
+          [t('Model'), model],
+          [
+            t('Maximum cost'),
+            t('{cost}, on your fal.ai account', { cost: cost(order.maxCostUsd) }),
+          ],
+        ]}
+      />
     </div>
   )
 
+  if (order.state !== 'waiting' && !working)
+    return (
+      <section aria-label={title(order)} className="flex flex-col gap-1.5">
+        <PocketLine end={order.state === 'ready' ? 'done' : ENDS[order.state]} role="status">
+          <span className="text-main">{title(order)}</span>
+          {said && <> · {said}</>}
+          {order.state === 'ready' && (
+            <span className="ms-1.5 inline-block align-middle">
+              <BotMotion state="ready" />
+            </span>
+          )}
+        </PocketLine>
+        {order.state === 'ready' && order.file && <ReadyImage order={order} file={order.file} />}
+        <PocketMore>{terms}</PocketMore>
+      </section>
+    )
+
   return (
-    <section
-      aria-label={title(order)}
-      className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+    <PocketCard
+      title={
+        <span role="status" className="flex items-center gap-2">
+          <BotMotion state={working ? 'generating' : 'asking'} />
+          {title(order)}
+        </span>
+      }
+      note={
+        working
+          ? t('Canceling does not guarantee a refund: fal.ai may still charge you.')
+          : t(
+              'When you confirm, this text goes to fal.ai. Image links there are public by default: we ask for a restricted link, deleted after 1 hour, and keep the image in the Bot’s files.',
+            )
+      }
     >
-      <div role="status" className="flex items-center gap-2 text-[14px] font-medium text-main">
-        {working ? (
-          <BotMotion state="generating" />
-        ) : order.state === 'waiting' || order.state === 'ready' ? (
-          <BotMotion state={order.state === 'waiting' ? 'asking' : 'ready'} />
-        ) : (
-          <ImageIcon aria-hidden className="h-4 w-4 flex-shrink-0 text-tertiary" strokeWidth={2} />
-        )}
-        {title(order)}
-      </div>
-      {working && <ImageArea order={order} />}
-      {order.state === 'ready' && order.file && <ReadyImage order={order} file={order.file} />}
-      {order.state === 'ready' || working ? (
-        <details className="text-[12.5px] text-secondary">
-          <summary className="cursor-pointer">{t('Details')}</summary>
-          {terms}
-        </details>
+      {working ? (
+        <>
+          <ImageArea order={order} />
+          <PocketMore>{terms}</PocketMore>
+        </>
       ) : (
         terms
       )}
-      {order.state === 'waiting' && (
-        <p className="text-[12.5px] text-secondary">
-          {t(
-            'When you confirm, this text goes to fal.ai. Image links there are public by default: we ask for a restricted link, deleted after 1 hour, and keep the image in the Bot’s files.',
-          )}
-        </p>
-      )}
-      {working && (
-        <p className="text-[12.5px] text-secondary">
-          {t('Canceling does not guarantee a refund: fal.ai may still charge you.')}
-        </p>
-      )}
-      {said && <p className="text-[13px] text-main">{said}</p>}
-      {(order.state === 'waiting' || working) && (
-        <div className="flex flex-wrap justify-end gap-2">
+      <PocketActions>
+        {order.state === 'waiting' && (
           <Button
-            variant="ghost"
             size="sm"
             disabled={decision.isPending}
-            onClick={() => decision.mutate('cancel')}
+            onClick={() => decision.mutate('confirm')}
           >
-            {t('Cancel')}
+            {t('Create image')}
           </Button>
-          {order.state === 'waiting' && (
-            <Button
-              size="sm"
-              disabled={decision.isPending}
-              onClick={() => decision.mutate('confirm')}
-            >
-              {t('Create image')}
-            </Button>
-          )}
-        </div>
-      )}
-    </section>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={decision.isPending}
+          onClick={() => decision.mutate('cancel')}
+        >
+          {t('Cancel')}
+        </Button>
+      </PocketActions>
+    </PocketCard>
   )
 }
 

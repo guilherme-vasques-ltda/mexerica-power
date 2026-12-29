@@ -22,7 +22,7 @@ import type { OpenLink } from './LocalUrlChip'
 import type { ToolPart } from './parts'
 
 const CARD =
-  't-chat-card-in w-full max-w-[520px] overflow-hidden rounded-xl border border-line-control bg-surface-muted'
+  't-chat-card-in w-full max-w-[520px] overflow-hidden rounded-xl surface-raised bg-surface-raised'
 
 function Placeholder({ missing }: { missing: boolean }) {
   return (

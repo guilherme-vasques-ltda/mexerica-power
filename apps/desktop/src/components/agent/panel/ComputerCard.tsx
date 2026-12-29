@@ -1,14 +1,19 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
-import { Check, CircleCheck, Monitor, MousePointer2, ShieldCheck } from 'lucide-react'
+import { Check, CircleCheck, Monitor, MousePointer2 } from 'lucide-react'
 import { useContext, useId } from 'react'
 
 import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { t } from '../../../i18n'
 import { isOwnScreen } from '../../../lib/ownScreen'
+import { PocketActions } from '../../../mexerica/pocket/Pocket'
+import { PocketCard } from '../../../mexerica/pocket/PocketCard'
+import { PocketError } from '../../../mexerica/pocket/PocketFacts'
+import { PocketLine } from '../../../mexerica/pocket/PocketLine'
 import { DesktopScreen } from '../../../views/DesktopFrame'
 import { useLiveDesktop } from '../../../views/useLiveDesktop'
+import { Button } from '../../ui/button'
 import { AgentAvatar } from '../AgentAvatar'
 
 import { DecisionBody, WhyNotOpen } from './ChoiceCard'
@@ -23,13 +28,6 @@ import type { ComputerRequest } from './computerCardModel'
 import type { CardAnswerState } from './replyTarget'
 
 const [DONE, SKIP] = COMPUTER_OPTIONS
-
-const button =
-  'inline-flex h-8 items-center gap-1.5 rounded-[9px] px-3 text-[13px] font-medium disabled:opacity-45'
-const outlined = clsx(
-  button,
-  'bg-surface-raised text-main shadow-[0_0_0_1px_rgb(var(--color-line-control)),0_1px_2px_rgba(0,0,0,0.04)] hover:bg-surface-sunken',
-)
 
 /**
  * A `computer` card: the agent hands a person its desktop for a step only they
@@ -78,112 +76,125 @@ export function ComputerCard({
     submit({ choices: [option] })
   }
 
-  return (
-    <div className="flex flex-col gap-2">
-      <div
+  if (outcome && !sent)
+    return (
+      <PocketLine
+        end={outcome.kind === 'skipped' ? 'refused' : 'done'}
         data-tool-call-id={toolCallId}
         data-decision-question={question}
-        className="flex flex-col gap-2.5 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
       >
-        <div className="flex items-center gap-1.5 text-[12.5px] text-tertiary">
-          <Monitor aria-hidden className="size-3.5 shrink-0" />
-          <span className="truncate">{t('Computer · {name}', { name: desktop.title })}</span>
-          {interactive && !own && live.phase.kind === 'connected' && (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-status-success">
-              <span className="size-1.5 rounded-full bg-status-success" />
-              {t('Live')}
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col gap-1">
-          <DecisionTitle className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
-            {question}
-          </DecisionTitle>
-          <DecisionBody text={body} full={ctx?.fullBody} />
-        </div>
-        {own && interactive && (
-          <div className="flex items-center gap-2 rounded-[10px] bg-surface-muted px-3 py-2.5 text-[13px] text-secondary">
+        <span className="text-main">{question}</span> · {outcomeText(outcome, recorded?.by)}
+      </PocketLine>
+    )
+
+  return (
+    <PocketCard
+      data-tool-call-id={toolCallId}
+      data-decision-question={question}
+      title={<DecisionTitle>{question}</DecisionTitle>}
+      why={body && <DecisionBody text={body} full={ctx?.fullBody} />}
+      note={
+        !chosen &&
+        t(
+          'You sign in on {computer}, and it stays signed in there. The site may email you about a sign-in from a new device.',
+          { computer: desktop.title },
+        )
+      }
+      above={
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-1.5 text-[12.5px] text-secondary">
             <Monitor aria-hidden className="size-3.5 shrink-0" />
-            {t('This step is on this computer’s screen. Do it there, then choose I’m done.')}
+            <span className="truncate">{t('Computer · {name}', { name: desktop.title })}</span>
+            {interactive && !own && live.phase.kind === 'connected' && (
+              <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-status-success">
+                <span className="size-1.5 rounded-full bg-status-success" />
+                {t('Live')}
+              </span>
+            )}
           </div>
-        )}
-        {watched && (
-          <div
-            style={holding ? pane : undefined}
-            className={clsx(
-              'flex flex-col',
-              holding
-                ? 'fixed z-50 bg-[#0B0B0A]'
-                : 'overflow-hidden rounded-[10px] shadow-[0_0_0_1px_rgb(var(--color-line-control))]',
-            )}
-          >
-            {holding && (
-              <TakeoverBar sessionId={conversation?.sessionId} bot={bot} computer={desktop.title} />
-            )}
+          {watched && (
             <div
-              style={holding ? { containerType: 'size' } : undefined}
-              className={clsx(holding && 'flex min-h-0 flex-1 items-center justify-center px-4')}
+              style={holding ? pane : undefined}
+              className={clsx(
+                'flex flex-col',
+                holding
+                  ? 'fixed z-50 bg-[#0B0B0A]'
+                  : 'overflow-hidden rounded-[10px] shadow-[0_0_0_1px_rgb(var(--color-line-control))]',
+              )}
             >
-              <DesktopScreen
-                phase={live.phase}
-                onRetry={live.retry}
-                host={live.host}
-                style={{
-                  aspectRatio: ratio,
-                  ...(holding && { width: `min(100cqw, ${String(ratio)} * 100cqh)` }),
-                }}
-                className={
-                  holding ? 'overflow-hidden rounded-lg shadow-[0_0_0_1px_#FFFFFF14]' : 'w-full'
-                }
-              />
-            </div>
-            {holding && (
-              <TakeoverToolbar bot={bot} computer={desktop.title} onDone={() => answer(DONE)} />
-            )}
-          </div>
-        )}
-        <ComputerStatus
-          outcome={outcome}
-          failed={failed}
-          by={recorded?.by}
-          state={chosen ? 'open' : state}
-        />
-        {interactive && (
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {!own && (
-              <button
-                type="button"
-                className={clsx(button, 'bg-action-primary text-inverse')}
-                disabled={live.phase.kind !== 'connected'}
-                onClick={() => live.hold(true)}
+              {holding && (
+                <TakeoverBar
+                  sessionId={conversation?.sessionId}
+                  bot={bot}
+                  computer={desktop.title}
+                />
+              )}
+              <div
+                style={holding ? { containerType: 'size' } : undefined}
+                className={clsx(holding && 'flex min-h-0 flex-1 items-center justify-center px-4')}
               >
-                <MousePointer2 aria-hidden className="size-3.5" />
-                {t('Take over')}
-              </button>
-            )}
-            <button
-              type="button"
-              className={own ? clsx(button, 'bg-action-primary text-inverse') : outlined}
-              onClick={() => answer(DONE)}
-            >
-              {t('I’m done')}
-            </button>
-            <button type="button" className={outlined} onClick={() => answer(SKIP)}>
-              {t('Skip')}
-            </button>
-          </div>
-        )}
-      </div>
-      {!chosen && (
-        <p className="flex gap-1.5 px-1 text-[12px] leading-[17px] text-tertiary">
-          <ShieldCheck aria-hidden className="mt-0.5 size-[13px] shrink-0" />
-          {t(
-            'You sign in on {computer}, and it stays signed in there. The site may email you about a sign-in from a new device.',
-            { computer: desktop.title },
+                <DesktopScreen
+                  phase={live.phase}
+                  onRetry={live.retry}
+                  host={live.host}
+                  style={{
+                    aspectRatio: ratio,
+                    ...(holding && { width: `min(100cqw, ${String(ratio)} * 100cqh)` }),
+                  }}
+                  className={
+                    holding ? 'overflow-hidden rounded-lg shadow-[0_0_0_1px_#FFFFFF14]' : 'w-full'
+                  }
+                />
+              </div>
+              {holding && (
+                <TakeoverToolbar bot={bot} computer={desktop.title} onDone={() => answer(DONE)} />
+              )}
+            </div>
           )}
+        </div>
+      }
+    >
+      {own && interactive && (
+        <p className="text-[13px] text-secondary">
+          {t('This step is on this computer’s screen. Do it there, then choose I’m done.')}
         </p>
       )}
-    </div>
+      {chosen ? (
+        <p className="flex items-center gap-1.5 text-[12.5px] text-secondary">
+          <CircleCheck aria-hidden className="size-3.5 shrink-0 text-status-success" />
+          {outcome ? outcomeText(outcome, recorded?.by) : t('Answer sent')}
+        </p>
+      ) : (
+        <WhyNotOpen state={state} />
+      )}
+      {interactive && (
+        <PocketActions>
+          {!own && (
+            <Button
+              type="button"
+              size="sm"
+              disabled={live.phase.kind !== 'connected'}
+              onClick={() => live.hold(true)}
+            >
+              <MousePointer2 aria-hidden className="size-3.5" />
+              {t('Take over')}
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant={own ? 'primary' : 'secondary'}
+            onClick={() => answer(DONE)}
+          >
+            {t('I’m done')}
+          </Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => answer(SKIP)}>
+            {t('Skip')}
+          </Button>
+        </PocketActions>
+      )}
+      {failed && !chosen && <PocketError>{t('Could not send your answer')}</PocketError>}
+    </PocketCard>
   )
 }
 
@@ -252,30 +263,4 @@ function outcomeText(outcome: NonNullable<ReturnType<typeof computerOutcome>>, b
   return by
     ? t('Handed back by {name} after {duration}', { name: by, duration })
     : t('Handed back after {duration}', { duration })
-}
-
-/** How the card ended, or why it can't be acted on, below the live view. */
-function ComputerStatus({
-  outcome,
-  failed,
-  by,
-  state,
-}: {
-  outcome: ReturnType<typeof computerOutcome>
-  failed: boolean
-  by: string | undefined
-  state: CardAnswerState
-}) {
-  if (outcome)
-    return (
-      <div className="flex items-center gap-1.5 text-[12.5px] text-secondary">
-        <CircleCheck aria-hidden className="size-3.5 shrink-0 text-status-success" />
-        {outcomeText(outcome, by)}
-      </div>
-    )
-
-  if (failed)
-    return <div className="text-[12px] text-status-danger">{t('Could not send your answer')}</div>
-
-  return <WhyNotOpen state={state} />
 }

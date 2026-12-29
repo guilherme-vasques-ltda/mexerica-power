@@ -7,6 +7,10 @@ import { t } from '../../../i18n'
 import { snoozedUntil } from '../../../lib/agentInputRequests'
 import { comboText, isMac } from '../../../lib/platform'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
+import { PocketCard } from '../../../mexerica/pocket/PocketCard'
+import { PocketError } from '../../../mexerica/pocket/PocketFacts'
+import { PocketLine } from '../../../mexerica/pocket/PocketLine'
+import { PocketMore } from '../../../mexerica/pocket/PocketMore'
 import { CardExplain } from '../../../mexerica/question-explain/CardExplain'
 import { returnTime } from '../../../views/inbox/snooze'
 import { SnoozeMenu } from '../../../views/inbox/SnoozeMenu'
@@ -109,67 +113,79 @@ export function ChoiceCard({
     </>
   )
 
+  const about = {
+    'data-tool-call-id': toolCallId,
+    'data-decision-question': question,
+    'data-decision-options': JSON.stringify(options),
+  }
+  const said = ownBody(body, questions)
+
+  if (answeredInChat || chosen || dismissed === 'yes')
+    return (
+      <div {...about}>
+        <PocketLine end={dismissed === 'yes' ? 'refused' : 'done'}>
+          <span className="text-main">{question}</span>
+          {' · '}
+          {answeredInChat
+            ? t('Answered in chat')
+            : dismissed === 'yes'
+              ? t('Dismissed. It carries on without an answer.')
+              : recorded
+                ? t('Answered: {answer}', { answer: recorded })
+                : t('Answer sent')}
+        </PocketLine>
+        {said && (
+          <PocketMore>
+            <DecisionBody text={said} full />
+          </PocketMore>
+        )}
+      </div>
+    )
+
   return (
-    <div
+    <PocketCard
       ref={cardRef}
       data-decision-card={live ? '' : undefined}
-      data-tool-call-id={toolCallId}
-      data-decision-question={question}
-      data-decision-options={JSON.stringify(options)}
-      className="flex flex-col rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+      {...about}
+      title={<DecisionTitle source={ctx?.source}>{question}</DecisionTitle>}
+      why={said && <DecisionBody text={said} full={ctx?.fullBody} />}
     >
-      <DecisionTitle
-        source={ctx?.source}
-        className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main"
-      >
-        {question}
-      </DecisionTitle>
-      <DecisionBody text={ownBody(body, questions)} full={ctx?.fullBody} />
       {answers && <CardExplain card={card} />}
       {files && teamId && (
-        <div className="flex flex-col pt-2">
+        <div className="flex flex-col pb-3">
           <PushedFiles teamId={teamId} groupIds={files} />
         </div>
       )}
-      {answeredInChat ? (
-        <div className="mt-2 text-[12.5px] text-secondary">{t('Answered in chat')}</div>
+      {failed ? (
+        <PocketError>{t('Could not send your answer')}</PocketError>
       ) : (
-        <AnswerStatus
-          recorded={recorded}
-          failed={failed}
-          dismissed={dismissed === 'yes'}
-          state={chosen ? 'open' : state}
-        />
+        <WhyNotOpen state={state} />
       )}
-      {!answeredInChat &&
-        !chosen &&
-        (selectOnly ? (
-          <SelectToAnswer>{asides}</SelectToAnswer>
-        ) : (
-          <DecisionOptions
-            questions={form}
-            disabled={!interactive}
-            typeable={typeable}
-            revision={matchInputRequest(card, ctx?.openQuestions ?? [])?.revision}
-            unsent={ctx?.unsent?.(card)}
-            hint={
-              canAct && (
-                <span className="text-[12px] text-tertiary">{t('Reply below to answer.')}</span>
-              )
-            }
-            keyTitle={(index) =>
-              index < 9 ? comboText(`mod+alt+${String(index + 1)}`) : undefined
-            }
-            keyAria={(index) =>
-              index < 9 ? `${isMac ? 'Meta' : 'Control'}+Alt+${String(index + 1)}` : undefined
-            }
-            onSubmit={(answer) => act(() => submit(answer))}
-            onTyping={(open) => open && setAsking(false)}
-            closesWords={asking}
-          >
-            {asides}
-          </DecisionOptions>
-        ))}
+      {selectOnly ? (
+        <SelectToAnswer>{asides}</SelectToAnswer>
+      ) : (
+        <DecisionOptions
+          questions={form}
+          disabled={!interactive}
+          typeable={typeable}
+          revision={matchInputRequest(card, ctx?.openQuestions ?? [])?.revision}
+          unsent={ctx?.unsent?.(card)}
+          hint={
+            canAct && (
+              <span className="text-[12px] text-tertiary">{t('Reply below to answer.')}</span>
+            )
+          }
+          keyTitle={(index) => (index < 9 ? comboText(`mod+alt+${String(index + 1)}`) : undefined)}
+          keyAria={(index) =>
+            index < 9 ? `${isMac ? 'Meta' : 'Control'}+Alt+${String(index + 1)}` : undefined
+          }
+          onSubmit={(answer) => act(() => submit(answer))}
+          onTyping={(open) => open && setAsking(false)}
+          closesWords={asking}
+        >
+          {asides}
+        </DecisionOptions>
+      )}
       {asking && interactive && (
         <div className="pt-3">
           <DismissReason
@@ -181,7 +197,7 @@ export function ChoiceCard({
           />
         </div>
       )}
-    </div>
+    </PocketCard>
   )
 }
 
@@ -203,40 +219,6 @@ function SnoozeAside({ ctx, card }: { ctx: ConnectCardContextValue; card: Decisi
       )}
     </span>
   )
-}
-
-/** What answered the card, that it was dismissed, that its answer was not taken, or why it can't be answered. */
-function AnswerStatus({
-  recorded,
-  failed,
-  dismissed,
-  state,
-}: {
-  recorded: string | undefined
-  failed: boolean
-  dismissed: boolean
-  state: CardAnswerState
-}) {
-  if (recorded)
-    return (
-      <div className="mt-2 text-[12.5px] text-secondary">
-        {t('Answered: {answer}', { answer: recorded })}
-      </div>
-    )
-
-  if (dismissed)
-    return (
-      <div className="mt-2 text-[12.5px] text-secondary">
-        {t('Dismissed. It carries on without an answer.')}
-      </div>
-    )
-
-  if (failed)
-    return (
-      <div className="mt-2 text-[12px] text-status-danger">{t('Could not send your answer')}</div>
-    )
-
-  return <WhyNotOpen state={state} className="mt-2" />
 }
 
 /** Why a card can't be acted on in this state; nothing when it can be or is still loading. */
@@ -274,10 +256,10 @@ export function DecisionBody({ text, full = false }: { text: string | undefined;
   if (!text) return null
 
   return (
-    <div className="flex flex-col gap-2 pt-1.5">
+    <div className="flex flex-col gap-2 pt-0.5">
       <div ref={ref} className={clsx(!expanded && 'line-clamp-4')}>
         <MessageResponse
-          className="selectable text-[13.5px] leading-[22px] text-secondary"
+          className="selectable text-[13px] leading-[1.45] text-secondary"
           streaming={false}
           teamId={teamId}
         >
