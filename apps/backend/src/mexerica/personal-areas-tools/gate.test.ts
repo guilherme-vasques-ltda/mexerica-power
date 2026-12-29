@@ -19,6 +19,7 @@ test('a turn the person did not positively send never reaches their areas', asyn
     { turnHuman: false },
     { turnHuman: true, turnKey: undefined },
     { turnHuman: true, turnOrigin: 'trigger' },
+    { turnHuman: true, callerTurnKey: 'earlier' },
     { turnHuman: true, slackThread: { channel: 'c', threadTs: '1' } },
     { turnHuman: true, conversationOwnerUserId: 'other' },
   ])

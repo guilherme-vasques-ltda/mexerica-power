@@ -40,6 +40,10 @@ const readInput = z
   .object({
     url: z.string().trim().url().max(2048).optional(),
     requireCurrent: z.boolean().optional(),
+    continuation: z
+      .string()
+      .regex(/^[0-9a-f-]{36}:[1-9]$/)
+      .optional(),
   })
   .strict()
 
@@ -54,7 +58,8 @@ const DEFINITIONS = [
   },
   {
     name: 'research_read_page',
-    description: `Read one public page. Omit url to read the person's monitored source. Cite its recorded date and set requireCurrent for decisions that need up-to-date evidence. Other reads use the person's selected research service. ${PAYS}`,
+    description:
+      'Omit url to read the monitored source. Cite its recorded date and set requireCurrent for time-sensitive decisions. Other public pages use the chosen research service. The first read spends credit. If the result has next, pass that object back in the same turn without another request. Say if relevant parts remain unread.',
     inputSchema: toolInputJsonSchema(readInput),
   },
 ]
@@ -98,8 +103,9 @@ export async function researchToolModuleWith(
     definitions: listed ? DEFINITIONS : managed ? [DEFINITIONS[1]] : [],
     // Kept while nothing is listed, so a Bot already running reads why its next call was refused.
     handlers: (current) => {
+      const sameConversation = current.teamId === bot.teamId && current.sessionId === ctx.sessionId
       const run = async (call: ResearchCall): Promise<ToolResult> => {
-        const turn = await makerTurn(current, bot, deps)
+        const turn = sameConversation && (await makerTurn(current, bot, deps))
 
         if (!turn) return toolError(OWNER_ONLY)
         const outcome = await runResearch(deps, bot, turn, call)
@@ -120,19 +126,27 @@ export async function researchToolModuleWith(
         research_read_page: async (args) => {
           const input = readInput.safeParse(args)
 
-          if (!input.success)
-            return toolError('research_input_invalid: the address is missing or not a valid URL')
-          if (
-            managed &&
-            deps.sources &&
-            (!input.data.url || new URL(input.data.url).href === managed.url)
-          ) {
-            if (
-              current.teamId !== bot.teamId ||
-              current.sessionId !== ctx.sessionId ||
-              !(await makerTurn(current, bot, deps))
+          if (!input.success || (input.data.continuation && !input.data.url))
+            return toolError(
+              'research_input_invalid: provide a public address and, when continuing, the returned continuation',
             )
-              return toolError(OWNER_ONLY)
+          if (!sameConversation || current.userId !== bot.userId) return toolError(OWNER_ONLY)
+          if (deps.sources && !(await deps.sources.authorize(owner))) return toolError(OWNER_ONLY)
+          const active = deps.sources ? await deps.sources.store.get(owner) : null
+
+          const address = input.data.url && new URL(input.data.url).href
+          const monitored = !address || address === managed?.url
+
+          // Never turn a stale or blocked source into a paid read. Unrelated pages still work.
+          if ((monitored || address === active?.url) && active?.revision !== managed?.revision)
+            return toolError('research_unavailable: the monitored source changed. Review it again.')
+          if (managed && deps.sources && monitored) {
+            if (!(await makerTurn(current, bot, deps))) return toolError(OWNER_ONLY)
+            // A stored excerpt is never a continuation of a research service request.
+            if (input.data.continuation)
+              return toolError(
+                'research_continuation_unavailable: a monitored source cannot continue a service read',
+              )
             const source = await refreshSource(deps.sources, owner, managed, false)
             const answer =
               source && sourceAnswer(source, deps.sources.now(), input.data.requireCurrent === true)
@@ -153,7 +167,7 @@ export async function researchToolModuleWith(
               'research_unavailable: This page is not a monitored source. Its current state could not be confirmed.',
             )
 
-          return run({ kind: 'read', url: input.data.url })
+          return run({ kind: 'read', url: input.data.url, continuation: input.data.continuation })
         },
       }
     },

@@ -6,7 +6,7 @@ import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { researchToolModuleWith } from '../module'
-import { BOT, makerTurn, researchDeps } from '../test-doubles'
+import { answered, BOT, makerTurn, researchDeps } from '../test-doubles'
 
 import { HOUR, sourceUrl, view } from './model'
 import { readManagedSource, refreshSource, sourceAnswer } from './refresh'
@@ -105,6 +105,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('monitored sources in Mongo', () 
       bot: async () => ({ ...BOT, teamId }),
     })
     const read = mod.handlers(ctx).research_read_page!
+    const continuation = `${randomUUID()}:1`
+
+    const other = mod.handlers({ ...ctx, sessionId: 'elsewhere' }).research_read_page!
+
+    expect((await other({ url })).isError).toBe(true)
+    expect((await read({ continuation })).isError).toBe(true)
+    expect((await read({ url, continuation })).isError).toBe(true)
+    expect((await read({ url, continuation, requireCurrent: true })).isError).toBe(true)
+    expect(calls).toBe(1)
 
     expect((await read({})).structuredContent).toMatchObject({
       text,
@@ -151,6 +160,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('monitored sources in Mongo', () 
     expect((await deps.store.get(owner))?.copy).toBeUndefined()
     expect(await readManagedSource(deps, owner)).toBeNull()
     expect(await readManagedSource(deps, { ...owner, userId: 'other' })).toBeNull()
+    expect((await read({ url: 'https://a.example/offer', continuation })).isError).toBe(true)
+    allowed = true
+    const replacement = { url: 'https://example.test/new', refreshHours: 2, validHours: 2 }
+
+    expect(await deps.store.set(owner, source.revision, replacement)).toBe(true)
+    expect((await read({ url })).isError).toBe(true)
+    expect((await read({ url: replacement.url, continuation })).isError).toBe(true)
     expect(world.calls).toHaveLength(0)
+
+    // Blocking the monitored page must not disable an independent authorized service.
+    await world.choices.setActive(BOT.userId, 'exa')
+    await world.choices.allowBot(BOT.userId, 'exa', BOT.sessionId, true)
+    const external = 'https://news.example.com/other'
+
+    world.state.answer = () => answered({ results: [{ url: external, text: 'Separate page.' }] })
+    const restricted = await researchToolModuleWith(ctx, {
+      ...world.deps,
+      bot: async () => ({ ...BOT, teamId }),
+      sources: {
+        ...deps,
+        policy: () => ({ blockedDomains: ['example.test'], allowedDomains: [] }),
+      },
+    })
+    const independent = restricted.handlers(ctx).research_read_page!
+
+    expect((await independent({ url: replacement.url })).isError).toBe(true)
+    expect(world.calls).toHaveLength(0)
+    expect((await independent({ url: external })).structuredContent).toMatchObject({
+      text: 'Separate page.',
+    })
+    expect(world.calls).toHaveLength(1)
   })
 })

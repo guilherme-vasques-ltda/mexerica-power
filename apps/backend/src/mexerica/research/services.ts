@@ -2,7 +2,7 @@
 import { z } from 'zod'
 
 import { evaluateDomainPolicy } from '@/mexerica/websearch/domain-policy'
-import { MAX_PAGE_TEXT_CHARS, MAX_SNIPPET_CHARS } from '@/mexerica/websearch/sanitize'
+import { MAX_SNIPPET_CHARS } from '@/mexerica/websearch/sanitize'
 
 import type { DomainPolicy } from '@/mexerica/websearch/domain-policy'
 
@@ -26,7 +26,16 @@ export type ResearchRequest = {
 
 export type ResearchSearch = { query: string; count: number; days?: number }
 export type ResearchSource = { title: string; url: string; snippet: string; date?: string }
-export type ResearchPage = { title: string; url: string; text: string; date?: string }
+export type ResearchPage = {
+  title: string
+  url: string
+  text: string
+  date?: string
+  pdfLimit?: number
+}
+
+/** Limit a long read before making excerpts. The HTTP response has a separate byte limit. */
+export const MAX_RESEARCH_PAGE_CHARS = 48_000
 
 type Adapter = {
   /** A call that proves the key and spends nothing. */
@@ -66,7 +75,7 @@ const firecrawlPage = z.object({
   data: z.object({
     markdown: text,
     metadata: z
-      .object({ title: z.unknown().optional(), url: text, sourceURL: text })
+      .object({ title: z.unknown().optional(), url: text, sourceURL: text, contentType: text })
       .partial()
       .nullish(),
   }),
@@ -120,7 +129,7 @@ export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
         ...dated(item.publishedDate),
       })) ?? null,
     read: (key, url) =>
-      exa(key, 'contents', { urls: [url], text: { maxCharacters: MAX_PAGE_TEXT_CHARS } }),
+      exa(key, 'contents', { urls: [url], text: { maxCharacters: MAX_RESEARCH_PAGE_CHARS } }),
     page: (body, url) => {
       const item = exaBody.safeParse(body).data?.results[0]
 
@@ -178,10 +187,16 @@ export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
       if (!data?.markdown) return null
       const title = data.metadata?.title
 
+      const source = data.metadata?.url ?? data.metadata?.sourceURL ?? url
+      const isPdf =
+        data.metadata?.contentType?.toLowerCase().startsWith('application/pdf') ||
+        [source, url].some((address) => /\.pdf(?:[?#]|$)/i.test(address))
+
       return {
         title: (typeof title === 'string' && title.trim()) || url,
-        url: data.metadata?.url ?? data.metadata?.sourceURL ?? url,
+        url: source,
         text: data.markdown,
+        ...(isPdf && { pdfLimit: PDF_PAGES }),
       }
     },
   },

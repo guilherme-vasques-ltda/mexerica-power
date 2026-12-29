@@ -91,6 +91,7 @@ Available by default, and nothing happens until a person saves a key and lets an
 - **Who can use it:** only the person who made the Agent, in messages they send to it themselves. Other people, automations and work passed on by another Agent do not spend their key.
 - **Cost and limits:** Exa or Firecrawl bills the person's own account. By default each Agent makes up to **10** searches and page reads per message and **50** per day (UTC); the administrator can change both. Letting an Agent in is the approval: it does not ask before each search.
 - **Privacy:** the key is stored encrypted, only its last four characters are shown, and it never reaches an Agent. The service in use receives the search text or the page address, so a request that looks like it holds a password or key is refused before it is sent. Only public addresses can be read.
+- **Long pages:** within the same answer, an Agent can read the next part of a page it already received without fetching it again or spending another call. The saved parts are available to the current request for a short time while research access remains active. If some text remains unread or the service only supplied part of the page, say so and cite the source. Firecrawl still reads at most ten pages of a PDF.
 - **Not included yet:** deep research, crawling whole sites, and setting it up on iOS, Android or the CLI. A search built into the AI model itself is a separate feature and does not follow this choice.
 
 ## Image Creation for Agents (`Settings → Image creation`, own fal.ai key)

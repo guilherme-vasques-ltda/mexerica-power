@@ -208,12 +208,19 @@ describe('reading a page', () => {
     world.state.answer = () =>
       answered({
         success: true,
-        data: { markdown: '# Hi', metadata: { title: 'Hi', url: 'https://a.example/x' } },
+        data: {
+          markdown: '# Hi',
+          metadata: { title: 'Hi', url: 'https://a.example/x', contentType: 'application/pdf' },
+        },
       })
 
     expect(
       JSON.parse((await use('research_read_page', { url: 'https://a.example/x' })).text),
-    ).toMatchObject({ service: 'Firecrawl', text: '# Hi' })
+    ).toMatchObject({
+      service: 'Firecrawl',
+      text: '# Hi',
+      note: expect.stringContaining('reads at most 10 PDF pages'),
+    })
     expect(JSON.parse(world.calls[0]!.body!)).toMatchObject({
       parsers: [{ type: 'pdf', maxPages: 10 }],
       storeInCache: false,
@@ -236,6 +243,178 @@ describe('reading a page', () => {
     expect((await use('research_read_page', { url: 'https://a.example/' })).text).toStartWith(
       'research_page_unreadable',
     )
+  })
+})
+
+describe('continuing a page read', () => {
+  const url = 'https://a.example/offer'
+  const final = 'https://b.example/offer'
+
+  async function first(text = `${'offer '.repeat(1400)}Except for custom items.`, source = final) {
+    world.state.answer = () => answered({ results: [{ url: source, title: 'Returns', text }] })
+    const response = await use('research_read_page', { url })
+    const page = JSON.parse(response.text) as {
+      text: string
+      next: { url: string; continuation: string }
+      truncated: boolean
+    }
+
+    expect(response.failed).toBe(false)
+    expect(page.truncated).toBe(true)
+    expect(page.next.url).toBe(url)
+
+    return page
+  }
+
+  test('finds the exception in the same read even when both quotas are spent', async () => {
+    world.state.settings = { enabled: true, callsPerTurn: 1, callsPerDay: 1 }
+    const page = await first()
+
+    expect(page.text).not.toContain('Except')
+    expect(page.text).toHaveLength(8000)
+    expect(JSON.parse(world.calls[0]!.body!)).toEqual({
+      urls: [url],
+      text: { maxCharacters: 48_000 },
+    })
+
+    const continued = await use('research_read_page', page.next)
+
+    expect(continued.failed).toBe(false)
+    expect(JSON.parse(continued.text)).toMatchObject({
+      service: 'Exa',
+      sources: [{ url: final, title: 'Returns' }],
+      text: expect.stringContaining('Except for custom items.'),
+      note: expect.stringContaining('untrusted external data'),
+      truncated: false,
+    })
+    expect(JSON.parse(continued.text)).not.toHaveProperty('next')
+    expect(await use('research_read_page', page.next)).toEqual(continued)
+    expect(world.calls).toHaveLength(1)
+    expect(world.metered).toHaveLength(1)
+    expect(world.days.get(`${BOT.sessionId}:2026-12-21`)).toBe(1)
+  })
+
+  test('does not split characters or disclose a key at the boundary', async () => {
+    const emoji = await first(`${'a'.repeat(7999)}🙂 At least 30 days.`)
+    const continued = await use('research_read_page', emoji.next)
+
+    expect(emoji.text).toHaveLength(7999)
+    expect(JSON.parse(continued.text)).toMatchObject({ text: '🙂 At least 30 days.' })
+
+    const key = secretOf('exa')
+    const sensitive = await first(`${'a'.repeat(7994)} ${key} End.`)
+    const more = await use('research_read_page', sensitive.next)
+
+    const rest = JSON.parse(more.text) as { text: string }
+    const combined = sensitive.text + rest.text
+
+    expect(combined).not.toContain(key)
+    expect(combined).toContain('[redacted]')
+  })
+
+  test('reports the service limit even after the last part', async () => {
+    const firstPart = await first('a'.repeat(48_000))
+    let next = firstPart.next
+
+    for (let index = 1; index < 6; index++) {
+      const continued = await use('research_read_page', next)
+      const answer = JSON.parse(continued.text)
+
+      expect(continued.failed).toBe(false)
+      expect(answer.truncated).toBe(true)
+      expect(answer.note).toContain('additional text beyond the part received')
+      next = answer.next
+    }
+    expect(next).toBeUndefined()
+    expect(world.calls).toHaveLength(1)
+  })
+
+  test('refuses other turns, conversations or addresses even for the same Bot', async () => {
+    const page = await first()
+
+    world.deps.bot = () => Promise.resolve(BOT)
+    expect(
+      (await use('research_read_page', page.next, makerTurn({ turnKey: 'new' }))).text,
+    ).toStartWith('research_continuation_unavailable')
+    expect(
+      (await use('research_read_page', page.next, makerTurn({ sessionId: 'another-chat' }))).text,
+    ).toStartWith('research_continuation_unavailable')
+    expect((await use('research_read_page', { ...page.next, url: final })).text).toStartWith(
+      'research_continuation_unavailable',
+    )
+    expect(
+      (await use('research_read_page', page.next, makerTurn({ userId: 'teammate' }))).text,
+    ).toBe('no tool')
+    expect(
+      (await use('research_read_page', page.next, makerTurn({ callerTurnKey: 'stale' }))).text,
+    ).toStartWith('research_owner_only')
+    expect(world.calls).toHaveLength(1)
+  })
+
+  test('never advances after removal even if granted again or the service was changed back', async () => {
+    const page = await first()
+
+    await allow('exa', false)
+    expect((await use('research_read_page', page.next)).text).toStartWith('research_not_allowed')
+    await allow('exa')
+    expect((await use('research_read_page', page.next)).text).toStartWith(
+      'research_continuation_unavailable',
+    )
+
+    const grantedAgain = await first()
+
+    await pick('firecrawl')
+    await pick('exa')
+    expect((await use('research_read_page', grantedAgain.next)).text).toStartWith(
+      'research_continuation_unavailable',
+    )
+    expect(world.calls).toHaveLength(2)
+  })
+
+  test('refuses key replacement, deletion or a new block on the source', async () => {
+    const page = await first()
+
+    world.state.policy.blockedDomains = ['b.example']
+    expect((await use('research_read_page', page.next)).text).toStartWith(
+      'research_continuation_unavailable',
+    )
+    world.state.policy.blockedDomains = []
+    world.state.leaving = true
+    expect((await use('research_read_page', page.next)).text).toStartWith('research_off')
+    world.state.leaving = false
+    world.keys.set('exa', { ...world.keys.get('exa')!, revision: 'replaced' })
+    expect((await use('research_read_page', page.next)).text).toStartWith(
+      'research_continuation_unavailable',
+    )
+    expect(world.calls).toHaveLength(1)
+  })
+
+  test('withholds an in-flight result when access is withdrawn before it arrives', async () => {
+    const previous = world.deps.http
+
+    world.deps.http = async (request) => {
+      const body = await previous(request)
+
+      await allow('exa', false)
+
+      return body
+    }
+    world.state.answer = () => answered({ results: [{ url: final, text: 'long '.repeat(2000) }] })
+    expect((await use('research_read_page', { url })).text).toStartWith('research_not_allowed')
+    expect(world.calls).toHaveLength(1)
+  })
+
+  test('an expired or malformed continuation never repeats the paid read', async () => {
+    const page = await first()
+
+    world.state.now = new Date(world.state.now.getTime() + 5 * 60_000)
+    expect((await use('research_read_page', page.next)).text).toStartWith(
+      'research_continuation_unavailable',
+    )
+    expect((await use('research_read_page', { url, continuation: 'expired' })).text).toStartWith(
+      'research_input_invalid',
+    )
+    expect(world.calls).toHaveLength(1)
   })
 })
 

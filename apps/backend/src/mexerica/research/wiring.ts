@@ -12,6 +12,7 @@ import { safeWebFetch } from '@/mexerica/websearch/policy'
 import { mongoManagedSources } from './sources/store'
 
 import { researchToolModuleWith } from './module'
+import { recentPages } from './page-reading'
 import {
   eraseAccountResearch,
   mongoResearchChoiceStore,
@@ -67,6 +68,8 @@ const sources: ManagedSourceDeps = {
     }),
 }
 
+const pages = recentPages()
+
 const moduleDeps = (): ResearchModuleDeps => ({
   settings: () => config.mexericaResearch,
   bot: botOfConversation,
@@ -75,6 +78,7 @@ const moduleDeps = (): ResearchModuleDeps => ({
   deletionPending: accountDeletionRequested,
   sealer,
   usage: mongoResearchUsageStore(),
+  pages,
   http,
   policy,
   meter: meterWebSearch,
