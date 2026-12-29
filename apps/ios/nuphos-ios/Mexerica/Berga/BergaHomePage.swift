@@ -33,29 +33,36 @@ struct BergaHomePage: View {
     var body: some View {
         let jobs = Jobs(store: store, excluding: berga.chatId)
         GeometryReader { space in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 12)
-                    avatar
-                    spotlight(jobs)
-                        .padding(.top, 12)
-                        .multilineTextAlignment(.center)
-                    Spacer(minLength: 22)
-                    activityPanel(jobs)
-                    write
+            VStack(spacing: 0) {
+                // A pull on the activity handle must never start the page's pull-to-refresh.
+                GeometryReader { header in
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 12)
+                            avatar
+                            spotlight(jobs)
+                                .padding(.top, 12)
+                                .multilineTextAlignment(.center)
+                            Spacer(minLength: 22)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: header.size.height)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .refreshable { await refresh() }
                 }
-                .frame(maxWidth: 560, minHeight: space.size.height)
-                .padding(.horizontal, 18)
-                .frame(maxWidth: .infinity)
+                .layoutPriority(-1)
+                activityPanel(jobs, detailLimit: space.size.height * 0.45)
+                write
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .refreshable { await refresh() }
+            .frame(maxWidth: 560)
+            .padding(.horizontal, 18)
+            .frame(maxWidth: .infinity)
         }
         .background(Theme.surface)
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder private func activityPanel(_ jobs: Jobs) -> some View {
+    @ViewBuilder private func activityPanel(_ jobs: Jobs, detailLimit: CGFloat) -> some View {
         // A delegated job can also be on the team list. Do not sum the two counts.
         let delegated = berga.lastReadFailed ? 0 : waiting.activity?.counts?.running ?? 0
         let count = jobs.running > 0 ? jobs.running : delegated
@@ -88,20 +95,29 @@ struct BergaHomePage: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .contentShape(Rectangle())
                 }
+                .highPriorityGesture(activityPull)
+                .accessibilityValue(expanded ? Text("Expanded") : Text("Collapsed"))
                 .accessibilityHint(expanded ? Text("Show less") : Text("Show more"))
                 .accessibilityIdentifier("berga.home.activity")
                 if expanded {
-                    details(jobs)
-                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    // Longer plans scroll independently, leaving both the handle and chat reachable.
+                    ViewThatFits(in: .vertical) {
+                        details(jobs)
+                        ScrollView { details(jobs) }
+                    }
+                    .frame(maxHeight: detailLimit)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { drag in
-                let dy = drag.translation.height
-                if abs(dy) > 18 && abs(dy) > abs(drag.translation.width) * 1.5 {
-                    setExpanded(dy < 0)
-                }
-            })
             .sensoryFeedback(.selection, trigger: expanded)
+        }
+    }
+
+    private var activityPull: some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .global).onEnded { drag in
+            let delta = drag.translation
+            guard abs(delta.height) >= 18, abs(delta.height) > abs(delta.width) * 1.5 else { return }
+            setExpanded(delta.height < 0)
         }
     }
 

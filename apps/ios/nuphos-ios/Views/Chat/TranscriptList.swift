@@ -122,7 +122,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
         collection.accessibilityIdentifier = "chat.transcript"
         collection.register(TranscriptCell.self, forCellWithReuseIdentifier: "row")
         swipe.delegate = self
-        swipe.isEnabled = false
+        swipe.isEnabled = swipeAction != nil || optionsAction != nil || switcherAction != nil
         collection.addGestureRecognizer(swipe)
         // Decided on the same touch as the scroll's own pan, so it adds no delay.
         collection.panGestureRecognizer.require(toFail: swipe)

@@ -94,11 +94,12 @@ struct LiveConversation: View {
     var body: some View {
         VStack(spacing: 12) {
             header
-            if call.showsTranscript, !call.transcript.lines.isEmpty {
-                lines
+            if let transcript = call.transcript, !transcript.lines.isEmpty {
+                lines(transcript.lines)
             } else {
                 Spacer()
                 Text(status).font(.body).foregroundStyle(Theme.muted)
+                    .accessibilityIdentifier(call.transcript == nil ? "call.transcript.unavailable" : "call.transcript.waiting")
                 Spacer()
             }
             if let ending = call.state.ending {
@@ -136,19 +137,24 @@ struct LiveConversation: View {
         .padding(.horizontal, 16)
     }
 
-    private var lines: some View {
+    private func lines(_ entries: [LiveCallTranscript.Line]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 18) {
-                    ForEach(call.transcript.lines) { line in
+                    ForEach(entries) { line in
                         let own = line.speaker == .user
+                        let speaker = own ? String(localized: "You") : call.chat.title
                         Text(verbatim: line.text)
                             .font(.body).lineSpacing(3)
                             .foregroundStyle(own ? Theme.muted : Theme.heading)
                             .multilineTextAlignment(own ? .trailing : .leading)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(own ? .leading : .trailing, 32)
                             .frame(maxWidth: .infinity, alignment: own ? .trailing : .leading)
-                            .accessibilityLabel((own ? Text("You") : Text(verbatim: call.chat.title)) + Text(" ") + Text(verbatim: line.text))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityAddTraits(.isStaticText)
+                            .accessibilityLabel(Text(verbatim: "\(speaker), \(line.text)"))
+                            .accessibilityIdentifier("call.transcript.\(line.speaker.rawValue).\(line.id)")
                             .id(line.id)
                     }
                 }
@@ -159,7 +165,7 @@ struct LiveConversation: View {
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.visibleRect.maxY >= geometry.contentSize.height - 44
             } action: { _, nearBottom in following = nearBottom }
-            .onChange(of: call.transcript.lines.last) { _, line in
+            .onChange(of: entries.last) { _, line in
                 if following, let line { proxy.scrollTo(line.id, anchor: .bottom) }
             }
         }

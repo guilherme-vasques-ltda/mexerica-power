@@ -18,8 +18,8 @@ final class LiveCall: Identifiable {
     }
 
     let id = UUID()
-    private(set) var transcript = LiveCallTranscript()
-    private(set) var showsTranscript = false
+    /// Nil while captions are unavailable. A supported call owns its lines until it closes.
+    private(set) var transcript: LiveCallTranscript?
     let chat: ChatSession
     let provider: String
     private(set) var state = LiveCallState()
@@ -143,12 +143,13 @@ final class LiveCall: Identifiable {
         // `-preview-live-call`: the strip of a call under way, without the microphone or a server.
         if CommandLine.arguments.contains("-preview-live-call") {
             guard state.phase == .connecting else { return }
-            state.audioStarted(maxCallSeconds: 600)
-            showsTranscript = true
+            var words = LiveCallTranscript()
             if CommandLine.arguments.contains("-preview-live-words") {
-                transcript.update(.user, text: "Como estão os pedidos?", complete: true)
-                transcript.update(.assistant, text: "Falta conferir um pedido da loja.", complete: true)
+                words.update(.user, text: "Como estão os pedidos?", complete: true)
+                words.update(.assistant, text: "Falta conferir um pedido da loja.", complete: true)
             }
+            transcript = words
+            state.audioStarted(maxCallSeconds: 600)
             return
         }
         #endif
@@ -334,7 +335,9 @@ final class LiveCall: Identifiable {
 
     private func openCall(model: String?, voice: String?) async throws -> String {
         let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
-        showsTranscript = opened.transcripts && !fromCar && !readsWaiting
+        if opened.transcripts, !fromCar, !readsWaiting, !state.ended {
+            transcript = LiveCallTranscript()
+        }
         opensOthers = opened.opens
         takesAnswers = opened.opens || (readsWaiting && opened.cards)
         return opened.id
@@ -529,7 +532,7 @@ final class LiveCall: Identifiable {
             apply(state.receive(message, nowMs: nowMs()))
             switch message {
             case .transcript(let speaker, let text, let complete):
-                if showsTranscript, state.phase == .live { transcript.update(speaker, text: text, complete: complete) }
+                if state.phase == .live { transcript?.update(speaker, text: text, complete: complete) }
             case .card, .cardState: onCard?(message)
             case .place, .placeCreate: place(message)
             default: break
@@ -650,8 +653,7 @@ final class LiveCall: Identifiable {
 
     /// Closes the microphone and the socket. After `hangup` the socket closes once it went out.
     private func close(hangUp: Bool) {
-        transcript = LiveCallTranscript()
-        showsTranscript = false
+        transcript = nil
         for task in tasks { task.cancel() }
         tasks = []
         audioReady?.cancel()

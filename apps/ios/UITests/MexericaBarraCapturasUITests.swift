@@ -80,15 +80,22 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertFalse(item("inbox").exists)
         let activity = app.buttons["berga.home.activity"]
         XCTAssertTrue(activity.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(activity.frame.height, 44)
+        // Resolve the handle again after each transition: expanding moves it above the details.
+        func pullActivity(by distance: CGFloat) {
+            XCTAssertTrue(activity.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            let start = activity.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
+        }
         XCTAssertFalse(app.buttons["berga.home.inbox"].exists)
         shot("berga-inicio-\(style)")
         activity.tap()
         let inbox = app.buttons["berga.home.inbox"]
         XCTAssertTrue(inbox.waitForExistence(timeout: 5))
         shot("berga-atividade-\(style)")
-        activity.swipeDown()
+        pullActivity(by: 64)
         XCTAssertTrue(inbox.waitForNonExistence(timeout: 5))
-        activity.swipeUp()
+        pullActivity(by: -64)
         XCTAssertTrue(inbox.waitForExistence(timeout: 5))
         activity.tap()
         XCTAssertTrue(inbox.waitForNonExistence(timeout: 5))
@@ -128,25 +135,34 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(expand.waitForNonExistence(timeout: 5))
         avatar.tap()
         let chat = app.collectionViews["chat.transcript"]
-        XCTAssertTrue(chat.waitForExistence(timeout: 15))
-        chat.swipeLeft()
-        XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        let title = app.buttons["berga.options.entry"]
+        func pullTower() {
+            // The collection exists even while the detail column is still sliding on screen.
+            XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 15))
+            XCTAssertTrue(chat.cells.firstMatch.waitForExistence(timeout: 10))
+            let start = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.47))
+            let finish = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.47))
+            start.press(forDuration: 0.05, thenDragTo: finish, withVelocity: .fast, thenHoldForDuration: 0)
+            XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        }
+        pullTower()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Estoque'")).firstMatch.waitForExistence(timeout: 10))
         shot("torre-parcial-\(style)")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
         XCTAssertTrue(expand.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(chat.waitForExistence(timeout: 5))
-        chat.swipeLeft()
-        XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        pullTower()
         expand.tap()
         XCTAssertTrue(app.buttons["tower.refresh"].waitForExistence(timeout: 8))
         XCTAssertLessThan(close.frame.minX, app.frame.width * 0.15)
         XCTAssertFalse(expand.exists)
         shot("torre-completa-\(style)")
         close.tap()
-        XCTAssertTrue(app.buttons["berga.options.entry"].waitForExistence(timeout: 8))
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(chat.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        // The full-height composer host can obscure the collection's accessibility hit point.
+        // Confirm the user can actually interact with the transcript again.
+        chat.swipeRight()
+        XCTAssertTrue(app.buttons["bot.switch.berga"].wait(for: \.isHittable, toEqual: true, timeout: 8))
     }
 
     func testSwitchBotsProjectsAndTasks() {
@@ -306,10 +322,28 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         expand.tap()
         let collapse = app.buttons["call.collapse"]
         XCTAssertTrue(collapse.waitForExistence(timeout: 8))
-        for phrase in ["Como estão os pedidos?", "Falta conferir um pedido da loja."] {
-            // Each line is a leaf Text whose own label includes the speaker and the phrase.
-            let line = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch
-            XCTAssertTrue(line.waitForExistence(timeout: 5), "Missing Live transcript line: \(phrase)")
+        let expected = [
+            ("call.transcript.user.0", "Você", "Como estão os pedidos?"),
+            ("call.transcript.assistant.1", "Financeiro", "Falta conferir um pedido da loja.")
+        ]
+        let elements = app.descendants(matching: .any)
+        func transcriptReport() -> String {
+            // Report only the offline fixture and known states, never arbitrary chat labels.
+            let ids = expected.map { $0.0 } + ["call.transcript.waiting", "call.transcript.unavailable"]
+            let present = ids.filter { elements.matching(identifier: $0).firstMatch.exists }
+            let phrases = expected.map { $0.2 }.filter { phrase in
+                elements.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch.exists
+            }
+            return "Live IDs \(present), fixture phrases \(phrases)"
+        }
+        for (id, speaker, phrase) in expected {
+            let line = elements.matching(identifier: id).firstMatch
+            guard line.waitForExistence(timeout: 5) else {
+                XCTFail("Missing \(id). \(transcriptReport())")
+                continue
+            }
+            XCTAssertTrue(line.label == "\(speaker), \(phrase)", "Wrong speaker or words in \(id). \(transcriptReport())")
+            XCTAssertTrue(line.frame.intersects(app.frame), "Offscreen Live line: \(id)")
         }
         shot("voz-conversa-\(style)")
         let mute = app.buttons["call.mute"].firstMatch
