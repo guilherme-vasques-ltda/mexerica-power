@@ -79,7 +79,7 @@ function UpdateRow({
       </label>
       {individual && (
         <Button type="button" size="sm" variant="secondary" onClick={onReview}>
-          {t('Review update')}
+          {t('Review skill update')}
         </Button>
       )}
     </div>

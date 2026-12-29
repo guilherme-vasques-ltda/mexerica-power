@@ -116,7 +116,7 @@ export function Review({
             ? t('Checking for updates...')
             : kept || failed
               ? t('Review again')
-              : t('Review update')}
+              : t('Review skill update')}
         </Button>
       </div>
     )

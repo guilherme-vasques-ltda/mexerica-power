@@ -120,7 +120,7 @@ async function open(run: () => Promise<void>, skill = link) {
 
 test('compares the named skill in its scope, and keeps edited files by choice', async () => {
   await open(async () => {
-    await press('Review update')
+    await press('Review skill update')
     assert.deepEqual(reads, [['team', 'personal', 'invoices']])
     assert.match(body().textContent, /Your versionNew version/)
     assert.match(body().textContent, /Check each invoice with Finance\./)
@@ -150,7 +150,7 @@ test('reopening a kept update starts without replacement consent', async () => {
 
 test('the reviewed snapshot is sent only after the person confirms replacement', async () => {
   await open(async () => {
-    await press('Review update')
+    await press('Review skill update')
     const check = body().querySelector<HTMLInputElement>('input[type="checkbox"]')
 
     assert.ok(check)
@@ -170,7 +170,7 @@ test('the reviewed snapshot is sent only after the person confirms replacement',
 test('the prior confirmation is cleared when the server asks for a fresh review', async () => {
   failUpdate = true
   await open(async () => {
-    await press('Review update')
+    await press('Review skill update')
     const check = body().querySelector<HTMLInputElement>('input[type="checkbox"]')
 
     assert.ok(check)
@@ -185,7 +185,7 @@ test('the prior confirmation is cleared when the server asks for a fresh review'
 test('a comparison that could not be read offers only the keep choice', async () => {
   reported = { ...review, instructions: null }
   await open(async () => {
-    await press('Review update')
+    await press('Review skill update')
     assert.match(body().textContent, /The instructions could not be compared/)
     assert.equal(body().querySelector('[role="checkbox"]'), null)
     assert.equal(button('Update to bbbbbbb')?.disabled, true)
