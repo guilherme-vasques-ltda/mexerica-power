@@ -3,6 +3,10 @@
 import { t } from '../../i18n/index.ts'
 import { approvalAction, approvalTitle } from '../chat/approval-copy.ts'
 
+import { askedFiles, filesAction } from './file-changes.ts'
+
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
+
 /** The request as a card holds it, from the runtime or from the server's own record. */
 export type AskedRequest = { title?: string; description?: string; input?: unknown }
 
@@ -13,6 +17,8 @@ export type WhatItAsks = {
   said?: string
   /** The exact command, which is always in sight. */
   command?: string
+  /** The files it would change and what changes in them. */
+  changes?: AskedChange[]
   /** Any other input. */
   details?: unknown
   /** Its input came cut: nobody approves what they cannot see whole. */
@@ -65,6 +71,9 @@ function split(input: unknown): { command?: string; details?: unknown } {
 const whole = (text: string | undefined) => approvalAction(text, Infinity) ?? undefined
 
 export function whatItAsks({ title = '', description, input }: AskedRequest): WhatItAsks {
+  const changes = askedFiles(title, input)
+
+  if (changes) return { action: filesAction(changes), changes }
   const { command, details } = split(input)
   const given = title.trim()
   // An agent often titles a command with the command itself, which is shown whole below.
@@ -84,8 +93,11 @@ export function whatItAsks({ title = '', description, input }: AskedRequest): Wh
 }
 
 /** Whether a person can tell what they would be allowing. */
-export const saysWhatItAsks = ({ action, command, details, cut }: WhatItAsks) =>
-  !cut && (command !== undefined || (action !== null && (!isBare(action) || hasData(details))))
+export const saysWhatItAsks = ({ action, command, changes, details, cut }: WhatItAsks) =>
+  !cut &&
+  (changes !== undefined ||
+    command !== undefined ||
+    (action !== null && (!isBare(action) || hasData(details))))
 
 type Step = {
   toolCallId: string
@@ -116,8 +128,18 @@ const isServerLine = (step: Step, title: string) =>
 export function stepAsks(
   step: Step,
   label: string,
-): { line?: string; command?: string; input?: unknown; action: string; known: boolean } {
+): {
+  line?: string
+  command?: string
+  changes?: AskedChange[]
+  input?: unknown
+  action: string
+  known: boolean
+} {
   const { toolName, input, approval } = step
+  const changes = askedFiles(approval?.title ?? toolName, input)
+
+  if (changes) return { changes, action: filesAction(changes), known: true }
   const fields = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
   const { command } = split(input)
   const title =
