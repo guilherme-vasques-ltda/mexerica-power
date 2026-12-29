@@ -22,14 +22,14 @@ struct BotConnectorsButton: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if services.isEmpty {
-                        MexericaIcon("plugins", size: 18).foregroundStyle(Theme.body)
+                        MexericaIcon("plugins", size: 18).foregroundStyle(Theme.brandAccent)
                     } else {
                         ForEach(services) { service in
                             BrandLogo(name: service.logo, size: 18)
                         }
                     }
                     if team.isAdministrator {
-                        LucideIcon("plus", size: 17)
+                        LucideIcon("plus", size: 17).foregroundStyle(Theme.brandAccent)
                     } else {
                         Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
                             .foregroundStyle(Theme.muted)

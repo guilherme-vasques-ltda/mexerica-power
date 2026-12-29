@@ -298,6 +298,8 @@ describe('relay routes', () => {
     const refused = await end(plain.id, answer)
 
     expect(plain).not.toHaveProperty('cards')
+    // The server can write its summary before the client receives the last WebSocket frame.
+    await refused.got.closed
     await until(() => h.logs.length === 1)
     expect(refused.got.texts.at(-1)).toEqual({ type: 'ended', reason: 'protocol' })
 
@@ -642,6 +644,59 @@ describe('relay routes', () => {
     expect(h.logs[0]).toMatchObject({ openMs: expect.any(Number) as number, waits: {} })
   })
 
+  test.each(['openai', 'google'] as const)(
+    '%s speech snapshots go only to the requesting app, never to the call log',
+    async (provider) => {
+      const h = harness(on, undefined, (sent) => {
+        if ('setup' in sent) return [{ setupComplete: {} }]
+        if ('realtimeInput' in sent)
+          return [
+            { serverContent: { inputTranscription: { text: 'Tudo' } } },
+            { serverContent: { inputTranscription: { text: ' certo?' } } },
+            {
+              serverContent: { outputTranscription: { text: 'Tudo pronto.' }, turnComplete: true },
+            },
+          ]
+        if (sent.type === 'session.input_audio.append')
+          return [
+            { type: 'session.input_transcript.delta', delta: 'Tudo' },
+            { type: 'session.input_transcript.delta', delta: ' certo?' },
+            { type: 'session.output_transcript.delta', delta: 'Tudo pronto.' },
+          ]
+
+        return gptLiveEcho(sent)
+      })
+
+      await h.saveKey(person, provider)
+      const response = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider,
+        language: 'pt-BR',
+        transcripts: true,
+      })
+      const { call } = (await response.json()) as { call: { id: string; transcripts?: number } }
+
+      expect(call.transcripts).toBe(1)
+      const { socket, got } = connect(h.serve().port ?? 0, call.id)
+      const lines = () => got.texts.filter(({ type }) => type === 'transcript')
+
+      await until(() => got.texts.some(({ type }) => type === 'ready'))
+      socket.send(new Uint8Array(1920).fill(7))
+      await until(() => lines().some(({ role }) => role === 'assistant'))
+      socket.send('{"type":"hangup"}')
+      await got.closed
+      await until(() => h.logs.length === 1)
+      expect(lines()).toEqual([
+        { type: 'transcript', role: 'user', text: 'Tudo', final: false },
+        { type: 'transcript', role: 'user', text: 'Tudo certo?', final: false },
+        { type: 'transcript', role: 'user', text: 'Tudo certo?', final: true },
+        { type: 'transcript', role: 'assistant', text: 'Tudo pronto.', final: false },
+        { type: 'transcript', role: 'assistant', text: 'Tudo pronto.', final: true },
+      ])
+      expect(JSON.stringify([h.logs, h.metered])).not.toContain('Tudo')
+    },
+  )
+
   test('a provider PCM message larger than 64 KiB travels intact over the relay socket', async () => {
     const audio = new Uint8Array(96 * 1024).fill(7)
     const transcription = 'synthetic spoken words'
@@ -662,6 +717,7 @@ describe('relay routes', () => {
     socket.send(new Uint8Array(1920).fill(7))
     await until(() => got.binary.length === 1)
     expect(got.binary[0]).toEqual(audio)
+    expect(got.texts.some(({ type }) => type === 'transcript')).toBe(false)
     expect(got.texts.find((text) => text.type === 'audio')).toEqual({ type: 'audio', seq: 1 })
     socket.send('{"type":"played","seq":2,"ms":1}')
     socket.send('{"type":"played","seq":1,"ms":2048}')

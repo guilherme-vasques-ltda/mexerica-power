@@ -21,7 +21,7 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             .appending(path: "tests/fixtures/mexerica-home-responses.json")
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
-                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call",
+                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call", "-preview-live-words",
                                // No order or pins left by another run.
                                "-mexerica.projects.order", ""]
         let live = URL.temporaryDirectory.appending(path: "barra-\(UUID()).json")
@@ -59,7 +59,11 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         let settings = app.buttons["home.settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings is not in Areas")
         XCTAssertLessThanOrEqual(settings.frame.maxY, item("areas").frame.minY, "The bar covers Settings")
+        XCTAssertFalse(app.buttons["home.dock.settings"].exists)
         settings.tap()
+        XCTAssertTrue(app.buttons["home.dock.settings"].waitForExistence(timeout: 5))
+        shot("areas-ajustes-\(style)")
+        app.buttons["areas.settings.app"].tap()
         XCTAssertTrue(app.buttons["Fechar conta"].waitForExistence(timeout: 15), "Settings did not open")
         shot("ajustes-\(style)")
     }
@@ -141,7 +145,12 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(item("berga").waitForExistence(timeout: 25))
         item("berga").tap()
         tap("berga.row")
-        tap("bot.switch")
+        let transcript = app.collectionViews["chat.transcript"]
+        XCTAssertTrue(transcript.waitForExistence(timeout: 15))
+        XCTAssertFalse(item("areas").exists && item("areas").isHittable)
+        transcript.swipeRight()
+        XCTAssertTrue(item("areas").waitForExistence(timeout: 8))
+        XCTAssertTrue(item("areas").isHittable)
         let berga = app.buttons["bot.switch.berga"]
         XCTAssertTrue(berga.waitForExistence(timeout: 10))
         XCTAssertTrue(berga.isSelected)
@@ -235,6 +244,22 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         let composer = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         XCTAssertTrue(composer.isHittable, "The call covers the composer")
         shot("voz-\(style)")
+        let expand = app.buttons["call.expand"]
+        XCTAssertTrue(expand.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        expand.tap()
+        let collapse = app.buttons["call.collapse"]
+        XCTAssertTrue(collapse.waitForExistence(timeout: 8))
+        for phrase in ["Como estão os pedidos?", "Falta conferir um pedido da loja."] {
+            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch.waitForExistence(timeout: 5))
+        }
+        shot("voz-conversa-\(style)")
+        let mute = app.buttons["call.mute"].firstMatch
+        let label = mute.label
+        mute.tap()
+        XCTAssertNotEqual(mute.label, label)
+        collapse.tap()
+        XCTAssertTrue(expand.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(composer.isHittable)
         end.tap()
         XCTAssertTrue(end.waitForNonExistence(timeout: 5), "Ending the call leaves its strip")
         XCTAssertTrue(call.waitForExistence(timeout: 5), "The live voice button did not come back")

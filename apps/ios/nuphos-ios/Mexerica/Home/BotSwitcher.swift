@@ -20,7 +20,7 @@ struct BotSwitcherButton: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 3) {
                     Capsule().frame(width: marked ? 10 : 14, height: 2)
-                    if marked { Circle().fill(.blue).frame(width: 6, height: 6) }
+                    if marked { Circle().fill(Theme.brandAccent).frame(width: 6, height: 6) }
                 }
                 Capsule().frame(width: 19, height: 2)
             }
@@ -44,6 +44,9 @@ struct BotSwitcher: View {
     let openTask: (AgentConversation) -> Void
     let profile: () -> Void
     let connectors: () -> Void
+    let inboxCount: Int
+    let selectPage: (HomePage) -> Void
+    let automations: () -> Void
 
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
@@ -69,6 +72,10 @@ struct BotSwitcher: View {
                     list
                 case .projects: projects
                 default: tasks
+                }
+                if current == home.berga.chatId, !searching {
+                    MexericaHomeBar(page: .berga, inboxCount: inboxCount, select: selectPage, automations: automations)
+                        .padding(.top, 4)
                 }
                 Divider()
                 footer
@@ -108,8 +115,9 @@ struct BotSwitcher: View {
             scope = value
         } label: {
             MexericaIcon(value.icon, size: 20)
+                .foregroundStyle(scope == value ? Theme.brandAccent : Theme.muted)
                 .frame(maxWidth: .infinity, minHeight: 34)
-                .background(scope == value ? Theme.hairline : Color.clear, in: Capsule())
+                .background(scope == value ? Theme.brandAccent.opacity(0.10) : Color.clear, in: Capsule())
                 .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
         .accessibilityLabel(value.title)
@@ -130,7 +138,7 @@ struct BotSwitcher: View {
                         }
                     } label: {
                         HStack(spacing: 10) {
-                            MexericaIcon(MexericaBarTab.projects.icon, size: 17).foregroundStyle(Theme.muted)
+                            MexericaIcon(MexericaBarTab.projects.icon, size: 17).foregroundStyle(Theme.brandAccent)
                             Text(verbatim: project.name).lineLimit(2)
                         }.modifier(Selection(active: false))
                     }
@@ -230,7 +238,7 @@ struct BotSwitcher: View {
                 if home.berga.opening { ProgressView().controlSize(.small) }
                 else if home.berga.waiting.count > 0 {
                     Text(home.berga.waiting.count, format: .number)
-                        .font(.caption.weight(.medium)).foregroundStyle(Theme.attention)
+                        .font(.caption.weight(.medium)).foregroundStyle(Theme.brandAccent)
                 }
             }.modifier(Selection(active: active))
         }
@@ -302,9 +310,9 @@ struct BotSwitcher: View {
                 Text(verbatim: title).font(.body.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 4)
                 switch state {
-                case .unread: Circle().fill(.blue).frame(width: 7, height: 7).accessibilityLabel("Unread")
+                case .unread: Circle().fill(Theme.brandAccent).frame(width: 7, height: 7).accessibilityLabel("Unread")
                 case .running: BotJobMark(state: .running).accessibilityLabel("Running")
-                case .waiting: Image(systemName: "questionmark.circle").foregroundStyle(Theme.attention).accessibilityLabel("Needs your input")
+                case .waiting: Image(systemName: "questionmark.circle").foregroundStyle(Theme.brandAccent).accessibilityLabel("Needs your input")
                 case .read: EmptyView()
                 }
             }.modifier(Selection(active: active))

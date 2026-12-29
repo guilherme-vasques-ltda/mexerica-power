@@ -59,6 +59,7 @@ final class MexericaHomeBarUITests: XCTestCase {
         XCTAssertTrue(tab("pin.automations").waitForExistence(timeout: 5))
         XCTAssertFalse(tab("pin.automations").isEnabled)
         tap("done")
+        app.buttons["areas.settings.close"].tap()
         XCTAssertEqual(order(), ["berga", "bots", "tasks", "inbox", "areas"])
         tap("inbox")
         XCTAssertTrue(tab("inbox").wait(for: \.isSelected, toEqual: true, timeout: 5))
@@ -66,6 +67,7 @@ final class MexericaHomeBarUITests: XCTestCase {
         tap("unpin.tasks")
         tap("unpin.inbox")
         tap("done")
+        app.buttons["areas.settings.close"].tap()
         XCTAssertEqual(order(), ["berga", "bots", "areas"])
     }
 
@@ -87,10 +89,7 @@ final class MexericaHomeBarUITests: XCTestCase {
 
     private func edit() {
         tap("areas")
-        let settings = tab("settings")
-        for _ in 0..<3 where !settings.waitForExistence(timeout: 2) || settings.frame.maxY > tab("areas").frame.minY {
-            app.swipeUp(velocity: .slow)
-        }
+        app.buttons["home.settings"].tap()
         tap("settings")
     }
 }

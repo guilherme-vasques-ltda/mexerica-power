@@ -12,6 +12,7 @@ struct ConversationView: View {
     var sourcePage = HomePage.agent.rawValue
     var startWriting = false
     var openTower: (() -> Void)? = nil
+    var openSwitcher: (() -> Void)? = nil
     @State private var composerFocus = 0
 
     @State private var editedDraft: String?
@@ -619,7 +620,8 @@ struct ConversationView: View {
         #if os(iOS)
         TranscriptList(rows: showsTranscript ? rows : [], submittedRowID: session.lastSubmittedRowID, sessionID: session.sessionId,
                        composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump,
-                       optionsAction: optionsGesture, rowContent: transcriptRow)
+                       optionsAction: optionsGesture, switcherAction: bergaChat == nil ? nil : openSwitcher,
+                       rowContent: transcriptRow)
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
         .onChange(of: [session.baseIndex, session.messages.count]) { session.earlier.follow(session.messages, base: session.baseIndex) }

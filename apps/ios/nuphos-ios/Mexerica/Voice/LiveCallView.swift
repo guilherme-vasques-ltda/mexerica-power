@@ -150,7 +150,7 @@ struct LiveCallComposerButton: View {
                     Capsule().frame(width: 2.5, height: CGFloat(height))
                 }
             }
-            .foregroundStyle(Color.primary)
+            .foregroundStyle(Theme.brandAccent)
             .frame(width: 44, height: 44)
             .background(Theme.surface, in: Circle())
             .overlay(Circle().strokeBorder(Theme.outline))
@@ -180,50 +180,31 @@ struct LiveCallComposerButton: View {
 struct LiveCallStrip: View {
     let call: LiveCall
     @State private var since: Date?
-    @State private var adjusting = false
+    @State private var expanded = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                LiveCallWave(moving: call.shown == .speaking || (call.shown == .listening && !call.muted))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(status)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(call.failure == nil ? Theme.heading : Theme.attention)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.updatesFrequently)
-                    if call.shown != .ended {
-                        HStack(spacing: 4) {
-                            Text("Live voice")
-                            if let since { Text(since, style: .timer).monospacedDigit() }
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(Theme.muted)
-                    }
+        VStack(alignment: .leading, spacing: 4) {
+            if call.shown == .ended {
+                HStack {
+                    Text(status).font(.subheadline).foregroundStyle(Theme.attention)
+                    Spacer()
+                    Button("Close") { LiveCallCenter.shared.clear(call) }.frame(minHeight: 44)
                 }
-                Spacer(minLength: 4)
-                if call.shown == .ended {
-                    Button("Close") { LiveCallCenter.shared.clear(call) }
-                        .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 44)
-                } else if !typeSize.isAccessibilitySize {
-                    muteAndHangUp
+                .padding(.horizontal, 12)
+            } else {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 6))
+                layout {
+                    overview
+                    LiveCallControls(call: call, expanded: false, end: end)
                 }
-            }
-            // With the largest text, who speaks would break letter by letter beside the buttons.
-            if call.shown != .ended, typeSize.isAccessibilitySize {
-                HStack(spacing: 10) { muteAndHangUp }
-            }
-            if call.state.phase == .live {
-                Button { adjusting = true } label: {
-                    Label("Voice and pace", systemImage: "slider.horizontal.3")
-                        .font(.subheadline.weight(.medium))
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityIdentifier("call.voiceAndPace")
+                .padding(.leading, 12)
+                .padding(.trailing, 6)
+                .padding(.vertical, 5)
+                .glass(in: RoundedRectangle(cornerRadius: 28))
             }
             if let ending = call.state.ending {
                 Text(ending).font(.footnote.weight(.medium)).foregroundStyle(Theme.attention)
@@ -234,12 +215,8 @@ struct LiveCallStrip: View {
                     .foregroundStyle(Theme.muted)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.outline, lineWidth: 0.5))
         .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("call.strip")
         .sheet(isPresented: Binding(get: { call.needsTerms }, set: { _ in })) {
@@ -250,7 +227,11 @@ struct LiveCallStrip: View {
             GeminiBotSheet(answer: call.answerBot)
                 .interactiveDismissDisabled()
         }
-        .sheet(isPresented: $adjusting) { LiveCallVoiceSheet(call: call) }
+        .sheet(isPresented: $expanded) {
+            LiveConversation(call: call, since: since, status: status, end: end)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+        }
         .onAppear {
             call.start()
             UIApplication.shared.isIdleTimerDisabled = true
@@ -264,33 +245,35 @@ struct LiveCallStrip: View {
         }
         .onChange(of: call.shown) { _, shown in
             // The end of the call, or an approval that waits, is what the person has to see.
-            if shown == .ended || shown == .approvalWaiting { adjusting = false }
+            if shown == .ended || shown == .approvalWaiting { expanded = false }
             if since == nil, shown != .connecting, shown != .ended { since = .now }
             if shown == .ended, call.failure == nil { LiveCallCenter.shared.clear(call) }
         }
     }
 
-    @ViewBuilder private var muteAndHangUp: some View {
-        Button(action: call.toggleMute) {
-            Image(systemName: call.muted ? "mic.slash.fill" : "mic.fill")
-                .font(.system(size: 16, weight: .medium))
-                .frame(width: 44, height: 44)
-                .foregroundStyle(call.muted ? Theme.canvas : Theme.heading)
-                .background(call.muted ? Theme.heading : Theme.sunken, in: Circle())
+    private var overview: some View {
+        Button { expanded = true } label: {
+            HStack(spacing: 8) {
+                LiveCallFace(call: call, size: 30)
+                VStack(spacing: 0) {
+                    MicrophoneWave(call: call)
+                    HStack(spacing: 5) {
+                        Text(status).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        Spacer(minLength: 0)
+                        if let since { Text(since, style: .timer).monospacedDigit().fixedSize() }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Theme.muted)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(call.muted ? Text("Unmute") : Text("Mute"))
-        Button(action: end) {
-            Text("End")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.canvas)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 44)
-                .background(Theme.danger, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Hang up")
-        .accessibilityIdentifier("call.end")
+        .disabled(call.state.phase != .live || call.shown == .approvalWaiting)
+        .accessibilityLabel("Live voice")
+        .accessibilityValue(Text(verbatim: status))
+        .accessibilityIdentifier("call.expand")
     }
 
     private func end() {
@@ -310,28 +293,6 @@ struct LiveCallStrip: View {
     }
 }
 
-/// Bars that move while someone may be heard; still with reduced motion.
-private struct LiveCallWave: View {
-    let moving: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private static let rest: [CGFloat] = [0.35, 0.7, 1, 0.55, 0.8]
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: !moving || reduceMotion)) { context in
-            let time = context.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 3) {
-                ForEach(0..<5) { index in
-                    let level = moving && !reduceMotion ? 0.3 + 0.7 * abs(sin(time * 4 + Double(index) * 1.1)) : moving ? Self.rest[index] : 0.2
-                    Capsule()
-                        .fill(moving ? Theme.link : Theme.muted)
-                        .frame(width: 3, height: 22 * level)
-                }
-            }
-            .frame(width: 27, height: 22)
-        }
-        .accessibilityHidden(true)
-    }
-}
 #endif
 
 /// Google's terms for Gemini calls in plain words, asked before the first Gemini call and again when they change.

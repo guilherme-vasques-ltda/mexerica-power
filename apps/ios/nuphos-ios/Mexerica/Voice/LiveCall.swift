@@ -10,8 +10,7 @@ struct BotLiveCall: Equatable {
 }
 
 /// One live call with the Bot of an open chat, carried by our server's relay (MEP-198). The app only talks to
-/// our server: the provider, its key and the call's instructions stay there. Audio and what is said are never
-/// written down or logged.
+/// our server: the provider, its key and the call's instructions stay there. Live captions live only in the call and are never logged.
 @MainActor @Observable
 final class LiveCall: Identifiable {
     enum Shown: Equatable {
@@ -19,10 +18,14 @@ final class LiveCall: Identifiable {
     }
 
     let id = UUID()
+    private(set) var transcript = LiveCallTranscript()
+    private(set) var showsTranscript = false
     let chat: ChatSession
     let provider: String
     private(set) var state = LiveCallState()
     private(set) var muted = false
+    private(set) var inputLevels: [CGFloat] = []
+    private let inputMeter = SpeechInputMeter()
     /// Google's terms must be accepted before this Gemini call can open; the screen asks.
     private(set) var needsTerms = false
     /// The person has yet to say whether this Gemini call may reach their Bot; the screen asks once.
@@ -110,6 +113,8 @@ final class LiveCall: Identifiable {
     func toggleMute() {
         muted.toggle()
         audio.setMuted(muted)
+        _ = inputMeter.take()
+        inputLevels.removeAll()
         if state.phase == .live { send(LiveCallAppMessage.mute(muted)) }
     }
 
@@ -136,7 +141,16 @@ final class LiveCall: Identifiable {
         guard tasks.isEmpty, !state.ended else { return }
         #if DEBUG
         // `-preview-live-call`: the strip of a call under way, without the microphone or a server.
-        if CommandLine.arguments.contains("-preview-live-call") { return state.audioStarted(maxCallSeconds: 600) }
+        if CommandLine.arguments.contains("-preview-live-call") {
+            guard state.phase == .connecting else { return }
+            state.audioStarted(maxCallSeconds: 600)
+            showsTranscript = true
+            if CommandLine.arguments.contains("-preview-live-words") {
+                transcript.update(.user, text: "Como estão os pedidos?", complete: true)
+                transcript.update(.assistant, text: "Falta conferir um pedido da loja.", complete: true)
+            }
+            return
+        }
         #endif
         tasks.append(Task { await open() })
     }
@@ -315,11 +329,12 @@ final class LiveCall: Identifiable {
         LiveCallModel.callBody(sessionId: chat.sessionId, provider: provider, model: model, voice: voice,
                                language: LiveCallAPI.language, silenceSeconds: silenceSeconds,
                                useBotSettings: botSettings != nil, cards: readsWaiting, places: preparesPlaces, car: fromCar,
-                               opens: fromCar && !readsWaiting)
+                               opens: fromCar && !readsWaiting, transcripts: !fromCar && !readsWaiting)
     }
 
     private func openCall(model: String?, voice: String?) async throws -> String {
         let opened = try await LiveCallAPI.openCall(teamId: chat.teamId, body: callBody(model: model, voice: voice), token: token)
+        showsTranscript = opened.transcripts && !fromCar && !readsWaiting
         opensOthers = opened.opens
         takesAnswers = opened.opens || (readsWaiting && opened.cards)
         return opened.id
@@ -477,6 +492,7 @@ final class LiveCall: Identifiable {
         guard !state.ended, !Task.isCancelled else { return }
         guard await startAudio(), !state.ended, !Task.isCancelled else { return }
         state.audioStarted(maxCallSeconds: maxCallSeconds, pace: pace)
+        if !fromCar { observeMicrophone() }
         carPlayAttempt?.advance(.live)
         if muted { send(LiveCallAppMessage.mute(true)) }
         while !state.ended, !Task.isCancelled {
@@ -512,6 +528,8 @@ final class LiveCall: Identifiable {
             }
             apply(state.receive(message, nowMs: nowMs()))
             switch message {
+            case .transcript(let speaker, let text, let complete):
+                if showsTranscript, state.phase == .live { transcript.update(speaker, text: text, complete: complete) }
             case .card, .cardState: onCard?(message)
             case .place, .placeCreate: place(message)
             default: break
@@ -562,11 +580,26 @@ final class LiveCall: Identifiable {
         }
     }
 
+    /// Decouple capture from drawing. Keep less than half a second of input levels in memory.
+    private func observeMicrophone() {
+        tasks.append(Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(60))
+                guard let self, !Task.isCancelled, !state.ended else { return }
+                let level = inputMeter.take()
+                guard !muted, level > 0 || inputLevels.contains(where: { $0 > 0 }) else { continue }
+                inputLevels = Array(inputLevels.suffix(7)) + [level]
+            }
+        })
+    }
+
     private func startAudio() async -> Bool {
         let attempt = carPlayAttempt
+        let meter = fromCar ? nil : inputMeter
         audio.setMuted(muted)
         do {
             try await audio.start(attempt: attempt, onFrame: { [weak socket = self.socket] frame, suppressed in
+                if !suppressed { meter?.measure(frame) }
                 let signal = !suppressed && attempt?.needsInputSignal == true && frame.contains { $0 != 0 }
                 attempt?.frame(.captured, signal: signal)
                 socket?.send(.data(frame)) { error in
@@ -617,6 +650,8 @@ final class LiveCall: Identifiable {
 
     /// Closes the microphone and the socket. After `hangup` the socket closes once it went out.
     private func close(hangUp: Bool) {
+        transcript = LiveCallTranscript()
+        showsTranscript = false
         for task in tasks { task.cancel() }
         tasks = []
         audioReady?.cancel()
@@ -625,6 +660,8 @@ final class LiveCall: Identifiable {
         pathMonitor?.cancel()
         pathMonitor = nil
         audio.stop()
+        _ = inputMeter.take()
+        inputLevels.removeAll()
         let socket = socket, session = urlSession
         self.socket = nil
         urlSession = nil

@@ -133,7 +133,7 @@ struct MexericaHomeBar: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(selected ? Theme.heading : Theme.muted)
+            .foregroundStyle(selected ? Theme.brandAccent : Theme.muted)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: Self.height)
             .background {

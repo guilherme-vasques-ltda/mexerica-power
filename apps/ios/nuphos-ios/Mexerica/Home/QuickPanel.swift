@@ -5,8 +5,15 @@ struct QuickPanel<Content: View>: View {
     let edge: HorizontalEdge
     var expanded = false
     let close: () -> Void
-    @ViewBuilder var content: () -> Content
+    let content: Content
     @Environment(\.layoutDirection) private var direction
+
+    init(edge: HorizontalEdge, expanded: Bool = false, close: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+        self.edge = edge
+        self.expanded = expanded
+        self.close = close
+        self.content = content()
+    }
 
     var body: some View {
         GeometryReader { space in
@@ -16,7 +23,7 @@ struct QuickPanel<Content: View>: View {
                 Color.black.opacity(0.24).ignoresSafeArea()
                     .onTapGesture(perform: close)
                     .accessibilityHidden(true)
-                content()
+                content
                     .frame(width: expanded ? width : partial)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .background(Theme.surface.ignoresSafeArea())

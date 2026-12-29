@@ -20,7 +20,7 @@ extension XCUIApplication {
     /// Computers & AI: in Areas on the iPhone, in the toolbar wherever the bottom bar is not shown.
     func openComputers() {
         let areas = buttons["home.dock.areas"]
-        if areas.exists { areas.tap() }
+        if areas.exists { areas.tap(); buttons["home.settings"].tap() }
         let computers = buttons["Computers & AI"].firstMatch
         XCTAssertTrue(computers.waitForExistence(timeout: 5), "No way to the computers")
         computers.tap()
@@ -38,9 +38,12 @@ extension XCUIApplication {
     /// Opens Settings and, with `page`, the page behind that row ("notifications", "voice", "security"…).
     func openSettings(_ page: String? = nil) {
         XCTAssertTrue(accountEntry.waitForExistence(timeout: 25), "No way to the account")
+        let areas = buttons["home.dock.areas"].exists
         accountEntry.tap()
+        if areas { buttons["home.settings"].tap() }
         let settings = buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Ajustes", "ترتیبات"])).firstMatch
-        if settings.waitForExistence(timeout: 5) { settings.tap() }
+        if areas { buttons["areas.settings.app"].tap() }
+        else if settings.waitForExistence(timeout: 5) { settings.tap() }
         XCTAssertTrue(textFields["settings.search"].waitForExistence(timeout: 15), "Settings did not open")
         guard let page else { return }
         let row = buttons[page == "vault" ? "profile-vault" : "settings.\(page)"]

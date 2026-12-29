@@ -32,6 +32,8 @@ struct HomeView: View {
     @State private var showTeamPicker = false
     @State private var sideTabBar = false
     @State private var showProfile = false
+    @State private var showAreaSettings = false
+    @State private var afterAreaSettings: MexericaAccountSheet.Destination?
     @State private var resumeTwoFactor = false
     @State private var showNewBot = false
     @State private var showPrivateRoom = false
@@ -256,13 +258,6 @@ struct HomeView: View {
                         .presentationBackground(.ultraThinMaterial)
                 }
             }
-            .sheet(item: $mexericaSheet) { destination in
-                if let store {
-                    mexericaDestinationView(destination, store: store)
-                        .environment(home)
-                        .toggleStyle(SwitchColor())
-                }
-            }
             .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
             #if DEBUG
             .overlay {
@@ -305,7 +300,7 @@ struct HomeView: View {
             } else if let openChat, let chatSession = openChat.session {
                 ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil },
                                  sourcePage: page.rawValue, startWriting: openChat.startWriting,
-                                 openTower: { showPanel(.tower) })
+                                 openTower: { showPanel(.tower) }, openSwitcher: openSwitcher)
                     .id(openChat.id)
                     // Wide layouts expose the same task-creation sheet.
                     .toolbar { newAgentItem }
@@ -351,6 +346,30 @@ struct HomeView: View {
         .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() }
         // On the split view itself, so the detail column and pushed
         // destinations see the store too — not only pageContent.
+        .sheet(item: $mexericaSheet) { destination in
+            if let store {
+                mexericaDestinationView(destination, store: store)
+                    .environment(home)
+                    .toggleStyle(SwitchColor())
+            }
+        }
+        .sheet(isPresented: $showAreaSettings, onDismiss: finishAreaSettings) {
+            NavigationStack {
+                MexericaAccountSheet(user: user) { destination in
+                    afterAreaSettings = destination
+                    showAreaSettings = false
+                }
+                .navigationTitle("Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { showAreaSettings = false } label: { LucideIcon("x") }
+                            .accessibilityIdentifier("areas.settings.close")
+                            .accessibilityLabel("Close")
+                    }
+                }
+            }
+        }
         .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
             ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
         }
@@ -620,7 +639,9 @@ struct HomeView: View {
     @ViewBuilder
     private var homeActions: some View {
         if usesMexericaBar, page == .berga || page == .areas {
-            Button { showProfile = true } label: {
+            Button {
+                if page == .areas { showAreaSettings = true } else { showProfile = true }
+            } label: {
                 MexericaIcon("settings", size: 18).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Settings")
@@ -733,11 +754,11 @@ struct HomeView: View {
             // The iPhone's bar only: wider, the account and computers sit in the toolbar.
             if usesMexericaBar {
                 Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
-                    MexericaAreasPage(user: user, go: openAccount, select: show, inboxCount: inboxCount).mexericaTab(true)
+                    MexericaAreasPage(go: openAccount, select: show, inboxCount: inboxCount).mexericaTab(true)
                 }
             }
         }
-        .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
+        .modifier(MexericaHomeShell(enabled: usesMexericaBar, showBar: openChat == nil, page: page, user: user, inbox: inbox,
                                     select: show, openConversation: openListed, openMessage: openFound, account: openAccount, askBerga: askBerga))
     }
 
@@ -783,6 +804,11 @@ struct HomeView: View {
         return nil
     }
 
+    private var openSwitcher: (() -> Void)? {
+        guard switcherChat != nil else { return nil }
+        return { showPanel(.bots) }
+    }
+
     private func showPanel(_ next: Panel?) {
         #if !NUPHOS_SHARE_EXTENSION
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -806,7 +832,17 @@ struct HomeView: View {
                             showBotTask = true
                         },
                         profile: { showProfile = true },
-                        connectors: { workspacePage = .connectors })
+                        connectors: { workspacePage = .connectors },
+                        inboxCount: inboxCount,
+                        selectPage: { target in
+                            showPanel(nil)
+                            openChat = nil
+                            show(target)
+                        },
+                        automations: { showPanel(nil); openAccount(.automations) })
+                .onChange(of: home.projectsRoute) { _, route in
+                    if route != nil { showPanel(nil) }
+                }
                 .transition(reduceMotion ? .opacity : .move(edge: .leading))
         }
     }
@@ -865,6 +901,13 @@ struct HomeView: View {
             }
             show(usesMexericaBar ? .berga : .chats)
             openChat = .init(session: chat, startWriting: writing)
+        }
+    }
+
+    private func finishAreaSettings() {
+        if let destination = afterAreaSettings {
+            afterAreaSettings = nil
+            openAccount(destination)
         }
     }
 

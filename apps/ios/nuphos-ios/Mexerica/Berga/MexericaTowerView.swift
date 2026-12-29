@@ -6,18 +6,13 @@ struct BergaTowerPanel: View {
     let teamId: String
     let openSession: (String) -> Void
     let close: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
 
     var body: some View {
         QuickPanel(edge: .trailing, expanded: expanded, close: close) {
             MexericaTowerView(token: token, teamId: teamId, openSession: openSession,
-                              onClose: close, expand: expanded ? nil : expand, fromBerga: true)
+                              onClose: close, expansion: $expanded)
         }
-    }
-
-    private func expand() {
-        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { expanded = true }
     }
 }
 
@@ -29,8 +24,8 @@ struct MexericaTowerView: View {
     let teamId: String
     let openSession: (String) -> Void
     let onClose: () -> Void
-    var expand: (() -> Void)? = nil
-    var fromBerga = false
+    var expansion: Binding<Bool>? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var berga = MexericaBergaStore()
     @State private var notices = BergaNoticesModel()
@@ -82,9 +77,11 @@ struct MexericaTowerView: View {
                     .accessibilityLabel("Close")
                     .accessibilityIdentifier("tower.close")
                 }
-                if let expand {
+                if let expansion, !expansion.wrappedValue {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(action: expand) {
+                        Button {
+                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { expansion.wrappedValue = true }
+                        } label: {
                             Image(systemName: "arrow.up.left.and.arrow.down.right")
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(Theme.heading)
@@ -235,10 +232,10 @@ struct MexericaTowerView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding(expand == nil ? 16 : 12)
+            .padding(expansion?.wrappedValue == false ? 12 : 16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(fromBerga ? Theme.surface : Theme.canvas)
+        .background(expansion == nil ? Theme.canvas : Theme.surface)
         .refreshable { await refresh() }
     }
 
@@ -263,7 +260,7 @@ struct MexericaTowerView: View {
                 }
                 Spacer(minLength: 0)
                 if berga.opening { ProgressView().controlSize(.small) }
-                else { MexericaIcon("chat", size: 18).foregroundStyle(Theme.heading) }
+                else { MexericaIcon("chat", size: 18).foregroundStyle(Theme.brandAccent) }
             }
             .frame(minHeight: 44)
             .contentShape(Rectangle())

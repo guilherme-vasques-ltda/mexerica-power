@@ -59,7 +59,8 @@ final class AccountNavigationUITests: XCTestCase {
         let app = launchPreview()
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15))
         let areas = app.buttons["home.dock.areas"]
-        (areas.exists ? areas : app.buttons["home.shortcuts.button"]).tap()
+        if areas.exists { areas.tap(); app.buttons["home.settings"].tap() }
+        else { app.buttons["home.shortcuts.button"].tap() }
         let teams = app.buttons["Switch workspace"].firstMatch
         XCTAssertTrue(teams.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Computers & AI"].exists)

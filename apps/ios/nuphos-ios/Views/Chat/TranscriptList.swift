@@ -25,6 +25,7 @@ struct TranscriptList: UIViewControllerRepresentable {
     /// What swiping a row right does, as replying in Messages; nil for a row that can't be swiped.
     var swipeAction: ((ChatRow) -> (() -> Void)?)? = nil
     var optionsAction: (() -> Void)? = nil
+    var switcherAction: (() -> Void)? = nil
     let rowContent: (ChatRow) -> AnyView
 
     func makeUIViewController(context: Context) -> TranscriptController {
@@ -36,6 +37,7 @@ struct TranscriptList: UIViewControllerRepresentable {
         controller.setSoftTopEdge(softTopEdge)
         controller.swipeAction = swipeAction
         controller.optionsAction = optionsAction
+        controller.switcherAction = switcherAction
         controller.placeholder.rootView = placeholder
         controller.update(rows: rows, submittedRowID: submittedRowID,
                           sessionID: sessionID, animatesArrivals: animatesArrivals, content: rowContent)
@@ -73,13 +75,16 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     private let latestButton = UIButton(type: .system)
     private let topFade = CanvasFade(edge: .top)
     var swipeAction: ((ChatRow) -> (() -> Void)?)? {
-        didSet { swipe.isEnabled = swipeAction != nil || optionsAction != nil }
+        didSet { swipe.isEnabled = swipeAction != nil || optionsAction != nil || switcherAction != nil }
     }
     var optionsAction: (() -> Void)? {
-        didSet { swipe.isEnabled = swipeAction != nil || optionsAction != nil }
+        didSet { swipe.isEnabled = swipeAction != nil || optionsAction != nil || switcherAction != nil }
     }
-    private var openingOptions = false
-    /// One recognizer separates left for options and right for reply.
+    var switcherAction: (() -> Void)? {
+        didSet { swipe.isEnabled = swipeAction != nil || optionsAction != nil || switcherAction != nil }
+    }
+    private var panelDirection: CGFloat = 0
+    /// Berga has a panel in each direction. Other conversations can swipe right to reply.
     /// A vertical pan still goes to the collection immediately.
     private lazy var swipe = UIPanGestureRecognizer(target: self, action: #selector(swiped(_:)))
     private var swiping: (cell: TranscriptCell, action: () -> Void)?
@@ -531,7 +536,8 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         guard gesture === swipe else { return true }
         let velocity = swipe.velocity(in: collection)
-        if optionsAction != nil, -velocity.x > abs(velocity.y) * 1.5,
+        let panel = velocity.x > 0 ? switcherAction : optionsAction
+        if panel != nil, abs(velocity.x) > abs(velocity.y) * 1.5,
            swipe.location(in: view).x - swipe.translation(in: view).x > 24 {
             // Leave horizontally scrolling attachments and code blocks alone.
             var hit = collection.hitTest(swipe.location(in: collection), with: nil)
@@ -539,11 +545,11 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
                 if let scroll = child as? UIScrollView, scroll.contentSize.width > scroll.bounds.width + 1 { return false }
                 hit = child.superview
             }
-            openingOptions = true
+            panelDirection = velocity.x > 0 ? 1 : -1
             swipeFeedback.prepare()
             return true
         }
-        openingOptions = false
+        panelDirection = 0
         // Started clear of the edge, where the system's back swipe begins.
         guard velocity.x > abs(velocity.y) * 1.5,
               swipe.location(in: view).x - swipe.translation(in: view).x > 24,
@@ -557,16 +563,18 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     }
 
     @objc private func swiped(_ gesture: UIPanGestureRecognizer) {
-        if openingOptions {
+        if panelDirection != 0 {
             switch gesture.state {
             case .ended:
-                openingOptions = false
                 let delta = gesture.translation(in: collection)
-                if -delta.x >= Self.swipePull, -delta.x > abs(delta.y) * 1.5, let optionsAction {
+                let distance = delta.x * panelDirection
+                let action = panelDirection > 0 ? switcherAction : optionsAction
+                panelDirection = 0
+                if distance >= Self.swipePull, distance > abs(delta.y) * 1.5, let action {
                     swipeFeedback.impactOccurred()
-                    optionsAction()
+                    action()
                 }
-            case .cancelled, .failed: openingOptions = false
+            case .cancelled, .failed: panelDirection = 0
             default: break
             }
             return
