@@ -1,5 +1,7 @@
 import { t } from '../../i18n'
 
+import { approvalAction } from '../chat/approval-copy'
+
 import { whatItAsks } from './what-it-asks'
 
 import type { AskedRequest } from './what-it-asks'
@@ -22,7 +24,8 @@ export function AlsoWaiting({
             data-tool-call-id={approval.toolCallId}
             className="break-words text-main"
           >
-            {whatItAsks(approval).action ?? t('A request that does not say what it would do')}
+            {approvalAction(whatItAsks(approval).action) ??
+              t('A request that does not say what it would do')}
           </li>
         ))}
       </ul>

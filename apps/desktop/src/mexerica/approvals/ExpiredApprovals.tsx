@@ -73,7 +73,7 @@ function ExpiredRow({
 }) {
   const reply = useToolApproval(sessionId, approval.toolCallId, teamId, approval.waitId)
   const asks = whatItAsks(approval)
-  const known = saysWhatItAsks(asks)
+  const known = saysWhatItAsks({ ...asks, cut: undefined })
   const failed = reply.failed || reply.result?.delivery === 'failed'
   const when = relativeTimeFromNow(new Date(approval.at).toISOString())
 
@@ -89,15 +89,18 @@ function ExpiredRow({
               : t('There is no way to tell what this request was.'))}
         </p>
       )}
+      {named && asks.said && (
+        <p className="break-words text-[12.5px] text-secondary">{asks.said}</p>
+      )}
       <p className="text-[12px] text-tertiary">{[botName, when].filter(Boolean).join(' · ')}</p>
       {named && (asks.command !== undefined || asks.details !== undefined) && (
         <details className="text-[12px] text-secondary">
           <summary className="w-fit cursor-pointer">{t('View details')}</summary>
           <div className="mt-1.5">
-            <CodeSection
-              label={asks.command ? t('Command|noun') : t('Input')}
-              value={asks.command ?? asks.details}
-            />
+            {asks.command !== undefined && (
+              <CodeSection label={t('Command|noun')} value={asks.command} />
+            )}
+            {asks.details !== undefined && <CodeSection label={t('Input')} value={asks.details} />}
           </div>
         </details>
       )}

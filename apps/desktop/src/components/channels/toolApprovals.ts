@@ -85,15 +85,19 @@ export function pendingToolApprovals(
   return [...live, ...late].sort((a, b) => a.at - b.at)
 }
 
-/** The input as the server's record kept it: the command, or the rest as JSON when it was not cut. */
+/** The input as the server's record kept it; the rest is JSON unless it was cut. */
 function recordedInput({ command, input }: NonNullable<AgentApprovalCard['action']>): unknown {
-  if (command) return { command }
-  if (!input) return undefined
+  let rest: unknown = input
+
   try {
-    return JSON.parse(input) as unknown
+    if (input) rest = JSON.parse(input)
   } catch {
-    return input
+    // Cut, so it stays as text.
   }
+  if (!command) return rest
+  if (rest && typeof rest === 'object') return { ...rest, command }
+
+  return rest ? { input: rest, command } : { command }
 }
 
 /** A request nobody answered in time, told from what the server kept with its card. */

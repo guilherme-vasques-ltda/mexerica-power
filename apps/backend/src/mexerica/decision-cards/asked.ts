@@ -2,6 +2,7 @@
 // request. Recognized keys are masked, and only the person the card waits for reads it.
 import { redactSecrets } from '@/lib/secrets/scan'
 import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
+import { withoutSecrets } from '@/mexerica/secret-values'
 
 import type { PreviewToolCall } from '@/lib/claude-code-preview/decision-waiter'
 
@@ -11,7 +12,7 @@ export type AskedAction = {
   /** What the agent said the call is for. */
   description?: string
   command?: string
-  /** Any other input, as JSON text. */
+  /** The rest of the input, as JSON text. */
   input?: string
 }
 
@@ -31,13 +32,16 @@ export async function askedAction(
   if (!toolCall) return undefined
   const { title, input } = toolCall
   const fields = input && typeof input === 'object' ? (input as Record<string, unknown>) : {}
-  const command = await masked(fields.command, INPUT_MAX)
-  const text = typeof input === 'string' ? input : JSON.stringify(input)
+  const { command, description, ...others } = fields
+  const rest = typeof command === 'string' ? others : input
+  // Field by field and then whole: a value may hold JSON of its own, and a field's name tells some keys.
+  const safe = await withoutSecrets(rest)
+  const text = typeof safe === 'string' ? safe : JSON.stringify(safe)
   const asked = {
     title: title === UNNAMED ? undefined : await masked(title, LINE_MAX),
-    description: await masked(fields.description, LINE_MAX),
-    command,
-    input: command || text === '{}' ? undefined : await masked(text, INPUT_MAX),
+    description: await masked(description, LINE_MAX),
+    command: await masked(command, INPUT_MAX),
+    input: text === '{}' ? undefined : await masked(text, INPUT_MAX),
   }
   const known = Object.entries(asked).filter(([, value]) => value !== undefined)
 

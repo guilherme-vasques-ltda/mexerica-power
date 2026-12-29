@@ -39,11 +39,12 @@ export function ToolApprovalCard({
   )
   const waitId = request.approvalWaitId
   const asked = {
-    title: request.approvalTitle ?? request.question,
+    title: request.approvalTitle,
     description: request.body,
     input: request.input,
   }
-  const known = saysWhatItAsks(whatItAsks(asked))
+  const asks = whatItAsks(asked)
+  const known = saysWhatItAsks(asks)
   const sent = reply.sending || reply.result?.ok
 
   return (
@@ -97,6 +98,7 @@ export function ToolApprovalCard({
             <ApprovalReplyStatus {...reply} />
             {!known && !reply.result?.ok && (
               <UnknownApproval
+                partial={asks.cut}
                 disabled={sent}
                 onAskAgain={request.approvalAskAgain ? () => void reply.decide('again') : undefined}
                 onDeny={() => void reply.decide('reject')}

@@ -9,7 +9,7 @@ const MAX_ACTION = 60
  * The step title as the card quotes it, kept short; null when it only says a tool is in use, which
  * is no action to approve. Quoted as written, it reads right whatever its language and word form.
  */
-export function approvalAction(label: string | null | undefined): string | null {
+export function approvalAction(label: string | null | undefined, max = MAX_ACTION): string | null {
   const text = label
     ?.replace(/\s+/gu, ' ')
     .trim()
@@ -17,7 +17,7 @@ export function approvalAction(label: string | null | undefined): string | null 
 
   if (!text || isProgressLabel(text)) return null
 
-  return text.length > MAX_ACTION ? `${text.slice(0, MAX_ACTION - 1).trimEnd()}…` : text
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
 }
 
 export function approvalSentence(action: string | null, name?: string): string {

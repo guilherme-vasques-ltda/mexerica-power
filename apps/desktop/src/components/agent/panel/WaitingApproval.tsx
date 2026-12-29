@@ -133,6 +133,7 @@ export function WaitingApproval({
             input: call.input ?? (isNameless(call.title) ? undefined : { title: call.title }),
             approval: {
               id: waitId,
+              title: call.title,
               ...(details.summary && { hasNativeCuaSummary: true }),
               ...(explainable && { explainable: true }),
               ...approvalMarks(call),

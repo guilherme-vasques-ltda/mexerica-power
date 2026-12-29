@@ -107,9 +107,9 @@ export function BotChatToolApproval({
       ) : (
         <>
           <ToolApprovalDetails
-            description={approval.description === asks.action ? undefined : approval.description}
-            input={asks.command ?? asks.details}
-            command={asks.command !== undefined}
+            description={asks.said}
+            input={asks.details}
+            command={asks.command}
             risk={approval.risk}
           />
           {known && approval.explainable && !reply.result?.ok && (
@@ -122,6 +122,7 @@ export function BotChatToolApproval({
       )}
       {!offer && !known && !reply.result?.ok && (
         <UnknownApproval
+          partial={asks.cut}
           disabled={reply.sending}
           onAskAgain={approval.askAgain && (() => void reply.decide('again'))}
           onDeny={() => void reply.decide('reject')}

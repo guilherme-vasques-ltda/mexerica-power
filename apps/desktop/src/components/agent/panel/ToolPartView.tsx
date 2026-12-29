@@ -7,7 +7,12 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
-import { isNameless, saysWhatItAsks, whatItAsks } from '../../../mexerica/approvals/what-it-asks'
+import {
+  askedInFull,
+  isNameless,
+  saysWhatItAsks,
+  whatItAsks,
+} from '../../../mexerica/approvals/what-it-asks'
 import { approvalAction, detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
@@ -227,6 +232,16 @@ export function ToolPartView({
       {question && part.state === 'approval-requested' && approvalOpen && (
         <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
       )}
+      {part.state === 'approval-requested' &&
+        approvalOpen &&
+        !question &&
+        !commandTool &&
+        !part.approval?.hasNativeCuaSummary &&
+        askedInFull(part, label).map((line) => (
+          <p key={line} className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">
+            {line}
+          </p>
+        ))}
       {part.state === 'approval-requested' && approvalOpen && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}

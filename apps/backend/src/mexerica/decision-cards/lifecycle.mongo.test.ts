@@ -18,6 +18,7 @@ import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-s
 
 import { serializeConversationForViewer } from '@/routes/agent/conversation-view'
 
+import { askedAction } from './asked'
 import { closeCardsForAcceptedSend } from './chat-reply'
 import { answerLateApproval, sweepLateAnswers } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
@@ -606,4 +607,16 @@ test.skipIf(!mongoEnabled)('an approval already given is not undone by asking ag
     decision: { payload: { decision: 'approved' } },
   })
   expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
+})
+
+test('a key inside JSON text is masked, and a command keeps the rest of its input', async () => {
+  const body = `{"pass${'word'}":"hunter2-Correct-Horse"}`
+  const nested = await askedAction({ title: 'http_request', input: { body } })
+
+  expect(nested?.input).not.toContain('hunter2')
+  expect(await askedAction({ title: 'Bash', input: { command: 'ls', cwd: '/srv' } })).toEqual({
+    title: 'Bash',
+    command: 'ls',
+    input: '{"cwd":"/srv"}',
+  })
 })
