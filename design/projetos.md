@@ -51,3 +51,7 @@ No histórico, quem tem permissão para alterar o entregável pode selecionar ta
 “Salvar no Drive” aparece no histórico para quem pode alterar a versão aprovada. A confirmação mostra o título da cópia com a versão do projeto. O aplicativo verifica de novo o aceite e salva o texto no início do Drive pessoal, fora de pastas compartilhadas. A cópia ganha histórico próprio a partir da versão 1. Compartilhar ou desligar um link é outra ação. Retirar o aceite no projeto não recolhe cópias que já saíram.
 
 A origem da cópia fica guardada à parte do título. Ao criar a cópia, o servidor confere a permissão, o aceite e o texto da versão escolhida. Renomear o documento do Drive mantém a origem. Na Caixa, quem ainda pode consultar o projeto vê o título original e as duas versões. A tela só diz “Versão aprovada” quando o texto mostrado ao visitante ainda corresponde ao aceite. Se o texto mudou ou a aprovação foi retirada, mostra “Não aprovado”. Uma aprovação posterior não substitui a original.
+
+## Decisão vigente na Wiki
+
+A Wiki abre a decisão exata pelo link do cartão no Berga. Mostra texto, informações da revisão e condições em linhas curtas. O histórico começa recolhido. Restaurar uma versão abre a mesma prévia por condição, com nova confirmação. A comparação quebra em tela estreita e o foco segue os controles na ordem em que aparecem.

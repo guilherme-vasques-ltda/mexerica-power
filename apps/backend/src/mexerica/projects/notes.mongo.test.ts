@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
+import { teamMemories } from '@/lib/agent/memory-native/store/shared'
 import { teams, users } from '@/lib/identity/shared'
 import { entries } from '@/mexerica/notebooks/store'
 
@@ -16,9 +17,16 @@ import {
   noteTarget,
   removeProjectNotes,
 } from './notes'
-import { projectBlock } from './prompt'
+import { prepareDecision } from './decision-preview'
+import { decisionView } from './decision-store'
+import { matchesDeadline, privateDecisionDeadline } from '@/mexerica/mail/follow-up-decision'
+import { agentConversations } from '@/lib/agent/db'
+import { projectBlock, projectDecisionContext } from './prompt'
 import { mongoProjectStore as store, projects } from './store'
 
+import type { DecisionProposal } from './decision'
+import type { DecisionPreview } from './decision-preview'
+import type { FollowUp } from '@/mexerica/mail/follow-up-policy'
 import type { ProjectDoc } from './schema'
 import type { ProjectActor } from './service'
 
@@ -112,6 +120,8 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
 
   afterAll(async () => {
     await projects().deleteMany({ teamId: team })
+    await agentConversations().deleteMany({ teamId: team })
+    await teamMemories().deleteMany({ teamId: team })
     await entries().deleteMany({ teamId: team })
     await teams().deleteOne({ _id: new ObjectId(team) })
     await users().deleteMany({ _id: { $in: people.map((id) => new ObjectId(id)) } })
@@ -284,4 +294,230 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       config.projectNotes = before
     }
   })
+
+  test('preserves and explicitly removes conditions, deduplicates, restores and protects history', async () => {
+    const project = await made({ visibility: 'members', memberIds: [duda] })
+    const edit = (proposal: DecisionProposal, actor = as(ana)) =>
+      prepareDecision(actor, project._id, proposal, enabled)
+    const save = async (proposal: DecisionProposal, actor = as(ana)) => {
+      const before = preview(await edit(proposal, actor))
+
+      return prepareDecision(actor, project._id, proposal, enabled, before.receipt)
+    }
+    const first = await save(initial())
+    const id = first.id!
+    const proposal = campaign([publicOf('Sul')])
+    const pending = preview(await edit(proposal, as(duda)))
+
+    expect(pending.omitted).toEqual(['budget', 'deadline'])
+    const repeated = campaign([
+      {
+        action: 'set',
+        condition: { key: randomUUID(), kind: 'text', label: 'Público', value: 'Brasil' },
+      },
+      {
+        action: 'set',
+        condition: { key: randomUUID(), kind: 'text', label: 'Verba', value: 'R$ 300' },
+      },
+    ])
+
+    expect(await edit(repeated)).toMatchObject({ status: 'unchanged', current: { version: 1 } })
+    expect((await decisionView(as(ana), project._id, id)).current.text).toContain('Brasil')
+    await expect(
+      prepareDecision(as(duda), project._id, proposal, () => false, pending.receipt),
+    ).rejects.toMatchObject({ status: 404 })
+    expect(
+      await prepareDecision(as(duda), project._id, proposal, enabled, pending.receipt),
+    ).toMatchObject({ status: 'saved', current: { version: 2 } })
+    expect(
+      await prepareDecision(as(duda), project._id, proposal, enabled, pending.receipt),
+    ).toMatchObject({ status: 'unchanged', current: { version: 2 } })
+    await save(campaign([{ action: 'remove', key: 'budget' }]))
+    expect((await decisionView(as(ana), project._id, id)).current.text).not.toContain('R$ 300')
+    const result = await save({
+      action: 'restore',
+      decisionId: id,
+      subject: 'Campanha',
+      reason: 'Voltar ao combinado',
+      restoreVersion: 1,
+    })
+
+    expect(result).toMatchObject({ status: 'saved', current: { version: 4, restoredFrom: 1 } })
+    const detail = await decisionView(as(ana), project._id, id, true)
+
+    expect(detail.history?.map((entry) => entry.version)).toEqual([3, 2, 1])
+    expect(detail.history?.[1]?.authorId).toBe(duda)
+    expect(detail.current.text).toContain('R$ 300')
+    const one = campaign([publicOf('Sul')])
+    const two = campaign([publicOf('Norte')])
+    const a = preview(await edit(one))
+    const b = preview(await edit(two, as(duda)))
+    const race = await Promise.all([
+      prepareDecision(as(ana), project._id, one, enabled, a.receipt),
+      prepareDecision(as(duda), project._id, two, enabled, b.receipt),
+    ])
+
+    expect(race.map((entry) => entry.status).sort((a, b) => a.localeCompare(b))).toEqual([
+      'preview',
+      'saved',
+    ])
+    await store.update(team, project._id, project.revision, { memberIds: [] }, at)
+    await expect(decisionView(as(duda), project._id, id, true)).rejects.toMatchObject({
+      status: 404,
+    })
+    await expect(
+      prepareDecision(as(duda), project._id, two, enabled, b.receipt),
+    ).rejects.toMatchObject({ status: 404 })
+    const homonym = await made()
+
+    await expect(decisionView(as(ana), homonym._id, id)).rejects.toMatchObject({ status: 404 })
+    await expect(
+      changeNote(store, as(ana), project._id, id, 5, { kind: 'note', text: 'Bypass' }),
+    ).rejects.toMatchObject({ status: 409 })
+    await changeNote(store, as(ana), project._id, id, 5, 'forget')
+    await expect(decisionView(as(ana), project._id, id, true)).rejects.toMatchObject({
+      status: 404,
+    })
+    await changeNote(store, as(ana), project._id, id, 6, 'purge')
+    expect(await entries().findOne({ _id: id })).not.toHaveProperty('decisionHistory')
+  })
+
+  test('two authorized agents use the current project decision and only a private reply sees a deadline mismatch', async () => {
+    const project = await made({ visibility: 'members', memberIds: [duda] })
+    const other = await made()
+    const save = async (proposal: DecisionProposal) => {
+      const ready = preview(await prepareDecision(as(ana), project._id, proposal, enabled))
+
+      return prepareDecision(as(ana), project._id, proposal, enabled, ready.receipt)
+    }
+    const first = await save(initial())
+    const currentPolicy = new ObjectId()
+    const previousPolicy = new ObjectId()
+
+    await teamMemories().insertMany(
+      [
+        { id: currentPolicy, status: 'active' as const, title: 'Toda campanha usa público Brasil' },
+        { id: previousPolicy, status: 'superseded' as const, title: 'Usar somente público Norte' },
+      ].map(({ id, status, title }) => ({
+        _id: id,
+        teamId: team,
+        lineageId: currentPolicy.toHexString(),
+        status,
+        revision: id === currentPolicy ? 2 : 1,
+        gene: { title, investigationPath: [], triggerSignals: [], traps: [], doNotUseWhen: [] },
+        capsules: [],
+        createdAt: at,
+        updatedAt: at,
+        createdBy: ana,
+        updatedBy: ana,
+      })),
+    )
+    const bots = [ana, duda].map((userId) => ({
+      ...taskFor(userId, project._id),
+      avatar: '05-rembrandt',
+      title: 'Project assistant',
+      createdAt: at,
+      updatedAt: at,
+    }))
+
+    for (const bot of bots) {
+      await agentConversations().insertOne(bot as never)
+      const context = await projectDecisionContext(team, bot.userId, bot.sessionId)
+
+      expect(context).toContain('R$ 300')
+      expect(context).toContain('Toda campanha usa público Brasil')
+      expect(context).not.toContain('Usar somente público Norte')
+    }
+    await agentConversations().updateOne(
+      { sessionId: bots[1]!.sessionId },
+      { $set: { mexericaProjectId: other._id } },
+    )
+    expect(await projectDecisionContext(team, duda, bots[1]!.sessionId)).not.toContain('R$ 300')
+    await agentConversations().updateOne(
+      { sessionId: bots[0]!.sessionId },
+      { $set: { public: true } },
+    )
+    expect(await projectDecisionContext(team, ana, bots[0]!.sessionId)).not.toContain('R$ 300')
+    const watch = {
+      mode: 'reply',
+      dueAt: '2027-01-16T02:30:00Z',
+      timeZone: 'America/Sao_Paulo',
+      nextAt: '2027-01-16T03:30:00Z',
+      decisionLink: { projectId: project._id, decisionId: first.id!, version: 1 },
+    } as FollowUp
+
+    expect(await privateDecisionDeadline(as(duda), watch)).not.toHaveProperty('decisionNeedsReview')
+    await save(campaign([publicOf('Sul')]))
+    await agentConversations().updateOne(
+      { sessionId: bots[0]!.sessionId },
+      { $set: { public: false } },
+    )
+    const conflicting = await projectDecisionContext(team, ana, bots[0]!.sessionId)
+
+    expect(conflicting).toContain('Público: Sul')
+    expect(conflicting).toContain('Toda campanha usa público Brasil')
+    expect(conflicting).toContain('ask the person to review')
+    expect(await teamMemories().countDocuments({ teamId: team })).toBe(2)
+    expect(await privateDecisionDeadline(as(duda), watch)).not.toHaveProperty('decisionNeedsReview')
+    await save(campaign([deadline('2027-01-16')]))
+    expect(await privateDecisionDeadline(as(duda), watch)).toMatchObject({
+      decisionNeedsReview: true,
+    })
+    await save(campaign([{ key: 'deadline', action: 'remove' }]))
+    expect(await privateDecisionDeadline(as(duda), watch)).toMatchObject({
+      decisionNeedsReview: true,
+    })
+    await store.update(team, project._id, project.revision, { memberIds: [] }, at)
+    expect(await privateDecisionDeadline(as(duda), watch)).toBeUndefined()
+  })
+})
+
+function campaign(
+  conditions: Extract<DecisionProposal, { action: 'edit' }>['conditions'] = [],
+): DecisionProposal {
+  return { action: 'edit', subject: 'Campanha', reason: 'Planejamento da campanha', conditions }
+}
+
+const publicOf = (value: string) =>
+  ({
+    action: 'set',
+    condition: { kind: 'text', key: 'audience', label: 'Público', value },
+  }) as const
+const deadline = (date: string) =>
+  ({
+    action: 'set',
+    condition: { kind: 'deadline', key: 'deadline', label: 'Prazo', value: { kind: 'date', date } },
+  }) as const
+const initial = () =>
+  campaign([
+    publicOf('Brasil'),
+    { action: 'set', condition: { kind: 'text', key: 'budget', label: 'Verba', value: 'R$ 300' } },
+    deadline('2027-01-15'),
+  ])
+const enabled = () => true
+
+function preview(value: DecisionPreview) {
+  if (value.status !== 'preview') throw new Error('Expected confirmation preview')
+
+  return value
+}
+
+test('compares a date in the watch timezone and an instant at its absolute time', () => {
+  expect(
+    matchesDeadline(
+      { kind: 'date', date: '2027-01-15' },
+      '2027-01-16T02:30:00Z',
+      'America/Sao_Paulo',
+    ),
+  ).toBe(true)
+  expect(matchesDeadline({ kind: 'date', date: '2027-01-15' }, '2027-01-16T02:30:00Z', 'UTC')).toBe(
+    false,
+  )
+  expect(
+    matchesDeadline(
+      { kind: 'instant', instant: '2027-01-15T23:30:00-03:00', timeZone: 'America/Sao_Paulo' },
+      '2027-01-16T02:30:00Z',
+      'UTC',
+    ),
+  ).toBe(true)
 })

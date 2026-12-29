@@ -20,7 +20,9 @@ import { projectCapabilities } from './capabilities'
 import { projectDataDeps } from './cleanup'
 import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
-import { NOTE_LIMITS, changeNote, createNote, listNotes, noteSchema } from './notes'
+import { createDecisionRoutes } from './decision-routes'
+import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
+import { changeNote, createNote, listNotes, noteSchema } from './notes'
 import { PROJECT_ID, createProjectSchema, linkBotSchema, updateProjectSchema } from './schema'
 import {
   createSealed,
@@ -72,33 +74,6 @@ const note = zv(
   'param',
   z.object({ projectId: z.string().regex(PROJECT_ID), noteId: z.string().regex(PROJECT_ID) }),
 )
-const notesQuery = zv(
-  'query',
-  z
-    .object({
-      query: z.string().max(256).optional(),
-      state: z.enum(['active', 'forgotten']).optional(),
-    })
-    .strict(),
-)
-const version = z.number().int().positive().safe()
-const notePatch = zv(
-  'json',
-  z
-    .object({ version, kind: z.enum(['note', 'decision']), text: z.string().trim().min(1) })
-    .strict()
-    .refine((input) => input.text.length <= NOTE_LIMITS[input.kind], 'Too long'),
-)
-const noteDelete = zv(
-  'query',
-  z
-    .object({
-      version: z.string().regex(/^[1-9]\d{0,8}$/),
-      purge: z.enum(['true', 'false']).optional(),
-    })
-    .strict(),
-)
-
 const sealedQuery = zv(
   'query',
   z.object({ projectId: z.string().regex(PROJECT_ID).optional() }).strict(),
@@ -168,6 +143,7 @@ export function createProjectRoutes(
         workflowsOn(),
         (deps.drive ?? (() => config.mexericaBotStorage.shared))(),
         config.mexericaDeliverableApprovals,
+        config.projectDecisionWrites,
       ),
     ),
   )
@@ -269,6 +245,10 @@ export function createProjectRoutes(
       ),
     )
   })
+  app.route(
+    '/',
+    createDecisionRoutes(notesOn, () => notesOn() && config.projectDecisionWrites),
+  )
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
   app.route('/', createWorkflowRoutes(live, workflowsOn))

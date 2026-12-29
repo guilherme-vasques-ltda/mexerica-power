@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { instructionsUpdate } from '@/lib/instructions/prompt'
+import { projectDecisionContext } from '@/mexerica/projects/prompt'
 
 import { backgroundWorkPrompt } from './background-work'
 import { retractedPrompt } from './retracted-notice'
@@ -24,6 +25,12 @@ export async function promptLead(
     fresh,
     session.endpoint.provider === 'mexerica-engine',
   )
+  const decisions =
+    args.turnOrigin === 'user' &&
+    args.turnHuman === true &&
+    args.conversationOwnerUserId === args.userId
+      ? await projectDecisionContext(args.teamId, args.userId, args.conversationId).catch(() => '')
+      : ''
   // The lead ends with the current message's header, nearest its words.
   const lead = [
     hasAttachments
@@ -31,6 +38,7 @@ export async function promptLead(
       : '',
     await retractedPrompt(session, fresh),
     session.endpoint.provider === 'codex' ? '' : update.text,
+    decisions,
     await backgroundWorkPrompt(session, fresh, args),
   ]
     .filter(Boolean)
