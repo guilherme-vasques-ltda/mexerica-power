@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 
 import { SESSION_DRAG_TYPE } from '../../app/workspace/splitLayout'
 import { t } from '../../i18n'
+import { usePinnedInputHighlight } from '../../mexerica/home/usePinnedInputHighlight'
 
 import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
 import { bubbled, bubbleSpan, LANE, PIN_FACE, PIN_LABEL, previewPinOrder } from './bot-pin-order'
@@ -30,6 +31,7 @@ type Props = {
   onItemMenu: (menu: ItemMenuRequest) => void
   onSelect: (key: string) => void
   teamId: string
+  visible?: boolean
   children: ReactNode
 }
 
@@ -41,6 +43,7 @@ export function SidebarBotPins({
   onSelect,
   onItemMenu,
   teamId,
+  visible = true,
   children,
   order = [],
   onPlace,
@@ -50,6 +53,7 @@ export function SidebarBotPins({
   const pins = bots.filter(pinned).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
   const {
     zone: pinZone,
+    element: pinShelf,
     columns: availableColumns,
     cellWidth,
     preview: pinPreview,
@@ -60,6 +64,8 @@ export function SidebarBotPins({
     if (onPlace) onPlace(item, before)
     else if (!pinned(item)) toggle(item)
   })
+
+  usePinnedInputHighlight(teamId, pins, visible, pinShelf)
   const { dragged, setDragged, ghost, ...pointerHandlers } = useBotPinDrag(
     bots,
     pinned,
@@ -222,6 +228,7 @@ export function SidebarBotPins({
                     style={{ height: cellHeight, paddingTop: LANE }}
                     className={clsx(
                       'flex w-full flex-col items-center justify-start gap-0.5 rounded-xl pb-1 hover:bg-state-hover focus-visible:outline focus-visible:outline-line-focus',
+                      'data-[input-highlight=true]:bg-status-attention/[0.16] data-[input-highlight=true]:hover:bg-status-attention/20 motion-safe:transition-colors motion-safe:duration-200',
                       bot.active && 'bg-state-selected',
                     )}
                   >

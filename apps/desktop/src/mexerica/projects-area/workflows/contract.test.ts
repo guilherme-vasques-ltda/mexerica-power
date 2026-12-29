@@ -142,9 +142,24 @@ test('workflow operations are the routes the server mounts, per team', () => {
       projectId,
       workflowId,
       input: 'Nightly',
+      expectedRevision: 3,
     }),
-    { method: 'POST', path: `${base}/${workflowId}/runs`, body: { input: 'Nightly' } },
+    {
+      method: 'POST',
+      path: `${base}/${workflowId}/runs`,
+      body: { input: 'Nightly', expectedRevision: 3 },
+    },
   )
+  for (const expectedRevision of [0, -1, 1.1, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() =>
+      workflowsRequest(team, {
+        kind: 'startWorkflowRun',
+        projectId,
+        workflowId,
+        expectedRevision,
+      }),
+    )
+  }
   assert.deepEqual(workflowsRequest(team, { kind: 'stoppedAutomations', projectId }), {
     method: 'GET',
     path: `${base}/stopped-automations`,

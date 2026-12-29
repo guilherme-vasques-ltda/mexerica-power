@@ -74,14 +74,27 @@ export async function setWorkflowEnabled(
   workflowId: string,
   enabled: boolean,
   now = new Date(),
+  expectedRevision?: number,
 ): Promise<WorkflowDefinition> {
   const updated = await workflows().findOneAndUpdate(
-    { _id: requireId(workflowId), teamId, projectId },
+    {
+      _id: requireId(workflowId),
+      teamId,
+      projectId,
+      ...(expectedRevision !== undefined
+        ? { revision: expectedRevision }
+        : enabled
+          ? { reviewedDraft: { $ne: true } }
+          : {}),
+    },
     { $set: { enabled, updatedAt: now }, $inc: { revision: 1 } },
     { returnDocument: 'after' },
   )
 
-  if (!updated) throw new AppError(404, 'not_found', 'Workflow not found')
+  if (!updated) {
+    await getWorkflow(teamId, projectId, workflowId)
+    throw new AppError(409, 'conflict', 'Review the latest workflow before activating it')
+  }
 
   return updated
 }

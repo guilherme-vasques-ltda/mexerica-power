@@ -122,3 +122,27 @@ test('the research tools are shown by translated labels, never their names', () 
       assert.ok(texts[label], `${code}: ${label}`)
   }
 })
+
+test('a monitored date belongs to the reply that read that source', () => {
+  const url = 'https://example.com/returns'
+  const first = {
+    url,
+    readAt: '2027-02-05T12:00:00.000Z',
+    validUntil: '2027-02-06T12:00:00.000Z',
+  }
+  const second = {
+    url,
+    readAt: first.validUntil,
+    validUntil: '2027-02-07T12:00:00.000Z',
+  }
+  const body = (source: typeof first) => ({ service: 'Mexerica', sources: [source] })
+  const oldRead = part(body(first), 'research_read_page')
+  const newRead = part(body(second), 'research_read_page')
+  const ordinary = part({ service: 'Exa', sources: [second] }, 'research_read_page')
+  const unrelated = part(body(second), 'get_task')
+
+  assert.equal(readResearchSources(newRead)?.sources[0]?.readAt, second.readAt)
+  assert.equal(readResearchSources(oldRead)?.sources[0]?.readAt, first.readAt)
+  assert.equal(readResearchSources(ordinary)?.sources[0]?.readAt, undefined)
+  assert.equal(readResearchSources(unrelated), null)
+})
