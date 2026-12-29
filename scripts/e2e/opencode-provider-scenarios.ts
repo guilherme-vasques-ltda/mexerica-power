@@ -107,8 +107,11 @@ async function addOpenCode(page: Page, label: string, baseUrl: string, model: st
 /** The provider in a runtime's details, and Azure's form with a pasted URL, never saved. */
 async function details(page: Page, label: string) {
   await openComputers(page)
+  // Its computer's card leaves OpenCode out; the list of every AI has it.
   await page
-    .getByRole('button', { name: new RegExp(`^Open ${label}(?: · v?\\d[\\w.-]*)? details$`) })
+    .getByRole('region', { name: 'AIs', exact: true })
+    .getByRole('button')
+    .filter({ hasText: label })
     .click()
   const card = page.getByRole('complementary', { name: new RegExp(label) })
 

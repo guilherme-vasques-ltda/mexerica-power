@@ -33,7 +33,7 @@ async function allowBotSite(page: Page, origin: string) {
         candidate.url().startsWith('data:text/html') &&
         (await candidate
           .getByRole('heading', {
-            name: 'Allow this Bot to use this profile on this site for 15 minutes?',
+            name: 'Allow this Agent to use this profile on this site for 15 minutes?',
             exact: true,
           })
           .isVisible())
