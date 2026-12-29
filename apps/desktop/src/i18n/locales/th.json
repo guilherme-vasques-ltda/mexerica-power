@@ -12567,6 +12567,7 @@
   "View error log": "ดูบันทึกข้อผิดพลาด",
   "View error log for {title}": "ดูบันทึกข้อผิดพลาดของ {title}",
   "View example": "ดูตัวอย่าง",
+  "View first pending message": "ดูข้อความแรกที่ค้างอยู่",
   "View fullscreen": "ดูแบบเต็มหน้าจอ",
   "View in journal": "ดูในสมุดบันทึก",
   "View local ports": "ดูพอร์ตในเครื่อง",

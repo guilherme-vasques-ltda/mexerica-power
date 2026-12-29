@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">Dostawa niepotwierdzona</string>
     <string name="mexerica_offline_not_sent">Wiadomość nie została wysłana</string>
     <string name="mexerica_offline_try_now">Spróbuj teraz</string>
+    <string name="mexerica_offline_read">Wyświetl wiadomość</string>
+    <string name="mexerica_offline_read_first">Zobacz pierwszą oczekującą wiadomość</string>
 </resources>
