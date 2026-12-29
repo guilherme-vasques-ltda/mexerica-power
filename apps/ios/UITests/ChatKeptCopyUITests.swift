@@ -75,7 +75,7 @@ final class ChatKeptCopyUITests: XCTestCase {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: send)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 20), .completed, "The secret stayed unsendable after the read")
         send.tap()
-        XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN saved on the job's runtime."].waitForExistence(timeout: 10), "The secret was not saved")
+        XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN · Saved on the Agent’s computer."].waitForExistence(timeout: 10), "The secret was not saved")
         attach("secret-sent")
         XCTAssertNotNil(posted(within: 20), "The secret's reply never reached the agent")
     }
