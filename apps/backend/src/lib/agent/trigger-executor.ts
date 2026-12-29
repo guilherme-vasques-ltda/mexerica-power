@@ -24,6 +24,7 @@ import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conve
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
 export { renderTriggerMessage } from './trigger-executor-context'
@@ -116,6 +117,7 @@ export async function fireTrigger(
       : {}),
     ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
     ...(options.rehearsal ? { rehearsal: options.rehearsal } : {}),
+    ...(options.reservedFire ? { reservedFire: options.reservedFire } : {}),
   })
 
   return { sessionId: target.sessionId, run }
@@ -217,6 +219,7 @@ export async function deliverToTargetSession(
     gateConsent?: string
     heldMessage?: true
     rehearsal?: string
+    reservedFire?: ReservedFire
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
@@ -263,6 +266,7 @@ export async function deliverToTargetSession(
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
         ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent, beforeRun: open } : {}),
         ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
+        ...(delivery.reservedFire ? { reservedFire: delivery.reservedFire } : {}),
         // Alone, so nothing else that waits joins a run its owner is answering.
         ...(delivery.rehearsal ? { rehearsal: delivery.rehearsal, ownTurn: true as const } : {}),
       },

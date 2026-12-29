@@ -18,6 +18,7 @@ export type Waiting = {
   claim?: string
   retryAt?: Date
 }
+export type ReservedFire = Pick<Waiting, 'account' | 'runtime' | 'revision'> & { deadline: string }
 export type ReserveOutcome = { status: 'cancelled' | 'failed'; slot: Date }
 
 export function readReserve(input: unknown, actor: TriggerActor) {

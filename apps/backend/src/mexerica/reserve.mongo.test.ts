@@ -9,6 +9,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { resumeReservedFire, scheduledWithReserve } from './reserve'
 import { recoverReservedFires } from './reserve-recovery'
 import { reserveView } from './reserve-policy'
+import { recordReservedFireDrop, reservedFireStands } from './reserve-reading'
 import { cronScheduleId } from './trigger-start-schedules'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
@@ -66,6 +67,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
     },
   } satisfies AgentTrigger
 
+  const stamp = {
+    account: reading.account,
+    runtime: reading.runtime,
+    revision: reading.revision,
+    deadline: deadline.toISOString(),
+  }
   let queue: Queue
 
   beforeAll(async () => {
@@ -216,7 +223,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
       options: TriggerFireOptions,
     ) => {
       deliveries++
-      expect(options).toMatchObject({ fireId: 'run', scheduledFor: slot, cronJob: true })
+      expect(options).toMatchObject({
+        fireId: 'run',
+        scheduledFor: slot,
+        cronJob: true,
+        reservedFire: stamp,
+      })
       expect((await load()).reserveWait?.fireId).toBe('run')
 
       return accepted
@@ -317,6 +329,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
     })
     expect((await load()).lastFiredAt).toBeUndefined()
     expect(deliveries).toBe(0)
+  })
+
+  test('a queued reservation rechecks balance, access, revision and time when its turn starts', async () => {
+    await agentTriggers().insertOne(trigger)
+    const evaluate = (read = balance, clock = () => until) =>
+      reservedFireStands(id.toHexString(), trigger.targetSessionId, stamp, read, clock)
+
+    expect(await evaluate()).toBe(true)
+    expect(await evaluate(balance, () => deadline)).toBe(false)
+    expect(await evaluate(async () => ({ ...reading, account: 'other' }))).toBe(false)
+    expect(
+      await reservedFireStands(
+        id.toHexString(),
+        trigger.targetSessionId,
+        stamp,
+        async () => undefined,
+        () => until,
+      ),
+    ).toBe(false)
+    expect(
+      await evaluate(async () => {
+        await agentTriggers().updateOne({ _id: id }, { $inc: { configRevision: 1 } })
+
+        return reading
+      }),
+    ).toBe(false)
+  })
+
+  test('a queued rejection is shown for its own slot and leaves a newer wait untouched', async () => {
+    await agentTriggers().insertOne({ ...trigger, reserveSlot: slot })
+    await recordReservedFireDrop(id.toHexString(), slot.toISOString(), '2026-01-01T00:00:00.000Z')
+    expect(reserveView(await load(), true)).toMatchObject({
+      reserveOutcome: { slot, status: 'failed' },
+    })
+
+    const next = new Date(slot.getTime() + 86_400_000)
+
+    await agentTriggers().updateOne(
+      { _id: id },
+      { $set: { reserveSlot: next }, $unset: { reserveOutcome: true } },
+    )
+    await recordReservedFireDrop(id.toHexString(), slot.toISOString(), '2026-01-01T00:00:00.000Z')
+    expect((await load()).reserveOutcome).toBeUndefined()
   })
 
   test('a worker interrupted during a claim leaves a recoverable lease', async () => {

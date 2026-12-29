@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import { botRuntimes } from '@/lib/agent/bot-presence'
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
 import { logEvent } from '@/lib/observability'
 
-import { standingAutomation } from './automation-permissions/automation'
-import { listPermissions } from './automation-permissions/store'
-import { canResume, runtimeReserve } from './reserve-policy'
+import { canResume } from './reserve-policy'
+import { readReserveBalance } from './reserve-reading'
 import { enqueueResume, logRecoveryError, reserveRetryMs } from './reserve-recovery'
 import { countingTriggerFailures } from './trigger-auto-pause'
 import { newestFireOf } from './trigger-start-schedules'
@@ -20,34 +18,12 @@ const leaseMs = 120_000
 
 type Fire = ReturnType<typeof newestFireOf>
 
-async function reading(trigger: AgentTrigger, triggerId: string, percent: number, now: Date) {
-  const { teamId, userId } = trigger
-
-  if (!teamId || trigger.itemJobs || trigger.precheck || trigger.scheduledGate?.kind === 'exec')
-    return
-  const scope = { teamId, userId, triggerId }
-  const active = await standingAutomation(scope)
-
-  if (
-    active?.state !== 'ready' ||
-    active.trigger.personalReads ||
-    !active.trigger.enabled ||
-    active.trigger.configRevision !== trigger.configRevision
-  )
-    return
-  if ((await listPermissions(scope)).some((p) => p.basis === active.basis)) return
-  const [source] = await botRuntimes(teamId, [active.conversation])
-  const measured = runtimeReserve(source, percent, now)
-
-  return measured && { ...measured, revision: trigger.configRevision ?? 0 }
-}
-
 /** A reservation is an owner preference, never a grant. A delayed job alone is not permission to run. */
 export async function scheduledWithReserve(
   trigger: AgentTrigger,
   job: Parameters<typeof newestFireOf>[0],
   queue: Queue,
-  read = reading,
+  read = readReserveBalance,
 ): Promise<Fire | null> {
   const fire = newestFireOf(job, trigger)
   const { reserve, cronExpression, _id } = trigger
@@ -114,7 +90,7 @@ export async function resumeReservedFire(
   trigger: AgentTrigger,
   slot: number,
   deliver: typeof fireTrigger,
-  read = reading,
+  read = readReserveBalance,
   clock = () => new Date(),
 ): Promise<void> {
   if (!trigger._id || !trigger.reserveWait || !trigger.reserve) return
@@ -201,6 +177,12 @@ export async function resumeReservedFire(
           cronJob: held.cronJob,
           scheduledFor: held.slot,
           fireId: held.fireId,
+          reservedFire: {
+            deadline: held.deadline.toISOString(),
+            account: held.account,
+            runtime: held.runtime,
+            revision: held.revision,
+          },
         })
 
         run = delivery.run
