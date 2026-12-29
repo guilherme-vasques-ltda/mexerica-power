@@ -34,9 +34,31 @@ const REPAIR_TEMPLATES: readonly WorkflowTemplate[] = [
   },
 ]
 
+const CONFIRMATION_TEMPLATES: readonly WorkflowTemplate[] = [
+  {
+    id: 'confirmation-wait',
+    title: 'Wait for a confirmation',
+    stages: [
+      {
+        key: 'confirmation',
+        kind: 'confirmation_wait',
+        title: 'Wait for a confirmation',
+        timeoutMinutes: 60,
+      },
+      { key: 'announce', kind: 'notify', title: 'Announce the confirmation', timeoutMinutes: 5 },
+    ],
+  },
+]
+
 /** An app that does not know a kind of stage leaves out the whole template. */
-export const workflowTemplates = (repairs: boolean): readonly WorkflowTemplate[] =>
-  repairs ? [...WORKFLOW_TEMPLATES, ...REPAIR_TEMPLATES] : WORKFLOW_TEMPLATES
+export const workflowTemplates = (
+  repairs: boolean,
+  confirmations = false,
+): readonly WorkflowTemplate[] => [
+  ...WORKFLOW_TEMPLATES,
+  ...(repairs ? REPAIR_TEMPLATES : []),
+  ...(confirmations ? CONFIRMATION_TEMPLATES : []),
+]
 
 export const WORKFLOW_TEMPLATES: readonly WorkflowTemplate[] = [
   {

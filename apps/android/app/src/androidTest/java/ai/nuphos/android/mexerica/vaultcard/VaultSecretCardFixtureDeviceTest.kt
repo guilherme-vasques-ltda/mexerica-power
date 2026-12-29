@@ -4,7 +4,10 @@ import ai.nuphos.android.NuphosApplication
 import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.AgentConversationDetail
+import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
+import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
 import ai.nuphos.android.model.InputRequest
+import ai.nuphos.android.model.NuphosUser
 import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.AgentStore
 import ai.nuphos.android.session.AuthSession
@@ -14,6 +17,7 @@ import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.chats.BotQuestionCard
 import ai.nuphos.android.ui.theme.NuphosTheme
 import ai.nuphos.android.vault.VaultCrypto
+import ai.nuphos.android.vault.VaultKeys
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
@@ -109,6 +113,18 @@ class VaultSecretCardFixtureDeviceTest {
     @After fun restore() {
         originals.forEach { (name, value) -> Http::class.java.getDeclaredField(name).also { it.isAccessible = true }.set(null, value) }
         InstrumentationRegistry.getInstrumentation().runOnMainSync { access().value = savedAccess }
+        VaultKeys(app, NuphosUser.preview.id).forget()
+        trust().forgetAll()
+    }
+
+    private val app get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as NuphosApplication
+    private fun trust() = VaultTrust(PrefsTrustStore(app, NuphosUser.preview.id))
+
+    /** This phone is in the Vault and its person compared the computer's code here (MEP-658). */
+    private fun confirmComputer() {
+        VaultKeys(app, NuphosUser.preview.id)
+            .store("vd-phone", VaultCrypto.b64(VaultCrypto.generateDeviceKey().publicKey), ByteArray(0))
+        trust().trust(VaultTrust.printOf(VaultCrypto.b64(computer.publicKey)), "vd-mac")
     }
 
     private val question = BotQuestion("agent-ops", "Release ops", Http.json.decodeFromString<InputRequest>(
@@ -116,9 +132,11 @@ class VaultSecretCardFixtureDeviceTest {
            "secretDestination":"vault"}"""))
 
     private fun render() {
-        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as NuphosApplication
+        confirmComputer()
         val auth = AuthSession(app, app.tokenStore)
         AuthSession::class.java.getDeclaredField("token").also { it.isAccessible = true }.set(auth, token)
+        @Suppress("UNCHECKED_CAST") (AuthSession::class.java.getDeclaredField("state\$delegate").also { it.isAccessible = true }
+            .get(auth) as MutableState<Any>).value = AuthSession.State.SignedIn(NuphosUser.preview)
         val tag = InstrumentationRegistry.getArguments().getString("fixtureLocale")
         val dark = InstrumentationRegistry.getArguments().getString("fixtureDark") == "true"
         compose.setContent {

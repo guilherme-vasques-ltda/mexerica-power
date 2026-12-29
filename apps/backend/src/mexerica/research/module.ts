@@ -32,7 +32,15 @@ const searchInput = z
     days: z.number().int().min(1).max(365).optional(),
   })
   .strict()
-const readInput = z.object({ url: z.string().trim().url().max(2048) }).strict()
+const readInput = z
+  .object({
+    url: z.string().trim().url().max(2048),
+    continuation: z
+      .string()
+      .regex(/^[0-9a-f-]{36}:[1-9]$/)
+      .optional(),
+  })
+  .strict()
 
 const PAYS =
   "Each call spends credit on the person's own account, within a limit per turn and per day."
@@ -45,7 +53,8 @@ const DEFINITIONS = [
   },
   {
     name: 'research_read_page',
-    description: `Read the text of one public page with the research service the person picked. ${PAYS}`,
+    description:
+      "Read a public page with the person's chosen research service. The first read spends credit. If the result has next, pass that object back to read the next part in the same turn without another request. Say if relevant parts remain unread.",
     inputSchema: toolInputJsonSchema(readInput),
   },
 ]
@@ -110,8 +119,10 @@ export async function researchToolModuleWith(
           const input = readInput.safeParse(args)
 
           return input.success
-            ? run({ kind: 'read', url: input.data.url })
-            : toolError('research_input_invalid: the address is missing or not a valid URL')
+            ? run({ kind: 'read', ...input.data })
+            : toolError(
+                'research_input_invalid: provide a public address and, when continuing, the returned continuation',
+              )
         },
       }
     },

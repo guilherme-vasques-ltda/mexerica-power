@@ -8,6 +8,7 @@ import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 import { safeWebFetch } from '@/mexerica/websearch/policy'
 
 import { researchToolModuleWith } from './module'
+import { recentPages } from './page-reading'
 import {
   eraseAccountResearch,
   mongoResearchChoiceStore,
@@ -36,6 +37,8 @@ const http: ResearchHttp = ({ url, ...init }) =>
 
 const sealer = { seal: encryptLinearSecret, open: decryptLinearSecret }
 
+const pages = recentPages()
+
 const moduleDeps = (): ResearchModuleDeps => ({
   settings: () => config.mexericaResearch,
   bot: botOfConversation,
@@ -44,6 +47,7 @@ const moduleDeps = (): ResearchModuleDeps => ({
   deletionPending: accountDeletionRequested,
   sealer,
   usage: mongoResearchUsageStore(),
+  pages,
   http,
   policy: () => ({
     blockedDomains: config.mexericaWebsearch.blockedDomains,

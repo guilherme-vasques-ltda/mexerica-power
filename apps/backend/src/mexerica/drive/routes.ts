@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { userSessions } from '@/lib/identity/sessions'
 
@@ -98,7 +99,15 @@ export function registerDrive(
 
     if (query.length > 256) throw new AppError(400, 'invalid_request', 'Query too long')
 
-    return c.json(await listFor(ctx, actor, c.req.query('wiki') === 'true', query))
+    const wiki = c.req.query('wiki') === 'true'
+    const coverage = { unread: 0 }
+    const items = await listFor(ctx, actor, wiki, query, coverage)
+
+    return c.json(
+      wiki && config.wikiReferences && c.req.query('coverage') === 'true'
+        ? { items, ...coverage }
+        : items,
+    )
   })
   app.get(`${base}/search`, async (c) => {
     const { ctx, actor } = await enter(c)

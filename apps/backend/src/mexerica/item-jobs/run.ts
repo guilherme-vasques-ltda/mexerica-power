@@ -13,7 +13,14 @@ import { itemJobsBlock } from './prompt'
 import { runCounts } from './store'
 
 /** `runId` is the fire's message, one per fire however often it is delivered. */
-export type ItemRun = { triggerId: string; name: string; runId: string; at: Date; opened: number }
+export type ItemRun = {
+  triggerId: string
+  name: string
+  runId: string
+  at: Date
+  opened: number
+  requireQuote?: true
+}
 
 type Turn = { sessionId: string; teamId: string; turnKey: string }
 
@@ -23,7 +30,10 @@ const active = ({ sessionId, teamId, turnKey }: Turn) => ({
   'claudeCodePreviewContext.activeTurnKey': turnKey,
 })
 
-async function runsOf(delivered: readonly { id: string; metadata?: unknown }[], sessionId: string) {
+async function runsOf(
+  delivered: readonly { id: string; metadata?: unknown }[],
+  { sessionId, teamId }: Turn,
+) {
   const fires = new Map<string, string>()
 
   for (const { id, metadata } of delivered) {
@@ -38,19 +48,27 @@ async function runsOf(delivered: readonly { id: string; metadata?: unknown }[], 
       {
         _id: { $in: [...fires.keys()].map((id) => new ObjectId(id)) },
         targetSessionId: sessionId,
+        teamId,
         itemJobs: true,
       },
-      { projection: { name: 1 } },
+      { projection: { name: 1, requireQuote: 1 } },
     )
     .toArray()
 
   return Promise.all(
-    rows.map(async ({ _id, name }): Promise<ItemRun> => {
+    rows.map(async ({ _id, name, requireQuote }): Promise<ItemRun> => {
       const triggerId = _id.toHexString()
       const runId = fires.get(triggerId)!
       const counts = await runCounts(triggerId, runId)
 
-      return { triggerId, name, runId, at: new Date(), opened: counts.new + counts.redone }
+      return {
+        triggerId,
+        name,
+        runId,
+        at: new Date(),
+        opened: counts.new + counts.redone,
+        ...(requireQuote ? { requireQuote: true } : {}),
+      }
     }),
   )
 }
@@ -64,7 +82,7 @@ export async function withItemJobs(
 ): Promise<string | undefined> {
   if (origin !== 'trigger') return lead
   try {
-    const runs = await runsOf(delivered, turn.sessionId)
+    const runs = await runsOf(delivered, turn)
 
     if (!runs.length) return lead
     const { matchedCount } = await agentConversations().updateOne(active(turn), {

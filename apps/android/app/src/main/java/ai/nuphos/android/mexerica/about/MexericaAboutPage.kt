@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 private val labels = mapOf(
     AboutLinkId.documentation to R.string.mexerica_about_documentation,
     AboutLinkId.website to R.string.mexerica_about_website,
+    AboutLinkId.support to R.string.mexerica_about_support,
     AboutLinkId.terms to R.string.mexerica_about_terms,
     AboutLinkId.privacy to R.string.mexerica_about_privacy,
     AboutLinkId.security to R.string.mexerica_about_security,

@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { computeEntryHash, computePayloadHash, digestEquals } from './hashing'
 import { GENESIS_PREV_HASH, JOURNAL_SCHEMA_VERSION } from './types'
 
 import type { AuditEvent } from './types'
+import type { ErasedLink } from '@/mexerica/agent-journal/chain'
 
 export type ChainViolation = {
   seq: number
@@ -36,6 +38,8 @@ export type ChainVerifyOptions = {
    * The verifier adds every id it sees. Defaults to a per-call set.
    */
   knownEventIds?: Set<string>
+  /** Rows erased with their person or team: only their place and links are checked. */
+  erased?: ErasedLink[]
 }
 
 /**
@@ -48,13 +52,15 @@ export function verifyConversationChain(
   options?: ChainVerifyOptions,
 ): ChainVerification {
   const violations: ChainViolation[] = []
-  const sorted = [...events].sort((a, b) => a.seq - b.seq)
+  const sorted = [...events, ...(options?.erased ?? [])].sort((a, b) => a.seq - b.seq)
   const seenEventIds = options?.knownEventIds ?? new Set<string>()
   let prevHash = options?.resumeFrom?.entryHash ?? GENESIS_PREV_HASH
   let expectedSeq = (options?.resumeFrom?.seq ?? 0) + 1
 
   for (const event of sorted) {
-    if (event.v !== JOURNAL_SCHEMA_VERSION) {
+    const erased = 'erased' in event
+
+    if (!erased && event.v !== JOURNAL_SCHEMA_VERSION) {
       violations.push({
         seq: event.seq,
         code: 'bad_version',
@@ -81,14 +87,14 @@ export function verifyConversationChain(
       prevHash = event.prevHash
     }
 
-    if (seenEventIds.has(event.eventId)) {
+    if (!erased && seenEventIds.has(event.eventId)) {
       violations.push({
         seq: event.seq,
         code: 'duplicate_event_id',
         message: `eventId ${event.eventId} appears more than once`,
       })
     }
-    seenEventIds.add(event.eventId)
+    if (!erased) seenEventIds.add(event.eventId)
 
     if (event.prevHash !== prevHash) {
       violations.push({
@@ -97,6 +103,10 @@ export function verifyConversationChain(
         message: `prevHash does not match entryHash of seq ${String(event.seq - 1)}`,
       })
     }
+
+    prevHash = event.entryHash
+    expectedSeq = event.seq + 1
+    if (erased) continue
 
     const payloadHash = computePayloadHash(event.payload)
 
@@ -118,14 +128,11 @@ export function verifyConversationChain(
         message: 'header does not hash to recorded entryHash — event was modified',
       })
     }
-
-    prevHash = recordedEntryHash
-    expectedSeq = event.seq + 1
   }
 
   return {
     ok: violations.length === 0,
-    eventCount: sorted.length,
+    eventCount: events.length,
     headHash: sorted.at(-1)?.entryHash ?? null,
     violations,
   }

@@ -18,6 +18,7 @@ import { socialAuthAttempts as attempts } from '@/lib/identity/social-store'
 import { abandonNativeSession, findPendingNativeSession } from '@/lib/native-auth'
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
 import { appLink } from '@/mexerica/app-link'
+import { withAppleName } from '@/mexerica/apple-name'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage, providerButton } from '@/mexerica/browser-page'
 import { DISPOSABLE_EMAIL_CODE } from '@/mexerica/disposable-email'
@@ -208,11 +209,11 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
   try {
     if (typeof input.code !== 'string' || !input.code || input.error)
       throw new AppError(401, SIGN_IN_CANCELLED, 'Provider sign-in was cancelled')
-    const claims = await exchangeSocialCode(provider, input.code, attempt.nonce)
+    const verified = await exchangeSocialCode(provider, input.code, attempt.nonce)
+    const claims = withAppleName(provider, verified, input.user)
     const restart = await finishVaultRestartSocial(c, provider, claims, attempt)
 
     if (restart) return restart
-
     if (attempt.accountLink && attempt.handle) {
       const link = await captureAccountSocialLink(provider, attempt.handle, claims)
 

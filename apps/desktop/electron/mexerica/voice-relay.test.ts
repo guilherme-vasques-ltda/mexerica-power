@@ -170,6 +170,26 @@ test('an unknown message, a bad one and an unknown end reason are read safely', 
   assert.deepEqual(events, [{ type: 'ended', reason: 'other' }])
 })
 
+test('a replacement waits while OpenAI closes without sending hangup twice', async ({ mock }) => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  const { events, fake, socket } = call()
+  let ended = false
+  const closed = socket.hangup().then(() => {
+    ended = true
+  })
+  const alsoClosed = socket.hangup()
+
+  mock.timers.tick(5_000)
+  await Promise.resolve()
+  assert.equal(ended, false)
+  assert.deepEqual(fake.texts(), [{ type: 'hangup' }])
+  fake.say({ type: 'ended', reason: 'hangup' })
+  await Promise.all([closed, alsoClosed])
+  assert.equal(ended, true)
+  assert.equal(fake.closed, true)
+  assert.deepEqual(events, [{ type: 'ended', reason: 'hangup' }])
+})
+
 test('a socket that closes without an end reads as dropped', () => {
   const { events, fake } = call()
 

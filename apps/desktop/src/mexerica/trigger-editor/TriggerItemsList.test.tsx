@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { beforeEach, mock, test } from 'bun:test'
+import { afterEach, beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { AgentTriggerItems } from '../../api/agent-trigger-types'
+import type { AgentTriggerItems, AgentTriggerQuote } from '../../api/agent-trigger-types'
 
 const answer = (status: 'handled' | 'again'): AgentTriggerItems => ({
   total: 150,
@@ -21,7 +21,10 @@ const answer = (status: 'handled' | 'again'): AgentTriggerItems => ({
     { id: 'i2', key: 'order:2', status: 'waiting' },
   ],
 })
+const dispose: (() => void)[] = []
 const asked: unknown[][] = []
+const openedQuotes: unknown[][] = []
+let openQuote: () => Promise<AgentTriggerQuote>
 const errors: string[] = []
 let load: () => Promise<AgentTriggerItems>
 let ask: () => Promise<AgentTriggerItems>
@@ -29,6 +32,11 @@ let ask: () => Promise<AgentTriggerItems>
 mock.module('../../api', () => ({
   api: {
     agentTriggerItems: () => load(),
+    agentTriggerQuote: (...args: unknown[]) => {
+      openedQuotes.push(args)
+
+      return openQuote()
+    },
     agentTriggerItemAgain: (...args: unknown[]) => {
       asked.push(args)
 
@@ -63,8 +71,15 @@ async function show(opened: string[] = []) {
   document.body.append(host)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
+  const root = createRoot(host)
+
+  dispose.push(() => {
+    root.unmount()
+    client.clear()
+    host.remove()
+  })
   await act(() =>
-    createRoot(host).render(
+    root.render(
       createElement(
         QueryClientProvider,
         { client },
@@ -92,9 +107,17 @@ async function show(opened: string[] = []) {
 
 beforeEach(() => {
   asked.length = 0
+  openedQuotes.length = 0
+  openQuote = async () => ({ title: 'Bound quote', content: 'First revision text', revision: 1 })
   errors.length = 0
   load = async () => answer('handled')
   ask = async () => answer('again')
+})
+
+afterEach(async () => {
+  await act(() => {
+    for (const cleanup of dispose.splice(0)) cleanup()
+  })
 })
 
 test('it says what the last run did, without the zeros, and opens the job', async () => {
@@ -137,4 +160,61 @@ test('no items and a failed load each say so', async () => {
   load = async () => answer('handled')
   await press('Try again')
   assert.match(host.textContent ?? '', /Order 1/u)
+})
+
+const withQuotes = (): AgentTriggerItems => {
+  const data = answer('handled')
+  const first = data.items[0]!
+
+  return {
+    total: 2,
+    items: [
+      { ...first, jobPhase: 'completed', quote: { status: 'delivered', versionId: 'bound-v1' } },
+      {
+        ...first,
+        id: 'i2',
+        key: 'order:2',
+        jobPhase: 'completed',
+        job: { sessionId: 'job-2', title: 'Order 2' },
+        quote: { status: 'missing' },
+      },
+    ],
+  }
+}
+
+test('the same list shows work and quote separately and opens the exact requested revision', async () => {
+  load = async () => withQuotes()
+  const opened: string[] = []
+  const { host, press } = await show(opened)
+
+  assert.match(host.textContent ?? '', /Job completed/u)
+  assert.match(host.textContent ?? '', /Quote · Delivered/u)
+  assert.match(host.textContent ?? '', /Quote · Quote missing/u)
+  await press('Check job')
+  assert.deepEqual(opened, ['job-2'])
+  assert.deepEqual(asked, [])
+  await press('Open quote')
+  assert.deepEqual(openedQuotes, [['trg', 'i1', 'bound-v1', 't']])
+  const dialog = document.querySelector('[role="dialog"]')
+
+  assert.match(dialog?.textContent ?? '', /Revision 1.*Bound quote.*First revision text/u)
+})
+
+test('a stale delivery is refreshed on a refusal and does not open cached text', async () => {
+  load = async () => withQuotes()
+  const { host, press } = await show()
+
+  openQuote = () => Promise.reject(new Error('revoked'))
+  load = async () => ({
+    total: 2,
+    items: withQuotes().items.map((item) => ({ ...item, quote: { status: 'unconfirmed' } })),
+  })
+  await press('Open quote')
+  assert.deepEqual(openedQuotes, [['trg', 'i1', 'bound-v1', 't']])
+  assert.deepEqual(errors, ['Could not open the quote'])
+  assert.match(host.textContent ?? '', /Unconfirmed/u)
+  assert.doesNotMatch(
+    document.querySelectorAll('[role="dialog"]').item(0)?.textContent ?? '',
+    /First revision text/u,
+  )
 })

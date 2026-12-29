@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { GroupWiki } from '../projects/GroupWiki'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -7,12 +8,13 @@ import { t } from '../../i18n'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { usePlugins } from '../plugins/queries'
 import { placeTask } from '../projects/client'
+import { decisionSourceOf } from '../projects/decision-navigation'
 import { openProjectList } from '../projects/project-page'
 import {
   useProjectBotEnabled,
+  useProjectCatalog,
   useProjectManagementEnabled,
   useProjectsAreaEnabled,
-  useServerProjects,
 } from '../projects/queries'
 
 import { CaptainChat } from './CaptainChat'
@@ -21,8 +23,10 @@ import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
 import { projectGroupsFilter, projectPlaceOf } from './home/address'
 import { ProjectHome } from './home/ProjectHome'
+import { useWorkListMemory } from './home/work-list-memory'
 import { groupTasks, sinceLabel } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
+import { ProjectDecisionSource } from './ProjectDecisionSource'
 import { ProjectListView } from './ProjectListView'
 import { linkedConnections, useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
 import { useAreaView } from './view-state'
@@ -51,6 +55,12 @@ type Props = {
 export function ProjectsPage(props: Props) {
   const enabled = useProjectsAreaEnabled(props.teamId)
 
+  const userId = useCurrentUser()?.id
+  const decision = decisionSourceOf(props.filter)
+
+  if (decision && userId)
+    return <ProjectDecisionSource teamId={props.teamId} userId={userId} {...decision} />
+
   if (!enabled)
     return (
       <div className="projects-page">
@@ -72,7 +82,20 @@ function ProjectsArea({
 }: Props) {
   const userId = useCurrentUser()?.id
   const hasBot = useProjectBotEnabled(teamId)
-  const projects = useServerProjects(teamId)
+  const { projects, complete } = useProjectCatalog(teamId)
+  const workLists = useWorkListMemory()
+
+  useLayoutEffect(() => {
+    if (complete && hasBot)
+      workLists?.keepVisible(
+        teamId,
+        new Set(
+          projects
+            .filter((project) => project.visibility === 'private' && project.createdBy === userId)
+            .map((project) => project.id),
+        ),
+      )
+  }, [complete, hasBot, projects, teamId, userId, workLists])
   const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
   const external = useExternalTasks(teamId)
@@ -97,7 +120,7 @@ function ProjectsArea({
   }, [])
 
   const tasksOf = (id: string): AreaTask[] => [
-    ...(native.get(id) ?? []),
+    ...(native.byProject.get(id) ?? []),
     ...(external.byProject.get(id) ?? []),
   ]
 
@@ -187,11 +210,12 @@ function ProjectsArea({
     return (
       <>
         <ProjectHome
-          key={project.id}
+          key={`${userId}:${teamId}:${project.id}`}
           teamId={teamId}
           project={project}
           place={place}
           tasks={tasksOf(project.id)}
+          tasksSettled={native.settled && external.settled}
           now={now}
           host={chatHost}
           onNavigate={onFilterChange}
@@ -224,7 +248,17 @@ function ProjectsArea({
           onMove={move}
           onChanged={refetch}
           onNavigate={onFilterChange}
-          actions={captain}
+          actions={
+            <>
+              <GroupWiki
+                key={JSON.stringify([teamId, userId, project.id])}
+                teamId={teamId}
+                projectId={project.id}
+                onNavigate={onFilterChange}
+              />
+              {captain}
+            </>
+          }
         />
         {detail}
         {sideChat}

@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
+import type { ConfirmationReceipt } from './confirmation/model'
 import type {
   CancelledStage,
   RunHistoryEntry,
@@ -48,6 +49,8 @@ export type WorkflowRun = {
   completedEffects: string[]
   openSlot?: number
   input?: string
+  confirmationRequest?: string
+  confirmationReceipts?: ConfirmationReceipt[]
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
   /** The failed steps a person skipped or marked as done. */

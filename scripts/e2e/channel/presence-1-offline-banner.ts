@@ -101,7 +101,7 @@ export default {
       })
       await page.getByText('E2E offline group').filter({ visible: true }).first().click()
       const note =
-        'The computer this Bot runs on is asleep or disconnected. Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Bot to a Box or another AI.'
+        'The computer this Agent runs on is asleep or disconnected. Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Agent to a Box or another AI.'
 
       // The Members card's people list gives the Bot the same sentence (#7214), so the chat has
       // read the Bot as offline by the time its composer is checked.

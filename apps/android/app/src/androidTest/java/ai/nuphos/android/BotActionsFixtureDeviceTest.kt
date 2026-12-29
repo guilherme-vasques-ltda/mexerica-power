@@ -230,7 +230,7 @@ class BotActionsFixtureDeviceTest {
         botsPage(row)
         longPress(row)
         compose.onNodeWithTag("bot-menu-archive:$row").assertTextEquals("Archive").performClick()
-        waitText("Archive Bot?")
+        waitText("Archive Agent?")
         compose.onNodeWithText("Archive").performClick()
     }
 
@@ -239,7 +239,7 @@ class BotActionsFixtureDeviceTest {
     @Test fun ownTaskBecomesABotAndItsChatOpens() {
         render()
         menu("task-1")
-        compose.onNodeWithTag("menu-bot:task-1").assertTextContains("Make this a Bot").performClick()
+        compose.onNodeWithTag("menu-bot:task-1").assertTextContains("Make this an Agent").performClick()
         waitText("Opened chat-new")
         assertEquals(listOf("POST /agent/conversations/task-1/bot", "POST /agent/channels", "POST /agent/conversations/chat-new/agents"), writes)
     }
@@ -320,20 +320,20 @@ class BotActionsFixtureDeviceTest {
         botsPage()
         longPress()
         compose.onNodeWithTag("bot-menu-rename:chat-bot1").performClick()
-        waitText("Rename Bot")
+        waitText("Rename Agent")
         compose.onNodeWithTag("rename-field").performTextReplacement("Grace Hopper")
         compose.onNodeWithText("Save").performClick()
         runCatching { compose.waitUntil(8_000) { store.botRow("bot-1")?.title == "Grace Hopper" } }
             .onFailure { throw AssertionError("writes=$writes title=${store.botRow("bot-1")?.title} error=${store.rowActionError} srv=$botTitle", it) }
         assertEquals(listOf("PATCH /agent/conversations/bot-1/title"), writes)
-        compose.onNodeWithText("Rename Bot").assertDoesNotExist()
+        compose.onNodeWithText("Rename Agent").assertDoesNotExist()
     }
 
     @Test fun anEmptyTitleCannotBeSaved() {
         botsPage()
         longPress()
         compose.onNodeWithTag("bot-menu-rename:chat-bot1").performClick()
-        waitText("Rename Bot")
+        waitText("Rename Agent")
         compose.onNodeWithTag("rename-field").performTextReplacement("   ")
         compose.onNodeWithText("Save").assertIsNotEnabled()
     }
@@ -403,7 +403,7 @@ class BotActionsFixtureDeviceTest {
         compose.onNodeWithTag("bot-swipe:chat-bot1").performTouchInput { swipeLeft(startX = right - 20f, endX = right - 220f) }
         waitTag("swipe-archive:chat-bot1")
         compose.onNodeWithTag("swipe-archive:chat-bot1").assertTextEquals("Archive").performClick()
-        waitText("Archive Bot?")
+        waitText("Archive Agent?")
         assertTrue(archiveWrites().isEmpty())
     }
 
@@ -411,7 +411,7 @@ class BotActionsFixtureDeviceTest {
         botsPage()
         compose.onNodeWithTag("bot-swipe:chat-bot1").performTouchInput { swipeLeft(startX = right - 5f, endX = left + 5f, durationMillis = 120) }
         settle()
-        compose.onNodeWithText("Archive Bot?").assertDoesNotExist()
+        compose.onNodeWithText("Archive Agent?").assertDoesNotExist()
         assertTrue(writes.isEmpty())
         // The tap on the row only closes the swipe; the next one opens the chat.
         compose.onNodeWithTag("chat-row:chat-bot1").performClick()
@@ -445,7 +445,7 @@ class BotActionsFixtureDeviceTest {
         archiveAnswers["bot-1 true"] = 500
         archiveAnswers["chat-bot1 false"] = 500
         archiveFromBots()
-        waitText("Archive Bot didn't finish")
+        waitText("Archive Agent didn't finish")
         compose.onNodeWithText(words(BotArchive.NOT_RESTORED)).assertExists()
         compose.onNodeWithText("“Grace”: not archived.").assertExists()
         compose.onNodeWithText("Your chats with it: 1 archived.").assertExists()

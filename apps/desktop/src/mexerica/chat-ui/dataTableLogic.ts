@@ -3,6 +3,8 @@ import { tableDataToMarkdown, tableDataToTSV } from 'streamdown'
 
 import { locale } from '../../i18n/index.ts'
 
+import { foldForSearch } from '../search/inboxMatch.ts'
+
 import { formatAsOf } from './infoCardFormat.ts'
 import {
   compareTableValues,
@@ -131,7 +133,7 @@ function cellTextForSearch(
   return typeof cell === 'number' ? `${display} ${String(cell)}` : display
 }
 
-/** Filters rows case-insensitively across all visible columns. */
+/** Match the displayed text without requiring the same accents or capitals. */
 export function filterDataTableRows(
   rows: readonly DataTableRow[],
   columns: readonly DataTableColumn[],
@@ -139,13 +141,13 @@ export function filterDataTableRows(
   currency?: string,
   language: string = locale,
 ): DataTableRow[] {
-  const needle = query.trim().toLowerCase()
+  const needle = foldForSearch(query)
 
   if (!needle) return [...rows]
 
   return rows.filter((row) =>
     columns.some((col) =>
-      cellTextForSearch(row[col.key], col, currency, language).toLowerCase().includes(needle),
+      foldForSearch(cellTextForSearch(row[col.key], col, currency, language)).includes(needle),
     ),
   )
 }

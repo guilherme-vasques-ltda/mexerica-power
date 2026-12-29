@@ -6,6 +6,7 @@ import { createReminder } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 
+import { workflowHasConfirmation } from './confirmation/source'
 import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
 import { defaultStageRunners } from './ports'
 import { BOT_MISSING, HANDED_OVER_NOTE, previousOutputOf, setAsideNotes } from './recover'
@@ -76,6 +77,15 @@ export function workflowStageRunners(): StageRunners {
     gateCheck: defaultStageRunners.gateCheck,
     repairAction: defaultStageRunners.repairAction,
     notify: async (run, stage, effectKey) => {
+      if (
+        workflowHasConfirmation(run.definitionSnapshot) &&
+        !(await mayRunIn(run.projectId, {
+          teamId: run.teamId,
+          userId: run.definitionSnapshot.createdBy,
+          sessionId: run.definitionSnapshot.sessionId,
+        }))
+      )
+        return { outcome: 'block', reason: 'conversation_missing' }
       const saved = await appendConversationMessages({
         sessionId: run.definitionSnapshot.sessionId,
         userId: run.definitionSnapshot.createdBy,

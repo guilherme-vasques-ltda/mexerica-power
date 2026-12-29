@@ -106,10 +106,10 @@ systemctl --user enable podman-restart.service
 
 ## 3. Código e configuração
 
-O servidor só precisa de `apps/backend` e `deploy/`. Gere um pacote a partir da `main` no seu computador e envie para `/home/mexerica/mexerica-power`:
+Inclua `packages/` junto com `apps/backend` e `deploy/`. O Dockerfile instala dependências locais e copia os módulos compartilhados para a imagem. Confira a revisão da `main`, gere o pacote no seu computador e envie para `/home/mexerica/mexerica-power`.
 
 ```sh
-git archive --format=tar.gz -o mexerica-servidor.tar.gz origin/main apps/backend deploy LICENSE NOTICE
+git archive --format=tar.gz -o mexerica-servidor.tar.gz origin/main apps/backend packages deploy LICENSE NOTICE
 ```
 
 No servidor, como `mexerica`:

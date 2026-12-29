@@ -8,6 +8,9 @@ import { teams as teamCollection } from '@/lib/identity/shared'
 import { briefPreferences } from '../berga/brief-store'
 import { ACTIVITY_COLLECTION } from '../plugins/platform/activity'
 import { COLLECTION } from '../plugins/platform/store'
+import { entries } from '../notebooks/store'
+import { prepareDecision } from '../projects/decision-preview'
+import { mongoProjectStore as store } from '../projects/store'
 
 import {
   ACCOUNTS,
@@ -22,6 +25,7 @@ import { drainFollowUps, sweepFollowUps } from './follow-up-sweeper'
 import { followUps } from './follow-ups'
 import { activateMail, deactivateMail } from './plugin'
 
+import type { DecisionProposal } from '../projects/decision'
 import type { FollowUpAction } from './follow-up-policy'
 import type { GmailConnection } from './gmail-connection'
 import type { MailScope } from './plugin'
@@ -134,6 +138,8 @@ afterAll(async () => {
     ACTIVITY_COLLECTION,
     ACCOUNTS,
     'mexerica_berga_brief_preferences',
+    'mexerica_projects',
+    'mexerica_notebook_entries',
   ])
     await db()
       .collection(name)
@@ -521,4 +527,112 @@ test('one drain handles more than two pages of due accounts with at most four pr
   expect(
     await mailAccounts().countDocuments({ teamId: scope.teamId, 'followUps.state': 'pending' }),
   ).toBe(49)
+})
+
+test('a linked decision changes only the private deadline review, preserving an old client’s edit', async () => {
+  const project = {
+    _id: crypto.randomUUID(),
+    teamId: scope.teamId,
+    folder: 'campanha',
+    name: 'Campanha',
+    visibility: 'private' as const,
+    memberIds: [],
+    repos: [],
+    instructions: '',
+    createdBy: scope.userId,
+    revision: 1,
+    createdAt: new Date(at(now)),
+    updatedAt: new Date(at(now)),
+  }
+
+  await store.insert(project)
+  const saveProject = async (date: string) => {
+    const proposal: DecisionProposal = {
+      action: 'edit',
+      subject: 'Campanha',
+      reason: 'Data acordada internamente',
+      conditions: [
+        {
+          action: 'set',
+          condition: {
+            key: 'deadline',
+            kind: 'deadline',
+            label: 'Prazo',
+            value: { kind: 'date', date },
+          },
+        },
+      ],
+    }
+    const ready = await prepareDecision(scope, project._id, proposal, () => true)
+
+    if (ready.status !== 'preview') throw new Error('Expected decision preview')
+
+    return await prepareDecision(scope, project._id, proposal, () => true, ready.receipt)
+  }
+  const initial = await saveProject('2028-02-02')
+  const link = { projectId: project._id, decisionId: initial.id!, version: 1 }
+  const schedule = {
+    action: 'save' as const,
+    accountId,
+    messageId: 'a',
+    peer,
+    mode: 'reply' as const,
+    dueAt: at(17),
+    timeZone: 'UTC',
+    sentConsent: true as const,
+  }
+
+  thread = [letter(true)]
+  await run({ ...schedule, decisionLink: link })
+  expect((await list())[0]).toMatchObject({ linkedDecision: link, dueAt: at(17) })
+  expect((await list())[0]).not.toHaveProperty('decisionNeedsReview')
+
+  await saveProject('2028-02-03')
+  const changed = (await list())[0]!
+
+  expect(changed).toMatchObject({
+    decisionNeedsReview: true,
+    state: 'scheduled',
+    dueAt: at(17),
+    nextAt: at(17),
+  })
+  await run({ ...schedule, version: changed.version, dueAt: at(18) })
+  const edited = (await list())[0]!
+
+  expect(edited).toMatchObject({
+    decisionNeedsReview: true,
+    dueAt: at(18),
+    linkedDecision: { ...link, version: 2 },
+  })
+  const account = await getAccount(scope, accountId)
+
+  expect(account.provider === 'gmail' && account.followUps?.[0]?.decisionLink).toEqual(link)
+  await run({ ...target(edited.version), action: 'snooze', until: at(19) })
+  expect((await list())[0]).toMatchObject({
+    decisionNeedsReview: true,
+    dueAt: at(18),
+    nextAt: at(19),
+  })
+  now = 19
+  await drainFollowUps(fake, () => new Date(at(now)))
+  const checked = (await list())[0]!
+
+  expect(checked).toMatchObject({ decisionNeedsReview: true, dueAt: at(18), state: 'pending' })
+  const current = await followUps(
+    scope,
+    { ...target(checked.version), action: 'detail' },
+    fake,
+    () => new Date(at(now)),
+    async () => ({ id: 'a' }) as never,
+  )
+
+  expect(current).toMatchObject({ current: true, decisionNeedsReview: true })
+  expect(current).not.toHaveProperty('reviewedCheck')
+  const stored = await entries().findOne({ _id: initial.id })
+
+  expect(stored?.text).not.toContain(owner)
+  expect(stored?.text).not.toContain(peer)
+  await run({ ...schedule, version: checked.version, dueAt: at(20), decisionLink: null })
+  expect((await list())[0]).not.toHaveProperty('linkedDecision')
+  expect((await list())[0]).not.toHaveProperty('decisionNeedsReview')
 })

@@ -192,6 +192,7 @@ export const JA: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'ブラウザで開きます',
   aboutLinkDocumentation: 'ドキュメント',
   aboutLinkWebsite: 'ウェブサイト',
+  aboutLinkSupport: 'サポートに問い合わせる',
   aboutLinkTerms: '利用規約',
   aboutLinkPrivacy: 'プライバシーポリシー',
   aboutLinkSecurity: 'セキュリティ',

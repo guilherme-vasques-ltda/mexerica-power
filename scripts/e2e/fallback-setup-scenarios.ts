@@ -3,7 +3,7 @@
 import { agentLog } from './agent-log.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
 import { artifacts, until } from './processes.ts'
-import { newTask, pickInRow, send } from './ui.ts'
+import { newTask, pickInRow, send, USAGE_LIMIT } from './ui.ts'
 
 import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
@@ -65,11 +65,7 @@ export const fallbackSetupScenarios: Scenario[] = [
       await newTask(page)
       await choose(page, page.getByRole('button', { name: /^AI:/ }), FIXTURE)
       await send(page, `Out of usage E2E_USAGE_LIMIT ${marker}`)
-      await page
-        .getByText('You’ve hit your usage limit')
-        .filter({ visible: true })
-        .first()
-        .waitFor()
+      await page.getByText(USAGE_LIMIT).filter({ visible: true }).first().waitFor()
       // #3313: Switch runtime opens one runtime list, the one beside this failure.
       await page.getByRole('button', { name: 'Switch AI' }).first().click()
       await page.getByRole('menu').first().waitFor()

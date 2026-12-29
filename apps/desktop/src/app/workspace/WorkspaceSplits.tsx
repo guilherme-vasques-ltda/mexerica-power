@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { isMac } from '../../lib/platform'
 import { WindowWithTopBar } from '../../mexerica/shell/TopBar'
+import { LiveCallAwayFromConversation } from '../../mexerica/voice/live-call/LiveCall'
+import { liveCalls } from '../../mexerica/voice/live-call/store'
 import { readLocalStorage, writeLocalStorage } from '../localStorage'
 
 import { useOpenInApp } from './openInApp'
@@ -185,6 +187,7 @@ export function WorkspaceSplits({
   }
   // A window shows one team: switching it collapses the split back to the pane that switched.
   const keepOnly = (keep: string) => {
+    liveCalls.end()
     for (const id of closeOtherPanes(layout, keep, stores)) forget(id)
     setLayout({ id: keep })
     setActiveId(keep)
@@ -208,6 +211,7 @@ export function WorkspaceSplits({
         <SidebarSlotHost slot={sidebar} />
       </div>
       <div className="workspace-desk relative min-w-0 flex-1">
+        <LiveCallAwayFromConversation />
         {/* Flat keyed leaves stay mounted even when the split tree changes shape. */}
         {rects.map((rect) => {
           let registerStore = registrations.get(rect.id)

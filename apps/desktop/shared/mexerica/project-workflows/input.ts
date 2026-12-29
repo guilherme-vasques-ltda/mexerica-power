@@ -1,4 +1,10 @@
-import { isWorkflowRepairAction, isWorkflowStageKind, WORKFLOW_LIMITS } from './model.ts'
+import {
+  isConfirmationReference,
+  isWorkflowId,
+  isWorkflowRepairAction,
+  isWorkflowStageKind,
+  WORKFLOW_LIMITS,
+} from './model.ts'
 
 import type { WorkflowDraft, WorkflowStage } from './model.ts'
 
@@ -66,6 +72,11 @@ function stageValue(value: unknown): WorkflowStage {
 
     return { ...base, kind, prompt, onReject }
   }
+
+  if (kind === 'confirmation_wait')
+    return isWorkflowId(stage.triggerId) && isConfirmationReference(stage.event)
+      ? { ...base, kind, triggerId: stage.triggerId, event: stage.event }
+      : fail('Invalid confirmation wait')
 
   return { ...base, kind, gate: objectRecord(stage.gate) }
 }

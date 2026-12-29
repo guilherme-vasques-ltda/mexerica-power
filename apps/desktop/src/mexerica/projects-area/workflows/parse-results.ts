@@ -1,6 +1,7 @@
-// The structured verdict a workflow run stores: its snapshot, items and changes, kept only
-// when every field fits what the server sends.
+// Read workflow results from the server without guessing missing or ambiguous values.
 import type {
+  WorkflowReceipt,
+  WorkflowStage,
   WorkflowVerdict,
   WorkflowVerdictChange,
   WorkflowVerdictItem,
@@ -92,4 +93,23 @@ export function parseVerdict(value: unknown): WorkflowVerdict | null {
   if (record.previous !== undefined && !previous) return null
 
   return { ...snapshot, changes, ...(previous ? { previous } : {}) }
+}
+
+export function parseReceipts(value: unknown, stages: WorkflowStage[]): WorkflowReceipt[] {
+  if (!Array.isArray(value)) return []
+
+  return stages.flatMap((stage): WorkflowReceipt[] => {
+    if (stage.kind !== 'agent_step') return []
+    const stageKey = stage.key
+    const rows = value.filter((row: unknown) => RECORD(row)?.stageKey === stageKey)
+    const row = rows.length === 1 ? RECORD(rows[0]) : null
+
+    if (!row || !text(row.at) || !Number.isFinite(Date.parse(row.at))) return []
+    const { at, status, output } = row
+
+    if (status === 'recorded' && nonEmpty(output)) return [{ stageKey, at, status, output }]
+    if (status === 'withheld' || status === 'empty') return [{ stageKey, at, status, output: null }]
+
+    return []
+  })
 }

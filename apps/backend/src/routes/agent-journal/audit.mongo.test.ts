@@ -3,14 +3,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { MongoClient, ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { journalPlanDecision, journalTurnTools } from '@/lib/agent/journal-capture'
 import { parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import { AppError, errorHandler } from '@/lib/errors'
+import { JournalWriter } from '@/lib/journal'
 import { useDb } from '@/lib/test/doubles/db'
+import { journalDomain } from '@/mexerica/team-data/origin/journal'
 
 import type { NuphosTeamDoc } from '@/lib/identity/shared'
 import type { JournalDoc } from '@/lib/journal'
 import type { ComplianceExportBundle } from '@/lib/journal/compliance-export'
+import type { Manifest, Target } from '@/mexerica/team-data/origin/types'
 import type { AuthVariables } from '@/middleware/auth'
 import type { DatabaseConnection } from '@/models'
 import type { ConnectionVariables } from '@/routes/database-connections/shared'
@@ -258,6 +262,80 @@ describe.skipIf(!uri)('audit journal against MongoDB', () => {
 
     expect(payloadOf('shared')).toMatchObject({ inputRedacted: '{"command":"npm test"}' })
     expect(payloadOf('private')).toEqual({ toolName: 'Bash' })
+  })
+
+  test('opens, lists and exports a chat whose oldest rows expired and a past member was erased', async () => {
+    const sessionId = 'aged'
+    const gone = new ObjectId().toHexString()
+    const writer = new JournalWriter(auditEvents)
+    const days = config.journal.hotRetentionDays
+
+    await database.collection('agent_conversations').insertOne({
+      sessionId,
+      userId: ownerId,
+      teamId,
+      generalAccess: 'view',
+      title: 'Aged',
+    })
+    config.journal.hotRetentionDays = 30
+    try {
+      for (const [index, userId] of [ownerId, ownerId, gone, ownerId].entries())
+        await writer.append({
+          eventId: `tool_call_intent|${sessionId}|${String(index)}`,
+          type: 'tool_call_intent',
+          actor: { userId, teamId },
+          session: {
+            conversationId: sessionId,
+            requestId: null,
+            streamId: null,
+            toolCallId: null,
+            modelId: null,
+          },
+          payload: { toolName: 'Bash' },
+        })
+      await auditEvents.deleteOne({ sessionId, seq: 1 })
+      const [erase] = journalDomain('account').effects!(
+        { kind: 'account', id: gone, oid: new ObjectId(gone) } as Target,
+        {} as Manifest,
+      )
+
+      expect(await erase!.run()).toBe(true)
+      const query = `scope=team&teamId=${teamId}`
+      const opened = (await (await get(`/${sessionId}?${query}`, ownerId)).json()) as {
+        events: { seq: number }[]
+        integrity: Record<string, unknown>
+      }
+
+      expect(opened.events.map(({ seq }) => seq)).toEqual([2, 4])
+      expect(opened.integrity).toMatchObject({
+        chainOk: true,
+        eventCount: 2,
+        verifiedThroughSeq: 4,
+        level: 'live',
+      })
+      expect(await (await get(`/?${query}`, ownerId)).json()).toMatchObject({ retentionDays: 30 })
+      const listed = (await (await get(`/?${query}&view=events`, ownerId)).json()) as {
+        events: { sessionId: string }[]
+        retentionDays: number
+      }
+
+      expect(listed.retentionDays).toBe(30)
+      expect(listed.events.filter((event) => event.sessionId === sessionId)).toHaveLength(2)
+      expect(JSON.stringify(listed)).not.toContain('expiresAt')
+      const bundle = (await (
+        await get(`/export?${query}&sessionId=${sessionId}`, ownerId)
+      ).json()) as ComplianceExportBundle
+
+      expect(bundle.selection.agentEventCount).toBe(2)
+      expect(bundle.sessions[0]?.integrity).toMatchObject({
+        chainOk: true,
+        startsAfter: { seq: 1 },
+        erased: [{ seq: 3 }],
+      })
+      expect(JSON.stringify([opened, listed, bundle])).not.toContain(gone)
+    } finally {
+      config.journal.hotRetentionDays = days
+    }
   })
 
   test('keeps private tasks out of another member’s export and switches team scope', async () => {

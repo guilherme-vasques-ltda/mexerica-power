@@ -26,6 +26,7 @@ import {
   runtimeStatusWithUpdate,
 } from '@/lib/claude-code-preview/runtime-updates'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
+import { limitedOptions } from '@/mexerica/ios-model-limits/guard'
 import { sessionConfigPickSchema } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
@@ -104,7 +105,9 @@ export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAut
         c.req.valid('query'),
       )
 
-      return c.json({ status: 'dormant', options, ...(reason ? { reason } : {}) })
+      const state = { status: 'dormant', options, ...(reason ? { reason } : {}) }
+
+      return c.json(await limitedOptions(c, state))
     },
   )
   teamScoped.get(

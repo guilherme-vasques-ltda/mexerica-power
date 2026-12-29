@@ -2,7 +2,7 @@ import { ReopenTaskAtMark } from '../mark-unread/UnreadFromHere'
 
 import { QuoteJumpContext, useScopedQuoteJump } from './jumpToMessage'
 import { IndicatorQuote } from './indicatorQuote'
-import { QuotePopover } from './QuotePopover'
+import { WikiQuotePopover } from '../wiki/WikiQuotePopover'
 
 import type { QuoteSelectionTarget } from './contract'
 import type { ReactNode, RefObject } from 'react'
@@ -10,6 +10,7 @@ import type { ReactNode, RefObject } from 'react'
 /** A task conversation's quoting: the selection popover and jumps back to a quoted message. */
 export function ConversationQuoteScope({
   root,
+  teamId,
   onBeforeJump,
   tab,
   visible,
@@ -18,6 +19,7 @@ export function ConversationQuoteScope({
   onQuote,
   children,
 }: {
+  teamId?: string
   root: RefObject<HTMLDivElement | null>
   onBeforeJump: () => void
   tab: {
@@ -25,6 +27,10 @@ export function ConversationQuoteScope({
     messages: readonly { id: string }[]
     loadingEarlier?: boolean
     readOnly?: boolean
+    isBot?: boolean
+    unsaved?: boolean
+    archived?: boolean
+    slackThread?: unknown
   }
   visible: boolean
   hasEarlier?: boolean
@@ -52,9 +58,11 @@ export function ConversationQuoteScope({
       <IndicatorQuote.Provider value={visible && !tab.readOnly ? onQuote : undefined}>
         {children}
       </IndicatorQuote.Provider>
-      <QuotePopover
+      <WikiQuotePopover
+        teamId={tab.isBot || tab.unsaved || tab.archived || tab.slackThread ? undefined : teamId}
+        sessionId={tab.sessionId}
         rootRef={root}
-        active={visible && !tab.readOnly && Boolean(onQuote)}
+        active={visible && !tab.readOnly}
         onQuote={onQuote}
       />
     </QuoteJumpContext.Provider>

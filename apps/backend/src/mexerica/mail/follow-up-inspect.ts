@@ -1,5 +1,6 @@
 import { getAccount, mailAccounts } from './accounts'
 import { mailErrors } from './errors'
+import { privateDecisionDeadline } from './follow-up-decision'
 import { allowed, canCheck, currentWatch, watchAccount } from './follow-up-guard'
 import { inspectThread } from './follow-up-policy'
 
@@ -102,6 +103,10 @@ export async function inspectWatch(
 
       return { state: removed.matchedCount ? ('closed' as const) : ('hidden' as const) }
     }
+    const decision = await privateDecisionDeadline(ctx.scope, item)
+
+    if (!(await allowed(ctx, row, item.consent))) return { state: 'hidden' as const }
+    if (!(await canCheck(ctx))) return { state: 'paused' as const }
     const failures =
       outcome === 'unavailable' ? Math.min((item.failures ?? 0) + 1, MAX_FAILURES) : 0
     const after = failures ? Math.min(2 ** failures, 60) : 15
@@ -140,6 +145,7 @@ export async function inspectWatch(
       state: early && outcome === 'pending' ? ('scheduled' as const) : outcome,
       checkVersion: lease.id,
       deadlineVersion,
+      ...decision,
     }
   } finally {
     // If authorization was lost, leave the old card untouched. Do not strand the lease.
@@ -172,14 +178,18 @@ export async function readWatch(
   if (result.state === 'closed' || result.state === 'hidden' || result.state === 'paused')
     return { ok: true as const, current: false }
 
+  const checkVersion = 'checkVersion' in result ? result.checkVersion : undefined
+  const deadlineVersion = 'deadlineVersion' in result ? result.deadlineVersion : undefined
   const valid = async () =>
     (await allowed(ctx, row, item.consent)) &&
     (await canCheck(ctx)) &&
-    Boolean(await currentWatch(ctx, row, item, result.checkVersion))
+    Boolean(await currentWatch(ctx, row, item, checkVersion))
   const current = await valid()
 
   if (current && action.action === 'detail' && message) {
     const source = await message(row, ctx.run, item.messageId, false)
+
+    const decision = await privateDecisionDeadline(ctx.scope, item)
 
     if (!(await valid())) return { ok: true as const, current: false, busy: true }
 
@@ -187,8 +197,9 @@ export async function readWatch(
       ok: true as const,
       current: true,
       source,
+      ...decision,
       state: result.state,
-      ...(result.deadlineVersion ? { reviewedCheck: result.deadlineVersion } : {}),
+      ...(deadlineVersion ? { reviewedCheck: deadlineVersion } : {}),
     }
   }
 

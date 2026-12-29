@@ -67,7 +67,7 @@ data class GeminiBotChoice(val version: Int, val decided: Boolean, val allowed: 
  */
 sealed interface RelayMessage {
     /** [pace] comes only from a server that can change it on this call; without it the app never asks for one. */
-    data class Ready(val protocol: Int, val audio: String, val maxCallSeconds: Int, val silenceSeconds: Int?, val pace: String? = null) : RelayMessage
+    data class Ready(val protocol: Int, val audio: String, val maxCallSeconds: Int, val silenceSeconds: Int?, val pace: String? = null, val destination: String? = null) : RelayMessage
     /** What became of a pace the app asked for. */
     data class Pace(val value: String, val applied: Boolean) : RelayMessage
     data class Phase(val name: String) : RelayMessage
@@ -91,7 +91,7 @@ sealed interface RelayMessage {
                 "ready" -> {
                     val limits = o["limits"] as? JsonObject ?: return null
                     Ready(o.int("protocol") ?: return null, o.text("audio") ?: return null,
-                        limits.int("maxCallSeconds") ?: return null, limits.int("silenceSeconds"), o.pace("pace"))
+                        limits.int("maxCallSeconds") ?: return null, limits.int("silenceSeconds"), o.pace("pace"), o.text("destination")?.take(200))
                 }
                 "pace" -> Pace(o.pace("value") ?: return null, o.flag("applied") == true)
                 "phase" -> Phase(o.text("name") ?: return null)

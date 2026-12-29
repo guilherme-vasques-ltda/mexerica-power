@@ -15,7 +15,7 @@ import type { ApprovedSource } from './approved-source'
 import type { StoredComment } from './comments'
 import type { Invitation } from './reviews'
 import type { Actor } from './access'
-import type { DriveGrant, DriveTarget, DriveVersion } from './contract'
+import type { DriveGrant, DriveTarget, DriveVersion, WikiLink } from './contract'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { StorageFile } from '../bot-storage/types'
 import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
@@ -25,6 +25,7 @@ export type Revision = DriveVersion & {
   folder: string
   template: boolean
   automaticSince?: number
+  references?: WikiLink[]
   /** What its folder was called before a rename, for an editor opened before it (MEP-1825). */
   formerFolders?: string[]
 }
@@ -32,6 +33,7 @@ export type DocumentRow = DriveTarget & {
   _id: string
   teamId: string
   ownerId: string
+  wikiOrigin?: import('../wiki-source').Origin
   head: Revision
   history: Revision[]
   published?: Revision
@@ -207,6 +209,7 @@ export async function writeContent(
   content: string,
   retired: string[] = [],
   host?: string,
+  validate?: () => Promise<void>,
 ) {
   const bytes = new TextEncoder().encode(content)
 
@@ -220,6 +223,7 @@ export async function writeContent(
       row.head.fileId = file._id
       if (row.sequence === 1) {
         if (row.approvedSource) await checkCreatedSource(actor, row, content)
+        await validate?.()
         await documents().insertOne(row, { session })
 
         return

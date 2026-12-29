@@ -16,7 +16,10 @@ import type { PreviewToolContext } from '../preview-tool-context'
 export type MemoryAudience = 'private' | 'shared-user' | 'team' | null
 
 /** Read at execution and disclosure, never cache a private grant on tool assembly. */
-export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAudience> {
+export async function memoryAudience(
+  ctx: PreviewToolContext,
+  { internalDelegation = false } = {},
+): Promise<MemoryAudience> {
   try {
     if (!ctx.turnKey) return null
     const [conversation, run, links] = await Promise.all([
@@ -45,7 +48,21 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
     if (ctx.userId !== conversation.userId) return null
     const scheduled = origin === 'trigger' && !channels.length
 
-    if (!internal(conversation, ctx.teamId, links, scheduled ? 'cron' : 'app')) return null
+    const room =
+      internalDelegation &&
+      conversation.parentSessionId &&
+      conversation.projectBotId &&
+      conversation.metadata?.source === 'agent.thread' &&
+      !conversation.originChannelIds?.length
+        ? { ...conversation, metadata: { ...conversation.metadata, source: 'app' } }
+        : conversation
+
+    if (!internal(room, ctx.teamId, links, scheduled ? 'cron' : 'app')) return null
+    if (
+      internalDelegation &&
+      (room === conversation || channels.length || ctx.turnHuman || origin !== 'user')
+    )
+      return null
     if (conversation.kind === 'channel') {
       if (channels.length && channels[0] !== ctx.sessionId) return null
       if (scheduled) return null

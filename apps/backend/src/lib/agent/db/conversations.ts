@@ -38,6 +38,7 @@ export {
 export async function upsertConversationShell(
   data: ConversationShellInput,
   session?: import('mongodb').ClientSession,
+  inserted?: (row: Record<string, unknown>) => void,
 ): Promise<{ isNew: boolean }> {
   // Mexerica: the id of a deleted Bot, or of what went with it, is never used again (MEP-1606).
   if (await wasDeletedWithBot(data.sessionId))
@@ -113,27 +114,17 @@ export async function upsertConversationShell(
   }
 
   if (!data.title) setOnInsert.title = fallbackTitle(data.firstMessage)
+  const fields = {
+    lastActiveAt: now,
+    ...(data.teamId ? { teamId: data.teamId } : {}),
+    ...(data.title ? { title: data.title } : {}),
+    ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
+  }
   const result = await agentConversations().updateOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
-    data.delegation || data.bot?.migratedBot || data.importedGroup
-      ? {
-          $setOnInsert: {
-            ...setOnInsert,
-            lastActiveAt: now,
-            ...(data.teamId ? { teamId: data.teamId } : {}),
-            ...(data.title ? { title: data.title } : {}),
-            ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
-          },
-        }
-      : {
-          $setOnInsert: setOnInsert,
-          $set: {
-            lastActiveAt: now,
-            ...(data.teamId ? { teamId: data.teamId } : {}),
-            ...(data.title ? { title: data.title } : {}),
-            ...(data.credentialAccess ? { credentialAccess: data.credentialAccess } : {}),
-          },
-        },
+    data.delegation || data.bot?.migratedBot || data.importedGroup || inserted
+      ? { $setOnInsert: { ...setOnInsert, ...fields } }
+      : { $setOnInsert: setOnInsert, $set: fields },
     // Only a group chat is stored without a runtime; anything else updates an existing one.
     { upsert: Boolean(data.agentRuntime) || data.kind === 'channel', session },
   )
@@ -146,6 +137,10 @@ export async function upsertConversationShell(
     throw new AppError(409, 'bot_deleted', 'This Bot was deleted.')
   }
 
+  if (inserted) {
+    if (!result.upsertedId) throw new Error('Import destination already exists')
+    inserted({ _id: result.upsertedId, ...setOnInsert, ...fields })
+  }
   if (result.upsertedCount > 0 && data.webhookId)
     queueWebhookEvents(data.sessionId, 'session.started')
 
