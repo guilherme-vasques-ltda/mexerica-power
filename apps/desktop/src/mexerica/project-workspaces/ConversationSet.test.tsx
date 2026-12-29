@@ -155,6 +155,9 @@ test('reports partial removal by name while refreshing the conversation and the 
       await click('Refresh')
       assert.match(body.textContent, /Removed api\. Removal stopped at site\./)
       await click('Dismiss')
+      assert.doesNotMatch(body.textContent, /The isolated copy was only partly removed/)
+      assert.match(body.querySelector('[role=dialog]')?.textContent ?? '', /api.*Folder removed/)
+      assert.equal(calls.filter((channel) => channel === 'project-workspaces:set-action').length, 1)
     },
     (channel) => {
       calls.push(channel)
