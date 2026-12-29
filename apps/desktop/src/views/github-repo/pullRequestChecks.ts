@@ -47,13 +47,36 @@ export function checkOutcome(check: GithubPRCheck): CheckOutcome {
   return check.conclusion === 'neutral' ? 'neutral' : 'pending'
 }
 
+function checkStateLabel(value: string): string {
+  switch (value) {
+    case 'failure':
+      return t('Failed')
+    case 'cancelled':
+      return t('Cancelled')
+    case 'timed_out':
+      return t('Timed out')
+    case 'queued':
+      return t('Queued')
+    case 'in_progress':
+      return t('In progress')
+    case 'pending':
+      return t('Pending')
+    case 'waiting':
+      return t('Waiting')
+    case 'requested':
+      return t('Requested')
+    default:
+      return humanize(value)
+  }
+}
+
 /** The per-row status text: the concrete conclusion when it failed, else the phase. */
 export function checkStatusText(check: GithubPRCheck): string {
   const outcome = checkOutcome(check)
 
-  if (outcome === 'failure') return humanize(check.conclusion ?? 'failure')
+  if (outcome === 'failure') return checkStateLabel(check.conclusion ?? 'failure')
   if (outcome === 'pending')
-    return check.status === 'completed' ? t('Unknown') : humanize(check.status)
+    return check.status === 'completed' ? t('Unknown') : checkStateLabel(check.status)
   if (outcome === 'success') return t('successful')
   if (outcome === 'skipped') return t('skipped')
 

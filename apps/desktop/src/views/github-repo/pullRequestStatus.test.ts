@@ -112,7 +112,7 @@ test('failing and running checks lead the expanded list', () => {
     sorted.map((item) => item.id),
     [3, 2, 1],
   )
-  assert.deepEqual(sorted.map(checkStatusText), ['cancelled', 'queued', 'successful'])
+  assert.deepEqual(sorted.map(checkStatusText), ['Cancelled', 'Queued', 'successful'])
 })
 
 test('a reviewer keeps their decision through later comments, until re-requested', () => {
@@ -402,4 +402,10 @@ test('the detail keeps failing CI, a requested change and a conflict visible tog
   assert.equal(next.checks?.tone, 'success')
   assert.equal(next.review.decision, 'changes_requested')
   assert.equal(next.merge.tone, 'error')
+})
+
+test('known check phases and failures use existing translated status labels', () => {
+  assert.equal(checkStatusText(check(1, 'completed', 'failure')), 'Failed')
+  assert.equal(checkStatusText(check(2, 'completed', 'timed_out')), 'Timed out')
+  assert.equal(checkStatusText(check(3, 'in_progress', null)), 'In progress')
 })
