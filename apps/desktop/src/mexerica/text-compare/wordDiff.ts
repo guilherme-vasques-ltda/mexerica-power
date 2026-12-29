@@ -1,4 +1,6 @@
-import { alignLists, lineDiff, readableLine } from './lineDiff.ts'
+import { alignLists } from '../../../../backend/src/mexerica/file-approval/align.ts'
+
+import { lineDiff, readableLine } from './lineDiff.ts'
 
 // Lines this alike, or more, are shown as one changed line with its words marked.
 const ALIKE = 0.4

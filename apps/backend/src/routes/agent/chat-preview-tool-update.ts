@@ -131,6 +131,7 @@ export function handlePreviewToolUpdate(
   // Undefined until the call's input arrives; a steer can cut a call off before.
   const input = update.rawInput ?? known?.input
   const shownInput = shownCuaInput(classic, input)
+  const fileChanges = update.acpCall?.fileChanges ?? known?.fileChanges
   const revealing = known?.hidden === true && !hidden
   const parentToolUseId = update.parentToolUseId ?? known?.parentToolUseId
   const attribution: PreviewToolAttribution = {
@@ -138,7 +139,13 @@ export function handlePreviewToolUpdate(
     ...(update.subagent === true || known?.subagent === true ? { subagent: true as const } : {}),
   }
 
-  if (!known || revealing || update.rawInput !== undefined || name !== known.name) {
+  if (
+    !known ||
+    revealing ||
+    update.rawInput !== undefined ||
+    name !== known.name ||
+    fileChanges !== known.fileChanges
+  ) {
     log.states.set(update.toolCallId, {
       name,
       toolName: classic ?? name,
@@ -146,6 +153,7 @@ export function handlePreviewToolUpdate(
       hidden,
       ...(classic ? { mcpToolName: classic } : {}),
       ...(mcpToolId ? { mcpToolId } : {}),
+      ...(fileChanges ? { fileChanges } : {}),
       ...attribution,
     })
     if (!lookup) log.record(update.toolCallId, classic ?? name, shownInput ?? {})

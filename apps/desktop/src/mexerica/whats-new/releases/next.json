@@ -107,6 +107,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "When an Agent asks to change files, the request shows each file, with what leaves and what enters it, before you approve.",
+        "pt-BR": "Quando um Agente pede para mudar arquivos, o pedido mostra cada arquivo, com o que sai e o que entra, antes de você aprovar.",
+        "pt-PT": "Quando um Agente pede para alterar ficheiros, o pedido mostra cada ficheiro, com o que sai e o que entra, antes de aprovar.",
+        "es": "Cuando un Agente pide cambiar archivos, la solicitud muestra cada archivo, con lo que sale y lo que entra, antes de que la apruebes.",
+        "es-AR": "Cuando un Agente pide cambiar archivos, el pedido muestra cada archivo, con lo que sale y lo que entra, antes de que lo apruebes.",
+        "fr": "Quand un Agent demande à modifier des fichiers, la demande montre chaque fichier, avec ce qui est retiré et ce qui est ajouté, avant votre accord.",
+        "it": "Quando un Agente chiede di modificare dei file, la richiesta mostra ogni file, con ciò che esce e ciò che entra, prima che tu approvi.",
+        "de": "Wenn ein Agent Dateien ändern möchte, zeigt die Anfrage jede Datei mit dem, was entfernt und was hinzugefügt wird, bevor du sie genehmigst.",
+        "pl": "Gdy Agent prosi o zmianę plików, prośba pokazuje każdy plik oraz to, co zostanie usunięte i dodane, zanim ją zatwierdzisz.",
+        "ru": "Когда Агент просит изменить файлы, запрос показывает каждый файл и то, что из него убирается и что добавляется, до вашего одобрения.",
+        "uk": "Коли Агент просить змінити файли, запит показує кожен файл і те, що з нього прибирається та що додається, до вашого схвалення.",
+        "id": "Saat Agen meminta izin mengubah file, permintaan menampilkan setiap file, beserta apa yang dihapus dan ditambahkan, sebelum Anda menyetujuinya.",
+        "ja": "エージェントがファイルの変更を求めるとき、承認する前に、各ファイルと、削除される内容と追加される内容が表示されます。",
+        "ko": "에이전트가 파일 변경을 요청하면, 승인하기 전에 각 파일과 삭제되는 내용, 추가되는 내용이 요청에 표시됩니다.",
+        "zh-CN": "当智能体请求更改文件时，请求会在您批准之前显示每个文件，以及其中删除和新增的内容。",
+        "zh-TW": "當智慧體請求變更檔案時，請求會在您核准之前顯示每個檔案，以及其中刪除和新增的內容。",
+        "th": "เมื่อเอเจนต์ขอเปลี่ยนไฟล์ คำขอจะแสดงแต่ละไฟล์ พร้อมสิ่งที่ถูกลบและสิ่งที่เพิ่มเข้ามา ก่อนที่คุณจะอนุมัติ",
+        "hi": "जब कोई एजेंट फ़ाइलें बदलने की अनुमति माँगता है, तो मंज़ूरी देने से पहले अनुरोध हर फ़ाइल दिखाता है, साथ में क्या हटेगा और क्या जुड़ेगा।",
+        "bn": "কোনো এজেন্ট ফাইল বদলাতে চাইলে, আপনি অনুমোদন দেওয়ার আগে অনুরোধটি প্রতিটি ফাইল দেখায়, কী বাদ যাবে ও কী যোগ হবে তা সহ।",
+        "ur": "جب کوئی ایجنٹ فائلیں بدلنے کی اجازت مانگتا ہے تو منظوری سے پہلے درخواست ہر فائل دکھاتی ہے، ساتھ ہی یہ کہ کیا نکلے گا اور کیا شامل ہوگا۔",
+        "gn": "Peteĩ Agente ojerurérõ omoambue haguã archivo, mba'ejerure ohechauka opaite archivo, mba'épa osẽta ha mba'épa oikéta, eaprobá mboyve."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "With many conversations, the app opens faster: the newest ones appear first and the rest arrive right after.",
         "pt-BR": "Com muitas conversas, o app abre mais rápido: as mais novas aparecem primeiro e as outras chegam logo depois.",
         "pt-PT": "Com muitas conversas, a app abre mais depressa: as mais recentes aparecem primeiro e as outras chegam logo a seguir.",

@@ -1,5 +1,9 @@
 import { posix, win32 } from 'node:path'
 
+import { askedChanges } from '@/mexerica/file-approval/changes'
+
+import type { AskedChange } from '@/mexerica/file-approval/title'
+
 export type LineRange = readonly [number, number]
 export type FileTouch = { path: string; mode: 'read' | 'write'; range?: LineRange }
 type ReportedPatch = { path: string; ranges: LineRange[] }
@@ -9,6 +13,8 @@ type FileToolEvidence = {
   fileKind?: 'read' | 'edit'
   fileLocations?: string[]
   filePatch?: ReportedPatch
+  /** What a call with no input of its own changes: its approval may name only the call. */
+  fileChanges?: AskedChange[]
 }
 
 type ToolActivity = {
@@ -155,6 +161,8 @@ export function fileToolEvidence(
   const locations = kind === 'edit' && !files.length ? fileLocations(payload.content, true) : files
   const filePatch =
     tool === 'Edit' || tool === 'MultiEdit' ? reportedFilePatch(response) : undefined
+  const fileChanges =
+    kind === 'edit' && payload.rawInput === undefined ? askedChanges(payload.content) : undefined
 
   return {
     ...(kind === 'read' || kind === 'edit' ? { fileKind: kind } : {}),
@@ -163,6 +171,7 @@ export function fileToolEvidence(
       : {}),
     ...(locations.length ? { fileLocations: locations } : {}),
     ...(filePatch ? { filePatch } : {}),
+    ...(fileChanges ? { fileChanges } : {}),
   }
 }
 

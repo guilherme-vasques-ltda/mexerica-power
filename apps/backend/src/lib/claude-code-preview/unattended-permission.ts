@@ -7,6 +7,7 @@ import { nuphosToolName, parseToolUpdate, prettifyToolTitle } from './preview-ag
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { OpenAbPermissionOption, OpenAbPermissionRequest } from './openab-acp-session'
+import type { AskedChange } from '@/mexerica/file-approval/title'
 
 /** The tools an unattended turn may use on a channel that woke it: read it, and answer or react there. */
 const WAKING_CHANNEL_TOOLS = new Set(['channel_read', 'channel_post', 'message_react'])
@@ -109,7 +110,13 @@ export function unattendedDeniedText(title: string): string {
 }
 
 /** A call as its own tool update described it: the Nuphos tool it runs, and its input. */
-export type KnownTool = { mcpToolName?: string; mcpToolId?: string; input?: unknown }
+export type KnownTool = {
+  mcpToolName?: string
+  mcpToolId?: string
+  input?: unknown
+  /** Mexerica: the files the call said it changes. */
+  fileChanges?: AskedChange[]
+}
 
 /** The run a turn's permission requests come from, as far as unattended rules go. */
 export type UnattendedRun = {

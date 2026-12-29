@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError, logEvent } from '@/lib/observability'
+import { askedChanges } from '@/mexerica/file-approval/changes'
 import { personWaits } from '@/mexerica/turn-guards/acp-hooks'
 
 import { agentHostAway } from './openab-acp-connect'
@@ -10,6 +11,7 @@ import type {
   OpenAbPermissionOption,
   OpenAbPermissionOutcome,
 } from './openab-acp-session'
+import type { AskedChange } from '@/mexerica/file-approval/title'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
 export type OpenAbPermissionRequest = {
@@ -22,6 +24,10 @@ export type OpenAbPermissionRequest = {
     rawInput?: unknown
     /** Mexerica (MEP-1790): where the file really is, links followed, as its own computer says. */
     realPath?: string
+    /** Mexerica: the files it would change, when only the request's diffs say it. */
+    changes?: AskedChange[]
+    /** Mexerica: codex-acp also asks for every later write under this folder. */
+    grantRoot?: true
   }
   rootTool?: boolean
   /** Mexerica: codex-acp asks about an MCP call it named earlier, by the call's id alone. */
@@ -41,6 +47,19 @@ const realPathOf = (meta: unknown) => {
   const path = (meta as Record<string, unknown> | null | undefined)?.['mexerica/realPath']
 
   return typeof path === 'string' && path ? { realPath: path } : {}
+}
+
+/** What a file request with no input would change, by its own diffs. */
+function fileRequest(value: Record<string, unknown>, call: Record<string, unknown>) {
+  if (call.kind !== 'edit' || call.rawInput !== undefined) return {}
+  const codex = (value._meta as { codex?: { params?: { grantRoot?: unknown } } } | null | undefined)
+    ?.codex
+  const changes = askedChanges(call.content)
+
+  return {
+    ...(changes ? { changes } : {}),
+    ...(codex?.params?.grantRoot ? { grantRoot: true as const } : {}),
+  }
 }
 
 /** codex-acp marks the approval of an MCP call itself; it carries no text the agent wrote. */
@@ -101,6 +120,7 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
       ...(typeof call.kind === 'string' ? { kind: call.kind } : {}),
       ...(call.rawInput === undefined ? {} : { rawInput: call.rawInput }),
       ...realPathOf(call._meta),
+      ...fileRequest(value, call),
     },
     options,
   }

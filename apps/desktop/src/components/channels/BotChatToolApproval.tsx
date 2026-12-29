@@ -110,6 +110,7 @@ export function BotChatToolApproval({
             description={asks.said}
             input={asks.details}
             command={asks.command}
+            changes={asks.changes}
             risk={approval.risk}
           />
           {known && approval.explainable && !reply.result?.ok && (

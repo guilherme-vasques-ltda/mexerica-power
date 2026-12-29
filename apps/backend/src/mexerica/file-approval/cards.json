@@ -1,0 +1,401 @@
+{
+  "claude cmd": {
+    "title": "Enviar o aviso",
+    "input": {
+      "command": "curl -s http://127.0.0.1:9/envio -d ok",
+      "timeout": 5000,
+      "description": "Enviar o aviso"
+    },
+    "step": {
+      "toolName": "Enviar o aviso",
+      "input": {
+        "command": "curl -s http://127.0.0.1:9/envio -d ok",
+        "timeout": 5000,
+        "description": "Enviar o aviso"
+      },
+      "title": "Enviar o aviso"
+    }
+  },
+  "claude file": {
+    "title": "Write novo.txt",
+    "input": {
+      "file_path": "/work/novo.txt",
+      "content": "conteudo novo\n"
+    },
+    "step": {
+      "toolName": "Write novo.txt",
+      "input": {
+        "file_path": "/work/novo.txt",
+        "content": "conteudo novo\n"
+      },
+      "title": "Write novo.txt"
+    }
+  },
+  "claude perm": {
+    "title": "Fetch https://example.com/a",
+    "input": {
+      "url": "https://example.com/a",
+      "prompt": "leia"
+    },
+    "step": {
+      "toolName": "Fetch https://example.com/a",
+      "input": {
+        "url": "https://example.com/a",
+        "prompt": "leia"
+      },
+      "title": "Fetch https://example.com/a"
+    }
+  },
+  "claude mcp": {
+    "title": "mcp__correio__enviar_mensagem",
+    "input": {
+      "para": "cliente@example.com",
+      "texto": "Ola"
+    },
+    "step": {
+      "toolName": "mcp__correio__enviar_mensagem",
+      "input": {
+        "para": "cliente@example.com",
+        "texto": "Ola"
+      },
+      "title": "mcp__correio__enviar_mensagem"
+    }
+  },
+  "codex cmd": {
+    "title": "curl -s http://127.0.0.1:9/envio -d ok",
+    "input": {
+      "command": "curl -s http://127.0.0.1:9/envio -d ok",
+      "cwd": "/work"
+    },
+    "step": {
+      "toolName": "OpenAB tool request",
+      "input": {
+        "command": "curl -s http://127.0.0.1:9/envio -d ok",
+        "cwd": "/work"
+      },
+      "title": "curl -s http://127.0.0.1:9/envio -d ok"
+    }
+  },
+  "codex file": {
+    "title": "Edit 2 files",
+    "input": {
+      "changes": [
+        {
+          "path": "/work/notas.txt",
+          "status": "modified",
+          "patch": "@@ -1,1 +1,1 @@\n-antes\n+depois"
+        },
+        {
+          "path": "/work/novo.txt",
+          "status": "added",
+          "patch": "@@ -0,0 +1,1 @@\n+conteudo novo"
+        }
+      ]
+    },
+    "step": {
+      "toolName": "Edit 2 files",
+      "input": {
+        "changes": [
+          {
+            "path": "/work/notas.txt",
+            "status": "modified",
+            "patch": "@@ -1,1 +1,1 @@\n-antes\n+depois"
+          },
+          {
+            "path": "/work/novo.txt",
+            "status": "added",
+            "patch": "@@ -0,0 +1,1 @@\n+conteudo novo"
+          }
+        ]
+      },
+      "title": "Edit 2 files"
+    }
+  },
+  "codex perm": {
+    "title": "Gravar fora da pasta",
+    "input": {
+      "threadId": "id",
+      "turnId": "id",
+      "itemId": "call_1",
+      "environmentId": "local",
+      "startedAtMs": 1798540051085,
+      "cwd": "/work",
+      "reason": "Gravar fora da pasta",
+      "permissions": {
+        "network": null,
+        "fileSystem": {
+          "read": null,
+          "write": ["/tmp/fora"],
+          "entries": [
+            {
+              "path": {
+                "type": "path",
+                "path": "/tmp/fora"
+              },
+              "access": "write"
+            }
+          ]
+        }
+      }
+    },
+    "step": {
+      "toolName": "Gravar fora da pasta",
+      "input": {
+        "threadId": "id",
+        "turnId": "id",
+        "itemId": "call_1",
+        "environmentId": "local",
+        "startedAtMs": 1798540051085,
+        "cwd": "/work",
+        "reason": "Gravar fora da pasta",
+        "permissions": {
+          "network": null,
+          "fileSystem": {
+            "read": null,
+            "write": ["/tmp/fora"],
+            "entries": [
+              {
+                "path": {
+                  "type": "path",
+                  "path": "/tmp/fora"
+                },
+                "access": "write"
+              }
+            ]
+          }
+        }
+      },
+      "title": "Gravar fora da pasta"
+    }
+  },
+  "codex mcp": {
+    "title": "mcp__correio__enviar_mensagem",
+    "input": {
+      "para": "cliente@example.com",
+      "texto": "Ola"
+    },
+    "step": {
+      "toolName": "OpenAB tool request",
+      "input": {
+        "para": "cliente@example.com",
+        "texto": "Ola"
+      },
+      "title": "mcp__correio__enviar_mensagem"
+    }
+  },
+  "opencode cmd": {
+    "title": "curl -s http://127.0.0.1:9/envio -d ok",
+    "input": {
+      "command": "curl -s http://127.0.0.1:9/envio -d ok"
+    },
+    "step": {
+      "toolName": "curl -s http://127.0.0.1:9/envio -d ok",
+      "input": {
+        "command": "curl -s http://127.0.0.1:9/envio -d ok"
+      },
+      "title": "curl -s http://127.0.0.1:9/envio -d ok"
+    }
+  },
+  "opencode file": {
+    "title": "/work/novo.txt",
+    "input": {
+      "filepath": "/work/novo.txt",
+      "diff": "Index: /work/novo.txt\n===================================================================\n--- /work/novo.txt\n+++ /work/novo.txt\n@@ -0,0 +1,1 @@\n+conteudo novo\n"
+    },
+    "step": {
+      "toolName": "/work/novo.txt",
+      "input": {
+        "filepath": "/work/novo.txt",
+        "diff": "Index: /work/novo.txt\n===================================================================\n--- /work/novo.txt\n+++ /work/novo.txt\n@@ -0,0 +1,1 @@\n+conteudo novo\n"
+      },
+      "title": "/work/novo.txt"
+    }
+  },
+  "opencode perm": {
+    "title": "https://example.com/a",
+    "input": {
+      "url": "https://example.com/a",
+      "format": "text"
+    },
+    "step": {
+      "toolName": "https://example.com/a",
+      "input": {
+        "url": "https://example.com/a",
+        "format": "text"
+      },
+      "title": "https://example.com/a"
+    }
+  },
+  "opencode mcp": {
+    "title": "correio_enviar_mensagem",
+    "input": {},
+    "step": {
+      "toolName": "correio_enviar_mensagem",
+      "input": {},
+      "title": "correio_enviar_mensagem"
+    }
+  },
+  "grok cmd": {
+    "title": "Execute `curl -s http://127.0.0.1:9/envio -d ok`",
+    "input": {
+      "variant": "Bash",
+      "command": "curl -s http://127.0.0.1:9/envio -d ok",
+      "description": "Enviar o aviso",
+      "is_background": false
+    },
+    "step": {
+      "toolName": "Execute `curl -s http://127.0.0.1:9/envio -d ok`",
+      "input": {
+        "variant": "Bash",
+        "command": "curl -s http://127.0.0.1:9/envio -d ok",
+        "description": "Enviar o aviso",
+        "is_background": false
+      },
+      "title": "Execute `curl -s http://127.0.0.1:9/envio -d ok`"
+    }
+  },
+  "grok file": {
+    "title": "Write `/work/novo.txt`",
+    "input": {
+      "variant": "Write",
+      "file_path": "/work/novo.txt",
+      "content": "conteudo novo\n"
+    },
+    "step": {
+      "toolName": "Write `/work/novo.txt`",
+      "input": {
+        "variant": "Write",
+        "file_path": "/work/novo.txt",
+        "content": "conteudo novo\n"
+      },
+      "title": "Write `/work/novo.txt`"
+    }
+  },
+  "grok mcp": {
+    "title": "enviar_mensagem",
+    "input": {
+      "variant": "UseTool",
+      "tool_name": "enviar_mensagem",
+      "tool_input": {
+        "para": "cliente@example.com",
+        "texto": "Ola"
+      }
+    },
+    "step": {
+      "toolName": "enviar_mensagem",
+      "input": {
+        "variant": "UseTool",
+        "tool_name": "enviar_mensagem",
+        "tool_input": {
+          "para": "cliente@example.com",
+          "texto": "Ola"
+        }
+      },
+      "title": "enviar_mensagem"
+    }
+  },
+  "agy cmd": {
+    "title": "curl -s http://127.0.0.1:9/envio -d ok",
+    "input": {
+      "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+      "WaitMsBeforeAsync": 1000,
+      "toolSummary": "send"
+    },
+    "step": {
+      "toolName": "curl -s http://127.0.0.1:9/envio -d ok",
+      "input": {
+        "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+        "WaitMsBeforeAsync": 1000,
+        "toolSummary": "send"
+      },
+      "title": "curl -s http://127.0.0.1:9/envio -d ok"
+    }
+  },
+  "agy file": {
+    "title": "File novo.txt",
+    "input": {
+      "Content": "conteudo novo\n",
+      "Path": "/work/novo.txt"
+    },
+    "step": {
+      "toolName": "File novo.txt",
+      "input": {
+        "Content": "conteudo novo\n",
+        "Path": "/work/novo.txt"
+      },
+      "title": "File novo.txt"
+    }
+  },
+  "agy mcp": {
+    "title": "MCP Tool enviar_mensagem",
+    "input": {
+      "Arguments": {
+        "para": "cliente@example.com",
+        "texto": "Ola"
+      },
+      "ServerName": "correio",
+      "ToolName": "enviar_mensagem"
+    },
+    "step": {
+      "toolName": "MCP Tool enviar_mensagem",
+      "input": {
+        "Arguments": {
+          "para": "cliente@example.com",
+          "texto": "Ola"
+        },
+        "ServerName": "correio",
+        "ToolName": "enviar_mensagem"
+      },
+      "title": "MCP Tool enviar_mensagem"
+    }
+  },
+  "cursor shell": {
+    "title": "`curl -s http://127.0.0.1:9/envio -d ok`",
+    "step": {
+      "toolName": "`curl -s http://127.0.0.1:9/envio -d ok`",
+      "input": {},
+      "title": "`curl -s http://127.0.0.1:9/envio -d ok`"
+    }
+  },
+  "cursor write": {
+    "title": "Edit notas.txt",
+    "input": {
+      "changes": [
+        {
+          "path": "/work/notas.txt",
+          "status": "modified",
+          "patch": "@@ -1,1 +1,1 @@\n-antes\n+depois"
+        }
+      ]
+    },
+    "step": {
+      "toolName": "Edit notas.txt",
+      "input": {
+        "changes": [
+          {
+            "path": "/work/notas.txt",
+            "status": "modified",
+            "patch": "@@ -1,1 +1,1 @@\n-antes\n+depois"
+          }
+        ]
+      },
+      "title": "Edit notas.txt"
+    }
+  },
+  "cursor delete": {
+    "title": "Delete `/work/notas.txt`",
+    "step": {
+      "toolName": "Delete `/work/notas.txt`",
+      "input": {},
+      "title": "Delete `/work/notas.txt`"
+    }
+  },
+  "cursor mcp": {
+    "title": "correio-enviar_mensagem: enviar_mensagem",
+    "step": {
+      "toolName": "correio-enviar_mensagem: enviar_mensagem",
+      "input": {},
+      "title": "correio-enviar_mensagem: enviar_mensagem"
+    }
+  }
+}
