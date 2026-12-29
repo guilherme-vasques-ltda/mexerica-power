@@ -35,6 +35,8 @@ export type DiagnosticCandidate = {
   excerpt: ExcerptLine[]
 }
 
+export type GroundedCandidate = DiagnosticCandidate & { humanAt: Date }
+
 export type GateDeps = {
   now: () => Date
   findConversation: (scope: Scope, sessionId: string) => Promise<AgentConversation | null>
@@ -115,11 +117,12 @@ function toCandidate(
   row: AgentConversation,
   parsed: NonNullable<ReturnType<typeof buildExcerpt>>,
   now: Date,
-): DiagnosticCandidate {
+): GroundedCandidate {
   return {
     sessionId: row.sessionId,
     taskTitle: clip(row.title || 'Untitled', TITLE_CHARS),
     lastHumanMessageId: parsed.lastHumanMessageId,
+    humanAt: parsed.humanAt,
     idleMinutes: Math.max(1, Math.floor((now.getTime() - row.lastActiveAt.getTime()) / 60_000)),
     interrupted: parsed.interruption.interrupted,
     ...(parsed.interruption.reason ? { interruptedReason: parsed.interruption.reason } : {}),
@@ -169,7 +172,8 @@ export async function verifyCandidateLive(
 export async function selectDiagnosticCandidates(
   scope: Scope,
   overrides: Partial<GateDeps> = {},
-): Promise<DiagnosticCandidate[]> {
+  include: (candidate: GroundedCandidate) => boolean = () => true,
+): Promise<GroundedCandidate[]> {
   const deps: GateDeps = { ...defaultGateDeps, ...overrides }
   const now = deps.now()
   const rows = await deps.findIdleCandidates(
@@ -186,7 +190,7 @@ export async function selectDiagnosticCandidates(
   const runStates = await deps.activeRuns(
     privates.map((row) => ({ userId: scope.userId, sessionId: row.sessionId })),
   )
-  const built: DiagnosticCandidate[] = []
+  const built: GroundedCandidate[] = []
 
   for (let i = 0; i < privates.length; i++) {
     const row = privates[i]
@@ -199,7 +203,10 @@ export async function selectDiagnosticCandidates(
       scope.userId,
     )
 
-    if (parsed) built.push(toCandidate(row, parsed, now))
+    if (!parsed) continue
+    const candidate = toCandidate(row, parsed, now)
+
+    if (include(candidate)) built.push(candidate)
   }
 
   if (!built.length) return []

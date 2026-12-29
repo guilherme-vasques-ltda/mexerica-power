@@ -8,6 +8,7 @@ import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import { MINUTE } from './brief-policy'
 import { DEFAULT_DIRECTOR_SETTINGS } from './director-policy'
 
+import type { DirectorEvaluation } from './director-evaluation'
 import type { LessonConfidence } from './director-lessons-policy'
 import type { DirectorSettings } from './director-policy'
 import type { Scope } from './proposal-store'
@@ -59,6 +60,7 @@ export type DirectorDoc = Scope & {
   noticesToday?: number
   wakeCount?: number
   seen?: SeenEntry[]
+  evaluations?: DirectorEvaluation[]
   summary?: DirectorSummary
   lessons?: DirectorLesson[]
   enrolledAt: Date
@@ -180,6 +182,7 @@ export type WakeResult = {
   noticed: boolean
   counted: boolean
   seen?: SeenEntry[]
+  evaluations?: DirectorEvaluation[]
   summary?: DirectorSummary
 }
 
@@ -204,6 +207,7 @@ export async function finishDirectorWake(
     set.lastOutcome = result.outcome
   }
   if (result.seen) set.seen = result.seen
+  if (result.evaluations) set.evaluations = result.evaluations
   if (result.summary) set.summary = result.summary
   const updated = await directors().updateOne({ ...key(scope), wakeLeaseId: leaseId }, [
     {

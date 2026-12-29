@@ -79,6 +79,10 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 - **Advanced actions:** **Check all jobs again** (*Olhar todos os trabalhos de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - **Safety:** Director never archives, stops, deletes, or starts jobs on its own, and never approves permission cards.
 
+### What makes a stalled job eligible again
+
+The Director may evaluate a private stalled job when its owner writes a new message. A completed check still counts when it leaves no suggestion. Automatic activity can appear in the summary without reopening a check. A temporary failure allows up to two later retries within the Director's limits.
+
 ## Guide for Choosing an AI
 In **Settings → AI for Agents → Guide for choosing an AI** (a page, shown only when the server offers it), you tell Berga in plain words which AI to pick for each kind of work when it hands jobs to Agents — for example a lower-cost model for quick research and the strongest model for important reviews.
 - **Two guides, up to 2,000 characters each:** the **Team guide** (applies to everyone; only an administrator can change it, members read it) and **Your guide** (only for you; when you write one, it applies instead of the team guide). The team guide starts from a translated default with **Restore default**; your guide starts empty, and **Use the team's** removes it.
