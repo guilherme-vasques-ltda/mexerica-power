@@ -5,6 +5,8 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
+import { projects } from '@/mexerica/projects/store'
+import { libraryToolModule, WORKFLOW_DRAFT, WORKFLOW_LIST } from './library-tools'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
@@ -85,6 +87,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
     await removeAccess(teamId)
     resetStageRunners()
     await closeDb()
+  })
+
+  test('library tool validates step lists and saves only a disabled private draft on a human turn', async () => {
+    await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'none' } })
+    const draft = {
+      name: 'Friday report',
+      steps: [
+        { kind: 'agent_step', title: 'Count', instructions: 'Count the items' },
+        { kind: 'human_approval', title: 'Review', prompt: 'Ready?' },
+      ],
+    }
+    const handles = libraryToolModule().handlers({ ...ctx(), turnHuman: true })
+    const save = handles[WORKFLOW_DRAFT]!
+    expect(await save(draft)).toMatchObject({ isError: true })
+    await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'private' } })
+    try {
+      expect(await save({ ...draft, steps: [] })).toMatchObject({ isError: true })
+      expect(await libraryToolModule().handlers(ctx())[WORKFLOW_DRAFT]!(draft)).toMatchObject({
+        isError: true,
+      })
+      expect(json(await save(draft))).toMatchObject({ enabled: false, name: draft.name })
+      expect(await workflows().countDocuments({ teamId })).toBe(1)
+      expect(await workflowRuns().countDocuments({ teamId })).toBe(0)
+      expect(json(await handles[WORKFLOW_LIST]!({}))).toMatchObject({ workflows: [] })
+      await agentConversations().updateOne({ sessionId }, { $set: { participantIds: ['other'] } })
+      expect(await handles[WORKFLOW_LIST]!({})).toMatchObject({ isError: true })
+      expect(await save(draft)).toMatchObject({ isError: true })
+    } finally {
+      await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'team' } })
+    }
   })
 
   test('refuses a report from a conversation that is not the workflow session', async () => {

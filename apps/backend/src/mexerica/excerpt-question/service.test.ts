@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { answerExcerpt, excerptDeps } from './service'
 
@@ -21,10 +22,13 @@ function testDeps() {
   const seen: Parameters<typeof excerptDeps.answer>[0][] = []
   const deps: typeof excerptDeps = {
     read: async () => (allowed ? chat : null),
-    message: async () => message,
+    message: async () => ({ ...message, _id: new ObjectId() }),
     reserve: async () => true,
     agent: async () => chat,
-    runtime: (async () => ({ runtime: 'claude-code', endpoint: {} })) as typeof excerptDeps.runtime,
+    runtime: (async () => ({
+      runtime: 'claude-code',
+      endpoint: { url: 'https://example.invalid', authKey: 'fixture' },
+    })) as typeof excerptDeps.runtime,
     answer: async (question) => {
       seen.push(question)
       return 'There is a 30 day wait.'
@@ -47,11 +51,11 @@ test('the isolated AI sees only validated words and the question and can recheck
     text: 'There is a 30 day wait.',
   })
   expect(seen).toHaveLength(1)
-  expect(seen[0].text).toContain('30 days')
-  expect(seen[0].text).toContain('How long?')
-  expect(seen[0].text).not.toContain('Extra text')
-  expect(seen[0].text).not.toContain('hidden action')
-  expect(await seen[0].ready?.()).toBe(true)
+  expect(seen[0]!.text).toContain('30 days')
+  expect(seen[0]!.text).toContain('How long?')
+  expect(seen[0]!.text).not.toContain('Extra text')
+  expect(seen[0]!.text).not.toContain('hidden action')
+  expect(await seen[0]!.ready?.()).toBe(true)
 })
 
 test('a fabricated excerpt or text from a tool never goes to the AI', async () => {

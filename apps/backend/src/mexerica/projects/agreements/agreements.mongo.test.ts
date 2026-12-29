@@ -87,8 +87,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       expectedId: null,
       decisionVersion: note.version,
       deliverables: [
-        { id: versionRefs[0].id, revision: 1 },
-        { id: versionRefs[1].id, revision: 1 },
+        { id: versionRefs[0]!.id, revision: 1 },
+        { id: versionRefs[1]!.id, revision: 1 },
       ] as [{ id: string; revision: number }, { id: string; revision: number }],
     }
     const racing = await Promise.allSettled([

@@ -43,6 +43,7 @@ const drafts = z
           })
           .strict(),
       ])
+      .array()
       .min(1)
       .max(MAX_STAGES),
   })
@@ -89,7 +90,8 @@ export const libraryToolModule = (): PreviewToolModule => ({
     [WORKFLOW_LIST]: async () => {
       const access = await currentProject(ctx)
 
-      if (!access) return toolError('Workflows require a project conversation you own.')
+      if (!access || (await askMark(ctx)).askedByOthers || !(await onlyOwnerReads(ctx)))
+        return toolError('Workflows require a private project conversation you own.')
 
       const list = await workflows()
         .find({
