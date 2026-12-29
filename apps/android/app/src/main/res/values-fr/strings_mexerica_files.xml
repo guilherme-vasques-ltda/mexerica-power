@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">Occupe %1$s</string>
     <string name="mexerica_files_usage">%1$d %% utilisé · %2$s sur %3$s · %4$s libre</string>
     <string name="mexerica_files_usage_near">Presque plus d’espace. Supprimez des fichiers ou videz la corbeille pour en libérer.</string>
-    <string name="mexerica_files_usage_full">Plus d’espace. Le Bot ne peut pas garder de nouveaux fichiers tant que vous n’en libérez pas.</string>
-    <string name="mexerica_files_usage_zero">Ce compte n’a pas d’espace pour les fichiers. Le Bot ne peut pas garder de nouveaux fichiers.</string>
+    <string name="mexerica_files_usage_full">Plus d’espace. L’Agent ne peut pas garder de nouveaux fichiers tant que vous n’en libérez pas.</string>
+    <string name="mexerica_files_usage_zero">Ce compte n’a pas d’espace pour les fichiers. L’Agent ne peut pas garder de nouveaux fichiers.</string>
     <string name="mexerica_files_biggest">Ce qui prend le plus de place</string>
     <string name="mexerica_files_folder_received">Reçus</string>
     <string name="mexerica_files_folder_generated">Générés</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">Mettre à la corbeille</string>
     <string name="mexerica_files_restore">Restaurer</string>
     <string name="mexerica_files_download">Télécharger</string>
-    <string name="mexerica_files_deletion_title">Le Bot demande à supprimer des fichiers définitivement</string>
+    <string name="mexerica_files_deletion_title">L’Agent demande à supprimer des fichiers définitivement</string>
     <string name="mexerica_files_deletion_lost">Ce qui sera perdu : %1$s, %2$s. Action irréversible.</string>
     <string name="mexerica_files_and_more">et %1$d de plus</string>
     <string name="mexerica_files_already_confirmed">Vous avez déjà confirmé. La suppression s’est arrêtée avant la fin.</string>

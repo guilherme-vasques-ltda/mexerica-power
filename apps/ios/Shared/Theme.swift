@@ -22,6 +22,8 @@ enum Theme {
     static let link = adaptive(light: 0x9A4805, dark: 0xF0A35E)
     /// Mexerica brand action color (`action.primary` in DESIGN.md).
     static let actionPrimary = adaptive(light: 0xB4530A, dark: 0xF2F3F5)
+    /// Orange for selected navigation icons and speech levels, including in Grafite.
+    static let brandAccent = adaptive(light: 0xB4530A, dark: 0xF0A35E)
     /// Accessible text on `actionPrimary` and `danger` (`text.inverse` in DESIGN.md).
     static let textInverse = adaptive(light: 0xFFF8EE, dark: 0x151618)
     static let success = adaptive(light: 0x3A7023, dark: 0x8CC56E)

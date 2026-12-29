@@ -9,7 +9,7 @@
     <string name="mexerica_team_member_count">Miembros ikatúva oiporu: %1$d.</string>
     <string name="mexerica_team_members">Miembro-kuéra</string>
     <string name="mexerica_team_members_title">Mávapa ikatu oipuru %1$s.</string>
-    <string name="mexerica_team_members_body">Umi miembro ojeporavóva ko’ápe añoite oipuru ko joaju, Bots rupive ohejáva.</string>
+    <string name="mexerica_team_members_body">Umi miembro ojeporavóva ko’ápe añoite oipuru ko joaju, Agente-kuéra rupive ohejáva.</string>
     <string name="mexerica_team_make_private">Ejapo privado</string>
     <string name="mexerica_team_make_private_title">¿Ejapo ko joaju privado?</string>
     <string name="mexerica_team_make_private_body">%1$s oho jey pe miembro okomparti va’ekuépe. Ambue miembro ndoipuruveimáta ko’ág̃aite.</string>
@@ -17,7 +17,7 @@
     <string name="mexerica_team_remove_body">Mayma miembro operde jeike %1$s-pe upepete, ha pe cuenta oñembogue servicio-pe.</string>
     <string name="mexerica_team_share">Ekomparti pe ekípo ndive</string>
     <string name="mexerica_team_share_title">¿Ejerure rekomparti haĝua pe equipo ndive?</string>
-    <string name="mexerica_team_share_body">Peteĩ administrador ohesa’ỹijo %1$s. Oñemonéĩ rire, oiko chugui peteĩ equipo joaju, ha pe Bots rehejáva oñongatu.</string>
+    <string name="mexerica_team_share_body">Peteĩ administrador ohesa’ỹijo %1$s. Oñemonéĩ rire, oiko chugui peteĩ equipo joaju, ha pe Agente-kuéra rehejáva oñongatu.</string>
     <string name="mexerica_team_share_confirm">Ejerure ekomparti haĝua</string>
     <string name="mexerica_team_share_sent">Mba’ejerure oñemondova’ekue. Peteĩ administrador pe ekípope ohesaʼỹijo.</string>
     <string name="mexerica_team_requests">Ojerure oñembohasa haguã</string>

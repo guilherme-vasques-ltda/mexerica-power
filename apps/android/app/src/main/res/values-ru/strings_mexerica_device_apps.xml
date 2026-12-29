@@ -2,7 +2,7 @@
 <!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
 <resources>
     <string name="mexerica_device_apps_title">Приложения для устройств</string>
-    <string name="mexerica_device_apps_private">Доступ к приложениям работает только в личном чате с Bot.</string>
+    <string name="mexerica_device_apps_private">Доступ к приложениям работает только в личном чате с Агентом.</string>
     <string name="mexerica_device_apps_can_connect">Можно подключить: %1$s</string>
     <string name="mexerica_device_apps_no_apps">Совместимых приложений нет.</string>
     <string name="mexerica_device_apps_not_verified">Не удалось проверить, какие приложения совместимы.</string>

@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">영역</string>
     <string name="mexerica_look_inbox">수신함</string>
-    <string name="mexerica_look_your_bots">내 봇</string>
-    <string name="mexerica_look_group_bots">Bot 묶기</string>
+    <string name="mexerica_look_your_bots">내 에이전트</string>
+    <string name="mexerica_look_group_bots">에이전트 묶기</string>
     <string name="mexerica_look_by_status">상태별</string>
     <string name="mexerica_look_by_section">섹션별</string>
     <string name="mexerica_look_by_project">프로젝트별</string>

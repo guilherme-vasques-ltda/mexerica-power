@@ -2,20 +2,20 @@
 <!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
 <resources>
     <string name="mexerica_berga_needs_computer">Needs a computer to chat</string>
-    <string name="mexerica_berga_delegates">Delegates work to your Bots</string>
+    <string name="mexerica_berga_delegates">Delegates work to your Agents</string>
     <string name="mexerica_berga_chat">Chat with Berga</string>
     <string name="mexerica_berga_handoff_approved">Handoff approved</string>
-    <string name="mexerica_berga_bot_created">Bot created</string>
+    <string name="mexerica_berga_bot_created">Agent created</string>
     <string name="mexerica_berga_create_title">Create %1$s?</string>
-    <string name="mexerica_berga_create_body">The Bot is created with no connections. You choose what it may reach later, in its settings.</string>
+    <string name="mexerica_berga_create_body">The Agent is created with no connections. You choose what it may reach later, in its settings.</string>
     <string name="mexerica_berga_cancel">Cancel</string>
-    <string name="mexerica_berga_create_bot">Create Bot</string>
+    <string name="mexerica_berga_create_bot">Create Agent</string>
     <string name="mexerica_berga_needs_computer_title">Berga needs a computer</string>
     <string name="mexerica_berga_open_failed">Could not open Berga</string>
     <string name="mexerica_berga_answer_failed">Could not answer the proposal</string>
     <string name="mexerica_berga_ok">OK</string>
     <string name="mexerica_berga_proposals">Proposals</string>
-    <string name="mexerica_berga_handoff_kind">Handoff between Bots</string>
+    <string name="mexerica_berga_handoff_kind">Handoff between Agents</string>
     <string name="mexerica_berga_specialist_kind">New specialist</string>
     <string name="mexerica_berga_pass_to">Pass to %1$s</string>
     <string name="mexerica_berga_approve_handoff">Approve handoff</string>
@@ -31,7 +31,7 @@
     </plurals>
     <string name="mexerica_berga_orders">Requests</string>
     <string name="mexerica_berga_delegated">Delegated requests</string>
-    <string name="mexerica_berga_permissions">Next steps use each Bot’s current permissions. Resuming does not approve any actions.</string>
+    <string name="mexerica_berga_permissions">Next steps use each Agent’s current permissions. Resuming does not approve any actions.</string>
     <string name="mexerica_berga_final">Cancellation is final. Completed work is kept.</string>
     <string name="mexerica_berga_progress">In progress</string>
     <string name="mexerica_berga_pausing">Pausing</string>

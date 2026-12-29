@@ -17,7 +17,7 @@ const botPage = (page: Page) => page.locator('.t-bot-task-mode[data-open="true"]
 
 /** A Bot chat's control is in its details, the Bot's page's in its composer. */
 const control = (page: Page, chat: boolean, name: RegExp) =>
-  (chat ? page.getByRole('complementary', { name: 'Bot details' }) : botPage(page)).getByRole(
+  (chat ? page.getByRole('complementary', { name: 'Agent details' }) : botPage(page)).getByRole(
     'button',
     { name },
   )
@@ -82,7 +82,7 @@ const scenario: Scenario = {
     const chat = () => composer(page)
 
     // The scenario before may have left a Task open.
-    await page.getByRole('tab', { name: /^Bots/ }).click()
+    await page.getByRole('tab', { name: /^Conversations/ }).click()
     await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
     await page.locator('[aria-placeholder="Message E2E Bot"]').waitFor()
     await page.evaluate(() => {

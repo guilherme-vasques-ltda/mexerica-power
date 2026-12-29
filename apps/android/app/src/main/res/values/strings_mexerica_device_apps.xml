@@ -2,7 +2,7 @@
 <!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
 <resources>
     <string name="mexerica_device_apps_title">Device apps</string>
-    <string name="mexerica_device_apps_private">App access works only in your private chat with the Bot.</string>
+    <string name="mexerica_device_apps_private">App access works only in your private chat with the Agent.</string>
     <string name="mexerica_device_apps_can_connect">Can connect: %1$s</string>
     <string name="mexerica_device_apps_no_apps">No compatible apps.</string>
     <string name="mexerica_device_apps_not_verified">Could not verify compatible apps.</string>

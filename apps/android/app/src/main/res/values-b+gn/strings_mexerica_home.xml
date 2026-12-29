@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">Ojeporeka</string>
     <string name="mexerica_home_tabs">Pestaña tenondegua</string>
     <string name="mexerica_home_new_section">Sesión pyahu</string>
-    <string name="mexerica_home_no_section">Che Bots.</string>
-    <string name="mexerica_home_hint">Ejoko peteĩ Bot ha egueraha sesión-pe. Ejopy hérape eipe’a térã emboty hag̃ua</string>
+    <string name="mexerica_home_no_section">Che Agente-kuéra</string>
+    <string name="mexerica_home_hint">Ejoko peteĩ Agente ha egueraha sesión-pe. Ejopy hérape eipe’a térã emboty hag̃ua</string>
     <string name="mexerica_home_hint_dismiss">Emoñemi consejo</string>
     <string name="mexerica_home_section_open">Ojepe’a</string>
     <string name="mexerica_home_section_close">Oñemboty</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Emoambue sesión réra</string>
     <string name="mexerica_home_delete">Ombogue</string>
     <string name="mexerica_home_delete_title">¿Embogue sesión %1$s?</string>
-    <string name="mexerica_home_delete_body">Ibots ojevy Che Bots-pe. Ndaipóri Bot oñemboguéva</string>
+    <string name="mexerica_home_delete_body">Ibots ojevy Che Agente-kuéra-pe. Ndaipóri Agente oñemboguéva</string>
     <string name="mexerica_home_section_name">Téra</string>
     <string name="mexerica_home_section_placeholder">Ej. Tienda, Clientes, Personal</string>
     <string name="mexerica_home_create">Omoheñói</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">Ikatu reguereko 50 sesión peve</string>
     <string name="mexerica_home_move_to">Oñemoambue haguã</string>
     <string name="mexerica_home_move_title">Emongu’e %1$s ko’ápe</string>
-    <string name="mexerica_home_move_new">Sesión pyahu ko Bot ndive</string>
+    <string name="mexerica_home_move_new">Sesión pyahu ko Agente ndive</string>
     <string name="mexerica_home_current">Ko’áĝagua</string>
     <string name="mexerica_home_moved">%1$s oñembohasa %2$s-pe.</string>
     <string name="mexerica_home_deleted">Sesión %1$s oñembogue</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">Ñemboheko</string>
     <string name="mexerica_home_sign_out_confirm">¿Resẽta ko cuéntagui?</string>
     <string name="mexerica_home_search_label">Ojeporeka</string>
-    <string name="mexerica_home_search_placeholder">Eheka Bots, tembiapo ha entrada</string>
+    <string name="mexerica_home_search_placeholder">Eheka Agente-kuéra, tembiapo ha entrada</string>
     <string name="mexerica_home_search_clear">Ojeporeka hesakã porãva</string>
     <string name="mexerica_home_filter_all">Opavave</string>
     <string name="mexerica_home_recent">Jeheka ipaháva</string>
     <string name="mexerica_home_searching">ojeheka hína</string>
     <string name="mexerica_home_nothing">Ndojejuhúi mba’eve</string>
-    <string name="mexerica_home_nothing_body">Ndaipóri Bot, tembiapo térã porandu “%1$s” ndive</string>
+    <string name="mexerica_home_nothing_body">Ndaipóri Agente, tembiapo térã porandu “%1$s” ndive</string>
     <string name="mexerica_home_search_failed">Ndaikatúi ojeheka tembiapo</string>
     <string name="mexerica_home_list">Lista rehegua</string>
     <string name="mexerica_home_agenda">Horario rehegua</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">Ñemongeta abierta</string>
     <string name="mexerica_home_toggle_failed">Ndaikatúi oñemoambue automatización</string>
     <string name="mexerica_home_automation_of">%1$s automatización</string>
-    <string name="mexerica_home_drop_here">Egueraha Bots ápe</string>
-    <string name="mexerica_home_all_in_sections">Opa Bots oĩ sesiones-pe</string>
+    <string name="mexerica_home_drop_here">Egueraha Agente-kuéra ápe</string>
+    <string name="mexerica_home_all_in_sections">Opa Agente-kuéra oĩ sesiones-pe</string>
     <string name="mexerica_home_rule_daily">Ára ha ára %1$s jave</string>
     <string name="mexerica_home_rule_weekdays">Tembiapo árape %1$s jave</string>
     <string name="mexerica_home_rule_on_days">%1$s %2$s-pe</string>

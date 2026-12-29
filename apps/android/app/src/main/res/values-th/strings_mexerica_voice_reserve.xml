@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">ผู้ให้บริการสำรอง</string>
     <string name="mexerica_voice_reserve_activate">เปิดสำรอง</string>
     <string name="mexerica_voice_reserve_save_first">บันทึกเสียงหลักก่อนตั้งค่าสำรอง</string>
-    <string name="mexerica_voice_reserve_all_help">ใช้เฉพาะกับ Bot ที่บันทึกเสียงหลักเป็น %1$s เท่านั้น ส่วนที่เหลือจะล้มเหลวแยกกันและคงเดิม</string>
+    <string name="mexerica_voice_reserve_all_help">ใช้เฉพาะกับ เอเจนต์ ที่บันทึกเสียงหลักเป็น %1$s เท่านั้น ส่วนที่เหลือจะล้มเหลวแยกกันและคงเดิม</string>
     <string name="mexerica_voice_reserve_undo_note">สำรองเดิมจะไม่กลับมาเอง: ตั้งค่าและอนุญาตอีกครั้งหากต้องการ</string>
     <string name="mexerica_voice_reserve_notice_title">เปิดสำรองหรือไม่</string>
     <string name="mexerica_voice_reserve_notice_primary">ผู้ให้บริการหลัก: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">สิ่งที่ส่ง: เสียงที่บันทึกจากไมโครโฟน และคำใบ้คำศัพท์ของการพิมพ์ด้วยเสียงหากใช้</string>
     <string name="mexerica_voice_reserve_notice_cost">การใช้งานอาจถูกเรียกเก็บกับคีย์ %1$s ของคุณ</string>
     <string name="mexerica_voice_reserve_notice_when">การสลับจะเกิดขึ้นเมื่อยืนยันได้ว่าความพยายามแรกไม่ได้ส่งข้อมูลใด ๆ เท่านั้น ผู้ให้บริการแต่ละรายเก็บข้อมูลตามกฎของตนเอง</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bot: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">เอเจนต์: %1$s</string>
     <string name="mexerica_voice_reserve_accept">อนุญาตและเปิด</string>
     <string name="mexerica_voice_reserve_problem_invalid">สำรองนี้ไม่ตรงกับเสียงหลัก เลือกใหม่</string>
     <string name="mexerica_voice_reserve_problem_notice">ต้องอนุญาตประกาศอีกครั้ง</string>

@@ -63,7 +63,7 @@ test('with no AI the first line offers to connect one, and the Bot waits at the 
 
     assert.equal(lines.length, 3)
     assert.match(lines[0] ?? '', /Connect your AI/)
-    assert.match(lines[2] ?? '', /Create your first Bot/)
+    assert.match(lines[2] ?? '', /Create your first Agent/)
     await act(() => button('Connect')?.click())
     assert.equal(asked(), 1)
   } finally {

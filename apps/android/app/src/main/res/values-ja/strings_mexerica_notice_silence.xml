@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">おやすみモード</string>
-    <string name="mexerica_silence_help">Bot があなたの返事を待っているときと、アカウントのセキュリティについては引き続き通知します。何も削除されません。</string>
+    <string name="mexerica_silence_help">エージェントがあなたの返事を待っているときと、アカウントのセキュリティについては引き続き通知します。何も削除されません。</string>
     <string name="mexerica_silence_pause">通知を一時停止</string>
     <string name="mexerica_silence_one_hour">1 時間</string>
     <string name="mexerica_silence_two_hours">2 時間</string>

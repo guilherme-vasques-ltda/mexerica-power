@@ -46,10 +46,10 @@
     <string name="chat_trigger_run_body">It runs for real, with the permissions of this automation. The next scheduled time does not change.</string>
     <string name="chat_trigger_run_body_event">It runs for real, with the permissions of this automation, using a test event instead of a real one.</string>
     <string name="chat_trigger_run_paused">It is paused and stays paused after this run.</string>
-    <string name="chat_trigger_run_started">Automation started. If the Bot is busy, it runs as soon as the Bot is free.</string>
+    <string name="chat_trigger_run_started">Automation started. If the Agent is busy, it runs as soon as the Agent is free.</string>
     <string name="chat_trigger_run_failed">Could not run the automation</string>
     <string name="chat_trigger_ask_to_change">Ask here to change this trigger.</string>
-    <string name="chat_trigger_event_only_hint">This automation uses only the incoming text. For the Bot to act, write what it should do, for example: Do what the text below asks.</string>
+    <string name="chat_trigger_event_only_hint">This automation uses only the incoming text. For the Agent to act, write what it should do, for example: Do what the text below asks.</string>
     <string name="chat_trigger_event_only_short">Only the incoming text</string>
     <string name="chat_image_preparing">Preparing image…</string>
     <string name="chat_image_share">Share image</string>
@@ -99,7 +99,7 @@
     <string name="chat_share_copied">Copied</string>
     <string name="chat_share_copy_link">Copy link</string>
     <string name="chat_menu_copy_task_id">Copy job ID</string>
-    <string name="chat_menu_copy_bot_id">Copy Bot ID</string>
+    <string name="chat_menu_copy_bot_id">Copy Agent ID</string>
     <string name="chat_share_link">Share link</string>
     <string name="chat_share_retry">Retry sharing</string>
     <string name="chat_share_general_access">General access</string>
@@ -217,7 +217,7 @@
     <string name="chat_summary_triggers">Triggers</string>
     <string name="chat_summary_no_triggers">Ask here to schedule recurring work.</string>
     <string name="chat_summary_idle">Idle</string>
-    <string name="chat_bot_details_title">Bot details</string>
+    <string name="chat_bot_details_title">Agent details</string>
     <string name="chat_summary_idle_since">Idle · %1$s</string>
     <string name="chat_bot_details_no_triggers">Ask here to schedule recurring work.</string>
     <string name="chat_summary_paused">Paused</string>
@@ -225,7 +225,7 @@
     <string name="chat_dock_open_address">Open %1$s</string>
     <string name="chat_dock_untitled_tab">Untitled</string>
     <string name="chat_dock_close_tab">Close tab</string>
-    <string name="chat_bot_edit">Edit Bot</string>
+    <string name="chat_bot_edit">Edit Agent</string>
     <string name="chat_bot_access">Access</string>
     <string name="chat_bot_access_all">All</string>
     <string name="chat_bot_read_only">Read-only</string>
@@ -233,6 +233,6 @@
     <string name="chat_bot_edit_character">Character</string>
     <string name="chat_bot_edit_background">Background</string>
     <string name="chat_bot_edit_instructions">Instructions</string>
-    <string name="chat_bot_edit_instructions_placeholder">Tell this Bot how to work…</string>
-    <string name="chat_bot_edit_save_failed">Could not save Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Tell this Agent how to work…</string>
+    <string name="chat_bot_edit_save_failed">Could not save Agent</string>
 </resources>

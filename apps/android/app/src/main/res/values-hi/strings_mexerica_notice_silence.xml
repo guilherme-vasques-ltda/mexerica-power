@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">परेशान न करें</string>
-    <string name="mexerica_silence_help">जब किसी Bot को आपके जवाब की ज़रूरत हो और आपके खाते की सुरक्षा के बारे में, आपको सूचना मिलती रहेगी। कुछ भी मिटाया नहीं जाता।</string>
+    <string name="mexerica_silence_help">जब किसी एजेंट को आपके जवाब की ज़रूरत हो और आपके खाते की सुरक्षा के बारे में, आपको सूचना मिलती रहेगी। कुछ भी मिटाया नहीं जाता।</string>
     <string name="mexerica_silence_pause">सूचनाएँ रोकें</string>
     <string name="mexerica_silence_one_hour">1 घंटा</string>
     <string name="mexerica_silence_two_hours">2 घंटे</string>

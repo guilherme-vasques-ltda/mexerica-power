@@ -10,7 +10,7 @@
     <string name="mexerica_team_member_count">可以使用的成員：%1$d</string>
     <string name="mexerica_team_members">成員</string>
     <string name="mexerica_team_members_title">誰可以使用 %1$s</string>
-    <string name="mexerica_team_members_body">只有這裡選取的成員能透過他們允許的 Bot 使用此連線。</string>
+    <string name="mexerica_team_members_body">只有這裡選取的成員能透過他們允許的智慧體使用此連線。</string>
     <string name="mexerica_team_make_private">設為私人</string>
     <string name="mexerica_team_make_private_title">將此連線設為私人？</string>
     <string name="mexerica_team_make_private_body">%1$s 會回到共用它的成員手中。其他成員會立即停止使用。</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_team_remove_body">所有成員會立即失去 %1$s 的存取權，該帳號也會在服務端中斷連線。</string>
     <string name="mexerica_team_share">與團隊共用</string>
     <string name="mexerica_team_share_title">要求與團隊共用？</string>
-    <string name="mexerica_team_share_body">管理員會審核 %1$s。核准後，它會成為團隊連線，你允許的 Bot 仍可繼續使用。</string>
+    <string name="mexerica_team_share_body">管理員會審核 %1$s。核准後，它會成為團隊連線，你允許的智慧體仍可繼續使用。</string>
     <string name="mexerica_team_share_confirm">要求共用</string>
     <string name="mexerica_team_share_sent">要求已送出。團隊管理員會進行審核。</string>
     <string name="mexerica_team_requests">共用要求</string>

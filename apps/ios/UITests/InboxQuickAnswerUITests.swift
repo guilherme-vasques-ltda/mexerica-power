@@ -101,6 +101,7 @@ final class InboxQuickAnswerUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-preview-home", "-preview-no-push", "-page", "chats"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         let inbox = app.homeTab("inbox")
         XCTAssertTrue(inbox.waitForExistence(timeout: 25), "No Inbox")

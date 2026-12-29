@@ -19,7 +19,7 @@
     <string name="mexerica_projects_repos">GitHub リポジトリ</string>
     <string name="mexerica_projects_no_repos">まだリポジトリはありません。</string>
     <string name="mexerica_projects_instructions">プロジェクトの指示</string>
-    <string name="mexerica_projects_inside">含まれるジョブと Bot</string>
+    <string name="mexerica_projects_inside">含まれるジョブとエージェント</string>
     <string name="mexerica_projects_inside_empty">このプロジェクトではまだ何も開かれていません。</string>
     <string name="mexerica_projects_new_task">このプロジェクトで新しいジョブ</string>
     <string name="mexerica_projects_name">プロジェクト名</string>
@@ -29,12 +29,12 @@
     <string name="mexerica_projects_no_more_repos">他にリポジトリはありません。もっと表示するには設定で GitHub を接続してください。</string>
     <string name="mexerica_projects_add_repo">GitHub リポジトリをリンク</string>
     <string name="mexerica_projects_who">表示できる人</string>
-    <string name="mexerica_projects_shared_bots">他の人が話しかける Bot は、チーム全員が見られるプロジェクトにのみ参加できます。</string>
+    <string name="mexerica_projects_shared_bots">他の人が話しかけるエージェントは、チーム全員が見られるプロジェクトにのみ参加できます。</string>
     <string name="mexerica_projects_delete">プロジェクトを削除</string>
     <string name="mexerica_projects_create">プロジェクトを作成</string>
     <string name="mexerica_projects_save">保存</string>
     <string name="mexerica_projects_delete_title">%1$s を削除しますか？</string>
-    <string name="mexerica_projects_delete_body">プロジェクト専用の Bot がある場合、その Bot と Bot が開いたジョブは、実行中でもアーカイブされます。ほかのジョブと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。未完了のワークフローの実行はキャンセルされます。</string>
+    <string name="mexerica_projects_delete_body">プロジェクト専用のエージェントがある場合、そのエージェントとエージェントが開いたジョブは、実行中でもアーカイブされます。ほかのジョブとエージェントはプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。未完了のワークフローの実行はキャンセルされます。</string>
     <string name="mexerica_projects_bot_menu">プロジェクト</string>
     <string name="mexerica_projects_bot_title">%1$s のプロジェクト</string>
     <string name="mexerica_projects_none">プロジェクトなし</string>

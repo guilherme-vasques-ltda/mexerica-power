@@ -52,7 +52,7 @@ nonisolated enum LiveCallModel {
     /// `useBotSettings` asks the server to call with the Bot's saved live area; without it the call is as before.
     static func callBody(sessionId: String, provider: String, model: String?, voice: String?, language: String,
                          silenceSeconds: Int?, useBotSettings: Bool = false, cards: Bool = false, places: Bool = false,
-                         car: Bool = false, opens: Bool = false) -> [String: Any] {
+                         car: Bool = false, opens: Bool = false, transcripts: Bool = false) -> [String: Any] {
         var body: [String: Any] = ["sessionId": sessionId, "provider": provider, "language": language]
         if useBotSettings { body["useBotSettings"] = true }
         if let model { body["model"] = model }
@@ -62,6 +62,7 @@ nonisolated enum LiveCallModel {
         if places { body["places"] = true }
         if car { body["car"] = true }
         if opens { body["opens"] = true }
+        if transcripts && !car && !cards { body["transcripts"] = true }
         return body
     }
 
@@ -86,6 +87,7 @@ nonisolated enum LiveCallModel {
     /// Whether the server reads what already waited in this call and takes a button's yes or no: an
     /// older one, or a call that does not reach the Bot, says nothing of it.
     static func showsCards(_ data: Data) -> Bool { says("cards", data) }
+    static func showsTranscript(_ data: Data) -> Bool { says("transcripts", data) }
 
     /// Whether this call may also read what waits in another conversation while it goes on.
     static func opensOthers(_ data: Data) -> Bool { says("opens", data) }

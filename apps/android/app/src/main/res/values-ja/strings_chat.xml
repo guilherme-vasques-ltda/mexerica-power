@@ -41,7 +41,7 @@
     <string name="chat_trigger_edit">編集</string>
     <string name="chat_trigger_edit_draft">"トリガー「%1$s」を変更："</string>
     <string name="chat_trigger_ask_to_change">このトリガーの変更はここで依頼してください。</string>
-    <string name="chat_trigger_event_only_hint">このオートメーションは届いたテキストだけを使います。Bot に動いてもらうには、何をするかを書いてください。例: 下のテキストの指示どおりにしてください。</string>
+    <string name="chat_trigger_event_only_hint">このオートメーションは届いたテキストだけを使います。エージェントに動いてもらうには、何をするかを書いてください。例: 下のテキストの指示どおりにしてください。</string>
     <string name="chat_trigger_event_only_short">届いたテキストのみ</string>
     <string name="chat_image_preparing">画像を準備中…</string>
     <string name="chat_image_share">画像を共有</string>
@@ -91,7 +91,7 @@
     <string name="chat_share_copied">コピーしました</string>
     <string name="chat_share_copy_link">リンクをコピー</string>
     <string name="chat_menu_copy_task_id">ジョブ ID をコピー</string>
-    <string name="chat_menu_copy_bot_id">ボット ID をコピー</string>
+    <string name="chat_menu_copy_bot_id">エージェント ID をコピー</string>
     <string name="chat_share_link">リンクを共有</string>
     <string name="chat_share_retry">共有を再試行</string>
     <string name="chat_share_general_access">一般アクセス</string>
@@ -206,7 +206,7 @@
     <string name="chat_summary_triggers">トリガー</string>
     <string name="chat_summary_no_triggers">定期的な作業はここで依頼してください。</string>
     <string name="chat_summary_idle">待機中</string>
-    <string name="chat_bot_details_title">Bot の詳細</string>
+    <string name="chat_bot_details_title">エージェントの詳細</string>
     <string name="chat_summary_idle_since">待機中 · %1$s</string>
     <string name="chat_bot_details_no_triggers">定期的な作業はここで依頼してください。</string>
     <string name="chat_summary_paused">一時停止中</string>
@@ -214,7 +214,7 @@
     <string name="chat_dock_open_address">%1$s を開く</string>
     <string name="chat_dock_untitled_tab">無題</string>
     <string name="chat_dock_close_tab">タブを閉じる</string>
-    <string name="chat_bot_edit">ボットを編集</string>
+    <string name="chat_bot_edit">エージェントを編集</string>
     <string name="chat_bot_access">アクセス</string>
     <string name="chat_bot_access_all">すべて</string>
     <string name="chat_bot_read_only">読み取り専用</string>
@@ -222,13 +222,13 @@
     <string name="chat_bot_edit_character">キャラクター</string>
     <string name="chat_bot_edit_background">背景</string>
     <string name="chat_bot_edit_instructions">指示</string>
-    <string name="chat_bot_edit_instructions_placeholder">この Bot の働き方を伝えてください…</string>
-    <string name="chat_bot_edit_save_failed">Bot を保存できませんでした</string>
+    <string name="chat_bot_edit_instructions_placeholder">このエージェントの働き方を伝えてください…</string>
+    <string name="chat_bot_edit_save_failed">エージェントを保存できませんでした</string>
     <string name="chat_trigger_run">今すぐ実行</string>
     <string name="chat_trigger_run_title">「%1$s」を今すぐ実行しますか？</string>
     <string name="chat_trigger_run_body">この自動化の権限で実際に実行されます。次の予定時刻は変わりません。</string>
     <string name="chat_trigger_run_body_event">この自動化の権限で実際に実行されます。本物の代わりにテスト用のイベントを使います。</string>
     <string name="chat_trigger_run_paused">一時停止中です。実行後も一時停止のままです。</string>
-    <string name="chat_trigger_run_started">自動化を開始しました。Bot が作業中の場合は、手が空きしだい実行されます。</string>
+    <string name="chat_trigger_run_started">自動化を開始しました。エージェントが作業中の場合は、手が空きしだい実行されます。</string>
     <string name="chat_trigger_run_failed">自動化を実行できませんでした</string>
 </resources>

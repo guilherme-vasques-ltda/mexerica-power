@@ -211,11 +211,11 @@ test('a project opens on its own Bot’s chat, named with its project', async ()
     await view.click('Aurora')
     assert.equal(view.at(), P)
     assert.deepEqual(view.chats(), [`bot-of-${P}`])
-    assert.match(view.text(), /Tina.*Bot of the project Aurora/)
+    assert.match(view.text(), /Tina.*Agent of the project Aurora/)
     await view.go('')
     await view.click('Bosque')
     assert.deepEqual(view.chats(), [`bot-of-${Q}`])
-    assert.match(view.text(), /Bot of the project Bosque/)
+    assert.match(view.text(), /Agent of the project Bosque/)
     assert.match(view.text(), /No repository linked/)
     // Coming back asks for nothing new: the same Bot is there.
     await view.go(P)
@@ -243,7 +243,7 @@ test('a Trabalho opens its own chat, and Back returns to the list and the Bot as
     assert.equal(
       view.container.querySelector('[data-chat]')?.getAttribute('data-mount'),
       bot,
-      'the Bot’s chat was never closed',
+      'the Agent’s chat was never closed',
     )
     // Beside the Bot's chat the list is only its panel: the chat's Back leaves the project.
     await view.click('Back')
@@ -302,7 +302,7 @@ test('a Trabalho of another project never opens here: the list of this one shows
   try {
     assert.deepEqual(view.chats(), [`bot-of-${Q}`])
     assert.doesNotMatch(view.text(), /Fix the menu|Job of/)
-    assert.match(view.text(), /Bot of the project Bosque/)
+    assert.match(view.text(), /Agent of the project Bosque/)
     assert.equal(front(), 'side')
     // The same address under its own project still opens it.
     await view.go(`${P}/work/w1`)
@@ -359,7 +359,7 @@ test('rules in force and drafts are apart, and each opens on its own', async () 
     await view.click('Maybe write docs.')
     assert.equal(view.at(), `${P}/context/rules/${DRAFT}`)
     assert.doesNotMatch(view.text(), /Run the tests first/)
-    assert.match(view.text(), /Nothing: a draft does not reach the Bot/)
+    assert.match(view.text(), /Nothing: a draft does not reach the Agent/)
     await view.click('Put in force')
     const saved = ops.find((op) => op.kind === 'saveRules')
 
@@ -377,9 +377,9 @@ test('a rule in force is shown once, until what is written differs from what the
   const view = await open(`${P}/context/rules/${RULE}`)
 
   try {
-    assert.doesNotMatch(view.text(), /What the Bot gets/)
+    assert.doesNotMatch(view.text(), /What the Agent gets/)
     await view.write('textarea', 'Run every test.')
-    assert.match(view.text(), /What the Bot gets.*Run the tests first\./)
+    assert.match(view.text(), /What the Agent gets.*Run the tests first\./)
   } finally {
     await view.close()
   }

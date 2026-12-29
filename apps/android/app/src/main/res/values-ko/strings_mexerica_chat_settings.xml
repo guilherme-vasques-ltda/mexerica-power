@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_chat_settings_bot_name">Bot 이름</string>
-    <string name="mexerica_chat_settings_bot_avatar">Bot 사진</string>
+    <string name="mexerica_chat_settings_bot_name">에이전트 이름</string>
+    <string name="mexerica_chat_settings_bot_avatar">에이전트 사진</string>
     <string name="mexerica_chat_settings_bot_model_config">모델 설정</string>
     <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
     <string name="mexerica_chat_settings_before">변경 전</string>

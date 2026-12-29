@@ -181,8 +181,8 @@ test('the cutoff for cached tokens reads as a date and time in 2026', () => {
 test('a Bot row includes its Tasks, and usage outside every Bot says so', () => {
   const [line] = tokenUsageLines([row({ bot: null }, 5)], 'bot', names)
 
-  assert.equal(usageGroupLabel('bot'), 'Bot and its Jobs')
-  assert.equal(line?.label, 'Not in a Bot')
+  assert.equal(usageGroupLabel('bot'), 'Agent and its Jobs')
+  assert.equal(line?.label, 'Not in an Agent')
 })
 
 test('the total at list prices is the same whatever the grouping: priced models, by model', () => {

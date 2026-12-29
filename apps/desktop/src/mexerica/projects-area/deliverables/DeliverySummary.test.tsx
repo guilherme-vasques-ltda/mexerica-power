@@ -248,7 +248,7 @@ test('a completed task with no guide asks the Bot in its conversation, in the ap
   try {
     await settle(() => button(view, 'Pedir guia do que mudou') !== undefined, 'the request button')
     await act(async () => button(view, 'Pedir guia do que mudou')!.click())
-    await settle(() => started.length === 1, 'the message to the Bot')
+    await settle(() => started.length === 1, 'the message to the Agente')
     assert.equal(started[0]?.sessionId, 's-ask')
     assert.equal(started[0]?.teamId, team)
     assert.equal(started[0]?.locale, dom.navigator.language)
@@ -257,7 +257,7 @@ test('a completed task with no guide asks the Bot in its conversation, in the ap
       started[0]?.messages[0]?.parts?.[0]?.text,
       'Crie o guia do que mudou nesta entrega, na área de Entregáveis do projeto.',
     )
-    assert.deepEqual(messages, [['success', 'Guia do que mudou pedido ao Bot.']])
+    assert.deepEqual(messages, [['success', 'Guia do que mudou pedido ao Agente.']])
   } finally {
     await view.close()
   }
@@ -295,7 +295,7 @@ test('asking is busy until the outcome, which is told even after leaving the pag
   await view.close()
   assert.equal(listeners.size, 1)
   await act(async () => answer(started[0]?.streamId, { type: 'queued' }))
-  assert.deepEqual(messages, [['success', 'Guia do que mudou pedido ao Bot.']])
+  assert.deepEqual(messages, [['success', 'Guia do que mudou pedido ao Agente.']])
   assert.equal(listeners.size, 0)
 })
 

@@ -9,8 +9,8 @@
     <string name="mexerica_chat_connect_add_as_new">作为新连接添加</string>
     <string name="mexerica_chat_connect_cancel">取消</string>
     <string name="mexerica_chat_connect_name">连接名称</string>
-    <string name="mexerica_chat_connect_which_bots">哪些 Bot 使用它？</string>
-    <string name="mexerica_chat_connect_no_bots">你没有可启用的 Bot。</string>
+    <string name="mexerica_chat_connect_which_bots">哪些智能体使用它？</string>
+    <string name="mexerica_chat_connect_no_bots">你没有可启用的智能体。</string>
     <string name="mexerica_chat_connect_this_chat">%1$s（此聊天）</string>
     <string name="mexerica_chat_connect_what_they_may_do">允许的操作</string>
     <string name="mexerica_chat_connect_effect_read">读取</string>
@@ -20,13 +20,13 @@
     <string name="mexerica_chat_connect_back">后退</string>
     <string name="mexerica_chat_connect_finish">完成</string>
     <plurals name="mexerica_chat_connect_done_this">
-        <item quantity="other">已连接。已为 %1$d 个 Bot 启用，包括这个。</item>
+        <item quantity="other">已连接。已为 %1$d 个智能体启用，包括这个。</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">已连接。此 Bot 未被允许使用它。</string>
+    <string name="mexerica_chat_connect_done_not_this">已连接。此智能体未被允许使用它。</string>
     <string name="mexerica_chat_connect_finish_failed">无法完成连接</string>
-    <string name="mexerica_chat_connect_refused">此 Bot 无法使用你选择的内容。</string>
+    <string name="mexerica_chat_connect_refused">此智能体无法使用你选择的内容。</string>
     <plurals name="mexerica_chat_connect_partial">
-        <item quantity="other">失败前已为 %1$d 个 Bot 启用。请在 Bot 详情中检查。</item>
+        <item quantity="other">失败前已为 %1$d 个智能体启用。请在智能体详情中检查。</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">无法连接服务</string>
     <string name="mexerica_chat_connect_error_limit">你已达到目录连接的上限。</string>
@@ -35,6 +35,6 @@
     <string name="mexerica_chat_connect_error_not_configured">此服务器尚未设置目录服务连接。</string>
     <string name="mexerica_chat_connect_error_failed">无法完成连接。请重试。</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
-        <item quantity="other">最多选择 %1$d 个 Bot。</item>
+        <item quantity="other">最多选择 %1$d 个智能体。</item>
     </plurals>
 </resources>

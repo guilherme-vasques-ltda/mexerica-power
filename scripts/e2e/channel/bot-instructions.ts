@@ -13,11 +13,11 @@ const LONG = Array.from(
   (_, i) => `${String(i + 1)}. Check the release notes.`,
 ).join('\n')
 
-const details = (page: Page) => page.getByRole('complementary', { name: 'Bot details' })
+const details = (page: Page) => page.getByRole('complementary', { name: 'Agent details' })
 const field = (page: Page) =>
   page
     .getByRole('tabpanel', { name: 'Instructions' })
-    .getByPlaceholder('Tell this Bot how to work…', { exact: true })
+    .getByPlaceholder('Tell this Agent how to work…', { exact: true })
 
 const stored = (stack: Stack, sessionId: string) =>
   inDatabase(
@@ -37,7 +37,7 @@ async function shoot(page: Page, name: string) {
 }
 
 async function openChat(page: Page, name: string) {
-  await page.getByRole('tab', { name: /^Bots/ }).click()
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: name }).first().click()
   await page.locator(`[aria-placeholder="Message ${name}"]`).waitFor()
 }
@@ -70,7 +70,7 @@ const scenario: Scenario = {
     await openChat(page, NAME)
     await setBotDetails(page, true)
     // Bot details no longer carries the instructions: they live in Edit Bot.
-    if ((await details(page).getByText('Bot instructions').count()) > 0)
+    if ((await details(page).getByText('Agent instructions').count()) > 0)
       throw new Error('Bot details still shows the instructions')
     await openAdvanced(page)
     await (await openEditBot(page, 'Automations')).getByText('No automations yet').waitFor()
@@ -92,7 +92,7 @@ const scenario: Scenario = {
     await page.reload()
     await openChat(page, NAME)
     await openAdvanced(page)
-    if ((await field(page).inputValue()) !== LONG) throw new Error('Edit Bot lost the Markdown')
+    if ((await field(page).inputValue()) !== LONG) throw new Error('Edit Agent lost the Markdown')
 
     // Refused: the dialog stays open with the text, and the reason shows in a toast.
     await field(page).fill('x'.repeat(8001))
