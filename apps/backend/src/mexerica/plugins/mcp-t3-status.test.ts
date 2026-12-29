@@ -51,6 +51,7 @@ describe('T3 tracks the requested run', () => {
       ],
       items: [delivered],
     }
+
     expect(status(response, second)).toEqual({ ...second, remoteQueued: true })
     expect(status(response, first)).toMatchObject({
       id: threadId,

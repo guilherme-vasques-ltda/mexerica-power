@@ -542,6 +542,7 @@ test('separates a finished review from the follow-up waiting in T3 Code', async 
     view.container.querySelectorAll('[role="status"]'),
     (status) => status.textContent?.trim(),
   )
+
   assert.equal(completed, 'Completed')
   assert.equal(queued, 'Queued')
   assert.equal(legacy, 'Running')

@@ -38,6 +38,7 @@ const t3Read = z.object({
     }),
   ),
 })
+
 type Thread = z.infer<typeof t3Read>['thread']
 
 function reviewLink(
