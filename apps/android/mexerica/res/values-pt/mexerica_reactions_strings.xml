@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">Alguém</string>
     <string name="mexerica_reactions_too_many">Esta mensagem já tem reações demais.</string>
     <string name="mexerica_reactions_failed">Não foi possível salvar a sua reação.</string>
-    <string name="mexerica_reactions_bot_setting">Reações e emojis do bot</string>
-    <string name="mexerica_reactions_bot_setting_help">Os bots reagem às suas mensagens com emoji, usam emojis nas respostas e veem como você reagiu às mensagens deles. Desligue para respostas só em texto, sem reações dos bots. Você continua podendo reagir às mensagens.</string>
+    <string name="mexerica_reactions_bot_setting">Reações e emojis do Agente</string>
+    <string name="mexerica_reactions_bot_setting_help">Os Agentes reagem às suas mensagens com emoji, usam emojis nas respostas e veem como você reagiu às mensagens deles. Desligue para respostas só em texto, sem reações dos Agentes. Você continua podendo reagir às mensagens.</string>
     <string name="mexerica_reactions_setting_failed">Não foi possível salvar esta opção.</string>
 </resources>

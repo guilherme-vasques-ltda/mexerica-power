@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Me\'ẽha ñangarekoha</string>
     <string name="mexerica_voice_reserve_activate">Emyandy ñangarekoha</string>
     <string name="mexerica_voice_reserve_save_first">Eñongatu ñe\'ẽ tenondegua emboheko mboyve ñangarekoha.</string>
-    <string name="mexerica_voice_reserve_all_help">Oiko Bots ñe\'ẽ tenondegua oñeñongatúva %1$s-pe g̃uarã añoite; ambuéva ndoikói peteĩteĩ ha opyta ojeguerekoháicha.</string>
+    <string name="mexerica_voice_reserve_all_help">Oiko Agente-kuéra ñe\'ẽ tenondegua oñeñongatúva %1$s-pe g̃uarã añoite; ambuéva ndoikói peteĩteĩ ha opyta ojeguerekoháicha.</string>
     <string name="mexerica_voice_reserve_undo_note">Ñangarekoha yma ndouvéi ijehegui: emboheko ha emoneĩ jey reipotáramo.</string>
     <string name="mexerica_voice_reserve_notice_title">¿Remyandýpa ñangarekoha?</string>
     <string name="mexerica_voice_reserve_notice_primary">Me\'ẽha tenondegua: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">Mba\'e oñemondo: micrófono ñe\'ẽ ñongatupy ha, ojepurúramo, dictado ñe\'ẽ rechaukaha.</string>
     <string name="mexerica_voice_reserve_notice_cost">Jepuru ikatu ojehepyme\'ẽ nde %1$s clave rupive.</string>
     <string name="mexerica_voice_reserve_notice_when">Ñemoambue oiko añoite ikatúramo oñemoañete ñeha\'ã peteĩha nomondói mba\'eve. Me\'ẽha peteĩteĩ oñongatu marandu ijeheguiete léi rupive.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">Agente-kuéra: %1$s</string>
     <string name="mexerica_voice_reserve_accept">Emoneĩ ha emyandy</string>
     <string name="mexerica_voice_reserve_problem_invalid">Ko ñangarekoha ndojoguái ñe\'ẽ tenonderãme. Eiporavo jey.</string>
     <string name="mexerica_voice_reserve_problem_notice">Marandu tekotevẽ oñemoneĩ jey.</string>

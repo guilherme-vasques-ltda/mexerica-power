@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">Não incomodar</string>
-    <string name="mexerica_silence_help">Continua a receber avisos quando um Bot precisa da sua resposta e sobre a segurança da sua conta. Nada é apagado.</string>
+    <string name="mexerica_silence_help">Continua a receber avisos quando um Agente precisa da sua resposta e sobre a segurança da sua conta. Nada é apagado.</string>
     <string name="mexerica_silence_pause">Pausar avisos</string>
     <string name="mexerica_silence_one_hour">1 hora</string>
     <string name="mexerica_silence_two_hours">2 horas</string>

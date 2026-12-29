@@ -20,7 +20,7 @@ const risk: ToolRisk = {
 test('says each reason in words and folds what the company wrote, as inert text', () => {
   const html = renderToStaticMarkup(<ToolRiskNotice risk={risk} />)
 
-  expect(html).toContain('The description of this tool tries to give the Bot an order.')
+  expect(html).toContain('The description of this tool tries to give the Agent an order.')
   expect(html).toContain('The name of this tool can be mistaken for another one.')
   expect(html).not.toContain('asks for passwords')
   expect(html).toContain('View the tool description')
@@ -74,7 +74,7 @@ test('the chat card keeps the reasons that came with the request', () => {
 test('the Inbox and Bot chat cards show the reasons beside what the call was given', () => {
   const html = renderToStaticMarkup(<ToolApprovalDetails input={{ id: 1 }} risk={risk} />)
 
-  expect(html).toContain('tries to give the Bot an order')
+  expect(html).toContain('tries to give the Agent an order')
   expect(renderToStaticMarkup(<ToolApprovalDetails input={{ id: 1 }} />)).not.toContain(
     'data-tool-risk',
   )
@@ -99,7 +99,7 @@ test('the catalog card shows the reasons and keeps its two choices', () => {
     return renderToStaticMarkup(<CatalogApprovalPanel card={parsed} choose={() => undefined} />)
   }
 
-  expect(drawn({ ...card, risk })).toContain('tries to give the Bot an order')
+  expect(drawn({ ...card, risk })).toContain('tries to give the Agent an order')
   for (const html of [drawn({ ...card, risk }), drawn(card)]) {
     expect(html).toContain('Approve once')
     expect(html).toContain('Deny')

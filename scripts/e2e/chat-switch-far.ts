@@ -7,7 +7,7 @@ import type { startLatencyProxy } from './latency-proxy.ts'
 import type { Stack } from './stack.ts'
 import type { Page } from 'playwright-core'
 
-type Chat = { tab: 'Tasks' | 'Bots'; title: string; sessionId: string }
+type Chat = { tab: 'Tasks' | 'Conversations'; title: string; sessionId: string }
 type Texts = { history: string; newest?: string }
 
 /** The run's own helpers and chats, passed in so this file does not import the run. */

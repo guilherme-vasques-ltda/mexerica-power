@@ -114,20 +114,20 @@ enum Command {
         #[arg(long, requires = "name", conflicts_with = "session")]
         login: bool,
     },
-    /// List your Bots in the team, create one named NAME with --create, or mint a token that is NAME in its channels.
+    /// List your Agents in the team, create one named NAME with --create, or mint a token that is NAME in its channels.
     #[command(name = "bots", alias = "bot")]
     Bots {
         name: Option<String>,
-        /// Create a Bot named NAME.
+        /// Create an Agent named NAME.
         #[arg(long, requires = "name")]
         create: bool,
-        /// Mint a token that can only read and post in Bot NAME's channels. It does not work with MCP and stops working when the Bot is archived. Shown once.
+        /// Mint a token that can only read and post in Agent NAME's channels. It does not work with MCP and stops working when the Agent is archived. Shown once.
         #[arg(long, requires = "name", conflicts_with = "create")]
         token: bool,
-        /// The new Bot's face, such as 01-vermeer-girl (the desktop's Bot picker shows them).
+        /// The new Agent's face, such as 01-vermeer-girl (the desktop's Agent picker shows them).
         #[arg(long, requires = "create")]
         avatar: Option<String>,
-        /// Runtime for the new Bot (id or label).
+        /// Runtime for the new Agent (id or label).
         #[arg(long = "agent", alias = "runtime", requires = "create")]
         runtime: Option<String>,
     },
@@ -202,7 +202,7 @@ enum Command {
         #[command(subcommand)]
         command: Option<VoiceCommand>,
     },
-    /// A Bot's files, on servers that offer them: list, space used, download and trash.
+    /// An Agent's files, on servers that offer them: list, space used, download and trash.
     Files {
         #[command(subcommand)]
         command: FilesCommand,
@@ -229,7 +229,7 @@ enum Command {
         #[command(subcommand)]
         command: mexerica::transcription::TranscriptionCommand,
     },
-    /// A private conversation with one Bot, sealed on your devices, on servers that offer it. Text
+    /// A private conversation with one Agent, sealed on your devices, on servers that offer it. Text
     /// only, typed at the prompt or piped on stdin: never on the command line.
     Private(mexerica::private::PrivateArgs),
 }
@@ -1070,7 +1070,7 @@ mod vault_args {
         let mut command = <crate::Args as clap::CommandFactory>::command();
         let help = command.find_subcommand_mut("bots").expect("bots").render_long_help().to_string();
         let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(help.contains("can only read and post in Bot NAME's channels"), "{help}");
+        assert!(help.contains("can only read and post in Agent NAME's channels"), "{help}");
         assert!(help.contains("does not work with MCP"), "{help}");
     }
 }

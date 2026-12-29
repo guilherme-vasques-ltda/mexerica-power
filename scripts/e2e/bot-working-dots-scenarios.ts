@@ -47,7 +47,7 @@ export const botWorkingDotsScenarios: Scenario[] = [
 
       if (!solo) throw new Error('The held Task is not listed')
       await api('POST', `/agent/conversations/${solo.sessionId}/bot`)
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       const rows = page.locator('[data-sidebar-row]')
       const row = rows.filter({ hasText: 'E2E_DELIVERY:solo-bot' })
 

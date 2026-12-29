@@ -94,7 +94,7 @@ test('one screen: what works now, a pay-per-use account, and a plan already paid
     })
     const text = container.textContent
 
-    assert.match(text, /AI for Bots/)
+    assert.match(text, /AI for Agents/)
     assert.match(text, /Mexerica AI comes with the app/)
     assert.match(text, /Use a pay-per-use AI account \(API\)/)
     assert.match(text, /It is not a monthly plan/)
@@ -112,7 +112,7 @@ test('one screen: what works now, a pay-per-use account, and a plan already paid
     assert.deepEqual(connects, [
       { team: 'team', setup: { card: 'mexerica', label: 'Mexerica AI', model: 'fake-model' } },
     ])
-    assert.match(container.textContent, /Your Bots use Mexerica AI/)
+    assert.match(container.textContent, /Your Agents use Mexerica AI/)
 
     await act(async () => {
       button(container, 'Add a pay-per-use account')?.dispatchEvent(

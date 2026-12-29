@@ -40,7 +40,7 @@ export const sidebarPollScenarios: Scenario[] = [
       const oldest = made[0]!
 
       await page.reload()
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await row(`Poll chat ${String(CHATS)}`)
         .first()
         .waitFor()

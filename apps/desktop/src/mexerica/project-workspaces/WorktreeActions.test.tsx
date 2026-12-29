@@ -198,7 +198,7 @@ test('asks the Bot to fix conflicts with the copy folder and files, without touc
     async ({ body, click }) => {
       assert.match(body.textContent, /apps\/site\/readme\.txt/)
       assert.match(body.textContent, /apps\/site\/page\.tsx/)
-      await click('Ask the Bot to fix')
+      await click('Ask the Agent to fix')
       assert.equal(prompts.length, 1)
       assert.match(prompts[0], /\/worktrees\/task/)
       assert.match(prompts[0], /apps\/site\/readme\.txt/)
@@ -231,7 +231,7 @@ test('hides the Bot fix button when the preference is off or no handler is given
   try {
     setBotFixEnabled(true)
     await renderUi(<WorktreeActions {...baseProps} />, async ({ body }) => {
-      assert.doesNotMatch(body.textContent, /Ask the Bot to fix/)
+      assert.doesNotMatch(body.textContent, /Ask the Agent to fix/)
     })
     await renderUi(
       async () => {
@@ -240,7 +240,7 @@ test('hides the Bot fix button when the preference is off or no handler is given
         return <WorktreeActions {...baseProps} onAskBot={() => {}} />
       },
       async ({ body }) => {
-        assert.doesNotMatch(body.textContent, /Ask the Bot to fix/)
+        assert.doesNotMatch(body.textContent, /Ask the Agent to fix/)
       },
     )
   } finally {

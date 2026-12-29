@@ -1,6 +1,7 @@
 import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
+import { ERROR_COPY } from '@/mexerica/error-copy'
 
 import { guarding, markBots, markedBots, otherMembers, pluginMarkedBots } from './private-marks'
 
@@ -8,11 +9,7 @@ import type { ReadGrants } from '@/lib/agent/db/access'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 export const privateHistory = () =>
-  new AppError(
-    409,
-    'plugin_private_history',
-    'This conversation has data a Bot read through Mexerica Plugins, so only its owner can see it. To work with other people, start a new conversation.',
-  )
+  new AppError(409, 'plugin_private_history', ERROR_COPY.plugin_private_history!.en)
 
 /**
  * What a marked Bot said stays where it was said: a chat it left, or the Task it became. A chat

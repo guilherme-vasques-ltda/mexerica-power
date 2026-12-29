@@ -10,18 +10,18 @@ const top = (page: 0 | 1 | 2, teamView = true) =>
   renderToStaticMarkup(<ListTop teamView={teamView} page={page} berga={berga} />)
 
 test('each page of the list opens with its area name', () => {
-  assert.match(top(0), /<h2[^>]*data-area-title=""[^>]*>Bots<\/h2>/)
+  assert.match(top(0), /<h2[^>]*data-area-title=""[^>]*>Conversations<\/h2>/)
   assert.match(top(1), /<h2[^>]*data-area-title=""[^>]*>Jobs<\/h2>/)
   assert.match(top(2), /<h2[^>]*data-area-title=""[^>]*>Inbox<\/h2>/)
 })
 
-test("BERGA's row stays with the Bots and leaves Tasks and the Inbox", () => {
+test("BERGA's row stays with the Conversations and leaves Tasks and the Inbox", () => {
   const bots = top(0)
 
   assert.ok(bots.includes('data-berga-row'))
   assert.ok(
     bots.indexOf('data-berga-row') < bots.indexOf('data-area-title'),
-    'Berga above the Bots list',
+    'Berga above the Conversations list',
   )
   assert.ok(!top(1).includes('data-berga-row'))
   assert.ok(!top(2).includes('data-berga-row'))

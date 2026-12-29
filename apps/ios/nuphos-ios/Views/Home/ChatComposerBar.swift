@@ -40,6 +40,7 @@ struct ChatComposerBar<Controls: View>: View {
     @ViewBuilder var controls: () -> Controls
 
     @Environment(AuthSession.self) private var auth
+    @Environment(\.mexericaLiveCall) private var liveCall
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var heightClass
@@ -100,7 +101,7 @@ struct ChatComposerBar<Controls: View>: View {
         false
         #endif
     }
-    private var expanded: Bool { focused || hasPayload || importingAttachments > 0 }
+    private var expanded: Bool { focused || hasPayload || importingAttachments > 0 || dictation != nil }
     private var canSubmitDraft: Bool {
         canSend && !preparingSubmission && importingAttachments == 0 && hasPayload && (allowsAttachments || attachments.isEmpty)
     }
@@ -127,7 +128,19 @@ struct ChatComposerBar<Controls: View>: View {
                 ReplySuggestionsBar(chat: replies, editorIdle: takesSuggestion, offer: availableReply, asks: $replyAsks, onAct: actOnReply)
             }
             CompactNotice(chat: compactChat)
-            composerSurface
+            HStack(alignment: .bottom, spacing: 8) {
+                composerSurface
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                // Keep the call beside the editor as it expands. Dictation
+                // and an ongoing call already have their own controls.
+                if let liveCall, dictation == nil, !LiveCallCenter.shared.active {
+                    LiveCallComposerButton(entry: liveCall)
+                        .padding(.bottom, 4)
+                }
+                #endif
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, focused ? 8 : 19)
         }
         .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
         .onDisappear { activeNextPromptScope = nil }
@@ -235,20 +248,11 @@ struct ChatComposerBar<Controls: View>: View {
             }
 
             HStack(spacing: 4) {
-                // While dictating, the bar takes the input's place; the
-                // field stays in the hierarchy so it keeps its identity.
-                ZStack {
-                    field
-                        .padding(.vertical, expanded ? 4 : 8)
-                        .opacity(dictation == nil ? 1 : 0)
-                        .allowsHitTesting(dictation == nil)
-                        .accessibilityHidden(dictation != nil)
-                    if let dictation {
-                        dictationBar(dictation)
-                            .transition(.opacity)
-                    }
-                }
-                if !expanded, dictation == nil {
+                // Keep the draft and keyboard in place while the recorder uses the row below.
+                field
+                    .padding(.vertical, expanded ? 4 : 8)
+                    .disabled(transcription != nil)
+                if !expanded {
                     micButton
                         .transition(.opacity)
                     if action == .stop {
@@ -257,8 +261,8 @@ struct ChatComposerBar<Controls: View>: View {
                 }
             }
             .frame(minHeight: expanded ? nil : 44)
-            .padding(.leading, expanded || dictation != nil ? 16 : 52)
-            .padding(.trailing, expanded || dictation != nil ? 16 : 6)
+            .padding(.leading, expanded ? 16 : 52)
+            .padding(.trailing, expanded ? 16 : 6)
             .padding(.vertical, expanded ? 0 : 4)
 
             if expanded, !attachments.isEmpty {
@@ -266,7 +270,12 @@ struct ChatComposerBar<Controls: View>: View {
                     .transition(.opacity)
             }
 
-            if expanded, dictation == nil {
+            if let dictation {
+                dictationBar(dictation)
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 4)
+                    .transition(.opacity)
+            } else if expanded {
                 HStack(spacing: 4) {
                     Spacer(minLength: 44)
                     micButton
@@ -288,6 +297,11 @@ struct ChatComposerBar<Controls: View>: View {
             focused = false
         }
         .glass(interactive: true, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Theme.brandAccent.opacity(focused ? 0.9 : 0.62), lineWidth: focused ? 1.4 : 1)
+                .allowsHitTesting(false)
+        }
         // A menu can take focus away from the editor. Anchor it to the
         // surface so it stays mounted even when an empty editor folds.
         .overlay(alignment: .bottomLeading) {
@@ -320,8 +334,6 @@ struct ChatComposerBar<Controls: View>: View {
             paste(providers)
             return true
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
             importingAttachments += 1
@@ -586,10 +598,8 @@ struct ChatComposerBar<Controls: View>: View {
     // MARK: Voice input
 
     /// iOS only: the macOS build has no microphone entitlement.
-    /// Trailing order: Live · Microfone · Enviar.
     @ViewBuilder private var micButton: some View {
         #if os(iOS)
-        LiveCallComposerButton()
         if voiceTeamId != nil || VoiceToText.personalShown(auth) {
             Button(action: startDictation) {
                 LucideIcon("mic")
@@ -608,70 +618,54 @@ struct ChatComposerBar<Controls: View>: View {
         #endif
     }
 
-    /// ✕ discards the take; ■ transcribes it into the input; ↑ transcribes
-    /// it and sends.
+    /// Cancel discards only the recording. The mic adds its words to the draft;
+    /// only the arrow asks to send them.
     private func dictationBar(_ dictation: VoiceDictation) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 4) {
             Button(action: cancelDictation) {
-                LucideIcon("x")
-                    .font(Theme.Text.secondary.weight(.bold))
-                    .frame(width: 34, height: 34)
-                    .foregroundStyle(Theme.heading)
-                    .background(Theme.muted.opacity(0.25), in: Circle())
-                    .frame(minWidth: 44, minHeight: 44)
+                LucideIcon("x", size: 16)
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
             .accessibilityLabel("Cancel voice input")
 
             if dictation.phase == .transcribing {
-                ProgressView().controlSize(.small)
+                ProgressView().controlSize(.small).tint(Theme.brandAccent)
                 Text("Transcribing…")
                     .font(.subheadline)
                     .foregroundStyle(Theme.muted)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                DictationWaveform(levels: reduceMotion ? [] : dictation.levels)
-                Text(dictation.startedAt, style: .timer)
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize()
-            }
+                DictationMeter(dictation: dictation)
+                Button { finishDictation(thenSend: false) } label: {
+                    LucideIcon("mic", size: 17)
+                        .foregroundStyle(Theme.brandAccent)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(dictation.phase != .recording)
+                .accessibilityLabel("Finish voice input")
 
-            Button { finishDictation(thenSend: false) } label: {
-                LucideIcon("square")
-                    .font(Theme.Text.secondary.weight(.bold))
-                    .frame(width: 34, height: 34)
-                    .foregroundStyle(Theme.heading)
-                    .background(Theme.muted.opacity(0.25), in: Circle())
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                Button { finishDictation(thenSend: true) } label: {
+                    LucideIcon("arrow-up", size: 18)
+                        .foregroundStyle(Theme.textInverse)
+                        .frame(width: 34, height: 34)
+                        .background(Theme.actionPrimary, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(dictation.phase != .recording || !canSend)
+                .accessibilityLabel("Send voice input")
             }
-            .buttonStyle(.plain)
-            .disabled(dictation.phase != .recording)
-            .accessibilityLabel("Finish voice input")
-
-            Button { finishDictation(thenSend: true) } label: {
-                LucideIcon("arrow-up")
-                    .font(Theme.Text.secondary.weight(.bold))
-                    .frame(width: 34, height: 34)
-                    .foregroundStyle(Theme.textInverse)
-                    .background(Theme.actionPrimary, in: Circle())
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(dictation.phase != .recording || !canSend)
-            .accessibilityLabel("Send voice input")
         }
-        .padding(.vertical, expanded ? 0 : 4)
+        .buttonStyle(.plain)
     }
 
     private func startDictation() {
         guard dictation == nil else { return }
         if voiceTeamId == nil, let held = VoiceToText.personalHold(auth) { voiceNote = held; return }
         dictationScope = .current(auth, teamId: voiceTeamId)
-        focused = false
         dropFailedTake()
         let take = VoiceDictation()
         dictation = take
@@ -679,7 +673,8 @@ struct ChatComposerBar<Controls: View>: View {
             do {
                 try await take.start()
                 // Cancelled while the permission prompt was up.
-                if dictation !== take { take.cancel() }
+                guard dictation === take else { take.cancel(); return }
+                focused = true
             } catch {
                 take.cancel()
                 if dictation === take { dictation = nil }
@@ -711,7 +706,7 @@ struct ChatComposerBar<Controls: View>: View {
     }
 
     private func finishDictation(thenSend: Bool, again: Bool = false) {
-        guard let take = dictation else { return }
+        guard let take = dictation, transcription == nil else { return }
         let asked = ContinuousClock.now
         guard let scope = DictationScope.finish(started: dictationScope, now: .current(auth, teamId: voiceTeamId)) else {
             dictationError = VoiceToText.discardedTake
@@ -955,28 +950,24 @@ extension ChatComposerBar where Controls == EmptyView {
     }
 }
 
-/// The live microphone level, newest at the trailing edge; the part not yet
-/// recorded is a dotted baseline.
-private struct DictationWaveform: View {
-    let levels: [CGFloat]
+/// Level updates redraw only the meter, leaving the draft and its text selection alone.
+private struct DictationMeter: View {
+    let dictation: VoiceDictation
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Canvas { context, size in
-            let step: CGFloat = 4, bar: CGFloat = 2
-            let count = Int(size.width / step)
-            let recorded = levels.suffix(count)
-            let blank = count - recorded.count
-            for index in 0..<count {
-                let level = index < blank ? 0 : recorded[recorded.startIndex + index - blank]
-                let height = max(bar, level * size.height)
-                let rect = CGRect(x: CGFloat(index) * step, y: (size.height - height) / 2, width: bar, height: height)
-                context.fill(Path(roundedRect: rect, cornerRadius: bar / 2),
-                             with: .color(index < blank ? Theme.muted.opacity(0.5) : Theme.heading))
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 6))
+        layout {
+            SpeechWaveform(levels: reduceMotion ? [] : dictation.levels)
+                .frame(height: 24)
+            if dictation.phase == .recording {
+                Text(dictation.startedAt, style: .timer)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize()
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 24)
-        .accessibilityHidden(true)
     }
 }
 

@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">エリア</string>
     <string name="mexerica_look_inbox">受信トレイ</string>
-    <string name="mexerica_look_your_bots">あなたのボット</string>
-    <string name="mexerica_look_group_bots">Botをグループ化</string>
+    <string name="mexerica_look_your_bots">あなたのエージェント</string>
+    <string name="mexerica_look_group_bots">エージェントをグループ化</string>
     <string name="mexerica_look_by_status">状態別</string>
     <string name="mexerica_look_by_section">セクション別</string>
     <string name="mexerica_look_by_project">プロジェクト別</string>

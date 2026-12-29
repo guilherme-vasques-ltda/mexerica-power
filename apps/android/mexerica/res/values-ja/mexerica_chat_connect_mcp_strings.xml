@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">自分の MCP サーバー</string>
     <string name="mexerica_chat_connect_mcp_admin_only">MCP サーバーはチーム管理者が設定で追加します。</string>
     <string name="mexerica_chat_connect_mcp_add">MCP サーバーを追加</string>
-    <string name="mexerica_chat_connect_mcp_blocked">このサーバーはチャットから Bot に有効化できません。</string>
+    <string name="mexerica_chat_connect_mcp_blocked">このサーバーはチャットからエージェントに有効化できません。</string>
     <string name="mexerica_chat_connect_mcp_all_actions">このサーバーのすべての操作（新しい操作を含む）</string>
     <string name="mexerica_chat_connect_mcp_new">新しい MCP サーバー</string>
     <string name="mexerica_chat_connect_mcp_name">名前</string>

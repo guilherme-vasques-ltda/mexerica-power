@@ -160,7 +160,7 @@ test('a guest Bot that could not reply says why in the chat, and only a guest do
   )
 
   assert.deepEqual(lines, [
-    "Store Assistant · The app on the bot's computer is too old for this bot to reply. Update the app on that computer.",
+    "Store Assistant · The app on the Agent's computer is too old for this Agent to reply. Update the app on that computer.",
     'The message could not be answered. Try again.',
   ])
   chat.close()

@@ -97,7 +97,7 @@ export const chatDismissScenarios: Scenario[] = [
 
 // In the E2E Bot's chat, where its Gmail Connect card has no Dismiss of its own.
 async function dismissFromLink(page: Page, marker: string) {
-  await page.getByRole('tab', { name: /^Bots/ }).click()
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
   await page.locator('[aria-placeholder="Message E2E Bot"]').waitFor()
   await send(page, `Read the support mail E2E_ASK_PERSONAL:gmail E2E_DELIVERY:${marker}`)

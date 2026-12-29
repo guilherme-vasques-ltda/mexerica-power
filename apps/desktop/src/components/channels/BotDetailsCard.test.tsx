@@ -72,7 +72,7 @@ test("the card shows the Bot's face and name, with Edit Bot for its owner", asyn
   assert.doesNotMatch(card.container.textContent, /Claude Code/)
   assert.ok(card.button('Job'))
   assert.ok(card.button('Desktop'))
-  const edit = card.button('Edit Bot')
+  const edit = card.button('Edit Agent')
 
   assert.ok(edit)
   await act(async () => edit.click())
@@ -95,7 +95,7 @@ test("a teammate's Bot has no Edit Bot, and no Task or Desktop it may not open",
   assert.match(card.container.textContent, /Offline/)
   assert.equal(card.button('Instructions'), undefined)
 
-  assert.equal(card.button('Edit Bot'), undefined)
+  assert.equal(card.button('Edit Agent'), undefined)
   assert.equal(card.button('Job'), undefined)
   assert.equal(card.button('Desktop'), undefined)
   await card.unmount()
@@ -105,7 +105,7 @@ test('while the chat loads, the card holds its place without a name', async () =
   const card = await render({ title: '', loading: true })
 
   assert.ok(card.container.querySelector('[aria-busy="true"]'))
-  assert.equal(card.button('Edit Bot'), undefined)
+  assert.equal(card.button('Edit Agent'), undefined)
   await card.unmount()
 })
 

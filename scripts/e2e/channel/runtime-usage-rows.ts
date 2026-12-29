@@ -32,7 +32,7 @@ const scenario: Scenario = {
       await openBotChat(page)
       await pickRuntime(page, COMPUTER, /^Claude Code/)
       await setBotDetails(page, true)
-      const details = page.getByRole('complementary', { name: 'Bot details' })
+      const details = page.getByRole('complementary', { name: 'Agent details' })
 
       // The gauges follow the usage poll: wait for the second window's, not for a while.
       const gauges = details.getByRole('progressbar', { name: 'Usage remaining' })
@@ -46,7 +46,7 @@ const scenario: Scenario = {
         .boundingBox()
 
       check(
-        'Bot details: one gauge per window, each with a width',
+        'Agent details: one gauge per window, each with a width',
         bars === 2 && (detailGauge?.width ?? 0) > 20,
         { bars, detailGauge },
       )

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">Nde ñe’ẽ teclakuéra</string>
-    <string name="mexerica_voice_keys_help">Umi ñehenói en vivo ha proveedor ñe’ẽ oipuru ne clave tee, ofactura proveedor ndéve. Ojehechakuaa pe clave, upéi oñeñongatu cifrado servidor-pe; araka’eve ndojehechaukavéima, ha araka’eve ndohupytýi nde Bots térã pe ñemongeta.</string>
+    <string name="mexerica_voice_keys_help">Umi ñehenói en vivo ha proveedor ñe’ẽ oipuru ne clave tee, ofactura proveedor ndéve. Ojehechakuaa pe clave, upéi oñeñongatu cifrado servidor-pe; araka’eve ndojehechaukavéima, ha araka’eve ndohupytýi nde Agente-kuéra térã pe ñemongeta.</string>
     <string name="mexerica_voice_key_none">Ndaipóri llave</string>
     <string name="mexerica_voice_key_ending">Tecla oñemohu\'ãva %1$s-pe.</string>
     <string name="mexerica_voice_key_broken">Tecla oñemohu\'ãva %1$s-pe ndomba\'apói</string>

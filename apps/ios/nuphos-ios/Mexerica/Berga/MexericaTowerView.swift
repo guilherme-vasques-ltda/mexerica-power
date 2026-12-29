@@ -1,5 +1,21 @@
 import SwiftUI
 
+/// Expanding changes only the panel width, retaining the loaded pages, actions and scroll position.
+struct BergaTowerPanel: View {
+    let token: String
+    let teamId: String
+    let openSession: (String) -> Void
+    let close: () -> Void
+    @State private var expanded = false
+
+    var body: some View {
+        QuickPanel(edge: .trailing, expanded: expanded, close: close) {
+            MexericaTowerView(token: token, teamId: teamId, openSession: openSession,
+                              onClose: close, expansion: $expanded)
+        }
+    }
+}
+
 /// Dedicated native Control Tower screen reachable from the Atalhos drawer ("Torre") and Berga.
 /// Reuses `MexericaBergaStore`, `BergaRequestCard` (with Stop/Resume confirmations), and
 /// `.mexericaBerga` overlays (specialist creation confirmation, failures and notices).
@@ -8,6 +24,8 @@ struct MexericaTowerView: View {
     let teamId: String
     let openSession: (String) -> Void
     let onClose: () -> Void
+    var expansion: Binding<Bool>? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var berga = MexericaBergaStore()
     @State private var notices = BergaNoticesModel()
@@ -57,8 +75,22 @@ struct MexericaTowerView: View {
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Close")
+                    .accessibilityIdentifier("tower.close")
                 }
-                if loaded && berga.enabled {
+                if let expansion, !expansion.wrappedValue {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { expansion.wrappedValue = true }
+                        } label: {
+                            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(Theme.heading)
+                                .frame(minWidth: 44, minHeight: 44)
+                        }
+                        .accessibilityLabel("Open full screen")
+                        .accessibilityIdentifier("tower.expand")
+                    }
+                } else if loaded && berga.enabled {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             Task {
@@ -78,6 +110,7 @@ struct MexericaTowerView: View {
                         }
                         .disabled(refreshing)
                         .accessibilityLabel("Refresh")
+                        .accessibilityIdentifier("tower.refresh")
                     }
                 }
             }
@@ -99,43 +132,7 @@ struct MexericaTowerView: View {
     private var towerBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        Image("mexeriquinha-berga")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 44, height: 44)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: bergaName)
-                                .font(.headline)
-                                .foregroundStyle(Theme.heading)
-                            Text(summaryLine)
-                                .font(.footnote)
-                                .foregroundStyle(berga.waiting.count > 0 ? Theme.attention : Theme.muted)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    Button {
-                        Task {
-                            let locale = Locale.current.identifier.replacingOccurrences(of: "_", with: "-")
-                            if let sessionId = await berga.open(locale: locale) {
-                                onClose()
-                                openSession(sessionId)
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if berga.opening { ProgressView().controlSize(.small) }
-                            Text("Chat with Berga")
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .prominentButton()
-                    .disabled(berga.opening)
-                }
-                .padding(16)
-                .raisedCard(cornerRadius: 16)
+                bergaSummary
 
                 if berga.lastReadFailed && berga.waiting.hasContent {
                     HStack(spacing: 10) {
@@ -195,9 +192,13 @@ struct MexericaTowerView: View {
                 if !berga.waiting.requests.isEmpty {
                     sectionTitle("Delegated requests", count: berga.waiting.requests.count)
                     ForEach(berga.waiting.requests) { request in
-                        BergaRequestCard(request: request, berga: berga)
-                            .padding(14)
-                            .raisedCard(cornerRadius: 14)
+                        let work = berga.waiting.activity?.work.first { $0.id == request.id }
+                        BergaRequestCard(request: request, berga: berga, work: work) { id in
+                            onClose()
+                            openSession(id)
+                        }
+                        .padding(14)
+                        .raisedCard(cornerRadius: 14)
                     }
                 }
 
@@ -231,10 +232,43 @@ struct MexericaTowerView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding(16)
+            .padding(expansion?.wrappedValue == false ? 12 : 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Theme.canvas)
+        .background(expansion == nil ? Theme.canvas : Theme.surface)
         .refreshable { await refresh() }
+    }
+
+    private var bergaSummary: some View {
+        Button {
+            Task {
+                let locale = Locale.current.identifier.replacingOccurrences(of: "_", with: "-")
+                if let sessionId = await berga.open(locale: locale) {
+                    onClose()
+                    openSession(sessionId)
+                }
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image("mexeriquinha-berga")
+                    .resizable().scaledToFit().frame(width: 34, height: 34)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: bergaName).font(.body.weight(.semibold)).foregroundStyle(Theme.heading)
+                    Text(summaryLine).font(.footnote)
+                        .foregroundStyle(berga.waiting.count > 0 ? Theme.attention : Theme.muted)
+                }
+                Spacer(minLength: 0)
+                if berga.opening { ProgressView().controlSize(.small) }
+                else { MexericaIcon("chat", size: 18).foregroundStyle(Theme.brandAccent) }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Chat with Berga")
+        .accessibilityValue(Text(verbatim: summaryLine))
+        .disabled(berga.opening)
     }
 
     private func refresh() async {

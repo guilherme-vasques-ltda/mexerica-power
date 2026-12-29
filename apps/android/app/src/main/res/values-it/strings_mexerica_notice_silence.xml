@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">Non disturbare</string>
-    <string name="mexerica_silence_help">Ricevi comunque un avviso quando un Bot ha bisogno della tua risposta e per la sicurezza del tuo account. Non viene cancellato nulla.</string>
+    <string name="mexerica_silence_help">Ricevi comunque un avviso quando un Agente ha bisogno della tua risposta e per la sicurezza del tuo account. Non viene cancellato nulla.</string>
     <string name="mexerica_silence_pause">Sospendi avvisi</string>
     <string name="mexerica_silence_one_hour">1 ora</string>
     <string name="mexerica_silence_two_hours">2 ore</string>

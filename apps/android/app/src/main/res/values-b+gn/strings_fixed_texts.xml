@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Eipuru peteĩ tecla de paso</string>
-    <string name="fixed_bot_make_failed">Ndaikatúi ojejapo Bot. Eha’ã jey.</string>
+    <string name="fixed_bot_make_failed">Ndaikatúi ojejapo Agente. Eha’ã jey.</string>
     <string name="fixed_bot_turn_task_failed">Ndaikatúi ojejapo tembiapo. Eha’ã jey.</string>
-    <string name="fixed_bot_open_failed">Ndaikatúi ojepe’a ko Bot. Eha’ã jey.</string>
+    <string name="fixed_bot_open_failed">Ndaikatúi ojepe’a ko Agente. Eha’ã jey.</string>
     <string name="fixed_agent_rename_owner_only">Ijára añónte ikatu omoambue ko tembiapo réra.</string>
     <string name="fixed_agent_archive_participant_only">Umi oĩva ko tembiapópe añónte ikatu oñongatu.</string>
     <string name="fixed_title_length">Téra oguereko va’erã 1–120 tai.</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">Ndaikatúi ojoaju escritorio-pe. Ehecha computadora ha eha’ã jey.</string>
     <string name="fixed_desktop_unsupported">Escritorio stream ndojejokói.</string>
     <string name="fixed_model_unconfirmed">Modelo noñemoneĩri gueteri</string>
-    <string name="fixed_bot_archive_search_failed">Ndaikatúi ojehecha ne ñemongetakuéra ko Bot ndive, upévare mba’eve noñeñongatúi. Eha’ã jey.</string>
+    <string name="fixed_bot_archive_search_failed">Ndaikatúi ojehecha ne ñemongetakuéra ko Agente ndive, upévare mba’eve noñeñongatúi. Eha’ã jey.</string>
     <string name="fixed_bot_archive_search_incomplete">Ndaikatúi oñemoñe’ẽ opaite ne ñemongeta, upévare mba’eve noñeñongatúi. Eha’ã jey ag̃amieve.</string>
-    <string name="fixed_bot_archive_failed">Ndaikatúi oñeñongatu ko Bot. Mba’eve noñemoambuéi. Eha’ã jey.</string>
+    <string name="fixed_bot_archive_failed">Ndaikatúi oñeñongatu ko Agente. Mba’eve noñemoambuéi. Eha’ã jey.</string>
     <string name="fixed_bot_archive_stopped">Pe ñongatu opyta oñemoambuégui nde jeike térã nde aty. Mba’evéma noñemondói.</string>
     <string name="fixed_bot_archive_no_access">Mexerica nomoneĩri ko ñemoambue ko cuenta-pe g̃uarã, upévare mba’evéma noñemondói.</string>
     <string name="fixed_bot_archive_not_restored">Pe ñongatu ndoikói, ha ndaikatúi oñemoingove jey opaite oñeñongatúva’ekue.</string>
-    <string name="fixed_bot_archive_restored">Ne ñemongetakuéra ko Bot ndive ou jeýma.</string>
+    <string name="fixed_bot_archive_restored">Ne ñemongetakuéra ko Agente ndive ou jeýma.</string>
     <string name="fixed_queue_refresh_failed">Ndaikatúi oñembopyahu umi marandu rysýipe. Eha’ã jey ehecha hag̃ua mba’éichapa oĩ ko’ág̃a.</string>
     <string name="fixed_queue_message_gone">Ko marandu noha’arõvéima. Ikatu oñemboguatáma hína.</string>
     <string name="fixed_queue_take_back_unconfirmed">Ndojeikuaái ojegueraha jeýpa pe marandu. Embopyahu pe rysýi eha’ã jey mboyve.</string>

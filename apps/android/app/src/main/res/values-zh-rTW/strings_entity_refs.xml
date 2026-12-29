@@ -3,7 +3,7 @@
     <string name="entity_todo">待辦</string>
     <string name="entity_schedule">排程</string>
     <string name="entity_inbox">收件匣</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">智慧體</string>
     <string name="entity_task">工作</string>
     <string name="entity_done">完成</string>
     <string name="entity_overdue">已逾期</string>

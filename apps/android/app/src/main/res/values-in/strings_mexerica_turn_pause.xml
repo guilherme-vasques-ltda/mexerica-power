@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_turn_pause_repeat">Bot mengulang tindakan yang sama sebanyak %1$s kali, lalu berhenti.</string>
-    <string name="mexerica_turn_pause_cycle">Bot bolak-balik di langkah yang sama sebanyak %1$s kali, lalu berhenti.</string>
-    <string name="mexerica_turn_pause_error">Bot menemui masalah yang sama sebanyak %1$s kali, lalu berhenti.</string>
-    <string name="mexerica_turn_pause_label">Bot berhenti dan membutuhkan Anda</string>
+    <string name="mexerica_turn_pause_repeat">Agen mengulang tindakan yang sama sebanyak %1$s kali, lalu berhenti.</string>
+    <string name="mexerica_turn_pause_cycle">Agen bolak-balik di langkah yang sama sebanyak %1$s kali, lalu berhenti.</string>
+    <string name="mexerica_turn_pause_error">Agen menemui masalah yang sama sebanyak %1$s kali, lalu berhenti.</string>
+    <string name="mexerica_turn_pause_label">Agen berhenti dan membutuhkan Anda</string>
     <string name="mexerica_turn_pause_nothing_lost">Tidak ada yang hilang. Pilih langkah selanjutnya.</string>
-    <string name="mexerica_turn_pause_others_decide">Orang yang mengurus Bot ini yang memutuskan. Pesan baru dari Anda juga membuatnya lanjut.</string>
-    <string name="mexerica_turn_pause_away">Bot ini sedang dijeda. Bot akan membalas saat kembali.</string>
-    <string name="mexerica_turn_pause_pick">Pilih Bot yang mengambil pekerjaan ini</string>
+    <string name="mexerica_turn_pause_others_decide">Orang yang mengurus Agen ini yang memutuskan. Pesan baru dari Anda juga membuatnya lanjut.</string>
+    <string name="mexerica_turn_pause_away">Agen ini sedang dijeda. Agen akan membalas saat kembali.</string>
+    <string name="mexerica_turn_pause_pick">Pilih Agen yang mengambil pekerjaan ini</string>
     <string name="mexerica_turn_pause_back">Kembali</string>
     <string name="mexerica_turn_pause_continue">Lanjutkan</string>
     <string name="mexerica_turn_pause_reassign">Tugaskan ulang</string>

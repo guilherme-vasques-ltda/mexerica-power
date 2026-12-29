@@ -95,7 +95,7 @@ export const getShortcutGroups = (
       { label: t('Settings'), combos: ['mod+,'] },
       { label: t('Team settings'), combos: ['mod+shift+,'] },
       {
-        label: `${t('Bots')} / ${t('Tasks')} / ${t('Inbox')}`,
+        label: `${t('Conversations')} / ${t('Tasks')} / ${t('Inbox')}`,
         combos: mac ? ['ctrl+1', 'ctrl+2', 'ctrl+3'] : ['alt+1', 'alt+2', 'alt+3'],
       },
       { label: t('Computers & runtimes'), combos: ['mod+shift+e'] },

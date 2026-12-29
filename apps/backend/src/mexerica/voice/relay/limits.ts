@@ -32,6 +32,8 @@ export type CallTicket = {
   cards?: true
   /** The app may open what waits in another conversation while the call goes on (other-waits.ts). */
   opens?: true
+  /** Show this call's speech on this device while the socket is open. */
+  transcripts?: true
   /** The app is an iPhone that can start automations by place, and creates the ones asked for. */
   places?: true
   /** A call from the car: an approval takes a tap (car.ts). */

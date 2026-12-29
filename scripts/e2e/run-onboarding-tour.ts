@@ -44,7 +44,7 @@ try {
 
   // Page 1, then the Runtimes page: no agent CLI is on this computer's PATH.
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
-  await page.getByText('Your Bots work with runtimes', { exact: true }).waitFor()
+  await page.getByText('Your Agents work with runtimes', { exact: true }).waitFor()
   const missing = group(page, 'Not installed')
 
   await missing.waitFor()
@@ -90,7 +90,7 @@ try {
   // Next: the free computer, claimed; the Bot switch; tools; notifications; the first Bot.
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'Claim computer' }).click()
-  const botName = page.getByRole('textbox', { name: 'Bot name' })
+  const botName = page.getByRole('textbox', { name: 'Agent name' })
 
   for (let step = 0; step < 6 && !(await botName.isVisible()); step++) {
     const forward = page

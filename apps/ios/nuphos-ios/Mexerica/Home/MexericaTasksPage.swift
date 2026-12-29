@@ -4,24 +4,10 @@ import SwiftUI
 /// "Projects" sits over the list when the server keeps projects (MEP-500).
 struct MexericaTasksPage<Content: View>: View {
     let openConversation: (String) -> Bool
-    let openChat: (AgentPage.OpenChat) -> Void
     @ViewBuilder let list: Content
     @Environment(MexericaHome.self) private var home
-    @Environment(AgentStore.self) private var store
-    @State private var exit: MexericaProjectsExit?
 
     var body: some View {
-        page
-            .sheet(item: Binding(get: { home.projectsRoute }, set: { home.projectsRoute = $0 }), onDismiss: leaveProjects) { route in
-                MexericaProjectsSheet(route: route) { exit = $0 }
-                    .environment(home)
-                    .environment(store)
-                    .toggleStyle(SwitchColor())
-            }
-    }
-
-    @ViewBuilder
-    private var page: some View {
         if home.showsAgenda {
             VStack(spacing: 0) {
                 MexericaSegments(selection: Binding(get: { home.tasksView }, set: { home.tasksView = $0 }),
@@ -55,15 +41,6 @@ struct MexericaTasksPage<Content: View>: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
-        }
-    }
-
-    private func leaveProjects() {
-        guard let exit else { return }
-        self.exit = nil
-        switch exit {
-        case .conversation(let id): _ = openConversation(id)
-        case .newTask(let chat): openChat(chat)
         }
     }
 }

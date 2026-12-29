@@ -3,13 +3,13 @@
     <string name="mexerica_vault_card_title">Guardar segredo no Cofre</string>
     <string name="mexerica_vault_card_requested_in">Pedido em %1$s</string>
     <string name="mexerica_vault_card_saves">Grava no seu Cofre, criptografado neste telemóvel.</string>
-    <string name="mexerica_vault_card_who_new">Quem pode usar: você e os Bots de %1$s.</string>
+    <string name="mexerica_vault_card_who_new">Quem pode usar: você e os Agentes de %1$s.</string>
     <string name="mexerica_vault_card_who_existing">Quem pode usar: os dispositivos com que ele já está compartilhado.</string>
     <string name="mexerica_vault_card_placeholder">Cole o valor</string>
     <string name="mexerica_vault_card_reveal">Mostrar valores</string>
     <string name="mexerica_vault_card_hide">Ocultar valores</string>
     <string name="mexerica_vault_card_exists">Já existe um segredo com este nome; guardar substitui o valor em todos os dispositivos dele.</string>
-    <string name="mexerica_vault_card_no_target">Ative o Cofre no computador onde este Bot roda, em Definições › Cofre do app para computador, e tente de novo.</string>
+    <string name="mexerica_vault_card_no_target">Ative o Cofre no computador onde este Agente roda, em Definições › Cofre do app para computador, e tente de novo.</string>
     <string name="mexerica_vault_card_footer">Nunca aparece no chat nem para a IA.</string>
     <string name="mexerica_vault_card_cancel">Cancelar</string>
     <string name="mexerica_vault_card_save">Guardar</string>

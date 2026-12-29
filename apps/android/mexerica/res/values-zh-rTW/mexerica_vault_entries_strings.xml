@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">此裝置上無法使用</string>
     <string name="mexerica_vault_entries_unavailable_body">未與此裝置分享，或由較新版本的 App 儲存。</string>
     <string name="mexerica_vault_entries_failed">無法載入保險箱項目。</string>
-    <string name="mexerica_vault_entries_alias_shown">給 Bot 看的名稱：%1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">給智慧體看的名稱：%1$s</string>
     <string name="mexerica_vault_entries_hidden_value">隱藏的值</string>
     <string name="mexerica_vault_entries_save_copy">儲存副本…</string>
     <string name="mexerica_vault_entries_delete_title">要刪除 %1$s 嗎？</string>
     <string name="mexerica_vault_entries_delete_body">所有裝置都會失去它。此操作無法復原。</string>
     <string name="mexerica_vault_entries_new_type">新增項目：%1$s</string>
     <string name="mexerica_vault_entries_title_hint">只會顯示在你的裝置上。</string>
-    <string name="mexerica_vault_entries_alias_hint">選填。Bot 會看到這個名稱；請勿填入個人資料。</string>
-    <string name="mexerica_vault_entries_bot_hint">分享此項目後 Bot 會看到。</string>
+    <string name="mexerica_vault_entries_alias_hint">選填。智慧體會看到這個名稱；請勿填入個人資料。</string>
+    <string name="mexerica_vault_entries_bot_hint">分享此項目後智慧體會看到。</string>
     <string name="mexerica_vault_entries_masked_hint">已隱藏。絕不會傳送給 AI。</string>
     <string name="mexerica_vault_entries_keep">留空即可保留已儲存的值</string>
     <string name="mexerica_vault_entries_choose_file">選擇檔案…</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">主要電話</string>
     <string name="mexerica_vault_entries_field_text">文字</string>
     <string name="mexerica_vault_entries_field_file">檔案</string>
-    <string name="mexerica_vault_entries_field_alias">給 Bot 看的名稱</string>
+    <string name="mexerica_vault_entries_field_alias">給智慧體看的名稱</string>
     <string name="mexerica_vault_entries_field_title">標題</string>
     <string name="mexerica_vault_entries_error_required">必填。</string>
     <string name="mexerica_vault_entries_error_too_long">太長了。</string>

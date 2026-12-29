@@ -13,7 +13,7 @@ export default {
     const disconnect = await computerWithUsage(stack, computer, randomUUID())
 
     try {
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await (await botRuntimeField(page, /^AI:/)).click()
       await pickInRow(page, computer, /^Claude Code/)
@@ -25,7 +25,7 @@ export default {
       await closeEditBot(page)
       await setBotDetails(page, true)
       await page
-        .getByRole('complementary', { name: 'Bot details' })
+        .getByRole('complementary', { name: 'Agent details' })
         .getByRole('button', { name: new RegExp(`^AI: .*${computer}`) })
         .waitFor({ timeout: 60_000 })
       // Back from the details, where the Edit Bot field then names it again.

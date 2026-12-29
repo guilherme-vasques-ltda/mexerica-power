@@ -21,11 +21,11 @@ test('a calendar or list not kept on this Mac alone shows the shared line; a loc
   assert.equal(sharedLine('reminders', item()), null)
   assert.equal(
     sharedLine('calendar', item({ local: false })),
-    'If this calendar is shared, whoever has access sees what the Bot creates.',
+    'If this calendar is shared, whoever has access sees what the Agent creates.',
   )
   assert.equal(
     sharedLine('reminders', item({ local: false })),
-    'If this list is shared, whoever has access sees what the Bot creates.',
+    'If this list is shared, whoever has access sees what the Agent creates.',
   )
   assert.equal(sharedLine('notes', item({ local: false })), null, 'a shared folder is never listed')
 })

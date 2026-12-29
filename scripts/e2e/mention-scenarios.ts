@@ -43,7 +43,7 @@ export const mentionScenarios: Scenario[] = [
 
       const groups = (text: string) => ({
         people: text.includes('People'),
-        botsAndJobs: text.includes('Bots and jobs'),
+        botsAndJobs: text.includes('Agents and jobs'),
       })
 
       writeFileSync(

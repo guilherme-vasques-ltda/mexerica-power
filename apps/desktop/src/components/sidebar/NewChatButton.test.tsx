@@ -188,14 +188,14 @@ test('connect before creating, preserving the name and avatar when returning to 
 
   try {
     await render()
-    await pick('New Bot')
+    await pick('New Agent')
     assert.match(container.textContent ?? '', /Choose your mascot/)
     assert.match(container.textContent ?? '', /ready-made role and instructions/)
     // A server that does not announce public Bots gets no switch for them.
-    assert.doesNotMatch(container.textContent ?? '', /Teammates can find this Bot/)
+    assert.doesNotMatch(container.textContent ?? '', /Teammates can find this Agent/)
     publicBots = true
     await render()
-    assert.match(container.textContent ?? '', /Teammates can find this Bot/)
+    assert.match(container.textContent ?? '', /Teammates can find this Agent/)
     publicBots = false
     await render()
     // A new Bot starts on a Mexeriquinha the server could have derived, never a legacy face.
@@ -212,7 +212,7 @@ test('connect before creating, preserving the name and avatar when returning to 
     })
     await click('[data-pick-avatar]')
     await submit()
-    assert.equal(created.length, 0, 'no Bot shell is created before an agent exists')
+    assert.equal(created.length, 0, 'no Agent shell is created before an agent exists')
     assert.ok(container.querySelector('[data-modal="Connect your AI"]'))
     assert.ok(form.closest('[hidden]'))
     const back = [...container.querySelectorAll('button')].find(
@@ -314,7 +314,7 @@ async function createConnectedBot(enabled: boolean, coordinate = false) {
   try {
     await render()
     const item = [...container.querySelectorAll('[role="menuitem"]')].find((one) =>
-      one.textContent?.includes('New Bot'),
+      one.textContent?.includes('New Agent'),
     ) as unknown as HTMLElement
 
     await act(() => item.click())
@@ -570,7 +570,7 @@ test('Back from Connect your AI with no AI left says why and waits, instead of r
       root.render(createElement(NewChatButton, { teamId: 'team', onCreated: () => {} })),
     )
     const item = [...container.querySelectorAll('[role="menuitem"]')].find((one) =>
-      one.textContent?.includes('New Bot'),
+      one.textContent?.includes('New Agent'),
     ) as unknown as HTMLElement
 
     await act(() => item.click())

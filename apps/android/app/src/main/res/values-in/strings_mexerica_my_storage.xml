@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Hubungkan penyimpanan saya</string>
-    <string name="mexerica_my_storage_intro">Simpan file baru Bot Anda di bucket milik Anda sendiri. Mexerica menguji bucket sebelum menyimpan, dan kunci rahasia Anda tidak pernah kembali ke aplikasi.</string>
+    <string name="mexerica_my_storage_intro">Simpan file baru Agen Anda di bucket milik Anda sendiri. Mexerica menguji bucket sebelum menyimpan, dan kunci rahasia Anda tidak pernah kembali ke aplikasi.</string>
     <string name="mexerica_my_storage_choose">Pilih layanan</string>
     <string name="mexerica_my_storage_testing">Sedang diuji</string>
     <string name="mexerica_my_storage_bucket">Nama bucket</string>

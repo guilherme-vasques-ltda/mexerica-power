@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_turn_pause_repeat">O bot repetiu a mesma ação %1$s vezes e parou.</string>
-    <string name="mexerica_turn_pause_cycle">O bot foi e voltou entre os mesmos passos %1$s vezes e parou.</string>
-    <string name="mexerica_turn_pause_error">O bot deparou-se com o mesmo problema %1$s vezes e parou.</string>
-    <string name="mexerica_turn_pause_label">O bot parou e precisa de si</string>
+    <string name="mexerica_turn_pause_repeat">O Agente repetiu a mesma ação %1$s vezes e parou.</string>
+    <string name="mexerica_turn_pause_cycle">O Agente foi e voltou entre os mesmos passos %1$s vezes e parou.</string>
+    <string name="mexerica_turn_pause_error">O Agente deparou-se com o mesmo problema %1$s vezes e parou.</string>
+    <string name="mexerica_turn_pause_label">O Agente parou e precisa de si</string>
     <string name="mexerica_turn_pause_nothing_lost">Nada se perdeu. Escolha o que acontece a seguir.</string>
-    <string name="mexerica_turn_pause_others_decide">Quem cuida deste Bot decide. Uma nova mensagem sua também o faz continuar.</string>
-    <string name="mexerica_turn_pause_away">Este Bot está em pausa. Responde quando voltar.</string>
-    <string name="mexerica_turn_pause_pick">Escolha o Bot que assume este trabalho</string>
+    <string name="mexerica_turn_pause_others_decide">Quem cuida deste Agente decide. Uma nova mensagem sua também o faz continuar.</string>
+    <string name="mexerica_turn_pause_away">Este Agente está em pausa. Responde quando voltar.</string>
+    <string name="mexerica_turn_pause_pick">Escolha o Agente que assume este trabalho</string>
     <string name="mexerica_turn_pause_back">Voltar</string>
     <string name="mexerica_turn_pause_continue">Continuar</string>
     <string name="mexerica_turn_pause_reassign">Reatribuir</string>
