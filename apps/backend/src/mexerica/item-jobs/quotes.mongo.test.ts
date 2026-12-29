@@ -467,10 +467,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-2320 quote per order', () =>
     await agentConversations().updateOne(
       { sessionId: work.child },
       {
-        $set: { claudeCodePreview: { sessionId: 'trace-of-work' } } as never,
+        $set: {
+          claudeCodePreview: { sessionId: 'trace-of-work' } as never,
+          taskReport: { id: 'prior', status: 'waiting', summary: 'Aguardava', at: new Date() },
+        },
         $unset: { claudeCodePreviewContext: '' },
       },
     )
+    expect((await states()).get('pedido:493')).toMatchObject({
+      status: 'handled',
+      quote: { status: 'pending' },
+    })
     await noteItemJobFailed(work.child, [`delegation-${work.child}`])
     expect((await states()).get('pedido:493')).toMatchObject({
       status: 'failed',
