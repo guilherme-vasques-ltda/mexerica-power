@@ -33,6 +33,7 @@ export type ProjectCapabilities = {
   /** Versions and a trash (MEP-1307). */
   deliverableHistory: boolean
   deliverableApprovals?: boolean
+  decisionDeliveryChecks?: boolean
   /** Project workflows (MEP-1389). */
   workflows: boolean
 }
@@ -62,6 +63,7 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
     deliverableComments: deliverables && value.deliverableComments === 1,
     deliverableHistory: deliverables && value.deliverableHistory === 1,
     ...(deliverables && value.deliverableApprovals === 1 ? { deliverableApprovals: true } : {}),
+    ...(value?.decisionDeliveryChecks === 1 ? { decisionDeliveryChecks: true } : {}),
     workflows: value?.projectWorkflows === 1,
   }
 }

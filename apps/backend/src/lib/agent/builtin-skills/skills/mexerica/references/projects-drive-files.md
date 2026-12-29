@@ -192,3 +192,15 @@ Abra **Decisões do projeto** no Berga ou a **Wiki** no contexto de um projeto. 
 Quem criou o projeto e administradores com acesso podem editar, exceto no papel de visualizador. A prévia mostra o projeto e quem poderá ler a decisão. Quando faltar uma condição na proposta, a escolha inicial é **Manter**. Decisões antigas em texto livre continuam legíveis.
 
 Agentes privados vinculados ao projeto podem usar decisões confirmadas em respostas de turno humano quando todos os leitores têm acesso. Canais, vínculos externos e solicitações delegadas ficam fora dessa consulta. O operador pode desligar a escrita de revisões sem perder a leitura.
+
+### Check the same deadline in two deliverables
+
+In Desktop, open the project's memory and choose **Check deliverables** on a shared decision. Only the project owner can choose the pair or turn the check off. People who see the project can read the result. Both notes and deliverables must be enabled on the server.
+
+For a request about an agreed deadline, ask which decision applies before writing a draft. Reuse its exact date and time, including the offset. Save a separate plain paragraph in the shared decision and both internal drafts. For example:
+
+```text
+Deadline: 2027-02-05T18:00:00-03:00
+```
+
+Keep the label `Deadline:` as written. Don't quote or wrap the paragraph in markup. Use only one declaration. The check compares the current versions and treats the same instant in different time zones as equal. A missing, ambiguous or inaccessible declaration does not pass. The owner chooses the drafts again if the decision changes. Read the evidence and fix the draft yourself or ask the responsible Agent to review it. A check does not publish, approve or change any draft. **Turn off** removes the comparison and keeps all three original documents.

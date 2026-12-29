@@ -16,6 +16,8 @@ import { audienceOffer, confirmed, unavailable, visible } from './access'
 
 import type { Decision, DecisionSnapshot } from '@/mexerica/projects/decision'
 import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
+import type { DeadlineCheck } from '@/mexerica/projects/agreements/service'
+
 import type { Grant, Resolve } from './access'
 import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
@@ -52,6 +54,7 @@ export type NotebookEntry = Pick<
   /** A project's notebook (MEP-501), read by the project; "me" is sealed by the author's device. */
   audience?: 'project' | 'me'
   projectId?: string
+  deadlineCheck?: DeadlineCheck
   sealed?: true
   decision?: Decision
   decisionSubject?: string

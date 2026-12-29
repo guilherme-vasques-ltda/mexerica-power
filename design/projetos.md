@@ -69,3 +69,7 @@ A origem da cópia fica guardada à parte do título. Ao criar a cópia, o servi
 ## Decisão vigente na Wiki
 
 A Wiki abre a decisão exata pelo link do cartão no Berga. Mostra texto, informações da revisão e condições em linhas curtas. O histórico começa recolhido. Restaurar uma versão abre a mesma prévia por condição, com nova confirmação. A comparação quebra em tela estreita e o foco segue os controles na ordem em que aparecem.
+
+### Conferir o prazo em dois entregáveis
+
+Em **Memória do projeto**, o ícone de lista com marcas na decisão abre **Conferir entregáveis**. O dono escolhe dois rascunhos salvos no projeto. A conferência mostra o prazo escolhido, as versões das entregas, o trecho declarado e a hora da última leitura. A pessoa abre cada entrega pelo título. O estado aparece em texto. Uma fonte ausente fica sem título e com o estado **Não verificado**. Os controles se acomodam em uma coluna em janelas estreitas. Desativar encerra a conferência e preserva a decisão e os entregáveis.
