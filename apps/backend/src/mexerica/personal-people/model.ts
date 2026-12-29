@@ -81,7 +81,7 @@ export const operation = z.discriminatedUnion('kind', [
 
 export type Operation = z.infer<typeof operation>
 export type Fields = z.infer<typeof fields>
-export type Person = Fields & { id: string; rev: number }
+export type Person = Fields & { id: string; rev: number; createdRev?: number }
 export type Snapshot = { revision: number; people: Person[] }
 export type Result = { revision: number }
 export type Receipt = { opId: string; fingerprint: string; result: Result }
@@ -113,14 +113,20 @@ export function apply(snapshot: Snapshot, command: Operation): Snapshot {
   if (command.kind === 'person.create') {
     if (person) conflict()
     if (people.length >= MAX_PEOPLE) capacity()
-    people.push({ ...command.fields, id: command.id, rev: revision })
+    people.push({ ...command.fields, id: command.id, rev: revision, createdRev: revision })
 
     return { revision, people }
   }
   if (!person) return notFound()
   if (person.rev !== command.baseRev) conflict()
   if (command.kind === 'person.edit')
-    people[index] = { ...person, ...command.fields, id: person.id, rev: revision }
+    people[index] = {
+      ...person,
+      ...command.fields,
+      id: person.id,
+      rev: revision,
+      createdRev: person.createdRev ?? person.rev,
+    }
   else people.splice(index, 1)
 
   return { revision, people }

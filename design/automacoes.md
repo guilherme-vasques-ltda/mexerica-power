@@ -20,6 +20,10 @@ Em **Mês**, depois dos filtros, quatro ou mais horários futuros da mesma autom
 
 ## 5.21 Editor de automações
 
+**Leitura de dados pessoais no Desktop.** Em uma rotina com horário salva, **O que esta rotina pode ler** fica depois da checagem e antes das permissões de pasta e site. O servidor anuncia a disponibilidade do piloto. As três caixas aparecem desmarcadas até cada concessão. Selecionar uma área abre a escolha de escopo e a revisão. A revisão mostra Agente, rotina, destino, modelo de IA, campos, exemplo fictício, limites e local do resultado. **Permitir leitura** confirma apenas a versão salva. **Cancelar** fecha a revisão e devolve o foco ao controle que a abriu.
+
+Desmarcar uma concessão retira o acesso no servidor, sem salvar o restante do editor. **Gerenciar acessos** reúne as rotinas da equipe e permite revogar por área, por rotina ou em conjunto. Uma concessão desatualizada pede nova revisão. Se outra sessão salvou a automação depois que o editor abriu, **Recarregar** traz a versão gravada antes da confirmação. **Histórico privado de leitura** mostra área, horário e estado. **Abrir** carrega o texto em separado, só para o dono, sem links ativos. Quando faltam permissões válidas, a rotina aguarda. **Voltar à execução comum** pede confirmação antes de retirar as permissões e os resultados privados.
+
 **Instruções no Desktop.** Abaixo do texto, **Inserir dado** oferece nome e horário da automação e, para novo e-mail do Gmail, o código da mensagem. Voltar ao campo depois de inserir na seleção. **Ver exemplo** abre no lugar uma amostra do rascunho e informa que nada foi salvo ou executado. O seletor de mensagens alterna o exemplo individual e o agrupado. Sublinhar os dados ausentes e explicar em texto. Fechar a prévia preserva as alterações. Manter **Ensaiar** e **Rodar agora** como ações independentes.
 
 Em **Editar** (último problema) e nos detalhes da ocorrência na Agenda, só o dono vê se a conversa estava ocupada ou se a checagem ou permissão já não valia. Sem esse detalhe, o texto continua **Não iniciou**. O descarte não oferece uma nova tentativa automática.
