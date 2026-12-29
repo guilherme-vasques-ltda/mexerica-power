@@ -54,6 +54,7 @@ export async function answerLateApproval(conversation: AgentConversation, answer
         'approvalCards.$.resolvedAt': new Date(),
         'approvalCards.$.delivery': 'pending',
       },
+      $unset: { 'approvalCards.$.action': '' },
     },
     { returnDocument: 'after', projection: { approvalCards: 1 } },
   )
@@ -118,10 +119,18 @@ async function deliverLateAnswer(conversation: AgentConversation, card: Approval
     return 'failed'
   }
   const metadata = withAskedBy(systemSender('nuphos:decision', 'Nuphos'), actorUserId)
-  const text = [
-    `The person answered approval card ${JSON.stringify(toolCallId)} for ${JSON.stringify(toolName)} after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
-    'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',
-  ].join(' ')
+  const which = `approval card ${JSON.stringify(toolCallId)} for ${JSON.stringify(toolName)}`
+  const text = (
+    decision === 'again'
+      ? [
+          `The person asked to see ${which} again. They allowed nothing, and the original operation stopped without running.`,
+          'If it is still needed, say in one plain sentence what you want to do and where, then try it again under current policy and wait for a fresh approval. If it is no longer needed, say so.',
+        ]
+      : [
+          `The person answered ${which} after its deadline: ${decision === 'allow' ? 'allow' : 'reject'}.`,
+          'The original operation stopped without running. Treat this as the person’s intent only. Any new attempt must follow current policy and request fresh approval if required.',
+        ]
+  ).join(' ')
   const accepted = await enqueuePendingUserMessage(userId, sessionId, {
     ...buildPendingUserMessage({ renderedText: text, source: 'app', actorUserId, metadata }),
     id: messageId,

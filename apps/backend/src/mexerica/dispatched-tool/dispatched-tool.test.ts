@@ -631,3 +631,21 @@ describe('Codex, as codex-acp asks, decides each case alike with the lean tools 
     expect(result.shown).toEqual(['allow_once', 'allow_session', 'allow_always', 'decline'])
   })
 })
+
+test('through every runtime, the card keeps a name for the call after it expires', async () => {
+  const { askedAction } = await import('@/mexerica/decision-cards/asked')
+
+  for (const [runtime, form] of Object.entries(runtimes)) {
+    const { card } = await decide(form('memory_get', { memoryId: 'memory-1' }), {
+      conversationId: PLAIN,
+    })
+    const asked = await askedAction(card as never)
+
+    expect({ runtime, title: asked?.title }).toEqual({
+      runtime,
+      title: 'mcp__nuphos-tools__memory_get',
+    })
+    expect(asked?.input).toContain('memory-1')
+  }
+  expect(await askedAction({ title: 'OpenAB tool request' })).toBeUndefined()
+})

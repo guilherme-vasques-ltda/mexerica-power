@@ -5,7 +5,7 @@ import { subAgentState } from '../../lib/subAgentState.ts'
 import { approvalTitle } from '../../mexerica/chat/approval-copy.ts'
 import { activityOf } from '../sidebar/bot-activity.ts'
 
-import { pendingToolApprovals } from './toolApprovals.ts'
+import { waitingToolApprovals } from './toolApprovals.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
@@ -82,7 +82,7 @@ export function botWorkOf(bot: Run | undefined, kids: Run[], channelId: string):
   const working = activeKids(kids)
   // Every open question of the Bot and the agents under it, the oldest first.
   // A tool call the Bot's turn waits on is asked too, by its title.
-  const approvals = pendingToolApprovals(bot?.runtimeState, bot?.conversation.approvalCards).map(
+  const approvals = waitingToolApprovals(bot?.runtimeState, bot?.conversation.approvalCards).map(
     (approval) => ({
       id: approval.toolCallId,
       question: approval.title,

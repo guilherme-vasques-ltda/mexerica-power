@@ -406,6 +406,8 @@ export async function handleOpenAbPermissionRequest(
     type: 'tool-approval-request',
     toolCallId,
     approvalId: `openab:${wait.waitId}`,
+    // The step is named by the Bot's own words; the card says the tool itself.
+    title: call.shown.title,
     source: 'openab',
     explainable: true,
     ...(summary ? { hasNativeCuaSummary: true } : {}),
