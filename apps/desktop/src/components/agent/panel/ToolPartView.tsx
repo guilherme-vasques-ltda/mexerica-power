@@ -7,6 +7,7 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
+import { FileChanges } from '../../../mexerica/approvals/FileChanges'
 import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
 import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
@@ -208,7 +209,11 @@ export function ToolPartView({
                 {ottoApprovalShowsPost(part.toolName) ? (
                   <OttoApprovalPost input={part.input} />
                 ) : (
-                  input !== undefined && <CodeSection label={t('Input')} value={input} />
+                  input !== undefined &&
+                  !asks.changes && <CodeSection label={t('Input')} value={input} />
+                )}
+                {asks.changes && part.state !== 'approval-requested' && (
+                  <FileChanges changes={asks.changes} />
                 )}
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />
@@ -235,6 +240,7 @@ export function ToolPartView({
                 {asks.line}
               </p>
             )}
+            {asks.changes && <FileChanges changes={asks.changes} />}
             {asks.command && !commandTool && (
               <div className="mt-2">
                 <CodeSection label={t('Command|noun')} value={asks.command} />

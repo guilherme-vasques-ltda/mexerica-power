@@ -216,6 +216,7 @@ flowchart LR
 | [`apps/extension`](apps/extension/README.md)                   | Apache-2.0                                                 | Extensão Mexerica para Chrome                                            |
 | [`apps/whatsapp-bridge`](apps/whatsapp-bridge/README.md)       | **GPL-3.0-only** ([LICENSE](apps/whatsapp-bridge/LICENSE)) | Ponte do WhatsApp Web em processo separado, ligada por socket Unix local |
 | [`packages/comment-anchor`](packages/comment-anchor/README.md) | Apache-2.0                                                 | Âncora dos comentários dos entregáveis, a mesma no Desktop e no servidor |
+| `packages/file-changes`                                        | Apache-2.0                                                 | Arquivos que uma autorização pede para mudar, no Desktop e no servidor   |
 | [`packages/design-tokens`](packages/design-tokens/README.md)   | Apache-2.0                                                 | Tokens de design compartilhados pelas superfícies                        |
 | [`packages/mexeriquinhas`](packages/mexeriquinhas/README.md)   | Apache-2.0                                                 | Catálogo de papéis e arte 3D dos avatares dos Bots                       |
 | `packages/personal-areas`                                      | Apache-2.0                                                 | Tipos compartilhados de Minhas tarefas, Pessoas e Notas                  |

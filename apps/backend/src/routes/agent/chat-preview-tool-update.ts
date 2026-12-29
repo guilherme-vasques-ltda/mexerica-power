@@ -146,6 +146,7 @@ export function handlePreviewToolUpdate(
       hidden,
       ...(classic ? { mcpToolName: classic } : {}),
       ...(mcpToolId ? { mcpToolId } : {}),
+      ...(known?.fileChanges ? { fileChanges: known.fileChanges } : {}),
       ...attribution,
     })
     if (!lookup) log.record(update.toolCallId, classic ?? name, shownInput ?? {})
@@ -159,6 +160,11 @@ export function handlePreviewToolUpdate(
       })
     }
   }
+  // Mexerica: the latest notice of what the call changes stands alone.
+  const fileChanges = update.acpCall?.fileChanges
+  const state = log.states.get(update.toolCallId)
+
+  if (fileChanges && state) log.states.set(update.toolCallId, { ...state, fileChanges })
   // A runtime can stamp the spawning call on a later update than the one that
   // recorded the step, so attribution is merged even when the fields above are
   // unchanged.
