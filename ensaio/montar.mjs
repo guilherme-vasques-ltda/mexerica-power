@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 const old = join(root, '..', 'v183')
-const out = join(root, '..', 'prova')
+const out = process.env.PROVA ?? join(root, '..', 'prova')
 const mac = process.platform === 'darwin'
 const target = mac ? 'darwin-arm64' : 'win32-x64'
 const run = (cmd, args, cwd) => {

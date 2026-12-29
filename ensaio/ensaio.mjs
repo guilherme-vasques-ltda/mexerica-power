@@ -1,14 +1,14 @@
 // Ensaio descartável da transição: 0.183.0 -> 0.185.0 pelo canal antigo, depois canal novo.
 import { execFileSync, spawn } from 'node:child_process'
 import { createPrivateKey, sign } from 'node:crypto'
-import { appendFileSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const root = resolve(import.meta.dirname, '..')
-const out = join(root, '..', 'prova')
+const out = process.env.PROVA ?? join(root, '..', 'prova')
 const mac = process.platform === 'darwin'
 const FEED = mac ? 'latest-mac.yml' : 'latest.yml'
 const logs = join(root, 'registros')
@@ -70,7 +70,7 @@ const shot = (n) => mac ? sh('screencapture', ['-x', join(logs, n + '.png')]) : 
 let port = 39300
 async function open(env = {}) {
   const p = ++port
-  spawn(exe, [`--remote-debugging-port=${p}`], { env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ...env }, detached: true, stdio: ['ignore', 'ignore', 'ignore'] }).unref()
+  spawn(exe, [`--remote-debugging-port=${p}`], { env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ...env }, detached: true, stdio: ['ignore', openSync(join(logs, `app-${p}.log`), 'a'), openSync(join(logs, `app-${p}.log`), 'a')] }).unref()
   const page = await until('janela do app', async () => (await (await fetch(`http://127.0.0.1:${p}/json`)).json()).find((t) => t.type === 'page' && !t.url.startsWith('devtools')), 120_000)
   const ws = new WebSocket(page.webSocketDebuggerUrl)
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no })
@@ -84,6 +84,13 @@ async function open(env = {}) {
   return { send, evaluate, state: () => evaluate('window.api.updaterGetState()'), check: () => evaluate('window.api.updaterCheck()').catch(() => {}), close: () => ws.close() }
 }
 const ready = (app, v) => until(`${v} pronta`, async () => { const s = await app.state(); return s.kind === 'ready' && s.version === v }, 180_000)
+const shipitNow = (when) => {
+  const cache = join(homedir(), 'Library/Caches/computer.mexerica.desktop.ShipIt')
+  say('  instalador', when, '| instalada', installed(), '| app aberto', running().length, '| pedido', sh('plutil', ['-p', join(cache, 'ShipItState.plist')]).replace(/\s+/g, ' '))
+  say('  pasta', sh('find', [cache, '-maxdepth', '2']).replaceAll(cache, '').replace(/\n/g, ' '))
+  for (const n of sh('find', [cache, '-maxdepth', '1', '-name', 'update.*']).split('\n').filter(Boolean)) say('  pacote', n.split('/').pop(), sh('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(n, 'Mexerica.app/Contents/Info.plist')]))
+  say('  registro do instalador', sh('tail', ['-n', '25', join(cache, 'ShipIt_stderr.log')]))
+}
 const became = (v, ms = 180_000) => until(`instalar ${v}`, () => installed() === v, ms)
 const only = (v) => { if (installed() !== v) throw new Error(`esperava ${v} e está ${installed()}`) }
 const quit = async (app) => {
@@ -99,6 +106,9 @@ const step = async (name, f) => {
 }
 async function install(v) {
   await kill()
+  rmSync(join(data, 'mexerica-update-feed.json'), { force: true })
+  rmSync(join(data, 'update-restart.json'), { force: true })
+  if (mac) sh('launchctl', ['remove', 'computer.mexerica.desktop.ShipIt'])
   rmSync(appDir, { recursive: true, force: true })
   if (mac) { rmSync(join(homedir(), 'Library/Caches/computer.mexerica.desktop.ShipIt'), { recursive: true, force: true }); mkdirSync(join(homedir(), 'Applications'), { recursive: true }); execFileSync('ditto', ['-x', '-k', join(out, v, `Mexerica-${v}-arm64.zip`), join(homedir(), 'Applications')]) }
   else execFileSync(join(out, v, `Mexerica-${v}-x64.exe`), ['/S'])
@@ -183,7 +193,10 @@ if (mac) {
     const app = await prepared()
     site.novo = '0.185.2'
     await app.check(); await ready(app, '0.185.2'); await sleep(5000)
-    await quit(app); await became('0.185.2', 60_000)
+    shipitNow('antes de fechar')
+    await quit(app)
+    for (const s of [10, 30, 60, 120]) { await sleep(s === 10 ? 10_000 : s * 500); shipitNow(`~${s}s depois de fechar`); if (installed() === '0.185.2') break }
+    only('0.185.2')
   })
   await step('7. Mac: versão cancelada com o app aberto avisa, e ao abrir consulta de novo', async () => {
     let app = await prepared()
