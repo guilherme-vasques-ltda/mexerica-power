@@ -196,13 +196,48 @@ describe('only the iPhone and iPad, and only when turned on', () => {
 
   test('a message is refused by the model the agent runs on, and never by another app', async () => {
     const bot = { sessionId: 'bot' } as AgentConversation
-    const send = (model: string | undefined) => (c: Context) =>
-      assertConversationModel(c, bot, 'u', () => Promise.resolve(model), known)
+    const send = (id: string | undefined, name?: string) => (c: Context) =>
+      assertConversationModel(
+        c,
+        bot,
+        'u',
+        () => Promise.resolve(id ? { id, name } : undefined),
+        known,
+      )
 
     expect(await from(IOS, send('mexerica-other-1/x'))).toBe('model_not_on_ios')
     expect(await from(IOS, send('openrouter/maker/common'))).toBeUndefined()
     expect(await from(IOS, send(undefined))).toBeUndefined()
+    // Some say it only in the name the list shows.
+    expect(await from(IOS, send('maker/x1', 'X1 Uncensored'))).toBe('model_not_on_ios')
+    expect(await from(IOS, send('maker/x1', 'X1'))).toBeUndefined()
+    expect(await from('nuphos-desktop/1', send('maker/x1', 'X1 Uncensored'))).toBeUndefined()
     expect(await from('nuphos-android/1', send('mexerica-other-1/x'))).toBeUndefined()
+  })
+
+  test('the name comes from what the session last reported, without asking its computer', async () => {
+    const running = (name: string) => (c: Context) =>
+      assertConversationModel(
+        c,
+        {
+          sessionId: 'bot',
+          claudeCodePreview: {
+            sessionConfig: [
+              {
+                id: 'model',
+                name: 'Model',
+                kind: 'model',
+                currentValue: 'maker/x1',
+                options: [{ value: 'maker/x1', name }],
+              },
+            ],
+          },
+        } as unknown as AgentConversation,
+        'u',
+      )
+
+    expect(await from(IOS, running('X1 Uncensored'))).toBe('model_not_on_ios')
+    expect(await from(IOS, running('X1'))).toBeUndefined()
   })
 
   test('“Other compatible AI” is neither offered nor taken there', async () => {
