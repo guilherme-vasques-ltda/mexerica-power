@@ -59,9 +59,13 @@ export function needsConfirmationReview(
   row: ConfirmationReceipt,
   run: { attempt: number; round?: number },
   stageKey: string,
+  now: Date,
+  sourceRevision: number | undefined,
 ): boolean {
   return (
     row.stageKey === stageKey &&
+    row.sourceRevision === sourceRevision &&
+    row.expiresAt > now &&
     row.status === 'needs_review' &&
     row.review?.attempt === run.attempt &&
     row.review.round === (run.round ?? 0)

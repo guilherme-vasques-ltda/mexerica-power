@@ -3,6 +3,7 @@ import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 
 import { cancelledStageView } from './cancel'
 import { presentConfirmation } from './confirmation/present'
+import { liveConfirmationSource } from './confirmation/source'
 import { failureView } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
 
@@ -61,6 +62,7 @@ export function presentRun(
   now: Date,
   viewer: RunViewer,
   queueWait?: QueueWait,
+  sourceRevision?: number,
 ) {
   const viewerId = viewer.userId
   const hidden = isRepairPrivate(workflowRun, viewerId)
@@ -94,7 +96,7 @@ export function presentRun(
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
     failure,
-    ...presentConfirmation(workflowRun, viewer, !hidden),
+    ...presentConfirmation(workflowRun, viewer, !hidden, now, sourceRevision),
     setAside: (workflowRun.setAside ?? []).map(({ stageKey, choice }) => ({ stageKey, choice })),
     stepBots: (workflowRun.stepBots ?? []).map(({ stageKey, sessionId, userId }) => ({
       stageKey,
@@ -108,4 +110,31 @@ export function presentRun(
     createdAt: workflowRun.createdAt.toISOString(),
     updatedAt: workflowRun.updatedAt.toISOString(),
   }
+}
+
+/** Resolve the current source before showing a buffered confirmation as usable. */
+export async function presentLiveRun(
+  run: WorkflowRun,
+  now: Date,
+  viewer: RunViewer,
+  queueWait?: QueueWait,
+) {
+  const stage = run.definitionSnapshot.stages[run.stageIndex]
+  const source =
+    stage?.kind === 'confirmation_wait' &&
+    ['queued', 'running'].includes(run.status) &&
+    !isRepairPrivate(run, viewer.userId) &&
+    run.confirmationReceipts?.some(
+      (row) =>
+        row.stageKey === stage.key && (row.status === 'received' || row.status === 'needs_review'),
+    )
+      ? await liveConfirmationSource(
+          stage.triggerId,
+          run.teamId,
+          run.definitionSnapshot.createdBy,
+          now,
+        )
+      : null
+
+  return presentRun(run, now, viewer, queueWait, source ? (source.configRevision ?? 0) : undefined)
 }

@@ -13,10 +13,10 @@ import { webhooksRoutes } from '@/routes/webhooks'
 
 import { removeAccess, seedProject, seedTeam } from '../access-test-support'
 import { setStageRunners, resetStageRunners } from '../ports'
-import { presentRun } from '../present'
+import { presentLiveRun, presentRun } from '../present'
 import { recover } from '../recovery'
 import { workflowStageRunners } from '../runners'
-import { cancelRun, createWorkflow, pauseRun, resumeRun, startRun } from '../service'
+import { cancelRun, createWorkflow, decide, pauseRun, resumeRun, startRun } from '../service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from '../store'
 import { sweepWorkflows } from '../sweeper'
 
@@ -105,7 +105,7 @@ async function freshWorker(action: string) {
   expect(code, errors).toBe(0)
 }
 
-async function runFor(request: string, before = false) {
+async function runFor(request: string, before = false, sendBack = false) {
   const notice = {
     key: 'notice',
     kind: 'notify',
@@ -130,7 +130,15 @@ async function runFor(request: string, before = false) {
           event: 'order.confirmed',
           timeoutMinutes: 1,
         },
-        { ...notice, key: 'finish', title: 'Finish', message: 'Fictional order continued' },
+        sendBack
+          ? {
+              key: 'approval',
+              kind: 'human_approval',
+              title: 'Review',
+              prompt: 'Proceed?',
+              onReject: 'confirmation',
+            }
+          : { ...notice, key: 'finish', title: 'Finish', message: 'Fictional order continued' },
       ],
     },
     at(0),
@@ -428,5 +436,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
       presentRun(retried, at(4000), { userId, canDecide: true }).confirmationWait?.status,
     ).toBe('waiting')
     await cancelRun(teamId, run._id.toHexString(), at(5000), userId)
+  })
+
+  test('rejecting an approval after a skipped wait opens a new round', async () => {
+    const run = await runFor('482', false, true)
+    const runId = run._id.toHexString()
+
+    await sweepWorkflows(at(1000))
+    expect(
+      await reason(await webhook(run, { deliveryId: 'ambiguous-before-skip', attempt: undefined })),
+    ).toBe('needs_review')
+    const paused = await pauseRun(teamId, runId, at(2000), userId)
+    await recover(teamId, runId, userId, { choice: 'skip', version: paused.version }, at(3000))
+    expect(await status(run)).toMatchObject({ stageIndex: 1, status: 'waiting_approval' })
+    await decide(teamId, runId, userId, 'reject', true, at(4000))
+    await sweepWorkflows(at(5000))
+    expect(await status(run)).toMatchObject({
+      stageIndex: 0,
+      status: 'running',
+      attempt: 0,
+      round: 1,
+    })
+    expect(await reason(await webhook(run, { deliveryId: 'late-exact' }))).toBe('closed_attempt')
+    expect(
+      await reason(await webhook(run, { deliveryId: 'late-partial', attempt: undefined })),
+    ).toBe('closed_attempt')
+    expect(await reason(await webhook(run, { deliveryId: 'new-exact', round: 1 }))).toBe('received')
+    await sweepWorkflows(at(30_000))
+    expect(await status(run)).toMatchObject({ stageIndex: 1, status: 'waiting_approval', round: 1 })
+    await cancelRun(teamId, runId, at(31_000), userId)
+  })
+
+  test('a source change removes the received state and invalidates ambiguous receipts', async () => {
+    const exact = await runFor('482')
+    const ambiguous = await runFor('482')
+    const viewer = { userId, canDecide: true }
+
+    await sweepWorkflows(at(1000))
+    expect(await reason(await webhook(exact, { deliveryId: 'rotated-exact' }))).toBe('received')
+    expect(
+      (await presentLiveRun((await status(exact))!, at(2000), viewer)).confirmationWait?.status,
+    ).toBe('received')
+    expect(
+      await reason(
+        await webhook(ambiguous, { deliveryId: 'rotated-ambiguous', attempt: undefined }),
+      ),
+    ).toBe('needs_review')
+    await agentTriggers().updateOne({ _id: triggerId }, { $inc: { configRevision: 1 } })
+    expect(
+      (await presentLiveRun((await status(exact))!, at(3000), viewer)).confirmationWait?.status,
+    ).toBe('waiting')
+    expect(
+      (await presentLiveRun((await status(ambiguous))!, at(3000), viewer)).confirmationWait?.status,
+    ).toBe('waiting')
+    await sweepWorkflows(at(30_000))
+    for (const row of [exact, ambiguous]) {
+      expect(await status(row)).toMatchObject({ status: 'running', stageIndex: 0 })
+      await cancelRun(teamId, row._id.toHexString(), at(31_000), userId)
+    }
+  })
+
+  test('an ambiguous notice that expires before review leaves the run waiting', async () => {
+    const run = await runFor('482')
+    const expiry = new Date(Date.now() + 2000)
+
+    await sweepWorkflows(at(1000))
+    expect(
+      await reason(
+        await webhook(run, {
+          deliveryId: 'expired-ambiguous',
+          attempt: undefined,
+          expiresAt: expiry.toISOString(),
+        }),
+      ),
+    ).toBe('needs_review')
+    const after = new Date(expiry.getTime() + 1)
+    expect(
+      (await presentLiveRun((await status(run))!, after, { userId, canDecide: true }))
+        .confirmationWait?.status,
+    ).toBe('waiting')
+    await sweepWorkflows(after)
+    expect(await status(run)).toMatchObject({ status: 'running', stageIndex: 0 })
+    await cancelRun(teamId, run._id.toHexString(), after, userId)
   })
 })

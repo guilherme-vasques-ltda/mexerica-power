@@ -25,11 +25,13 @@ function receiptStatus(
   if (Date.parse(notice.expiresAt) <= receivedAt.getTime()) return 'expired'
   if (!OPEN_RUN_STATUSES.includes(run.status) || run.status === 'paused' || index < run.stageIndex)
     return 'closed_attempt'
-  if (notice.attempt === undefined || notice.round === undefined) return 'needs_review'
-  if (notice.round !== (run.round ?? 0)) return 'closed_attempt'
   const current = index === run.stageIndex
 
-  if (notice.attempt !== (current ? run.attempt : 0)) return 'closed_attempt'
+  if (
+    (notice.round !== undefined && notice.round !== (run.round ?? 0)) ||
+    (notice.attempt !== undefined && notice.attempt !== (current ? run.attempt : 0))
+  )
+    return 'closed_attempt'
   if (
     current &&
     run.status === 'running' &&
@@ -38,7 +40,7 @@ function receiptStatus(
   )
     return 'expired'
 
-  return 'received'
+  return notice.attempt === undefined || notice.round === undefined ? 'needs_review' : 'received'
 }
 
 export async function receiveConfirmation(

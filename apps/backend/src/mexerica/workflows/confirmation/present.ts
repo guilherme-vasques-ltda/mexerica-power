@@ -33,6 +33,8 @@ export function presentConfirmation(
   run: WorkflowRun,
   viewer: RunViewer,
   visible: boolean,
+  now: Date,
+  sourceRevision?: number,
 ): ConfirmationView {
   if (!visible || !run.confirmationRequest) return {}
   const stage = run.definitionSnapshot.stages[run.stageIndex]
@@ -49,8 +51,14 @@ export function presentConfirmation(
     .sort((a, b) => a.receivedAt.localeCompare(b.receivedAt))
   const active =
     stage?.kind === 'confirmation_wait' && ['queued', 'running', 'paused'].includes(run.status)
-  const hasCurrent = stage && receipts.some((row) => receiptFitsWait(row, run, stage.key))
-  const review = stage && receipts.some((row) => needsConfirmationReview(row, run, stage.key))
+  const hasCurrent =
+    stage &&
+    receipts.some(
+      (row) => row.sourceRevision === sourceRevision && receiptFitsWait(row, run, stage.key),
+    )
+  const review =
+    stage &&
+    receipts.some((row) => needsConfirmationReview(row, run, stage.key, now, sourceRevision))
   const status =
     run.reason === CONFIRMATION_REASON
       ? 'expired'

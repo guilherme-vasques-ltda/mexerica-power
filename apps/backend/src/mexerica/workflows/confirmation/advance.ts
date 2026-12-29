@@ -21,15 +21,17 @@ export async function runConfirmationWait(run: WorkflowRun, stage: ConfirmationS
   if (!config.mexericaWorkflowConfirmations) return false
   const receipts = run.confirmationReceipts ?? []
   const eligible = receipts.filter((row) => receiptFitsWait(row, run, stage.key))
-  const source =
-    eligible.length > 0
-      ? await liveConfirmationSource(
-          stage.triggerId,
-          run.teamId,
-          run.definitionSnapshot.createdBy,
-          now,
-        )
-      : null
+  const source = receipts.some(
+    (row) =>
+      row.stageKey === stage.key && (row.status === 'received' || row.status === 'needs_review'),
+  )
+    ? await liveConfirmationSource(
+        stage.triggerId,
+        run.teamId,
+        run.definitionSnapshot.createdBy,
+        now,
+      )
+    : null
   const match = source
     ? eligible.find((row) => row.sourceRevision === (source.configRevision ?? 0))
     : undefined
@@ -49,7 +51,15 @@ export async function runConfirmationWait(run: WorkflowRun, stage: ConfirmationS
     )
   }
   const expired = !run.stageDeadlineAt || run.stageDeadlineAt <= now
-  const review = receipts.some((row) => needsConfirmationReview(row, run, stage.key))
+  const review = receipts.some((row) =>
+    needsConfirmationReview(
+      row,
+      run,
+      stage.key,
+      now,
+      source ? (source.configRevision ?? 0) : undefined,
+    ),
+  )
 
   if (expired || review) {
     const reason = expired ? CONFIRMATION_REASON : CONFIRMATION_REVIEW
