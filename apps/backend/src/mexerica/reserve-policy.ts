@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 
+import type { BotRuntime } from '@/lib/agent/bot-presence'
 import type { TriggerActor } from '@/lib/agent/trigger-access'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { RuntimeQuota } from '@/lib/claude-code-preview/runtime-quota-shape'
@@ -64,6 +65,21 @@ export function resetFor(quota: RuntimeQuota, percent: number, now: Date) {
   if (times.some((t) => !Number.isFinite(t) || t <= now.getTime())) return null
 
   return times.length ? new Date(Math.max(...times)) : 'ready'
+}
+
+/** Only a dated reading from the same local account can justify a balance wait. */
+export function runtimeReserve(source: BotRuntime | null | undefined, percent: number, now: Date) {
+  const instance = source?.instance
+  const quota = source?.quota
+  const local = instance?.local
+
+  if (!instance || !quota || !local?.online || local.signedIn === false) return
+  if (!local.usageAt || quota.fetchedAt !== local.usageAt) return
+  const account = quota.accountKey ?? local.accountKey
+
+  if (!account || (local.accountKey && local.accountKey !== account)) return
+
+  return { account, runtime: instance.id, reset: resetFor(quota, percent, now) }
 }
 
 export function canResume(

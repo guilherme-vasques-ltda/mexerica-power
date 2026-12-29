@@ -269,6 +269,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
     expect((await load()).reserveWait).toBeUndefined()
   })
 
+  test('a resumed turn that runs and fails follows the ordinary failure counter', async () => {
+    await agentTriggers().insertOne({ ...hold, consecutiveFailures: 2, failingSince: slot })
+    const failed = () =>
+      resumeReservedFire(
+        hold,
+        slot.getTime(),
+        async () => ({ sessionId: 'session', run: Promise.reject(new Error('turn failed')) }),
+        balance,
+        () => until,
+      )
+
+    await expect(failed()).rejects.toThrow('turn failed')
+    expect(await load()).toMatchObject({ consecutiveFailures: 3, enabled: true })
+    expect((await load()).reserveWait).toBeUndefined()
+    await failed()
+    expect((await load()).consecutiveFailures).toBe(3)
+  })
+
   test('a changed account cancels and an expired wait fails without delivering', async () => {
     await agentTriggers().insertOne(hold)
     let deliveries = 0

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
-import { canResume, readReserve, reserveView, resetFor } from './reserve-policy'
+import { canResume, readReserve, reserveView, resetFor, runtimeReserve } from './reserve-policy'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 import type { RuntimeQuota } from '@/lib/claude-code-preview/runtime-quota-shape'
 
 const slot = new Date('2026-01-01T13:00:00Z')
@@ -30,6 +31,24 @@ test('only the selected reserve with a known current reset delays a read', () =>
     resetFor({ ...quota, windows: quota.windows.map((w) => ({ ...w, resetsAt: null })) }, 10, slot),
   ).toBeNull()
 })
+test('balance needs a report time and a matching known account', () => {
+  const presence = { online: true, signedIn: true, accountKey: 'a' }
+  const runtime = (local: object) => ({ id: 'r', local }) as RuntimeInstance
+  const usage = { ...quota, accountKey: 'a' }
+
+  expect(runtimeReserve({ instance: runtime(presence), quota: usage }, 10, slot)).toBeUndefined()
+  const instance = runtime({ ...presence, usageAt: usage.fetchedAt })
+
+  expect(runtimeReserve({ instance, quota: usage }, 10, slot)).toEqual({
+    account: 'a',
+    runtime: 'r',
+    reset: until,
+  })
+  expect(
+    runtimeReserve({ instance, quota: { ...usage, accountKey: 'before' } }, 10, slot),
+  ).toBeUndefined()
+})
+
 test('same account and version, renewed and inside the window', () => {
   const current = { account: 'a', runtime: 'r', revision: 4, reset: 'ready' as const }
 

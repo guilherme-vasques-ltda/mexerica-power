@@ -6,8 +6,9 @@ import { logEvent } from '@/lib/observability'
 
 import { standingAutomation } from './automation-permissions/automation'
 import { listPermissions } from './automation-permissions/store'
-import { canResume, resetFor } from './reserve-policy'
+import { canResume, runtimeReserve } from './reserve-policy'
 import { enqueueResume, logRecoveryError, reserveRetryMs } from './reserve-recovery'
+import { countingTriggerFailures } from './trigger-auto-pause'
 import { newestFireOf } from './trigger-start-schedules'
 import { nextFireAt } from './trigger-box-prewake'
 
@@ -19,15 +20,7 @@ const leaseMs = 120_000
 
 type Fire = ReturnType<typeof newestFireOf>
 
-async function reading(
-  trigger: AgentTrigger,
-  triggerId: string,
-  percent: number,
-  now: Date,
-): Promise<
-  | { account: string; runtime: string; revision: number; reset: ReturnType<typeof resetFor> }
-  | undefined
-> {
+async function reading(trigger: AgentTrigger, triggerId: string, percent: number, now: Date) {
   const { teamId, userId } = trigger
 
   if (!teamId || trigger.itemJobs || trigger.precheck || trigger.scheduledGate?.kind === 'exec')
@@ -44,23 +37,9 @@ async function reading(
     return
   if ((await listPermissions(scope)).some((p) => p.basis === active.basis)) return
   const [source] = await botRuntimes(teamId, [active.conversation])
-  const account = source?.quota?.accountKey ?? source?.instance?.local?.accountKey
+  const measured = runtimeReserve(source, percent, now)
 
-  if (
-    !source?.quota ||
-    !source.instance ||
-    !account ||
-    !source.instance.local?.online ||
-    source.instance.local.signedIn === false
-  )
-    return
-
-  return {
-    account,
-    runtime: source.instance.id,
-    revision: trigger.configRevision ?? 0,
-    reset: resetFor(source.quota, percent, now),
-  }
+  return measured && { ...measured, revision: trigger.configRevision ?? 0 }
 }
 
 /** A reservation is an owner preference, never a grant. A delayed job alone is not permission to run. */
@@ -235,7 +214,9 @@ export async function resumeReservedFire(
     logRecoveryError(error)
   }
   if (run) {
-    await run
+    const acceptedRun = run
+
+    await countingTriggerFailures(_id.toHexString(), () => acceptedRun)
 
     return
   }
