@@ -4,8 +4,8 @@ import Foundation
 enum AgeAnswer: Equatable, Sendable {
     /// The law where the person lives does not ask for it.
     case notRequired
-    /// The lowest age of the range; nil is the youngest one, which has none.
-    case from(Int?)
+    /// The age the range starts at, none for the youngest one, and the age it stops before, none for the oldest.
+    case range(from: Int?, to: Int?)
     case declined
     /// An older system, no connection or an account without a range.
     case unavailable
@@ -22,6 +22,8 @@ struct AgeCheckPolicy: Sendable {
     /// One of `gates`.
     var minimumAge = 16
     var places = Places.whereTheLawAsks
+    /// The system can use the ranges of the local law instead of `gates`, so one may hold the minimum age inside it.
+    var whenRangeCrosses = WithoutAnswer.opens
     var whenDeclined = WithoutAnswer.opens
     var whenUnavailable = WithoutAnswer.opens
 
@@ -32,9 +34,14 @@ struct AgeCheckPolicy: Sendable {
     func verdict(_ answer: AgeAnswer) -> Verdict {
         switch answer {
         case .notRequired: .opens
-        case .from(let age): (age ?? 0) >= minimumAge ? .opens : .tooYoung
-        case .declined: whenDeclined == .opens ? .opens : .unconfirmed
-        case .unavailable: whenUnavailable == .opens ? .opens : .unconfirmed
+        case .range(let from?, _) where from >= minimumAge: .opens
+        case .range(_, let to?) where to <= minimumAge: .tooYoung
+        case .range(nil, nil): .tooYoung
+        case .range: verdict(whenRangeCrosses)
+        case .declined: verdict(whenDeclined)
+        case .unavailable: verdict(whenUnavailable)
         }
     }
+
+    private func verdict(_ choice: WithoutAnswer) -> Verdict { choice == .opens ? .opens : .unconfirmed }
 }
