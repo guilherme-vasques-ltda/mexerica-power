@@ -1,6 +1,8 @@
 import { parseArea } from './area-contract.ts'
+import { parseProjectCapabilities } from './capabilities.ts'
 import { parseNotes, parseProject } from './contract.ts'
 
+import type { ProjectCapabilities } from './capabilities.ts'
 import type { NoteDraft, ProjectDraft, ProjectNote, ServerProject } from './contract.ts'
 import type { AnyProjectOperation } from '../../../shared/mexerica/project-folders.ts'
 import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contract.ts'
@@ -37,93 +39,13 @@ export function project(value: unknown): ServerProject {
   return parsed
 }
 
-/**
- * Whether this team's server keeps projects. An old one answers 404 and reads as no, so the app
- * keeps its local folders only.
- */
-export type ProjectCapabilities = {
-  projects: boolean
-  notes: boolean
-  privateNotes: boolean
-  decisions?: boolean
-  decisionWrites?: boolean
-  /** The Projects area with groups (MEP-620); off unless the server says so. */
-  area: boolean
-  /** The page that lists and manages every project (MEP-1293). */
-  management: boolean
-  /** Each computer's folders of a project, and their states (MEP-1314). */
-  folders: boolean
-  /** A repository can stay linked while Bots stop getting it. */
-  reposForBots: boolean
-  categories: boolean
-  /** A project may point to a folder of the team's Drive (MEP-1608). */
-  driveFolder: boolean
-  /** Each project opens on its own Bot (MEP-1974). */
-  bot: boolean
-  /** A project keeps rules, in force or as drafts (MEP-1974). */
-  rules: boolean
-  /** Project deliverables (MEP-1296); the three below need this one too. */
-  deliverables: boolean
-  /** A cited deliverable is read with the citer's access (MEP-1308). */
-  deliverableMentions: boolean
-  deliverableComments: boolean
-  /** Versions and a trash (MEP-1307). */
-  deliverableHistory: boolean
-  deliverableApprovals?: boolean
-  /** Project workflows (MEP-1389). */
-  workflows: boolean
-}
+export type { ProjectCapabilities } from './capabilities.ts'
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
   try {
-    const value = (await request(teamId, { kind: 'capabilities' })) as Record<
-      string,
-      unknown
-    > | null
-
-    const deliverables = value?.deliverables === 1
-
-    return {
-      projects: value?.projects === 1,
-      notes: value?.projectNotes === 1,
-      privateNotes: value?.sealedProjectNotes === 1,
-      ...(value?.projectDecisions === 1 ? { decisions: true } : {}),
-      ...(value?.projectDecisionWrites === 1 ? { decisionWrites: true } : {}),
-      area: value?.projectsArea === 1,
-      management: value?.projectManagement === 1,
-      folders: value?.projectFolders === 1,
-      reposForBots: value?.reposForBots === 1,
-      categories: value?.projectCategories === 1,
-      driveFolder: value?.projectDriveFolder === 1,
-      bot: value?.projectBot === 1,
-      rules: value?.projectRules === 1,
-      deliverables,
-      deliverableMentions: deliverables && value.deliverableMentions === 1,
-      deliverableComments: deliverables && value.deliverableComments === 1,
-      deliverableHistory: deliverables && value.deliverableHistory === 1,
-      ...(deliverables && value.deliverableApprovals === 1 ? { deliverableApprovals: true } : {}),
-      workflows: value?.projectWorkflows === 1,
-    }
+    return parseProjectCapabilities(await request(teamId, { kind: 'capabilities' }))
   } catch (error) {
-    if (error instanceof ProjectError && error.status === 404)
-      return {
-        projects: false,
-        notes: false,
-        privateNotes: false,
-        area: false,
-        management: false,
-        folders: false,
-        reposForBots: false,
-        categories: false,
-        driveFolder: false,
-        bot: false,
-        rules: false,
-        deliverables: false,
-        deliverableMentions: false,
-        deliverableComments: false,
-        deliverableHistory: false,
-        workflows: false,
-      }
+    if (error instanceof ProjectError && error.status === 404) return parseProjectCapabilities(null)
     throw error
   }
 }

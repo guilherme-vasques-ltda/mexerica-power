@@ -16,6 +16,7 @@ import {
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { ProjectCommandsDock } from '../../../mexerica/project-workspaces/commands-dock.ts'
 import { WorktreeSelector } from '../../../mexerica/project-workspaces/WorktreeSelector.tsx'
+import { ProjectRulePreview } from '../../../mexerica/projects-area/home/RequestRules'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
 import { openAgentSetup } from '../../../views/onboarding/setup/agentSetupStore'
 
@@ -184,6 +185,15 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
         workspaceControl={workspaceControl}
+        projectRules={
+          teamId && intent?.projectId && c.homeShown ? (
+            <ProjectRulePreview
+              key={`${teamId}:${intent.projectId}`}
+              teamId={teamId}
+              projectId={intent.projectId}
+            />
+          ) : undefined
+        }
         onSend={homeSend}
         outbox={homeDelivery}
         queued={queued}

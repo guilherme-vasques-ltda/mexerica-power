@@ -391,6 +391,16 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       return prepareDecision(as(ana), project._id, proposal, enabled, ready.receipt)
     }
     const first = await save(initial())
+    const task = taskFor(ana, project._id)
+
+    await agentConversations().insertOne({
+      ...task,
+      title: 'Project work',
+      createdAt: at,
+      updatedAt: at,
+    } as never)
+    expect(await projectBlock(task)).not.toContain('R$ 300')
+    expect(await projectDecisionContext(team, task.userId, task.sessionId)).toBe('')
     const currentPolicy = new ObjectId()
     const previousPolicy = new ObjectId()
 
@@ -424,6 +434,7 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       await agentConversations().insertOne(bot as never)
       const context = await projectDecisionContext(team, bot.userId, bot.sessionId)
 
+      expect(context).toContain('within the standing project instructions and rules')
       expect(context).toContain('R$ 300')
       expect(context).toContain('Toda campanha usa público Brasil')
       expect(context).not.toContain('Usar somente público Norte')

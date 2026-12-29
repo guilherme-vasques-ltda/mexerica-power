@@ -1002,6 +1002,8 @@
   "GET /teams/:teamId/mexerica-projects/:projectId/decisions": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/decisions/:decisionId": "member",
   "GET /teams/:teamId/mexerica-projects/:projectId/notes": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/rule-receipt/included/:sessionId": "member",
+  "GET /teams/:teamId/mexerica-projects/:projectId/rule-receipt/preview": "member",
   "GET /teams/:teamId/mexerica-projects/capabilities": "member",
   "GET /teams/:teamId/mexerica-projects/notes/key": "member",
   "GET /teams/:teamId/mexerica-projects/notes/sealed": "member",
