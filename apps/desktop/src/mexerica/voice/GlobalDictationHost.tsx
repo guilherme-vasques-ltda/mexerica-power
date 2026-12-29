@@ -8,6 +8,7 @@ import { t } from '../../i18n'
 import { isLocalMeetingRecording } from '../meetings/localMeetingSession'
 
 import { cancelDictationSession } from './dictationSession'
+import { useKeepsDesktopOpen } from '../desktop-updates/restartActivity'
 import { globalDictation, onDictationNotice } from './globalDictationSession'
 import { microphoneMissingText, onMicrophoneGone } from './microphone'
 
@@ -88,6 +89,8 @@ export function GlobalDictationHost() {
     () => globalDictation.phase(),
     () => globalDictation.phase(),
   )
+
+  useKeepsDesktopOpen(phase !== 'idle')
 
   useEffect(() => {
     const offNotice = onDictationNotice(showNotice)

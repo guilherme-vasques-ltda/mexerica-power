@@ -58,7 +58,7 @@ before(async () => {
   })
   mock.module('../main/window-session.ts', { namedExports: { markAppQuitting: mock.fn() } })
   mock.module('../main/auto-update-electron.ts', {
-    namedExports: { startAutoInstall: mock.fn() },
+    namedExports: { startAutoInstall: mock.fn(), stopAutoInstall: mock.fn() },
   })
   mock.method(globalThis, 'fetch', (url: string) => {
     changelogRequests.push(url)

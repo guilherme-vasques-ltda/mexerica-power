@@ -13,6 +13,7 @@ export function useUpdaterState(): UpdaterState {
   const liveEventsRef = useRef(0)
 
   useEffect(() => {
+    if (!window.api?.onUpdaterStatus || !window.api.updaterGetState) return
     const off = api.onUpdaterStatus((next) => {
       liveEventsRef.current += 1
       setState(next)

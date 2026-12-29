@@ -8,6 +8,9 @@ import type { SupportDraft } from '../../../shared/mexerica/support-chat'
 const drafts = new Map<string, SupportDraft>()
 const listeners = new Set<() => void>()
 
+export const supportDraftPending = () =>
+  [...drafts.values()].some(({ text }) => Boolean(text.trim()))
+
 function read(key: string): SupportDraft {
   const kept = drafts.get(key)
 
