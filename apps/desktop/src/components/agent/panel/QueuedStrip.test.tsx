@@ -90,7 +90,9 @@ test('only primary mouse presses on queue edits preserve an already focused comp
 
     const move = host.querySelector<HTMLButtonElement>('[aria-label="Move up"]')!
     const takeBack = host.querySelector<HTMLButtonElement>('[aria-label="Take back"]')!
-    const steer = host.querySelector<HTMLButtonElement>('[aria-label="Send into the running turn"]')!
+    const steer = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Send into the running turn"]',
+    )!
 
     assert.equal(press(move, 0), true)
     assert.equal(press(takeBack, 0), true)
