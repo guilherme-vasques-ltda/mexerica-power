@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 
+import { normalizeConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
 import { agentConversations, getReadableConversation } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
@@ -33,7 +34,7 @@ export async function workImageAlbum(
     parent.teamId !== teamId ||
     parent.kind === 'channel' ||
     parent.external ||
-    parent.triggerRun ||
+    normalizeConversationTriggerRun(parent.metadata) ||
     isBot(parent)
   )
     throw new AppError(404, 'not_found', 'Work not found')

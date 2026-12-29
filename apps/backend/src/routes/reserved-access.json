@@ -192,6 +192,7 @@
     "DELETE /agent/conversations/:sessionId/participants/:userId",
     "PATCH /agent/conversations/:sessionId/resources/:resourceId/watch",
     "GET /agent/conversations/:sessionId/settings-history",
+    "GET /agent/conversations/:sessionId/work-images",
     "POST /agent/conversations/:sessionId/tool-approvals/:toolCallId",
     "POST /agent/conversations/:sessionId/tool-approvals/:waitId/explain",
     "PATCH /agent/conversations/:sessionId/visibility",

@@ -5,7 +5,12 @@ import { Window } from 'happy-dom'
 import { act } from 'react'
 
 const dom = new Window()
-const browser: Record<string, unknown> = { window: dom, navigator: dom.navigator }
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  localStorage: dom.localStorage,
+}
+
 browser.IS_REACT_ACT_ENVIRONMENT = true
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
@@ -41,7 +46,9 @@ const child = {
 
 test('groups authorized images by conversation, marks arrivals and pages to the source', async () => {
   const host = document.createElement('div')
+
   document.body.append(host)
+
   const root = createRoot(host)
   const requests: unknown[] = []
   const opened: string[] = []
@@ -96,6 +103,7 @@ test('groups authorized images by conversation, marks arrivals and pages to the 
     const section = [...document.querySelectorAll('section')].find((item) =>
       item.textContent?.includes('Direct subtask'),
     )!
+
     assert.match(section.textContent ?? '', /recent\.pngNew/)
     await act(async () => button('Open conversation', section).click())
     assert.deepEqual(opened, ['child'])

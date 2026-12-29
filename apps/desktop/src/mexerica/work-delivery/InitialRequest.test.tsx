@@ -18,6 +18,7 @@ let startAvailable = false
 const text = 'Draw a graph. '.repeat(45) + 'Keep the full line at the very end.'
 
 mock.module('../../api', () => ({
+  isNetworkError: () => false,
   api: {
     agentGetConversation: async (sessionId: string, teamId: string) => ({
       sessionId,
