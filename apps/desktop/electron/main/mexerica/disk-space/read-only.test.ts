@@ -219,9 +219,15 @@ test('each program counts its chats and folders, and which hold work not sent', 
     }
     await utimes(path.join(home, work, 'sent'), new Date(0), new Date(0))
     const start = await snapshot()
-    const report = await scan()
+    const done = await begin()
+
+    await done.finished
+    const report = await done.report()
 
     assert.deepEqual(await snapshot(), start)
+    assert.deepEqual(done.unsentFolders(), {
+      capyWork: ['changed', 'committed', 'main', 'stashed'].map((name) => `${work}/${name}`),
+    })
     const parts = Object.fromEntries(report.items.map((item) => [item.id, item.parts]))
 
     assert.deepEqual(parts.capyWork, { total: 7, idle: 1, outside: 1, unsent: 4, unsure: 1 })
@@ -278,6 +284,7 @@ test('one analysis answers in parts, for everyone who asks, until it ends', asyn
       return {
         id,
         finished,
+        unsentFolders: () => ({ capyWork: ['here'] }),
         report: async () => ({
           ...(await real.report()),
           scan: id,
@@ -295,6 +302,8 @@ test('one analysis answers in parts, for everyone who asks, until it ends', asyn
   end()
   assert.equal((await analyze(1)).measured, 2)
   assert.equal((await analyze(1)).scan, 1)
+  assert.deepEqual(await analyze.unsentFolders(1), { capyWork: ['here'] })
+  assert.deepEqual(await analyze.unsentFolders(9), {})
   assert.equal((await analyze()).scan, 2)
   assert.equal(runs, 2)
 })
@@ -307,11 +316,11 @@ test('it stops when nobody asks any more', async () => {
 
       return begin()
     },
-    { stepMs: 1, leftMs: 20 },
+    { stepMs: 1, leftMs: 500 },
   )
 
   await analyze()
   assert.equal(stop(), false)
-  await new Promise((resolve) => setTimeout(resolve, 40))
+  await new Promise((resolve) => setTimeout(resolve, 600))
   assert.equal(stop(), true)
 })

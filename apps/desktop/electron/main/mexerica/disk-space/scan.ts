@@ -10,7 +10,12 @@ import { AREA_PATHS } from './areas.ts'
 import { IDLE_DAYS, askGit, idleDaysOf, isBare, partsOf, unitOf } from './units.ts'
 
 import type { Stats } from 'node:fs'
-import type { DiskAreaId, DiskItem, DiskReport } from '../../../../shared/mexerica/disk-space.ts'
+import type {
+  DiskAreaId,
+  DiskItem,
+  DiskReport,
+  UnsentFolders,
+} from '../../../../shared/mexerica/disk-space.ts'
 import type { Unit } from './units.ts'
 
 /** Smaller areas are left out: they do not help a full disk. */
@@ -35,6 +40,8 @@ export type Scan = {
   /** What is known so far; the same as the final answer once `finished` resolves. */
   report: () => Promise<DiskReport>
   finished: Promise<void>
+  /** Where the work not sent is, below the home. For this computer's own window, never the server. */
+  unsentFolders: () => UnsentFolders
 }
 
 type Measure = {
@@ -230,6 +237,18 @@ export async function startScan(home: string, options: ScanOptions = {}): Promis
     finished: Promise.all(areas.map(({ id, found }) => measure(found, id, reading))).then(
       () => undefined,
     ),
+    unsentFolders: () =>
+      Object.fromEntries(
+        areas.flatMap(({ id, found }) => {
+          const folders = found.units.flatMap(({ unsentIn }) =>
+            unsentIn ? [path.relative(home, unsentIn)] : [],
+          )
+
+          return folders.length > 0
+            ? [[id, folders.sort((left, right) => left.localeCompare(right))]]
+            : []
+        }),
+      ),
     report: async () => {
       const disk = await statfs(home)
       const items = areas.flatMap(itemOf)

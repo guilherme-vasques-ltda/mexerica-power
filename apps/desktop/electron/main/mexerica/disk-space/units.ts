@@ -1,4 +1,4 @@
-// The chats and project folders inside an area, counted one by one. Only the counts leave here.
+// The chats and project folders inside an area, counted one by one. Only the counts go in the report.
 import path from 'node:path'
 
 import { AREA_PATHS } from './areas.ts'
@@ -16,7 +16,13 @@ export const IDLE_DAYS = 5
 const MAX_REPOSITORIES = 30
 
 /** One chat or one project folder. */
-export type Unit = { newest: number; repositories: Repository[]; unsure: boolean; unsent: boolean }
+export type Unit = {
+  newest: number
+  repositories: Repository[]
+  unsure: boolean
+  /** The first repository found with work that no remote has; never part of the report. */
+  unsentIn?: string
+}
 
 export const idleDaysOf = (newest: number, now: number) =>
   Math.max(0, Math.floor((now - newest) / DAY_MS))
@@ -31,7 +37,7 @@ export function unitOf(units: Unit[], id: DiskAreaId, below: string, stat: Stats
   const { chats, folders } = AREA_PATHS[id]
 
   if (unit || !(chats?.test(below) || (folders?.test(below) && stat.isDirectory()))) return unit
-  const next: Unit = { newest: 0, repositories: [], unsure: false, unsent: false }
+  const next: Unit = { newest: 0, repositories: [], unsure: false }
 
   units.push(next)
 
@@ -43,10 +49,10 @@ export async function askGit(unit: Unit, late: () => boolean) {
 
   if (repositories.length > MAX_REPOSITORIES) unit.unsure = true
   for (const repository of repositories.slice(0, MAX_REPOSITORIES)) {
-    if (late() || unit.unsent) return
+    if (late() || unit.unsentIn) return
     await hasUnsentWork(repository).then(
       (unsent) => {
-        unit.unsent = unsent
+        if (unsent) unit.unsentIn = repository.root
       },
       () => {
         unit.unsure = true
@@ -64,7 +70,7 @@ export function partsOf(id: DiskAreaId, units: Unit[], now: number): DiskParts {
     total: units.length,
     idle,
     outside: units.filter((unit) => unit.repositories.length === 0 && !unit.unsure).length,
-    unsent: units.filter(({ unsent }) => unsent).length,
-    unsure: units.filter(({ unsent, unsure }) => unsure && !unsent).length,
+    unsent: units.filter(({ unsentIn }) => unsentIn).length,
+    unsure: units.filter(({ unsentIn, unsure }) => unsure && !unsentIn).length,
   }
 }

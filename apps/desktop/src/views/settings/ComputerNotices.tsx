@@ -8,7 +8,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { BoxIdleNotice } from '../../mexerica/computers/BoxIdle'
-import { useSeeSpace } from '../../mexerica/specialists/use-maintenance'
+import { useSeeSpace } from '../../mexerica/specialists/use-see-space'
 
 import { canManage } from './agentPresentation'
 import { diskWarning, memoryWarning } from './boxMetricsPresentation'

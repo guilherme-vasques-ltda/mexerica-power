@@ -8,9 +8,16 @@ import { Switch } from '../../components/ui/Switch'
 import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
 
 import { failureText, maintenanceText as text } from './texts'
-import { useMaintenance, useMaintenanceSwitch, useSpaceAnalysis } from './use-maintenance'
+import {
+  useMaintenance,
+  useMaintenanceSwitch,
+  useSpaceAnalysis,
+  useUnsentFolders,
+} from './use-maintenance'
 
-import type { DiskReport, DiskVerdict } from '../../../shared/mexerica/disk-space'
+import { isMeasured } from '../../../shared/mexerica/disk-space'
+
+import type { DiskItem, DiskReport, DiskVerdict } from '../../../shared/mexerica/disk-space'
 import type { AgentDevice } from '../../api/device-types'
 import type { MaintenanceRun } from '../../../shared/mexerica/specialists'
 
@@ -25,7 +32,7 @@ export function MaintenanceDialog({
   onClose,
 }: {
   teamId: string
-  device: Pick<AgentDevice, 'deviceId' | 'label'>
+  device: Device
   onClose: () => void
 }) {
   const state = useMaintenance(teamId)
@@ -91,7 +98,7 @@ export function MaintenanceDialog({
         {on && analysis.isError && (
           <p role="alert">{failureText(parseAtlasError(analysis.error).code, device.label)}</p>
         )}
-        {on && shown && <Report report={shown.report} />}
+        {on && shown && <Report report={shown.report} device={device} />}
         {state.data && state.data.runs.length > 0 && <History runs={state.data.runs} />}
         {state.data && (
           <div className="flex items-center justify-between gap-4">
@@ -124,7 +131,11 @@ function Working({ label, progress }: { label: string; progress?: string }) {
   )
 }
 
-function Report({ report }: { report: DiskReport }) {
+type Device = Pick<AgentDevice, 'deviceId' | 'label'>
+
+function Report({ report, device }: { report: DiskReport; device: Device }) {
+  const folders = useUnsentFolders(device.deviceId, report.scan, isMeasured(report))
+
   return (
     <div className="space-y-4">
       <p className="text-[15px] font-medium tabular-nums">
@@ -151,6 +162,7 @@ function Report({ report }: { report: DiskReport }) {
                         {line}
                       </span>
                     ))}
+                    <FolderDetails item={item} folders={folders?.[item.id]} device={device} />
                   </span>
                   <span className="shrink-0 tabular-nums text-secondary">{text.gain(item)}</span>
                 </li>
@@ -165,6 +177,41 @@ function Report({ report }: { report: DiskReport }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** What the counts mean in Git's words and, on the measured Mac itself, which folders they are. */
+function FolderDetails({
+  item: { parts },
+  folders,
+  device,
+}: {
+  item: DiskItem
+  folders: string[] | undefined
+  device: Device
+}) {
+  if (!parts || !(parts.unsent || parts.outside || parts.unsure)) return null
+
+  return (
+    <details className="mt-0.5 text-[12px] text-tertiary">
+      <summary className="w-fit cursor-pointer text-secondary">{text.details()}</summary>
+      <div className="mt-1 space-y-1">
+        <p>{text.gitWords()}</p>
+        {folders && (
+          <>
+            <p className="text-secondary">{text.unsentHere()}</p>
+            <ul className="space-y-0.5">
+              {folders.map((folder) => (
+                <li key={folder} dir="ltr" className="text-start [overflow-wrap:anywhere]">
+                  ~/{folder}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {!folders && Boolean(parts.unsent) && <p>{text.unsentThere(device.label)}</p>}
+      </div>
+    </details>
   )
 }
 

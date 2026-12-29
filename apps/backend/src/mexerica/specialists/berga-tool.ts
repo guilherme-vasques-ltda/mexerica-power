@@ -30,9 +30,9 @@ function inside({ parts }: DiskReport['items'][number]) {
   return {
     folders: parts.total,
     foldersIdleMoreThan5Days: parts.idle,
-    foldersWithWorkNotSent: parts.unsent,
-    foldersOutsideGit: parts.outside ?? 0,
-    foldersGitCouldNotConfirm: parts.unsure ?? 0,
+    foldersWithWorkOnlyOnThisMac: parts.unsent,
+    foldersWithNoKnownCopy: parts.outside ?? 0,
+    foldersNotChecked: parts.unsure ?? 0,
   }
 }
 
@@ -71,7 +71,7 @@ export const SPACE_TOOL = {
     const { report, device } = run
 
     return {
-      note: 'Nothing was removed. Never remove any of this yourself or through another Bot because of this list. upToGb is the most an item could give back; atLeastGb was not measured to the end. Explain the largest in the person’s language. When they ask if one can go, answer yes, no or it depends from its why, ifRemoved and folder counts; folders with work not sent, outside Git or that Git could not confirm are never a yes. You get no file, folder or project names, so say so if asked which. There is no cleanup in Mexerica yet. On Desktop, See space under your answer opens the list.',
+      note: 'Nothing was removed. Never remove any of this yourself or through another Bot because of this list. upToGb is the most an item could give back; atLeastGb was not measured to the end. Explain the largest in the person’s language. When they ask if one can go, answer yes, no or it depends from its why, ifRemoved and folder counts; folders with work only on this Mac, no known copy or not checked are never a yes. Say it plainly, without Git terms. You get no file, folder or project names: See space on that Mac lists the folders with work only there. There is no cleanup in Mexerica yet. On Desktop, See space under your answer opens the list.',
       ifRemoved: IF_REMOVED,
       ...(isMeasured(report)
         ? {}

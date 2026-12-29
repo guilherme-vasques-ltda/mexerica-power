@@ -181,9 +181,9 @@ test('Berga tells chats and folders apart, by counts and never by name', async (
     ifRemoved: 'files',
     folders: 9,
     foldersIdleMoreThan5Days: 6,
-    foldersWithWorkNotSent: 2,
-    foldersOutsideGit: 3,
-    foldersGitCouldNotConfirm: 1,
+    foldersWithWorkOnlyOnThisMac: 2,
+    foldersWithNoKnownCopy: 3,
+    foldersNotChecked: 1,
   })
   expect(items[1]).toMatchObject({ chats: 4, chatsIdleMoreThan5Days: 3 })
   expect(items[1]).not.toHaveProperty('folders')

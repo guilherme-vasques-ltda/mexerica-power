@@ -2,7 +2,7 @@ import { homedir } from 'node:os'
 
 import { startScan } from './scan.ts'
 
-import type { DiskReport } from '../../../../shared/mexerica/disk-space.ts'
+import type { DiskReport, UnsentFolders } from '../../../../shared/mexerica/disk-space.ts'
 import type { Scan } from './scan.ts'
 
 /** How long one request waits before it answers with what is known so far. */
@@ -35,7 +35,7 @@ export function diskAnalyzer(
     return next
   }
 
-  return async (wanted?: number): Promise<DiskReport> => {
+  const analyze = async (wanted?: number): Promise<DiskReport> => {
     const left = current && Date.now() - current.askedAt > leftMs
     const known = current && !left ? await current.scan : undefined
 
@@ -53,6 +53,14 @@ export function diskAnalyzer(
 
     return scan.report()
   }
+  /** Empty when that analysis was not made by this app since it opened. */
+  const unsentFolders = async (wanted: number): Promise<UnsentFolders> => {
+    const scan = await current?.scan
+
+    return scan?.id === wanted ? scan.unsentFolders() : {}
+  }
+
+  return Object.assign(analyze, { unsentFolders })
 }
 
 export const analyzeDisk = diskAnalyzer()

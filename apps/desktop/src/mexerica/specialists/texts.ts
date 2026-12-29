@@ -9,7 +9,7 @@ import type {
 
 const cache = (name: string) => t('{name} cache', { name })
 const chats = (name: string) => t('{name} chats', { name })
-const worktrees = (name: string) => t('{name} worktrees', { name })
+const copies = (name: string) => t('{name} project copies', { name })
 const rest = (name: string) => t('Other {name} files', { name })
 const machine = (name: string) => t('{name} virtual machine', { name })
 const models = (name: string) => t('AI models from {name}', { name })
@@ -33,17 +33,17 @@ const AREAS: Record<DiskAreaId, () => string> = {
   otherCaches: () => t('Caches of other apps'),
   downloads: () => t('Downloads'),
   xcodeArchives: () => t('Apps archived in Xcode'),
-  capyWorktrees: () => worktrees('Capy'),
+  capyWorktrees: () => copies('Capy'),
   capyWork: () => t('{name} work folders', { name: 'Capy' }),
   capy: () => rest('Capy'),
   codexChats: () => chats('Codex'),
-  codexWorktrees: () => worktrees('Codex'),
+  codexWorktrees: () => copies('Codex'),
   codex: () => rest('Codex'),
   claudeChats: () => chats('Claude Code'),
-  claudeWorktrees: () => worktrees('Claude Code'),
+  claudeWorktrees: () => copies('Claude Code'),
   claude: () => rest('Claude'),
   cursorChats: () => chats('Cursor'),
-  cursorWorktrees: () => worktrees('Cursor'),
+  cursorWorktrees: () => copies('Cursor'),
   cursor: () => rest('Cursor'),
   devinChats: () => chats('Devin'),
   devin: () => rest('Devin'),
@@ -84,7 +84,10 @@ function age(days: number) {
   return t('Days without changes: {count}', { count: number.format(days) })
 }
 
-/** How many chats or project folders are inside, and what Git says of the folders. */
+const counted = (many: number | undefined, line: (values: { count: string }) => string) =>
+  many ? [line({ count: number.format(many) })] : []
+
+/** How many chats or project folders are inside, and what the person could lose with the folders. */
 function parts({ parts: inside }: DiskItem): string[] {
   if (!inside) return []
   const count = { total: number.format(inside.total), idle: number.format(inside.idle) }
@@ -94,11 +97,9 @@ function parts({ parts: inside }: DiskItem): string[] {
 
   return [
     t('Folders: {total}. Unchanged for more than 5 days: {idle}.', count),
-    t('With work not sent: {unsent}. Outside Git: {outside}. Git could not confirm: {unsure}.', {
-      unsent: number.format(inside.unsent),
-      outside: number.format(inside.outside ?? 0),
-      unsure: number.format(inside.unsure ?? 0),
-    }),
+    ...counted(inside.unsent, (many) => t('With work that exists only on this Mac: {count}', many)),
+    ...counted(inside.outside, (many) => t('With no known copy anywhere else: {count}', many)),
+    ...counted(inside.unsure, (many) => t('Could not be checked: {count}', many)),
   ]
 }
 
@@ -112,6 +113,14 @@ export const maintenanceText = {
   why: (verdict: DiskVerdict) => VERDICTS[verdict].why(),
   age: (item: DiskItem) => (item.partial ? t('Not measured to the end') : age(item.idleDays)),
   parts,
+  details: () => t('View details'),
+  gitWords: () =>
+    t(
+      'Only on this Mac: changes, commits or stashes Git has not sent to a remote. No known copy: folders outside Git. Could not be checked: Git gave no answer.',
+    ),
+  unsentHere: () => t('Folders with work only on this Mac. The names stay here:'),
+  unsentThere: (name: string) =>
+    t('To see which folders, open this window on {name} and look again.', { name }),
   spaceOn: (name: string) => t('Space on {name}', { name }),
   gain: (item: DiskItem) =>
     item.partial

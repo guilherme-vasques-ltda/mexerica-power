@@ -75,6 +75,9 @@ export type DiskItem = {
   parts?: DiskParts
 }
 
+/** Shown only by the app on the computer that was measured. It never goes to the server. */
+export type UnsentFolders = Partial<Record<DiskAreaId, string[]>>
+
 export type DiskReport = {
   /** Names one analysis while it runs, so the next request goes on with it. */
   scan: number
