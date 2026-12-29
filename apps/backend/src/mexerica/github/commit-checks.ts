@@ -21,6 +21,7 @@ type Page<T> = { items: T[]; total: number; state?: string }
 type Read<T> = { items: T[]; total: number | null; complete: boolean; state?: string }
 
 const PAGE_SIZE = 100
+
 export const CHECK_PAGE_LIMIT = 10
 
 async function fetchPage<T>(
@@ -144,11 +145,16 @@ export async function readCommitChecks(
         ['pending', 'success', 'failure', 'error'].includes(status.state),
     ),
   ])
+  const statusFailure = statuses.items.some((status) => ['failure', 'error'].includes(status.state))
+  const statusPending = statuses.items.some((status) => status.state === 'pending')
+  const aggregate = statusFailure ? 'failure' : statusPending ? 'pending' : 'success'
+  const reported = statuses.state === 'error' ? 'failure' : statuses.state
   const complete =
     checks.complete &&
     statuses.complete &&
     (statuses.total === 0 ||
-      ['pending', 'success', 'failure', 'error'].includes(statuses.state ?? ''))
+      (reported === aggregate &&
+        new Set(statuses.items.map((status) => status.context)).size === statuses.items.length))
   const loaded = checks.items.length + statuses.items.length
   const total =
     checks.total === null || statuses.total === null ? null : checks.total + statuses.total

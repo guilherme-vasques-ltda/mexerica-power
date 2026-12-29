@@ -26,14 +26,19 @@ export function PrWatchSwitch({
   watch: PrWatch
   canManage: boolean
 }) {
-  const [shown, setShown] = useState(watch)
+  const [override, setOverride] = useState<{ previous: PrWatch; saved: PrWatch } | null>(null)
+  const shown = override?.previous === watch ? override.saved : watch
+  const review = resource.pullReview
+  const needsReview = review?.checksSettled === false || Boolean(review?.blockers.length)
+  const textWatch =
+    shown.status === 'green' && needsReview ? { ...shown, status: 'watching' as const } : shown
   const [saving, setSaving] = useState(false)
   const change = (enabled: boolean) => {
     setSaving(true)
     api.agentSetSessionResourceWatch(sessionId, teamId, resource.id, enabled).then(
       ({ resource: saved }) => {
         setSaving(false)
-        if (saved.watch) setShown(saved.watch)
+        if (saved.watch) setOverride({ previous: watch, saved: saved.watch })
       },
       (error: unknown) => {
         setSaving(false)
@@ -45,7 +50,7 @@ export function PrWatchSwitch({
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
       <span className="min-w-0 truncate" role="status">
-        {prWatchText(shown)}
+        {prWatchText(textWatch)}
       </span>
       {canManage && (
         <Switch

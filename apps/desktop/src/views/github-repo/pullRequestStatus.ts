@@ -3,9 +3,14 @@
 import { t } from '../../i18n/index.ts'
 
 import { blockedDetail, summarizeChecks } from './pullRequestChecks.ts'
+import { timelineItems } from './pullRequestTimeline.ts'
 
 import type { StatusSummary } from './pullRequestChecks.ts'
-import type { GithubPRComment, GithubPRCommit, GithubPRDetail, GithubPRReview } from '../../types'
+import type { TimelineItem } from './pullRequestTimeline.ts'
+import type { GithubPRDetail } from '../../types'
+
+export { timelineItems } from './pullRequestTimeline.ts'
+export type { TimelineItem } from './pullRequestTimeline.ts'
 
 export type ReviewerState = 'approved' | 'changes_requested' | 'commented' | 'dismissed' | 'pending'
 export type Reviewer = { login: string; avatarUrl: string; state: ReviewerState }
@@ -98,7 +103,7 @@ export function summarizeReviews(pull: GithubPRDetail): ReviewSummary {
   const approvals = all.filter((reviewer) => reviewer.state === 'approved').length
   const changesRequested = all.filter((reviewer) => reviewer.state === 'changes_requested').length
 
-  if (changesRequested > 0) {
+  if (changesRequested > 0 || pull.blockers?.includes('changes_requested')) {
     return {
       decision: 'changes_requested',
       reviewers: all,
@@ -106,11 +111,22 @@ export function summarizeReviews(pull: GithubPRDetail): ReviewSummary {
       icon: 'x',
       headline: t('Changes requested'),
       detail:
-        changesRequested === 1
-          ? t('{count} reviewer requested changes.', { count: changesRequested })
-          : t('{count} reviewers requested changes.', { count: changesRequested }),
+        changesRequested === 0 || pull.reviewsComplete === false
+          ? t('A reviewer requested changes.')
+          : changesRequested === 1
+            ? t('{count} reviewer requested changes.', { count: changesRequested })
+            : t('{count} reviewers requested changes.', { count: changesRequested }),
     }
   }
+  if (pull.reviewsComplete === false)
+    return {
+      decision: 'none',
+      reviewers: all,
+      tone: 'warning',
+      icon: 'alert',
+      headline: t('Some reviews could not be loaded'),
+      detail: '',
+    }
   if (approvals > 0) {
     return {
       decision: 'approved',
@@ -154,15 +170,10 @@ function mergeSummaryBeforeRules(pull: GithubPRDetail): StatusSummary | null {
       }),
     }
   }
-  if (pull.draft) {
-    return {
-      tone: 'neutral',
-      icon: 'draft',
-      headline: t('This pull request is still a work in progress'),
-      detail: t('Draft pull requests cannot be merged until they are marked ready for review.'),
-    }
-  }
-  if (pull.mergeable === false || pull.mergeableState === 'dirty') {
+  if (
+    pull.blockers?.includes('conflict') ||
+    (pull.blockers === undefined && (pull.mergeable === false || pull.mergeableState === 'dirty'))
+  ) {
     return {
       tone: 'error',
       icon: 'alert',
@@ -170,6 +181,14 @@ function mergeSummaryBeforeRules(pull: GithubPRDetail): StatusSummary | null {
       detail: t('Resolve the conflicts with {base} on GitHub or from the command line.', {
         base: pull.baseRef,
       }),
+    }
+  }
+  if (pull.draft) {
+    return {
+      tone: 'neutral',
+      icon: 'draft',
+      headline: t('This pull request is still a work in progress'),
+      detail: t('Draft pull requests cannot be merged until they are marked ready for review.'),
     }
   }
 
@@ -227,48 +246,6 @@ export function summarizeMerge(
   }
 }
 
-export type TimelineItem =
-  | { kind: 'comment'; at: string; comment: GithubPRComment }
-  | { kind: 'review'; at: string; review: GithubPRReview }
-  | { kind: 'commits'; at: string; commits: GithubPRCommit[] }
-
-/**
- * Comments, submitted reviews and commits interleaved in time order, as on
- * GitHub. Commits with nothing between them share one entry.
- */
-export function timelineItems(pull: GithubPRDetail): TimelineItem[] {
-  const items: TimelineItem[] = pull.conversation.map((comment) => ({
-    kind: 'comment',
-    at: comment.createdAt,
-    comment,
-  }))
-
-  for (const commit of pull.commitHistory ?? []) {
-    items.push({ kind: 'commits', at: commit.committedAt, commits: [commit] })
-  }
-
-  for (const review of pull.reviews) {
-    const state = review.state.toUpperCase()
-
-    if (!review.submittedAt || state === 'PENDING') continue
-    // GitHub wraps inline review comments in a bodiless COMMENTED review;
-    // those comments already appear on their own.
-    if (state === 'COMMENTED' && !review.body?.trim()) continue
-    items.push({ kind: 'review', at: review.submittedAt, review })
-  }
-
-  const timeline: TimelineItem[] = []
-
-  for (const item of items.toSorted((a, b) => a.at.localeCompare(b.at))) {
-    const last = timeline.at(-1)
-
-    if (item.kind === 'commits' && last?.kind === 'commits') last.commits.push(...item.commits)
-    else timeline.push(item)
-  }
-
-  return timeline
-}
-
 export type PullRequestStatus = {
   checks: StatusSummary | null
   review: ReviewSummary
@@ -280,8 +257,11 @@ export type PullRequestStatus = {
 export function pullRequestStatus(pull: GithubPRDetail): PullRequestStatus {
   const checks = summarizeChecks(
     [...pull.checks, ...(pull.commitStatuses ?? [])],
-    pull.checkCoverage,
-    pull.statusFailed,
+    pull.checkCoverage ??
+      (pull.checks.length
+        ? { state: 'partial', loaded: pull.checks.length, total: null }
+        : undefined),
+    pull.statusFailed || pull.blockers?.includes('checks_failed'),
   )
   const review = summarizeReviews(pull)
 

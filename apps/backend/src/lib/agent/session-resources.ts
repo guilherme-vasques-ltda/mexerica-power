@@ -13,8 +13,8 @@ import { resolveResource } from './session-resource-lookup'
 import { unlinkSessionThread } from './session-thread-resources'
 
 import type { AgentConversation } from './db'
-import type { PullHealth } from './github-pull-health'
 import type { ResolvedResource } from './session-resource-lookup'
+import type { PullHealth, PullReview } from '@/mexerica/github/review-blockers'
 import type { PrWatch } from '@/mexerica/pr-watch/policy'
 
 export const sessionResourceInput = z.discriminatedUnion('provider', [
@@ -65,6 +65,7 @@ export type SessionResource = {
   number?: number
   /** What blocks an open PR, kept current by GitHub webhooks; null or absent when nothing does. */
   health?: PullHealth | null
+  pullReview?: PullReview | null
   /** An open pull request still marked as a draft. */
   draft?: boolean
   /** When a linked pull request was merged, as GitHub reports it. */
@@ -208,18 +209,30 @@ async function writeFreshResource(
     url: fresh.url,
     ...(fresh.stateType ? { stateType: fresh.stateType } : {}),
     ...('health' in fresh ? { health: fresh.health } : {}),
+    ...('pullReview' in fresh ? { pullReview: fresh.pullReview } : {}),
     ...('draft' in fresh ? { draft: fresh.draft } : {}),
     ...(fresh.mergedAt ? { mergedAt: fresh.mergedAt } : {}),
   }
 
+  const reviewTime = fresh.pullReview?.observedAt
+  const current = reviewTime ? { $not: { $gt: reviewTime } } : null
   const updated = await agentConversations().updateOne(
-    { sessionId, 'linkedResources.id': resource.id },
+    current
+      ? {
+          sessionId,
+          linkedResources: { $elemMatch: { id: resource.id, 'pullReview.observedAt': current } },
+        }
+      : { sessionId, 'linkedResources.id': resource.id },
     { $set: linkFields('linkedResources.$.', changes) },
   )
 
   if (updated.matchedCount === 0)
     await resourceLinks().updateOne(
-      { sessionId, 'resource.id': resource.id },
+      {
+        sessionId,
+        'resource.id': resource.id,
+        ...(current ? { 'resource.pullReview.observedAt': current } : {}),
+      },
       { $set: linkFields('resource.', changes) },
     )
 

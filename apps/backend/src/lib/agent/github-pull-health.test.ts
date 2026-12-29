@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 
+import { resolveReview } from '@/mexerica/github/review-blockers'
+
 import { pullHealth, settledCi } from './github-pull-health'
 
 const clean = { checkConclusions: ['success', 'skipped', null], reviews: [] }
@@ -107,4 +109,23 @@ test('a run replaced on the same commit no longer counts, but a cancelled run no
   expect(settledCi(sha, [lint(2, 'cancelled')], [])?.summary).toBe(
     'GitHub CI finished on aaaaaaa: failed (Lint).',
   )
+})
+
+test('partial reads retain only unresolved blockers from the same version', () => {
+  const previous = {
+    sha: 'old',
+    observedAt: '2026-12-28T12:00:00Z',
+    blockers: ['checks_failed', 'changes_requested'] as const,
+  }
+  const stored = { ...previous, blockers: [...previous.blockers] }
+  const later = {
+    sha: 'old',
+    observedAt: '2026-12-28T12:00:01Z',
+    blockers: [],
+    unchecked: ['checks_failed'] as 'checks_failed'[],
+  }
+
+  expect(resolveReview(later, stored).blockers).toEqual(['checks_failed'])
+  expect(resolveReview({ ...later, sha: 'new' }, stored).blockers).toEqual([])
+  expect(resolveReview({ ...later, observedAt: '2026-12-28T11:59:59Z' }, stored)).toEqual(stored)
 })

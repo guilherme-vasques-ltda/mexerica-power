@@ -1,12 +1,15 @@
 import { z } from 'zod'
 
 import { logEvent } from '@/lib/observability'
+import { resolveReview } from '@/mexerica/github/review-blockers'
 
 import { readPull } from './github-pull-health'
 import { updateLinkedPull } from './resource-updates'
-import { allowedResourceRecipients } from './session-resource-lookup'
+import { allowedResourceLinks } from './session-resource-lookup'
 
 import type { SettledCi } from './github-pull-health'
+import type { PullReview } from '@/mexerica/github/review-blockers'
+import type { ObjectId } from 'mongodb'
 
 const pr = z.object({ number: z.number().int().positive() })
 // The parts of a GitHub webhook that say which linked PR an event is about.
@@ -92,7 +95,7 @@ export type HealthTarget = { key: string; installationId: number; repository: st
  * read it, and returns its head's CI if that has settled.
  */
 async function refreshPullHealth(target: HealthTarget) {
-  const recipients = await allowedResourceRecipients(target.key)
+  const recipients = await allowedResourceLinks(target.key)
 
   if (!recipients.length) return null
   const number = Number(target.key.split('/').pop())
@@ -105,9 +108,25 @@ async function refreshPullHealth(target: HealthTarget) {
   )
 
   if (!read) return null
-  await updateLinkedPull(recipients, target.key, { health: read.health })
+  const groups = new Map<string, { ids: ObjectId[]; pullReview: PullReview }>()
 
-  return read.ci
+  for (const { id, resource } of recipients) {
+    const pullReview = resolveReview(read.review, resource.pullReview)
+
+    if (pullReview.observedAt !== read.review.observedAt) continue
+    const key = pullReview.blockers.join(',')
+    const group = groups.get(key)
+
+    if (group) group.ids.push(id)
+    else groups.set(key, { ids: [id], pullReview })
+  }
+  await Promise.all(
+    [...groups.values()].map(({ ids, pullReview }) =>
+      updateLinkedPull(ids, target.key, { health: pullReview.blockers[0] ?? null, pullReview }),
+    ),
+  )
+
+  return groups.size ? read.ci : null
 }
 
 /** Refreshes each target's tags; returns the settled CI of each PR whose CI has settled. */

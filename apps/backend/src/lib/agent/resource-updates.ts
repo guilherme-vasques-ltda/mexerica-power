@@ -14,13 +14,17 @@ export async function updateLinkedPull(
   key: string,
   fields: Partial<SessionResource>,
 ) {
+  const time = fields.pullReview?.observedAt
+  const fresh = (path: string) =>
+    time ? { [path + 'pullReview.observedAt']: { $not: { $gt: time } } } : {}
+
   await agentConversations().updateMany(
     { _id: { $in: ids }, 'linkedResources.key': key },
     { $set: linkFields('linkedResources.$[resource].', fields) },
-    { arrayFilters: [{ 'resource.key': key }] },
+    { arrayFilters: [{ 'resource.key': key, ...fresh('resource.') }] },
   )
   await resourceLinks().updateMany(
-    { conversationId: { $in: ids }, 'resource.key': key },
+    { conversationId: { $in: ids }, 'resource.key': key, ...fresh('resource.') },
     { $set: linkFields('resource.', fields) },
   )
 }

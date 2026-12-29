@@ -46,7 +46,15 @@ export async function executeResourceBatch(
     if (!checked.has(cacheKey)) checked.set(cacheKey, await authorizedResourceTurn(data))
     const authorized = checked.get(cacheKey)
 
-    if (authorized) events.push({ ...authorized, data })
+    if (!authorized) continue
+    const { resource } = authorized
+
+    if (
+      data.ciSha &&
+      (resource.state !== 'open' || (resource.pullReview && resource.pullReview.sha !== data.ciSha))
+    )
+      continue
+    events.push({ ...authorized, data })
   }
   const initial = events[0]
 

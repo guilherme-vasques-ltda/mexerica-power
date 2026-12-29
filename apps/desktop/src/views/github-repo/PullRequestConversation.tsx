@@ -261,7 +261,7 @@ export function PullRequestConversation({
               />
             )
           })}
-          <PullRequestMergeBox pull={pull} status={status} />
+          <PullRequestMergeBox pull={pull} status={status} onRetry={onChanged} />
           <PullRequestActions pull={pull} pullRef={pullRef} onChanged={onChanged} />
         </main>
       </div>

@@ -203,6 +203,7 @@ export type ResourceTurn = ResourceTurnMeta & {
   messageId: string
   summary: string
   mergedAt?: string
+  ciSha?: string
 }
 
 async function refreshHealth(event: string, payload: unknown) {
@@ -261,6 +262,7 @@ async function wakeLinkedSessions(
 
       if (!resource || !decision?.allow) continue
       if (resource.state !== 'open' && pullState?.key !== routed.key) continue
+      if (ci?.sha && resource.pullReview && resource.pullReview.sha !== ci.sha) continue
       if (!(await resourceCredentialAllowed(conversation, resource))) continue
       const pushActor = resolvePushActor(routed.actor, decision)
 

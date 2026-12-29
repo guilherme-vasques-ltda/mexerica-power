@@ -374,3 +374,32 @@ test('incomplete check coverage keeps failures and never shows all checks passed
     'error',
   )
 })
+
+test('the detail keeps failing CI, a requested change and a conflict visible together', () => {
+  const pull = detail({
+    draft: true,
+    mergeable: false,
+    mergeableState: 'dirty',
+    blockers: ['checks_failed', 'changes_requested', 'conflict'],
+    checkCoverage: { state: 'complete', loaded: 1, total: 1 },
+    checks: [check(1, 'completed', 'failure')],
+    reviews: [review(1, 'carol', 'CHANGES_REQUESTED', '2026-09-01T01:00:00Z')],
+  })
+
+  assert.equal(pullRequestStatus(pull).checks?.tone, 'error')
+  assert.equal(pullRequestStatus(pull).review.decision, 'changes_requested')
+  assert.equal(
+    pullRequestStatus(pull).merge.headline,
+    'This branch has conflicts that must be resolved',
+  )
+
+  const next = pullRequestStatus({
+    ...pull,
+    checks: [check(1, 'completed', 'success')],
+    blockers: ['changes_requested', 'conflict'],
+  })
+
+  assert.equal(next.checks?.tone, 'success')
+  assert.equal(next.review.decision, 'changes_requested')
+  assert.equal(next.merge.tone, 'error')
+})

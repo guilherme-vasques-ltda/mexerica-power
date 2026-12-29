@@ -29,7 +29,7 @@ Group related GitHub repositories, team instructions, memory, and visibility int
 - **Project Area** (personal grouping inside a project, visible only to you): up to **50 groups** (80 chars name) and **2,000 positioned items**; ungrouped items appear in **Loose** (*Soltas*).
 
 ### Pull request review watch
-When a conversation links a GitHub pull request, the review watch is on by default and follows its checks and review until everything passes. Mexerica confirms the results reported for the current version before announcing that checks passed. The Desktop pull request shows any failures it can confirm, even when some results are still missing.
+When a conversation links a GitHub pull request, the review watch is on by default and follows its checks and review until everything passes. Mexerica confirms the results reported for the current version before announcing that checks passed. The Desktop pull request shows any failures it can confirm, even when some results are still missing. Hover the pull request tag in the conversation to see which known problems are still open, including checks that failed, requested changes and merge conflicts. They update independently as the work is resolved.
 - Only the main conversation is woken by check results; helper jobs and nested conversations follow the work without being woken on their own.
 - When checks fail, changes are requested or the branch has conflicts, the Agent may try to fix them automatically, up to **3 automatic fix attempts**.
 - After the third automatic fix still fails, the watch pauses and sends a phone notice to the owner. Open the pull request and take a look.

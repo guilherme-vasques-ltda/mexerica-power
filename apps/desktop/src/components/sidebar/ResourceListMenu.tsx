@@ -3,6 +3,7 @@ import { useRef } from 'react'
 
 import { isPull } from '../../api/session-resource-types'
 import { t } from '../../i18n'
+import { resourceBlockerLabels } from '../../mexerica/pr-watch/blockerLabels'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../ui/menu'
 
 import { ResourceMark } from './ResourceMark'
@@ -104,6 +105,7 @@ export function ResourceListMenu({
         {resources.map((resource) => {
           const { icon, color } = resourceStyle(resource)
           const { place, label: identifier, title } = resourceRow(resource)
+          const blockers = resourceBlockerLabels(resource)
 
           // Each row is the resource's preview card in miniature: its details,
           // then the same open and unlink actions along the bottom.
@@ -122,6 +124,13 @@ export function ResourceListMenu({
               <div className="mt-1 line-clamp-2 break-words text-[13px] font-medium leading-snug text-main">
                 {title}
               </div>
+              {!!blockers.length && (
+                <ul className="mt-1 list-disc space-y-0.5 ps-4 text-xs leading-4 text-secondary">
+                  {blockers.map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              )}
               <div className="mt-1.5 flex items-center justify-between gap-3">
                 <MenuItem
                   className={`${ROW_ACTION} -ml-1.5 data-[highlighted]:!text-main`}

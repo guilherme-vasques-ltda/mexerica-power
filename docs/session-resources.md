@@ -85,7 +85,9 @@ suite completions: CI results on the agent's own pushes still wake the session. 
 closing, merging or reopening updates the linked tag's state even when the Nuphos
 App did it; only the wakeup is skipped. GitHub
 must actually deliver a subscribed event; linking does not alter App subscriptions
-or retroactively replay earlier events.
+or retroactively replay earlier events. The Desktop tag keeps one status mark.
+Its preview shows all known blockers together, such as a failed check,
+requested changes and a merge conflict. Each disappears as it is resolved.
 
 BullMQ persists deliveries using a per-binding/session/GitHub-delivery job ID,
 with retry on transient delivery errors. The shared conversation runner prevents

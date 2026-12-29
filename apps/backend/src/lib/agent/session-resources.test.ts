@@ -295,13 +295,27 @@ test('linking an already linked resource refreshes it in place', async () => {
   // One positional update of the existing entry, never a second push.
   expect(updates).toEqual([
     [
-      { sessionId: 'session', 'linkedResources.id': resource.id },
+      {
+        sessionId: 'session',
+        linkedResources: {
+          $elemMatch: {
+            id: resource.id,
+            'pullReview.observedAt': { $not: { $gt: expect.any(String) } },
+          },
+        },
+      },
       {
         $set: {
           'linkedResources.$.title': 'Verified PR',
           'linkedResources.$.state': 'open',
           'linkedResources.$.url': 'https://github.com/org/repo/pull/56',
           'linkedResources.$.health': 'checks_failed',
+          'linkedResources.$.pullReview': {
+            blockers: ['checks_failed'],
+            checksSettled: true,
+            sha: expect.any(String),
+            observedAt: expect.any(String),
+          },
           'linkedResources.$.draft': false,
         },
       },

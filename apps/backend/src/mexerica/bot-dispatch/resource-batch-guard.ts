@@ -61,7 +61,7 @@ export function buildResourceTurnJob(
   resourceId: string,
   meta: {
     deliveryId: string
-    ci?: { id: string; summary: string }
+    ci?: { id: string; summary: string; sha?: string }
     summary: string
     mergedAt?: string
     decision: Extract<ResourceWakeDecision, { allow: true }>
@@ -75,6 +75,7 @@ export function buildResourceTurnJob(
     messageId: githubResourceMessageId(sessionId, resourceId, deliveryId, ci?.id),
     summary: ci ? ci.summary : summary,
     ...(!ci ? { deliveryId } : {}),
+    ...(ci?.sha ? { ciSha: ci.sha } : {}),
     ...(mergedAt ? { mergedAt } : {}),
     ...(decision.actorUserId ? { actorUserId: decision.actorUserId } : {}),
     ...(decision.githubActorLogin ? { githubActorLogin: decision.githubActorLogin } : {}),
@@ -91,7 +92,7 @@ export async function enqueueGuardedResourceTurn(
   resource: SessionResource,
   meta: {
     deliveryId: string
-    ci?: { id: string; summary: string }
+    ci?: { id: string; summary: string; sha?: string }
     summary: string
     mergedAt?: string
     decision: Extract<ResourceWakeDecision, { allow: true }>

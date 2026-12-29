@@ -29,6 +29,7 @@ const backend: CheckRun = { id: 1, name: 'Backend', status: 'completed', conclus
 // The head's CI as the health read sees it; a council status failed on it.
 let checkRuns: CheckRun[] = [backend]
 let checkTotal: number | undefined
+let laterTotal: number | undefined
 let checkPageUnavailable = false
 let alternateHead: string | undefined
 let pullReads = 0
@@ -111,6 +112,7 @@ useGithubHttp({
       return Response.json(commitPulls.pulls, { status: commitPulls.status })
     if (url.endsWith('/pulls/56')) {
       pullReads++
+
       return Response.json(
         alternateHead && pullReads > 1 ? { ...openPull, head: { sha: alternateHead } } : openPull,
       )
@@ -121,8 +123,9 @@ useGithubHttp({
 
     if (url.includes('/check-runs')) {
       if (page > 1 && checkPageUnavailable) return new Response('{}', { status: 503 })
+
       return Response.json({
-        total_count: checkTotal ?? checkRuns.length,
+        total_count: (page > 1 ? laterTotal : undefined) ?? checkTotal ?? checkRuns.length,
         check_runs: checkRuns.slice(start, start + 100),
       })
     }
@@ -151,6 +154,7 @@ beforeEach(() => {
   commitPulls = { status: 200, pulls: [openPull] }
   checkRuns = [backend]
   checkTotal = undefined
+  laterTotal = undefined
   checkPageUnavailable = false
   alternateHead = undefined
   pullReads = 0
@@ -524,3 +528,16 @@ test('an event for an old head or a head changed during the read never announces
   expect(queued).toHaveLength(0)
   expect(stateUpdates).toHaveLength(0)
 })
+
+test.each(['duplicate', 'changed total', 'page limit', 'unknown conclusion'])(
+  'does not announce a success with %s',
+  async (defect) => {
+    statuses = []
+    checkRuns = passingRuns(defect === 'page limit' ? 1001 : 101)
+    if (defect === 'duplicate') checkRuns[100] = checkRuns[0]!
+    if (defect === 'changed total') laterTotal = 102
+    if (defect === 'unknown conclusion') checkRuns[100]!.conclusion = 'unknown'
+    await routeResourceWebhook('check_suite', suite, 'delivery')
+    expect(queued).toHaveLength(0)
+  },
+)

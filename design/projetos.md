@@ -2,7 +2,7 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
-Na página de pull request do Desktop, a linha de verificações mostra resultados ausentes ou indisponíveis no lugar de sucesso. A contagem mostra resultados carregados e esperados quando o GitHub informa ambos. Uma falha já encontrada mantém o ícone e o texto de falha, com a indicação de cobertura abaixo.
+Na página de pull request do Desktop, a linha de verificações mostra resultados ausentes ou indisponíveis no lugar de sucesso. A contagem mostra resultados carregados e esperados quando o GitHub informa ambos. Uma falha já encontrada mantém o ícone e o texto de falha, com a indicação de cobertura abaixo. As linhas de revisão, verificações e conflito ficam visíveis juntas quando há impedimentos simultâneos. Quando faltam resultados, **Tentar de novo** recarrega o detalhe.
 
 ## No chat
 

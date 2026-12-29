@@ -2,6 +2,7 @@ import { GitMerge, Terminal, X } from 'lucide-react'
 
 import { isPull } from '../../api/session-resource-types'
 import { t } from '../../i18n'
+import { resourceBlockerLabels } from '../../mexerica/pr-watch/blockerLabels'
 import { PrWatchSwitch } from '../../mexerica/pr-watch/PrWatchSwitch'
 import { watchedPull } from '../../mexerica/pr-watch/prWatch'
 import { ResourcePreview } from '../ui/resource-preview'
@@ -183,6 +184,12 @@ function ResourceBadge({
     </button>
   ) : null
 
+  const blockers = resourceBlockerLabels(resource)
+  const status = blockers.length
+    ? resource.draft
+      ? t('draft')
+      : resource.state
+    : resourceStatus(resource)
   const badge = (
     <span
       className={`group/chip inline-flex min-w-0 items-center text-secondary ${titlebar ? 'rounded-md transition-colors hover:bg-state-hover' : ''} ${titlebar && !measure ? 'titlebar-no-drag' : ''}`}
@@ -196,7 +203,7 @@ function ResourceBadge({
             : 'inline-flex min-w-0 max-w-40 items-center gap-1'
         }
         title={pull ? undefined : `${resource.title} · ${resource.state}`}
-        aria-label={`${label} · ${resourceStatus(resource)}`}
+        aria-label={[label, status, ...blockers].join(' · ')}
       >
         <span className={`inline-flex shrink-0 ${color}`}>{icon}</span>
         <span className="truncate">{label}</span>
@@ -213,7 +220,8 @@ function ResourceBadge({
       repository={resource.repository ?? 'GitHub'}
       identifier={label}
       title={resource.title}
-      state={resourceStatus(resource)}
+      state={status}
+      blockers={blockers}
       review={
         watch && watchIn ? (
           <PrWatchSwitch {...watchIn} resource={resource} watch={watch} canManage={canUnlink} />

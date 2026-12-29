@@ -1,5 +1,7 @@
 import type { GithubPR } from './onprem-git.ts'
 
+export type GithubPullBlocker = 'checks_failed' | 'changes_requested' | 'conflict'
+
 export type GithubPRReview = {
   id: number
   author: string
@@ -74,6 +76,8 @@ export type GithubPRDetail = GithubPR & {
   assignees: { login: string; avatarUrl: string }[]
   milestone: string | null
   reviews: GithubPRReview[]
+  reviewsComplete?: boolean
+  blockers?: GithubPullBlocker[]
   conversation: GithubPRComment[]
   // Absent from backends older than the Desktop client.
   commitHistory?: GithubPRCommit[]

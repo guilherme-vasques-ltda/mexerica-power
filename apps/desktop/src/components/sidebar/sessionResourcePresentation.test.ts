@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { githubIssueState } from '../../api/session-resource-types.ts'
+import { resourceBlockerLabels } from '../../mexerica/pr-watch/blockerLabels.ts'
 
 import {
   changeStatus,
@@ -369,4 +370,27 @@ test('a linked GitHub issue reads as an issue, open or closed; a pull request do
   assert.equal(githubIssueState(resource({ ...issue, state: 'closed' })), 'closed')
   assert.equal(githubIssueState(resource({ number: 56 })), null)
   assert.equal(resourceLabel(resource(issue)), '#78')
+})
+
+test('the compact PR status keeps its primary mark and the preview names simultaneous blockers', () => {
+  const pull = resource({
+    health: 'checks_failed',
+    pullReview: { sha: 'head', blockers: ['checks_failed', 'changes_requested', 'conflict'] },
+  })
+
+  assert.equal(resourceStatus(pull), 'open · checks failing')
+  assert.deepEqual(resourceBlockerLabels(pull), [
+    'Checks failed',
+    'Changes requested',
+    'Merge conflict',
+  ])
+  assert.deepEqual(resourceBlockerLabels({ ...pull, state: 'merged' }), [])
+  assert.deepEqual(
+    resourceBlockerLabels({
+      ...pull,
+      health: 'changes_requested',
+      pullReview: { sha: 'head', blockers: ['changes_requested', 'conflict'] },
+    }),
+    ['Changes requested', 'Merge conflict'],
+  )
 })

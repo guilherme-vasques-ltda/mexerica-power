@@ -15,6 +15,8 @@ let linked = true
 let updates: unknown[][] = []
 let requested: string[] = []
 let checkConclusion = 'failure'
+let mergeableState = 'clean'
+let currentHead = 'a'.repeat(40)
 let reviewPages: { user: { login: string }; state: string }[][] = []
 const head = 'a'.repeat(40)
 const key = 'github/12/34/56'
@@ -88,7 +90,11 @@ useGithubHttp({
         { number: 56, state: 'open', head: { sha: head } },
       ])
 
-    return Response.json({ state: 'open', mergeable_state: 'clean', head: { sha: 'a'.repeat(40) } })
+    return Response.json({
+      state: 'open',
+      mergeable_state: mergeableState,
+      head: { sha: currentHead },
+    })
   },
 })
 beforeEach(() => {
@@ -97,6 +103,8 @@ beforeEach(() => {
   updates = []
   requested = []
   checkConclusion = 'failure'
+  mergeableState = 'clean'
+  currentHead = head
   reviewPages = []
 })
 
@@ -107,10 +115,27 @@ const suite = (conclusion: string) => ({
   check_suite: { status: 'completed', conclusion, pull_requests: [{ number: 56 }] },
 })
 const review = (state: string) => ({ user: { login: 'reviewer' }, state })
-const healthUpdate = (health: string | null) => [
+const healthUpdate = (health: string | null, blockers = health ? [health] : []) => [
   { _id: { $in: [kept] }, 'linkedResources.key': 'github/12/34/56' },
-  { $set: { 'linkedResources.$[resource].health': health } },
-  { arrayFilters: [{ 'resource.key': 'github/12/34/56' }] },
+  {
+    $set: {
+      'linkedResources.$[resource].health': health,
+      'linkedResources.$[resource].pullReview': {
+        sha: currentHead,
+        observedAt: expect.any(String),
+        checksSettled: true,
+        blockers,
+      },
+    },
+  },
+  {
+    arrayFilters: [
+      {
+        'resource.key': 'github/12/34/56',
+        'resource.pullReview.observedAt': { $not: { $gt: expect.any(String) } },
+      },
+    ],
+  },
 ]
 
 test('a failed CI run turns a linked PR tag red, only where its integration is still usable', async () => {
@@ -184,4 +209,27 @@ test('an approval past the first page of reviews clears requested changes', asyn
   await routeResourceWebhook('check_suite', suite('success'), 'delivery-7')
   expect(updates).toEqual([healthUpdate(null)])
   expect(requested).toContain('/repos/acme/app/pulls/56/reviews?per_page=100&page=2')
+})
+
+test('stores all blockers together and removes each one as it resolves', async () => {
+  mergeableState = 'dirty'
+  reviewPages = [[review('CHANGES_REQUESTED')]]
+  await routeResourceWebhook('check_suite', suite('failure'), 'delivery-8')
+  expect(updates.pop()).toEqual(
+    healthUpdate('checks_failed', ['checks_failed', 'changes_requested', 'conflict']),
+  )
+
+  checkConclusion = 'success'
+  await routeResourceWebhook('check_suite', suite('success'), 'delivery-9')
+  expect(updates.pop()).toEqual(
+    healthUpdate('changes_requested', ['changes_requested', 'conflict']),
+  )
+
+  reviewPages[0]!.push(review('APPROVED'))
+  await routeResourceWebhook('check_suite', suite('success'), 'delivery-10')
+  expect(updates.pop()).toEqual(healthUpdate('conflict'))
+
+  mergeableState = 'clean'
+  await routeResourceWebhook('check_suite', suite('success'), 'delivery-11')
+  expect(updates.pop()).toEqual(healthUpdate(null))
 })

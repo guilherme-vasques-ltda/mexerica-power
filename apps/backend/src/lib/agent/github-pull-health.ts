@@ -1,18 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getInstallationToken } from '@/lib/byos/github'
-import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
-import { logEvent } from '@/lib/observability'
-import { isGithubRateLimitResponse } from '@/mexerica/bot-dispatch/github-api'
 import { readCommitChecks } from '@/mexerica/github/commit-checks'
+import { getJson, readPullReviews } from '@/mexerica/github/pull-api'
 
 import type { CheckRun, CommitStatus } from '@/mexerica/github/commit-checks'
+import type { PullHealth, ReviewObservation } from '@/mexerica/github/review-blockers'
 
-/**
- * Why an open PR is stuck, for its tag's color: checks that failed (red), or a
- * reviewer's requested changes or a merge conflict (yellow). Absent when
- * nothing blocks it.
- */
-export type PullHealth = 'checks_failed' | 'changes_requested' | 'conflict'
+export type { PullHealth } from '@/mexerica/github/review-blockers'
 
 const FAILED_CONCLUSIONS = new Set([
   'failure',
@@ -30,17 +24,20 @@ export type PullHealthInput = {
   statusState?: string
   /** GitHub's `mergeable_state`; `dirty` means conflicts. */
   mergeableState?: string | null
+  mergeable?: boolean | null
   /** Reviews in the order GitHub returns them (oldest first). */
   reviews: { user: string; state: string }[]
 }
 
-export function pullHealth(input: PullHealthInput): PullHealth | null {
+export function pullBlockers(input: PullHealthInput): PullHealth[] {
+  const blockers: PullHealth[] = []
+
   if (
     input.checkConclusions.some((conclusion) => conclusion && FAILED_CONCLUSIONS.has(conclusion)) ||
     input.statusState === 'failure' ||
     input.statusState === 'error'
   )
-    return 'checks_failed'
+    blockers.push('checks_failed')
   // A reviewer's latest decision counts; comments alone change nothing.
   const decisions = new Map<string, string>()
 
@@ -48,50 +45,24 @@ export function pullHealth(input: PullHealthInput): PullHealth | null {
     if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state))
       decisions.set(review.user, review.state)
   }
-  if ([...decisions.values()].includes('CHANGES_REQUESTED')) return 'changes_requested'
-  if (input.mergeableState === 'dirty') return 'conflict'
+  if ([...decisions.values()].includes('CHANGES_REQUESTED')) blockers.push('changes_requested')
+  if (input.mergeable === false || input.mergeableState === 'dirty') blockers.push('conflict')
 
-  return null
+  return blockers
 }
 
-/** `orThrow`: an outage or a spent quota throws, so it is never read as an answer about the PR. */
-type Ask = { signal?: AbortSignal; orThrow?: boolean }
-
-async function getJson<T>(token: string, path: string, ask: Ask = {}): Promise<T | null> {
-  const response = await githubFetch(`${GITHUB_API}${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-    ...(ask.signal ? { signal: ask.signal } : {}),
-  })
-
-  if (!response.ok) {
-    logEvent('warn', 'github.resource.health_lookup_failed', { status: response.status })
-    if (ask.orThrow && (response.status >= 500 || (await isGithubRateLimitResponse(response))))
-      throw new Error(`GitHub gave no answer: ${String(response.status)}`)
-
-    return null
-  }
-
-  return (await response.json()) as T
+export function pullHealth(input: PullHealthInput): PullHealth | null {
+  return pullBlockers(input)[0] ?? null
 }
 
-const REVIEW_PAGES = 20
-
-/** Every page of a 100-per-page list, in order; null when a page is unreadable. */
-async function getPages<T>(token: string, path: string, ask: Ask = {}): Promise<T[] | null> {
-  const items: T[] = []
-
-  for (let page = 1; page <= REVIEW_PAGES; page++) {
-    const batch = await getJson<T[]>(token, `${path}?per_page=100&page=${String(page)}`, ask)
-
-    if (!batch) return null
-    items.push(...batch)
-    if (batch.length < 100) break
-  }
-
-  return items
+type PullSummary = {
+  state: string
+  mergeable_state?: string | null
+  mergeable?: boolean | null
+  head: { sha: string }
+  user?: { login: string } | null
+  requested_reviewers?: { login: string }[]
 }
-
-type PullSummary = { state: string; mergeable_state?: string | null; head: { sha: string } }
 
 export async function verifiedMergedPull(
   installationId: number,
@@ -134,7 +105,7 @@ export async function verifiedMergedPull(
       ask,
     ),
     getJson<{ state: string; total_count: number }>(token, `${commit}/status`, ask),
-    getPages<{ user: { login: string } | null; state: string }>(token, `${path}/reviews`, ask),
+    readPullReviews<PullReviewDecision>(token, `${path}/reviews`, ask),
   ])
 
   return Boolean(
@@ -148,11 +119,13 @@ export async function verifiedMergedPull(
     ) &&
     status &&
     (status.total_count === 0 || status.state === 'success') &&
-    reviews &&
-    reviews.length < REVIEW_PAGES * 100 &&
+    reviews.complete &&
     !pullHealth({
       checkConclusions: [],
-      reviews: reviews.map((review) => ({ user: review.user?.login ?? '', state: review.state })),
+      reviews: reviews.items.map((review) => ({
+        user: review.user?.login ?? '',
+        state: review.state,
+      })),
     }),
   )
 }
@@ -161,7 +134,7 @@ export async function verifiedMergedPull(
  * The head commit's CI once nothing in it is queued, running or pending, else
  * null. `id` names this exact set of results, so a re-run settles anew.
  */
-export type SettledCi = { id: string; summary: string }
+export type SettledCi = { id: string; summary: string; sha?: string }
 
 /**
  * Each check's newest run. GitHub's `filter=latest` keeps one per check suite,
@@ -215,6 +188,20 @@ export function settledCi(
   }
 }
 
+export type PullReviewDecision = { user: { login: string } | null; state: string }
+
+export function reviewDecisions(reviews: PullReviewDecision[], pull: PullSummary) {
+  const pending = new Set(pull.requested_reviewers?.map((user) => user.login))
+
+  return reviews.flatMap((review) => {
+    const user = review.user?.login
+
+    return user && user !== pull.user?.login && !pending.has(user)
+      ? [{ user, state: review.state }]
+      : []
+  })
+}
+
 /**
  * Asks GitHub what blocks an open PR and whether its head's CI has settled.
  * Null when it is closed or unreadable. Pass `known` when the PR was just
@@ -226,7 +213,8 @@ export async function readPull(
   number: number,
   known?: PullSummary,
   expectedSha?: string,
-): Promise<{ health: PullHealth | null; ci: SettledCi | null } | null> {
+): Promise<{ review: ReviewObservation; ci: SettledCi | null } | null> {
+  const observedAt = new Date().toISOString()
   const { token } = await getInstallationToken(installationId)
   const path = `/repos/${repository}/pulls/${String(number)}`
   const pull = known ?? (await getJson<PullSummary>(token, path))
@@ -238,31 +226,39 @@ export async function readPull(
   const [ci, reviews] = await Promise.all([
     readCommitChecks(token, repository, sha),
     // Oldest first, so a reviewer's later approval can sit past the first page.
-    getPages<{ user: { login: string } | null; state: string }>(token, `${path}/reviews`),
+    readPullReviews<PullReviewDecision>(token, `${path}/reviews`),
   ])
   const current = known ?? (await getJson<PullSummary>(token, path))
 
   if (current?.state !== 'open' || current.head?.sha !== sha) return null
 
+  const blockers = pullBlockers({
+    checkConclusions: latestRuns(ci.checks).map((run) => run.conclusion),
+    statusState: ci.statuses.some((status) => ['failure', 'error'].includes(status.state))
+      ? 'failure'
+      : ci.statusState,
+    mergeable: current.mergeable,
+    mergeableState: current.mergeable_state,
+    reviews: reviewDecisions(reviews.items, current),
+  })
+  const unchecked: PullHealth[] = []
+
+  if (ci.coverage.state !== 'complete') unchecked.push('checks_failed')
+  if (!reviews.complete) unchecked.push('changes_requested')
+  if (current.mergeable == null && !current.mergeable_state) unchecked.push('conflict')
+  if (current.mergeable_state === 'unknown') unchecked.push('conflict')
+  const consistentStatuses =
+    !ci.statusState ||
+    ci.statusState === 'success' ||
+    (['failure', 'error'].includes(ci.statusState) &&
+      ci.statuses.some((status) => ['failure', 'error'].includes(status.state)))
+  const settled =
+    ci.coverage.state === 'complete' && consistentStatuses && reviews.complete
+      ? settledCi(sha, ci.checks, ci.statuses)
+      : null
+
   return {
-    health: pullHealth({
-      checkConclusions: latestRuns(ci.checks).map((run) => run.conclusion),
-      statusState: ci.statuses.some((status) => ['failure', 'error'].includes(status.state))
-        ? 'failure'
-        : ci.statusState,
-      mergeableState: current.mergeable_state,
-      reviews: (reviews ?? []).map((review) => ({
-        user: review.user?.login ?? '',
-        state: review.state,
-      })),
-    }),
-    ci:
-      ci.coverage.state === 'complete' &&
-      (ci.statusState === undefined ||
-        ci.statusState === 'success' ||
-        (['failure', 'error'].includes(ci.statusState) &&
-          ci.statuses.some((status) => ['failure', 'error'].includes(status.state))))
-        ? settledCi(sha, ci.checks, ci.statuses)
-        : null,
+    review: { observedAt, sha, blockers, unchecked },
+    ci: settled ? { ...settled, sha } : null,
   }
 }

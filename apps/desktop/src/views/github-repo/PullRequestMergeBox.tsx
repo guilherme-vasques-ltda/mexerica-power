@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 
+import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
 import { openOnGithub } from './openOnGithub'
@@ -123,9 +124,11 @@ function ChecksRow({ checks, summary }: { checks: GithubPRCheck[]; summary: Stat
 export function PullRequestMergeBox({
   pull,
   status,
+  onRetry,
 }: {
   pull: GithubPRDetail
   status: PullRequestStatus
+  onRetry: () => void
 }) {
   const closed = pull.merged || pull.state === 'closed'
   const mergeRow = (
@@ -150,6 +153,15 @@ export function PullRequestMergeBox({
         />
       )}
       {!closed && mergeRow}
+      {(pull.checkCoverage?.state === 'partial' ||
+        pull.checkCoverage?.state === 'unavailable' ||
+        pull.reviewsComplete === false) && (
+        <div className="px-4 py-2">
+          <Button size="xs" variant="ghost" onClick={onRetry}>
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
     </section>
   )
 }

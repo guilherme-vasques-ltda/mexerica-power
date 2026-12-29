@@ -1,3 +1,5 @@
+import type { GithubPullBlocker } from '../../shared/types/github-pr-detail.ts'
+
 export type SessionResource = {
   id: string
   /** Slack and Discord entries are the session's chat thread; unlinking unbinds it. */
@@ -10,7 +12,9 @@ export type SessionResource = {
   repository?: string
   number?: number
   /** What blocks an open PR: failing checks, requested changes or a conflict. Shown as a mark beside the tag. */
-  health?: 'checks_failed' | 'changes_requested' | 'conflict' | null
+  health?: GithubPullBlocker | null
+  /** The reasons confirmed by the server for this version, in display order. */
+  pullReview?: { sha: string; blockers: GithubPullBlocker[]; checksSettled?: boolean } | null
   /** An open PR or merge request still marked as a draft. */
   draft?: boolean
   /** A GitHub issue rather than a pull request; absent for pull requests. */

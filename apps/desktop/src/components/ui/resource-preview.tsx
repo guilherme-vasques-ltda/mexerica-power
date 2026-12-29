@@ -13,6 +13,7 @@ export function ResourcePreview({
   identifier,
   title,
   state,
+  blockers,
   review,
   loading,
   actions,
@@ -23,6 +24,7 @@ export function ResourcePreview({
   identifier: string
   title?: string
   state?: string
+  blockers?: string[]
   review?: ReactNode
   loading?: boolean
   actions?: ReactNode
@@ -62,6 +64,13 @@ export function ResourcePreview({
                 {state && <span>{state}</span>}
                 {review && <span>{review}</span>}
               </div>
+            )}
+            {!!blockers?.length && (
+              <ul className="mt-2 list-disc space-y-0.5 ps-4 text-xs leading-4 text-secondary">
+                {blockers.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
             )}
             {(onOpen || actions) && (
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-line-control/60 pt-2 text-[11px] text-tertiary">

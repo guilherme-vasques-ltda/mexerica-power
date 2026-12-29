@@ -13,6 +13,8 @@ useByosGithub({
   getInstallationToken: () => Promise.resolve({ token: 'ghs_team', expiresAt: new Date() }),
 })
 
+type FetchInput = string | URL | Request
+
 const SHA = 'abc123'
 
 const pull = {
@@ -55,7 +57,7 @@ function checkRun(id: number, conclusion: string, headSha = SHA) {
 }
 
 function serveGithub(checkRuns: unknown[]) {
-  spyOn(globalThis, 'fetch').mockImplementation(((input: string | URL | Request) => {
+  spyOn(globalThis, 'fetch').mockImplementation(((input: FetchInput) => {
     const path = new URL(input as string).pathname
 
     if (path.endsWith('/pulls/7')) return Promise.resolve(Response.json(pull))
@@ -80,7 +82,7 @@ const after = (ms: number, response: () => Promise<Response>) => () =>
 function recordGithub(answers: Record<string, () => Promise<Response>>) {
   const paths: string[] = []
 
-  spyOn(globalThis, 'fetch').mockImplementation(((input: string | URL | Request) => {
+  spyOn(globalThis, 'fetch').mockImplementation(((input: FetchInput) => {
     const path = new URL(input as string).pathname.replace('/repos/acme/app', '')
 
     paths.push(path)
@@ -290,5 +292,40 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
 
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ checkCoverage: { state: 'unavailable' } })
+  })
+})
+
+test('returns simultaneous blockers and marks an unread later check page', async () => {
+  const track = Array.from({ length: 100 }, (_, i) => ({
+    ...checkRun(i + 1, i === 1 ? 'failure' : 'success'),
+    name: `check-${String(i + 1)}`,
+  }))
+
+  spyOn(globalThis, 'fetch').mockImplementation(((input: FetchInput) => {
+    const { pathname, searchParams } = new URL(input as string)
+
+    if (pathname.endsWith('/pulls/19'))
+      return Promise.resolve(Response.json({ ...pull, mergeable: false, mergeable_state: 'dirty' }))
+    if (pathname.endsWith('/reviews'))
+      return Promise.resolve(
+        Response.json([{ id: 9, user: { login: 'carol' }, state: 'CHANGES_REQUESTED' }]),
+      )
+    if (pathname.endsWith('/status'))
+      return Promise.resolve(Response.json({ total_count: 0, state: 'pending', statuses: [] }))
+    if (pathname.endsWith('/check-runs'))
+      return searchParams.get('page') === '2'
+        ? refused(403)()
+        : Promise.resolve(Response.json({ total_count: 101, check_runs: track }))
+
+    return Promise.resolve(Response.json([]))
+  }) as typeof fetch)
+
+  const res = await app.request('/repositories/acme/app/pulls/19')
+
+  expect(res.status).toBe(200)
+  expect(await res.json()).toMatchObject({
+    blockers: ['checks_failed', 'changes_requested', 'conflict'],
+    checkCoverage: { state: 'partial', loaded: 100, total: 101 },
+    reviewsComplete: true,
   })
 })

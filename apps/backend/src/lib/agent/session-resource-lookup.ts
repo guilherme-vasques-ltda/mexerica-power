@@ -1,16 +1,13 @@
-/* eslint-disable max-lines -- The native Linear resource hook bridges the origin lookup to the Mexerica module. */
 import { ObjectId } from 'mongodb'
 
 import { canPrincipalsUseAllowList } from '@/lib/byos/access'
 import { findGithubInstallation, findGitlabBinding, findLinearWorkspace } from '@/lib/byos/account'
-import { getInstallationToken } from '@/lib/byos/github'
-import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
 import { GitlabApiError, apiRequest as gitlabApi } from '@/lib/byos/gitlab'
 import { linearGraphql } from '@/lib/byos/linear'
 import { withLinearAccessToken } from '@/lib/byos/linear-tokens'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
-import { logEvent } from '@/lib/observability'
+import { resolveLinkedGitHubPull } from '@/mexerica/github/linked-pull'
 import {
   nativeLinearResourceAllowed,
   resolveNativeLinearResource,
@@ -18,8 +15,6 @@ import {
 import { effectiveCredentialAccess } from '@/routes/agent/credential-access'
 
 import { resourceLinks, agentConversations } from './db'
-import { resolveGithubIssue } from './github-issue-lookup'
-import { readPull } from './github-pull-health'
 import { mergedAtOf } from './merged-at'
 
 import type { AgentConversation } from './db'
@@ -81,17 +76,21 @@ export async function* linkedConversations(key: string) {
  * fresh state only to these, so a member taken off the integration's list
  * stops receiving it.
  */
-export async function allowedResourceRecipients(key: string): Promise<ObjectId[]> {
-  const ids: ObjectId[] = []
+export async function allowedResourceLinks(key: string) {
+  const links: { id: ObjectId; resource: SessionResource }[] = []
 
   for await (const conversation of linkedConversations(key)) {
     const resource = conversation.linkedResources?.find((entry) => entry.key === key)
 
     if (conversation._id && resource && (await resourceCredentialAllowed(conversation, resource)))
-      ids.push(conversation._id)
+      links.push({ id: conversation._id, resource })
   }
 
-  return ids
+  return links
+}
+
+export async function allowedResourceRecipients(key: string): Promise<ObjectId[]> {
+  return (await allowedResourceLinks(key)).map((link) => link.id)
 }
 
 function findResourceBinding(
@@ -115,7 +114,7 @@ export async function resolveResource(
   actorId: string,
   input: z.infer<typeof sessionResourceInput>,
   /** What a stored link already knows: a known issue skips the pull request lookup. */
-  known: Pick<SessionResource, 'kind'> = {},
+  known: Pick<SessionResource, 'kind' | 'pullReview'> = {},
 ): Promise<ResolvedResource> {
   const integrationId = inputIntegrationId(input)
 
@@ -137,56 +136,7 @@ export async function resolveResource(
       'Select an accessible integration for this conversation first',
     )
   }
-  if (input.provider === 'github') {
-    const { token } = await getInstallationToken(input.installationId)
-
-    if (known.kind === 'issue')
-      return resolveGithubIssue(input, integrationId, token, githubLookupError)
-    const response = await githubFetch(
-      `${GITHUB_API}/repos/${input.repository}/pulls/${input.number}`,
-      {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-      },
-    )
-
-    // An issue's number is not a pull request's: GitHub answers 404 there.
-    if (response.status === 404)
-      return resolveGithubIssue(input, integrationId, token, githubLookupError)
-    if (!response.ok) throw githubLookupError(response, input.repository, input.number)
-    const pr = (await response.json()) as {
-      number: number
-      title: string
-      state: string
-      merged: boolean
-      draft?: boolean
-      merged_at?: string | null
-      mergeable_state?: string | null
-      head: { sha: string }
-      base: { repo: { id: number; full_name: string } }
-    }
-
-    const mergedAt = mergedAtOf(pr.merged_at)
-
-    const repository = pr.base.repo.full_name
-    const health = await readPull(input.installationId, repository, pr.number, pr).then(
-      (read) => read?.health ?? null,
-      () => null,
-    )
-
-    return {
-      provider: 'github',
-      integrationId,
-      resourceId: `${pr.base.repo.id}/${pr.number}`,
-      repository,
-      number: pr.number,
-      title: pr.title.slice(0, 300),
-      state: pr.merged ? 'merged' : pr.state,
-      url: `https://github.com/${repository}/pull/${pr.number}`,
-      health,
-      draft: Boolean(pr.draft),
-      ...(mergedAt ? { mergedAt } : {}),
-    }
-  }
+  if (input.provider === 'github') return resolveLinkedGitHubPull(input, integrationId, known)
   const team = new ObjectId(conversation.teamId!)
 
   if (input.provider === 'gitlab') return resolveMergeRequest(team, input)
@@ -220,52 +170,6 @@ export async function resolveResource(
     state: issue.state.name,
     stateType: issue.state.type,
   }
-}
-
-/**
- * Why GitHub refused a pull request lookup, in words the agent can act on.
- * GitHub answers 403 both for a spent quota and for a denial; the rate-limit
- * headers tell them apart.
- */
-function githubLookupError(response: Response, repository: string, number: number) {
-  const header = (name: string) => response.headers.get(name) ?? undefined
-  const remaining = header('x-ratelimit-remaining')
-  const reset = header('x-ratelimit-reset')
-  const retryAfter = header('retry-after')
-
-  logEvent('warn', 'github.resource.lookup_failed', {
-    status: response.status,
-    rateLimitRemaining: remaining,
-    rateLimitReset: reset,
-    rateLimitResource: header('x-ratelimit-resource'),
-    retryAfter,
-  })
-  if (response.status === 429 || (response.status === 403 && (remaining === '0' || retryAfter))) {
-    let when = 'the hourly reset'
-
-    if (retryAfter) when = `${retryAfter} seconds`
-    else if (reset) when = `${new Date(Number(reset) * 1000).toISOString().slice(11, 16)} UTC`
-
-    return new AppError(
-      429,
-      'github_rate_limited',
-      `GitHub API rate limit reached for this App installation; retry after ${when}`,
-    )
-  }
-  if (response.status === 403)
-    return new AppError(
-      403,
-      'forbidden',
-      `The GitHub App installation has no access to ${repository}; grant it the repository and pull request read permission`,
-    )
-  if (response.status === 404)
-    return new AppError(
-      404,
-      'not_found',
-      `${repository}#${String(number)} was not found, or the GitHub App installation cannot see ${repository}`,
-    )
-
-  return new AppError(502, 'resource_lookup_failed', `GitHub returned ${String(response.status)}`)
 }
 
 type GitlabInput = Extract<z.infer<typeof sessionResourceInput>, { provider: 'gitlab' }>

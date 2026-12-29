@@ -1,10 +1,11 @@
 import { z } from 'zod'
 
-import { latestRuns } from '@/lib/agent/github-pull-health'
+import { latestRuns, pullBlockers, reviewDecisions } from '@/lib/agent/github-pull-health'
 import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { prefetchedCheckRuns, readCommitChecks } from '@/mexerica/github/commit-checks'
+import { readPullReviews } from '@/mexerica/github/pull-api'
 import { githubJsonFor, handleGithubError } from '@/routes/github-installations/shared'
 
 import type { GithubInstallationVariables } from '@/middleware/auth'
@@ -125,7 +126,10 @@ export function registerGithubPullDetailRoute(
           `refs/pull/${String(pullNumber)}/head`,
         )
         const details = Promise.all([
-          githubJson<RawReview[]>(`/pulls/${String(pullNumber)}/reviews?per_page=100`),
+          readPullReviews<RawReview>(
+            token,
+            `/repos/${repository}/pulls/${String(pullNumber)}/reviews`,
+          ),
           githubJson<RawComment[]>(`/issues/${String(pullNumber)}/comments?per_page=100`),
           githubJson<RawComment[]>(`/pulls/${String(pullNumber)}/comments?per_page=100`),
           githubJson<RawCommit[]>(`/pulls/${String(pullNumber)}/commits?per_page=100`),
@@ -143,6 +147,21 @@ export function registerGithubPullDetailRoute(
         const conversation = [...rawComments, ...rawReviewComments].sort((a, b) =>
           a.created_at.localeCompare(b.created_at),
         )
+
+        const checks = latestRuns(rawChecks.checks)
+        const statusFailed =
+          ['failure', 'error'].includes(rawChecks.statusState ?? '') ||
+          rawChecks.statuses.some((status) => ['failure', 'error'].includes(status.state))
+        const blockers =
+          pr.state === 'open'
+            ? pullBlockers({
+                checkConclusions: checks.map((run) => run.conclusion),
+                statusState: statusFailed ? 'failure' : rawChecks.statusState,
+                mergeable: pr.mergeable,
+                mergeableState: pr.mergeable_state,
+                reviews: reviewDecisions(rawReviews.items, pr),
+              })
+            : []
 
         return c.json({
           number: pr.number,
@@ -178,7 +197,9 @@ export function registerGithubPullDetailRoute(
             avatarUrl: user.avatar_url,
           })),
           milestone: pr.milestone?.title ?? null,
-          reviews: rawReviews.map((review) => ({
+          reviewsComplete: rawReviews.complete,
+          blockers,
+          reviews: rawReviews.items.map((review) => ({
             id: review.id,
             author: review.user?.login ?? 'ghost',
             authorAvatarUrl: review.user?.avatar_url ?? '',
@@ -210,7 +231,7 @@ export function registerGithubPullDetailRoute(
           // A run replaced on the same commit, such as one cancelled by
           // `cancel-in-progress`, would otherwise show as a failed check.
           checkCoverage: rawChecks.coverage,
-          statusFailed: ['failure', 'error'].includes(rawChecks.statusState ?? ''),
+          statusFailed,
           commitStatuses: rawChecks.statuses.map((status) => ({
             id: -status.id,
             name: status.context,
@@ -219,7 +240,7 @@ export function registerGithubPullDetailRoute(
             detailsUrl: status.target_url ?? null,
             appName: null,
           })),
-          checks: latestRuns(rawChecks.checks).map((check) => ({
+          checks: checks.map((check) => ({
             id: check.id,
             name: check.name,
             status: check.status,

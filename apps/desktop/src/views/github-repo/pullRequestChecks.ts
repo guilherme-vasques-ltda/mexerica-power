@@ -44,7 +44,7 @@ export function checkOutcome(check: GithubPRCheck): CheckOutcome {
   if (check.conclusion === 'skipped') return 'skipped'
   if (check.conclusion && FAILED_CONCLUSIONS.has(check.conclusion)) return 'failure'
 
-  return 'neutral'
+  return check.conclusion === 'neutral' ? 'neutral' : 'pending'
 }
 
 /** The per-row status text: the concrete conclusion when it failed, else the phase. */
@@ -52,7 +52,8 @@ export function checkStatusText(check: GithubPRCheck): string {
   const outcome = checkOutcome(check)
 
   if (outcome === 'failure') return humanize(check.conclusion ?? 'failure')
-  if (outcome === 'pending') return humanize(check.status)
+  if (outcome === 'pending')
+    return check.status === 'completed' ? t('Unknown') : humanize(check.status)
   if (outcome === 'success') return t('successful')
   if (outcome === 'skipped') return t('skipped')
 
