@@ -83,7 +83,7 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 
 On Desktop, open your private Berga chat, type **@** and choose a model under **Use only this model for one review step**. The menu shows the computer beside the model. Send the review separately from the work it checks. Choose a specialist whose rules allow that model and computer. If the computer, AI account or model cannot take the review, check the reason in the chat and send a new request when you are ready.
 
-Berga keeps the chosen model and computer on that review even if it tries the same step again. Berga names the model you requested and names it as confirmed only when the computer reports that the finished turn used that model. If the computer cannot confirm it, the chat says **Reviewer not confirmed**. The choice applies to this request alone. Confirmation covers the model the computer reported for the review turn.
+Berga keeps the chosen model and computer if it tries the review again. In the **Control tower**, open the request and look at its review step. You can see the model you requested and the model the computer reported using for the finished turn. If the computer could not confirm the model, the step says **Reviewer not confirmed**. The choice applies to this request alone.
 
 This option requires an updated server and an agent on your own connected computer that can hold a turn to your selection. It starts on, and a self-hosted server can turn it off.
 
