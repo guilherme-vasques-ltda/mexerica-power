@@ -4,7 +4,8 @@ import Foundation
 enum AgeAnswer: Equatable, Sendable {
     /// The law where the person lives does not ask for it.
     case notRequired
-    /// The age the range starts at, none for the youngest one, and the age it stops before, none for the oldest.
+    /// The age the range starts at, none for the youngest one, and the age it ends at, none for the oldest.
+    /// Apple gives that end as the next range's start or as the year before it; both decide the same.
     case range(from: Int?, to: Int?)
     case declined
     /// An older system, no connection or an account without a range.

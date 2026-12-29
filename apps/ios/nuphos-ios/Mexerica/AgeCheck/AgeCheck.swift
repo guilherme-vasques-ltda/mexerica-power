@@ -67,7 +67,10 @@ final class AgeCheck {
     private static func system(_ policy: AgeCheckPolicy) async -> AgeAnswer {
         guard #available(iOS 26.2, *) else { return .unavailable }
         do {
-            if policy.places == .whereTheLawAsks, try await !lawAsks() { return .notRequired }
+            if policy.places == .whereTheLawAsks {
+                guard let asks = await inTime(.seconds(5), lawAsks) else { return .unavailable }
+                if !asks { return .notRequired }
+            }
             guard let top = await topController() else { return .unavailable }
             let gates = AgeCheckPolicy.gates
             switch try await AgeRangeService.shared.requestAgeRange(ageGates: gates.0, gates.1, gates.2, in: top) {
@@ -84,9 +87,30 @@ final class AgeCheck {
     /// https://developer.apple.com/forums/thread/815952
     @available(iOS 26.2, *)
     private static func lawAsks() async throws -> Bool {
-        if try await AgeRangeService.shared.isEligibleForAgeFeatures { return true }
-        guard #available(iOS 26.4, *) else { return false }
-        return try await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired)
+        var failure: Error?
+        do {
+            if try await AgeRangeService.shared.isEligibleForAgeFeatures { return true }
+        } catch { failure = error }
+        if #available(iOS 26.4, *),
+           try await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired) { return true }
+        if let failure { throw failure }
+        return false
+    }
+
+    /// The answer, or nil on a failure or past the limit, so the opening screen never stays for good.
+    static func inTime(_ limit: Duration, _ ask: @escaping @MainActor () async throws -> Bool) async -> Bool? {
+        let (answers, answer) = AsyncStream.makeStream(of: Bool?.self)
+        let asking = Task { @MainActor in answer.yield(try? await ask()) }
+        let waiting = Task {
+            try? await Task.sleep(for: limit)
+            answer.yield(nil)
+        }
+        defer {
+            asking.cancel()
+            waiting.cancel()
+        }
+        for await first in answers { return first }
+        return nil
     }
 
     /// The window can take a moment to be ready on opening.

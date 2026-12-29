@@ -8,7 +8,9 @@ struct AgeCheckTests {
         #expect(policy.verdict(.range(from: nil, to: 13)) == .tooYoung)
         #expect(policy.verdict(.range(from: nil, to: nil)) == .tooYoung)
         #expect(policy.verdict(.range(from: 13, to: 16)) == .tooYoung)
+        #expect(policy.verdict(.range(from: nil, to: 12)) == .tooYoung)
         #expect(policy.verdict(.range(from: 13, to: 15)) == .tooYoung)
+        #expect(policy.verdict(.range(from: 16, to: 17)) == .opens)
         #expect(policy.verdict(.range(from: 16, to: 18)) == .opens)
         #expect(policy.verdict(.range(from: 18, to: nil)) == .opens)
         #expect(policy.verdict(.notRequired) == .opens)
@@ -21,6 +23,15 @@ struct AgeCheckTests {
             #expect(AgeCheckPolicy().verdict(answer) == .opens)
             #expect(closed.verdict(answer) == .unconfirmed)
         }
+    }
+
+    @Test func theLawQuestionHasALimit() async {
+        struct Failure: Error {}
+        #expect(await AgeCheck.inTime(.seconds(5)) { true } == true)
+        #expect(await AgeCheck.inTime(.seconds(5)) { false } == false)
+        #expect(await AgeCheck.inTime(.seconds(5)) { throw Failure() } == nil)
+        // Never answers, not even when cancelled.
+        #expect(await AgeCheck.inTime(.milliseconds(50)) { await withUnsafeContinuation { (_: UnsafeContinuation<Bool, Never>) in } } == nil)
     }
 
     @Test func offNeverAsks() async {
