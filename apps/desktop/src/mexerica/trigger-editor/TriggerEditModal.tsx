@@ -280,6 +280,15 @@ function TriggerEditForm({
                 saved={trigger.itemJobs === true}
                 disabled={mutation.isPending}
                 onChange={(itemJobs) => setDraft({ ...draft, itemJobs })}
+                quote={
+                  trigger.quoteEditable || trigger.requireQuote
+                    ? {
+                        value: draft.requireQuote,
+                        canEnable: trigger.quoteEditable === true,
+                        onChange: (requireQuote) => setDraft({ ...draft, requireQuote }),
+                      }
+                    : undefined
+                }
                 onOpenConversation={onOpenConversation}
               />
             )}

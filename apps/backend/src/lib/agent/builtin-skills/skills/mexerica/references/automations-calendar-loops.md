@@ -76,6 +76,14 @@ Uncheck an area to revoke its access immediately. **Manage read access** lists g
 
 The pilot supports Desktop and the selected Mexerica AI route, with no model fallback. Abraçaí, shared conversations, projects, groups, bridges, manual runs, rehearsals and event or place starts have no scheduled read access. Schedules with external conditions, stop points or one job per item cannot use this pilot.
 
+### Require a quote for each order (Desktop)
+
+In the automation's editor, turn on **One job per item** and **Require one quote per order**. The second switch appears when the automation runs in a project where its Agent can create internal deliverables. It starts off. Each new job gets one new internal quote for its own order and keeps the same 20-job limit per run.
+
+The existing list shows work and quote status on their own lines. **Waiting** means the job is still under way. **Delivered** means **Open quote** can open the exact saved revision, even if the deliverable has a newer edit. **Quote missing** means the job finished and the check found no matching quote. **Unconfirmed** means the app could not verify it, for example if access changed or a version was removed. Use **Check job** to investigate. A report that says “quote created” helps you check the job and does not confirm a version. The app checks your access again when opening.
+
+A blocked automation that never started creates no work to check. A missing quote does not fail the work or repeat it. If you decide to try again, **Handle again** asks the next run to open a new job for that item. Review the quote before you choose to approve, export or send it.
+
 ### Try your next automation runs in a private Agent chat (Desktop)
 
 When you ask for the same automation agenda twice, Desktop may offer a weekly summary. **Try once** lets you confirm a preview that reads your Power automation schedule for the next seven days. The preview uses no Agent balance. It shows the next time each enabled scheduled automation runs.
