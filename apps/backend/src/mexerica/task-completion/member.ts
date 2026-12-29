@@ -58,9 +58,9 @@ export async function updateAutomaticCompletion(
   return updated
 }
 
-export async function automaticLifecycle(row: AgentConversation, userId: string) {
+export async function automaticLifecycle(row: AgentConversation, userId: string, recent = false) {
   const never = row.taskCompletionNever?.includes(userId) ?? false
-  const completedAt = never ? null : await verifiedAutomaticCompletion(row, userId)
+  const completedAt = never ? null : await verifiedAutomaticCompletion(row, userId, recent)
 
   return completedAt || never ? { completedAt, never } : undefined
 }
