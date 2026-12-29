@@ -7335,6 +7335,7 @@
   "Notifications are on": "通知はオンです",
   "Notify Grok automatically": "Grokに自動で通知",
   "Notify Grok when I write": "書き込んだときにGrokへ通知",
+  "Notify me when this task is done": "このタスクが完了したら通知する",
   "Notify only when there is news": "新しいことがあるときだけ通知",
   "Notify stockroom": "倉庫に連絡",
   "Notify via": "通知方法",
