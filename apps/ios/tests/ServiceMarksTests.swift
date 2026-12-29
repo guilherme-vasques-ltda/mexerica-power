@@ -1,0 +1,36 @@
+import Foundation
+
+private func check(_ condition: Bool, _ message: String) {
+    if !condition { print("FAIL: \(message)"); exit(1) }
+}
+
+@main
+enum ServiceMarksTests {
+    static func main() {
+        let runtimes = ["claude-code", "codex", "grok", "antigravity", "opencode", "dsh", "hermes", "pi", "cursor", "codebuddy",
+                        "maritaca", "openrouter", "minimax"].compactMap(BotAvatars.runtimeLogo)
+        let cards = ConnectAiCards.cards.compactMap(\.asset)
+        for name in runtimes + cards { check(ServiceMarks.known(name) == .ai, "\(name) shows the AI icon") }
+        let storage = ["aws", "b2", "bunny", "mamute", "r2"].map { "connect-storage-" + $0 }
+        let services = Connector.all.map(\.logo) + MexericaOfficialMcp.known.map(\.logo) + storage
+            + ["logo-gmail", "logo-instagram", "logo-linear", "logo-google-calendar", "logo-google-drive"]
+        for name in services { check(ServiceMarks.known(name) != nil, "\(name) has a kind") }
+        check(ServiceMarks.known("logo-future") == nil, "an unknown service has none")
+
+        let catalogs = ["nuphos-ios/Assets.xcassets", "BotAvatars/BotAvatars.xcassets", "NuphosWidgets/Assets.xcassets"]
+        let images = catalogs.flatMap { catalog in
+            (FileManager.default.enumerator(atPath: catalog)?.allObjects as? [String] ?? []).filter { $0.hasSuffix(".imageset") }
+                .map { ($0 as NSString).lastPathComponent }
+        }
+        check(images.count > 100, "the catalogs are read")
+        // Brands taken out on purpose, which show our icon.
+        let ours: Set<String> = []
+        for name in runtimes + cards + services where !ours.contains(ServiceMarks.id(name)) {
+            check(images.contains(ServiceMarks.brandAsset(name) + ".imageset"), "\(name) has its brand's icon")
+        }
+        check(ServiceMarks.brandAsset("logo-official-trello") == ServiceMarks.brandAsset("logo-trello"), "one icon per brand")
+        check(ServiceMarks.brandAsset("connect-storage-r2") == "brand-cloudflare", "R2 is Cloudflare's")
+        for kind in ServiceMarks.Kind.allCases { check(images.contains(kind.asset + ".imageset"), "\(kind.asset) is in the app") }
+        print("ServiceMarksTests passed")
+    }
+}

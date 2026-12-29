@@ -191,9 +191,13 @@ struct WidgetFace: View {
                 } else if BotAvatars.enabled, let asset = bot.avatar.map({ BotAvatars.asset(named: $0) ?? BotAvatars.asset(for: bot.botId) }) {
                     Image(asset).resizable().widgetAccentedRenderingMode(.desaturated)
                         .scaledToFit().padding(size * 0.075)
-                } else if let logo = BotAvatars.runtimeLogo(bot.runtime) {
+                } else if let logo = BotAvatars.runtimeMark(bot.runtime) {
                     Image(logo).resizable().widgetAccentedRenderingMode(.desaturated)
                         .scaledToFit().padding(size * 0.25)
+                } else if !BotAvatars.brandLogos {
+                    Text(verbatim: bot.name.prefix(1).uppercased())
+                        .font(.system(size: size * 0.45, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.brandAccent)
                 }
             }
             .frame(width: size, height: size)

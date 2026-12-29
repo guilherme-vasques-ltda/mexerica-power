@@ -34,7 +34,9 @@ final class MyStorageUITests: XCTestCase {
         shot("files-upload-\(style)")
 
         let connect = connectLink(in: app)
-        for _ in 0..<6 where !connect.isHittable { app.swipeDown() }
+        // Under the navigation bar the link still counts as hittable, and the tap goes to the bar.
+        let barEnd = app.navigationBars.allElementsBoundByIndex.map(\.frame.maxY).max() ?? 0
+        for _ in 0..<6 where !(connect.isHittable && connect.frame.minY > barEnd) { app.swipeDown(velocity: .slow) }
         connect.tap()
         XCTAssertTrue(item("mexerica-my-storage-service-r2", in: app).waitForExistence(timeout: 10), "The page lists no services")
         XCTAssertFalse(item("mexerica-my-storage-service-s3", in: app).exists, "The generic S3 entry is shown")

@@ -112,6 +112,14 @@ enum BotAvatars {
         MexeriquinhaCatalog.names[avatar] ?? avatar
     }
 
+    /// The one switch between the brands' own icons and ours, in the app, the widget and the notification.
+    static let brandLogos = true
+
+    /// The mark on a face, a widget and a notification; none while `brandLogos` is off.
+    static func runtimeMark(_ runtime: String?) -> String? {
+        brandLogos ? runtimeLogo(runtime) : nil
+    }
+
     /// Canonical runtime asset mapping shared by the app and notification extension.
     static func runtimeLogo(_ runtime: String?) -> String? {
         switch runtime {
@@ -150,7 +158,7 @@ enum BotAvatars {
     static func notificationIdentity(_ userInfo: [AnyHashable: Any]) -> (avatar: String?, provider: String?, background: String?)? {
         guard let identity = userInfo["agentIdentity"] as? [String: Any] else { return nil }
         let provider = identity["provider"] as? String
-        guard identity["isBot"] as? Bool == true else { return runtimeLogo(provider) == nil ? nil : (nil, provider, nil) }
+        guard identity["isBot"] as? Bool == true else { return runtimeMark(provider) == nil ? nil : (nil, provider, nil) }
         let legacy = (identity["avatar"] as? String).flatMap(legacyMexeriquinha)
         let face = [identity["mexeriquinha"] as? String, identity["avatar"] as? String, legacy].compactMap { $0 }.first { asset(named: $0) != nil }
         guard let face else { return nil }
@@ -162,7 +170,7 @@ enum BotAvatars {
     /// Bitmap for INPerson, also exercised directly without delivering a notification.
     static func notificationPNG(avatar: String?, provider: String?, background: String? = nil) -> Data? {
         let bundle = Bundle(for: BotAvatarBundle.self)
-        let logo = runtimeLogo(provider).flatMap { UIImage(named: $0, in: bundle, compatibleWith: nil) }
+        let logo = runtimeMark(provider).flatMap { UIImage(named: $0, in: bundle, compatibleWith: nil) }
         let mark = provider == "claude-code" ? logo : logo?.withTintColor(.label, renderingMode: .alwaysOriginal)
         let size = CGSize(width: 120, height: 120)
         guard let avatar else {

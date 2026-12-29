@@ -8,7 +8,7 @@ enum ConnectAiCards {
         let id: String
         /// Nil for "Other compatible AI", whose name is translated.
         let name: String?
-        /// The asset of its mark (sources in the Desktop's connect-ai/logos/ORIGEM.md).
+        /// What its icon is known by (`ServiceMarks`).
         let asset: String?
 
         var displayName: String { name ?? String(localized: "Other compatible AI") }

@@ -853,6 +853,7 @@ Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/io
 - apps/ios/nuphos-ios/Models/AgentRuntime.swift
 - apps/ios/nuphos-ios/Models/Channel.swift
 - apps/ios/nuphos-ios/Models/Connector.swift
+- apps/ios/nuphos-ios/Models/CredentialCatalog.swift
 - apps/ios/nuphos-ios/NubieOnboarding.json
 - apps/ios/nuphos-ios/Services/Analytics.swift
 - apps/ios/nuphos-ios/Services/Chat/AgentChatAPI.swift
