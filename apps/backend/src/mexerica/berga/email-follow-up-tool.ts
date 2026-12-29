@@ -2,6 +2,7 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { mailSealingReady } from '../mail/accounts'
+import { FOLLOW_UP_TOOL, FOLLOW_UP_UI } from '../mail/follow-up-capability'
 import { followUpsEnabled } from '../mail/follow-up-guard'
 import { mailActive, mailEnabled } from '../mail/plugin'
 
@@ -15,16 +16,13 @@ import type {
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
 
-export const FOLLOW_UP_TOOL = 'berga_email_follow_up'
-export const FOLLOW_UP_UI = 'berga-email-follow-ups'
-
 async function canOffer(ctx: PreviewToolContext) {
   return (
     ctx.bergaRole === 'leader' &&
     ctx.turnOrigin === 'user' &&
     ctx.turnHuman === true &&
     ownerAsked(ctx) &&
-    ctx.conversationOwnerUserId === ctx.userId &&
+    (ctx.conversationOwnerUserId ?? ctx.userId) === ctx.userId &&
     !ctx.skybergaChat &&
     !ctx.slackThread &&
     !ctx.botTopicAnswerOnly &&
@@ -40,7 +38,7 @@ async function canOffer(ctx: PreviewToolContext) {
 }
 
 export async function offeredEmailFollowUp(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
-  if (!(await canOffer(ctx))) return []
+  if (!(await canOffer(ctx).catch(() => false))) return []
 
   return [
     {
@@ -48,16 +46,21 @@ export async function offeredEmailFollowUp(ctx: PreviewToolContext): Promise<Pre
         alwaysLoaded({
           name: FOLLOW_UP_TOOL,
           description:
-            'Offer the private email commitments list, or prepare a form for the owner to select and confirm one email. Never reads or saves an email watch. Pass local date and time only when explicit. Do not use for generic waits.',
+            'Point to Email commitments for the private list, or offer a form to select and confirm one email. Never reads or saves a watch. Pass local date and time only when explicit. Do not use for generic waits.',
           inputSchema: toolInputJsonSchema(emailFollowUp),
         }),
       ],
       handlers: (turn) => ({
         [FOLLOW_UP_TOOL]: async (args) => {
-          if (!(await canOffer(turn))) return toolError('Private email follow-ups are unavailable.')
+          if (!(await canOffer(turn).catch(() => false)))
+            return toolError('Private email follow-ups are unavailable.')
           const intent = emailFollowUp.safeParse(args)
 
           if (!intent.success) return toolError('Invalid email follow-up intent.')
+          if (intent.data.action === 'list' && Object.keys(intent.data).length !== 1)
+            return toolError('Listing does not take preparation fields.')
+          if (intent.data.reference !== undefined && intent.data.mode !== 'approval')
+            return toolError('A numbered reference is only for approval.')
 
           return toolResult({
             status: intent.data.action === 'list' ? 'list_available' : 'confirmation_required',

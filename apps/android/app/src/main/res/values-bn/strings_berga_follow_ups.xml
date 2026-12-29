@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">এই কথোপকথন যাচাই করা যায়নি।</string>
     <string name="berga_follow_up_review">পর্যালোচনা</string>
     <string name="berga_follow_up_scheduled">নির্ধারিত</string>
+    <string name="berga_enable_email_notices">প্রথমে Berga-এর বিজ্ঞপ্তিতে ইমেল চালু করুন।</string>
+    <string name="berga_follow_up_busy">ইমেল এখন ব্যস্ত। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="berga_next_check">পরবর্তী চেক</string>
+    <string name="berga_last_check">চেক করা হয়েছে</string>
 </resources>

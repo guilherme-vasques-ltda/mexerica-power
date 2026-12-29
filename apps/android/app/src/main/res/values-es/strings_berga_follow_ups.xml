@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">No se pudo verificar la conversación.</string>
     <string name="berga_follow_up_review">Revisar</string>
     <string name="berga_follow_up_scheduled">Programado</string>
+    <string name="berga_enable_email_notices">Primero activa Correo en los avisos de Berga.</string>
+    <string name="berga_follow_up_busy">El correo está ocupado. Vuelve a intentarlo en un momento.</string>
+    <string name="berga_next_check">Próxima verificación</string>
+    <string name="berga_last_check">Comprobado</string>
 </resources>

@@ -6,14 +6,14 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { Schedule } from './FollowUpButton'
-import { followUpPeer } from './follow-up-peer'
 import { modeLabel } from './follow-up-label'
+import { followUpPeer } from './follow-up-peer'
+import { Schedule } from './FollowUpButton'
 import { useMailAccounts, useMailFolders, useMailMessage, useMailList } from './queries'
 
-import type { MailScope } from './client'
 import type { MailAccount } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpIntent } from '../../../shared/mexerica/mail-follow-ups'
+import type { MailScope } from './client'
 
 type Prepare = Extract<FollowUpIntent, { action: 'prepare' }>
 
@@ -49,7 +49,7 @@ export function FollowUpSource({
         scope={scope}
         account={selected}
         messageId={messageId}
-        intent={direction === 'mine' ? { ...intent, mode: 'mine' } : intent}
+        intent={intent}
         close={close}
         back={() => setMessage('')}
         managed={managed}
@@ -68,7 +68,7 @@ export function FollowUpSource({
         {accounts.isSuccess && !usable?.length && (
           <p>{t('Connect Gmail with read access to use follow-ups.')}</p>
         )}
-        {!!usable?.length && (
+        {Boolean(usable?.length) && (
           <>
             <AppSelect
               ariaLabel={t('Account')}
@@ -129,18 +129,22 @@ function SourceFolder({
     )
   if (!folder) return <p>{t('Email follow-ups are unavailable.')}</p>
 
-  return <Sources scope={scope} accountId={account.id} folder={folder} choose={choose} />
+  return (
+    <Sources scope={scope} accountId={account.id} folder={folder} role={role} choose={choose} />
+  )
 }
 
 function Sources({
   scope,
   accountId,
   folder,
+  role,
   choose,
 }: {
   scope: MailScope
   accountId: string
   folder: string
+  role: 'inbox' | 'sent'
   choose: (id: string) => void
 }) {
   const listing = useMailList(scope, { accountId, folder, gmail: true }, '')
@@ -158,19 +162,32 @@ function Sources({
   return (
     <>
       <ul className="space-y-1">
-        {messages.map((message) => (
-          <li key={message.id}>
-            <Button
-              variant="ghost"
-              className="h-auto w-full justify-start text-start whitespace-normal"
-              onClick={() => choose(message.id)}
-            >
-              <span dir="auto" className="min-w-0 break-words">
-                {message.subject || t('(no subject)')}
-              </span>
-            </Button>
-          </li>
-        ))}
+        {messages.map((message) => {
+          const date = new Date(message.date)
+          const people = (role === 'inbox' ? message.from : message.to).map(
+            (person) => person.name || person.address,
+          )
+
+          return (
+            <li key={message.id}>
+              <Button
+                variant="ghost"
+                className="h-auto w-full justify-start text-start whitespace-normal"
+                onClick={() => choose(message.id)}
+              >
+                <span className="min-w-0 break-words">
+                  <span className="block" dir="auto">
+                    {message.subject || t('(no subject)')}
+                  </span>
+                  <span className="block text-xs text-secondary">
+                    <bdi>{people.join(', ')}</bdi>
+                    {!Number.isNaN(date.getTime()) && <> · {date.toLocaleDateString()}</>}
+                  </span>
+                </span>
+              </Button>
+            </li>
+          )
+        })}
       </ul>
       {listing.hasNextPage && (
         <Button
@@ -205,14 +222,17 @@ function CheckSource({
   const message = useMailMessage(scope, { accountId: account.id, id: messageId }, false, true)
   const peer = message.data && followUpPeer(message.data, account.address)
 
-  if (message.data && peer)
+  const compatible = intent.mode === 'approval' && peer?.mine ? undefined : peer
+
+  if (message.data && compatible)
     return (
       <Schedule
         scope={scope}
         message={message.data}
         address={account.address}
-        {...peer}
+        {...compatible}
         close={close}
+        back={back}
         intent={intent}
         managed={managed}
       />
@@ -238,7 +258,13 @@ function CheckSource({
             {t('Retry')}
           </Button>
         )}
-        {message.isSuccess && <p>{t('Choose an email between you and one other person.')}</p>}
+        {message.isSuccess && (
+          <p>
+            {peer && !compatible
+              ? t('Sent|mail')
+              : t('Choose an email between you and one other person.')}
+          </p>
+        )}
       </ModalBody>
     </Modal>
   )

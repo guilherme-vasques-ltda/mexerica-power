@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">Diese Unterhaltung konnte nicht überprüft werden.</string>
     <string name="berga_follow_up_review">Rezension</string>
     <string name="berga_follow_up_scheduled">Geplant</string>
+    <string name="berga_enable_email_notices">Aktiviere zuerst E-Mail in Bergas Hinweisen.</string>
+    <string name="berga_follow_up_busy">E-Mail ist gerade ausgelastet. Versuche es gleich noch einmal.</string>
+    <string name="berga_next_check">Nächste Kontrolle</string>
+    <string name="berga_last_check">Geprüft</string>
 </resources>

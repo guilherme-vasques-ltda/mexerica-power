@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">Не вдалося перевірити це листування.</string>
     <string name="berga_follow_up_review">огляд</string>
     <string name="berga_follow_up_scheduled">За розкладом</string>
+    <string name="berga_enable_email_notices">Спочатку ввімкніть пошту в сповіщеннях Berga.</string>
+    <string name="berga_follow_up_busy">Пошта зараз зайнята. Спробуйте за хвилину.</string>
+    <string name="berga_next_check">Наступна перевірка</string>
+    <string name="berga_last_check">Перевірено</string>
 </resources>

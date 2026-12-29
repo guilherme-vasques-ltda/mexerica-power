@@ -1,10 +1,9 @@
 // Input schemas for the Berga leader and specialist tools.
 import { z } from 'zod'
 
-import { validTimeZone } from './brief-policy'
-
 import { config } from '@/config'
 
+import { validTimeZone } from './brief-policy'
 import { untilShape } from './until/types'
 
 export const noEdit = z.object({ label: z.string().max(200).optional() }).strict()
@@ -57,21 +56,18 @@ export const proposedBot = noEdit.extend({
 export const consult = noEdit.extend(step.shape)
 export const stop = noEdit.extend({ requestId: text(128) })
 
-export const emailFollowUp = z.union([
-  z.object({ action: z.literal('list') }).strict(),
-  z
-    .object({
-      action: z.literal('prepare'),
-      mode: z.enum(['mine', 'reply', 'approval']).optional(),
-      localTime: z
-        .string()
-        .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)
-        .optional(),
-      timeZone: z.string().max(80).refine(validTimeZone).optional(),
-      reference: z
-        .string()
-        .regex(/^\d{1,16}$/u)
-        .optional(),
-    })
-    .strict(),
-])
+export const emailFollowUp = z
+  .object({
+    action: z.enum(['list', 'prepare']),
+    mode: z.enum(['mine', 'reply', 'approval']).optional(),
+    localTime: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/u)
+      .optional(),
+    timeZone: z.string().max(80).refine(validTimeZone).optional(),
+    reference: z
+      .string()
+      .regex(/^\d{1,16}$/u)
+      .optional(),
+  })
+  .strict()

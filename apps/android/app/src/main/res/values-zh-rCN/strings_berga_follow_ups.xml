@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">无法核实此对话。</string>
     <string name="berga_follow_up_review">审阅</string>
     <string name="berga_follow_up_scheduled">已计划</string>
+    <string name="berga_enable_email_notices">请先在 Berga 的通知中开启电子邮件。</string>
+    <string name="berga_follow_up_busy">邮件功能正忙，请稍后再试。</string>
+    <string name="berga_next_check">下次检查</string>
+    <string name="berga_last_check">已检查</string>
 </resources>

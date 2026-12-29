@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">Не удалось проверить переписку.</string>
     <string name="berga_follow_up_review">Обзор</string>
     <string name="berga_follow_up_scheduled">Запланировано</string>
+    <string name="berga_enable_email_notices">Сначала включите почту в уведомлениях Berga.</string>
+    <string name="berga_follow_up_busy">Почта сейчас занята. Повторите через минуту.</string>
+    <string name="berga_next_check">Следующая проверка</string>
+    <string name="berga_last_check">Проверено</string>
 </resources>

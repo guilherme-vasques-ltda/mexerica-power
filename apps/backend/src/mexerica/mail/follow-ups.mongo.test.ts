@@ -18,7 +18,7 @@ import {
   saveAccount,
 } from './accounts'
 import { letter, owner, peer } from './follow-up-fixtures'
-import { sweepFollowUps } from './follow-up-sweeper'
+import { drainFollowUps, sweepFollowUps } from './follow-up-sweeper'
 import { followUps } from './follow-ups'
 import { activateMail, deactivateMail } from './plugin'
 
@@ -290,7 +290,7 @@ test('restart recovers expired reservations and a later batch advances past inel
   await mailAccounts().insertMany(
     Array.from({ length: 24 }, (_, index) => ({
       ...row,
-      _id: '00000' + index.toString(16).padStart(3, '0'),
+      _id: `00000${index.toString(16).padStart(3, '0')}`,
       teamId: otherTeam,
       address: `person${index}@example.org`,
       followUps: row.followUps?.map(({ lease: _lease, ...item }) => item),
@@ -354,4 +354,171 @@ test('a new ambiguous answer suppresses a previously available approval draft', 
 
   expect(JSON.stringify(detail)).toContain('"state":"review"')
   expect((await list())[0]?.state).toBe('review')
+})
+
+function fakeSource() {
+  return {
+    id: 'a',
+    accountId,
+    subject: 'Fictitious source',
+    from: [],
+    to: [],
+    date: at(now),
+    read: true,
+    starred: false,
+    answered: false,
+    hasAttachments: false,
+    cc: [],
+    replyTo: [],
+    text: '',
+    html: null,
+    blockedImages: 0,
+    truncated: false,
+    attachments: [],
+  }
+}
+
+for (const snoozed of [false, true]) {
+  test(`opening ${snoozed ? 'a postponed' : 'an upcoming'} watch rechecks the reply without releasing an early reminder`, async () => {
+    await create(19)
+    if (snoozed) {
+      now = 18
+      const [item] = await list()
+
+      await run({ ...target(item!.version), action: 'snooze', until: at(19) })
+    }
+    const [item] = await list()
+    const detail = () =>
+      followUps(
+        scope,
+        { ...target(item!.version), action: 'detail' },
+        fake,
+        () => new Date(at(now)),
+        async () => fakeSource(),
+      )
+
+    expect(await detail()).toMatchObject({ current: true, state: 'scheduled' })
+    expect(calls).toBe(2)
+    expect((await list())[0]).toMatchObject({ state: 'scheduled', nextAt: item!.nextAt })
+    thread.push(letter(true, true, 'Segue a versão final.'))
+    expect(await detail()).toMatchObject({ current: false })
+    expect(calls).toBe(3)
+    expect(await list()).toEqual([])
+  })
+}
+
+test('a competing opening cannot return a draft after a newer review', async () => {
+  thread = [letter(true)]
+  await run({
+    action: 'save',
+    messageId: 'a',
+    accountId,
+    peer,
+    mode: 'approval',
+    reference: '42',
+    dueAt: at(17),
+    timeZone: 'UTC',
+    sentConsent: true,
+  })
+  now = 17
+  const [item] = await list()
+  const requested = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const action = { ...target(item!.version), action: 'detail' as const }
+  const read = (message = async () => fakeSource()) =>
+    followUps(scope, action, fake, () => new Date(at(now)), message)
+  const first = read(async () => {
+    requested.resolve()
+    await resume.promise
+
+    return fakeSource()
+  })
+
+  try {
+    await requested.promise
+    thread.push(letter(false, true, 'Aprovo a 41.'))
+    expect(await read()).toMatchObject({ current: true, state: 'review' })
+  } finally {
+    resume.resolve()
+  }
+  const stale = await first
+
+  expect(JSON.stringify(stale)).toBe(JSON.stringify({ ok: true, current: false, busy: true }))
+})
+
+test('confirming a different deadline records only the evidence seen in that detail', async () => {
+  await create()
+  thread.push(letter(false, true, 'Precisamos até amanhã.'))
+  const [item] = await list()
+  const detail = await followUps(
+    scope,
+    { ...target(item!.version), action: 'detail' },
+    fake,
+    () => new Date(at(now)),
+    async () => fakeSource(),
+  )
+
+  expect(detail).toMatchObject({ current: true, state: 'review' })
+  if (!('reviewedCheck' in detail) || typeof detail.reviewedCheck !== 'string')
+    throw new Error('Missing review marker')
+  await run({
+    ...target(item!.version),
+    action: 'save',
+    sentConsent: true,
+    dueAt: at(19),
+    timeZone: 'UTC',
+    mode: 'mine',
+    peer,
+    reviewedCheck: detail.reviewedCheck,
+  })
+  now = 18
+  const [edited] = await list()
+
+  expect(await run({ ...target(edited!.version), action: 'retry' })).toMatchObject({
+    current: true,
+  })
+  expect((await list())[0]?.state).toBe('pending')
+})
+
+test('one drain handles more than two pages of due accounts with at most four provider calls in flight', async () => {
+  await create()
+  const row = await getAccount(scope, accountId)
+
+  if (row.provider !== 'gmail') throw new Error('Gmail expected')
+  await mailAccounts().insertMany(
+    Array.from({ length: 48 }, (_, index) => ({
+      ...row,
+      _id: `00000${index.toString(16).padStart(3, '0')}`,
+      address: `person${index}@example.org`,
+    })),
+  )
+  let active = 0
+  let peak = 0
+  const check = await drainFollowUps(
+    {
+      ...fake,
+      ask: async (account) => {
+        active++
+        peak = Math.max(peak, active)
+        try {
+          await Bun.sleep(15)
+          const source = letter(false)
+
+          source.payload!.headers!.find(({ name }) => name === 'To')!.value = account.address
+
+          return { id: 'ab', messages: [source] }
+        } finally {
+          active--
+        }
+      },
+    },
+    () => new Date(at(now)),
+  )
+
+  expect(check).toMatchObject({ after: undefined, failures: 0, maxLagMs: 0 })
+  expect(check.checks).toBeGreaterThanOrEqual(49)
+  expect(peak).toBe(4)
+  expect(
+    await mailAccounts().countDocuments({ teamId: scope.teamId, 'followUps.state': 'pending' }),
+  ).toBe(49)
 })

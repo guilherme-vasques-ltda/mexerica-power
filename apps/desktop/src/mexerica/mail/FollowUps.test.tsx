@@ -199,7 +199,7 @@ test('companion chat has one generic entry and hides future, private details', a
 
   try {
     assert.equal(view.node.querySelectorAll('button').length, 1)
-    assert.ok(view.node.textContent?.includes('(1)'))
+    assert.ok(view.node.textContent?.includes('(1 · Needs attention)'))
     assert.ok(!view.node.textContent?.includes('ana@example.org'))
     assert.ok(!view.node.textContent?.includes('Review me'))
   } finally {
@@ -271,6 +271,7 @@ test('a server with the earlier pilot can still open the list and source without
     const close = Array.from(view.node.querySelectorAll('button')).find(
       (button) => button.textContent === 'Open',
     )
+
     assert.ok(close)
     await act(async () => close.click())
     await settle()

@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">Percakapan ini tidak dapat diverifikasi.</string>
     <string name="berga_follow_up_review">Tinjau</string>
     <string name="berga_follow_up_scheduled">Terjadwal</string>
+    <string name="berga_enable_email_notices">Aktifkan Email di pemberitahuan Berga terlebih dahulu.</string>
+    <string name="berga_follow_up_busy">Email sedang sibuk. Coba lagi sebentar lagi.</string>
+    <string name="berga_next_check">Pemeriksaan berikutnya</string>
+    <string name="berga_last_check">Diperiksa</string>
 </resources>

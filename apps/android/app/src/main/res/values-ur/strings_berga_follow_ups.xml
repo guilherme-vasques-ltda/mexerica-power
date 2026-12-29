@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">اس گفتگو کی تصدیق نہیں ہو سکی۔</string>
     <string name="berga_follow_up_review">جائزہ لیں</string>
     <string name="berga_follow_up_scheduled">طے شدہ</string>
+    <string name="berga_enable_email_notices">پہلے Berga کی اطلاعات میں ای میل آن کریں۔</string>
+    <string name="berga_follow_up_busy">ای میل ابھی مصروف ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔</string>
+    <string name="berga_next_check">اگلا چیک</string>
+    <string name="berga_last_check">چیک کیا گیا</string>
 </resources>

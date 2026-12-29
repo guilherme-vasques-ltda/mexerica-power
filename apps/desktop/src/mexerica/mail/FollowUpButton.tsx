@@ -4,7 +4,6 @@ import {
   localDateTime,
   localInstants,
 } from '../../../../../packages/notice-rule/src/local-date-time.ts'
-
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
@@ -17,13 +16,13 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
 import { mailError, mailErrorCode } from './errors'
-import { followUpPeer } from './follow-up-peer'
 import { modeLabel } from './follow-up-label'
+import { followUpPeer } from './follow-up-peer'
 import { mailKeys } from './keys'
 
-import type { MailScope } from './client'
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard, FollowUpIntent, Mode } from '../../../shared/mexerica/mail-follow-ups'
+import type { MailScope } from './client'
 
 type Props = {
   scope: MailScope
@@ -31,6 +30,7 @@ type Props = {
   message: Message
   current?: FollowUpCard
   managed?: boolean
+  reviewedCheck?: string
   onClose?: () => void
 }
 
@@ -69,11 +69,14 @@ export function Schedule({
   current,
   intent,
   managed,
+  reviewedCheck,
   close,
+  back,
 }: Props & {
   mine: boolean
   peer: string
   close: () => void
+  back?: () => void
   intent?: Extract<FollowUpIntent, { action: 'prepare' }>
   managed?: boolean
 }) {
@@ -92,11 +95,8 @@ export function Schedule({
   const [reference, setReference] = useState(
     current?.reference ?? intent?.reference ?? (numbers.length === 1 ? numbers[0] : '') ?? '',
   )
-  const [mode, setMode] = useState<Mode>(
-    mine
-      ? 'mine'
-      : (current?.mode ?? (intent?.mode === 'approval' && numbers.length ? 'approval' : 'reply')),
-  )
+  const proposedMode = intent?.mode === 'approval' ? 'approval' : 'reply'
+  const [mode, setMode] = useState<Mode>(mine ? 'mine' : (current?.mode ?? proposedMode))
   const [date, setDate] = useState(
     current ? localDateTime(new Date(current.dueAt), timeZone) : (intent?.localTime ?? ''),
   )
@@ -105,7 +105,7 @@ export function Schedule({
   const [openedAt] = useState(() => Date.now())
   const instants = localInstants(date, timeZone)
   const at = instants.length === 1 ? instants[0] : instants.find((instant) => instant === ambiguity)
-  const valid = !!at && Date.parse(at) > openedAt
+  const valid = Boolean(at) && Date.parse(at) > openedAt
   const zones = [...new Set([timeZone, clock, 'UTC', ...Intl.supportedValuesOf('timeZone')])]
   const available = managed ?? true
   const enabled = valid && agree && !busy && (mode !== 'approval' || numbers.includes(reference))
@@ -121,7 +121,7 @@ export function Schedule({
         mode,
         version: current?.version,
         dueAt: at,
-        ...(available ? { localTime: date } : {}),
+        ...(available ? { localTime: date, reviewedCheck } : {}),
         timeZone,
         sentConsent: true,
         ...(mode === 'approval' ? { reference } : {}),
@@ -145,6 +145,11 @@ export function Schedule({
       onClose={busy ? undefined : close}
       footer={
         <ModalFooter>
+          {back && (
+            <Button variant="secondary" disabled={busy} onClick={back}>
+              {t('Back')}
+            </Button>
+          )}
           <Button disabled={!enabled} onClick={() => void save()}>
             {t('Confirm')}
           </Button>
@@ -173,7 +178,7 @@ export function Schedule({
                 size="sm"
                 variant={value === mode ? 'secondary' : 'ghost'}
                 aria-pressed={value === mode}
-                disabled={value === 'approval' && !numbers.length}
+                disabled={value === 'approval' && !numbers.length && mode !== 'approval'}
                 onClick={() => setMode(value)}
               >
                 {modeLabel(value)}
@@ -201,7 +206,7 @@ export function Schedule({
             className={`${fieldClass} h-9`}
             type="datetime-local"
             value={date}
-            aria-invalid={!!date && !valid}
+            aria-invalid={Boolean(date) && !valid}
             onChange={(e) => {
               setDate(e.target.value)
               setAmbiguity('')
@@ -217,7 +222,7 @@ export function Schedule({
           }}
           options={zones.map((zone) => ({ value: zone, label: <bdi>{zone}</bdi> }))}
         />
-        {!!date && !instants.length && <p>{t('Choose a valid local time.')}</p>}
+        {Boolean(date) && !instants.length && <p>{t('Choose a valid local time.')}</p>}
         {instants.length > 1 && (
           <AppSelect
             ariaLabel={t('Choose the exact time')}

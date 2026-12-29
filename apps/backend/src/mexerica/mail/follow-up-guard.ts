@@ -40,12 +40,25 @@ export async function allowed(ctx: WatchContext, row: GmailRow, revision: number
   if (!preferences.email || revision !== revisions.email) return false
   if (!(await getTeamMembership(ctx.scope.userId, ctx.scope.teamId))) return false
 
-  return !!(await mailAccounts().findOne(watchAccount(ctx.scope, row), { projection: { _id: 1 } }))
+  return Boolean(await mailAccounts().findOne(watchAccount(ctx.scope, row), { projection: { _id: 1 } }))
 }
 
-export function currentWatch(ctx: WatchContext, row: GmailRow, item: FollowUp) {
+export function currentWatch(
+  ctx: WatchContext,
+  row: GmailRow,
+  item: FollowUp,
+  checkVersion?: string,
+) {
   return mailAccounts().findOne(
-    { ...watchAccount(ctx.scope, row), 'followUps.version': item.version },
+    {
+      ...watchAccount(ctx.scope, row),
+      followUps: {
+        $elemMatch: {
+          version: item.version,
+          ...(checkVersion ? { checkVersion, lease: { $exists: false } } : {}),
+        },
+      },
+    },
     { projection: { _id: 1 } },
   )
 }

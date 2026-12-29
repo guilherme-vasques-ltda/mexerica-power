@@ -19,6 +19,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,7 +39,8 @@ private data class Opened(val watch: Watch, val source: JsonValue)
 
 private data class Watch(
     val account: String, val message: String, val version: String, val mode: String,
-    val state: String, val reference: String?, val deadline: String,
+    val state: String, val reference: String?, val deadline: String, val address: String,
+    val nextCheck: String?, val lastCheck: String?,
 ) {
     companion object {
         fun parse(item: JsonValue): Watch? {
@@ -49,11 +51,16 @@ private data class Watch(
             val state = item["state"]?.stringValue ?: return null
             val due = item["dueAt"]?.stringValue ?: return null
             val zone = item["timeZone"]?.stringValue ?: return null
-            val at = runCatching {
+            fun local(instant: String) = runCatching {
                 DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-                    .withZone(ZoneId.of(zone)).format(Instant.parse(due))
-            }.getOrDefault(due)
-            return Watch(account, message, version, mode, state, item["reference"]?.stringValue, "$at · $zone")
+                    .withZone(ZoneId.of(zone)).format(Instant.parse(instant))
+            }.getOrDefault(instant)
+            return Watch(
+                account, message, version, mode, state, item["reference"]?.stringValue,
+                "${local(due)} · $zone", item["address"]?.stringValue.orEmpty(),
+                item["nextAt"]?.stringValue?.let(::local),
+                item["checkedAt"]?.stringValue?.let(::local),
+            )
         }
     }
 }
@@ -61,6 +68,11 @@ private data class Watch(
 /** One private list across clients. The email reader and confirmation form are on Desktop. */
 @Composable
 internal fun BergaFollowUps(token: String, teamId: String) {
+    key(token, teamId) { FollowUpContent(token, teamId) }
+}
+
+@Composable
+private fun FollowUpContent(token: String, teamId: String) {
     val scope = rememberCoroutineScope()
     val base = "mexerica-mail/v1/$teamId"
     var supported by remember(token, teamId) { mutableStateOf(false) }
@@ -68,6 +80,9 @@ internal fun BergaFollowUps(token: String, teamId: String) {
     var failed by remember(token, teamId) { mutableStateOf(false) }
     var saving by remember(token, teamId) { mutableStateOf(false) }
     var writeFailed by remember(token, teamId) { mutableStateOf(false) }
+    var emailNotices by remember { mutableStateOf(true) }
+    var detailBusy by remember { mutableStateOf(false) }
+    var generation by remember { mutableStateOf(0) }
     var source by remember(token, teamId) { mutableStateOf<Opened?>(null) }
 
     suspend fun call(method: String, suffix: String, body: JsonValue? = null) =
@@ -75,28 +90,37 @@ internal fun BergaFollowUps(token: String, teamId: String) {
 
     suspend fun refresh() {
         if (saving) return
+        val expected = generation
         try {
             val state = call("GET", "state")
+            if (expected != generation) return
             supported = state["active"]?.boolValue == true && state["mail"]?.get("managedFollowUps")?.boolValue == true
-            if (!supported) { rows = emptyList(); source = null; return }
+            if (!supported) { rows = emptyList(); source = null; failed = false; return }
             val answer = call("POST", "follow-ups", JsonValue.obj("action" to JsonValue.Str("list")))
+            if (expected != generation) return
+            emailNotices = answer["emailNotices"]?.boolValue != false
             rows = answer["items"]?.arrayValue?.mapNotNull(Watch::parse).orEmpty()
-            if (rows.none { it.version == source?.watch?.version && it.account == source?.watch?.account }) source = null
+            if (rows.none { it.version == source?.watch?.version && it.account == source?.watch?.account && it.state != "paused" }) source = null
             failed = false
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
+            if (expected != generation) return
             rows = emptyList()
             source = null
-            if ((error as? AgentChatApi.Conflict.Other)?.status in setOf(403, 404, 409)) supported = false
-            else failed = true
+            if ((error as? AgentChatApi.Conflict.Other)?.status in setOf(403, 404, 409)) {
+                supported = false
+                failed = false
+            } else failed = true
         }
     }
 
     fun change(watch: Watch, action: String) {
         if (saving) return
         saving = true
+        generation++
         writeFailed = false
+        detailBusy = false
         scope.launch {
             val body = mutableMapOf(
                 "action" to JsonValue.Str(action), "accountId" to JsonValue.Str(watch.account),
@@ -105,7 +129,10 @@ internal fun BergaFollowUps(token: String, teamId: String) {
             if (action == "snooze") body["until"] = JsonValue.Str(Instant.ofEpochMilli(System.currentTimeMillis() + 3_600_000).toString())
             try {
                 val result = call("POST", "follow-ups", JsonValue.Obj(body))
-                if (action == "detail") source = result["source"]?.let { Opened(watch, it) }
+                if (action == "detail") {
+                    detailBusy = result["busy"]?.boolValue == true
+                    source = result["source"]?.let { Opened(watch, it) }
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -124,10 +151,14 @@ internal fun BergaFollowUps(token: String, teamId: String) {
         }
     }
 
-    if (!supported) return
+    if (!supported && !failed) return
     Text(stringResource(R.string.berga_email_commitments), style = MaterialTheme.typography.titleSmall)
-    if (failed) TextButton(onClick = { scope.launch { refresh() } }) { Text(stringResource(R.string.try_again)) }
+    if (failed) {
+        Text(stringResource(R.string.mexerica_notices_load_failed), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { scope.launch { refresh() } }) { Text(stringResource(R.string.try_again)) }
+    } else if (!emailNotices) Text(stringResource(R.string.berga_enable_email_notices), style = MaterialTheme.typography.bodySmall)
     else if (rows.isEmpty()) Text(stringResource(R.string.berga_no_email_follow_ups), style = MaterialTheme.typography.bodySmall)
+    if (detailBusy) Text(stringResource(R.string.berga_follow_up_busy), style = MaterialTheme.typography.bodySmall)
     if (writeFailed) Text(stringResource(R.string.mexerica_notices_save_failed), style = MaterialTheme.typography.bodySmall)
     source?.let { opened ->
         val message = opened.source
@@ -159,7 +190,14 @@ private fun WatchRow(watch: Watch, saving: Boolean, change: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(watch.reference?.let { "$title · ‪#$it‬" } ?: title, style = MaterialTheme.typography.bodyMedium)
+            Text(watch.address, style = MaterialTheme.typography.bodySmall)
             Text(watch.deadline, style = MaterialTheme.typography.bodySmall)
+            if (watch.state == "scheduled") watch.nextCheck?.let {
+                Text(stringResource(R.string.berga_next_check) + " · " + it, style = MaterialTheme.typography.bodySmall)
+            }
+            watch.lastCheck?.let {
+                Text(stringResource(R.string.berga_last_check) + " · " + it, style = MaterialTheme.typography.bodySmall)
+            }
             status?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
             FlowRow {
                 if (watch.state != "paused") TextButton(enabled = !saving, onClick = { change("detail") },

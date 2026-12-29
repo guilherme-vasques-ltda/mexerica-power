@@ -14,9 +14,9 @@ import { FollowUpSource } from './FollowUpSource'
 import { mailKeys } from './keys'
 import { useMailState } from './queries'
 
-import type { OpenFollowUp } from './follow-up-intent'
-import type { MailScope } from './client'
 import type { FollowUpIntent } from '../../../shared/mexerica/mail-follow-ups'
+import type { MailScope } from './client'
+import type { OpenFollowUp } from './follow-up-intent'
 
 function useFollowUps(scope: MailScope, enabled: boolean) {
   return useQuery(
@@ -47,7 +47,7 @@ export function FollowUps({
 }) {
   const [open, setOpen] = useState<FollowUpIntent>()
   const state = useMailState(scope)
-  const enabled = !state.isError && !!state.data?.active && state.data.mail.followUps === true
+  const enabled = !state.isError && Boolean(state.data?.active) && state.data.mail.followUps === true
   const managed = state.data?.mail.managedFollowUps === true
   const reminders = useFollowUps(scope, enabled)
 
@@ -110,7 +110,7 @@ export function FollowUps({
       <div className="mx-3 mb-2 flex flex-wrap items-center gap-2">
         <Button size="sm" variant="secondary" onClick={() => setOpen({ action: 'list' })}>
           {t('Email commitments')}
-          {needsYou ? ` (${needsYou.toLocaleString()})` : ''}
+          {needsYou ? ` (${needsYou.toLocaleString()} · ${t('Needs attention')})` : ''}
         </Button>
         {offer?.action === 'prepare' && (
           <Button size="sm" variant="ghost" onClick={() => setOpen(offer)}>

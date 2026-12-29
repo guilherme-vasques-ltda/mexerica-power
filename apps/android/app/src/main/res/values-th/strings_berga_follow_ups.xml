@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">ตรวจสอบการสนทนานี้ไม่ได้</string>
     <string name="berga_follow_up_review">ตรวจสอบ</string>
     <string name="berga_follow_up_scheduled">กำหนดเวลาแล้ว</string>
+    <string name="berga_enable_email_notices">เปิดอีเมลในการแจ้งเตือนของ Berga ก่อน</string>
+    <string name="berga_follow_up_busy">อีเมลกำลังไม่ว่าง ลองอีกครั้งในอีกสักครู่</string>
+    <string name="berga_next_check">การตรวจสอบครั้งถัดไป</string>
+    <string name="berga_last_check">ตรวจสอบแล้ว</string>
 </resources>

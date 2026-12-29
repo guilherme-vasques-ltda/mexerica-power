@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">Nie udało się sprawdzić tej rozmowy.</string>
     <string name="berga_follow_up_review">Recenzja</string>
     <string name="berga_follow_up_scheduled">Zaplanowane</string>
+    <string name="berga_enable_email_notices">Najpierw włącz e-mail w powiadomieniach Berga.</string>
+    <string name="berga_follow_up_busy">Poczta jest teraz zajęta. Spróbuj za chwilę.</string>
+    <string name="berga_next_check">Następna kontrola</string>
+    <string name="berga_last_check">Sprawdzone</string>
 </resources>

@@ -1,9 +1,9 @@
 import { getTeamMembership } from '@/lib/identity'
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 
 import { mailAccounts, mailSealingReady } from './accounts'
-import { inspectWatch } from './follow-up-inspect'
 import { followUpsEnabled } from './follow-up-guard'
+import { inspectWatch } from './follow-up-inspect'
 import { createGmailConnection } from './gmail-connection'
 import { mailActive, mailEnabled, runMail } from './plugin'
 
@@ -11,11 +11,19 @@ import type { WatchContext } from './follow-up-guard'
 
 const MINUTE = 60_000
 const BATCH = 24
+const CONCURRENCY = 4
+const DRAIN_BUDGET = 20_000
+
+type CheckCounts = { checks: number; failures: number; maxLagMs: number }
+
+const counters = () => ({ checks: 0, failures: 0, maxLagMs: 0 })
 
 export async function sweepFollowUps(
   connection: WatchContext['connection'],
   now = () => new Date(),
   after?: string,
+  stats: CheckCounts = counters(),
+  stopAt = Infinity,
 ) {
   if (!followUpsEnabled()) return
   const at = now()
@@ -47,24 +55,77 @@ export async function sweepFollowUps(
     .limit(BATCH)
     .toArray()
 
-  for (const row of rows) {
-    if (row.provider !== 'gmail') continue
-    const scope = { teamId: row.teamId, userId: row.ownerUserId }
+  for (let index = 0; index < rows.length; index += CONCURRENCY) {
+    if (index && performance.now() >= stopAt) return rows[index - 1]?._id
+    let interrupted = false
 
-    try {
-      if (!(await getTeamMembership(scope.userId, scope.teamId)) || !(await mailActive(scope)))
-        continue
-      await runMail(scope, async (run) => {
-        for (const item of row.followUps ?? [])
-          await inspectWatch({ scope, run, connection, now }, row, item)
-      })
-    } catch {
-      // No addresses, identifiers or provider errors in diagnostics.
-      logError('mexerica.mail.follow_up_worker_failed', new Error('Follow-up check failed'))
-    }
+    await Promise.all(
+      rows.slice(index, index + CONCURRENCY).map(async (row) => {
+        if (row.provider !== 'gmail') return
+        const scope = { teamId: row.teamId, userId: row.ownerUserId }
+
+        try {
+          if (!(await getTeamMembership(scope.userId, scope.teamId)) || !(await mailActive(scope)))
+            return
+          await runMail(scope, async (run) => {
+            for (const item of row.followUps ?? []) {
+              const remaining = stopAt - performance.now()
+
+              if (remaining <= 0) {
+                interrupted = true
+
+                return
+              }
+              const { state } = await inspectWatch(
+                { scope, run, connection, now },
+                row,
+                item,
+                'sweep',
+                Math.min(20_000, Math.ceil(remaining)),
+              )
+
+              if (
+                state !== 'closed' &&
+                state !== 'pending' &&
+                state !== 'review' &&
+                state !== 'unavailable'
+              )
+                continue
+              stats.checks++
+              if (state === 'unavailable') stats.failures++
+              stats.maxLagMs = Math.max(
+                stats.maxLagMs,
+                now().getTime() - Math.max(Date.parse(item.nextAt), item.checkAt?.getTime() ?? 0),
+              )
+            }
+          })
+        } catch {
+          stats.failures++
+        }
+      }),
+    )
+    // Resume before a partially processed wave. Completed watches have already moved their check time.
+    if (interrupted) return rows[index - 1]?._id ?? after
   }
 
   return rows.length === BATCH ? rows.at(-1)?._id : undefined
+}
+
+export async function drainFollowUps(
+  connection: WatchContext['connection'],
+  now: () => Date = () => new Date(),
+  cursor?: string,
+  budgetMs = DRAIN_BUDGET,
+) {
+  const stopAt = performance.now() + budgetMs
+  const stats = counters()
+  let after = cursor
+
+  do {
+    after = await sweepFollowUps(connection, now, after, stats, stopAt)
+  } while (after && performance.now() < stopAt)
+
+  return { after, ...stats }
 }
 
 let timer: ReturnType<typeof setInterval> | undefined
@@ -77,9 +138,16 @@ export function startFollowUpSweeper() {
   const tick = () => {
     if (sweeping) return
     sweeping = true
-    void sweepFollowUps(connection, undefined, after)
-      .then((next) => {
+    void drainFollowUps(connection, undefined, after)
+      .then(({ after: next, checks, failures, maxLagMs }) => {
         after = next
+        if (checks || failures)
+          logEvent('info', 'mexerica.mail.follow_up_checks', {
+            checks,
+            failures,
+            max_lag_ms: maxLagMs,
+            has_backlog: Boolean(next),
+          })
       })
       .catch(() => {
         logError('mexerica.mail.follow_up_sweep_failed', new Error('Follow-up sweep failed'))

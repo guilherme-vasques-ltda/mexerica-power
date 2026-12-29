@@ -9,4 +9,8 @@
     <string name="berga_follow_up_unavailable">このやり取りを確認できませんでした。</string>
     <string name="berga_follow_up_review">確認</string>
     <string name="berga_follow_up_scheduled">スケジュール済み</string>
+    <string name="berga_enable_email_notices">まず Berga のお知らせでメールをオンにしてください。</string>
+    <string name="berga_follow_up_busy">メールは現在混み合っています。少し待ってからもう一度お試しください。</string>
+    <string name="berga_next_check">次のチェック</string>
+    <string name="berga_last_check">確認日時</string>
 </resources>

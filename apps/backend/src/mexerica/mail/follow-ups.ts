@@ -1,24 +1,22 @@
 // Private follow-up cards are a projection of the person's watched messages.
 
 import { localInstants } from '../../../../../packages/notice-rule/src/local-date-time.ts'
-
 import { DAY } from '../berga/brief-policy'
-
-import { getAccount, mailAccounts, owned } from './accounts'
 import { readPreferences } from '../berga/brief-store'
 
-import { allowed, canCheck, currentWatch, followUpsEnabled, watchAccount } from './follow-up-guard'
+import { getAccount, mailAccounts, owned } from './accounts'
 import { mailErrors } from './errors'
-import { gmailId, sourcePeer } from './follow-up-policy'
+import { allowed, canCheck, currentWatch, followUpsEnabled, watchAccount } from './follow-up-guard'
 import { readWatch } from './follow-up-inspect'
+import { gmailId, sourcePeer } from './follow-up-policy'
 import { headerOf } from './gmail-message'
 import { runMail } from './plugin'
 
-import type { Mailbox } from './by-provider'
 import type { GmailRow } from './accounts'
+import type { Mailbox } from './by-provider'
+import type { WatchContext } from './follow-up-guard'
 import type { FollowUp, FollowUpAction } from './follow-up-policy'
 import type { GmailMessage } from './gmail-message'
-import type { WatchContext } from './follow-up-guard'
 import type { MailScope } from './plugin'
 
 const MAX_ACTIVE = 5
@@ -58,7 +56,7 @@ async function create(
   if (!(await allowed(ctx, row, revisions.email))) throw mailErrors.readNeeded()
   const message = (await ctx.connection.ask(row, ctx.run, {
     method: 'GET',
-    path: '/messages/' + action.messageId,
+    path: `/messages/${action.messageId}`,
     query: { format: 'metadata', fields: 'id,threadId,labelIds,internalDate,payload/headers' },
   })) as GmailMessage
 
@@ -105,7 +103,17 @@ async function change(
 
   if (action.action === 'save') {
     if (rest.length >= MAX_ACTIVE) throw mailErrors.busy()
-    rest.push(await create(ctx, row, action))
+    const schedule = await create(ctx, row, action)
+    const acceptedDeadlines = new Set(current?.acceptedDeadlines)
+
+    if (
+      current &&
+      current.dueAt !== schedule.dueAt &&
+      current.deadlineVersion &&
+      current.deadlineVersion === action.reviewedCheck
+    )
+      for (const evidence of current.deadlineEvidence ?? []) acceptedDeadlines.add(evidence)
+    rest.push({ ...schedule, acceptedDeadlines: [...acceptedDeadlines].slice(-32) })
   } else if (action.action === 'snooze') {
     if (!current) throw mailErrors.notFound()
     future(action.until, ctx.now().getTime())

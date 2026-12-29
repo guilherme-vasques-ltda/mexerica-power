@@ -10,14 +10,14 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
 import { mailError } from './errors'
-import { FollowUpButton } from './FollowUpButton'
 import { modeLabel } from './follow-up-label'
+import { FollowUpButton } from './FollowUpButton'
 import { mailKeys } from './keys'
 import { MessageFrame } from './MessageFrame'
 
-import type { MailScope } from './client'
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
+import type { MailScope } from './client'
 
 const oneHourLater = () => new Date(Date.now() + 3600000).toISOString()
 
@@ -44,6 +44,7 @@ export function FollowUpCardRow({
   const { accountId, messageId, version } = item
   const [source, setSource] = useState<Message>()
   const [busy, setBusy] = useState(false)
+  const [reviewedCheck, setReviewedCheck] = useState<string>()
   const [draft, setDraft] = useState<string>()
   const change = async (action: 'open' | 'dismiss' | 'snooze' | 'retry') => {
     setBusy(true)
@@ -57,6 +58,7 @@ export function FollowUpCardRow({
           const result = await client.changeReminder({ ...key, action: 'detail' })
 
           if (!result.current) {
+            if (result.busy) toast.info(t('Email is busy right now. Try again in a moment.'))
             await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
 
             return
@@ -64,6 +66,7 @@ export function FollowUpCardRow({
           setDraft(
             result.state === 'pending' ? draftFor({ ...item, state: result.state }) : undefined,
           )
+          setReviewedCheck(result.reviewedCheck)
           setSource(result.source)
 
           return
@@ -143,6 +146,7 @@ export function FollowUpCardRow({
                 address={item.address}
                 current={item}
                 managed={managed}
+                reviewedCheck={reviewedCheck}
                 onClose={() => setSource(undefined)}
               />
             </ModalFooter>

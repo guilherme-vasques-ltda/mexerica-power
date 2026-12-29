@@ -26,6 +26,7 @@ export type FollowUpAction =
         peer: string
         version?: string
         localTime?: string
+        reviewedCheck?: string
       })
 export type FollowUpCard = Current &
   Schedule & {
@@ -72,6 +73,7 @@ export function followUpRequest(body: FollowUpAction) {
     timeZone: safe(body.timeZone, 80),
     ...(body.localTime === undefined ? {} : { localTime: safe(body.localTime, 16) }),
     sentConsent: true,
+    ...(body.reviewedCheck === undefined ? {} : { reviewedCheck: safe(body.reviewedCheck, 64) }),
     ...(body.version === undefined ? {} : { version: safe(body.version, 64) }),
     ...(body.mode === 'approval' ? { reference: safe(body.reference ?? '', 16) } : {}),
   }

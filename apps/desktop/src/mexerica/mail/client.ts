@@ -20,8 +20,8 @@ import type {
   SignInInput,
   UpdateAccountBody,
 } from '../../../shared/mexerica/mail-contract.ts'
-
 import type { FollowUpCard, FollowUpAction } from '../../../shared/mexerica/mail-follow-ups.ts'
+
 export type MailScope = { userId: string; teamId: string }
 
 export function mailClient({ userId, teamId }: MailScope) {
@@ -39,7 +39,14 @@ export function mailClient({ userId, teamId }: MailScope) {
         body: { action: 'list' },
       }),
     changeReminder: (body: Exclude<FollowUpAction, { action: 'list' }>) =>
-      run<{ ok: true; current?: boolean; source?: Message; state?: FollowUpCard['state'] }>({
+      run<{
+        ok: true
+        current?: boolean
+        busy?: boolean
+        reviewedCheck?: string
+        source?: Message
+        state?: FollowUpCard['state']
+      }>({
         kind: 'followUps',
         body,
       }),
