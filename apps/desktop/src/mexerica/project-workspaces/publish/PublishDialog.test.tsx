@@ -304,6 +304,10 @@ test('explains an outside selection and asks for a fresh preview without sending
         /Remove files outside this folder from your Git selection/,
       )
       assert.deepEqual(requested, ['commit'])
+      const warning = body.querySelector('[role="alert"]')
+
+      assert.equal(warning?.closest('.overflow-auto'), null)
+      assert.equal(body.ownerDocument.activeElement?.textContent, 'Check again')
       assert.equal(
         [...body.querySelectorAll('button')].some(
           (button) => button.textContent === 'Save and send',
@@ -312,6 +316,36 @@ test('explains an outside selection and asks for a fresh preview without sending
       )
       await click('Check again')
       assert.doesNotMatch(body.textContent ?? '', /Remove files outside this folder/)
+    },
+    request,
+  )
+})
+
+test('shows the outside selection before saving when the preview rejects it', async () => {
+  const requested: string[] = []
+  const request = (channel: string) => {
+    requested.push(channel)
+
+    return Promise.reject(
+      new Error(
+        '__ATLAS_API_ERROR__' +
+          JSON.stringify({
+            message: 'Git selection includes files outside this folder',
+            code: 'selection-outside-folder',
+          }),
+      ),
+    )
+  }
+
+  await renderUi(
+    <PublishDialog record={record} teamId="team" suggestedMessage="Summary" onClose={() => {}} />,
+    async ({ body }) => {
+      const warning = body.querySelector('[role="alert"]')
+
+      assert.match(warning?.textContent ?? '', /Remove files outside this folder/)
+      assert.equal(warning?.closest('.overflow-auto'), null)
+      assert.equal(body.ownerDocument.activeElement?.textContent, 'Check again')
+      assert.deepEqual(requested, [previewChannel])
     },
     request,
   )

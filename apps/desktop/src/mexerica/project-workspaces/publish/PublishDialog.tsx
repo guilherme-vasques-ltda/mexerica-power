@@ -56,9 +56,10 @@ export function PublishDialog({
   const [resume, setResume] = useState<{ head: string; step: number } | null>(null)
   const cancelRequested = useRef(false)
   const started = useRef(false)
+  const checkAgainButton = useRef<HTMLButtonElement>(null)
   const finished = STEPS.every((step) => states[step] === 'done')
-  const needsPreview =
-    failed || error?.kind === 'selection-changed' || error?.kind === 'selection-outside-folder'
+  const outsideSelection = error?.kind === 'selection-outside-folder' ? error : null
+  const needsPreview = failed || error?.kind === 'selection-changed' || outsideSelection !== null
   const selection =
     preview?.selection.scope === 'all' && (!includeAll || !preview.fileCount)
       ? preview.savedSelection
@@ -75,8 +76,11 @@ export function PublishDialog({
       },
       (caught: unknown) => {
         if (!current) return
+        const failure: PublishError = { ...readError(caught), step: 'commit' }
+
         setFailed(true)
-        toast.error(errorText({ ...readError(caught), step: 'commit' }))
+        if (failure.kind === 'selection-outside-folder') setError(failure)
+        else toast.error(errorText(failure))
       },
     )
 
@@ -84,6 +88,10 @@ export function PublishDialog({
       current = false
     }
   }, [record.id, teamId, previewVersion])
+
+  useEffect(() => {
+    if (outsideSelection && !running) checkAgainButton.current?.focus({ preventScroll: true })
+  }, [outsideSelection, running])
 
   function checkAgain() {
     setPreview(null)
@@ -159,6 +167,13 @@ export function PublishDialog({
       open
       onClose={running ? undefined : onClose}
       title={t('Save, send and open review')}
+      description={
+        outsideSelection && (
+          <p role="alert" className="text-status-danger">
+            {errorText(outsideSelection)}
+          </p>
+        )
+      }
       width={480}
       closeOnBackdrop={false}
       footer={
@@ -189,7 +204,7 @@ export function PublishDialog({
                 </Button>
               )}
               {needsPreview ? (
-                <Button type="button" size="sm" onClick={checkAgain}>
+                <Button ref={checkAgainButton} type="button" size="sm" onClick={checkAgain}>
                   {t('Check again')}
                 </Button>
               ) : (
@@ -237,7 +252,7 @@ export function PublishDialog({
           />
         </label>
         <PublishProgress states={states} />
-        {error && (
+        {error && !outsideSelection && (
           <p role="alert" className="text-[12.5px] text-status-danger">
             {errorText(error)}
           </p>
