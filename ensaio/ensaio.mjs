@@ -3,6 +3,7 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createPrivateKey, sign } from 'node:crypto'
 import { appendFileSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { request as pedir } from 'node:https'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -53,7 +54,24 @@ createServer((q, r) => {
   }
   appendFileSync(join(logs, 'servidor.log'), `${((Date.now() - start) / 1000).toFixed(1)} ${status} ${q.method} /${path}\n`)
 }).listen(39200, '127.0.0.1')
-createServer((_q, r) => r.writeHead(503).end()).listen(39100, '127.0.0.1')
+const SERVIDOR = process.env.SERVIDOR && new URL(process.env.SERVIDOR)
+const ponte = createServer((q, r) => {
+  if (!SERVIDOR) return void r.writeHead(503).end()
+  const para = pedir({ host: SERVIDOR.host, method: q.method, path: q.url, headers: { ...q.headers, host: SERVIDOR.host } }, (a) => { r.writeHead(a.statusCode, a.headers); a.pipe(r) })
+  para.on('error', () => r.destroy()); q.pipe(para)
+})
+ponte.on('upgrade', (q, socket) => {
+  if (!SERVIDOR) return void socket.destroy()
+  const para = pedir({ host: SERVIDOR.host, path: q.url, headers: { ...q.headers, host: SERVIDOR.host } })
+  para.on('upgrade', (a, s, h) => {
+    socket.write('HTTP/1.1 101 Switching Protocols\r\n' + Object.entries(a.headers).map(([k, v]) => k + ': ' + v).join('\r\n') + '\r\n\r\n')
+    if (h.length) socket.write(h)
+    s.pipe(socket).pipe(s); s.on('error', () => socket.destroy()); socket.on('error', () => s.destroy())
+  })
+  para.on('response', () => socket.destroy()); para.on('error', () => socket.destroy()); para.end()
+})
+ponte.listen(39100, '127.0.0.1')
+const pede = async (acao, email = '') => { const r = await fetch(new URL('/__ensaio/' + acao + '?email=' + encodeURIComponent(email), SERVIDOR)); if (!r.ok) throw new Error(acao + ': ' + (await r.text())); return r.json() }
 
 const appDir = mac ? join(homedir(), 'Applications/Mexerica.app') : join(process.env.LOCALAPPDATA, 'Programs/Mexerica')
 const exe = mac ? join(appDir, 'Contents/MacOS/Mexerica') : join(appDir, 'Mexerica.exe')
@@ -211,6 +229,86 @@ if (mac) {
     if (s.kind === 'ready') throw new Error('ofereceu versão com a chave cancelada')
   })
 }
+if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e reinício na mesma conversa', async () => {
+  const { chromium } = await import('playwright-core')
+  const { email } = await pede('conta')
+  site.novo = '0.185.0'; site.revoked = false; site.epoch = 0
+  await install('0.185.0')
+  let app = await open(IDLE)
+  let nav = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+  let page = nav.contexts()[0].pages().find((p) => !p.url().startsWith('devtools'))
+  page.setDefaultTimeout(40_000)
+  const foto = (n) => page.screenshot({ path: join(logs, n + '.png') }).then(() => say('  foto', n), (e) => say('  sem foto', n, e.message))
+  const passo = async (n, f) => { try { await f(); say('  ok:', n) } catch (e) { await foto('erro-' + n.replace(/\W+/g, '-').slice(0, 40)); writeFileSync(join(logs, 'pagina.html'), await page.content().catch(() => '')); throw new Error(n + ': ' + e.message.split('\n').slice(0, 3).join(' ')) } }
+  await passo('entrar na conta', async () => {
+    await page.evaluate(() => localStorage.setItem('nuphos.locale', 'pt-BR')); await page.reload()
+    await page.locator('input[type=email]').fill(email); await page.keyboard.press('Enter')
+    const campo = page.locator('input[placeholder="000000"]'); await campo.waitFor()
+    await campo.fill(await until('código', async () => (await pede('codigo', email)).codigo))
+    const docs = page.getByRole('checkbox'); await docs.first().waitFor()
+    for (const d of await docs.all()) await d.check()
+    await page.getByRole('button', { name: 'Aceitar e continuar' }).click(); await sleep(15_000)
+    await foto('8a-entrou')
+  })
+  const pular = page.getByRole('button', { name: 'Pular guia' })
+  const conectores = async (n) => {
+    await page.getByRole('button', { name: 'Catálogo', exact: true }).click()
+    const tela = page.locator('main.plugins-page:visible')
+    await tela.getByRole('heading', { name: 'Conectores', exact: true }).waitFor()
+    await sleep(3000)
+    const antes = await tela.getByRole('button').count()
+    await foto(n + '-conectores')
+    await tela.getByRole('combobox', { name: 'Pesquisar conectores' }).fill('linear')
+    await page.getByRole('option').filter({ hasText: /linear/i }).first().waitFor(); await foto(n + '-busca')
+    await page.keyboard.press('Escape'); await tela.getByRole('combobox', { name: 'Pesquisar conectores' }).fill('').catch(() => {})
+    say('  Conectores: botões na lista', antes)
+  }
+  await passo('Conectores: abrir e buscar', () => conectores('8b'))
+  await passo('Conectores: fechar o app e abrir de novo', async () => {
+    await nav.close().catch(() => {}); await kill()
+    app = await open(IDLE)
+    nav = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+    page = nav.contexts()[0].pages().find((p) => !p.url().startsWith('devtools')); page.setDefaultTimeout(40_000)
+    await sleep(8000); await conectores('8c')
+  })
+  await passo('abrir a conversa com o Berga', async () => {
+    await page.getByRole('button', { name: 'Conversar com o Berga', exact: true }).last().click(); await sleep(3000)
+    if (await pular.count()) await pular.click(); await sleep(1500)
+    await page.locator('[contenteditable=true]:visible').last().waitFor(); await foto('8d-conversa')
+  })
+  await passo('computador registrado e livre', () => until('servidor dizer livre', async () => (await pede('estado', email)).idle === true, 120_000))
+  if ((await pede('ocupar', email)).idle !== false) throw new Error('o servidor não viu o trabalho')
+  site.novo = '0.185.1'
+  await app.check(); await ready(app, '0.185.1')
+  const firme = async (porque, s) => {
+    const pid = running().join(','); const fim = Date.now() + s * 1000
+    while (Date.now() < fim) { if (installed() !== '0.185.0' || !running().length) throw new Error('reiniciou com ' + porque); await sleep(5000) }
+    if ((await app.state()).kind !== 'ready') throw new Error('a versão deixou de estar pronta')
+    say('  ok: ficou aberto', s, 's com', porque, '| processos', pid.split(',').length)
+  }
+  await firme('um Bot trabalhando', 170)
+  if ((await pede('estado', email)).idle !== false) throw new Error('o trabalho sumiu no meio da prova')
+  const editor = () => page.locator('[contenteditable=true]:visible').last()
+  await editor().click(); await page.keyboard.type('Rascunho que ainda não enviei'); await sleep(1500); await foto('8e-rascunho')
+  if ((await pede('liberar', email)).idle !== true) throw new Error('o servidor não ficou livre')
+  await firme('um texto não enviado', 170)
+  await editor().click(); await page.keyboard.press(mac ? 'Meta+A' : 'Control+A'); await page.keyboard.press('Backspace'); await sleep(1500)
+  await foto('8f-antes')
+  const sessao = () => { const j = JSON.parse(readFileSync(join(data, 'window-session.json'), 'utf8')); return JSON.stringify(j.windows.map((w) => w.surface?.panes)) }
+  await sleep(3000); const antes = sessao()
+  await nav.close().catch(() => {}); app.close()
+  const t0 = Date.now()
+  await became('0.185.1', 400_000); say('  instalou sozinho em', Math.round((Date.now() - t0) / 1000), 's')
+  await until('reabrir sozinho', () => running().length); await sleep(30_000); shot('8g-reaberto')
+  if (sessao() !== antes) throw new Error('voltou em outra tela: ' + antes.slice(0, 300) + ' :: ' + sessao().slice(0, 300))
+  say('  ok: mesma conversa', antes.slice(0, 200))
+  await kill(); app = await open()
+  nav = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+  page = nav.contexts()[0].pages().find((p) => !p.url().startsWith('devtools')); page.setDefaultTimeout(40_000)
+  await sleep(8000); await foto('8h-conversa-na-0.185.1')
+  await passo('Conectores na 0.185.1', () => conectores('8i'))
+  await nav.close().catch(() => {})
+})
 await kill()
 const text = results.map(([r, n]) => `- ${r}: ${n}`).join('\n')
 say('\n' + text)
