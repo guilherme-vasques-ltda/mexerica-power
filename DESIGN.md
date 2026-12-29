@@ -36,7 +36,7 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
-No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina.
+No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
 
 No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Agente só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
 

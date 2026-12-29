@@ -12,6 +12,7 @@ import {
   revokeReadsGateState,
 } from '@/mexerica/scheduled-gate/reads/state'
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
+import { assertQuoteTarget } from '@/mexerica/item-jobs/quote-target'
 import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
 import { parsePlaceStart } from '@/mexerica/place-automations/place'
 import { assertAgentKeepsStopPoints, assertStopPointsTarget } from '@/mexerica/stop-points/points'
@@ -76,6 +77,11 @@ export async function updateTrigger(
   await assertStopPointsTarget(patch.stopPoints, trigger.targetSessionId)
   await assertItemJobsTarget(patch.itemJobs, trigger.targetSessionId)
   assertAgentKeepsStopPoints(actor, trigger.stopPoints, patch.stopPoints)
+  if (patch.requireQuote === true)
+    await assertQuoteTarget(trigger, actor, patch.itemJobs ?? trigger.itemJobs)
+  const requireQuote =
+    patch.itemJobs === false ? false : (patch.requireQuote ?? trigger.requireQuote ?? false)
+  const quoteChanged = requireQuote !== (trigger.requireQuote ?? false)
 
   const nextName =
     typeof patch.name === 'string' && patch.name.trim()
@@ -220,6 +226,7 @@ export async function updateTrigger(
     timeoutChanged ||
     stopPointsChanged ||
     itemJobsChanged ||
+    quoteChanged ||
     notifyModeChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
@@ -274,6 +281,7 @@ export async function updateTrigger(
       ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
       ...(stopPointsChanged && patch.stopPoints?.length ? { stopPoints: patch.stopPoints } : {}),
       ...(itemJobsChanged && patch.itemJobs ? { itemJobs: true } : {}),
+      ...(quoteChanged && requireQuote ? { requireQuote: true } : {}),
       ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
@@ -295,6 +303,7 @@ export async function updateTrigger(
     if (timeoutChanged && patch.timeoutSeconds === null) delete updated.timeoutSeconds
     if (stopPointsChanged && !patch.stopPoints?.length) delete updated.stopPoints
     if (itemJobsChanged && !patch.itemJobs) delete updated.itemJobs
+    if (quoteChanged && !requireQuote) delete updated.requireQuote
     if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
     if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
@@ -317,6 +326,7 @@ export async function updateTrigger(
     if (timeoutChanged && patch.timeoutSeconds === null) $unset.timeoutSeconds = true
     if (stopPointsChanged && !patch.stopPoints?.length) $unset.stopPoints = true
     if (itemJobsChanged && !patch.itemJobs) $unset.itemJobs = true
+    if (quoteChanged && !requireQuote) $unset.requireQuote = true
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
