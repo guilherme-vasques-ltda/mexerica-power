@@ -13,7 +13,10 @@ export type Waiting = {
   runtime: string
   revision: number
   fireId: string
+  claim?: string
+  retryAt?: Date
 }
+export type ReserveOutcome = { status: 'cancelled' | 'failed'; slot: Date }
 
 export function readReserve(input: unknown, actor: TriggerActor) {
   if (typeof actor !== 'string' && (actor.agentCaller || actor.sessionId))
@@ -33,6 +36,7 @@ export function reserveView(trigger: AgentTrigger, owner: boolean) {
 
   return {
     reserve: trigger.reserve ?? null,
+    ...(trigger.reserveOutcome ? { reserveOutcome: trigger.reserveOutcome } : {}),
     ...(held && held.revision === (trigger.configRevision ?? 0) && trigger.enabled
       ? { reserveUntil: held.until }
       : {}),
@@ -72,7 +76,7 @@ export function canResume(
   return (
     current.reset === 'ready' &&
     held.until <= now &&
-    held.deadline >= now &&
+    held.deadline > now &&
     held.runtime === current.runtime &&
     held.account === current.account &&
     held.revision === current.revision

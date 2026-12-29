@@ -85,6 +85,7 @@ export type AgentTrigger = {
   notifyMode?: AgentTriggerNotifyMode
   /** MEP-1768: how the latest runs in `news` mode ended, oldest first. */
   reserveUntil?: string
+  reserveOutcome?: { status: 'cancelled' | 'failed'; slot: string }
   newsRuns?: AgentTriggerNewsRun[]
   // Webhook flood guard: min seconds between runs (unset = server default).
   minIntervalSeconds?: number

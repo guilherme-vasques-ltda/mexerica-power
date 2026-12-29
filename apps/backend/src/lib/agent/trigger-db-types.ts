@@ -127,6 +127,7 @@ export type AgentTrigger = {
   reserve?: import('@/mexerica/reserve-policy').Reserve | null
   reserveWait?: import('@/mexerica/reserve-policy').Waiting
   reserveSlot?: Date
+  reserveOutcome?: import('@/mexerica/reserve-policy').ReserveOutcome
   notifyMode?: NotifyMode
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
   newsRuns?: NewsRun[]

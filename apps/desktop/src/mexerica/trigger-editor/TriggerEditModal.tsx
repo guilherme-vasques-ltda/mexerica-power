@@ -362,6 +362,7 @@ function TriggerEditForm({
                 value={draft.reserve}
                 disabled={mutation.isPending}
                 until={trigger.reserveUntil}
+                outcome={trigger.reserveOutcome}
                 onChange={(reserve) => setDraft({ ...draft, reserve })}
               />
             )}

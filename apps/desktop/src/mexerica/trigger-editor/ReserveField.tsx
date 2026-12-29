@@ -9,11 +9,13 @@ export function ReserveField({
   value,
   disabled,
   until,
+  outcome,
   onChange,
 }: {
   value: Choice
   disabled: boolean
   until?: string
+  outcome?: AgentTrigger['reserveOutcome']
   onChange: (v: Choice) => void
 }) {
   const label = t('Flexible read: balance to keep and maximum wait')
@@ -43,6 +45,13 @@ export function ReserveField({
           onChange(id === 'off' ? null : { percent: p, hours: h })
         }}
       />
+      {outcome && !until && (
+        <p role="status">
+          {t('Last run')} ·{' '}
+          {clockLabel(new Date(outcome.slot), { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
+          {outcome.status === 'cancelled' ? t('Cancelled') : t('Failed')}
+        </p>
+      )}
       {until && (
         <p role="status">
           {t('Waiting for balance until {time}. Turn off and save to cancel.', {

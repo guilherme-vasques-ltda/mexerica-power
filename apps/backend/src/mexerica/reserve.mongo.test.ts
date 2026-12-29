@@ -1,20 +1,54 @@
 import { Queue } from 'bullmq'
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
+
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { connectDb, closeDb } from '@/lib/db'
-import { scheduledWithReserve } from './reserve'
+import { closeDb, connectDb } from '@/lib/db'
+
+import { resumeReservedFire, scheduledWithReserve } from './reserve'
+import { recoverReservedFires } from './reserve-recovery'
+import { reserveView } from './reserve-policy'
+
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { TriggerFireOptions } from '@/lib/agent/trigger-executor'
 
 const url = process.env.TEST_REDIS_URL
+const reading = { account: 'a', runtime: 'r', revision: 1, reset: 'ready' as const }
+const balance = async () => reading
+const accepted = { sessionId: 'session', run: Promise.resolve() }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads', () => {
   const id = new ObjectId()
+  const slot = new Date('2027-01-02T13:00:00Z')
+  const until = new Date('2027-01-02T15:00:00Z')
+  const deadline = new Date('2027-01-02T16:00:00Z')
+  const trigger = {
+    _id: id,
+    userId: 'test',
+    targetSessionId: 'session',
+    triggerType: 'cron',
+    cronExpression: '0 0 1 3 *',
+    timeZone: 'UTC',
+    enabled: true,
+    configRevision: 1,
+    reserve: { percent: 20, hours: 3 },
+  } as const
+  const hold = {
+    ...trigger,
+    reserveSlot: slot,
+    reserveWait: { slot, until, deadline, account: 'a', runtime: 'r', revision: 1, fireId: 'run' },
+  } satisfies AgentTrigger
+
   let queue: Queue
 
   beforeAll(async () => {
     await connectDb()
     queue = new Queue('reserve-' + id.toHexString(), { connection: { url } })
+    await queue.waitUntilReady()
+  })
+  beforeEach(async () => {
+    await agentTriggers().deleteOne({ _id: id })
+    await queue.drain(true)
   })
   afterAll(async () => {
     await agentTriggers().deleteOne({ _id: id })
@@ -22,23 +56,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
     await queue.close()
     await closeDb()
   })
-  test('duplicate arrivals make one delayed job and only one claim survives', async () => {
+
+  const load = async () => (await agentTriggers().findOne({ _id: id }))!
+
+  test('duplicate scheduled arrivals create one durable wait and one job', async () => {
     const now = Date.now()
     const reset = new Date(now + 120000)
-    const trigger = {
-      _id: id,
-      userId: 'test',
-      triggerType: 'cron',
-      cronExpression: '0 0 1 1 *',
-      timeZone: 'UTC',
-      enabled: true,
-      configRevision: 1,
-      reserve: { percent: 20, hours: 3 },
-    } as AgentTrigger
+    const job = { id: 'run', opts: { prevMillis: now }, data: {} }
 
     await agentTriggers().insertOne(trigger)
-    const reading = { account: 'a', runtime: 'r', revision: 1 }
-    const job = { id: 'run', opts: { prevMillis: now }, data: {} }
     const schedule = () =>
       scheduledWithReserve(trigger, job, queue, async () => ({ ...reading, reset }))
 
@@ -46,22 +72,139 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
     const jobs = await queue.getDelayed()
 
     expect(jobs).toHaveLength(1)
-    const after = await agentTriggers().findOneAndUpdate(
-      { _id: id },
-      { $set: { 'reserveWait.until': new Date(now - 1) } },
-      { returnDocument: 'after' },
+    expect(jobs[0]?.data).toEqual({
+      reserveId: id.toHexString(),
+      resumeSlot: (await load()).reserveSlot?.getTime(),
+    })
+    expect((await load()).reserveWait?.fireId).toBe('run')
+    expect((await load()).lastFiredAt).toBeUndefined()
+  })
+
+  test('an elapsed wait with no job is enqueued again, once per recovery interval', async () => {
+    await agentTriggers().insertOne(hold)
+    await Promise.all([recoverReservedFires(queue, until), recoverReservedFires(queue, until)])
+
+    const jobs = await queue.getWaiting()
+
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0]?.data).toEqual({ reserveId: id.toHexString(), resumeSlot: slot.getTime() })
+    await jobs[0]!.remove()
+    await recoverReservedFires(queue, new Date(until.getTime() + 60_000))
+    expect(await queue.getWaitingCount()).toBe(1)
+  })
+
+  test('one claim delivers and the wait clears only after acceptance', async () => {
+    await agentTriggers().insertOne(hold)
+    let deliveries = 0
+    const deliver = async (
+      _trigger: AgentTrigger,
+      _payload: unknown,
+      options: TriggerFireOptions,
+    ) => {
+      deliveries++
+      expect(options).toMatchObject({ fireId: 'run', scheduledFor: slot })
+      expect((await load()).reserveWait?.fireId).toBe('run')
+
+      return accepted
+    }
+    await Promise.all([
+      resumeReservedFire(hold, slot.getTime(), deliver, balance, () => until),
+      resumeReservedFire(hold, slot.getTime(), deliver, balance, () => until),
+    ])
+    expect(deliveries).toBe(1)
+    expect((await load()).reserveWait).toBeUndefined()
+    expect((await load()).lastFiredAt).toEqual(until)
+  })
+
+  test('balance lookup failures and interrupted dispatch leave the original delivery recoverable', async () => {
+    await agentTriggers().insertOne(hold)
+    let clock = until
+    const now = () => clock
+    const fired: (string | undefined)[] = []
+    const deliver = async (
+      _trigger: AgentTrigger,
+      _payload: unknown,
+      options: TriggerFireOptions,
+    ) => {
+      fired.push(options.fireId)
+      if (fired.length === 1) throw new Error('delivery unavailable')
+
+      return accepted
+    }
+
+    await resumeReservedFire(
+      hold,
+      slot.getTime(),
+      deliver,
+      async () => {
+        throw new Error('balance unavailable')
+      },
+      now,
     )
+    expect(fired).toEqual([])
+    expect((await load()).reserveWait?.fireId).toBe('run')
+    expect((await load()).lastFiredAt).toBeUndefined()
+    clock = new Date(until.getTime() + 60_000)
+    await resumeReservedFire(await load(), slot.getTime(), deliver, balance, now)
+    expect((await load()).reserveWait?.fireId).toBe('run')
+    expect((await load()).lastFiredAt).toBeUndefined()
+    clock = new Date(until.getTime() + 120_000)
+    await resumeReservedFire(await load(), slot.getTime(), deliver, balance, now)
+    expect(fired).toEqual(['run', 'run'])
+    expect((await load()).reserveWait).toBeUndefined()
+  })
 
-    expect(after?.reserveWait?.fireId).toBe('run')
-    const resume = () =>
-      scheduledWithReserve(after!, jobs[0]!, queue, async () => ({
+  test('a changed account cancels and an expired wait fails without delivering', async () => {
+    await agentTriggers().insertOne(hold)
+    let deliveries = 0
+    const deliver = async () => {
+      deliveries++
+
+      return accepted
+    }
+
+    await resumeReservedFire(
+      hold,
+      slot.getTime(),
+      deliver,
+      async () => ({
         ...reading,
-        reset: 'ready' as const,
-      }))
-    const results = (await Promise.all([resume(), resume()])).filter(Boolean)
+        account: 'other',
+      }),
+      () => until,
+    )
+    expect(reserveView(await load(), true)).toMatchObject({
+      reserveOutcome: { status: 'cancelled', slot },
+    })
+    expect(reserveView(await load(), false)).toEqual({})
+    await agentTriggers().updateOne({ _id: id }, { $set: { reserveWait: hold.reserveWait } })
+    await resumeReservedFire(hold, slot.getTime(), deliver, balance, () => deadline)
+    expect(reserveView(await load(), true)).toMatchObject({
+      reserveOutcome: { status: 'failed', slot },
+    })
+    expect((await load()).lastFiredAt).toBeUndefined()
+    expect(deliveries).toBe(0)
+  })
 
-    expect(results).toHaveLength(1)
-    expect(results[0]?.fireId).toBe('run')
-    expect((await agentTriggers().findOne({ _id: id }))?.reserveWait).toBeUndefined()
+  test('a worker interrupted during a claim leaves a recoverable lease', async () => {
+    await agentTriggers().insertOne({
+      ...hold,
+      reserveWait: { ...hold.reserveWait, claim: 'stopped-worker', retryAt: until },
+    })
+    const seen: (string | undefined)[] = []
+
+    await resumeReservedFire(
+      await load(),
+      slot.getTime(),
+      async (_trigger, _data, options) => {
+        seen.push(options.fireId)
+
+        return accepted
+      },
+      balance,
+      () => until,
+    )
+    expect(seen).toEqual(['run'])
+    expect((await load()).reserveWait).toBeUndefined()
   })
 })

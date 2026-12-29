@@ -205,6 +205,7 @@ export function serializeTrigger(
     _id,
     reserveWait: _reserveWait,
     reserveSlot: _reserveSlot,
+    reserveOutcome: _reserveOutcome,
     reserve: _reserve,
     webhookSecret,
     webhookSigningSecret,

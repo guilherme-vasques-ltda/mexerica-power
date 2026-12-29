@@ -183,7 +183,9 @@ describe('sweepMissedTriggerRuns', () => {
       const fired = row.lastFiredAt && row.lastFiredAt.getTime() >= expected.getTime()
       const edited = (row.configRevision ?? 0) !== state.readRevision
 
-      if (sameClaim || fired || edited || !row.enabled) return Promise.resolve(null)
+      const reserved = row.reserveSlot && row.reserveSlot >= expected
+
+      if (sameClaim || fired || reserved || edited || !row.enabled) return Promise.resolve(null)
       const before = { ...row }
 
       state.row = withEntry(row, entry)
@@ -285,6 +287,7 @@ describe('sweepMissedTriggerRuns', () => {
       $and: [
         { $or: [{ configRevision: 0 }, { configRevision: { $exists: false } }] },
         { $or: [{ lastFiredAt: { $exists: false } }, { lastFiredAt: { $lt: DUE } }] },
+        { $or: [{ reserveSlot: { $exists: false } }, { reserveSlot: { $lt: DUE } }] },
       ],
     })
   })

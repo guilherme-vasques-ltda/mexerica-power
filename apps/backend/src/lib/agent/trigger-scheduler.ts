@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Queue, UnrecoverableError, Worker } from 'bullmq'
-import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { serving } from '@/lib/event-loop-stall'
@@ -8,16 +7,14 @@ import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { isAccountDisabled } from '@/mexerica/account-standing'
 import { berga } from '@/mexerica/berga/hooks'
-import { scheduledWithReserve } from '@/mexerica/reserve'
-import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
+import { startReserveRecovery } from '@/mexerica/reserve-recovery'
+import { processScheduledTrigger } from '@/mexerica/scheduled-trigger-job'
 import {
   BOX_PREWAKE_JOB,
   cancelPrewakes,
-  prepareBoxForFire,
   reschedulePrewake,
   runPrewake,
 } from '@/mexerica/trigger-box-prewake'
-import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
 import {
   cronScheduleId,
   restoreCronSchedules,
@@ -26,8 +23,6 @@ import {
 
 import { taskReports } from './task-reports'
 import { closeThreadQueue } from './thread-queue'
-import { agentTriggers } from './trigger-db'
-import { executeTrigger, fireTrigger } from './trigger-executor'
 import { TRIGGER_PAUSED } from './trigger-executor-authorization'
 import { whoseJob } from './trigger-job-owner'
 import { startMissedRunDetector, stopMissedRunDetector } from './trigger-missed-runs'
@@ -52,6 +47,7 @@ const HELD_FLUSH_JOB = 'flush-held-deliveries'
 
 let _queue: Queue | undefined
 let _worker: Worker | undefined
+let stopReserveRecovery: (() => void) | undefined
 
 /** Returns `true` if the scheduler started, `false` if it was skipped (Redis
  *  disabled). Throws when Redis is enabled but misconfigured. */
@@ -136,32 +132,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
 
           return
         }
-        const triggerId: string =
-          job.name === 'resume-reserve' ? job.data.reserveId : job.data.triggerId
-        const trigger = await agentTriggers().findOne({ _id: new ObjectId(triggerId) })
-
-        if (!trigger?.enabled) return
-        if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
-        if (trigger.triggerType !== 'cron') return
-        const fire = await scheduledWithReserve(trigger, job, _queue!)
-
-        if (!fire) return
-
-        if (!trigger.personalReads)
-          void prepareBoxForFire(_queue!, trigger).catch((error: unknown) => {
-            logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
-          })
-        if (trigger.precheck && !trigger.personalReads) {
-          await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
-            fireTrigger(trigger, undefined, { ...fire, fireId: deliveryKey }),
-          )
-
-          return
-        }
-        // Recorded before the turn so a long or failing turn still counts as fired.
-        // A missed run is over only once a turn has run (recordTriggerRan).
-        await agentTriggers().updateOne({ _id: trigger._id }, { $set: { lastFiredAt: new Date() } })
-        await countingTriggerFailures(triggerId, () => executeTrigger(trigger, undefined, fire))
+        await processScheduledTrigger(job, _queue!)
       }).catch(endJob),
     { connection, concurrency: TRIGGER_WORKER_CONCURRENCY },
   )
@@ -216,6 +187,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
   )
 
   startMissedRunDetector()
+  stopReserveRecovery = startReserveRecovery(_queue)
 
   logEvent('info', 'agent.trigger_scheduler.initialized', {
     cron_trigger_count: cron.triggers,
@@ -228,6 +200,8 @@ export async function initTriggerScheduler(): Promise<boolean> {
 
 export async function stopTriggerWorkers(): Promise<void> {
   stopMissedRunDetector()
+  stopReserveRecovery?.()
+  stopReserveRecovery = undefined
   await _worker?.close()
   _worker = undefined
 }
