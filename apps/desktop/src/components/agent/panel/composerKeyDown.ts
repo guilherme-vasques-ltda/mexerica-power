@@ -17,6 +17,7 @@ export function handleComposerKeyDown(
   opts: {
     readOnly: boolean
     sendBlocked?: boolean
+    allowLocalCommand?: boolean
     recallsOnKeyDown: (e: ReactKeyboardEvent<HTMLDivElement>) => boolean
     insertText: (text: string, opts?: { appendToEnd?: boolean }) => void
     submit: (mode?: 'queue') => void
@@ -82,6 +83,6 @@ export function handleComposerKeyDown(
     return
   if (sendKey && !opts.readOnly) {
     e.preventDefault()
-    if (!opts.sendBlocked) opts.submit(sendMode)
+    if (!opts.sendBlocked || opts.allowLocalCommand) opts.submit(sendMode)
   }
 }

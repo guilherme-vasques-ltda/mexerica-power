@@ -17,6 +17,8 @@ Open the calendar sidebar with the filter button to see the mini calendar and al
   - **My tasks** (personal tasks with dates).
 - Filter by Agents, Channels & groups, Personal, or Other.
 
+In **Month** on Desktop, a day shows four or more upcoming times of the same automation in one row, for example **Stock · 8 times**. The accessible label identifies the Agent responsible for the automation when available. Select that row to open **Day** with each time and the same filters. Select an individual event to open its details. Past runs, failures, paused automations and other sources keep individual entries. The date announces the total after filters, and **+N more** counts occurrences in rows the month cell has no room to show.
+
 ### See the next seven days (Desktop)
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
@@ -63,6 +65,16 @@ Open the automation in the conversation's side panel, in **Edit Agent → Automa
 - **Waiting for a slot (Desktop):** a queued run can show whether this workflow or the team is full. When the app has no confirmed reason, it shows **Queued**. The label disappears when the run moves on. Waiting for a slot is different from waiting for your approval.
 - **Limits:** the Agent chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Agent does by itself, without opening a job, is not in the list.
 - **Where it works:** the switch and the list are on **Desktop**, for automations that run in an Agent's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
+
+### Let a scheduled routine read personal data (Desktop)
+
+This pilot is off by default. On a server that offers it, open **Edit automation → What this routine can read** on an enabled schedule for your own private Task or Agent conversation. Select **Notes**, **People** or **My tasks**, choose the scope, and review what the selected AI model receives. The fields, a fictional example and the usage limits appear before **Allow reading**. Only the signed-in owner can confirm. Save draft changes before reviewing them.
+
+At the scheduled time the selected Mexerica AI model uses your AI balance for a private text report. The pilot reads up to 50 items per area and asks for up to 1,024 output tokens. An input over 100,000 bytes ends the run without sending the report input. Open and review the report in **Private read history** after the run. Its separate text result is encrypted and kept for up to 30 days while the grant is valid. The pilot has no tools for sending, posting, delegating or changing data. Send anything you want to share yourself after review.
+
+Uncheck an area to revoke its access immediately. **Manage read access** lists grants in the current team and revokes by area, routine or together. Changes to the instructions, Agent, destination or model require review. Review stale grants when needed. A scheduled run uses the grants that are current when it starts. If it loses one of those grants during execution, the report is discarded. With no current grant, the routine waits. **Resume ordinary runs** confirms the switch back to the usual conversation and removes the routine's read access and private results. **Check before waking** remains a separate decision.
+
+The pilot supports Desktop and the selected Mexerica AI route, with no model fallback. Abraçaí, shared conversations, projects, groups, bridges, manual runs, rehearsals and event or place starts have no scheduled read access. Schedules with external conditions, stop points or one job per item cannot use this pilot.
 
 ### Try your next automation runs in a private Agent chat (Desktop)
 

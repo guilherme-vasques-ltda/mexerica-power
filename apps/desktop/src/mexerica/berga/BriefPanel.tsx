@@ -1,10 +1,10 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
-import { FollowUps } from '../mail/FollowUps'
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
+import { FollowUps } from '../mail/FollowUps'
 
 import { BriefNotice } from './BriefNotice'
 import { BriefSettings } from './BriefSettings'
@@ -80,9 +80,6 @@ function BriefItems({
   write: Write
   onOpenSession: (sessionId: string) => void
 }) {
-  if (!items.length)
-    return <p className="text-[12.5px] text-secondary">{t('Nothing new for you.')}</p>
-
   function openerOf(item: BriefItem) {
     const { sessionId } = item
 
@@ -184,6 +181,9 @@ export function BriefPanel({
   const { brief, write, note } = useBrief({ teamId, userId }, true)
   const [settings, setSettings] = useState(false)
   const data = brief.data
+  const empty = data && !data.items.length && (
+    <p className="text-[12.5px] text-secondary">{t('Nothing new for you.')}</p>
+  )
   const writer: Write = {
     pending: write.isPending,
     mutate: (change) => (change.kind === 'opened' ? note : write).mutate(change),
@@ -211,9 +211,7 @@ export function BriefPanel({
           </Button>
         </div>
       )}
-      {data?.preferences.email && !data.preferences.focus && (
-        <FollowUps scope={{ teamId, userId }} />
-      )}
+      {data?.preferences.email && <FollowUps scope={{ teamId, userId }} whenUnavailable={empty} />}
       {data && <BriefStatus data={data} write={writer} />}
       {data && settings && (
         <div id="berga-attention-settings">
@@ -225,9 +223,10 @@ export function BriefPanel({
           />
         </div>
       )}
-      {data && (
+      {data && data.items.length > 0 && (
         <BriefItems data={data} items={data.items} write={writer} onOpenSession={onOpenSession} />
       )}
+      {!data?.preferences.email && empty}
       {data && <KeptItems data={data} write={writer} onOpenSession={onOpenSession} />}
     </section>
   )

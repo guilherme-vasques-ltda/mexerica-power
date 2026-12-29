@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.berga
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.berga.notices.BergaFollowUps
 import ai.nuphos.android.mexerica.berga.notices.BergaNoticesModel
 import ai.nuphos.android.mexerica.berga.notices.BergaNoticesSection
 import ai.nuphos.android.ui.profile.PushedPage
@@ -317,7 +318,8 @@ fun MexericaTowerPage(
                     }
                 }
 
-                BergaNoticesSection(notices, header = { title, count -> TowerSectionHeader(title, count) }) { sessionId ->
+                BergaNoticesSection(notices, header = { title, count -> TowerSectionHeader(title, count) },
+                    followUps = { BergaFollowUps(token, teamId) }) { sessionId ->
                     onBack()
                     openSession(sessionId)
                 }

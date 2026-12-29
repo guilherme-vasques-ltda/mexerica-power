@@ -30,7 +30,7 @@ import {
 } from './contract'
 import { mailErrors } from './errors'
 import { followUpBody } from './follow-up-policy'
-import { followUpsEnabled } from './follow-ups'
+import { followUpsEnabled } from './follow-up-guard'
 import { gmailOffered } from './gmail-connection'
 import { safeType } from './message-view'
 import { activateMail, deactivateMail, mailActive, mailEnabled } from './plugin'
@@ -58,7 +58,7 @@ export const stateView = (active: boolean): MailState => ({
     version: MAIL_VERSION,
     providers: ['imap', ...(gmailOffered() ? (['gmail'] as const) : [])],
     features: [...MAIL_FEATURES],
-    ...(followUpsEnabled() ? { followUps: true as const } : {}),
+    ...(followUpsEnabled() ? { followUps: true as const, managedFollowUps: true as const } : {}),
     signIn: SIGN_IN_PROVIDERS.filter((provider) => SIDES[provider].offered()),
   },
   active,

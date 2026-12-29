@@ -125,12 +125,10 @@ export function ChatPickerColumns({
           <ApplyModel
             model={currentModel}
             effort={level}
-            disabled={
-              blocked || (!level && (!currentModel || currentModel.value === model.currentValue))
-            }
+            disabled={blocked || (!level && !(draft.model && currentModel))}
             onApply={() => {
-              if (currentModel && currentModel.value !== model.currentValue)
-                onSelect(currentModel.value, level?.value)
+              // The model shown may only be the engine's default, so picking it keeps it.
+              if (draft.model && currentModel) onSelect(currentModel.value, level?.value)
               else if (effort && level) {
                 onSelectEffort(effort.id, level.value)
                 close()

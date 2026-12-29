@@ -32,8 +32,11 @@ export function createPersonalTasksRoutes(
 ) {
   const app = new Hono<Env>()
   const blocksOn = () => deps.blocks?.() ?? true
-  const offered = ({ blocks, ...snapshot }: Snapshot) =>
-    blocks && blocksOn() ? { ...snapshot, blocks } : snapshot
+  const offered = ({ blocks, lists, ...snapshot }: Snapshot) => ({
+    ...snapshot,
+    lists: lists.map(({ createdRev: _private, ...list }) => list),
+    ...(blocks && blocksOn() ? { blocks } : {}),
+  })
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')

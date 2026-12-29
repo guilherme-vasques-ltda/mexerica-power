@@ -42,6 +42,7 @@ export const BY_SESSION: Record<string, string> = {
   memory_runtime_ingest_events: 'conversationId',
   memory_runtime_preview_activity: 'conversationId',
   mexerica_attachment_texts: 'sessionId',
+  mexerica_automation_permissions: 'sessionId',
   mexerica_bot_interviews: 'sessionId',
   mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
@@ -87,6 +88,7 @@ export const BY_SESSION: Record<string, string> = {
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
+  mexerica_automation_permissions: 'botId',
   mexerica_bot_initiative: 'botId',
   mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',

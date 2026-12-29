@@ -13,7 +13,7 @@ import { assertNotHeldChat } from './chat-held-message'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
-import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { normalizeDirectChatUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
@@ -253,7 +253,7 @@ agent.post('/chat', async (c) => {
       actionUndo: body.clientCapabilities?.actionUndo === true,
       taskUndo: body.clientCapabilities?.taskUndo === true,
       chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
-      uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
+      uiCatalog: normalizeDirectChatUiCatalog(body.clientCapabilities?.uiCatalog),
       turnPauseClient: body.clientCapabilities?.turnPause === true,
       kubeContext,
       canvasContext: c.req.header('X-Atlas-Canvas'),

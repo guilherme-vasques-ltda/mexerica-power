@@ -13,6 +13,8 @@ import { zv } from '@/lib/validate'
 
 import { config } from '@/config'
 import { areaOn } from '../personal-areas-tools/gate'
+import { hasPersonalReadRoutines } from '../automation-permissions/personal-context'
+import { createPersonalReadRoutes } from '../automation-permissions/personal-routes'
 import { createAutomationPermissionRoutes } from '../automation-permissions/routes'
 import { createHeldMessageRoutes } from '../held-messages/routes'
 import { createLoopRoutes } from '../loops/routes'
@@ -111,9 +113,16 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
-  app.get('/capabilities', (c) =>
+  app.get('/capabilities', async (c) =>
     c.json({
       ...homeCapabilities(loops, gateReads, scheduledChecks, places),
+      ...(config.mexericaGateReads.personalRoutineReads ||
+      (c.get('sessionId') &&
+        c.get('teamId') &&
+        c.get('userId') &&
+        (await hasPersonalReadRoutines(c.get('teamId'), c.get('userId')).catch(() => false)))
+        ? { personalRoutineReads: 1 }
+        : {}),
       ...(gateReads &&
       c.get('teamId') &&
       c.get('userId') &&
@@ -128,6 +137,7 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   )
   app.route('/held-messages', createHeldMessageRoutes())
   app.route('/automation-permissions', createAutomationPermissionRoutes())
+  app.route('/personal-reads', createPersonalReadRoutes())
   if (loops) app.route('/loops', createLoopRoutes())
   if (scheduledChecks) app.route('/scheduled-checks', createScheduledCheckRoutes())
   if (places) app.route('/place-automations', createPlaceAutomationRoutes())
