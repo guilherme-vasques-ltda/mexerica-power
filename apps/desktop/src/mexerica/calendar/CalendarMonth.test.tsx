@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { afterEach, test } from 'bun:test'
+import { afterAll, afterEach, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
@@ -17,9 +17,24 @@ const browser: Record<string, unknown> = {
 
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
-for (const [key, value] of Object.entries(browser))
+const originalGlobals = new Map<string, PropertyDescriptor | undefined>()
+
+for (const [key, value] of Object.entries(browser)) {
+  originalGlobals.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+}
 dom.localStorage.setItem('nuphos.locale', 'en')
+
+afterAll(async () => {
+  try {
+    await dom.happyDOM.close()
+  } finally {
+    for (const [key, descriptor] of originalGlobals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  }
+})
 
 const { createRoot } = await import('react-dom/client')
 const { dayKey } = await import('../../views/triggers/calendar/model')
