@@ -1277,6 +1277,29 @@ describe('confirmed changes in a public JSON field', () => {
     },
   )
 
+  test('a temporary authorization block before the GET interrupts confirmation without reading the source', async () => {
+    const { read, deliveries, requests, store } = confirmationFixture()
+
+    await read(0, '{"due":10}')
+    expect((await read(1, '{"due":15}')).status).toBe('pending')
+    const baseline = store.doc.precheckState?.lastHash
+
+    await expect(
+      read(2, '{"due":15}', {
+        authorize: async () => {
+          throw new Error('Temporarily blocked')
+        },
+      }),
+    ).rejects.toThrow('Temporarily blocked')
+    expect(requests()).toBe(2)
+    expect(store.doc.precheckState?.lastHash).toBe(baseline)
+    expect(store.doc.precheckState?.confirmation?.candidate).toBeUndefined()
+    expect((await read(3, '{"due":15}')).status).toBe('pending')
+    expect(deliveries).toEqual([])
+    expect((await read(4, '{"due":15}')).status).toBe('changed')
+    expect(deliveries).toHaveLength(1)
+  })
+
   test('an expired reserved delivery retries with the same key but never creates another delivery', async () => {
     const { read, deliveries } = confirmationFixture()
 

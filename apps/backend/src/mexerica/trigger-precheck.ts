@@ -231,13 +231,14 @@ export async function runCronTriggerPrecheck(
   dispatch: (onAccepted: () => Promise<void>, deliveryKey: string) => Promise<unknown>,
   deps?: CronPrecheckDeps,
 ): Promise<PrecheckEvaluation> {
-  if (!trigger._id || !trigger.precheck) {
+  const { precheck } = trigger
+
+  if (!trigger._id || !precheck) {
     throw new Error('runCronTriggerPrecheck requires a trigger id and precheck config')
   }
-  const authorize = deps?.authorize ?? resolveExecutionAuthorization
   const clock = deps?.now ?? (() => new Date())
   const confirmation =
-    trigger.precheck.confirmJsonField && deps?.scheduledFor
+    precheck.confirmJsonField && deps?.scheduledFor
       ? confirmationFor(
           trigger,
           deps.scheduledFor,
@@ -246,28 +247,31 @@ export async function runCronTriggerPrecheck(
         )
       : undefined
 
-  if (trigger.precheck.confirmJsonField && !confirmation) return { status: 'skipped' }
+  if (precheck.confirmJsonField && !confirmation) return { status: 'skipped' }
 
-  await authorize(trigger)
-
-  const triggers = deps?.triggers ?? agentTriggers()
-  const outcome = await evaluateTriggerPrecheck(
-    trigger.precheck,
-    trigger.precheckState?.lastHash,
-    deps,
-  )
-  const now = clock()
   const revision = precheckRevisionFilter(trigger.precheckRevision ?? 0)
+  const collection = () => deps?.triggers ?? agentTriggers()
+  const authorizeReading = async () => {
+    try {
+      await (deps?.authorize ?? resolveExecutionAuthorization)(trigger)
+    } catch (error) {
+      if (confirmation)
+        await Promise.resolve()
+          .then(() => interruptConfirmation(collection(), trigger, confirmation, revision))
+          .catch(() => null)
+      throw error
+    }
+  }
+
+  await authorizeReading()
+  const triggers = collection()
+  const outcome = await evaluateTriggerPrecheck(precheck, trigger.precheckState?.lastHash, deps)
+  const now = clock()
 
   if (confirmation) {
     const decision = confirmReading(trigger, outcome, confirmation)
 
-    try {
-      await authorize(trigger)
-    } catch (error) {
-      await interruptConfirmation(triggers, trigger, confirmation, revision).catch(() => null)
-      throw error
-    }
+    await authorizeReading()
     if (decision === 'skip') return { status: 'skipped' }
     if (decision === 'record')
       return recordConfirmation(triggers, trigger, outcome, confirmation, revision, now)

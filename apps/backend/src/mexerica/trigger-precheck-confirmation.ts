@@ -2,7 +2,7 @@
 import { triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
-import type { Filter, UpdateFilter, Collection } from 'mongodb'
+import type { Filter, Collection } from 'mongodb'
 import type { PrecheckEvaluation } from './trigger-precheck'
 
 export type ConfirmationState = {
@@ -133,27 +133,6 @@ export async function recordConfirmation(
   const candidate = outcome.status === 'changed' && hasBaseline ? outcome.hash : undefined
   const priorLease = trigger.precheckState?.inFlight
   const previousHash = trigger.precheckState?.lastHash
-  const update: UpdateFilter<AgentTrigger> = {
-    $set: {
-      lastFiredAt: now,
-      'precheckState.lastCheckedAt': now,
-      'precheckState.lastStatus': status,
-      'precheckState.confirmation': {
-        revision,
-        slot,
-        sourceMillis,
-        ...(candidate === undefined ? {} : { candidate }),
-      },
-      ...(outcome.status === 'changed' && !hasBaseline
-        ? { 'precheckState.lastHash': outcome.hash }
-        : {}),
-      ...(outcome.status === 'error' ? { 'precheckState.lastError': outcome.error } : {}),
-    },
-    $unset: {
-      'precheckState.inFlight': '',
-      ...(outcome.status === 'error' ? {} : { 'precheckState.lastError': '' }),
-    },
-  }
   const saved = await triggers.updateOne(
     {
       _id: trigger._id,
@@ -172,7 +151,27 @@ export async function recordConfirmation(
           : { 'precheckState.inFlight': { $exists: false } },
       ],
     },
-    update,
+    {
+      $set: {
+        lastFiredAt: now,
+        'precheckState.lastCheckedAt': now,
+        'precheckState.lastStatus': status,
+        'precheckState.confirmation': {
+          revision,
+          slot,
+          sourceMillis,
+          ...(candidate === undefined ? {} : { candidate }),
+        },
+        ...(outcome.status === 'changed' && !hasBaseline
+          ? { 'precheckState.lastHash': outcome.hash }
+          : {}),
+        ...(outcome.status === 'error' ? { 'precheckState.lastError': outcome.error } : {}),
+      },
+      $unset: {
+        'precheckState.inFlight': '',
+        ...(outcome.status === 'error' ? {} : { 'precheckState.lastError': '' }),
+      },
+    },
   )
 
   if (outcome.status === 'error' || status === 'error') return outcome
