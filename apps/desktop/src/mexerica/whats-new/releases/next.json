@@ -415,6 +415,32 @@
         "ur": "اپنے سرور کے ساتھ، **ترتیبات** → **اپڈیٹس** اب بتاتا ہے کہ ایپ اپ ڈیٹس تلاش نہیں کرتی اور آپ کو ڈاؤن لوڈ تک لے جاتا ہے۔ پہلے وہاں کا بٹن کچھ نہیں کرتا تھا۔",
         "gn": "Nde servidor teéva reheve, **Ñemboheko** → **Ñembopyahu** he'i ko'ág̃a pe app ndohekaiha ñembopyahu ha nderaha pe descarga-pe. Yma, upe votõ ndojapói mba'eve."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In a narrow window, the notice about a computer short on memory or disk now puts its buttons below the text. Before, the text was squeezed into a thin column.",
+        "pt-BR": "Em janela estreita, o aviso de computador com pouca memória ou disco agora põe os botões abaixo do texto. Antes, o texto ficava espremido numa coluna fina.",
+        "pt-PT": "Numa janela estreita, o aviso de computador com pouca memória ou disco põe agora os botões abaixo do texto. Antes, o texto ficava apertado numa coluna fina.",
+        "es": "En una ventana estrecha, el aviso de un ordenador con poca memoria o disco ahora pone los botones debajo del texto. Antes, el texto quedaba apretado en una columna fina.",
+        "es-AR": "En una ventana angosta, el aviso de una computadora con poca memoria o disco ahora pone los botones debajo del texto. Antes, el texto quedaba apretado en una columna fina.",
+        "fr": "Dans une fenêtre étroite, l’avis d’un ordinateur à court de mémoire ou de disque place maintenant ses boutons sous le texte. Avant, le texte était serré dans une fine colonne.",
+        "it": "In una finestra stretta, l’avviso di un computer con poca memoria o poco disco ora mette i pulsanti sotto il testo. Prima il testo era schiacciato in una colonna sottile.",
+        "de": "In einem schmalen Fenster stehen die Schaltflächen des Hinweises zu knappem Arbeitsspeicher oder Speicherplatz jetzt unter dem Text. Vorher war der Text in eine schmale Spalte gequetscht.",
+        "pl": "W wąskim oknie powiadomienie o małej ilości pamięci lub miejsca na dysku komputera ma teraz przyciski pod tekstem. Wcześniej tekst był ściśnięty w wąskiej kolumnie.",
+        "ru": "В узком окне кнопки уведомления о нехватке памяти или места на диске компьютера теперь стоят под текстом. Раньше текст сжимался в узкий столбец.",
+        "uk": "У вузькому вікні кнопки сповіщення про брак пам’яті або місця на диску комп’ютера тепер стоять під текстом. Раніше текст стискався у вузький стовпчик.",
+        "id": "Di jendela sempit, pemberitahuan komputer yang kekurangan memori atau ruang disk kini menaruh tombolnya di bawah teks. Sebelumnya, teks terjepit dalam kolom tipis.",
+        "ja": "狭いウィンドウでは、コンピューターのメモリやディスクの不足を知らせる通知のボタンが、文章の下に表示されるようになりました。以前は文章が細い列に押し込まれていました。",
+        "ko": "좁은 창에서 컴퓨터의 메모리나 디스크가 부족하다는 알림의 버튼이 이제 글 아래에 표시됩니다. 이전에는 글이 좁은 열로 눌려 보였습니다.",
+        "zh-CN": "在较窄的窗口中，电脑内存或磁盘不足的提示现在会把按钮放在文字下方。以前，文字会被挤成窄窄的一列。",
+        "zh-TW": "在較窄的視窗中，電腦記憶體或磁碟不足的提示現在會把按鈕放在文字下方。以前，文字會被擠成窄窄的一欄。",
+        "th": "ในหน้าต่างแคบ การแจ้งเตือนว่าคอมพิวเตอร์มีหน่วยความจำหรือดิสก์เหลือน้อยจะวางปุ่มไว้ใต้ข้อความแล้ว ก่อนหน้านี้ข้อความถูกบีบเป็นคอลัมน์แคบๆ",
+        "hi": "संकरी विंडो में, कंप्यूटर की मेमोरी या डिस्क कम होने की सूचना के बटन अब पाठ के नीचे आते हैं। पहले पाठ एक पतले कॉलम में सिकुड़ जाता था।",
+        "bn": "সরু উইন্ডোতে কম্পিউটারের মেমরি বা ডিস্ক কম থাকার বিজ্ঞপ্তির বোতামগুলো এখন লেখার নিচে থাকে। আগে লেখাটি একটি সরু কলামে চেপে যেত।",
+        "ur": "تنگ ونڈو میں کمپیوٹر کی میموری یا ڈسک کم ہونے کی اطلاع کے بٹن اب متن کے نیچے آتے ہیں۔ پہلے متن ایک پتلے کالم میں دب جاتا تھا۔",
+        "gn": "Ventána po'ípe, pe marandu computadora imemoria térã idisco sa'íva rehegua omoĩ ko'ág̃a umi votõ moñe'ẽrã guýpe. Yma, pe moñe'ẽrã ojejopy peteĩ columna po'ípe."
+      }
     }
   ]
 }

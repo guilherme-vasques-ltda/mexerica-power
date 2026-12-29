@@ -199,7 +199,7 @@ export function PressureHandoffBanner({
       className="mb-2 flex flex-wrap items-start gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-3 py-2"
     >
       <Icon aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 ${iconTone}`} strokeWidth={2} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-48 flex-1 break-words">
         <div id={titleId} className="text-[12.5px] font-medium text-main">
           {t('Pressure on {name}: {reasons}', {
             name: deviceName,
@@ -225,7 +225,7 @@ export function PressureHandoffBanner({
             : ''}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
         {onSeeSpace && !confirming && (
           <Button size="sm" variant="secondary" onClick={onSeeSpace}>
             {t('See space')}
