@@ -9,6 +9,7 @@ import {
   diskSnoozeRevision,
   subscribeDiskSnooze,
 } from '../../components/agent/panel/diskSnooze'
+import { useClearCachesFix } from '../../components/agent/panel/useClearCachesFix'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
@@ -71,6 +72,13 @@ export function usePressureHandoff({
   useSyncExternalStore(subscribeDiskSnooze, diskSnoozeRevision, diskSnoozeRevision)
   const disk = diskWarning(device)
   const space = useSeeSpace(runtimeControl?.teamId ?? '', device)
+  const caches = useClearCachesFix(runtimeControl?.teamId ?? '', device)
+  const dialogs = (
+    <>
+      {space.dialog}
+      {caches.dialog}
+    </>
+  )
   const plan = buildPressureHandoffPlan({
     active,
     device,
@@ -94,7 +102,7 @@ export function usePressureHandoff({
   }
 
   if (!plan || !dismissKey || isDismissed(dismissKey, now()))
-    return { banner: space.dialog || null, diskCovered: false }
+    return { banner: space.dialog || caches.dialog ? dialogs : null, diskCovered: false }
 
   const busy = moving || runtimeControl?.selectDisabled === true || Boolean(runtimeControl?.confirm)
   const diskCovered = plan.pressure.reasons.includes('disk')
@@ -138,6 +146,7 @@ export function usePressureHandoff({
         <PressureHandoffBanner
           plan={plan}
           onSeeSpace={diskCovered ? space.see : undefined}
+          onFreeSpace={diskCovered ? caches.clear : undefined}
           busy={busy}
           confirming={plan.bestTarget !== null && confirmingTargetId === plan.bestTarget.runtimeId}
           onMove={handleMoveClick}
@@ -149,7 +158,7 @@ export function usePressureHandoff({
             setDismissRevision((rev) => rev + 1)
           }}
         />
-        {space.dialog}
+        {dialogs}
       </>
     ),
   }
@@ -163,6 +172,7 @@ export function PressureHandoffBanner({
   onCancelConfirm,
   onDismiss,
   onSeeSpace,
+  onFreeSpace,
 }: {
   plan: PressureHandoffPlan
   busy: boolean
@@ -172,6 +182,8 @@ export function PressureHandoffBanner({
   onDismiss: () => void
   /** The person's own Mac with a full disk: opens the Maintenance Bot. */
   onSeeSpace?: () => void
+  /** A cloud computer the person manages: asks before clearing its caches. */
+  onFreeSpace?: () => void
 }) {
   const titleId = useId()
   const { pressure, bestTarget, deviceName } = plan
@@ -216,6 +228,11 @@ export function PressureHandoffBanner({
         {onSeeSpace && !confirming && (
           <Button size="sm" variant="secondary" onClick={onSeeSpace}>
             {t('See space')}
+          </Button>
+        )}
+        {onFreeSpace && !confirming && (
+          <Button size="sm" variant="secondary" onClick={onFreeSpace}>
+            {t('Free space')}
           </Button>
         )}
         {bestTarget &&
