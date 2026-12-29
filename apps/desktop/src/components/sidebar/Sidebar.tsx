@@ -209,8 +209,9 @@ export const Sidebar = memo(function Sidebar({
     },
     {
       teamView,
-      sections: sidebarSections,
-      chatItems,
+      // The newest rows alone would count too few, and open another chat than the last one.
+      sections: chats.partial ? [] : sidebarSections,
+      chatItems: chats.partial ? undefined : chatItems,
       openBot,
       projectRows: projects.rows,
       listProps,
@@ -282,6 +283,7 @@ export const Sidebar = memo(function Sidebar({
             onPage={appRail.changePage}
             archive={appRail.archive}
             sections={sidebarSections}
+            partial={chats.partial}
             listProps={listProps}
             lifecycle={lifecycle}
             onScroll={chrome.handleNavScroll}
