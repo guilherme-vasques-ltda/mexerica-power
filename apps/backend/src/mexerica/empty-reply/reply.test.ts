@@ -65,3 +65,21 @@ describe('what a turn left for the person', () => {
     expect(didWork([tool('skill'), tool('Read')])).toBe(true)
   })
 })
+
+test('a bare promise followed by a completed lookup still owes an answer', () => {
+  for (const promise of [
+    'Vou conferir.',
+    'Vou verificar e te aviso.',
+    'I’ll check.',
+    'Voy a revisar.',
+  ]) {
+    expect(wroteReply([text(promise), tool('Read')])).toBe(false)
+    expect(wroteReply([text(promise), tool('Read'), text('All twelve are paid.')])).toBe(true)
+    expect(wroteReply([tool('Read'), text(promise)])).toBe(true)
+    expect(wroteReply([text(promise), tool('TodoWrite')])).toBe(true)
+    expect(wroteReply([text(promise), tool('Read', { state: 'input-available' })])).toBe(true)
+  }
+  expect(wroteReply([text('Vou conferir. Já há duas em atraso.'), tool('Read')])).toBe(true)
+  expect(wroteReply([text('Vou conferir amanhã.'), tool('Read')])).toBe(true)
+  expect(wroteReply([text('Vou conferir.'), tool('send_chat_message')])).toBe(true)
+})

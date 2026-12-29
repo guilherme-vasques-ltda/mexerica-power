@@ -86,6 +86,8 @@ When you ask an Agent about a dashboard panel, the question goes after the text 
 
 Sometimes an Agent does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Agent, once, to write the answer. A short line in the job says so, in your language. The Agent is told to answer from what it already did and not to run, repeat or undo any action.
 
+A short promise such as “I’ll check” followed by a completed lookup and no result also counts as missing an answer. This extra check recognizes common phrases in English, Portuguese and Spanish. It asks for a summary of existing results only.
+
 If it still writes nothing, the job shows that there is no answer and, if notifications are on, your phone gets one. The work already done stays as it is: open the steps above the notice to see it, or send a message asking for the result.
 
 This works on every app and has nothing to turn on. It does not happen when you stopped the reply, when the job is paused or archived, when a question or approval is waiting for you, when the Agent already delivered the result another way (a message to another job, a card, a plan), when something is still running in the background, or when you already wrote again. Work started by a schedule, a trigger or another Agent is not asked again this way, because it may be meant to stay quiet. An Agent's own chat has its own reminder.

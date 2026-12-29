@@ -198,6 +198,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
     await closeDb()
   })
 
+  test('a promise before a lookup gets one summary, unless the result was delivered', async () => {
+    await open()
+    await end([said('Vou conferir.'), read])
+    expect((await waiting()).map((note) => note.id)).toEqual([emptyReplyNoteId('m1')])
+    await answerWith([said('Vou conferir.'), read])
+    expect(runs).toHaveLength(1)
+    expect(await waiting()).toEqual([])
+  })
+
   test('gets one turn to write it, told not to act again, in the person’s language', async () => {
     await open()
     await end([read, said('_(no response)_')])
@@ -258,6 +267,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
   })
 
   test.each([
+    [
+      'delivered after a promise',
+      [said('Vou conferir.'), read, called('report_task')],
+      {},
+      person(),
+      true,
+    ],
     ['wrote its answer', [read, said('Feito.')], {}, person(), true],
     ['did no work', [], {}, person(), true],
     ['was stopped or paused', [read], {}, person(), false],
