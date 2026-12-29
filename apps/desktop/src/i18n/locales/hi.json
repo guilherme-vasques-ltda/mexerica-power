@@ -11422,6 +11422,7 @@
   "This address is already connected another way. Remove that account first.": "यह पता पहले से किसी और तरीके से जुड़ा है। पहले उस खाते को हटाएँ।",
   "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "यह पता हेडर के साथ जोड़ा गया था, इसलिए एजेंट इसका उपयोग नहीं कर सकते। सर्वर से हेडर हटाएँ।",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "इस ऐप में सदस्यता पर कोई भूमिका असाइनमेंट नहीं है। इसे Azure पोर्टल में एक भूमिका प्रदान करें (एक्सेस नियंत्रण → भूमिका असाइनमेंट जोड़ें)।",
+  "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "यह ऐप अपने सर्वर का उपयोग करता है, इसलिए अपडेट नहीं खोजता। नए संस्करण Mexerica की साइट से डाउनलोड करें।",
   "This approval was already answered or has expired.": "इस अनुमोदन का जवाब पहले ही दिया जा चुका है या इसकी समय सीमा समाप्त हो गई है।",
   "This attachment can only be opened in Outlook.": "यह अटैचमेंट सिर्फ़ Outlook में खोला जा सकता है।",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "रिहर्सल शुरू होने के बाद यह स्वचालन बदल गया। इस चरण की अनुमति केवल एक बार दें या फिर से रिहर्सल करें।",

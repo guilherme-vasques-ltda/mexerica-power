@@ -11422,6 +11422,7 @@
   "This address is already connected another way. Remove that account first.": "此地址已透過其他方式連結。請先移除該帳號。",
   "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "此位址新增時帶有標頭，因此智慧體無法使用。請從伺服器移除該標頭。",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "此應用程式在該訂閱上沒有任何角色指派。請在 Azure 入口網站中為它指派角色（存取控制 → 新增角色指派）。",
+  "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "此應用程式使用自己的伺服器，因此不會尋找更新。請從 Mexerica 網站下載新版本。",
   "This approval was already answered or has expired.": "此核准已回覆或已過期。",
   "This attachment can only be opened in Outlook.": "此附件只能在 Outlook 中開啟。",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "演練開始後，此自動化已變更。請僅允許此步驟一次，或重新演練。",

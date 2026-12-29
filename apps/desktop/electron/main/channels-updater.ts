@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { onDefaultServer } from '../mexerica/default-server'
 import { autoRestartSupported } from '../mexerica/restart-into-update'
 
 import { readAutoInstall, writeAutoInstall } from './auto-update-electron'
@@ -11,6 +13,8 @@ export const updaterChannels = {
   'updater:getAutoInstall': () => ({
     ...readAutoInstall(),
     supported: autoRestartSupported(),
+    // Updates follow the default server only, so with another the page offers no check.
+    checks: onDefaultServer(),
   }),
   'updater:setAutoInstall': (_e: unknown, value: unknown) => writeAutoInstall(value),
 }
