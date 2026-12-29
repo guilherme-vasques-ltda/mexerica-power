@@ -24,10 +24,9 @@ export function PocketCode({ label, value }: { label: string; value: unknown }) 
           <PocketFacts
             facts={Object.entries(value).map(([name, field]) => [name, String(field)] as const)}
           />
-        ) : typeof value === 'string' ? (
-          value
         ) : (
-          JSON.stringify(value, null, 2)
+          // Read in its own direction, so a path or a flag is never turned around.
+          <div dir="auto">{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</div>
         )}
       </div>
     </div>

@@ -10,7 +10,9 @@ export function PocketFacts({ facts }: { facts: readonly (readonly [string, Reac
       {facts.map(([name, value]) => (
         <Fragment key={name}>
           <dt className="min-w-0 text-secondary [overflow-wrap:anywhere]">{name}</dt>
-          <dd className="min-w-0 mb-1 break-words text-main @sm:mb-0">{value}</dd>
+          <dd className="min-w-0 mb-1 break-words text-main @sm:mb-0">
+            {typeof value === 'string' ? <bdi>{value}</bdi> : value}
+          </dd>
         </Fragment>
       ))}
     </dl>
