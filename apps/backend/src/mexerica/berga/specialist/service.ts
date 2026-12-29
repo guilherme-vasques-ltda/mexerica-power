@@ -212,6 +212,7 @@ export async function answerSpecialist(scope: BergaScope, sessionId: string, cho
   if (!match || match.id !== choice.id || match.target.botId !== choice.botId)
     throw suggestionChanged()
   const { bot } = match.target
+
   if (!(await safeExcerpt(choice.reviewed)))
     throw new AppError(
       400,
