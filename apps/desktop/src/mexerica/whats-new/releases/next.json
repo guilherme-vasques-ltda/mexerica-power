@@ -441,6 +441,32 @@
         "ur": "تنگ ونڈو میں کمپیوٹر کی میموری یا ڈسک کم ہونے کی اطلاع کے بٹن اب متن کے نیچے آتے ہیں۔ پہلے متن ایک پتلے کالم میں دب جاتا تھا۔",
         "gn": "Ventána po'ípe, pe marandu computadora imemoria térã idisco sa'íva rehegua omoĩ ko'ág̃a umi votõ moñe'ẽrã guýpe. Yma, pe moñe'ẽrã ojejopy peteĩ columna po'ípe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a reply fails for something you can fix, the conversation says what to do again: check that computer’s internet, update the app there, choose another model or start a new conversation.",
+        "pt-BR": "Quando uma resposta falha por algo que você pode resolver, a conversa volta a dizer o que fazer: conferir a internet do computador, atualizar o app nele, escolher outro modelo ou começar uma conversa nova.",
+        "pt-PT": "Quando uma resposta falha por algo que podes resolver, a conversa volta a dizer o que fazer: verificar a internet do computador, atualizar a app nele, escolher outro modelo ou começar uma conversa nova.",
+        "es": "Cuando una respuesta falla por algo que puedes resolver, la conversación vuelve a decir qué hacer: revisar el internet de ese equipo, actualizar la app allí, elegir otro modelo o empezar una conversación nueva.",
+        "es-AR": "Cuando una respuesta falla por algo que podés resolver, la conversación vuelve a decir qué hacer: revisar el internet de ese equipo, actualizar la app ahí, elegir otro modelo o empezar una conversación nueva.",
+        "fr": "Quand une réponse échoue pour une raison que vous pouvez corriger, la conversation dit à nouveau quoi faire : vérifier la connexion de l’ordinateur, y mettre l’app à jour, choisir un autre modèle ou commencer une nouvelle conversation.",
+        "it": "Quando una risposta non riesce per qualcosa che puoi risolvere, la conversazione torna a dire cosa fare: controllare internet su quel computer, aggiornare lì l’app, scegliere un altro modello o iniziare una nuova conversazione.",
+        "de": "Wenn eine Antwort aus einem Grund fehlschlägt, den du beheben kannst, sagt das Gespräch wieder, was zu tun ist: das Internet des Computers prüfen, die App dort aktualisieren, ein anderes Modell wählen oder ein neues Gespräch beginnen.",
+        "pl": "Gdy odpowiedź się nie uda z powodu, który możesz usunąć, rozmowa znów mówi, co zrobić: sprawdzić internet na komputerze, zaktualizować tam aplikację, wybrać inny model lub zacząć nową rozmowę.",
+        "ru": "Если ответ не удался по причине, которую вы можете устранить, разговор снова подсказывает, что делать: проверить интернет на компьютере, обновить там приложение, выбрать другую модель или начать новый разговор.",
+        "uk": "Якщо відповідь не вдалася з причини, яку ви можете усунути, розмова знову підказує, що робити: перевірити інтернет на комп’ютері, оновити там застосунок, вибрати іншу модель або почати нову розмову.",
+        "id": "Saat balasan gagal karena hal yang bisa Anda perbaiki, percakapan kembali memberi tahu yang harus dilakukan: periksa internet komputer itu, perbarui aplikasi di sana, pilih model lain, atau mulai percakapan baru.",
+        "ja": "自分で直せる原因で返信が失敗したとき、会話に対処方法が再び表示されます。そのコンピューターのインターネットを確認する、アプリを更新する、別のモデルを選ぶ、新しい会話を始める、のいずれかです。",
+        "ko": "직접 해결할 수 있는 이유로 답변이 실패하면 대화에서 할 일을 다시 알려 줍니다. 해당 컴퓨터의 인터넷 확인, 앱 업데이트, 다른 모델 선택 또는 새 대화 시작입니다.",
+        "zh-CN": "当回复因您可以解决的原因失败时，对话会再次说明该怎么做：检查那台电脑的网络、在那里更新应用、选择其他模型或开始新对话。",
+        "zh-TW": "當回覆因您可以解決的原因失敗時，對話會再次說明該怎麼做：檢查那台電腦的網路、在那裡更新應用程式、選擇其他模型或開始新對話。",
+        "th": "เมื่อการตอบล้มเหลวจากสิ่งที่คุณแก้ได้ บทสนทนาจะบอกอีกครั้งว่าต้องทำอะไร: ตรวจอินเทอร์เน็ตของคอมพิวเตอร์เครื่องนั้น อัปเดตแอปที่เครื่องนั้น เลือกโมเดลอื่น หรือเริ่มบทสนทนาใหม่",
+        "hi": "जब कोई जवाब ऐसी वजह से विफल होता है जिसे आप ठीक कर सकते हैं, तो बातचीत फिर से बताती है कि क्या करें: उस कंप्यूटर का इंटरनेट जांचें, वहां ऐप अपडेट करें, दूसरा मॉडल चुनें या नई बातचीत शुरू करें।",
+        "bn": "আপনি ঠিক করতে পারেন এমন কারণে কোনো উত্তর ব্যর্থ হলে কথোপকথন আবার জানায় কী করতে হবে: ওই কম্পিউটারের ইন্টারনেট দেখুন, সেখানে অ্যাপ আপডেট করুন, অন্য মডেল বেছে নিন বা নতুন কথোপকথন শুরু করুন।",
+        "ur": "جب کوئی جواب ایسی وجہ سے ناکام ہو جسے آپ ٹھیک کر سکتے ہیں تو بات چیت پھر بتاتی ہے کہ کیا کرنا ہے: اس کمپیوٹر کا انٹرنیٹ چیک کریں، وہاں ایپ اپ ڈیٹ کریں، کوئی اور ماڈل منتخب کریں یا نئی بات چیت شروع کریں۔",
+        "gn": "Peteĩ ñembohovái ndoikóiramo mba'e ikatúva emyatyrõ rehe, pe ñomongeta he'i jey mba'épa ejapova'erã: ehecha pe computadora internet, embopyahu pe app upépe, eiporavo ambue modelo térã eñepyrũ ñomongeta pyahu."
+      }
     }
   ]
 }
