@@ -13049,7 +13049,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "运行中的电脑达到套餐 vCPU 上限后会继续运行，但在你暂停某台电脑或升级套餐之前，无法启动或恢复超出额度的电脑。",
   "When the bot wakes": "智能体何时唤醒",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "达到上限后，朗读、用你的密钥听写、语音试听和新的实时对话会暂停到下个月。智能体音频工具和音视频转写只计入估算，不会暂停。",
-  "When the job finishes": "任务完成时",
+  "When the job finishes": "工作完成时",
   "When the reply arrives, press {keys} for “{name}”.": "回复到达后，按 {keys} 即可“{name}”。",
   "When the reply ends, “{name}” under an earlier reply takes the conversation back to it.": "回复结束后，较早回复下方的“{name}”可让对话回到那一步。",
   "When there is time": "未设时间",

@@ -13049,7 +13049,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "Коли запущені комп’ютери досягають vCPU плану, вони продовжують працювати; запуск або відновлення комп’ютера, який не підходить, відмовляється, доки ви не призупините комп’ютер або оновите.",
   "When the bot wakes": "Коли Агент прокидається",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "Коли ліміт вичерпано, читання вголос, диктування з вашим ключем, попередній перегляд голосів і нові живі розмови зупиняються до наступного місяця. Аудіоінструменти для Агентів і розшифрування аудіо та відео лише враховуються в оцінці: вони не зупиняються.",
-  "When the job finishes": "Коли завдання завершено",
+  "When the job finishes": "Коли роботу буде завершено",
   "When the reply arrives, press {keys} for “{name}”.": "Коли надійде відповідь, натисніть {keys}: це «{name}».",
   "When the reply ends, “{name}” under an earlier reply takes the conversation back to it.": "Коли відповідь завершиться, «{name}» під попередньою відповіддю поверне розмову до неї.",
   "When there is time": "Без часу",

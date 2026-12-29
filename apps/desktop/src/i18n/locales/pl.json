@@ -13049,7 +13049,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "Kiedy uruchomione komputery dotrą do vCPU planu, będą działać dalej; uruchomienie lub wznawianie komputera, który nie pasuje, jest odrzucane, dopóki nie wstrzymasz komputera lub nie uaktualnisz go.",
   "When the bot wakes": "Kiedy Agent się obudzi",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "Po osiągnięciu limitu czytanie na głos, dyktowanie z Twoim kluczem, podglądy głosu i nowe rozmowy na żywo zatrzymują się do następnego miesiąca. Narzędzia audio dla Agentów oraz transkrypcja audio i wideo liczą się tylko do szacunku: nie są zatrzymywane.",
-  "When the job finishes": "Po zakończeniu zadania",
+  "When the job finishes": "Po zakończeniu pracy",
   "When the reply arrives, press {keys} for “{name}”.": "Gdy przyjdzie odpowiedź, naciśnij {keys}, aby użyć „{name}”.",
   "When the reply ends, “{name}” under an earlier reply takes the conversation back to it.": "Po zakończeniu odpowiedzi „{name}” pod wcześniejszą odpowiedzią cofa do niej rozmowę.",
   "When there is time": "Bez godziny",

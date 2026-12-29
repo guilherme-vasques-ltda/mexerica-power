@@ -13049,7 +13049,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "実行中のコンピュータがプランの vCPU に達しても、実行中のものはそのまま動作します。コンピュータを一時停止するかアップグレードするまで、収まらないコンピュータの起動・再開はできません。",
   "When the bot wakes": "エージェントが起動するタイミング",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "上限に達すると、読み上げ、あなたのキーでの音声入力、音声のプレビュー、新しいライブ会話は来月まで止まります。エージェント向けオーディオツールと音声・動画の文字起こしは見積もりに数えるだけで、止まりません。",
-  "When the job finishes": "タスクの完了時",
+  "When the job finishes": "作業が完了したとき",
   "When the reply arrives, press {keys} for “{name}”.": "回答が届いたら、{keys} で「{name}」ができます。",
   "When the reply ends, “{name}” under an earlier reply takes the conversation back to it.": "回答が終わったら、以前の回答の下にある「{name}」でそこまで会話を戻せます。",
   "When there is time": "時刻なし",

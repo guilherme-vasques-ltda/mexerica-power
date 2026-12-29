@@ -13049,7 +13049,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "Saat komputer yang berjalan mencapai batas vCPU paket, komputer tersebut tetap berjalan; memulai atau melanjutkan komputer yang tidak muat akan ditolak sampai Anda menjeda komputer atau meng-upgrade paket.",
   "When the bot wakes": "Kapan Agen bangun",
   "When the cap is reached, reading aloud, dictation with your key, voice previews and new live calls stop until next month. Audio tools for Bots and audio and video transcription only count toward the estimate: they are not stopped.": "Saat batas tercapai, membaca dengan suara, dikte dengan kunci Anda, pratinjau suara, dan percakapan langsung baru berhenti sampai bulan depan. Alat audio untuk Agen dan transkripsi audio dan video hanya dihitung dalam perkiraan: keduanya tidak dihentikan.",
-  "When the job finishes": "Saat tugas selesai",
+  "When the job finishes": "Saat pekerjaan selesai",
   "When the reply arrives, press {keys} for “{name}”.": "Saat balasan tiba, tekan {keys} untuk “{name}”.",
   "When the reply ends, “{name}” under an earlier reply takes the conversation back to it.": "Setelah balasan selesai, “{name}” di bawah balasan sebelumnya membawa percakapan kembali ke sana.",
   "When there is time": "Tanpa waktu",
