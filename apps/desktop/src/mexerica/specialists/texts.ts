@@ -8,7 +8,9 @@ import type {
 } from '../../../shared/mexerica/disk-space.ts'
 
 const cache = (name: string) => t('{name} cache', { name })
-const data = (name: string) => t('{name} work and history', { name })
+const chats = (name: string) => t('{name} chats', { name })
+const worktrees = (name: string) => t('{name} worktrees', { name })
+const rest = (name: string) => t('Other {name} files', { name })
 const machine = (name: string) => t('{name} virtual machine', { name })
 const models = (name: string) => t('AI models from {name}', { name })
 
@@ -31,9 +33,20 @@ const AREAS: Record<DiskAreaId, () => string> = {
   otherCaches: () => t('Caches of other apps'),
   downloads: () => t('Downloads'),
   xcodeArchives: () => t('Apps archived in Xcode'),
-  capyWork: () => data('Capy'),
-  codex: () => data('Codex'),
-  claude: () => data('Claude Code'),
+  capyWorktrees: () => worktrees('Capy'),
+  capyWork: () => t('{name} work folders', { name: 'Capy' }),
+  capy: () => rest('Capy'),
+  codexChats: () => chats('Codex'),
+  codexWorktrees: () => worktrees('Codex'),
+  codex: () => rest('Codex'),
+  claudeChats: () => chats('Claude Code'),
+  claudeWorktrees: () => worktrees('Claude Code'),
+  claude: () => rest('Claude'),
+  cursorChats: () => chats('Cursor'),
+  cursorWorktrees: () => worktrees('Cursor'),
+  cursor: () => rest('Cursor'),
+  devinChats: () => chats('Devin'),
+  devin: () => rest('Devin'),
   simulators: () => t('iPhone and iPad simulators'),
   androidEmulators: () => t('Android emulators'),
   podman: () => machine('Podman'),
@@ -71,6 +84,24 @@ function age(days: number) {
   return t('Days without changes: {count}', { count: number.format(days) })
 }
 
+/** How many chats or project folders are inside, and what Git says of the folders. */
+function parts({ parts: inside }: DiskItem): string[] {
+  if (!inside) return []
+  const count = { total: number.format(inside.total), idle: number.format(inside.idle) }
+
+  if (inside.unsent === undefined)
+    return [t('Chats: {total}. Unchanged for more than 5 days: {idle}.', count)]
+
+  return [
+    t('Folders: {total}. Unchanged for more than 5 days: {idle}.', count),
+    t('With work not sent: {unsent}. Outside Git: {outside}. Git could not confirm: {unsure}.', {
+      unsent: number.format(inside.unsent),
+      outside: number.format(inside.outside ?? 0),
+      unsure: number.format(inside.unsure ?? 0),
+    }),
+  ]
+}
+
 export const maintenanceText = {
   name: () => t('Maintenance Bot'),
   see: () => t('See space'),
@@ -80,6 +111,8 @@ export const maintenanceText = {
   verdict: (verdict: DiskVerdict) => VERDICTS[verdict].title(),
   why: (verdict: DiskVerdict) => VERDICTS[verdict].why(),
   age: (item: DiskItem) => (item.partial ? t('Not measured to the end') : age(item.idleDays)),
+  parts,
+  spaceOn: (name: string) => t('Space on {name}', { name }),
   gain: (item: DiskItem) =>
     item.partial
       ? t('{size} or more', { size: gigabytes(item.bytes) })

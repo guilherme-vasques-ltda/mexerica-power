@@ -144,6 +144,7 @@ test('Berga gets why, how old and how much, and asks which Mac when there are tw
     upToGb: 3,
     daysWithoutChange: 12,
     why: expect.stringContaining('built again'),
+    ifRemoved: 'again',
   })
   expect(answer.items[1]).toMatchObject({ atLeastGb: 9 })
   expect(runs[0]?.askedBy).toBe('berga')
@@ -158,6 +159,39 @@ test('Berga gets why, how old and how much, and asks which Mac when there are tw
   expect(await codeOf(SPACE_TOOL.read({ scope }, {}, two.deps))).toBe('device_unclear')
   await SPACE_TOOL.read({ scope }, { computer: 'Two' }, two.deps)
   expect(two.asked).toEqual(['b'])
+})
+
+test('Berga tells chats and folders apart, by counts and never by name', async () => {
+  const parts = { total: 9, idle: 6, outside: 3, unsent: 2, unsure: 1 }
+  const work = { id: 'capyWork', verdict: 'ask', bytes: 1024 ** 3, idleDays: 0, partial: false }
+  const data = {
+    ...report,
+    items: [
+      { ...work, parts },
+      { ...work, id: 'codexChats', parts: { total: 4, idle: 3 } },
+      { ...work, id: 'podman' },
+    ],
+  }
+  const { deps } = fake({ ask: () => Promise.resolve({ ok: true, data }) })
+  const { items, ifRemoved, deviceId } = await SPACE_TOOL.read({ scope }, {}, deps)
+
+  expect(deviceId).toBe('mac')
+  expect(items[0]).toMatchObject({
+    name: 'Capy work folders',
+    ifRemoved: 'files',
+    folders: 9,
+    foldersIdleMoreThan5Days: 6,
+    foldersWithWorkNotSent: 2,
+    foldersOutsideGit: 3,
+    foldersGitCouldNotConfirm: 1,
+  })
+  expect(items[1]).toMatchObject({ chats: 4, chatsIdleMoreThan5Days: 3 })
+  expect(items[1]).not.toHaveProperty('folders')
+  expect(items[2]).toMatchObject({ ifRemoved: 'machines' })
+  expect(Object.keys(ifRemoved)).toEqual(expect.arrayContaining(items.map((i) => i.ifRemoved)))
+  const named = { ...data, items: [{ ...work, parts: { ...parts, names: ['secret'] } }] }
+
+  expect(diskReport.safeParse(named).success).toBe(false)
 })
 
 test('the only thing ever asked of a Mac here is the read-only analysis', () => {

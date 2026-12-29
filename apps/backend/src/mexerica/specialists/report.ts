@@ -21,9 +21,20 @@ export const DISK_AREA_NAMES = {
   otherCaches: 'Caches of other apps',
   downloads: 'Downloads folder',
   xcodeArchives: 'Xcode archives',
+  capyWorktrees: 'Capy worktrees',
   capyWork: 'Capy work folders',
-  codex: 'Codex data',
-  claude: 'Claude Code data',
+  capy: 'Other Capy files',
+  codexChats: 'Codex chats',
+  codexWorktrees: 'Codex worktrees',
+  codex: 'Other Codex files',
+  claudeChats: 'Claude Code chats',
+  claudeWorktrees: 'Claude Code worktrees',
+  claude: 'Other Claude files',
+  cursorChats: 'Cursor chats',
+  cursorWorktrees: 'Cursor worktrees',
+  cursor: 'Other Cursor files',
+  devinChats: 'Devin chats',
+  devin: 'Other Devin files',
   simulators: 'iPhone and iPad simulators',
   androidEmulators: 'Android emulators',
   podman: 'Podman virtual machine',
@@ -35,7 +46,34 @@ export const DISK_AREA_NAMES = {
 
 type AreaId = keyof typeof DISK_AREA_NAMES
 
+const MACHINES = new Set<AreaId>([
+  'simulators',
+  'androidEmulators',
+  'podman',
+  'claudeMachine',
+  'linuxMachines',
+])
+const MODELS = new Set<AreaId>(['ollama', 'huggingface'])
+
+/** What the person would lose if an area went, so Berga answers "can I remove this?" from facts. */
+export const IF_REMOVED = {
+  again: 'Nothing is lost. Tools download or build it again, so the next use is slower.',
+  models: 'The models are downloaded again on the next use, which can be large.',
+  caches: 'Most apps make it again, but some keep offline data there. Quit the app first.',
+  machines: 'Everything inside that virtual machine or simulator is lost.',
+  files: 'It may hold files, chats or work that exist nowhere else.',
+} as const
+
+export function ifRemovedOf(id: AreaId, verdict: DiskReport['items'][number]['verdict']) {
+  if (verdict !== 'ask') return 'again'
+  if (id === 'otherCaches') return 'caches'
+  if (MODELS.has(id)) return 'models'
+
+  return MACHINES.has(id) ? 'machines' : 'files'
+}
+
 const area = z.enum(Object.keys(DISK_AREA_NAMES) as [AreaId, ...AreaId[]])
+const count = z.number().int().nonnegative()
 const bytes = z.number().nonnegative().max(Number.MAX_SAFE_INTEGER)
 
 export const diskReport = z
@@ -54,6 +92,16 @@ export const diskReport = z
             bytes,
             idleDays: z.number().int().nonnegative().max(100_000),
             partial: z.boolean(),
+            parts: z
+              .object({
+                total: count,
+                idle: count,
+                outside: count.optional(),
+                unsent: count.optional(),
+                unsure: count.optional(),
+              })
+              .strict()
+              .optional(),
           })
           .strict(),
       )

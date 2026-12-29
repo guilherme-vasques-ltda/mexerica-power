@@ -18,7 +18,7 @@ function unpack(value: unknown): unknown {
 }
 
 /** The tool's own payload, whether it came structured, as one text block or bare. */
-function payloadOf(output: unknown): Record<string, unknown> | null {
+export function payloadOf(output: unknown): Record<string, unknown> | null {
   const outer = unpack(output) as Record<string, unknown> | null
   const blocks = Array.isArray(outer) ? outer : outer?.content
   const block = Array.isArray(blocks)

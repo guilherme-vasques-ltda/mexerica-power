@@ -146,6 +146,11 @@ function Report({ report }: { report: DiskReport }) {
                   <span className="min-w-0">
                     <span className="block">{text.area(item.id)}</span>
                     <span className="block text-[12px] text-tertiary">{text.age(item)}</span>
+                    {text.parts(item).map((line) => (
+                      <span key={line} className="block text-[12px] tabular-nums text-tertiary">
+                        {line}
+                      </span>
+                    ))}
                   </span>
                   <span className="shrink-0 tabular-nums text-secondary">{text.gain(item)}</span>
                 </li>

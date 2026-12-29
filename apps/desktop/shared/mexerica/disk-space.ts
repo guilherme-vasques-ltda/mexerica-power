@@ -20,9 +20,20 @@ export const DISK_AREAS = {
   otherCaches: 'apps',
   downloads: 'personal',
   xcodeArchives: 'work',
+  capyWorktrees: 'work',
   capyWork: 'work',
+  capy: 'work',
+  codexChats: 'work',
+  codexWorktrees: 'work',
   codex: 'work',
+  claudeChats: 'work',
+  claudeWorktrees: 'work',
   claude: 'work',
+  cursorChats: 'work',
+  cursorWorktrees: 'work',
+  cursor: 'work',
+  devinChats: 'work',
+  devin: 'work',
   simulators: 'machines',
   androidEmulators: 'machines',
   podman: 'machines',
@@ -38,6 +49,19 @@ export type DiskAreaGroup = (typeof DISK_AREAS)[DiskAreaId]
 /** `again`: it can be downloaded or built again and is idle. `recent`: it could, but it is in use. */
 export type DiskVerdict = 'again' | 'recent' | 'ask'
 
+/** The chats or the project folders inside an area, only as counts. */
+export type DiskParts = {
+  total: number
+  /** Without a change for more than 5 days. */
+  idle: number
+  /** Project folders only: with changes, commits or stashes that no remote has. */
+  unsent?: number
+  /** Project folders only: with nothing kept in Git, so it may exist only here. */
+  outside?: number
+  /** Project folders only: in Git, which could not tell. */
+  unsure?: number
+}
+
 export type DiskItem = {
   id: DiskAreaId
   verdict: DiskVerdict
@@ -47,6 +71,8 @@ export type DiskItem = {
   idleDays: number
   /** It is still being measured or part of it could not be read, so there may be more. */
   partial: boolean
+  /** Known once the area is measured to the end. */
+  parts?: DiskParts
 }
 
 export type DiskReport = {
