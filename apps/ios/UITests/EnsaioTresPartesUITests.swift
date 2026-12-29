@@ -96,7 +96,7 @@ final class EnsaioTresPartesUITests: XCTestCase {
         send.tap()
         let header = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Queued on this device'")).firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 30), "The message is not in the queue")
-        let kept = app.staticTexts[text].firstMatch
+        let kept = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Please check the release notes'")).firstMatch
         XCTAssertTrue(kept.waitForExistence(timeout: 5))
         let short = kept.frame.height
         try shot("fila-fechada")

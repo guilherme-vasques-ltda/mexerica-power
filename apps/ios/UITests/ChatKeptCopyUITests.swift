@@ -43,6 +43,10 @@ final class ChatKeptCopyUITests: XCTestCase {
         try sendWhenEnabled(within: 12)
     }
 
+    func testEnsaioEnviarQuatroVezes() throws {
+        for _ in 1...4 { try? FileManager.default.removeItem(at: requests); try testTheIdlePollsReadUnlocksSend(); app.terminate() }
+    }
+
     /// The reread failed and nothing reads the chat again but the idle poll; once the server
     /// answers it, Send must not stay disabled.
     func testAFailedRereadDoesNotDisableSendForGood() throws {
