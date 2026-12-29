@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 
 import { artifacts } from './processes.ts'
+import { openConnectors } from './ui.ts'
 import { WHATSAPP_GOOD_KEY, whatsappKeysSeen } from './whatsapp-stub.ts'
 
 import type { Scenario } from './ui.ts'
@@ -13,13 +14,10 @@ export const whatsappScenarios: Scenario[] = [
     // The refused key is the 400 the backend logs.
     expected: /invalid_whatsapp_key/,
     run: async (page) => {
-      const connectors = page.getByRole('dialog', { name: 'Connectors', exact: true })
       const open = async () => {
-        // Closing the service dialog can leave the Connectors dialog open behind it.
-        if (!(await connectors.isVisible())) {
-          await page.getByRole('button', { name: 'Connectors' }).click()
-        }
-        await page.getByRole('button', { name: 'Add WhatsApp', exact: true }).click()
+        const catalog = await openConnectors(page)
+
+        await catalog.getByRole('button', { name: /^Open WhatsApp(?: ·|$)/ }).click()
 
         return page.getByRole('dialog', { name: 'Connect WhatsApp', exact: true })
       }
@@ -53,7 +51,6 @@ export const whatsappScenarios: Scenario[] = [
         .getByText('Not connected', { exact: true })
         .waitFor()
       await reopened.getByLabel('Close modal').click()
-      if (await connectors.isVisible()) await connectors.getByLabel('Close modal').click()
 
       const seen = whatsappKeysSeen()
 

@@ -251,13 +251,17 @@ export const botFoldScenarios: Scenario[] = [
           (await page.getByText('No Agents yet').count()) === 0,
           'Bots not to say "No Agents yet" before its first listing arrived',
         )
-        // Nor the main pane's New Bot intro, which can't yet say whether it is the first.
+        // Nor the main pane's welcome or New Bot intro, which can't yet say whether it is the first.
         must(
-          (await page.locator('.t-bot-start.is-shown').count()) === 0,
-          'the New Agent intro to wait for the first listing',
+          (await page.locator('.t-bot-start.is-shown').count()) === 0 &&
+            (await page.locator('[data-berga-welcome]').filter({ visible: true }).count()) === 0,
+          'the welcome and the New Agent intro to wait for the first listing',
         )
       })
       await page.getByText('No Agents yet').waitFor()
+      // Berga greets a team with no Bot, and New Bot there leads to the ways to make one.
+      await page.locator('[data-berga-welcome]').filter({ visible: true }).waitFor()
+      await page.locator('main').getByRole('button', { name: 'New Agent', exact: true }).click()
       await page.locator('.t-bot-start.is-shown').getByText('Start with your first Agent').waitFor()
       // Past the reveals, so the capture shows where they land.
       await page.waitForTimeout(800)

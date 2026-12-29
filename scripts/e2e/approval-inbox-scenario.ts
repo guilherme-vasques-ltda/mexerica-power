@@ -95,11 +95,11 @@ async function askInATask(page: Page, stack: Stack) {
   await askTask(stack, randomUUID(), `Clear the build. E2E_PERMISSION_TITLED ${inTask}`)
   await page.getByRole('tab', { name: 'Jobs' }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: 'Clear the build' }).first().click()
-  const approve = page.getByRole('button', { name: 'Approve once', exact: true }).last()
+  const approve = page.getByRole('button', { name: 'Approve: Clear the build cache', exact: true })
 
   await approve.waitFor({ state: 'visible', timeout: 60_000 })
   await page.screenshot({ path: `${artifacts}/approval-task-light.png` })
-  await page.getByRole('button', { name: 'Deny', exact: true }).last().click()
+  await page.getByRole('button', { name: 'Not now', exact: true }).click()
   await until('the fixture to see the Task call denied', async () =>
     ran(stack, inTask, 'permission-reject'),
   )

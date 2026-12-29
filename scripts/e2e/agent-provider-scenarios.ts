@@ -98,7 +98,9 @@ export async function computerName(page: Page): Promise<string> {
 /** An added runtime's provider in its details, opened for editing and never saved. */
 async function details(page: Page, label: string, name: string) {
   await openComputers(page)
-  await page.getByRole('button', { name: `Open ${label} details` }).click()
+  await page
+    .getByRole('button', { name: new RegExp(`^Open ${label}(?: · v?\\d[\\w.-]*)? details$`) })
+    .click()
   const card = page.getByRole('complementary', { name: new RegExp(label) })
 
   await card.getByRole('button', { name: 'Edit', exact: true }).click()
