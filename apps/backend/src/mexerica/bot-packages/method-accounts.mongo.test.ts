@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db'
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { personalCredentials } from '@/models'
@@ -16,7 +17,7 @@ import { botPackages } from './store'
 import { packageArchive } from './test-support'
 import { botPackageToolModule } from './tools'
 
-import type { MethodPin } from './required-method'
+import type { MethodPin, MethodProblem } from './required-method'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { PersonalCredential } from '@/models'
 
@@ -64,7 +65,7 @@ const required = {
 const method = (account: string) => ({ ...required, accounts: [{ provider: 'outlook', account }] })
 const check = (account: string, expected?: MethodPin) =>
   checkRequiredMethod(target, method(account), expected)
-const unavailable = { kind: 'connection_missing', missing: ['outlook'] } as const
+const unavailable: MethodProblem = { kind: 'connection_missing', missing: ['outlook'] }
 
 async function readSkill(actor = userId) {
   const ctx = { ...bot, userId: actor } as PreviewToolContext
@@ -89,7 +90,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('required Microsoft accounts', ()
         messageCount: 0,
         createdAt: now,
         lastActiveAt: now,
-        credentialAccess: { personalCredentialIds: ['outlook'], updatedAt: now, updatedBy: userId },
+        credentialAccess: {
+          ...noConversationCredentials(userId),
+          personalCredentialIds: ['outlook'],
+        },
       }),
       teams().insertOne({
         _id: new ObjectId(teamId),
