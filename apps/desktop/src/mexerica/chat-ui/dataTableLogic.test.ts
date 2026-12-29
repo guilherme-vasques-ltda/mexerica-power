@@ -162,7 +162,14 @@ test('finds accented names and links with plain or pasted text and preserves ori
   ]
   const filter = (query: string) => filterDataTableRows(rows, COLUMNS, query, 'BRL', 'pt-BR')
 
-  for (const query of [' SAO PAULO ', 'Sa\u0303o Paulo', 'condicao', '/ship', '1.250,50', '1250.5']) {
+  for (const query of [
+    ' SAO PAULO ',
+    'Sa\u0303o Paulo',
+    'condicao',
+    '/ship',
+    '1.250,50',
+    '1250.5',
+  ]) {
     assert.deepEqual(filter(query), [rows[0]])
   }
   assert.deepEqual(filter('São Bento'), [rows[1]])
