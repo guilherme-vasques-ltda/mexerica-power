@@ -182,7 +182,7 @@ export async function resolvePreviewDecision(args: ResolveDecision): Promise<boo
       await requireNativeCuaSummary(wait)
     if (wait.deadlineAt !== undefined && Date.now() >= wait.deadlineAt) {
       if ((await settlePreviewDecision({ ...args, payload: {} }, true)) && wait.approvalCard)
-        await finishApprovalWait(args, 'timed_out')
+        await finishApprovalWait(args, 'timed_out', new Date(), wait.toolCall)
 
       return false
     }

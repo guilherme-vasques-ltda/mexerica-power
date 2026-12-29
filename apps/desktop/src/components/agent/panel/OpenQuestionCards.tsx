@@ -1,11 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useContext, useEffect, useMemo, useRef } from 'react'
 
-import { t } from '../../../i18n'
+import { ExpiredApprovals } from '../../../mexerica/approvals/ExpiredApprovals'
+import { AlsoWaiting } from '../../../mexerica/approvals/AlsoWaiting'
+import { expiredApproval, waitingToolApprovals } from '../../channels/toolApprovals'
 
-import { StoredApproval } from './StoredApproval'
 import { DecisionToolPart } from './ConnectCard'
-import { ConnectCardContext } from './connectCardContext'
+import { CardConversationContext, ConnectCardContext } from './connectCardContext'
 import { holdDecisions } from './decisionHold'
 import { openQuestionParts } from './openQuestionParts'
 import { WaitingApproval } from './WaitingApproval'
@@ -57,6 +58,7 @@ export function OpenQuestionCards({
   onWaitingCardDrawn: WaitingCardDrawn
 }) {
   const open = useContext(ConnectCardContext)?.openQuestions
+  const conversation = useContext(CardConversationContext)
   const cards = useMemo(() => openQuestionParts(tab.messages, open), [tab.messages, open])
 
   const tools = useMemo(
@@ -72,6 +74,16 @@ export function OpenQuestionCards({
     (card) => card.status === 'timed_out' && card.canAnswer && !tools.has(card.toolCallId),
   )
   const waiting = waitingCard(tab, tools)
+  // Only one shows its buttons at a time; the rest are named, so the count matches what is seen.
+  const inFront =
+    waiting?.toolCallId ??
+    [...tools.values()].findLast((part) => part.state === 'approval-requested')?.toolCallId
+  const others =
+    tab.readOnly || tab.foreign
+      ? []
+      : waitingToolApprovals(tab.runtimeState, tab.approvalCards).filter(
+          ({ toolCallId }) => toolCallId !== inFront,
+        )
   const shown = [
     ...cards.map((part) => part.toolCallId),
     ...(late ?? []).map((card) => card.waitId),
@@ -93,19 +105,21 @@ export function OpenQuestionCards({
     return follow
   }, [shown, onWaitingCardDrawn])
 
-  if (cards.length === 0 && !late?.length && !waiting) return null
+  if (cards.length === 0 && !late?.length && !waiting && !others.length) return null
   // Open questions accept replies through the server queue, even while the
   // runtime is busy or offline. Only the viewer's permission gates the card.
   const canReply = !tab.readOnly
 
   return (
     <div className="flex flex-col gap-2.5">
-      {late?.map((card) => (
-        <div key={card.waitId} className="text-[12.5px] text-main">
-          {t('Authorization required')}
-          <StoredApproval card={card} />
-        </div>
-      ))}
+      {late && late.length > 0 && conversation && (
+        <ExpiredApprovals
+          approvals={late.map((card) => expiredApproval(card, tab.runtimeState?.tools))}
+          sessionId={conversation.sessionId}
+          teamId={conversation.teamId}
+          botName={conversation.name}
+        />
+      )}
       {waiting && (
         <WaitingApproval
           key={waiting.waitId}
@@ -116,6 +130,7 @@ export function OpenQuestionCards({
           onDrawn={onWaitingCardDrawn}
         />
       )}
+      <AlsoWaiting approvals={others} />
       {cards.map((part) => (
         <DecisionToolPart key={part.toolCallId} part={part} now={now} canReply={canReply} />
       ))}

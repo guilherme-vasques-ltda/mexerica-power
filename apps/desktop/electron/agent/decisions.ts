@@ -4,6 +4,7 @@ import { callJson, teamQuery } from './http.ts'
 import type {
   ApprovalExplanation,
   ToolApprovalDetails,
+  ToolApprovalChoice,
   ToolApprovalIdentity,
   ToolApprovalResult,
   DecisionAnswer,
@@ -41,7 +42,7 @@ export function decideToolApproval(
   sessionId: string,
   toolCallId: string,
   teamId: string | undefined,
-  decision: 'allow' | 'reject',
+  decision: ToolApprovalChoice,
   identity?: ToolApprovalIdentity,
 ): Promise<ToolApprovalResult> {
   return callJson(
