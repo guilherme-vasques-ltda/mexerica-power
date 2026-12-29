@@ -493,14 +493,18 @@ test('a changed question or a change of account invalidates the interrupted draf
   assert.deepEqual(shown(), BLANK)
 })
 
-test('discard the active draft when an ordinary question changes while still on screen', async () => {
+test('a live revision clears picks and its stored draft while keeping the current editor for review', async () => {
   const request = form('interrupted-while-open')
 
   await reopen(inInbox, request)
   await fill()
   await show(inInbox, { ...request, revision: 2 })
-  assert.deepEqual(shown(), BLANK)
+  assert.deepEqual(shown(), { ...BLANK, words: FILLED.words })
   assert.equal(sent.length, 0)
+  await reopen(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), BLANK)
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
 })
 
 test('an answer sent from another surface clears the draft', async () => {
@@ -514,4 +518,19 @@ test('an answer sent from another surface clears the draft', async () => {
   })
   await reopen(inInbox, request)
   assert.deepEqual(shown(), BLANK)
+})
+
+test('changing account and revision at once cannot transfer live typing', async () => {
+  const request = form('active-account')
+
+  await reopen(inInbox, request)
+  await fill()
+  setStorageAccount('bia@server')
+  try {
+    await show(inInbox, { ...request, revision: 2 })
+    assert.deepEqual(shown(), BLANK)
+    assert.equal(sent.length, 0)
+  } finally {
+    setStorageAccount('ana@server')
+  }
 })

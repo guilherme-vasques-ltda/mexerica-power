@@ -19,9 +19,9 @@ import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 
 /**
  * Where a question's form stands, and `onSubmit`, which holds the form as it is sent. It opens with
- * the answer that could not be sent, if there is one. An ordinary question changing version drops
- * its entire draft. Other forms keep their established review behavior: no selection, and any words
- * still on the matching field must be read and submitted again.
+ * the answer that could not be sent, if there is one. A revision discards all saved answers and picks.
+ * While the same card is open, keep only words the person is actively editing, without focus or
+ * shortcut submission. They must review them again. Never transfer words across accounts or cards.
  */
 export function useUnsentForm({
   questions,
@@ -53,6 +53,7 @@ export function useUnsentForm({
       questions,
       revision,
       place: unsent?.of,
+      scope: unsent?.scope,
       restored: Boolean(draft),
       kept: kept && unsent?.of,
       first,
@@ -66,7 +67,7 @@ export function useUnsentForm({
 
   if (changedPlace || (revision !== undefined && revision !== form.revision)) {
     const first =
-      !changedPlace && !unsent && form.kept === undefined && !form.restored
+      form.scope === unsent?.scope && form.kept === undefined && !form.restored
         ? keepWords(form.states, form.questions, questions, typeable, dictating)
         : blankStates(questions, typeable)
 
@@ -74,6 +75,7 @@ export function useUnsentForm({
       questions,
       revision,
       place: unsent?.of,
+      scope: unsent?.scope,
       restored: false,
       kept: undefined,
       first,

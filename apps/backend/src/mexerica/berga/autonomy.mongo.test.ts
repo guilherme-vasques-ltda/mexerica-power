@@ -229,21 +229,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA progressive autonomy', () 
   })
   test('only one window may switch to a draft without changing a live consultation rule', async () => {
     const offer = (key: string) => proposeBerga({ ...actor, ownerRequestId: key }, key, action)
+
     for (let i = 0; i < 5; i++) {
       const row = await offer(randomUUID())
+
       await answerBergaProposal(scope, row.id, true)
     }
     const next = await offer('review')
     const vanished = await offer('other')
+
     await enable()
     const before = await rules().findOne(scope)
     const draft = () => send(next.id, { accept: 'draft' }, 'proposals')
+
     expect((await client({ userId: id() })(next.id, { accept: 'draft' }, 'proposals')).ok).toBe(
       false,
     )
     expect((await send(next.id, { accept: 'draft', text: 'private' }, 'proposals')).ok).toBe(false)
     const replies = await Promise.all([draft(), draft()])
-    expect(replies.map((r) => r.status).sort()).toEqual([200, 409])
+
+    expect(replies.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409])
     expect((await offer('review')).decision).toBe('draft')
     expect(await rules().findOne(scope)).toEqual(before)
     await expect(answerBergaProposal(scope, next.id, true)).rejects.toHaveProperty('status', 409)

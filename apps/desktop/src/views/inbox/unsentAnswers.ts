@@ -26,7 +26,7 @@ export function unsentPlace(
   return {
     id,
     of: accountScoped(JSON.stringify([teamId, sessionId, asked])),
-    scope: JSON.stringify([teamId, sessionId, id]),
+    scope: accountScoped(JSON.stringify([teamId, sessionId, id])),
   }
 }
 
