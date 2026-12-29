@@ -23,7 +23,8 @@ const placeOf = (client: QueryClient, teamId: string, sessionId: string) =>
 
 /**
  * Reads every page again when a row the poll cannot reach changed on another device: one listed
- * past the first page, or one restored that is not listed. A burst reads once, then once more.
+ * past the first page, one restored that is not listed, or any while the first listing still
+ * pages, since it may have read that row before the change. A burst reads once, then once more.
  * New activity brings its row to the first pages, so those are read, now instead of on the poll.
  */
 export async function relistRow(
@@ -34,8 +35,9 @@ export async function relistRow(
 ) {
   if (change === 'activity') return readNews(client, queryKeys.agentSessions(teamId))
   const place = placeOf(client, teamId, sessionId)
+  const paging = !client.getQueryData(queryKeys.agentSessions(teamId))
 
-  if (place >= PAGE_ROWS || (place < 0 && change === 'restored')) {
+  if (place >= PAGE_ROWS || (place < 0 && (change === 'restored' || paging))) {
     everyPageAt.set(teamId, Date.now())
     await readAgain(client, { queryKey: queryKeys.agentSessions(teamId) })
   }

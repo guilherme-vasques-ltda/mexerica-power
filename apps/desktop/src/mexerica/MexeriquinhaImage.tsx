@@ -39,8 +39,8 @@ function preload(url: string): Promise<void> {
 /**
  * One Mexeriquinha, drawn as the frame its state shows. `animate` cycles the state's frames;
  * still, it shows the first. With `blinkOnHover`, pointing at a still free face blinks it once.
- * Reduce motion never changes a frame, and a hidden window runs no timer. Only the image
- * re-renders when a frame swaps, and a still image runs no timer at all.
+ * Reduce motion never changes a frame, and neither a hidden window nor a face out of sight runs a
+ * timer. Only the image re-renders when a frame swaps, and a still image runs no timer at all.
  */
 export function MexeriquinhaImage({
   art,
@@ -64,6 +64,7 @@ export function MexeriquinhaImage({
   const steps = stateFrames(state)
   const cycling = animate && !reduceMotion && steps.length > 1
   const cycle = `${art}/${String(size)}/${state}`
+  const image = useRef<HTMLImageElement>(null)
   const [shown, setShown] = useState({ cycle, index: 0 })
   const [blinking, setBlinking] = useState(false)
   // The hover blink: whether one is under way, its timer, and whether the image is still mounted.
@@ -75,28 +76,30 @@ export function MexeriquinhaImage({
   useEffect(() => {
     if (!cycling) return
     const frames = stateFrames(state)
+    const loop = frames.reduce((sum, { ms }) => sum + ms, 0)
     let index = 0
+    // When the frame shown gives way to the next.
+    let due = 0
     let timer: ReturnType<typeof setTimeout> | undefined
     let ready = false
     let live = true
+    let onScreen = true
 
-    const stop = () => {
+    // Shows the frame of this moment and waits for the next. Out of sight it stops; seen again, it
+    // is where it would have been, so faces that come back together stay out of step.
+    const play = () => {
       clearTimeout(timer)
-      timer = undefined
-    }
-    const schedule = (ms: number) => {
-      stop()
-      if (document.hidden) return
-      timer = setTimeout(() => {
-        timer = undefined
+      if (!ready || document.hidden || !onScreen) return
+      const now = performance.now()
+      const was = index
+
+      if (due <= now) due += Math.floor((now - due) / loop) * loop
+      while (due <= now) {
         index = (index + 1) % frames.length
-        setShown({ cycle, index })
-        schedule(frames[index].ms)
-      }, ms)
-    }
-    const onVisibility = () => {
-      if (document.hidden) stop()
-      else if (ready && timer === undefined) schedule(frames[index].ms)
+        due += frames[index].ms
+      }
+      if (index !== was) setShown({ cycle, index })
+      timer = setTimeout(play, due - now)
     }
 
     // Out of step with its neighbours, so a list of faces does not blink in unison.
@@ -106,16 +109,27 @@ export function MexeriquinhaImage({
       () => {
         if (!live) return
         ready = true
+        due = performance.now() + Math.round(frames[0].ms * offset)
         setShown({ cycle, index: 0 })
-        schedule(Math.round(frames[0].ms * offset))
+        play()
       },
     )
-    document.addEventListener('visibilitychange', onVisibility)
+    document.addEventListener('visibilitychange', play)
+    const observer =
+      typeof IntersectionObserver === 'undefined'
+        ? undefined
+        : new IntersectionObserver((entries) => {
+            onScreen = entries.at(-1)?.isIntersecting ?? true
+            play()
+          })
+
+    if (image.current) observer?.observe(image.current)
 
     return () => {
       live = false
-      stop()
-      document.removeEventListener('visibilitychange', onVisibility)
+      clearTimeout(timer)
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', play)
     }
   }, [art, cycle, cycling, size, state])
 
@@ -155,6 +169,7 @@ export function MexeriquinhaImage({
 
   return (
     <img
+      ref={image}
       src={mexeriquinhaUrl(art, frame, size)}
       alt=""
       draggable={false}
