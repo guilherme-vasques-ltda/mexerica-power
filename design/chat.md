@@ -103,3 +103,9 @@ Na visualização ampliada, um vídeo que começou sem imagem mantém os control
 Em **Entregas**, **Ver** abre uma imagem no visualizador já usado pela conversa. O clique no nome continua sendo **Baixar**. Escape volta ao mesmo ponto do resumo e o foco retorna a **Ver**. Se uma imagem venceu, o aviso mantém o resumo aberto.
 
 **Álbum de imagens** reúne as entregas confirmadas do Trabalho e das subtarefas diretas. As imagens aparecem por conversa de origem, com **Novo** para o que chegou desde a visita anterior. **Carregar mais** busca a próxima página. **Abrir conversa** leva à origem daquele grupo, e **Ver** abre a imagem em tamanho maior.
+
+### Salvar uma seleção na Wiki
+
+A seleção de uma mensagem oferece **Wiki** no computador com servidor compatível. A prévia mostra destino e público. Um trecho da equipe vira cópia privada no Drive antes de uma publicação separada.
+
+Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.

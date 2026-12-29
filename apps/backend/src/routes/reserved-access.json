@@ -734,6 +734,7 @@
     "POST /teams/:teamId/mexerica-projects/:projectId/decisions/confirm",
     "POST /teams/:teamId/mexerica-projects/:projectId/decisions/preview",
     "GET /teams/:teamId/mexerica-projects/:projectId/notes",
+    "POST /teams/:teamId/mexerica-projects/wiki-selection",
     "POST /teams/:teamId/mexerica-projects/:projectId/notes",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/notes/:noteId",
     "PATCH /teams/:teamId/mexerica-projects/:projectId/notes/:noteId",

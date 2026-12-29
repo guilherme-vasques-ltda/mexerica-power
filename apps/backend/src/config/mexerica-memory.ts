@@ -6,6 +6,7 @@ export function mexericaMemoryConfig() {
   return {
     memoryEncoderDir: optional('MEXERICA_MEMORY_ENCODER_DIR'),
     // Project notes on the server (MEP-501). On unless the operator turns them off with MEXERICA_PROJECT_NOTES=false.
+    wikiReferences: bool('MEXERICA_WIKI_REFERENCES', true),
     projectNotes: bool('MEXERICA_PROJECT_NOTES', true),
     projectDecisionWrites: bool('MEXERICA_PROJECT_DECISION_WRITES', true),
     // Each person's groups inside a project, and Capy linked to one (MEP-620). On unless the operator turns it off.

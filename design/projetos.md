@@ -69,3 +69,9 @@ A origem da cópia fica guardada à parte do título. Ao criar a cópia, o servi
 ## Decisão vigente na Wiki
 
 A Wiki abre a decisão exata pelo link do cartão no Berga. Mostra texto, informações da revisão e condições em linhas curtas. O histórico começa recolhido. Restaurar uma versão abre a mesma prévia por condição, com nova confirmação. A comparação quebra em tela estreita e o foco segue os controles na ordem em que aparecem.
+
+## Wiki do projeto
+
+- No computador, **Wiki** também fica nos projetos compartilhados. Filtre só notas e decisões ativas. **Citada por** conta o conjunto visível inteiro e mostra quatro itens antes de **Mostrar tudo**. **Para conferir** aponta versões alteradas. A confirmação preserva o autor, o texto e a ordem da nota.
+- Antes de esquecer ou apagar uma nota compartilhada, mostrar o texto e pedir confirmação. Cancelar não altera a nota. Se o servidor entregar notas sem dados de citação, manter a edição de texto e ocultar as ações de citação.
+- As decisões com condições são editadas no histórico de decisões. Na lista de notas, podem ser citadas e consultadas, sem receber acréscimos de texto livre.

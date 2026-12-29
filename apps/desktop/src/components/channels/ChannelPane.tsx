@@ -24,7 +24,7 @@ import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
-import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
+import { WikiQuotePopover } from '../../mexerica/wiki/WikiQuotePopover'
 import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
@@ -676,8 +676,8 @@ export function ChannelPane({
                 {pluginPlans.pinned}
               </ChatColumn>
             </div>
-            <QuotePopover
-              rootRef={scrollRef}
+            <WikiQuotePopover
+              {...{ teamId, sessionId: channelId, rootRef: scrollRef, externalDirect }}
               active={visible && Boolean(detail && !detail.readOnly)}
               onQuote={handleQuoteSelection}
             />
