@@ -22,7 +22,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ### Etapa com método obrigatório
 
-Quando uma etapa depende de uma Skill do pacote, a Berga explica na Conversa qual método ou conexão precisa de atenção. As etapas independentes continuam. A pessoa pede na mesma Conversa para conferir de novo, ou confirma a versão nova do método quando houver mudança. A Torre mostra a etapa em espera no pedido original.
+Quando uma etapa depende de uma Skill do pacote, o Berga explica na conversa de origem qual método ou conexão precisa de atenção. Se a etapa só encontrar o bloqueio depois que o pedido começou, o Berga avisa nessa mesma conversa. As etapas independentes continuam. A pessoa pede para conferir de novo ou confirma a versão nova do método quando houver mudança. A Torre mostra a etapa em espera no pedido original.
 
 ## Avisos do Berga
 

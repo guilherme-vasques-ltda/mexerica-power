@@ -58,8 +58,21 @@ export function logMethodWait(wait: MethodWait, phase: string) {
   logEvent('info', 'berga.dispatch.method_held', { kind: wait.problem.kind, phase })
 }
 
+/** Reject reports from before the latest method resume, even if the reader saw an older step. */
+export function methodReportFilter(step: StoredStep, at: Date) {
+  return {
+    [stepField(step.index, 'methodWait')]: { $exists: false },
+    [stepField(step.index, 'methodResumeAt')]: { $not: { $gt: at } },
+  }
+}
+
 /** Holds only this step. On a running task, stop it before allowing any resume. */
-export async function holdMethod(doc: BergaRequestDoc, step: StoredStep, check: MethodCheck) {
+export async function holdMethod(
+  doc: BergaRequestDoc,
+  step: StoredStep,
+  check: MethodCheck,
+  inline = false,
+) {
   if (!step.method || !check.problem) return false
   const field = (name: string) => stepField(step.index, name)
   const stop = step.prepared && step.status !== 'starting'
@@ -72,6 +85,7 @@ export async function holdMethod(doc: BergaRequestDoc, step: StoredStep, check: 
       expiringAt: { $exists: false },
       [field('status')]: step.status,
       [field('methodWait')]: { $exists: false },
+      [field('methodResumeAt')]: step.methodResumeAt ?? { $exists: false },
       ...(step.status === 'starting' ? { [field('startingAt')]: step.startingAt } : {}),
     },
     {
@@ -88,12 +102,12 @@ export async function holdMethod(doc: BergaRequestDoc, step: StoredStep, check: 
   const held = { ...step, methodWait: wait }
 
   logMethodWait(wait, step.status)
-  if (wait.stopPending) {
-    await stopHeldMethod(doc, held)
+  if (wait.stopPending) await stopHeldMethod(doc, held)
+  // The active tool call includes the waiting reason in its reply.
+  if (!inline)
     await deliverMethodWait(doc, held).catch((error: unknown) => {
       logError('berga.dispatch.method_notice_failed', error, { request_id: doc._id })
     })
-  }
 
   return true
 }
@@ -195,18 +209,23 @@ export async function recheckMethod(
         },
       })
   } else {
-    await bergaRequests().updateOne(where, {
+    // The attempt already ended. Resume checking its result without asking the Task to run again.
+    const status = step.repeat?.phase === 'verifying' ? 'running' : 'pending'
+    const resumed = await bergaRequests().updateOne(where, {
       $set: {
-        [field('status')]: 'pending',
+        [field('status')]: status,
         ...(pin ? { [field('methodPin')]: pin } : {}),
-        ...(step.startedAt ? { [field('methodResumeAt')]: at } : {}),
+        [field('methodResumeAt')]: at,
         updatedAt: at,
       },
       $unset: { [field('methodWait')]: '', [field('reason')]: '', [field('retriedAt')]: '' },
     })
-    const { advance } = await import('./dispatch-run')
 
-    await advance(doc._id, { inline: true })
+    if (resumed.modifiedCount) {
+      const { advance } = await import('./dispatch-run')
+
+      await advance(doc._id, { inline: true })
+    }
   }
 
   const current = await bergaRequests().findOne({ _id: doc._id })

@@ -33,7 +33,12 @@ export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
   step.dependsOn.flatMap((index) => doc.steps[index] ?? [])
 
 /** Routes, prepares and starts the step's Task under its Bot; returns whether the Task exists. */
-async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { done: boolean }) {
+async function launchStep(
+  doc: BergaRequestDoc,
+  step: StoredStep,
+  prepared: { done: boolean },
+  inline: boolean,
+) {
   const scope = scopeOf(doc)
 
   if (!(await getTeamMembership(doc.userId, doc.teamId)))
@@ -42,7 +47,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   const check = await checkStepMethod(doc, step)
 
   if (check.problem) {
-    await holdMethod(doc, { ...step, status: 'starting' }, check)
+    await holdMethod(doc, { ...step, status: 'starting' }, check, inline)
 
     return false
   }
@@ -95,7 +100,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   const latest = await checkStepMethod(doc, { ...step, methodPin: check.pin ?? step.methodPin })
 
   if (latest.problem) {
-    await holdMethod(doc, { ...step, status: 'starting' }, latest)
+    await holdMethod(doc, { ...step, status: 'starting' }, latest, inline)
 
     return false
   }
@@ -105,7 +110,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     messageId: step.methodResumeAt
       ? `${messageId}-method-${step.methodResumeAt.getTime()}`
       : messageId,
-    prompt: step.methodResumeAt ? retryBrief(step) : brief,
+    prompt: step.methodResumeAt && step.startedAt ? retryBrief(step, true) : brief,
     ...marks,
   })
 
@@ -126,7 +131,7 @@ async function reconcileStart(doc: BergaRequestDoc, step: StoredStep) {
   return ingestReport(doc, step, task.taskReport)
 }
 
-export async function startStep(doc: BergaRequestDoc, candidate: StoredStep) {
+export async function startStep(doc: BergaRequestDoc, candidate: StoredStep, inline = false) {
   if (
     candidate.status === 'starting' &&
     candidate.prepared &&
@@ -141,7 +146,7 @@ export async function startStep(doc: BergaRequestDoc, candidate: StoredStep) {
   const prepared = { done: Boolean(step.prepared) }
 
   try {
-    if (!(await launchStep(doc, step, prepared))) return true
+    if (!(await launchStep(doc, step, prepared, inline))) return true
     const started = await setStep(doc, step, ['starting'], {
       status: 'running',
       startedAt: new Date(),
@@ -229,12 +234,12 @@ async function followCrash(doc: BergaRequestDoc, step: StoredStep, task: AgentCo
 }
 
 /** A step whose report never came through the queue: read it, retry it once if it stalled, or fail it with the reason. */
-export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
+export async function checkProgress(doc: BergaRequestDoc, step: StoredStep, inline = false) {
   if (doc.pausedAt && !step.repeat) return false
   if (step.method) {
     const check = await checkStepMethod(doc, step)
 
-    if (check.problem) return holdMethod(doc, step, check)
+    if (check.problem) return holdMethod(doc, step, check, inline)
   }
   const task = await getConversationBySessionId(step.sessionId)
 

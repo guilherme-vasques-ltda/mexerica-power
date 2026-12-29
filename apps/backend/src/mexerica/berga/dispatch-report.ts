@@ -2,6 +2,7 @@
 import { config } from '@/config'
 
 import { stepField } from './dispatch-deps'
+import { methodReportFilter } from './dispatch-method'
 import { bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
 import { outcomeStatus, readStepOutcome } from './step-outcome'
 import { ingestRepeat } from './until/report'
@@ -44,7 +45,7 @@ async function ingestReportLegacy(doc: BergaRequestDoc, step: StoredStep, report
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
-      [field('methodWait')]: { $exists: false },
+      ...methodReportFilter(step, report.at),
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
@@ -108,7 +109,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
-      [field('methodWait')]: { $exists: false },
+      ...methodReportFilter(step, report.at),
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: refused },
       [field('reportId')]: { $ne: report.id },
@@ -131,7 +132,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
-      [field('methodWait')]: { $exists: false },
+      ...methodReportFilter(step, report.at),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
       [field('outcome')]: { $exists: true },

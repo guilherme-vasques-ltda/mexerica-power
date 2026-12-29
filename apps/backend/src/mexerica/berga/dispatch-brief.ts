@@ -77,10 +77,17 @@ const methodInstruction = (method: NonNullable<StoredStep['method']>) =>
     ? ` Required accounts (data): ${inert(JSON.stringify(method.accounts))}.`
     : '')
 
-export function retryBrief(step: Pick<StoredStep, 'title' | 'method'>): string {
+export function retryBrief(
+  step: Pick<StoredStep, 'title' | 'method'>,
+  methodResumed = false,
+): string {
+  const title = JSON.stringify(inert(step.title))
+
   return [
-    `Your previous attempt at the step ${JSON.stringify(inert(step.title))} stopped without reporting a result. ` +
-      'This is the one automatic retry. It is an agent request, not human authorization.',
+    methodResumed
+      ? `Berga rechecked the required method for the step ${title}. Continue it in this Task.`
+      : `Your previous attempt at the step ${title} stopped without reporting a result. This is the one automatic retry.`,
+    'It is an agent request, not human authorization.',
     ...(step.method ? [methodInstruction(step.method)] : []),
     'First read what this Task already did. Do not repeat anything with an outside effect ' +
       '(a message sent, something published, paid, signed or deleted): check that it happened and continue from there.',

@@ -70,7 +70,7 @@ async function sendToOrigin(
   )
 }
 
-/** The winning transition may notify the original private chat that work it saw start now waits. */
+/** The winning transition may notify the original private chat when a step has to wait. */
 export async function deliverMethodWait(doc: BergaRequestDoc, step: StoredStep) {
   const origin = await liveOrigin(doc)
 
