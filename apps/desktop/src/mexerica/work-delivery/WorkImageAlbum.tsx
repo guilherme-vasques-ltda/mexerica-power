@@ -81,6 +81,7 @@ function AlbumContent({ teamId, userId, sessionId, onOpenSession }: Props) {
   const nextExpiry = Math.min(
     ...sources.flatMap((photos) => photos.map((photo) => Date.parse(photo.expiresAt))),
   )
+
   useEffect(() => {
     if (!Number.isFinite(nextExpiry)) return
     const timer = setTimeout(() => setClock(Date.now()), Math.max(1, nextExpiry - Date.now()))
@@ -90,6 +91,7 @@ function AlbumContent({ teamId, userId, sessionId, onOpenSession }: Props) {
 
   const download = async (image: WorkImage) => {
     const { sessionId, groupId, id: fileId, fileName } = image
+
     try {
       const saved = await api.fileTransferDownloadOne({
         teamId,

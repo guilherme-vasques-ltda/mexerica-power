@@ -10,6 +10,7 @@ export function albumBySource(images: readonly WorkImage[], now: number) {
     if (seen.has(key) || Date.parse(image.expiresAt) <= now) continue
     seen.add(key)
     const source = sources.get(image.sessionId) ?? []
+
     source.push(image)
     sources.set(image.sessionId, source)
   }
