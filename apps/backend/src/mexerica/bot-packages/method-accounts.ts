@@ -1,8 +1,11 @@
 import { config } from '@/config'
+import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 
 import { packGateAtCall } from '../bot-packs/call-guard'
 import { catalogConnectionsForAgent } from '../composio-catalog-prompt'
 import { officialConversationAccounts } from '../official-mcp/conversation-accounts'
+
+import { selectedPackageCredentials } from './selected-credentials'
 
 import type { PackSource } from '../bot-packs/context'
 import type { MethodAccount } from './required-method'
@@ -10,14 +13,13 @@ import type { MethodAccount } from './required-method'
 /** Reads the Agent's selected accounts and the existing access gates, without making provider calls. */
 export async function methodAccounts(source: PackSource): Promise<MethodAccount[]> {
   const { sessionId, teamId, userId } = source
-  const { listSelectedCredentials } = await import('@/lib/claude-code-preview/credential-listing')
-  const [plugins, connectors, credentials, allowed] = await Promise.all([
+  const [plugins, connectors, { credentials, microsoft }, allowed] = await Promise.all([
     catalogConnectionsForAgent({ sessionId, userId }, teamId),
     officialConversationAccounts({ teamId, userId, conversationId: sessionId, activeOnly: true }),
-    source.topic ? [] : listSelectedCredentials({ userId, sessionId }, teamId),
+    selectedPackageCredentials(source),
     packGateAtCall(sessionId, teamId, undefined),
   ])
-  const found: MethodAccount[] = []
+  const found: MethodAccount[] = microsoft
 
   for (const { id, name, service } of plugins)
     if (allowed('plugin', id)) found.push({ provider: service, id, labels: [name] })
@@ -25,6 +27,7 @@ export async function methodAccounts(source: PackSource): Promise<MethodAccount[
     if (allowed('connector', id)) found.push({ provider: providerId, id, labels: [label] })
 
   for (const entry of credentials) {
+    if (entry.provider === 'personal' && isMicrosoftProvider(entry.id)) continue
     const gmail = /^personal-credentials\/gmail\/token\?connectionId=(.+)$/u.exec(
       entry.credentialPath ?? '',
     )

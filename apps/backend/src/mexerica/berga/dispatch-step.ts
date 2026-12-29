@@ -65,7 +65,9 @@ async function launchStep(
     throw refuseStep(
       'The route changed during recovery. Check the original job before trying again.',
     )
-  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step))
+  const methodPin = check.pin ?? step.methodPin
+  const pinned = { ...step, methodPin }
+  const brief = step.brief ?? stepBrief(bot, pinned, dependenciesOf(doc, step))
 
   if (
     !(await setStep(doc, step, ['starting'], {
@@ -97,7 +99,7 @@ async function launchStep(
   if (!(await setStep(doc, step, ['starting'], { prepared: true })))
     throw refuseStep('The request ended before launch.')
   const marks = await requestMarks(doc)
-  const latest = await checkStepMethod(doc, { ...step, methodPin: check.pin ?? step.methodPin })
+  const latest = await checkStepMethod(doc, pinned)
 
   if (latest.problem) {
     await holdMethod(doc, { ...step, status: 'starting' }, latest, inline)
@@ -110,7 +112,7 @@ async function launchStep(
     messageId: step.methodResumeAt
       ? `${messageId}-method-${step.methodResumeAt.getTime()}`
       : messageId,
-    prompt: step.methodResumeAt && step.startedAt ? retryBrief(step, true) : brief,
+    prompt: step.methodResumeAt && step.startedAt ? retryBrief(pinned, true) : brief,
     ...marks,
   })
 

@@ -71,7 +71,9 @@ async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   const found = asCommand ? command : skill
 
   if (!found) return toolError('package_item_not_found: use a name listed under "Your package"')
-  const missing = found.needs.length ? missingProviders(found.needs, await deps.ready(source)) : []
+  const missing = found.needs.length
+    ? missingProviders(found.needs, await deps.ready(source, ctx.userId))
+    : []
 
   if (missing.length) {
     const note = missingNote(`"${found.key}"`, missing)

@@ -22,7 +22,7 @@ Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um r
 
 Se você pedir que um Agente siga uma Skill específica do pacote dele, o Berga confere se ela e as conexões necessárias estão disponíveis. Se faltar algo, o Berga avisa na conversa de origem, inclusive se o problema surgir depois que o pedido começou. As etapas independentes continuam e a que precisa de atenção aparece em espera na Torre.
 
-Depois de restaurar a Skill ou liberar a conta indicada para o Agente, peça ao Berga para conferir de novo na mesma conversa. Se a versão mudou, confirme a mudança. A etapa continua no mesmo pedido. Se o Agente já terminou uma tentativa e o Berga estava conferindo o resultado, a conferência continua. A administração do servidor pode desativar a verificação de métodos obrigatórios.
+Depois de restaurar a Skill ou liberar a conta indicada para o Agente, peça ao Berga para conferir de novo na mesma conversa. Se você desconectar a conta Microsoft que indicou, a etapa continua esperando por essa conexão, mesmo que haja outra conta Microsoft disponível. Se a versão mudou, confirme a mudança. A etapa continua no mesmo pedido. Se o Agente já terminou uma tentativa e o Berga estava conferindo o resultado, a conferência continua. A administração do servidor pode desativar a verificação de métodos obrigatórios.
 
 ## Aprovações automáticas
 

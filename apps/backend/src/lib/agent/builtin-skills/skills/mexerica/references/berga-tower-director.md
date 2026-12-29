@@ -21,7 +21,7 @@
 
 When you ask Berga to follow a particular Skill from an Agent's package, Berga checks that the chosen Agent has the Skill and access to the required connections. If you named an account, that account must be available to the Agent. Steps that can work independently still start. Berga explains what the waiting step needs in your original conversation, including when the problem arises after the request began.
 
-After you restore the Skill or allow the right connection for the Agent, ask Berga in the same conversation to recheck the step. If the package version changed, Berga asks you to confirm the change first. The step continues in its original request. If it was already checking the result, those checks resume. Checking a Skill leaves connections and approvals as they were.
+After you restore the Skill or allow the right connection for the Agent, ask Berga in the same conversation to recheck the step. If you named a Microsoft account and later disconnected it, the step still needs that connection even if a second Microsoft account is available. If the package version changed, Berga asks you to confirm the change first. The step continues in its original request. If it was already checking the result, those checks resume. Checking a Skill leaves connections and approvals as they were.
 
 A server administrator can switch required-method checks off.
 

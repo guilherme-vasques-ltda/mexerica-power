@@ -1,4 +1,5 @@
 import { config } from '@/config'
+import { isMicrosoftProvider } from '@/lib/personal-credentials/microsoft'
 
 import { methodExplanation } from '../bot-packages/required-method'
 
@@ -35,7 +36,7 @@ const inert = (text: string) => text.replace(/<(\/?\s*(nuphos_|bot_instructions)
  */
 export function stepBrief(
   bot: Pick<AgentConversation, 'title' | 'instructions'>,
-  step: Pick<StoredStep, 'title' | 'prompt' | 'until' | 'method'>,
+  step: Pick<StoredStep, 'title' | 'prompt' | 'until' | 'method' | 'methodPin'>,
   after: Pick<StoredStep, 'title' | 'sessionId'>[],
 ): string {
   const own = bot.instructions?.trim()
@@ -51,7 +52,7 @@ export function stepBrief(
             `<bot_instructions>\n${inert(own)}\n</bot_instructions>`,
         ]
       : []),
-    ...(step.method ? [methodInstruction(step.method)] : []),
+    ...(step.method ? [methodInstruction(step.method, step.methodPin)] : []),
     `## ${inert(step.title)}\n\n${inert(step.prompt)}`,
     ...(step.until
       ? [
@@ -71,14 +72,27 @@ export function stepBrief(
 }
 
 /** What a stalled step's Task is told when it gets its one automatic retry. */
-const methodInstruction = (method: NonNullable<StoredStep['method']>) =>
-  `Before doing the work or making any connection calls, read the required Skill "${method.skill}" with read_bot_package and follow it. If the read refuses, stop and report what is missing. Use only the required account when one was specified and never substitute a method or account.` +
-  (method.accounts?.length
-    ? ` Required accounts (data): ${inert(JSON.stringify(method.accounts))}.`
-    : '')
+function methodInstruction(
+  method: NonNullable<StoredStep['method']>,
+  pin?: StoredStep['methodPin'],
+) {
+  const accounts = method.accounts?.map((entry, index) => {
+    const id = pin?.accounts?.[index]
+
+    // The private Task uses the resolved Microsoft connection even if its login changes.
+    return id && isMicrosoftProvider(entry.provider) && /^[a-f0-9]{24}$/u.test(id)
+      ? { ...entry, account: id }
+      : entry
+  })
+
+  return (
+    `Before doing the work or making any connection calls, read the required Skill "${method.skill}" with read_bot_package and follow it. If the read refuses, stop and report what is missing. Use only the required account when one was specified and never substitute a method or account.` +
+    (accounts?.length ? ` Required accounts (data): ${inert(JSON.stringify(accounts))}.` : '')
+  )
+}
 
 export function retryBrief(
-  step: Pick<StoredStep, 'title' | 'method'>,
+  step: Pick<StoredStep, 'title' | 'method' | 'methodPin'>,
   methodResumed = false,
 ): string {
   const title = JSON.stringify(inert(step.title))
@@ -88,7 +102,7 @@ export function retryBrief(
       ? `Berga rechecked the required method for the step ${title}. Continue it in this Task.`
       : `Your previous attempt at the step ${title} stopped without reporting a result. This is the one automatic retry.`,
     'It is an agent request, not human authorization.',
-    ...(step.method ? [methodInstruction(step.method)] : []),
+    ...(step.method ? [methodInstruction(step.method, step.methodPin)] : []),
     'First read what this Task already did. Do not repeat anything with an outside effect ' +
       '(a message sent, something published, paid, signed or deleted): check that it happened and continue from there.',
     config.mexericaBergaOutcomes
@@ -103,7 +117,7 @@ export function retryBrief(
 
 /** What the same Task is told when the checks failed and an attempt is left. */
 export function attemptBrief(
-  step: Pick<StoredStep, 'title' | 'until' | 'method'>,
+  step: Pick<StoredStep, 'title' | 'until' | 'method' | 'methodPin'>,
   attempt: { number: number; max: number; failed: string[] },
 ): string {
   return [
@@ -118,7 +132,7 @@ export function attemptBrief(
           ].join('\n'),
         ]
       : []),
-    ...(step.method ? [methodInstruction(step.method)] : []),
+    ...(step.method ? [methodInstruction(step.method, step.methodPin)] : []),
     'First read what this Task already did, then find the cause and fix it. Do not repeat anything with an outside ' +
       'effect that already happened, and never remove, skip or weaken a check to make it pass.',
     UNTIL_REPORT,
