@@ -18,6 +18,7 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { vaultItemsQuery, vaultStatusQuery } from '../../lib/query/vault'
+import { AgentReason } from '../pocket/AgentReason'
 import { PocketActions } from '../pocket/Pocket'
 import { PocketCard } from '../pocket/PocketCard'
 import { PocketError, PocketFacts } from '../pocket/PocketFacts'
@@ -154,7 +155,7 @@ export function VaultSecretCard({
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
       title={secretTitle(name, conversation?.name)}
-      why={reason && `“${reason}”`}
+      why={reason && <AgentReason text={reason} />}
       note={
         <>
           <Lock aria-hidden className="me-1 inline size-3.5 align-[-2px]" />

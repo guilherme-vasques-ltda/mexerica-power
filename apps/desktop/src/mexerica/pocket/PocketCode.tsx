@@ -10,7 +10,16 @@ const isFlat = (value: unknown): value is Record<string, string | number | boole
  * The exact text of a command or of what a tool receives, whole, on the pocket's own cloth. An
  * input with plain fields reads as a name and its value.
  */
-export function PocketCode({ label, value }: { label: string; value: unknown }) {
+export function PocketCode({
+  label,
+  value,
+  command = false,
+}: {
+  label: string
+  value: unknown
+  /** A command always runs left to right, whatever letters are in it. */
+  command?: boolean
+}) {
   return (
     <div>
       <div className="mb-0.5 text-[12px] text-secondary">{label}</div>
@@ -26,7 +35,9 @@ export function PocketCode({ label, value }: { label: string; value: unknown }) 
           />
         ) : (
           // Read in its own direction, so a path or a flag is never turned around.
-          <div dir="auto">{typeof value === 'string' ? value : JSON.stringify(value, null, 2)}</div>
+          <div dir={command ? 'ltr' : 'auto'}>
+            {typeof value === 'string' ? value : JSON.stringify(value, null, 2)}
+          </div>
         )}
       </div>
     </div>

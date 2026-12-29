@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { AgentReason } from '../../../mexerica/pocket/AgentReason'
 import { PocketActions } from '../../../mexerica/pocket/Pocket'
 import { PocketCard } from '../../../mexerica/pocket/PocketCard'
 import { PocketError } from '../../../mexerica/pocket/PocketFacts'
@@ -136,7 +137,7 @@ export function SecretCard({
           ? t('Details needed for {site}', { site })
           : secretTitle(name, conversation?.name)
       }
-      why={reason && `“${reason}”`}
+      why={reason && <AgentReason text={reason} />}
       note={
         outdated
           ? undefined

@@ -5,6 +5,7 @@ import {
   PERSONAL_CREDENTIALS_CHANGED,
 } from '../../../views/settings/personalCredentials'
 
+import { AgentReason } from '../../../mexerica/pocket/AgentReason'
 import { PocketCard } from '../../../mexerica/pocket/PocketCard'
 
 import { WhyNotOpen } from './ChoiceCard'
@@ -60,7 +61,7 @@ export function PersonalConnectCard({
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
       title={connectTitle(providers, name)}
-      why={reason && `“${reason}”`}
+      why={reason && <AgentReason text={reason} />}
     >
       <ul className="flex flex-col divide-y divide-line-control/60">
         {providers.map((provider) => {

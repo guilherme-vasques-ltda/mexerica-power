@@ -265,7 +265,9 @@ export function ToolPartView({
               )}
               {post && <OttoApprovalPost input={part.input} />}
               {asks.changes && <FileChanges changes={asks.changes} />}
-              {asks.command && <PocketCode label={t('Command|noun')} value={asks.command} />}
+              {asks.command && (
+                <PocketCode command label={t('Command|noun')} value={asks.command} />
+              )}
               {asks.input !== undefined && !postSaysAll && (
                 <PocketCode label={t('Input')} value={asks.input} />
               )}

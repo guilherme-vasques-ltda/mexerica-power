@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
 import { useContext, useRef, useState } from 'react'
 
 import { api } from '../../../api'
@@ -8,6 +7,7 @@ import { useTeamRole } from '../../../hooks/useTeamRole'
 import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
 import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 import { transcriptChoice } from '../../../mexerica/decision-files'
+import { AgentReason } from '../../../mexerica/pocket/AgentReason'
 import { PocketCard } from '../../../mexerica/pocket/PocketCard'
 import { VaultSecretCard } from '../../../mexerica/vault-card/VaultSecretCard'
 import { savesToVault } from '../../../mexerica/vault-card/vaultSecretModel'
@@ -175,7 +175,7 @@ export function ConnectCard({
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
       title={connectTitle(providers, useContext(CardConversationContext)?.name)}
-      why={reason && `“${reason}”`}
+      why={reason && <AgentReason text={reason} />}
     >
       <ul className="flex flex-col divide-y divide-line-control/60">
         {providers.map((provider) => (

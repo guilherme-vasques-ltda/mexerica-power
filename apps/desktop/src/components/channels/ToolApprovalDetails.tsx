@@ -28,7 +28,7 @@ export function ToolApprovalDetails({
     <div className="flex flex-col gap-2">
       {description && <p className="break-words text-[13px] text-secondary">{description}</p>}
       <ToolRiskNotice risk={risk} />
-      {command !== undefined && <PocketCode label={t('Command|noun')} value={command} />}
+      {command !== undefined && <PocketCode command label={t('Command|noun')} value={command} />}
       {changes && <FileChanges changes={changes} />}
       {input !== undefined && <PocketCode label={t('Input')} value={input} />}
     </div>
