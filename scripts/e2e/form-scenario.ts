@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 
+import { answerBrowserDialog, forSite } from './agent-browser.ts'
 import { agentEvents, agentLog } from './agent-log.ts'
 import { appDeviceId } from './backend-log.ts'
 import { freePorts, logPath, until } from './processes.ts'
@@ -129,7 +130,9 @@ export const formScenario = {
 
       if (!kept) throw new Error('The card lost what was typed when the turn ended')
       await page.getByRole('button', { name: 'Send securely' }).filter({ visible: true }).click()
-      // Submitting the card is all the person does: the agent carries on from the saved files.
+      // The agent carries on from the saved files; the person allows its browser on each site.
+      for (const host of [site.replace('localhost', '127.0.0.1'), site])
+        await answerBrowserDialog(page, forSite(`http://${host}/`, 'Ask before acting'))
       await until('the agent to fill the form', async () => events().length === 2)
 
       const [elsewhere, filled] = events()

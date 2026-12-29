@@ -64,10 +64,16 @@ export const browserHandBackScenarios: Scenario[] = [
         )
 
         if (await opensWindow(before)) throw new Error('open made a window of its own')
-        const popupOpened = page.context().waitForEvent('page')
-
         await browse({ tab, name: 'Sign in' }, forClick('Sign in', 'Allow once'))
-        const popup = await popupOpened
+        // The app's own dialogs are pages too, so the popup is told by its address.
+        const signInPopup = () =>
+          page
+            .context()
+            .pages()
+            .find((candidate) => candidate.url() === `${site}/oauth`)
+
+        await until('the sign-in popup to open', async () => signInPopup())
+        const popup = signInPopup()!
 
         await popup.waitForLoadState()
         const beforeShow = await windows()

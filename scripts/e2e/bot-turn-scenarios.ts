@@ -4,7 +4,7 @@ import { agentEvents, agentLog } from './agent-log.ts'
 import { must } from './binding-access-scenarios.ts'
 import { checkDockToggleClear } from './chat-presentation.ts'
 import { artifacts, until } from './processes.ts'
-import { openBotTask, pickInRow, send, setBotDetails, USAGE_LIMIT } from './ui.ts'
+import { openBotTask, pickInRow, send, setBotDetails, settingButton, USAGE_LIMIT } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -102,6 +102,10 @@ export const botTurnScenarios: Scenario[] = [
           agentEvents(stack).filter((event) => event === 'finish E2E_DELIVERY:missing').length >
           introductions,
       )
+      // A new Agent may start on Codex; the settings checked below are Claude Code's.
+      await (await settingButton(page, /^AI:/)).click()
+      await pickInRow(page, 'E2E fixture agent', /^Claude Code/)
+      await setBotDetails(page, false)
       // E2E_SLOW keeps the turn going long enough for the 4 s poll to see it start.
       await send(page, `Work a while E2E_SLOW ${marker}`)
       await thinking.first().waitFor({ timeout: 30_000 })

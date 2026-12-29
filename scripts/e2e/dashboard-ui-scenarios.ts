@@ -113,8 +113,6 @@ export const dashboardUiScenarios: Scenario[] = [
       })
 
       await formerSection.waitFor()
-      await page.getByRole('heading', { name: 'Personal', exact: true }).waitFor()
-      await page.getByRole('heading', { name: 'Team', exact: true }).waitFor()
       await shot(page, '1-list')
 
       // A new dashboard opens, and the backend has it as Personal.
@@ -167,6 +165,8 @@ export const dashboardUiScenarios: Scenario[] = [
       // Back in the list, its row menu moves it to Team and back to Personal.
       await link.click()
       await formerSection.waitFor()
+      await page.getByRole('heading', { name: 'Personal', exact: true }).waitFor()
+      await page.getByRole('heading', { name: 'Team', exact: true }).waitFor()
       const row = page.getByRole('row', { name: /New dashboard/ })
 
       await row.click({ button: 'right' })

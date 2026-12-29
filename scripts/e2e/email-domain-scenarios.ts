@@ -81,6 +81,11 @@ export const emailDomainScenarios: Scenario[] = [
       const theirs = await startDesktop(stack.apiUrl, { name: 'gmail-admin' })
 
       theirs.page.setDefaultTimeout(30_000)
+      // An account already signed in as the app first starts is told what each version changed.
+      await theirs.page.addLocatorHandler(
+        theirs.page.getByRole('dialog', { name: /^What's new in Mexerica/ }),
+        (news) => news.getByRole('button', { name: 'Close modal' }).click(),
+      )
 
       try {
         await openTeamGeneral(theirs.page)
