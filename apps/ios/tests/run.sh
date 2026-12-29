@@ -42,10 +42,18 @@ for try in 1 2 3 4; do
   sleep 15
 done
 mkdir -p "$out/$pasta"
+( while :; do
+  for pede in "$out/$pasta"/*.pede; do
+    [ -e "$pede" ] || continue
+    limit 30 xcrun simctl io "$id" screenshot "${pede%.pede}.png" > /dev/null 2>&1 && rm -f "$pede"
+  done
+  sleep 0.5
+done ) & fotos=$!
 TEST_RUNNER_NUPHOS_SHOTS_LANG="$lingua" TEST_RUNNER_NUPHOS_SHOTS="$out/$pasta" limit 1500 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
   -destination "id=$id" -derivedDataPath "$derived" -parallel-testing-enabled NO \
   -only-testing:nuphos-iosUITests/MexericaLojaCapturasUITests > "$out/$pasta-testes.log" 2>&1
 status=$?
+kill "$fotos" 2>/dev/null
 say "testes $status"
 grep -E "Test Case .*(passed|failed)|error:" "$out/$pasta-testes.log" | cut -c1-240
 [ "$status" = 0 ] || falhou=1

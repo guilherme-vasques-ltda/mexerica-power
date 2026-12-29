@@ -202,16 +202,36 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     private func shot(_ name: String, after element: XCUIElement) {
         let shown = element.waitForExistence(timeout: 25)
         XCTAssertTrue(shown, "\(name): the screen did not show what it should")
-        // A touch on the chat takes the iPad's keyboard focus ring off the list.
-        if pad, name == "03-conversa" || name == "06-trabalhos" {
+        // The jobs list keeps the iPad's keyboard focus ring until the focus goes elsewhere.
+        if pad, name == "06-trabalhos" {
             RunLoop.current.run(until: Date().addingTimeInterval(1.5))
-            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name)-antes.png"))
+            save("\(name)-antes")
             let composer = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.element(boundBy: max(app.textFields.count - 1, 0))
             if composer.exists, composer.isHittable { composer.tap() }
-            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.45)).tap()
+            let hide = app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'teclado' OR label CONTAINS[c] 'keyboard' OR label CONTAINS[c] 'dismiss'")).firstMatch
+            if hide.waitForExistence(timeout: 5) { hide.tap() }
+            else if app.keyboards.firstMatch.exists {
+                app.keyboards.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.92)).tap()
+            }
         }
         RunLoop.current.run(until: Date().addingTimeInterval(2.5))
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name).png"))
+        save(name)
         if !shown { try? app.debugDescription.write(to: folder.appending(path: "\(name).txt"), atomically: true, encoding: .utf8) }
+    }
+
+    /// On the iPad on its side the test's own screenshot comes out squeezed, so `run.sh` takes it from
+    /// the simulator when it sees the request, and removes the request once done.
+    private func save(_ name: String) {
+        guard pad else {
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name).png"))
+            return
+        }
+        let request = folder.appending(path: "\(name).pede")
+        try? Data().write(to: request)
+        let limit = Date().addingTimeInterval(45)
+        while FileManager.default.fileExists(atPath: request.path()), Date() < limit {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: request.path()), "\(name): no screenshot from the simulator")
     }
 }
