@@ -46,7 +46,12 @@ export const createBody = zv(
 export const patchBody = zv(
   'json',
   z.union([
-    z.object({ enabled: z.boolean() }).strict(),
+    z
+      .object({
+        enabled: z.boolean(),
+        expectedRevision: z.number().int().positive().safe().optional(),
+      })
+      .strict(),
     z
       .object({
         revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),

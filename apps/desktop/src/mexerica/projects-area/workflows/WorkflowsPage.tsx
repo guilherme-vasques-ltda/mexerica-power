@@ -87,7 +87,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
           onClose={() => setCreating(null)}
         />
       )}
-      {creating === 'draft' && (
+      {creating === 'draft' && list.isSuccess && list.data.library?.canEdit && !denied && (
         <WorkflowDraftModal
           teamId={teamId}
           userId={userId}

@@ -214,7 +214,13 @@ export type WorkflowsOperation =
   | { kind: 'workflowTemplates'; projectId: string }
   | { kind: 'createWorkflow'; projectId: string; draft: WorkflowDraft }
   | ({ kind: 'saveWorkflowDraft'; projectId: string; workflowId: string } & LibraryEdit)
-  | { kind: 'setWorkflowEnabled'; projectId: string; workflowId: string; enabled: boolean }
+  | {
+      kind: 'setWorkflowEnabled'
+      projectId: string
+      workflowId: string
+      enabled: boolean
+      expectedRevision?: number
+    }
   | { kind: 'removeWorkflow'; projectId: string; workflowId: string }
   | { kind: 'stoppedAutomations'; projectId: string }
   | {

@@ -156,7 +156,14 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     return c.json(
       presentWorkflow(
         'enabled' in body
-          ? await setWorkflowEnabled(who.teamId, projectId, workflowId, body.enabled, now)
+          ? await setWorkflowEnabled(
+              who.teamId,
+              projectId,
+              workflowId,
+              body.enabled,
+              now,
+              body.expectedRevision,
+            )
           : await saveWorkflowDraft(who.teamId, projectId, workflowId, who.userId, body, now),
       ),
     )

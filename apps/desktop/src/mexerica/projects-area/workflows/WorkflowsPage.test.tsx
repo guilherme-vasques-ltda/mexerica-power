@@ -233,7 +233,9 @@ Object.assign(dom, {
         if (reread && ops.some((earlier) => earlier.kind === 'startWorkflowRun'))
           if (!(await reread())) return errorResponse(0, 'projects_unreachable', 'No answer')
 
-        const value = workflowResponse ? await workflowResponse() : { workflows, runs: [...runs], ...(library ? { library: 1, canEdit: true } : {}) }
+        const value = workflowResponse
+          ? await workflowResponse()
+          : { workflows, runs: [...runs], ...(library ? { library: 1, canEdit: true } : {}) }
 
         return { ok: true, value }
       }

@@ -65,12 +65,21 @@ export function workflowsRequest(
     }
   }
   if (unchecked.kind === 'setWorkflowEnabled') {
+    const { expectedRevision } = unchecked
+    if (
+      expectedRevision !== undefined &&
+      (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1)
+    )
+      fail('Invalid revision')
     if (typeof unchecked.enabled !== 'boolean') fail('Invalid enabled')
 
     return {
       method: 'PATCH',
       path: workflowPath(base, unchecked.workflowId),
-      body: { enabled: unchecked.enabled },
+      body: {
+        enabled: unchecked.enabled,
+        ...(expectedRevision !== undefined ? { expectedRevision } : {}),
+      },
     }
   }
   if (unchecked.kind === 'removeWorkflow')

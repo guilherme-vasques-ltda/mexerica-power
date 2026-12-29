@@ -48,6 +48,7 @@ export async function saveWorkflowDraft(
         name: modified.value.name,
         stages: modified.value.stages,
         enabled: false,
+        reviewedDraft: true,
         updatedAt: now,
       },
       $inc: { revision: 1 },
