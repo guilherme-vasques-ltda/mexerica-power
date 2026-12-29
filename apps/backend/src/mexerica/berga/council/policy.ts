@@ -151,6 +151,7 @@ export async function participantsStillEligible(
   locale?: string,
 ) {
   const [first] = participants
+
   if (!first || participants.length !== 2) return false
   const ids = participants.map(({ botId }) => botId)
   const current = await councilRoster(scope, originSessionId, first.model, locale, ids)

@@ -39,7 +39,7 @@ const missing: Record<CouncilMissingEvidence, () => string> = {
   missing: () => t('Source unavailable'),
   access_denied: () => t('Access denied'),
   stale: () => t('Source out of date'),
-  interrupted: () => t('Check interrupted'),
+  interrupted: () => t('Council check interrupted'),
 }
 
 export const councilStatus = (status: CouncilStatus) => statuses[status]()

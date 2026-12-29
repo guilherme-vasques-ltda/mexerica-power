@@ -33,8 +33,10 @@ export async function controlCouncil(
   // A concurrent result or claim in the same review must not defeat a requested stop.
   for (let attempt = 0; attempt < 8; attempt++) {
     const doc = await accessCouncilDocument(scope, id)
+
     if (doc.current.version !== version) throw councilChanged()
     const round = controlRound(doc.current, action, new Date())
+
     if (round === doc.current) return councilView(doc)
     const saved = await saveRound(doc, round)
 

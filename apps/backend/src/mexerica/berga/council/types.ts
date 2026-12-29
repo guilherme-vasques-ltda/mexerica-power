@@ -19,6 +19,7 @@ const briefing = {
     .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
     .optional(),
 }
+
 export const councilVersion = z.number().int().positive().max(Number.MAX_SAFE_INTEGER)
 export const inviteTarget = z.object({ sessionId: councilId, questionId: councilId }).strict()
 export const councilInvite = inviteTarget.extend({
@@ -37,6 +38,7 @@ const reviewedPair = {
   participantIds,
   previewToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
 }
+
 export const councilConfirmation = councilDraft.extend(reviewedPair)
 export const councilRevision = z
   .object({ version: councilVersion, ...briefing, ...reviewedPair })
@@ -53,6 +55,7 @@ const marginCriterion = z
   })
   .strict()
 const comparisonValue = z.number().min(-1_000_000_000_000).max(1_000_000_000_000)
+
 export const councilCriterion = z.union([
   marginCriterion,
   z
@@ -68,6 +71,7 @@ export const councilCriterion = z.union([
     .strict(),
 ])
 const amount = z.number().int().nonnegative().max(1_000_000_000)
+
 export const councilObservation = z.union([
   z
     .object({ units: amount.max(1_000_000), unitRevenueCents: amount, unitCostCents: amount })

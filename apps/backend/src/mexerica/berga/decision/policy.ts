@@ -112,8 +112,10 @@ export function watchDue(watch: Watch, now: Date, report?: { at: Date; status: s
 export function validWatch(change: Change<'watch'>, now: Date) {
   const end = Date.parse(change.until)
   const start = now.getTime()
+
   if (end <= start || end - start > 180 * 86_400_000) return false
   if (change.condition.kind === 'task') return true
   const at = Date.parse(change.condition.at)
+
   return at > start && at < end
 }

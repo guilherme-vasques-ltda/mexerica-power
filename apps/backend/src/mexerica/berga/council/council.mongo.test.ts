@@ -64,10 +64,12 @@ const result = {
   objection: 'The holiday may change demand.',
   changeCondition: 'Revisit if forecasts change.',
 }
+
 type Ask = typeof councilWorkerDeps.ask
 
 function ownerApp(userId = scope.userId, signedIn = true) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
+
   app.onError(errorHandler)
   app.use('*', async (c, next) => {
     if (signedIn) c.set('sessionId', 'human')
@@ -87,8 +89,10 @@ const post = (body: unknown, method = 'POST') => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 })
+
 async function checked<T>(response: Response): Promise<T> {
   const payload = await response.json()
+
   expect({ status: response.status, error: (payload as { error?: unknown }).error }).toEqual({
     status: 200,
     error: undefined,
@@ -104,6 +108,7 @@ type Preview = {
 }
 const previewPayload = (preview: Preview): CouncilConfirmation => {
   const { previewToken, draft: normalized } = preview
+
   if (!previewToken || !normalized.participantIds) throw new Error('Test preview cannot start')
 
   return { ...normalized, participantIds: normalized.participantIds, previewToken }
@@ -114,8 +119,10 @@ const reviewedDraft = async (extra?: Partial<CouncilDraft>) =>
   previewPayload(await previewDraft(extra))
 const confirm = async (extra?: Partial<CouncilDraft>) =>
   checked<CouncilRequest>(await app.request(base, post(await reviewedDraft(extra))))
+
 async function load(id: string) {
   const doc = await councils().findOne({ _id: id })
+
   if (!doc) throw new Error('Missing test request')
 
   return doc
@@ -223,15 +230,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const preview = await checked<{ canStart: boolean; participants: { botId: string }[] }>(
         await app.request(`${base}/preview`, post(draft)),
       )
+
       expect(preview.canStart).toBe(true)
-      expect(preview.participants.map(({ botId }) => botId).sort()).toEqual([first, second].sort())
+      const ids = preview.participants.map(({ botId }) => botId)
+      const compare = (a: string, b: string) => a.localeCompare(b)
+
+      expect(ids.sort(compare)).toEqual([first, second].sort(compare))
       expect(await councils().countDocuments(scope)).toBe(0)
       const reviewed = await reviewedDraft()
       const submit = async () => checked<CouncilRequest>(await app.request(base, post(reviewed)))
       const [a, b] = await Promise.all([submit(), submit()])
+
       expect(a.id).toBe(b.id)
       expect(await councils().countDocuments(scope)).toBe(1)
       const list = await app.request(`${base}?originSessionId=${originSessionId}`)
+
       expect(list.headers.get('Cache-Control')).toBe('private, no-store')
       expect((await checked<{ requests: CouncilRequest[] }>(list)).requests[0]?.id).toBe(a.id)
       expect((await ownerApp(other.userId).request(`${base}/${a.id}`)).status).toBe(404)
@@ -241,6 +254,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('approval binds the order, perspectives and effective route seen in the preview', async () => {
       const empty = randomUUID()
+
       await agentConversations().insertOne(
         conversation(empty, {
           avatar: '05-rembrandt',
@@ -249,8 +263,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         }),
       )
       const seen = await previewDraft()
+
       expect(seen.participants.map(({ botId }) => botId)).not.toContain(empty)
       const approved = previewPayload(seen)
+
       expect((await app.request(base, post(draft))).status).toBeGreaterThanOrEqual(400)
       expect(
         (await app.request(base, post({ ...approved, participantIds: [second, first] }))).status,
@@ -261,10 +277,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       )
       expect((await app.request(base, post(approved))).status).toBe(409)
       const current = await reviewedDraft({ participantIds: [second, first] })
+
       config.mexericaAiGateway.routes = [{ id: 'approved-text', route: 'different-upstream-model' }]
       expect((await app.request(base, post(current))).status).toBe(409)
       expect(await councils().countDocuments(scope)).toBe(0)
       const { id, participants, sharedModel } = await confirm({ participantIds: [second, first] })
+
       expect(participants.map(({ botId }) => botId)).toEqual([second, first])
       expect(sharedModel).toBe(true)
       config.mexericaAiGateway.routes = [{ id: 'approved-text', route: 'third-upstream-model' }]
@@ -273,10 +291,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('a private Berga cannot start or read Council while linked to an external channel', async () => {
       const reviewed = await reviewedDraft()
+
       await slackLinks().insertOne({ sessionId: originSessionId, councilTestTeam: scope.teamId })
       expect((await app.request(base, post(reviewed))).status).toBe(404)
       await slackLinks().deleteOne({ sessionId: originSessionId, councilTestTeam: scope.teamId })
       const { id } = await confirm()
+
       await agentConversations().updateOne(
         { sessionId: originSessionId },
         { $set: { public: true } },
@@ -298,6 +318,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
         return JSON.stringify(answers.shift())
       }
+
       expect((await step(id, ask)).opinions.b).toBeUndefined()
       await agentConversations().updateOne(
         { sessionId: originSessionId },
@@ -307,6 +328,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(sent).toHaveLength(2)
       await step(id, ask)
       const final = await step(id, ask)
+
       expect(final).toMatchObject({
         status: 'completed',
         result,
@@ -323,6 +345,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         facts: draft.facts,
         constraints: draft.constraints,
       }
+
       expect(a).toEqual({ ...material, perspective: 'Margin and forecast' })
       expect(b).toEqual({ ...material, perspective: 'Buyer demand' })
       expect(critic?.opinions).toHaveLength(2)
@@ -331,6 +354,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         /PRIVATE (MISSION|TRANSCRIPT)|NEXT APPOINTMENT|Finance reviewer|private\.example/u,
       )
       const { current } = await load(id)
+
       expect(councilModelInput(current, 'judge').user).not.toBe(
         councilModelInput(current, 'judge', true).user,
       )
@@ -340,6 +364,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('pause saves the deadline and recovery never replays an uncertain charge', async () => {
       const { id, deadlineAt } = await confirm()
+
       await step(id, answer(opinion))
       expect((await control(id, 'pause')).status).toBe('paused')
       expect((await step(id, answer(opinion))).callsUsed).toBe(1)
@@ -358,8 +383,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       let sends = 0
       const count: Ask = async () => {
         sends++
+
         return null
       }
+
       await step(id, count)
       expect(await step(id, count)).toMatchObject({
         status: 'partial',
@@ -372,13 +399,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('finish freezes received material, expiry is read only, and access loss stops further work', async () => {
       const { id } = await confirm()
+
       await step(id, answer(opinion))
       const started = Promise.withResolvers<void>()
       const reply = Promise.withResolvers<string>()
       const pending = step(id, async () => {
         started.resolve()
+
         return reply.promise
       })
+
       await started.promise
       expect(await control(id, 'finish')).toMatchObject({
         status: 'partial',
@@ -388,11 +418,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await pending).opinions).toEqual({ a: opinion })
 
       const past = await confirm({ decisionId: 'past' })
+
       await councils().updateOne({ _id: past.id }, { $set: { 'current.deadlineAt': new Date(0) } })
       expect((await getCouncil(scope, past.id)).status).toBe('expired')
       expect((await load(past.id)).current.status).toBe('queued')
       expect((await step(past.id, answer(opinion))).callsUsed).toBe(0)
       const revoked = await confirm({ decisionId: 'revoked' })
+
       await agentConversations().updateOne(
         { sessionId: originSessionId },
         { $set: { generalAccess: 'view' } },
@@ -404,6 +436,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('offer has no question text, stale previews cannot start, and an invitation leaves its choice open', async () => {
       const task = randomUUID()
+
       await agentConversations().insertOne(
         conversation(task, {
           metadata: { source: 'app' },
@@ -421,6 +454,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         }),
       )
       const offerPath = `${base}/offer?sessionId=${task}&questionId=q1`
+
       expect(await checked<Record<string, unknown>>(await app.request(offerPath))).toEqual({})
       await ensureDirector(scope, new Date(), 'en')
       await briefPreferences().updateOne(
@@ -434,13 +468,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const offered = await checked<{ offer: { invite: NonNullable<CouncilDraft['invite']> } }>(
         await app.request(offerPath),
       )
+
       expect(JSON.stringify(offered)).not.toContain(draft.question)
       const prepared = await checked<Preview>(
         await app.request(`${base}/offer/prepare`, post(offered.offer.invite)),
       )
+
       expect(prepared.draft).toMatchObject({ question: draft.question, facts: [] })
       expect(await councils().countDocuments(scope)).toBe(0)
       const reviewed = previewPayload(prepared)
+
       await silences().insertOne({ _id: owner, until: new Date(Date.now() + 60_000).toISOString() })
       expect(await checked<Record<string, unknown>>(await app.request(offerPath))).toEqual({})
       expect((await app.request(`${base}/offer/prepare`, post(offered.offer.invite))).status).toBe(
@@ -459,6 +496,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await app.request(base, post(reviewed))).status).toBe(409)
       const invite = { ...offered.offer.invite, revision: 1 }
       const confirmed = await confirm({ ...prepared.draft, invite })
+
       expect(await checked<Record<string, unknown>>(await app.request(offerPath))).toMatchObject({
         offer: { requestId: confirmed.id },
       })
@@ -471,6 +509,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('a missing critique yields a partial result; review persists evidence before one counter-round', async () => {
       const { id } = await confirm()
+
       await step(id, answer(opinion))
       await step(id, answer(opinion))
       await step(id, answer({}))
@@ -487,6 +526,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const review = await checked<CouncilRequest>(
         await app.request(`${base}/${id}/review`, post({ version: 1, criterion })),
       )
+
       expect(review).toMatchObject({
         version: 2,
         status: 'awaiting_evidence',
@@ -500,6 +540,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const observed = await checked<CouncilRequest>(
         await app.request(evidencePath, post({ version: 2, observation })),
       )
+
       expect(observed.evidence).toMatchObject({
         status: 'calculated',
         marginCents: 402_000,
@@ -508,6 +549,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       })
       expect((await app.request(evidencePath, post({ version: 2, observation }))).status).toBe(409)
       const reply = { position: 'changed', reason: 'The margin reaches the target at that volume.' }
+
       await step(id, answer(reply))
       await step(id, answer(reply))
       expect(await step(id, answer(result))).toMatchObject({
@@ -522,6 +564,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     test('turning off and closing open requests prevents further attempts', async () => {
       const { id } = await confirm()
       const pending = await reviewedDraft({ decisionId: 'disabled' })
+
       await checked(await app.request(`${base}/settings`, post({ enabled: false }, 'PUT')))
       expect((await step(id, answer(opinion))).callsUsed).toBe(1)
       await checked(
@@ -542,6 +585,7 @@ test('margin arithmetic and externally reported thresholds have different eviden
     criterion: { question: 'Meet the floor?', minimumMarginCents: 400_000, source: 'Budget' },
   }
   const observation = { units: 133, unitRevenueCents: 9_000, unitCostCents: 6_000 }
+
   expect(observeCouncilEvidence(pending, observation, at)).toMatchObject({
     status: 'calculated',
     meetsMinimum: false,

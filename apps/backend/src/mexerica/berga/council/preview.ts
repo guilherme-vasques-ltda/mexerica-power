@@ -25,6 +25,7 @@ function previewSignature(
   routeStamp: string,
 ) {
   const secret = config.auth.jwtSecret
+
   if (!secret) return undefined
   const { invite } = draft
 
@@ -47,6 +48,7 @@ function previewSignature(
 
 async function eligibleDraft(scope: CouncilScope, draft: CouncilDraft) {
   const validOrigin = await councilOrigin(scope, draft.originSessionId)
+
   if (!validOrigin) throw councilNotFound()
   if (draft.invite) {
     if (draft.decisionId !== inviteDecisionId(draft.invite)) throw councilChanged()
@@ -103,6 +105,7 @@ export async function previewCouncil(scope: CouncilScope, draft: CouncilDraft) {
 
 export async function admitCouncil(scope: CouncilScope, draft: CouncilConfirmation) {
   const { route, selected, reason } = await eligibleDraft(scope, draft)
+
   if (reason === 'disabled') throw councilDisabled()
   if (reason === 'second_opinion_unavailable') throw secondOpinionUnavailable()
   if (!route || reason === 'isolation_unavailable') throw isolationUnavailable()

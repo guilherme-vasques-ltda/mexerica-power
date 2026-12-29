@@ -20,6 +20,7 @@ export function observeCouncilEvidence(
 ): CouncilEvidence {
   const { criterion } = pending
   const observed = { ...pending, observation, observedAt: at.toISOString() }
+
   if ('reason' in observation) return { ...observed, status: 'not_verified' }
   if (criterion.kind === 'threshold' && 'value' in observation) {
     return {
@@ -50,6 +51,7 @@ export async function openCouncilReview(
 ) {
   const doc = await accessCouncilDocument(scope, id)
   const { current } = doc
+
   if (current.version !== version) throw councilChanged()
   if (
     !['completed', 'partial', 'expired'].includes(current.status) ||
@@ -59,8 +61,10 @@ export async function openCouncilReview(
   )
     throw actionUnavailable()
   const now = new Date()
+
   if (!(await readCouncilSettings(scope)).enabled) throw councilDisabled()
   const route = await councilRoute(scope, current.routeId)
+
   if (!route) throw isolationUnavailable()
   if (route.stamp !== current.routeStamp) throw councilChanged()
   if (
@@ -98,6 +102,7 @@ export async function addCouncilObservation(
 ) {
   const doc = await accessCouncilDocument(scope, id)
   const { current } = doc
+
   if (current.version !== version) throw councilChanged()
   if (current.status !== 'awaiting_evidence' || current.evidence?.status !== 'pending')
     throw actionUnavailable()
@@ -113,6 +118,7 @@ export async function addCouncilObservation(
           evidence: observeCouncilEvidence(current.evidence, observation, now),
         },
   )
+
   if (!saved) throw councilChanged()
 
   return councilView(saved)

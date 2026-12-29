@@ -41,6 +41,7 @@ const settings = z.object({ enabled: z.boolean(), stopOpen: z.boolean().optional
 
 export function createCouncilRoutes() {
   const app = new Hono<Env>()
+
   app.get(
     '/',
     zv('query', z.object({ originSessionId: councilId.optional() }).strict()),

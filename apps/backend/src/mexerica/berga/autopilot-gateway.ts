@@ -44,7 +44,7 @@ export type GatewayClassifyDeps = {
   strict?: boolean
   /** The longest answer asked for; the Director's short verdict when absent. */
   maxTokens?: number
-  retry?: ForwardInput['retry']
+  retry?: NonNullable<ForwardInput['retry']>
 }
 
 export async function readTeamPlan(teamId: string): Promise<string> {

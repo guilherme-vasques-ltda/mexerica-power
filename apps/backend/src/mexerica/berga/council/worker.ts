@@ -13,8 +13,7 @@ import {
   settleCouncilRound,
   stoppedCouncilRound,
 } from './round'
-import { councils, councilStopCutoff, isOpen, saveRound, scopeOf } from './store'
-import { OPEN_STATUSES } from './types'
+import { councils, councilStopCutoff, dueSteps, isOpen, saveRound, scopeOf } from './store'
 
 import type { CouncilDocument, CouncilRound } from './types'
 
@@ -38,6 +37,7 @@ async function stillAuthorized(doc: CouncilDocument, deps: WorkerDeps) {
   const scope = scopeOf(doc)
   const { originSessionId, current, invite } = doc
   const cutoff = await councilStopCutoff(scope)
+
   if (cutoff && current.createdAt <= cutoff) return false
   if (!(await deps.origin(scope, originSessionId))) return false
   if (invite) {
@@ -45,6 +45,7 @@ async function stillAuthorized(doc: CouncilDocument, deps: WorkerDeps) {
       current.mode === 'standard'
         ? await inviteStillPending(scope, invite, originSessionId, deps.now())
         : await inviteSourceAccessible(scope, invite, originSessionId)
+
     if (!allowed) return false
   }
 
@@ -59,6 +60,7 @@ async function stillAuthorized(doc: CouncilDocument, deps: WorkerDeps) {
 async function claimStep(doc: CouncilDocument, deps: WorkerDeps) {
   const { current } = doc
   const now = deps.now()
+
   if (!isOpen(current)) return null
   if (current.deadlineAt <= now) {
     await saveRound(doc, expiredCouncilRound(current))
@@ -73,6 +75,7 @@ async function claimStep(doc: CouncilDocument, deps: WorkerDeps) {
   }
   if (current.status === 'paused' || current.status === 'awaiting_evidence') return null
   const stage = nextCouncilStage(current)
+
   if (!stage) {
     await saveRound(doc, settleCouncilRound(current, now))
 
@@ -84,6 +87,7 @@ async function claimStep(doc: CouncilDocument, deps: WorkerDeps) {
     return null
   }
   const started = deps.now()
+
   if (current.deadlineAt <= started) {
     await saveRound(doc, expiredCouncilRound(current))
 
@@ -126,8 +130,10 @@ async function saveAnswer(
 ) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const latest = await claimedDocument(doc, claim.token)
+
     if (!latest) return
     const { current } = latest
+
     if (current.deadlineAt <= deps.now()) {
       if (await saveRound(latest, expiredCouncilRound(current))) return
       continue
@@ -137,6 +143,7 @@ async function saveAnswer(
       continue
     }
     const settledAt = deps.now()
+
     if (current.deadlineAt <= settledAt) {
       if (await saveRound(latest, expiredCouncilRound(current))) return
       continue
@@ -150,6 +157,7 @@ async function saveAnswer(
       answer,
     )
     const round = nextCouncilStage(updated) ? updated : settleCouncilRound(updated, settledAt)
+
     if (await saveRound(latest, round)) return
   }
 }
@@ -168,10 +176,12 @@ export async function runCouncilStep(
 ) {
   if (signal?.aborted) return
   const reserved = await claimStep(doc, deps)
+
   if (!reserved) return
   const { claim, saved } = reserved
   const controller = new AbortController()
   const abort = () => controller.abort()
+
   signal?.addEventListener('abort', abort, { once: true })
   if (signal?.aborted) abort()
 
@@ -180,9 +190,11 @@ export async function runCouncilStep(
       if (!active) abort()
     }, abort)
   }, POLL_MS)
+
   watcher.unref()
   let text: string | null = null
   let sent = false
+
   try {
     if (!controller.signal.aborted && (await checkClaim(saved, claim, deps))) {
       const remaining = saved.current.deadlineAt.getTime() - deps.now().getTime()
@@ -217,25 +229,6 @@ export async function runCouncilStep(
   )
 }
 
-const dueSteps = (now: Date) =>
-  councils()
-    .find({
-      $or: [
-        { 'current.status': { $in: [...OPEN_STATUSES] }, 'current.deadlineAt': { $lte: now } },
-        {
-          'current.status': { $in: ['queued', 'running'] },
-          'current.claim.token': { $exists: false },
-        },
-        {
-          'current.status': { $in: ['running', 'paused'] },
-          'current.claim.leaseUntil': { $lte: now },
-        },
-      ],
-    })
-    .sort({ 'current.deadlineAt': 1, _id: 1 })
-    .limit(CONCURRENCY * 2)
-    .toArray()
-
 let worker: { close: () => Promise<unknown> } | undefined
 
 export function startCouncilWorker() {
@@ -246,7 +239,7 @@ export function startCouncilWorker() {
 
   const tick = () => {
     if (scan || controller.signal.aborted || active.size >= CONCURRENCY) return
-    scan = dueSteps(new Date())
+    scan = dueSteps(new Date(), CONCURRENCY * 2)
       .then((docs) => {
         if (controller.signal.aborted) return
         const ready = docs.filter((doc) => !active.has(doc._id)).slice(0, CONCURRENCY - active.size)
@@ -267,6 +260,7 @@ export function startCouncilWorker() {
       })
   }
   const timer = setInterval(tick, POLL_MS)
+
   timer.unref()
   worker = {
     close: async () => {
@@ -281,6 +275,7 @@ export function startCouncilWorker() {
 
 export async function stopCouncilWorker() {
   const running = worker
+
   worker = undefined
   await running?.close()
 }

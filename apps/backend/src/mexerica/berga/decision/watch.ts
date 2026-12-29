@@ -19,6 +19,7 @@ import type { CouncilDocument, CouncilScope } from '../council/types'
 
 export async function taskFor(doc: CouncilDocument, sessionId: string) {
   const scope = scopeOf(doc)
+
   if (
     !(await stillVisible(scope, [sessionId])).has(sessionId) ||
     !(await sameBoundary(doc.originSessionId, sessionId))
@@ -54,6 +55,7 @@ export async function schedule(
   now: Date,
 ): Promise<Watch> {
   const director = await readDirector(scopeOf(doc))
+
   if (
     !validWatch(change, now) ||
     !config.mexericaBergaAutopilot.directorEnabled ||
@@ -63,8 +65,10 @@ export async function schedule(
   )
     throw actionUnavailable()
   const { condition, minutes, until } = change
+
   if (condition.kind === 'task') {
     const row = await taskFor(doc, condition.sessionId)
+
     if (!row || !inFocus(row, director.settings.focus)) throw actionUnavailable()
   }
 
@@ -74,11 +78,13 @@ export async function schedule(
 export async function watchState(doc: CouncilDocument, now: Date) {
   const journal = doc.journal
   const watch = journal?.watch
+
   if (!watch || journal.history[0]?.version !== doc.current.version) return
   if (now >= watch.until) return 'expired'
   if (watch.unavailable) return 'unavailable'
   const scope = scopeOf(doc)
   const director = await readDirector(scope)
+
   if (
     !config.mexericaBergaAutopilot.directorEnabled ||
     !director ||
@@ -87,18 +93,22 @@ export async function watchState(doc: CouncilDocument, now: Date) {
   )
     return 'paused'
   const { preferences } = await readPreferences(scope)
+
   if (!mayInterrupt(preferences, now, await silencedUntilOf(scope.userId, now))) return 'paused'
 
   const row = watch.condition.kind === 'task' ? await taskFor(doc, watch.condition.sessionId) : null
+
   if (watch.condition.kind === 'task' && !row) {
     // Access is gone. A later re-grant must not reactivate an old reminder.
     await councils().updateOne(
       { ...documentKey(doc), 'journal.sequence': journal.sequence },
       { $set: { 'journal.watch.unavailable': true }, $inc: { 'journal.sequence': 1 } },
     )
+
     return 'unavailable'
   }
   if (row && !inFocus(row, director.settings.focus)) return 'paused'
+
   return watch.seenAt || watchDue(watch, now, row?.taskReport) ? 'ready' : 'waiting'
 }
 
@@ -114,9 +124,11 @@ export async function checkDecisionWatches(scope: CouncilScope, now: Date) {
     },
     { projection: { _id: 1 } },
   )
+
   for await (const { _id } of active) {
     try {
       const doc = await accessCouncilDocument(scope, _id)
+
       if (!doc.journal || (await watchState(doc, now)) !== 'ready') continue
       await councils().updateOne(
         {

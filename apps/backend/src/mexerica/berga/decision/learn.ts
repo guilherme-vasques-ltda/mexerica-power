@@ -26,6 +26,7 @@ export async function learn(
   const { words, meaning, observed, factors, target } = change
   const scope = scopeOf(doc)
   const decision = doc.journal?.history[0]
+
   if (!config.mexericaBergaAutopilot.directorEnabled || !decision?.expected)
     throw actionUnavailable()
   if ('projectId' in target) await checkedProject(scope, target.projectId, target.revision)
@@ -70,6 +71,7 @@ export async function learn(
 
   if (!result.modifiedCount) {
     const director = await directors().findOne(scope, { session })
+
     if ((director?.lessons?.length ?? 0) >= MAX_LESSONS)
       throw new AppError(
         409,
@@ -83,9 +85,11 @@ export async function learn(
 // Never pass a Council lesson to the Director after its source was superseded or revoked.
 async function active(scope: CouncilScope, lesson: DirectorLesson) {
   const source = lesson.councilSource
+
   if (!source) return true
   try {
     const doc = await accessCouncilDocument(scope, source.id)
+
     if (
       doc.current.version !== source.version ||
       doc.journal?.history[0]?.recordedAt.getTime() !== source.recordedAt.getTime() ||
@@ -106,5 +110,6 @@ async function active(scope: CouncilScope, lesson: DirectorLesson) {
 
 export async function activeLessons(scope: CouncilScope, lessons: DirectorLesson[]) {
   const allowed = await Promise.all(lessons.map((lesson) => active(scope, lesson)))
+
   return lessons.filter((_, index) => allowed[index])
 }

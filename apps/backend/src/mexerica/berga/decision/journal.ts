@@ -36,6 +36,7 @@ export async function readJournal(scope: CouncilScope, id: string, now = new Dat
       item.councilSource?.id === id &&
       item.councilSource.recordedAt.getTime() === decision?.recordedAt.getTime(),
   )
+
   return {
     sequence: journal?.sequence ?? 0,
     version: current.version,
@@ -63,11 +64,13 @@ export async function updateJournal(
   const scope = scopeOf(actor)
   const doc = await accessCouncilDocument(scope, id)
   const { change, version, sequence } = input
+
   if (doc.current.version !== version || (doc.journal?.sequence ?? 0) !== sequence)
     throw councilChanged()
   const current = doc.current
   const old = doc.journal ?? { history: [], sequence: 0 }
   const next: Journal = { ...old, sequence: sequence + 1 }
+
   if (change.action === 'clear') {
     next.history = []
     delete next.watch
@@ -102,6 +105,7 @@ export async function updateJournal(
       { $set: { journal: next } },
       { session },
     )
+
     if (!result.matchedCount) throw councilChanged()
   })
 

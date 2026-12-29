@@ -110,7 +110,7 @@ export function parseCouncilAnswer(stage: CouncilStage, text: string): CouncilMo
     const data: unknown = JSON.parse(
       redactSignedTokens(text)
         .trim()
-        .replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/giu, ''),
+        .replace(/^\x60{3}(?:json)?|\x60{3}$/giu, ''),
     )
     const parsed = OUTPUT[stage].safeParse(data)
 

@@ -11,6 +11,7 @@ import type { ClientSession } from 'mongodb'
 
 export async function destinations(scope: CouncilScope) {
   const rows = await mongoProjectStore.list(scope.teamId)
+
   return rows
     .filter((row) => canSeeProject(row, scope.userId))
     .map(({ _id: id, name, revision }) => ({ id, name, revision }))
@@ -20,6 +21,7 @@ export async function destinations(scope: CouncilScope) {
 // grants write access to the notebook. Its regular writer and secret checks still apply.
 export async function checkedProject(scope: CouncilScope, projectId: string, revision?: number) {
   const project = await mongoProjectStore.get(scope.teamId, projectId)
+
   if (!project || !canSeeProject(project, scope.userId)) throw councilNotFound()
   if (revision !== undefined && project.revision !== revision) throw councilChanged()
 
@@ -30,6 +32,7 @@ export async function published(scope: CouncilScope, publication: Journal['publi
   if (!publication) return
   const { projectId, noteId, decisionAt } = publication
   const project = await mongoProjectStore.get(scope.teamId, projectId)
+
   if (!project || !canSeeProject(project, scope.userId)) return null
   const note = await entries().findOne({
     _id: noteId,
@@ -40,6 +43,7 @@ export async function published(scope: CouncilScope, publication: Journal['publi
     forgottenAt: null,
     purged: { $ne: true },
   })
+
   return note ? { projectId, text: note.text, version: note.version, decisionAt } : null
 }
 
@@ -56,13 +60,16 @@ export async function publish(
     { $inc: { decisionWrites: 1 } },
     { session },
   )
+
   if (!protectedProject.matchedCount) throw councilChanged()
   const input = { kind: 'decision' as const, text }
   const existing = journal.publication
   let noteId: string
+
   if (existing) {
     if (existing.projectId !== projectId || !noteVersion) throw councilChanged()
     const current = await published(actor, existing)
+
     if (!current || current.version !== noteVersion) throw councilChanged()
     await changeNote(
       mongoProjectStore,
@@ -77,6 +84,7 @@ export async function publish(
   } else {
     if (noteVersion !== undefined) throw councilChanged()
     const item = await createNote(mongoProjectStore, actor, projectId, input, session)
+
     noteId = item.id
   }
 

@@ -95,6 +95,7 @@ export async function editDirectorLesson(
   if (!before) throw notFound()
   if (expected && expected !== before.updatedAt.toISOString()) throw notFound()
   const lesson = applyLessonEdit(before, edit, new Date(Math.max(+now, +before.updatedAt + 1)))
+
   if (
     before.councilSource &&
     (lesson.scope !== before.scope ||
@@ -140,6 +141,7 @@ export async function removeDirectorLesson(
       $set: { updatedAt: now },
     },
   )
+
   if (!removed.modifiedCount) throw notFound()
   await appendDirectorLog(scope, {
     at: now,

@@ -17,6 +17,7 @@ const id = zv('param', z.object({ id: councilId }))
 
 export function decisionRoutes() {
   const app = new Hono<Env>()
+
   app.get('/:id', id, async (c) => c.json(await readJournal(scope(c), c.req.valid('param').id)))
   app.post('/:id', id, zv('json', decisionChange), async (c) =>
     c.json(
@@ -27,5 +28,6 @@ export function decisionRoutes() {
       ),
     ),
   )
+
   return app
 }

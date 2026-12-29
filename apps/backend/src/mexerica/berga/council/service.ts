@@ -26,6 +26,7 @@ import type {
 
 const HISTORY_LIMIT = 12
 const REQUEST_LIST_LIMIT = 50
+
 export { previewCouncil } from './preview'
 export { readCouncilSettings }
 
@@ -36,6 +37,7 @@ export async function updateCouncilSettings(
 ) {
   const cutoff = !enabled && stopOpen ? new Date() : undefined
   const settings = await writeCouncilSettings(scope, enabled, cutoff)
+
   if (cutoff) {
     await councils().updateMany(
       {
@@ -102,6 +104,7 @@ const displayRound = (round: CouncilRound) =>
 
 export async function accessCouncilDocument(scope: CouncilScope, id: string) {
   const doc = await councils().findOne({ _id: id, ...scope })
+
   if (!doc || !(await councilOrigin(scope, doc.originSessionId))) throw councilNotFound()
   if (doc.invite && !(await inviteSourceAccessible(scope, doc.invite, doc.originSessionId)))
     throw councilNotFound()
@@ -115,6 +118,7 @@ export async function getCouncil(scope: CouncilScope, id: string, version?: numb
     version === undefined || version === doc.current.version
       ? doc.current
       : doc.previous.find((prior) => prior.version === version)
+
   if (!round) throw councilNotFound()
 
   return journalView(doc, round)
@@ -122,6 +126,7 @@ export async function getCouncil(scope: CouncilScope, id: string, version?: numb
 
 async function journalView(doc: CouncilDocument, round: CouncilRound) {
   const view = councilView(doc, displayRound(round))
+
   if (round.version !== doc.current.version || !doc.journal?.watch?.seenAt) return view
 
   return { ...view, reviewDue: (await watchState(doc, new Date())) === 'ready' }
@@ -129,6 +134,7 @@ async function journalView(doc: CouncilDocument, round: CouncilRound) {
 
 export async function listCouncils(scope: CouncilScope, originSessionId?: string) {
   const origin = await councilOrigin(scope, originSessionId)
+
   if (!origin) return { requests: [] }
   const filter = { ...scope, originSessionId: origin.sessionId }
   const priority = await councils()
@@ -171,6 +177,7 @@ export async function confirmCouncil(scope: CouncilScope, draft: CouncilConfirma
   const { originSessionId, decisionId, invite } = draft
   const id = councilKey(scope, originSessionId, decisionId)
   const existing = await councils().findOne({ ...scope, _id: id })
+
   if (existing) return getCouncil(scope, id)
 
   const confirmedAt = new Date()
@@ -186,6 +193,7 @@ export async function confirmCouncil(scope: CouncilScope, draft: CouncilConfirma
     current: standardRound(draft, selected, route, 1, confirmedAt),
     previous: [],
   }
+
   try {
     await councils().insertOne(doc)
   } catch (error) {
@@ -200,6 +208,7 @@ export async function confirmCouncil(scope: CouncilScope, draft: CouncilConfirma
 export async function replaceCouncilRound(doc: CouncilDocument, current: CouncilRound) {
   const scope = { teamId: doc.teamId, userId: doc.userId }
   let source = doc
+
   for (let attempt = 0; attempt < 8; attempt++) {
     if (source.current.version !== doc.current.version) throw councilChanged()
     const old = displayRound(source.current)
@@ -217,6 +226,7 @@ export async function replaceCouncilRound(doc: CouncilDocument, current: Council
       { $set: { current, previous, participantBotIds }, $inc: { sequence: 1 } },
       { returnDocument: 'after' },
     )
+
     if (saved) return councilView(saved)
     source = await accessCouncilDocument(scope, doc._id)
   }
@@ -230,6 +240,7 @@ export async function reviseCouncil(
   briefing: Omit<CouncilConfirmation, 'originSessionId' | 'decisionId' | 'invite'>,
 ) {
   const doc = await accessCouncilDocument(scope, id)
+
   if (doc.current.version !== version) throw councilChanged()
   if (version >= Number.MAX_SAFE_INTEGER) throw actionUnavailable()
   const { originSessionId, decisionId } = doc

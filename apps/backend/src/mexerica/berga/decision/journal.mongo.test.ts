@@ -47,6 +47,7 @@ const watch = {
 
 async function setup() {
   const id = randomUUID()
+
   await councils().insertOne({
     _id: id,
     ...scope,
@@ -76,6 +77,7 @@ async function setup() {
       interruptionUnconfirmed: false,
     },
   })
+
   return id
 }
 
@@ -95,6 +97,7 @@ test('only a new completion on the watched task counts and date reminders have a
     minutes: 60,
     condition: { kind: 'task' as const, sessionId: 'work' },
   }
+
   expect(watchDue(row, soon, { status: 'working', at: soon })).toBe(false)
   expect(watchDue(row, soon, { status: 'ready', at: now })).toBe(false)
   expect(watchDue(row, soon, { status: 'ready', at: soon })).toBe(true)
@@ -109,6 +112,7 @@ test('only a new completion on the watched task counts and date reminders have a
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () => {
   const enabled = config.mexericaBergaAutopilot.directorEnabled
+
   beforeAll(async () => {
     await connectDb()
     Object.assign(config.mexericaBergaAutopilot, { directorEnabled: true })
@@ -174,6 +178,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () 
   test('keeps the human choice separate, serializes device edits, guards a notebook publication', async () => {
     const id = await setup()
     const race = await Promise.allSettled([change(id, 0, record), change(id, 0, record)])
+
     expect(race.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
     expect((await readJournal(scope, id)).history[0]).toMatchObject({
       recommendation: 'Keep price',
@@ -187,20 +192,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () 
       text: 'Trial for one week',
       confirmed: true,
     } as const
+
     await expect(change(id, 1, { ...publish, revision: 2 })).rejects.toThrow()
     const saved = await change(id, 1, publish)
+
     expect(saved.publication?.text).toBe(publish.text)
     const note = await entries().findOne({ teamId: scope.teamId, projectId })
+
     expect(note?.text).toBe(publish.text)
     expect(JSON.stringify(note)).not.toContain(originSessionId)
     await expect(change(id, 2, { ...publish, noteVersion: 2 })).rejects.toThrow()
     const edited = await change(id, 2, { ...publish, noteVersion: 1, text: 'Trial for two weeks' })
+
     expect(edited.publication?.version).toBe(2)
     expect(await entries().countDocuments({ teamId: scope.teamId, projectId })).toBe(1)
     expect((await change(id, 3, { action: 'clear', confirmed: true })).history).toHaveLength(0)
   }, 45000)
   test('holds reminders in focus and turns two wakes into a single dismissible notice', async () => {
     const id = await setup()
+
     await change(id, 0, record)
     await change(id, 1, watch)
     await briefPreferences().updateOne(scope, { $set: { focus: true } })
@@ -209,6 +219,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () 
     await briefPreferences().updateOne(scope, { $set: { focus: false } })
     await Promise.all([checkDecisionWatches(scope, soon), checkDecisionWatches(scope, soon)])
     const ready = await readJournal(scope, id, soon)
+
     expect(ready.watch?.state).toBe('ready')
     expect(ready.sequence).toBe(3)
     await change(id, 3, { action: 'dismiss' }, soon)
@@ -217,6 +228,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () 
   }, 45000)
   test('limits a lesson to the approved project, pauses it with memory and retires old evidence', async () => {
     const id = await setup()
+
     await change(id, 0, record)
     const learn = {
       action: 'learn',
@@ -227,20 +239,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () 
       factors: 'Holiday and campaign',
       target: { projectId, revision: 1 },
     } as const
+
     await change(id, 1, learn)
     const lessons = (await directors().findOne(scope))?.lessons ?? []
+
     expect((await listDirectorLessons(scope, now, 'chat')).lessons).toHaveLength(0)
     expect((await listDirectorLessons(scope, now, 'window')).lessons).toHaveLength(1)
     const allowed = await activeLessons(scope, lessons)
+
     expect(allowed[0]?.confounded).toBe(true)
     expect(lessonRules(allowed, { sessionId: 'a', projectId })).toHaveLength(1)
     expect(lessonRules(allowed, { sessionId: 'b', projectId: 'other' })).toHaveLength(0)
     const key = { _id: digest(scope.userId, scope.teamId) }
+
     await settings().updateOne(key, { $set: { paused: true } })
     expect(await activeLessons(scope, lessons)).toHaveLength(0)
     await expect(change(id, 2, learn)).rejects.toThrow()
     await settings().updateOne(key, { $set: { paused: false } })
     const next = await change(id, 2, record, soon)
+
     expect(next.history).toHaveLength(2)
     const saved = lessons[0]!
     const expected = saved.updatedAt.toISOString()
@@ -252,6 +269,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () 
       soon,
       expected,
     )
+
     await expect(
       editDirectorLesson(scope, saved.id, { words: 'Stale edit' }, 'window', later, expected),
     ).rejects.toThrow()

@@ -67,3 +67,22 @@ export async function setupCouncilIndexes() {
     councils().createIndex({ participantBotIds: 1 }),
   ])
 }
+
+export const dueSteps = (now: Date, limit: number) =>
+  councils()
+    .find({
+      $or: [
+        { 'current.status': { $in: [...OPEN_STATUSES] }, 'current.deadlineAt': { $lte: now } },
+        {
+          'current.status': { $in: ['queued', 'running'] },
+          'current.claim.token': { $exists: false },
+        },
+        {
+          'current.status': { $in: ['running', 'paused'] },
+          'current.claim.leaseUntil': { $lte: now },
+        },
+      ],
+    })
+    .sort({ 'current.deadlineAt': 1, _id: 1 })
+    .limit(limit)
+    .toArray()

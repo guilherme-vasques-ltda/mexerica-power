@@ -92,6 +92,7 @@ export async function inviteSourceAccessible(
 
 async function pendingTradeoff(scope: CouncilScope, target: Target, now: Date) {
   const task = await privateTask(scope, target.sessionId)
+
   if (!task) return null
   const question = attentionInputRequests(task).find(({ id }) => id === target.questionId)
 
@@ -149,6 +150,7 @@ async function eligibleOffer(scope: CouncilScope, target: Target, now: Date) {
     councilOrigin(scope),
     silencedUntilOf(scope.userId, now),
   ])
+
   if (
     !source ||
     !settings.enabled ||
@@ -166,6 +168,7 @@ async function eligibleOffer(scope: CouncilScope, target: Target, now: Date) {
 
 export async function readCouncilOffer(scope: CouncilScope, target: Target, now = new Date()) {
   const available = await eligibleOffer(scope, target, now)
+
   if (!available) return {}
   const { origin, source } = available
   const invite = { ...target, revision: source.question.revision ?? 0 }
@@ -189,6 +192,7 @@ export async function prepareCouncilOffer(
   locale?: string,
 ) {
   const available = await eligibleOffer(scope, invite, new Date())
+
   if (!available || (available.source.question.revision ?? 0) !== invite.revision)
     throw councilChanged()
   const {
@@ -208,6 +212,7 @@ export async function prepareCouncilOffer(
     constraints: [],
     locale,
   })
+
   if (!draft.success) throw councilChanged()
 
   return draft.data
@@ -215,6 +220,7 @@ export async function prepareCouncilOffer(
 
 export async function assertCouncilOffer(scope: CouncilScope, invite: CouncilInvite) {
   const available = await eligibleOffer(scope, invite, new Date())
+
   if (!available || (available.source.question.revision ?? 0) !== invite.revision)
     throw councilChanged()
 }
@@ -222,6 +228,7 @@ export async function assertCouncilOffer(scope: CouncilScope, invite: CouncilInv
 export async function dismissCouncilOffer(scope: CouncilScope, invite: CouncilInvite) {
   if (!(await getTeamMembership(scope.userId, scope.teamId))) throw councilChanged()
   const source = await pendingTradeoff(scope, invite, new Date())
+
   if (!source || (source.question.revision ?? 0) !== invite.revision) throw councilChanged()
   const { sessionId } = invite
 
