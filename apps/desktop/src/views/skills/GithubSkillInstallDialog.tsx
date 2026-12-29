@@ -14,11 +14,7 @@ import {
   requestedSkill,
 } from '../../mexerica/team-skills/pastedSkillRequest'
 
-import {
-  initialInstallSelection,
-  MAX_INSTALL_NAMES,
-  previewSourceLabel,
-} from './githubSkillInstall'
+import { installableNames, MAX_INSTALL_NAMES, previewSourceLabel } from './githubSkillInstall'
 import { SkillImportResults } from './SkillImportResults'
 
 import type { SkillImportResult } from './SkillImportResults'
@@ -96,7 +92,13 @@ function InstallDialog({ teamId, scope, disabled, onInstalled }: DialogProps) {
       const result = await api.teamSkillsGithubPreview(teamId, request.source, scope)
 
       setPreview({ ...result, source: request.source, requested: request.name })
-      setSelected(initialInstallSelection(result, request.name))
+      setSelected(
+        request.name
+          ? requestedSkill(result, request.name) === 'ready'
+            ? [request.name]
+            : []
+          : installableNames(result),
+      )
     })
   }
 
@@ -168,7 +170,7 @@ function InstallDialog({ teamId, scope, disabled, onInstalled }: DialogProps) {
                 <Button
                   type="button"
                   size="sm"
-                  disabled={disabled || pending || !preview || selected.length === 0}
+                  disabled={pending || !preview || selected.length === 0}
                   onClick={() => preview && void install(preview)}
                 >
                   {t('Install')}
@@ -195,7 +197,7 @@ function InstallDialog({ teamId, scope, disabled, onInstalled }: DialogProps) {
                 setSource(value)
                 reset()
               }}
-              onFind={() => void find()}
+              onFind={() => find()}
               onChoose={(next) => preview && choose(preview, next)}
             />
           )}

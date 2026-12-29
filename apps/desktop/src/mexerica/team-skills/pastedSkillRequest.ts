@@ -5,8 +5,9 @@ type RequestedSkill = 'missing' | 'ambiguous' | 'unavailable' | 'ready'
 
 const COMMAND =
   /^npx[ \t]+skills[ \t]+add[ \t]+([^ \t]+)[ \t]+--skill[ \t]+([A-Za-z0-9][A-Za-z0-9._-]{0,127})$/
-const GITHUB_SOURCE =
-  /^(?:github:|(?:https?:\/\/)?(?:www\.)?github\.com\/)?[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}(?:\/[A-Za-z0-9._%~-]+)*\/?(?:#[A-Za-z0-9._\/-]+)?$/
+const GITHUB_PREFIX = /^(?:https?:\/\/)?(?:www\.)?github\.com\//
+const SOURCE_PATH =
+  /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}(?:\/[A-Za-z0-9._%~-]+)*\/?(?:#[A-Za-z0-9._/-]+)?$/
 
 export function parsePastedSkillRequest(raw: string): Locator | null {
   const input = raw.trim()
@@ -16,7 +17,10 @@ export function parsePastedSkillRequest(raw: string): Locator | null {
   const source = match?.[1]
   const name = match?.[2]
 
-  if (!source || !name || source.length > 500 || !GITHUB_SOURCE.test(source)) return null
+  if (!source || !name || source.length > 500) return null
+  const path = source.replace(/^github:/, '').replace(GITHUB_PREFIX, '')
+
+  if (!SOURCE_PATH.test(path)) return null
 
   return { source, name }
 }
