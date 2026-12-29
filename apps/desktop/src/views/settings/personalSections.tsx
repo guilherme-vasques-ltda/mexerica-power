@@ -12,6 +12,7 @@ import { ComposerSendKeyPreference } from '../../mexerica/settings/ComposerSendK
 import { MentionModelsPreference } from '../../mexerica/settings/MentionModelsPreference'
 import { MobileSimulatorPreference } from '../../mexerica/settings/MobileSimulatorPreference'
 import { SidebarCountersPreference } from '../../mexerica/settings/SidebarCountersPreference'
+import { ReturnReminderPreference } from '../../mexerica/return-reminder/ReturnReminderPreference'
 import { WhereYouLeftOffPreference } from '../../mexerica/settings/WhereYouLeftOffPreference'
 import { StylePicker } from '../../mexerica/theme/StylePicker'
 import { AuditLogView } from '../AuditLogView'
@@ -129,6 +130,7 @@ export function AppearanceSection({
       {children}
       <SidebarCountersPreference />
       <WhereYouLeftOffPreference />
+      <ReturnReminderPreference />
       <MentionModelsPreference />
       <ComposerSendKeyPreference />
       <MobileSimulatorPreference />

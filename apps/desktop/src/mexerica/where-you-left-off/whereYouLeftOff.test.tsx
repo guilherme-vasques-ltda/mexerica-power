@@ -275,3 +275,41 @@ test('the Appearance switch starts on and saves the choice on this device', asyn
   assert.equal(control.getAttribute('aria-checked'), 'false')
   assert.equal(dom.localStorage.getItem('mexerica.whereYouLeftOff.shown'), 'off')
 })
+
+test('a private return reminder works without new messages or the return summary', async () => {
+  const { saveReminder } = await import('../return-reminder/store')
+  const { useReturnReminderCard } = await import('../return-reminder/ReturnReminderCard')
+  const scope = { userId: 'u1', teamId: 'team', sessionId: 's1' }
+
+  function ReminderHost({ visible }: { visible: boolean }) {
+    return useReturnReminderCard(scope, visible)
+  }
+
+  const changeFocus = (on: boolean) =>
+    act(async () => {
+      focused = on
+      dom.dispatchEvent(new dom.Event(on ? 'focus' : 'blur'))
+      await Promise.resolve()
+    })
+
+  await act(async () => {
+    setWhereYouLeftOff(false)
+    await saveReminder(scope, 'Check the shipping quote', null, clock)
+    root.render(createElement(ReminderHost, { visible: true }))
+  })
+  assert.equal(card(), null)
+  await changeFocus(false)
+  clock += 29 * MINUTE
+  await changeFocus(true)
+  assert.equal(card(), null)
+  await changeFocus(false)
+  clock += 30 * MINUTE
+  await changeFocus(true)
+  assert.match(card()?.textContent ?? '', /Check the shipping quote/)
+  await act(() => button('Dismiss').click())
+  assert.equal(card(), null)
+  await changeFocus(false)
+  clock += 30 * MINUTE
+  await changeFocus(true)
+  assert.equal(card(), null)
+})
