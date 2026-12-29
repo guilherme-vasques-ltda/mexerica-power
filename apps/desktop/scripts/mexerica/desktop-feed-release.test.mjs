@@ -172,6 +172,7 @@ test('signing refuses a receipt when the comparison with the previous approval c
     run: '20',
     digest: '8'.repeat(64),
     files: ['tools.mjs'],
+    undone: ['temporary.yml'],
   }
   const { dir, key, trust, receipt, approval } = await signing(t, { ...cut, previousTools })
 
@@ -179,6 +180,7 @@ test('signing refuses a receipt when the comparison with the previous approval c
     { ...previousTools, run: '21' },
     { ...previousTools, digest: '9'.repeat(64) },
     { ...previousTools, files: [] },
+    { ...previousTools, undone: [] },
     undefined,
   ]) {
     await assert.rejects(

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { desktopReceiptAttempt, desktopToolsApproval } from './desktop-feed-approval.mjs'
@@ -30,7 +34,8 @@ const git = (args) => {
   if (args[0] === 'rev-list') return Buffer.from(`${head}\n${base}\n`)
   assert.ok(args.includes('.github/workflows/**'))
   assert.equal(args.includes('apps/desktop/src/**'), false)
-  assert.deepEqual(args.slice(args.indexOf('--') - 2, args.indexOf('--')), [base, head])
+  if (args[0] === 'log') assert.equal(args.at(args.indexOf('--') - 1), `${base}..${head}`)
+  else assert.deepEqual(args.slice(args.indexOf('--') - 2, args.indexOf('--')), [base, head])
 
   return Buffer.from(args.includes('--name-only') ? `${changed}\0` : 'the exact scoped patch')
 }
@@ -70,6 +75,7 @@ test('approval comparison uses the last protected run, including an approved fai
     run: '79',
     digest,
     files: [changed],
+    undone: [],
   })
   await assert.rejects(
     desktopToolsApproval({ ...input, bootstrap: head }),
@@ -97,7 +103,8 @@ test('retrying an older release does not hide a change undone after the newer on
   const compared = []
   const compare = (args) => {
     if (args[0] === 'rev-list') return Buffer.from(`${head}\n${newer}\n${base}\n`)
-    compared.push(args.at(args.indexOf('--') - 2))
+    if (args[0] === 'log') assert.equal(args.at(args.indexOf('--') - 1), `${newer}..${head}`)
+    else compared.push(args.at(args.indexOf('--') - 2))
 
     return Buffer.from('')
   }
@@ -110,6 +117,51 @@ test('refusing the retry of an approved failed release keeps it as the baseline'
   const { input } = history({ 79: [job(79, 2, false), job(79, 1)] })
 
   assert.equal((await desktopToolsApproval(input)).run, '79')
+})
+
+test('a workflow merged and removed since the last approval still shows in the receipt', async (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'desktop-approval-'))
+
+  t.after(() => rmSync(cwd, { force: true, recursive: true }))
+  const run = (args) => execFileSync('git', args, { cwd })
+  const commit = (...args) =>
+    run([
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@example.com',
+      '-c',
+      'commit.gpgsign=false',
+      ...args,
+    ])
+  const file = '.github/workflows/temporary.yml'
+
+  run(['init', '-q', '-b', 'main'])
+  mkdirSync(join(cwd, '.github/workflows'), { recursive: true })
+  writeFileSync(join(cwd, changed), 'first\n')
+  run(['add', '.'])
+  commit('commit', '-qm', 'base')
+  const sha = run(['rev-parse', 'HEAD']).toString().trim()
+
+  run(['switch', '-qc', 'side'])
+  writeFileSync(join(cwd, file), 'temporary\n')
+  run(['add', '.'])
+  commit('commit', '-qm', 'add')
+  run(['switch', '-q', 'main'])
+  commit('merge', '-q', '--no-ff', '-m', 'merge', 'side')
+  run(['rm', '-q', file])
+  writeFileSync(join(cwd, changed), 'second\n')
+  commit('commit', '-qam', 'remove')
+  const approval = await desktopToolsApproval({
+    ...history().input,
+    get: async () => ({ workflow_runs: [] }),
+    bootstrap: sha,
+    head: run(['rev-parse', 'HEAD']).toString().trim(),
+    git: run,
+  })
+
+  assert.deepEqual(approval.files, [changed])
+  assert.deepEqual(approval.undone, [file])
 })
 
 test('the baseline is found past the first page of releases', async () => {
@@ -131,6 +183,7 @@ test('a first publication needs a full, explicit, first-parent comparison point'
     run: 'bootstrap',
     digest,
     files: [changed],
+    undone: [],
   })
   await assert.rejects(
     desktopToolsApproval({ ...input, bootstrap: 'c'.repeat(40) }),

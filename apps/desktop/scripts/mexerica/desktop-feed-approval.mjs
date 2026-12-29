@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import paths from './desktop-feed-approval-paths.json' with { type: 'json' }
 
 const WORKFLOW = 'mexerica-envio-desktop.yml'
-const PUBLICATION_JOB = 'Sign and publish the approved Desktop update'
+export const PUBLICATION_JOB = 'Sign and publish the approved Desktop update'
 const SHA = /^[a-f0-9]{40}$/u
 const ID = /^[1-9]\d{0,19}$/u
 const PAGE_SIZE = 100
@@ -60,15 +60,19 @@ function diffTools(base, head, git) {
   const diff = ['diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-color']
   const range = [base, head, '--', ...paths]
   const patch = git([...diff, '--binary', ...range])
-  const files = git([...diff, '--name-only', '-z', ...range])
-    .toString('utf8')
-    .split('\0')
-    .filter(Boolean)
+  const names = (args) =>
+    [...new Set(git(args).toString('utf8').split('\0').filter(Boolean))].sort()
+  const files = names([...diff, '--name-only', '-z', ...range])
+  // The diff compares only both ends; a file added and removed in between shows only in the log.
+  const log = ['log', '--first-parent', '-m', '--no-renames', '--format=', '--name-only', '-z']
+  const undone = names([...log, `${base}..${head}`, '--', ...paths]).filter(
+    (file) => !files.includes(file),
+  )
 
-  if (files.some((file) => !/^[A-Za-z0-9/_.-]{1,300}$/u.test(file)))
+  if ([...files, ...undone].some((file) => !/^[A-Za-z0-9/_.-]{1,300}$/u.test(file)))
     throw new Error('Cannot represent the changed Desktop release paths in the receipt')
 
-  return { files, digest: createHash('sha256').update(patch).digest('hex') }
+  return { files, undone, digest: createHash('sha256').update(patch).digest('hex') }
 }
 
 export async function desktopToolsApproval({
