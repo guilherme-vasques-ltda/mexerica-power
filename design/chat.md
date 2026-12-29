@@ -95,3 +95,11 @@ Quando o servidor permitir, a menção identifica o Agente pelo responsável. **
 Na conversa editável, o número de um indicador tem a ação **Citar**. Clique ou use o teclado para levar nome, valor e contexto disponível à caixa de mensagem, mantendo o rascunho. Em uma mesma resposta, gráficos de linha, área e barras com dias completos e únicos acompanham a mesma data. Sem data correspondente, não destaque outro valor. A tabela continua disponível.
 
 Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.
+
+### Conferir o pedido inicial e as imagens no resumo do Trabalho
+
+**Ver pedido inicial** abre o texto visível do primeiro pedido em um diálogo. Só aparece em Trabalhos próprios no Desktop. O pedido é lido sob demanda do início da conversa, mesmo que a janela do histórico mostre apenas o final. Quando o aplicativo não consegue confirmar o começo e a autoria, ele informa que o pedido está indisponível.
+
+Em **Entregas**, **Ver** abre uma imagem no visualizador já usado pela conversa. O clique no nome continua sendo **Baixar**. Escape volta ao mesmo ponto do resumo e o foco retorna a **Ver**. Se uma imagem venceu, o aviso mantém o resumo aberto.
+
+**Álbum de imagens** reúne as entregas confirmadas do Trabalho e das subtarefas diretas. As imagens aparecem por conversa de origem, com **Novo** para o que chegou desde a visita anterior. **Carregar mais** busca a próxima página. **Abrir conversa** leva à origem daquele grupo, e **Ver** abre a imagem em tamanho maior.
