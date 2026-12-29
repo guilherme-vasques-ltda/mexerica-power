@@ -411,6 +411,7 @@ test('a tool approval that could not be sent keeps nothing', async () => {
       request: form('tool-approval:w', {
         category: 'tool-approval',
         questions: undefined,
+        approvalTitle: 'Delete repository',
         toolCallId: 'call',
       }),
     },

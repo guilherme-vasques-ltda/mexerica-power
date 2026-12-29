@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Eye, EyeOff } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { useContext, useState } from 'react'
 
 import { api } from '../../api'
@@ -14,11 +14,17 @@ import { SecretDone } from '../../components/agent/panel/SecretDone'
 import { useQuestionChange } from '../../components/agent/panel/useQuestionChange'
 import { useSavedReply } from '../../components/agent/panel/useSavedReply'
 import { Button } from '../../components/ui/button'
-import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { vaultItemsQuery, vaultStatusQuery } from '../../lib/query/vault'
+import { AgentReason } from '../pocket/AgentReason'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketError, PocketFacts } from '../pocket/PocketFacts'
+import { PocketLine } from '../pocket/PocketLine'
+import { SecretInput } from '../pocket/SecretInput'
+import { keyService, secretTitle } from '../pocket/secretTitle'
 import { requestSettingsSection } from '../settings-link/openSettings'
 import { isVaultConfirmDeclined } from '../vault-confirm-contract'
 
@@ -59,15 +65,13 @@ export function VaultSecretCard({
     refetchInterval: (query) => (vaultIsOn(query.state.data) === false ? 3_000 : false),
   })
   const vaultOff = vaultIsOn(vaultStatus.data) === false
-  const saveLabel = replaces ? t('Replace') : t('Save')
   const [value, setValue] = useState('')
-  const [revealed, setRevealed] = useState(false)
   const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
   const card = { toolCallId, requestId, question: reason, secretName: name }
   const reply = useSavedReply(ctx, card)
 
   // What was typed was for the question as it read then.
-  const { box, changed, onAnswering } = useQuestionChange<HTMLFormElement>(
+  const { box, changed, onAnswering } = useQuestionChange<HTMLDivElement>(
     ctx,
     card,
     value !== '' || reply.held,
@@ -117,9 +121,9 @@ export function VaultSecretCard({
 
   if (cancelled === 'yes')
     return (
-      <div data-tool-call-id={toolCallId} className="text-[12px] text-tertiary">
+      <PocketLine end="refused" data-tool-call-id={toolCallId}>
         {t('Dismissed. It carries on without an answer.')}
-      </div>
+      </PocketLine>
     )
   if (saved || refused || state === 'closed')
     return (
@@ -128,113 +132,98 @@ export function VaultSecretCard({
         saved={saved || refused ? t('Saved to the Vault.') : undefined}
       />
     )
+  const failed = save.isError && !isVaultConfirmDeclined(save.error)
+  const saveLabel = replaces ? t('Replace') : t('Save to the Vault')
+  const notNow = ctx?.dismiss && (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={!interactive || save.isPending}
+      onClick={() => {
+        setCancelled('sending')
+        void ctx.dismiss?.(card).then((ok) => setCancelled(ok ? 'yes' : 'no'))
+      }}
+    >
+      {t('Not now')}
+    </Button>
+  )
 
   return (
-    <form
+    <PocketCard
       ref={box}
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
-      className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (canType && value && !save.isPending) void submit()
-      }}
+      title={secretTitle(name, conversation?.name)}
+      why={reason && <AgentReason text={reason} />}
+      note={
+        <>
+          <Lock aria-hidden className="me-1 inline size-3.5 align-[-2px]" />
+          {t('Never shown in the chat or to the AI.')}
+        </>
+      }
+      details={
+        <PocketFacts
+          facts={[
+            [t('Name in the Vault'), <code key="name">{name}</code>],
+            [t('Where it is kept'), t('Saves to your Vault, encrypted on this computer.')],
+            [
+              t('Who can use it'),
+              t(
+                'You can use it. Bots need access to this item on their computer. Manage access in Settings › Vault.',
+              ),
+            ],
+          ]}
+        />
+      }
     >
-      <div className="flex items-center gap-2 border-b border-line-control/60 px-4 py-3 text-[13.5px] font-medium text-main">
-        <span aria-hidden className="size-2 rounded-full bg-status-warning" />
-        {t('Save a secret to the Vault')}
-      </div>
-      <div className="flex flex-col gap-1 px-4 pt-3 text-[12.5px] text-secondary">
-        {conversation?.name && <div>{t('Requested in {name}', { name: conversation.name })}</div>}
-        <div>{t('Saves to your Vault, encrypted on this computer.')}</div>
-        <div>
-          {t(
-            'You can use it. Bots need access to this item on their computer. Manage access in Settings › Vault.',
-          )}
-        </div>
-        {reason && <div className="mt-1 font-mono text-[12px] text-tertiary"># {reason}</div>}
-        {changed && <QuestionChanged className="mt-2" />}
-        <label className="mb-3 mt-2 flex items-center gap-2">
-          <span className="shrink-0 font-mono text-[13px] text-main">{name} =</span>
-          <InputGroup
-            render={<span />}
-            className="flex min-w-0 flex-1 items-center rounded-md border border-line-control bg-surface focus-within:border-line-focus"
-          >
-            <InputGroupInput
-              type={revealed ? 'text' : 'password'}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={name}
-              placeholder={t('Paste the value')}
-              value={value}
-              disabled={!canType || save.isPending}
-              onChange={(event) => {
-                onAnswering()
-                setValue(event.target.value)
-              }}
-              className="px-2.5 py-1.5 font-mono text-[12.5px] text-main"
-            />
-            <button
-              type="button"
-              aria-pressed={revealed}
-              aria-label={revealed ? t('Hide values') : t('Reveal values')}
-              onClick={() => setRevealed((shown) => !shown)}
-              className="px-2 text-tertiary hover:text-secondary"
-            >
-              {revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </InputGroup>
-        </label>
-        {vaultOff && (
-          <div
-            role="status"
-            className="-mt-1 mb-3 flex items-center gap-2 text-[12px] text-status-warning"
-          >
-            <span className="min-w-0 flex-1">
-              {t('The Vault is not on for this computer yet. Turn it on, then save here.')}
-            </span>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => requestSettingsSection('account.vault')}
-            >
+      {changed && <QuestionChanged className="mb-3" />}
+      {vaultOff ? (
+        <div role="status">
+          <p className="text-[13px] text-secondary">
+            {t('First, turn on the Vault. What you save in it stays encrypted on this computer.')}
+          </p>
+          <PocketActions>
+            <Button type="button" size="sm" onClick={() => requestSettingsSection('account.vault')}>
               {t('Turn on the Vault')}
             </Button>
-          </div>
-        )}
-        {replaces && (
-          <div role="status" className="-mt-1 mb-3 text-[12px] text-status-warning">
-            {t(
-              'A secret with this name already exists; saving replaces its value on all of its devices.',
-            )}
-          </div>
-        )}
-      </div>
-      <div className="flex items-center justify-between gap-2 border-t border-line-control/60 px-4 py-2.5">
-        <span className="text-[11.5px] text-tertiary">
-          {t('Never shown in the chat or to the AI.')}
-        </span>
-        <span className="flex gap-2">
-          {ctx?.dismiss && (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={!interactive || save.isPending}
-              onClick={() => {
-                setCancelled('sending')
-                void ctx.dismiss?.(card).then((ok) => setCancelled(ok ? 'yes' : 'no'))
-              }}
-            >
-              {t('Cancel')}
-            </Button>
+            {notNow}
+          </PocketActions>
+        </div>
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (canType && value && !save.isPending) void submit()
+          }}
+        >
+          <SecretInput
+            label={keyService(name) ?? name}
+            value={value}
+            disabled={!canType || save.isPending}
+            onValue={(next) => {
+              onAnswering()
+              setValue(next)
+            }}
+          />
+          {replaces && (
+            <p role="status" className="mt-2 text-[12.5px] text-secondary">
+              {t(
+                'A secret with this name already exists; saving replaces its value on all of its devices.',
+              )}
+            </p>
           )}
-          <Button type="submit" size="sm" disabled={!canType || !value || save.isPending}>
-            {save.isPending ? t('Saving…') : saveLabel}
-          </Button>
-        </span>
-      </div>
-    </form>
+          {failed && (
+            <PocketError>{t('Could not save it. What you typed is still here.')}</PocketError>
+          )}
+          <PocketActions>
+            <Button type="submit" size="sm" disabled={!canType || !value || save.isPending}>
+              {save.isPending ? t('Saving…') : failed ? t('Try again') : saveLabel}
+            </Button>
+            {notNow}
+          </PocketActions>
+        </form>
+      )}
+    </PocketCard>
   )
 }

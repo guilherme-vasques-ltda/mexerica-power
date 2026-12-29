@@ -5,7 +5,7 @@ import { useMemo } from 'react'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { isBotRow } from '../../lib/agentAvatarChoices'
-import { waitingInputRequests } from '../../lib/agentInputRequests'
+import { waitingInputRequests, waitingKey } from '../../lib/agentInputRequests'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
@@ -89,6 +89,7 @@ export function nativeTask(
 export function useNativeTasks(teamId: string): Map<string, AreaTask[]> {
   const sessions = useAgentSessions(teamId).data
   const live = useAgentRuntimeStates()
+  const waiting = waitingKey(sessions ?? [])
 
   return useMemo(() => {
     const byProject = new Map<string, AreaTask[]>()
@@ -113,7 +114,9 @@ export function useNativeTasks(teamId: string): Map<string, AreaTask[]> {
     }
 
     return byProject
-  }, [sessions, live])
+    // `waiting` is not read here, but a snooze that ends changes what a task says.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessions, live, waiting])
 }
 
 /** Capy connections the person tied to a Mexerica project; only they show here. */

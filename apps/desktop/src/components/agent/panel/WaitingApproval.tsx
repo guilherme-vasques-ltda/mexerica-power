@@ -3,6 +3,8 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useState } from 'r
 
 import { api } from '../../../api'
 import { locale } from '../../../i18n'
+import { isNameless, whatItAsks } from '../../../mexerica/approvals/what-it-asks'
+import { ApprovalCard } from '../../../mexerica/approvals/ApprovalCard'
 import { approvalMarks } from '../../../mexerica/outside-signals/approval-marks'
 import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
 import { useToolApproval } from '../../channels/useToolApproval'
@@ -40,14 +42,16 @@ export function WaitingApproval({
   others: number
   onDrawn: WaitingCardDrawn
 }) {
-  const { sessionId = '', teamId = '' } = useContext(CardConversationContext) ?? {}
+  const { sessionId = '', teamId = '', name } = useContext(CardConversationContext) ?? {}
   const { waitId, toolCallId, toolName, explainable } = card
   const reply = useToolApproval(sessionId, toolCallId, teamId, waitId)
   const answered = reply.sending || Boolean(reply.result?.ok)
   const [details, setDetails] = useState<ToolApprovalDetails>()
   const call = details?.call
   // A long input arrives cut, as text: nobody approves what they cannot see whole.
-  const drawn = call && typeof call.input !== 'string' && (!reply.result?.ok || reply.result.late)
+  const open = !reply.result?.ok || reply.result.late
+  const whole = call && typeof call.input !== 'string'
+  const drawn = details && open
 
   // Each read of the conversation brings a new `card`, so details that did not come are asked again.
   useEffect(() => {
@@ -78,6 +82,26 @@ export function WaitingApproval({
   const loadNativeCuaSummary = useCallback(() => Promise.resolve(details?.summary), [details])
 
   if (!drawn) return null
+  if (!whole)
+    return (
+      <ApprovalCard
+        data-tool-call-id={toolCallId}
+        name={name}
+        action={
+          whatItAsks({
+            title: call?.title ?? card.action?.title,
+            description: card.action?.description,
+          }).action
+        }
+        known={false}
+        partial
+        status={<ApprovalReplyStatus {...reply} />}
+        disabled={reply.sending}
+        answered={reply.result?.ok}
+        onDeny={() => void reply.decide('reject')}
+        onAskAgain={card.askAgain ? () => void reply.decide('again') : undefined}
+      />
+    )
 
   return (
     <AuthorizationActionContext.Provider
@@ -88,6 +112,7 @@ export function WaitingApproval({
         activeToolCallId: answered ? null : toolCallId,
         decide: (_id, choice) => void reply.decide(choice === 'once' ? 'allow' : 'reject'),
         loadNativeCuaSummary,
+        problem: !answered && <ApprovalReplyStatus {...reply} />,
         explain: (id) => api.agentExplainToolApproval(sessionId, id, teamId, locale),
       }}
     >
@@ -100,16 +125,17 @@ export function WaitingApproval({
             toolCallId,
             toolName,
             state: 'approval-requested',
-            input: call.input ?? { title: call.title },
+            input: call.input ?? (isNameless(call.title) ? undefined : { title: call.title }),
             approval: {
               id: waitId,
+              title: call.title,
               ...(details.summary && { hasNativeCuaSummary: true }),
               ...(explainable && { explainable: true }),
               ...approvalMarks(call),
             },
           }}
         />
-        <ApprovalReplyStatus {...reply} />
+        {answered && <ApprovalReplyStatus {...reply} />}
       </div>
     </AuthorizationActionContext.Provider>
   )

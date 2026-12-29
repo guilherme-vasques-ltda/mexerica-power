@@ -46,7 +46,8 @@ test('a server that does not say where a row goes shares nothing', () => {
     sharedListing([row('a', ACTIVE), row('old', undefined, ACTIVE)], 'active'),
     undefined,
   )
-  assert.equal(sharedListing([], 'active'), undefined)
+  // An empty list has nothing to say, and no filter finds more in it.
+  assert.deepEqual(sharedListing([], 'active'), { rows: [], complete: true })
   assert.equal(sharedListing(undefined, 'active'), undefined)
 })
 

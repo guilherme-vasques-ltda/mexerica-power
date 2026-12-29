@@ -36,7 +36,15 @@ internal data class KeptSend(
     val files: List<KeptFile> = emptyList(),
     /** The files' place on the server, to go on from the parts already there. */
     val transfer: AttachmentTransfers.Intent? = null,
-)
+) {
+    companion object {
+        /**
+         * The turn a message starts: the same on every try, and never the message's own id. The server stores the
+         * reply under the turn's id, and one id holds one message, so sharing it lost the reply.
+         */
+        fun turnId(messageId: String) = "$messageId-turn"
+    }
+}
 
 /** One account's kept messages, the team it was last on, and what its server said it supports. */
 @Serializable

@@ -238,7 +238,7 @@ struct ConversationView: View {
 
     private var activity: some View {
         VStack(spacing: 0) {
-            if let berga = bergaChat {
+            if let berga = bergaChat, session.isStreaming || berga.waiting.hasDetails || !berga.stateUnreported {
                 BergaChatActivity(berga: berga, responding: session.isStreaming)
             }
             if showsTranscript, !session.isNew, !session.fromDevice {

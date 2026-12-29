@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { replaceEqualDeep } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 
 import { acceptRuntimeSnapshot } from './runtimeExecution.ts'
@@ -41,7 +43,8 @@ export function publishRuntimeStates(states: Iterable<readonly [string, RuntimeE
         : reading
     const selected = acceptRuntimeSnapshot(current, state)
 
-    if (selected === current) continue
+    // A poll repeats an unchanged state as a new object; keeping the old one redraws nothing.
+    if (current && replaceEqualDeep(current, selected) === current) continue
     next.set(sessionId, selected)
     changed = true
   }

@@ -12,7 +12,7 @@ import type { LocalSessionSource } from '../../shared/types/app-types.ts'
 import type { CloudCliProvider } from '../lib/cloudCli.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentAuditListArgs, AgentMemoryScope } from './agent-audit-types.ts'
-import type { ToolApprovalIdentity, DecisionAnswer } from './agent-chat-types'
+import type { ToolApprovalChoice, ToolApprovalIdentity, DecisionAnswer } from './agent-chat-types'
 import type { CreateAgentTriggerInput, UpdateAgentTriggerInput } from './agent-trigger-types.ts'
 import type {
   AgentCredentialSelection,
@@ -36,7 +36,7 @@ export const agentApi = {
     sessionId: string,
     toolCallId: string,
     teamId: string | undefined,
-    decision: 'allow' | 'reject',
+    decision: ToolApprovalChoice,
     identity?: ToolApprovalIdentity,
   ) => window.api.agentDecideToolApproval(sessionId, toolCallId, teamId, decision, identity),
   agentSnoozeDecision: (
@@ -96,8 +96,8 @@ export const agentApi = {
     agentRuntime: AgentProvider
     withChildren?: boolean
   }) => window.api.agentImportLocalSession(args),
-  agentGetSessionConfig: (sessionId: string, teamId: string) =>
-    window.api.agentGetSessionConfig(sessionId, teamId),
+  agentGetSessionConfig: (sessionId: string, teamId: string, writing?: boolean) =>
+    window.api.agentGetSessionConfig(sessionId, teamId, writing),
   agentGetConversationParticipants: (sessionId: string, teamId?: string) =>
     window.api.agentGetConversationParticipants(sessionId, teamId),
   agentInviteConversationParticipants: (

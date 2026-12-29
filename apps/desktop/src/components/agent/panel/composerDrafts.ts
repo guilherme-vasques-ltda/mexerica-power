@@ -79,7 +79,7 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
   }
 }
 
-function read(storage: Storage | undefined): DraftStore {
+function read(storage: Pick<Storage, 'getItem'> | undefined): DraftStore {
   try {
     const parsed = JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null') as {
       owner?: unknown
@@ -210,4 +210,16 @@ export function saveComposerDraft(
     .slice(0, MAX_DRAFTS)
 
   write(storage, { owner: store.owner, drafts: Object.fromEntries(kept) })
+}
+
+/** A draft written by another window while this one waits for a connector. */
+export function composerDraftStorageChanged(event: StorageEvent, key: string) {
+  if (event.key === null) return true
+  if (event.key !== STORAGE_KEY) return false
+  const old = read({ getItem: () => event.oldValue })
+  const next = read({ getItem: () => event.newValue })
+
+  return (
+    old.owner !== next.owner || JSON.stringify(old.drafts[key]) !== JSON.stringify(next.drafts[key])
+  )
 }

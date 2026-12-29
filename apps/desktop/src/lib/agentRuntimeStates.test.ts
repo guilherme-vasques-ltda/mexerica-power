@@ -3,7 +3,12 @@ import test from 'node:test'
 
 import { selectClientToolDispatch } from '../components/agent/panel/clientToolRequests.ts'
 
-import { publishRuntimeStates, runtimeStateOf } from './agentRuntimeStates.ts'
+import {
+  getRuntimeStates,
+  publishRuntimeStates,
+  runtimeStateOf,
+  subscribeRuntimeStates,
+} from './agentRuntimeStates.ts'
 
 import type { Tab } from '../components/agent/panel/model.ts'
 import type { RuntimeExecution } from './runtimeExecution.ts'
@@ -91,4 +96,50 @@ test('a snapshot without commands keeps the ones the session already has', () =>
 
   assert.equal(runtimeStateOf(session)?.revision, 2)
   assert.deepEqual(runtimeStateOf(session)?.commands, help)
+})
+
+// Every list poll sends each session's state again: telling readers about an unchanged one
+// redrew the sidebar, the panel and the open chat every 4 seconds.
+test('a poll that repeats a state tells nobody, and any difference in it still does', () => {
+  const session = 'same-again'
+  const waiting = (): RuntimeExecution => ({
+    schemaVersion: 2,
+    state: 'active',
+    epoch: 'e',
+    revision: 4,
+    requests: [structuredClone(request)],
+    tools: [{ id: 't', terminal: { terminalId: 'x', output: 'one', status: 'running' } }],
+    actions: { send: true, cancel: true, steer: false },
+  })
+  let told = 0
+  const stop = subscribeRuntimeStates(() => told++)
+  const publish = (state: RuntimeExecution) => {
+    publishRuntimeStates([[session, state]])
+
+    return told
+  }
+
+  assert.equal(publish(waiting()), 1)
+  const kept = runtimeStateOf(session)
+  const all = getRuntimeStates()
+
+  assert.equal(publish(waiting()), 1)
+  assert.equal(runtimeStateOf(session), kept)
+  assert.equal(getRuntimeStates(), all)
+
+  const changes: Partial<RuntimeExecution>[] = [
+    { revision: 5 },
+    { revision: 5, tools: [{ id: 't', terminal: { terminalId: 'x', status: 'exited' } }] },
+    { revision: 5, tools: [] },
+    { revision: 5, requests: undefined },
+    { revision: 5, epoch: 'f' },
+  ]
+
+  for (const [index, change] of changes.entries()) {
+    const next = { ...waiting(), ...change }
+
+    assert.equal(publish(next), index + 2, JSON.stringify(change))
+    assert.equal(runtimeStateOf(session), next)
+  }
+  stop()
 })

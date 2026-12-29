@@ -8,6 +8,8 @@ import { FileStatusIcon } from '../../views/github-repo/FileStatusIcon.tsx'
 import { changedFileAnchor } from '../../views/github-repo/fileTree.ts'
 
 import { DiffFileBody } from './DiffFileBody.tsx'
+import { diffBodyHeight } from './diffModel.ts'
+import { useDrawnNearScreen } from './useDrawnNearScreen.ts'
 
 import type { ChangedFileView } from '../project-workspaces/contract.ts'
 import type { TurnChangesLayout } from './preference.ts'
@@ -17,16 +19,20 @@ export function DiffFile({
   layout,
   colorBlind,
   draftKey,
+  drawAtOnce,
 }: {
   file: ChangedFileView
   layout: TurnChangesLayout
   colorBlind: boolean
   draftKey?: string
+  drawAtOnce: boolean
 }) {
   const status = file.status === 'deleted' ? 'removed' : file.status
+  const { ref, drawn } = useDrawnNearScreen(drawAtOnce || !file.patch)
 
   return (
     <Collapsible.Root
+      ref={ref}
       defaultOpen
       id={changedFileAnchor(file.path)}
       className="shrink-0 scroll-mt-3 overflow-hidden rounded-lg border border-line-control/80 bg-surface-sheet"
@@ -66,7 +72,11 @@ export function DiffFile({
             {t('Renamed from')} <span className="break-all font-mono">{file.previousPath}</span>
           </div>
         )}
-        <DiffFileBody file={file} layout={layout} colorBlind={colorBlind} draftKey={draftKey} />
+        {drawn ? (
+          <DiffFileBody file={file} layout={layout} colorBlind={colorBlind} draftKey={draftKey} />
+        ) : (
+          <div style={{ height: diffBodyHeight(file.patch, layout) }} />
+        )}
       </Collapsible.Panel>
     </Collapsible.Root>
   )

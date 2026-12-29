@@ -18,13 +18,15 @@ const CATEGORY = 'infrastructure'
  * and on one with no provider that takes them and no account left to remove.
  */
 export function useBoxAccountsCard(teamId: string, matches: (words: string) => boolean) {
-  const state = useBoxAccounts(teamId).data ?? null
+  const read = useBoxAccounts(teamId)
+  const state = read.data ?? null
   const [open, setOpen] = useState(false)
   const offered = state !== null && (state.providers.length > 0 || state.accounts.length > 0)
   const shown = offered && matches(`${boxAccountsName()} cloud box ${boxAccountsDescription()}`)
 
   return {
     teamId,
+    read,
     state,
     open: open && state !== null,
     setOpen,

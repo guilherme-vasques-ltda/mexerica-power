@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
-import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { normalizeDirectChatUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 
 import { decisionReplyOf } from './decision-reply'
 
@@ -66,7 +66,7 @@ export function queuedChatContext(
   const diagramId = c.req.header('X-Atlas-Diagram-Id')?.trim()
   const capabilities = body.clientCapabilities
   const chartTypes = normalizeClientChartTypes(capabilities?.chartTypes)
-  const uiCatalog = normalizeClientUiCatalog(capabilities?.uiCatalog)
+  const uiCatalog = normalizeDirectChatUiCatalog(capabilities?.uiCatalog)
   const decisionReplyTo = decisionReplyOf(body)
 
   return {

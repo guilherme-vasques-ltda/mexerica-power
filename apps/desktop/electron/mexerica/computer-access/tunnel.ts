@@ -2,8 +2,6 @@
 // Standing-access wiring for a computer's tunnel (MEP-393): the switches in
 // the status, the instances method that changes them, and the Mac-side gates
 // on the tool streams. Shared by the Desktop and the CLI host.
-import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
-
 import {
   announceStopMarks,
   computerAccessAllows,
@@ -45,14 +43,17 @@ export function withComputerAccessTunnel(
   }
 }
 
-/** The tool streams with the Mac-side standing-access gates installed. */
+/**
+ * The tool streams with the Mac-side standing-access gates installed. No terminal: it opens in a
+ * Desktop window's dock, which this host does not have.
+ */
 export function gatedToolStreams(
   bundleRoot: string,
   ask: (() => void) | undefined,
   platform: Parameters<typeof localToolStreams>[2],
   dataDir: string,
   humanHolds: () => boolean,
-): Partial<Pick<TunnelClientDeps, 'connectExec' | 'connectCua' | 'connectTerminal'>> {
+): Partial<Pick<TunnelClientDeps, 'connectExec' | 'connectCua'>> {
   const gate = (kind: 'screen' | 'apps' | 'terminal', chat = false) =>
     computerAccessAllows(readComputerAccess(dataDir), kind, humanHolds(), chat)
 
@@ -71,12 +72,6 @@ export function gatedToolStreams(
   return {
     connectExec: streams.connectExec as () => SocketLike,
     ...(streams.connectCua ? { connectCua: streams.connectCua } : {}),
-    connectTerminal: () =>
-      createDockTerminalStream(
-        (chat) => gate('terminal', chat),
-        () => computerStopMarks(dataDir).terminal,
-        () => computerUsePaused(dataDir),
-      ),
   }
 }
 

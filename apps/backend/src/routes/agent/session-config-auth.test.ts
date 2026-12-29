@@ -15,6 +15,7 @@ let owner = 'viewer'
 let storedTeam = teamId
 let calls = 0
 let changer: unknown
+let warmed: unknown
 const settingsHistory = [
   {
     at: new Date('2026-11-18T03:22:39Z'),
@@ -49,9 +50,10 @@ useAgentDb({
 })
 useAgentRunStore({ getActiveAgentRunForSession: () => Promise.resolve(null) })
 useSessionConfig({
-  conversationSessionConfig: (_conversation, _selection, _viewer, by) => {
+  conversationSessionConfig: (_conversation, _selection, _viewer, by, writing) => {
     calls++
     changer = by
+    warmed = writing
 
     return Promise.resolve({ status: 'ready', options: [] })
   },
@@ -110,6 +112,13 @@ test('team viewers may read settings but only the owner may change them', async 
   expect((await request()).status).toBe(200)
   expect((await request('PATCH')).status).toBe(403)
   expect(calls).toBe(1)
+})
+
+test('a read says when the viewer started to write', async () => {
+  expect((await request('GET', `?teamId=${teamId}&writing=1`)).status).toBe(200)
+  expect(warmed).toBe(true)
+  await request()
+  expect(warmed).toBe(false)
 })
 
 test('rejects invalid values before accessing the runtime and permits an owner selection', async () => {

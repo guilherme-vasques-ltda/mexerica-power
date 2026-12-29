@@ -2,6 +2,7 @@
 import { refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { conversationExecutionState } from '@/lib/claude-code-preview/session-execution-state'
 import { assertTopicPickCurrent } from '@/mexerica/bot-topics/repick'
+import { prewarmSettled } from '@/mexerica/model-config/prewarm'
 
 import { awaitAdoptedPreviewRun, resolvePreviewWaitFromChat } from './chat-preview-resume'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
@@ -34,6 +35,7 @@ export async function admitChatPost(
   let releaseAgentRunClaim: (() => void) | null = null
   let queuedItem: PendingUserMessage | undefined
 
+  await prewarmSettled(id)
   // The runtime says whether it can take work; every executing turn also holds the session claim.
   const runtimeSnapshot = conversationForResume?.claudeCodePreview
     ? await conversationExecutionState(conversationForResume)

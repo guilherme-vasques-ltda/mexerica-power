@@ -115,7 +115,7 @@
 .catalog-connected .catalog-card {
   border-color: transparent;
   flex-direction: column;
-  min-block-size: 108px;
+  min-block-size: 124px;
   padding: 12px 6px 8px;
   text-align: center;
 }
@@ -131,13 +131,13 @@
   }
   .catalog-connected .catalog-card {
     flex-direction: row;
-    min-block-size: 60px;
+    min-block-size: 76px;
     padding: 8px;
     text-align: start;
   }
 }
 @container (max-width: 600px) {
   .catalog-connected {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   }
 }

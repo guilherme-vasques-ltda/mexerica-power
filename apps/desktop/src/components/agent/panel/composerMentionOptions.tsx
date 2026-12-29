@@ -5,6 +5,8 @@ import { useId } from 'react'
 
 import { t } from '../../../i18n'
 import { KIND_ICONS, kindLabel } from '../../../mexerica/projects-area/deliverables/labels'
+import { TodoistMark } from '../../../mexerica/todoist/TodoistLogo'
+import { draftActionLabel } from '../../../mexerica/todoist/use-draft-offer'
 import { Avatar } from '../../Avatar'
 import { AgentAvatar } from '../AgentAvatar'
 
@@ -21,7 +23,7 @@ function Row({ icon, label, detail }: { icon: ReactNode; label: string; detail?:
     <>
       {icon}
       <span className="truncate text-main">{label}</span>
-      {detail && <span className="ml-auto truncate text-[11.5px] text-tertiary">{detail}</span>}
+      {detail && <span className="ms-auto truncate text-[11.5px] text-tertiary">{detail}</span>}
     </>
   )
 }
@@ -30,6 +32,7 @@ const SECTION_TITLES: Record<MentionOption['kind'], string> = {
   member: t('People'),
   device: t('Computers'),
   session: t('Bots and tasks'),
+  todoist: t('Connectors'),
   dev: t('Mexerica team|support report'),
   model: t('Models'),
   deliverable: t('Deliverables'),
@@ -43,6 +46,14 @@ function MentionOptionRow({
   devices: Extract<MentionOption, { kind: 'device' }>['device'][]
 }) {
   switch (option.kind) {
+    case 'todoist':
+      return (
+        <Row
+          icon={<TodoistMark size={16} />}
+          label="Todoist"
+          detail={draftActionLabel(option.action)}
+        />
+      )
     case 'member':
       return (
         <Row
@@ -132,7 +143,9 @@ export function MentionPicker({
 }) {
   const headingId = useId()
   // Each kind is contiguous; `index` stays the option's place in the whole list.
-  const sections = (['member', 'device', 'session', 'deliverable', 'model', 'dev'] as const)
+  const sections = (
+    ['member', 'device', 'session', 'todoist', 'deliverable', 'model', 'dev'] as const
+  )
     .map((kind) => ({
       kind,
       rows: options.flatMap((option, index) => (option.kind === kind ? [{ option, index }] : [])),

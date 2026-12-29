@@ -14,10 +14,14 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketLine } from '../pocket/PocketLine'
+import { PocketMore } from '../pocket/PocketMore'
 
 import { ScreenshotPicker } from './ScreenshotPicker'
 import { screenshotBudget } from './screenshots'
-import { CardHeading, MaskedText, SupportReportFields } from './SupportReportParts'
+import { CardPromise, MaskedText, SupportReportFields } from './SupportReportParts'
 import { reportKey, useSupportCapabilities, useSupportFacts, useSupportReport } from './use-support'
 
 import type { SupportEdits, SupportFacts, SupportReport } from '../../../shared/mexerica/support'
@@ -171,113 +175,122 @@ export function SupportReportCard({
     }
   }
 
-  return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <CardHeading cleaned={cleaned} editing={editing} hasHidden={hidden > 0} />
-      {!editing && hidden > 0 && (
-        <p className="text-[12.5px] text-secondary">
-          {hidden === 1
-            ? t('1 hidden part is marked in the text.|support report')
-            : t('{count} hidden parts are marked in the text.|support report', { count: hidden })}
-        </p>
-      )}
-      {editing ? (
-        <SupportReportFields
-          draft={draft}
-          onChange={setDraft}
-          titleProblem={titleProblem}
-          descriptionProblem={descriptionProblem}
-        />
-      ) : (
-        <div className="rounded-lg border border-main px-3 py-2.5">
-          <div className="text-[12px] text-tertiary">{kind}</div>
-          <div className="text-[14px] font-medium text-main">
-            <MaskedText text={report.title} />
+  const text = (
+    <div>
+      <div className="text-[12px] text-tertiary">{kind}</div>
+      <div className="text-[14px] font-medium text-main">
+        <MaskedText text={report.title} />
+      </div>
+      <p className={`mt-1 ${PRE}`}>
+        <MaskedText text={report.description} />
+      </p>
+      {report.steps && (
+        <>
+          <div className="mt-2 text-[12px] font-medium text-tertiary">
+            {t('Steps|support report')}
           </div>
-          <p className={`mt-1 ${PRE}`}>
-            <MaskedText text={report.description} />
+          <p className={PRE}>
+            <MaskedText text={report.steps} />
           </p>
-          {report.steps && (
-            <>
-              <div className="mt-2 text-[12px] font-medium text-tertiary">
-                {t('Steps|support report')}
-              </div>
-              <p className={PRE}>
-                <MaskedText text={report.steps} />
-              </p>
-            </>
-          )}
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
-            <dt className="text-tertiary">{t('App|support report')}</dt>
-            <dd className="text-main">{app || '—'}</dd>
-            {report.runtime && (
-              <>
-                <dt className="text-tertiary">{t('Engine|support report')}</dt>
-                <dd className="text-main">{report.runtime}</dd>
-              </>
-            )}
-          </dl>
-        </div>
+        </>
       )}
-      {images && !settled && (
-        <ScreenshotPicker
-          shots={shots}
-          budget={screenshotBudget(new TextEncoder().encode(JSON.stringify(report)).length)}
-          disabled={busy}
-          onChange={setShots}
-        />
-      )}
-      {settled ? (
-        <p className="text-[13px] text-main">{settled}</p>
-      ) : (
-        <div className="flex justify-end gap-2">
-          {editing ? (
-            <>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12px]">
+        <dt className="text-tertiary">{t('App|support report')}</dt>
+        <dd className="text-main">{app || '—'}</dd>
+        {report.runtime && (
+          <>
+            <dt className="text-tertiary">{t('Engine|support report')}</dt>
+            <dd className="text-main">{report.runtime}</dd>
+          </>
+        )}
+      </dl>
+    </div>
+  )
+
+  if (settled)
+    return (
+      <div>
+        <PocketLine end={report.status === 'sent' ? 'done' : expired ? 'over' : 'refused'}>
+          {settled}
+        </PocketLine>
+        <PocketMore>{text}</PocketMore>
+      </div>
+    )
+
+  return (
+    <PocketCard
+      title={<h3>{t('Send to the Mexerica team|support report')}</h3>}
+      why={<CardPromise cleaned={cleaned} editing={editing} hasHidden={hidden > 0} />}
+    >
+      <div className="flex flex-col gap-3">
+        {!editing && hidden > 0 && (
+          <p className="text-[12.5px] text-secondary">
+            {hidden === 1
+              ? t('1 hidden part is marked in the text.|support report')
+              : t('{count} hidden parts are marked in the text.|support report', { count: hidden })}
+          </p>
+        )}
+        {editing ? (
+          <SupportReportFields
+            draft={draft}
+            onChange={setDraft}
+            titleProblem={titleProblem}
+            descriptionProblem={descriptionProblem}
+          />
+        ) : (
+          text
+        )}
+        {images && (
+          <ScreenshotPicker
+            shots={shots}
+            budget={screenshotBudget(new TextEncoder().encode(JSON.stringify(report)).length)}
+            disabled={busy}
+            onChange={setShots}
+          />
+        )}
+      </div>
+      <PocketActions>
+        <Button size="sm" disabled={busy || invalid} onClick={() => void decide('send')}>
+          {t('Send report|support report')}
+        </Button>
+        {editing ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setDraft(server)
+              setEditing(false)
+            }}
+          >
+            {t('Cancel editing|support report')}
+          </Button>
+        ) : (
+          <>
+            {editable && (
               <Button
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 disabled={busy}
                 onClick={() => {
                   setDraft(server)
-                  setEditing(false)
+                  setEditing(true)
                 }}
               >
-                {t('Cancel editing|support report')}
+                {t('Edit|support report')}
               </Button>
-              <Button size="sm" disabled={busy || invalid} onClick={() => void decide('send')}>
-                {t('Send report|support report')}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() => void decide('dismiss')}
-              >
-                {t("Don't send|support report")}
-              </Button>
-              {editable && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => {
-                    setDraft(server)
-                    setEditing(true)
-                  }}
-                >
-                  {t('Edit|support report')}
-                </Button>
-              )}
-              <Button size="sm" disabled={busy} onClick={() => void decide('send')}>
-                {t('Send report|support report')}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={() => void decide('dismiss')}
+            >
+              {t("Don't send|support report")}
+            </Button>
+          </>
+        )}
+      </PocketActions>
+    </PocketCard>
   )
 }

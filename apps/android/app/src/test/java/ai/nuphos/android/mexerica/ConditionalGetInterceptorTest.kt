@@ -122,7 +122,9 @@ class ConditionalGetInterceptorTest {
         }
         backend.answer = { Answer("{}") }
         repeat(2) { open { post("{}".toRequestBody()) }.close() }
-        assertEquals(List(12) { null }, tagsSent())
+        // The Vault's reads ask for this themselves.
+        repeat(2) { open { header("Cache-Control", "no-store") }.use { assertEquals("{}", it.body.string()) } }
+        assertEquals(List(14) { null }, tagsSent())
     }
 
     @Test fun a304ForAnotherTagIsReadAgainInFull() {

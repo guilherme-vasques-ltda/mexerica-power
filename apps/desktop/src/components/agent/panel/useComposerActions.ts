@@ -50,7 +50,9 @@ export function useComposerActions(
     hasNextPending = false,
     clearStoredDraft,
     streaming,
+    onWrite,
     onSend,
+    onLocalCommand,
     onSendFirstQueued,
     pendingSeed,
     onSeedConsumed,
@@ -67,7 +69,10 @@ export function useComposerActions(
     hasNextPending?: boolean
     clearStoredDraft: () => void
     streaming: boolean
+    /** The person edited the draft, which holds text. */
+    onWrite?: () => void
     onSend: ComposerSend
+    onLocalCommand?: (text: string, attachments: number) => boolean | null
     onSendFirstQueued?: () => void
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
@@ -137,6 +142,7 @@ export function useComposerActions(
     composeOutgoing,
     onClearExtra,
     onSend: phrases.learning(onSend),
+    onLocalCommand,
     hold: secretGuard.hold,
     waitForPaste: pastes.defer,
     clearDraft,
@@ -216,6 +222,7 @@ export function useComposerActions(
     handleComposerKeyDown(e, state, {
       readOnly,
       sendBlocked,
+      allowLocalCommand: Boolean(onLocalCommand),
       recallsOnKeyDown: recalls.onKeyDown,
       insertText,
       submit,
@@ -352,7 +359,10 @@ export function useComposerActions(
 
   return {
     pastes,
-    onEdit: pastes.edited,
+    onEdit: () => {
+      pastes.edited()
+      if (state.readText().trim()) onWrite?.()
+    },
     takeBack: recalls.takeBack,
     submit,
     submitNow: () => submit('steer'),

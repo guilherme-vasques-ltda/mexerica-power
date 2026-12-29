@@ -51,6 +51,7 @@ import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
+import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
@@ -67,6 +68,7 @@ import { createPluginRoutes, requirePerson, startPluginWorker } from '@/mexerica
 import { setVoiceApp } from '@/mexerica/voice/relay/app-side'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { createReservedBotRoutes } from '@/routes/mexerica-reserved'
+import { createSpecialistRoutes } from '@/routes/mexerica-specialists'
 import { voiceConnections } from '@/routes/agent/voice-connections'
 import { sendSpoken } from '@/routes/agent/voice-send'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
@@ -258,6 +260,7 @@ app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-pages', createPageOpenerRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route('/mexerica-reserved', createReservedBotRoutes())
+app.route('/mexerica-specialists', createSpecialistRoutes())
 app.route('/mexerica-areas', createAreaPreferenceRoutes())
 app.route('/mexerica-reply-suggestions', createReplySuggestionRoutes(requireAuth))
 app.route('/mexerica-chat-summary', createChatSummaryRoutes(requireAuth))
@@ -372,6 +375,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
   startProjectDeletionSweeper(projectDataDeps)
@@ -394,6 +398,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
   stopLoopSweeper()
+  stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
   stopProjectDeletionSweeper()

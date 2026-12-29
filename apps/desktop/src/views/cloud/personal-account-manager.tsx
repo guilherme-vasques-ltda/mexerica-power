@@ -8,7 +8,7 @@ import { INLINE_LINK } from '../../components/ui/inline-link'
 import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
-import { GoogleCatalogAccounts } from '../../mexerica/composio/CatalogPersonal'
+import { PersonalPluginAccounts } from '../../mexerica/composio/PluginAccounts'
 import { PersonalAccountBots } from '../../mexerica/connector-accounts/PersonalAccountBots'
 import { useDirectGoogleAccounts } from '../../mexerica/composio/use-catalog'
 import { usePersonalConnectionNames } from '../../mexerica/connection-name-surfaces'
@@ -184,7 +184,7 @@ export function PersonalAccountManager({
       )}
       <PersonalAccountBots teamId={teamId} accounts={accounts} />
       {provider === 'github' && accounts.length > 0 && <GithubAccountRules teamId={teamId} />}
-      {accounts.length > 0 && <GoogleCatalogAccounts teamId={teamId} provider={provider} />}
+      <PersonalPluginAccounts teamId={teamId} provider={provider} name={name} />
       {needsTeamClient && (
         <GoogleClientHint teamId={teamId} onOpenTeamSettings={onOpenTeamSettings} />
       )}

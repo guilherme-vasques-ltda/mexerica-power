@@ -15,13 +15,15 @@ const CATEGORY = 'social'
 
 /** The Otto card of the Connectors grid; hidden on a server without Otto. */
 export function useOttoCard(teamId: string, matches: (words: string) => boolean) {
-  const state = useOtto(teamId).data ?? null
+  const read = useOtto(teamId)
+  const state = read.data ?? null
   const [open, setOpen] = useState(false)
   const offered = state !== null && (state.available || state.accounts.length > 0)
   const shown = offered && matches(`Otto Doti X LinkedIn Threads ${ottoDescription()}`)
 
   return {
     teamId,
+    read,
     state,
     /** Whether this server offers Otto natively, so the sign-in card of the same name hides. */
     offered,
