@@ -67,7 +67,7 @@ test('the block shows the switch, the account default and the badge for a Bot th
   const html = show(offer, { voice: { mode: 'default', speaks: true }, badge: 'live' })
 
   for (const words of [
-    'This Bot can speak',
+    'This Agent can speak',
     'Which voice',
     'Account default',
     'Reads aloud and takes calls',
@@ -100,7 +100,7 @@ test('the block says whose key a reply read aloud or a call uses today', () => {
   const html = show(offer, { voice: { mode: 'default', speaks: true }, badge: 'live' })
 
   assert.ok(html.includes('Who pays: whoever listens or calls uses their own voice key.'))
-  assert.ok(!html.includes('whoever made the Bot'))
+  assert.ok(!html.includes('whoever made the Agent'))
 })
 
 test('who answers the call lists only the providers the server offers for calls', () => {
@@ -182,9 +182,9 @@ test('team voice areas replace the legacy settings with a link to the authoritat
   for (const view of [null, legacy]) {
     const html = show(modern, view)
 
-    assert.ok(html.includes('In Settings &gt; Voice, select this Bot'))
+    assert.ok(html.includes('In Settings &gt; Voice, select this Agent'))
     assert.ok(html.includes('Open Voice'))
-    assert.doesNotMatch(html, /No voice|This Bot can speak|Who pays|role="switch"/)
+    assert.doesNotMatch(html, /No voice|This Agent can speak|Who pays|role="switch"/)
   }
   assert.equal(show(modern, legacy, false), '')
 })
@@ -193,8 +193,8 @@ test('the block tells reading aloud apart from calling, and each control says wh
   const html = show(offer, { voice: { mode: 'default', speaks: true }, badge: 'read-aloud' })
 
   for (const words of [
-    'Read aloud: you hear a reply the Bot already wrote.',
-    'Call: you talk to the Bot and it answers out loud, like a phone call.',
+    'Read aloud: you hear a reply the Agent already wrote.',
+    'Call: you talk to the Agent and it answers out loud, like a phone call.',
     'Lets people hear its replies.',
     'Uses the voice and calls you chose in Settings &gt; Voice.',
   ])

@@ -54,7 +54,7 @@ export function BergaRail({
     <div className="flex flex-col items-center gap-1 pb-1" data-berga-rail="">
       <RailButton
         data-tour-target="bots"
-        label={t('Bots')}
+        label={t('Conversations')}
         aria-pressed={botsActive}
         onClick={onOpenBots}
         icon={<img src={BRAND_SYMBOL} alt="" className="size-7 object-contain" />}

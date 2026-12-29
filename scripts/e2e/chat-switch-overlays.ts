@@ -7,7 +7,7 @@ import { artifacts, until } from './processes.ts'
 import type { Page } from 'playwright-core'
 
 /** `text`: a line its transcript shows. */
-type Chat = { tab: 'Tasks' | 'Bots'; title: string; text: string }
+type Chat = { tab: 'Tasks' | 'Conversations'; title: string; text: string }
 
 const NARROW = { width: 820, height: 760, deviceScaleFactor: 0, mobile: false }
 // Back and Forward off macOS, the same history as the sidebar's buttons.

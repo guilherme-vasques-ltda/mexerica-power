@@ -22,7 +22,10 @@ Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.
 dom.localStorage.setItem('nuphos.locale', 'en')
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-mock.module('../../components/useReadyUpdate', () => ({ useReadyUpdate: () => null }))
+mock.module('../../components/useReadyUpdate', () => ({
+  useReadyUpdate: () => null,
+  useUpdaterState: () => ({ kind: 'idle' }),
+}))
 mock.module('../../components/useChangelog', () => ({
   useChangelog: () => ({
     entries: [],

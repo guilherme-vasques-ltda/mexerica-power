@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A chat with no posts yet shows its icon, name and a line about it. All of
 /// that sits below the navigation bar and above the composer, with the back
 /// button in reach: for a group, for a Bot's 1:1 chat with a long name, and
-/// for the chat "Make this a Bot" opens. Uses a copy of the offline Bots
+/// for the chat "Make this an Agent" opens. Uses a copy of the offline Bots
 /// fixture, rewritten while the app runs.
 final class EmptyChatUITests: XCTestCase {
     private static let team = "64b5f1c2e4b0a1d2c3e4f5a6"
@@ -27,7 +28,7 @@ final class EmptyChatUITests: XCTestCase {
         }
         serve(chat: "chat-group", title: "design-review", agent: nil)
         serve(chat: "chat-long", title: Self.long, agent: "bot-long")
-        // "Make this a Bot" waits long enough for the test to put the Bot and its chat in the listings.
+        // "Make this an Agent" waits long enough for the test to put the Bot and its chat in the listings.
         responses["POST /agent/conversations/task-long/bot"] = ["status": 200, "body": [:], "delayMs": 1500]
         serve(chat: "chat-made", title: Self.long, agent: "task-long")
         responses["POST /agent/channels"] = ["status": 200, "body": ["sessionId": "chat-made"]]
@@ -123,7 +124,7 @@ final class EmptyChatUITests: XCTestCase {
         let row = app.staticTexts[Self.long].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The Task is not listed")
         row.press(forDuration: 1)
-        let make = app.buttons["Make this a Bot"].firstMatch
+        let make = app.buttons["Make this an Agent"].firstMatch
         XCTAssertTrue(make.waitForExistence(timeout: 5), "No Make this a Bot among the row's actions")
         make.tap()
         try edit("GET /agent/conversations") { $0 = $0.filter { $0["sessionId"] as? String != "task-long" } + [Self.task(avatar: "02-leonardo")] }

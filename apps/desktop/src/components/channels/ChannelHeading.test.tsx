@@ -40,7 +40,7 @@ test("a Bot chat's heading is one button that opens its details, and closes them
   const button = container.querySelector<HTMLButtonElement>('button[data-summary-toggle]')
 
   assert.ok(button)
-  assert.equal(button.getAttribute('aria-label'), 'Bot details')
+  assert.equal(button.getAttribute('aria-label'), 'Agent details')
   // The heading clips what overflows it: nothing pulls the button past its left edge.
   assert.doesNotMatch(button.className, /-ml-/)
   // A chevron says it opens something, and flips once it has.

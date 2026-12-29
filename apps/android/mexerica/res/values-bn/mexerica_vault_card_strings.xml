@@ -3,13 +3,13 @@
     <string name="mexerica_vault_card_title">ভল্টে একটি গোপনীয়তা সংরক্ষণ করুন</string>
     <string name="mexerica_vault_card_requested_in">%1$s এ অনুরোধ করা হয়েছে</string>
     <string name="mexerica_vault_card_saves">এই ফোনে এনক্রিপ্ট হয়ে ভল্টে সংরক্ষিত হয়।</string>
-    <string name="mexerica_vault_card_who_new">কে ব্যবহার করতে পারবে: আপনি ও %1$s-এ Bots।</string>
+    <string name="mexerica_vault_card_who_new">কে ব্যবহার করতে পারবে: আপনি ও %1$s-এ এজেন্ট।</string>
     <string name="mexerica_vault_card_who_existing">কে ব্যবহার করতে পারবে: আগে থেকে শেয়ার করা ডিভাইস।</string>
     <string name="mexerica_vault_card_placeholder">মান পেস্ট করুন</string>
     <string name="mexerica_vault_card_reveal">মান প্রকাশ করুন</string>
     <string name="mexerica_vault_card_hide">মান লুকান</string>
     <string name="mexerica_vault_card_exists">এই নামের একটি গোপনীয়তা ইতিমধ্যেই বিদ্যমান; সঞ্চয় তার সমস্ত ডিভাইসে এর মান প্রতিস্থাপন করে।</string>
-    <string name="mexerica_vault_card_no_target">এই Bot-এর কম্পিউটারে ডেস্কটপ সেটিংস › ভল্ট চালু করুন।</string>
+    <string name="mexerica_vault_card_no_target">এই এজেন্ট-এর কম্পিউটারে ডেস্কটপ সেটিংস › ভল্ট চালু করুন।</string>
     <string name="mexerica_vault_card_footer">চ্যাটে বা AI-তে কখনই দেখানো হয়নি।</string>
     <string name="mexerica_vault_card_cancel">বাতিল করুন</string>
     <string name="mexerica_vault_card_save">সংরক্ষণ করুন</string>

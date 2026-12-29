@@ -5,7 +5,7 @@
     <string name="shell_save">Salva</string>
     <string name="shell_retry">Riprova</string>
     <string name="shell_profile">Profilo</string>
-    <string name="shell_page_bots">Bot</string>
+    <string name="shell_page_bots">Conversazioni</string>
     <string name="shell_page_inbox">Posta in arrivo</string>
     <string name="shell_page_connectors">Connettori</string>
     <string name="shell_page_unavailable">Pagina non disponibile</string>
@@ -102,12 +102,12 @@
     <string name="shell_workspace_conflict">La richiesta è in conflitto. Aggiorna i team.</string>
     <string name="shell_workspace_unconfirmed">Impossibile confermare il risultato. Aggiorna i team.</string>
     <string name="shell_bot_no_runtime">Questo team non ha ancora un motore IA. Aggiungine uno prima.</string>
-    <string name="shell_bot_chat_failed">Bot creato, ma impossibile aprire la chat.</string>
-    <string name="shell_bot_create_failed">Impossibile creare questo Bot. Riprova.</string>
+    <string name="shell_bot_chat_failed">Agente creato, ma impossibile aprire la chat.</string>
+    <string name="shell_bot_create_failed">Impossibile creare questo Agente. Riprova.</string>
     <string name="shell_chat_fallback_title">Chatta</string>
     <string name="shell_rename_failed">Impossibile rinominare questa attività. Riprova.</string>
     <string name="shell_action_failed">Azione non riuscita. Aggiorna l’elenco e riprova.</string>
-    <string name="shell_bot_now_chat_failed">Ora è un Bot, ma la chat non si è aperta. Aprilo da Bot.</string>
+    <string name="shell_bot_now_chat_failed">Ora è un Agente, ma la chat non si è aperta. Riprova da Conversazioni.</string>
     <string name="shell_watch_refresh_failed">Impossibile aggiornare lo stato.</string>
     <string name="shell_watch_saved_refresh_failed">Modifica salvata, ma stato non aggiornato.</string>
     <string name="shell_watch_update_failed">Impossibile aggiornare lo stato.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Impossibile scollegare l’attività. Riprova.</string>
     <string name="shell_task_list_interrupted">Aggiornamento elenco interrotto. Riprova.</string>
     <string name="shell_inbox_empty_title">Sei tutto preso</string>
-    <string name="shell_inbox_empty_body">Quando un Bot o un lavoro richiede una decisione, appare qui.</string>
+    <string name="shell_inbox_empty_body">Quando un Agente o un lavoro richiede una decisione, appare qui.</string>
     <string name="shell_inbox_no_team_body">La Posta mostrerà le richieste del team appena ti unisci.</string>
     <string name="shell_inbox_no_team_title">Ancora nessun team</string>
     <string name="shell_clear">Cancella</string>

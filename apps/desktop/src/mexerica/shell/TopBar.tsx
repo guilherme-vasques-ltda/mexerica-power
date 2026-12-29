@@ -15,6 +15,7 @@ import { LocalDiagnosticsIndicator } from '../computers/LocalPressureNotice'
 import { ComputerUseControl } from '../computer-use/ComputerUseControl'
 import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 import { TeamNoticeBar } from '../team-notice/TeamNoticeBar'
+import { RestartUpdateNotice } from '../desktop-updates/RestartUpdateNotice'
 
 import { appIsRtl } from './inline-direction'
 import { TopBarSlotContext } from './topBarSlot'
@@ -232,6 +233,7 @@ export function WindowWithTopBar({
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <TopBarHost slot={topBar} />
+      <RestartUpdateNotice />
       <div className={clsx('window-below-top-bar relative min-h-0 flex-1', className)}>
         <TopBarSlotContext.Provider value={topBar}>{children}</TopBarSlotContext.Provider>
       </div>

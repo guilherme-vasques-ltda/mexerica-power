@@ -22,7 +22,7 @@ const scenario: Scenario = {
     // page on it, never a reply inside the panel.
     await setBotDetails(page, true)
     await page
-      .getByRole('complementary', { name: 'Bot details' })
+      .getByRole('complementary', { name: 'Agent details' })
       .getByRole('button', { name: /Which marker should the fixture use\?/ })
       .click()
     await page
@@ -38,7 +38,9 @@ const scenario: Scenario = {
     await source.click()
     // The Bot's chat, not its own session: only the chat's composer is headed by its name.
     await page.locator('[aria-placeholder="Message E2E Bot"]').waitFor()
-    await page.getByRole('tab', { name: /^Bots/, selected: true }).waitFor({ timeout: 5_000 })
+    await page
+      .getByRole('tab', { name: /^Conversations/, selected: true })
+      .waitFor({ timeout: 5_000 })
     await setBotDetails(page, false)
     // The sidebar slides over to Bots; shoot it once it has.
     await page.waitForTimeout(1_000)

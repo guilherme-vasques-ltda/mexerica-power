@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export class BoundedTtlCache<V> {
   private readonly entries = new Map<string, { expiresAt: number; value: V }>()
 
@@ -41,5 +42,9 @@ export class BoundedTtlCache<V> {
       this.entries.delete(oldest)
     }
     this.entries.set(key, { expiresAt: now + this.ttlMs, value })
+  }
+
+  forget(matches: (key: string) => boolean): void {
+    for (const key of this.entries.keys()) if (matches(key)) this.entries.delete(key)
   }
 }

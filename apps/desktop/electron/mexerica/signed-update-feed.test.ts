@@ -118,6 +118,7 @@ test('a signed feed older than one seen before is refused', async () => {
   await read('1.10.0')
   await read('1.10.0')
   await assert.rejects(read('1.9.9'), /names 1\.9\.9, older than 1\.10\.0/u)
+  await assert.rejects(read('1.9.9'), { offers: '1.9.9' })
   assert.equal(highestVersionFile(state).read(), '1.10.0')
   writeFileSync(state, '{"version": "1.10')
   assert.throws(() => highestVersionFile(state).read(), SyntaxError)

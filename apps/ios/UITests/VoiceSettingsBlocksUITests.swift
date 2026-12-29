@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Settings -> Voice in blocks: shown only when the server's voice offer carries `settingsV2`, and the
@@ -9,7 +10,7 @@ final class VoiceSettingsBlocksUITests: XCTestCase {
         XCTAssertTrue(text(app, "Dictation (microphone)").waitForExistence(timeout: 10), "Missing the dictation block")
         XCTAssertTrue(text(app, "Paid to the provider, with your key").exists, "A working key pays for its provider")
         shot("voice-blocks-top")
-        for title in ["Bot voice (read aloud)", "Needs connecting", "Live conversation", "costs more", "Transcribe audio and video", "Audio tools for Bots", "Coming soon", "Connected accounts"] {
+        for title in ["Agent voice (read aloud)", "Needs connecting", "Live conversation", "costs more", "Transcribe audio and video", "Audio tools for Agents", "Coming soon", "Connected accounts"] {
             XCTAssertTrue(scrollTo(app, text(app, title)), "Missing \(title)")
         }
         shot("voice-blocks-middle")

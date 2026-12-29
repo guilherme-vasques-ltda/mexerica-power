@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">akan dicoba lagi</string>
     <string name="mexerica_storage_move_running">Pemindahan lain sedang berjalan. Tunggu sampai selesai.</string>
     <string name="mexerica_storage_backup_title">Cadangan dan ekspor</string>
-    <string name="mexerica_storage_backup_note">Menyimpan salinan Bot atau percakapannya sebagai file di ruangnya sendiri.</string>
-    <string name="mexerica_storage_backup_make">Cadangkan Bot</string>
+    <string name="mexerica_storage_backup_note">Menyimpan salinan Agen atau percakapannya sebagai file di ruangnya sendiri.</string>
+    <string name="mexerica_storage_backup_make">Cadangkan Agen</string>
     <string name="mexerica_storage_export_make">Ekspor percakapan</string>
     <string name="mexerica_storage_backup_done">Cadangan disimpan di Cadangan.</string>
     <string name="mexerica_storage_backup_left">Beberapa item tidak muat dalam cadangan: %1$d.</string>

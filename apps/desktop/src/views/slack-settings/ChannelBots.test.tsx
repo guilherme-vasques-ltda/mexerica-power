@@ -46,13 +46,13 @@ async function render(bots: SlackChannelBot[]) {
 }
 
 const picker = (container: { querySelector: (selector: string) => Element | null }) =>
-  container.querySelector('[aria-label="Bot for this channel"]') as HTMLButtonElement | null
+  container.querySelector('[aria-label="Agent for this channel"]') as HTMLButtonElement | null
 
 test('an empty channel offers one choice among the viewer’s own Bots', async () => {
   const { container, unmount } = await render([])
 
   assert.equal(picker(container)?.disabled, false)
-  assert.match(picker(container)!.textContent, /Choose a Bot/)
+  assert.match(picker(container)!.textContent, /Choose an Agent/)
   unmount()
 })
 
@@ -69,7 +69,7 @@ test('a teammate’s Bot is the channel’s one Bot: shown, not changeable, and 
 
   assert.equal(picker(container)?.disabled, true)
   assert.match(picker(container)!.textContent, /Mei Bot/)
-  assert.match(container.textContent, /Mei’s Bot\. Only they can change it\./)
+  assert.match(container.textContent, /Mei’s Agent\. Only they can change it\./)
   // Its face is the Mexeriquinha AgentAvatar draws for it, not the old character it stores.
   const face = picker(container)?.querySelector('img')?.getAttribute('src') ?? ''
 

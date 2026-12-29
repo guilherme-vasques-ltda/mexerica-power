@@ -121,7 +121,7 @@ test('no eligible Bot leaves nothing to start', async () => {
   const view = await render({ previews: [() => draft([])] })
 
   await view.click('Start job')
-  assert.match(view.text(), /No Bot can take this Job/)
+  assert.match(view.text(), /No Agent can take this Job/)
   assert.equal(
     [...view.doc.querySelectorAll('button')].filter((b) => b.textContent === 'Start job').length,
     1,

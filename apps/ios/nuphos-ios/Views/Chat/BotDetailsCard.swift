@@ -14,26 +14,36 @@ struct BotDetailsCard: View {
     var edit: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: 8) {
-            ChatIcon(faces: faces, title: title, size: 64)
-            Text(title).font(.system(.headline, weight: .semibold)).foregroundStyle(Theme.heading).lineLimit(2)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { entries }
-                VStack(spacing: 8) { entries }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(Theme.Space.large)
-        .overlay(alignment: .topTrailing) {
-            if let edit {
-                Button(action: edit) { LucideIcon("pencil", size: 16).frame(width: 44, height: 44) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                ChatIcon(faces: faces, title: title, size: 36)
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.heading)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                if let edit {
+                    Button(action: edit) {
+                        Text("Edit Bot")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Theme.link)
+                            .multilineTextAlignment(.trailing)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Edit Bot")
                     .accessibilityIdentifier("bot-edit-entry")
+                }
+            }
+            .frame(minHeight: 44)
+            if openTask != nil || openDesktop != nil {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { entries }
+                    VStack(alignment: .leading, spacing: 8) { entries }
+                }
             }
         }
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.hairline, lineWidth: 1))
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var entries: some View {
@@ -71,7 +81,7 @@ struct BotRuntimeCard: View {
     }
 
     var body: some View {
-        SummaryCard("Runtime", trailing: usage) {
+        SummaryCard("Bot details", trailing: usage) {
             if canChoose {
                 NavigationLink {
                     RuntimePicker(session: bot, onMove: onMove, detent: .constant(.large), pushed: true)
@@ -129,7 +139,7 @@ struct BotRuntimeCard: View {
             HStack(spacing: 8) { name; Spacer(minLength: 8); current }
             VStack(alignment: .leading, spacing: 2) { name; HStack { Spacer(minLength: 0); current } }
         }
-        .padding(.vertical, 3)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 }
@@ -198,7 +208,7 @@ struct BotAccessCard: View {
             HStack(spacing: 8) { name; Spacer(minLength: 8); current }
             VStack(alignment: .leading, spacing: 2) { name; HStack { Spacer(minLength: 0); current } }
         }
-        .padding(.vertical, 3)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 }

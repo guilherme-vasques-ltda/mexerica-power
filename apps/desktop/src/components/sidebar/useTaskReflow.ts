@@ -6,11 +6,37 @@ import type { RefObject } from 'react'
 type Position = { top: number; row: HTMLElement; animation?: Animation }
 
 /** A row's layout top in the list; transformed bounds are visual, so a running move is taken out. */
-function layoutTop(row: HTMLElement, list: HTMLElement, listTop: number, animated: boolean) {
+function layoutTop(row: HTMLElement, origin: number, animated: boolean) {
   const transform = animated ? getComputedStyle(row).transform : 'none'
   const shift = transform && transform !== 'none' ? new DOMMatrixReadOnly(transform).m42 : 0
 
-  return { top: row.getBoundingClientRect().top - listTop + list.scrollTop - shift, shift }
+  return { top: row.getBoundingClientRect().top - origin - shift, shift }
+}
+
+/** Where the list's content starts on screen; read once, since reading `scrollTop` per row is slow. */
+const listOrigin = (list: HTMLElement) => list.getBoundingClientRect().top - list.scrollTop
+
+/**
+ * Same rows in the same places, and no move to cancel for reduced motion. Resizes reach the
+ * observer; anything else that opens or closes between rows also moves the last one.
+ */
+function settled(
+  previous: Map<string, Position>,
+  rows: HTMLElement[],
+  origin: number,
+  reduced: boolean,
+) {
+  if (!rows.length || rows.length !== previous.size) return false
+  let index = 0
+
+  for (const { row, animation } of previous.values())
+    if (row !== rows[index++] || (reduced && animation)) return false
+  const last = previous.get(rows[rows.length - 1].dataset.taskReflowKey ?? '')
+
+  return (
+    last !== undefined &&
+    Math.abs(layoutTop(last.row, origin, Boolean(last.animation)).top - last.top) < 0.5
+  )
 }
 
 /** Observe exactly the rows on screen; the set is updated in place. */
@@ -48,16 +74,11 @@ export function useTaskReflow(root: RefObject<HTMLElement | null>) {
             const list = root.current
 
             if (!list) return
-            const listTop = list.getBoundingClientRect().top
+            const origin = listOrigin(list)
 
             for (const position of previous.current.values())
               if (position.row.isConnected)
-                position.top = layoutTop(
-                  position.row,
-                  list,
-                  listTop,
-                  Boolean(position.animation),
-                ).top
+                position.top = layoutTop(position.row, origin, Boolean(position.animation)).top
           })
 
     observer.current = resize
@@ -74,17 +95,19 @@ export function useTaskReflow(root: RefObject<HTMLElement | null>) {
     const list = root.current
 
     if (!list) return
-    const listTop = list.getBoundingClientRect().top
+    const origin = listOrigin(list)
+    const rows = [...list.querySelectorAll<HTMLElement>('[data-task-reflow-key]')]
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    // Read every layout before changing animations.
-    const measured = [...list.querySelectorAll<HTMLElement>('[data-task-reflow-key]')].map(
-      (row) => {
-        const key = row.dataset.taskReflowKey ?? ''
-        const old = previous.current.get(key)
 
-        return { key, row, old, ...layoutTop(row, list, listTop, Boolean(old?.animation)) }
-      },
-    )
+    // The list renders on every poll, almost always with nothing moved.
+    if (settled(previous.current, rows, origin, reduced)) return
+    // Read every layout before changing animations.
+    const measured = rows.map((row) => {
+      const key = row.dataset.taskReflowKey ?? ''
+      const old = previous.current.get(key)
+
+      return { key, row, old, ...layoutTop(row, origin, Boolean(old?.animation)) }
+    })
     const next = new Map<string, Position>()
 
     for (const { key, row, top, shift, old } of measured) {

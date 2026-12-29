@@ -21,7 +21,7 @@ export type AppUpdateStatus = {
 }
 
 export function appUpdateStatus(version: string, state: UpdaterState): AppUpdateStatus {
-  if (state.kind === 'downloading')
+  if (state.kind === 'available' || state.kind === 'downloading')
     return { version, update: { version: state.version, ready: false } }
   if (state.kind === 'ready') return { version, update: { version: state.version, ready: true } }
 

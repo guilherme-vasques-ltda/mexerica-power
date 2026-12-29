@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">可以撤销的操作直接执行</string>
-    <string name="mexerica_alone_on_help">你在私聊中提出请求时，Berga 和自动批准的 Bot 会立即执行。你可以看到更改内容，并在 30 天内撤销。</string>
-    <string name="mexerica_alone_off_help">已关闭：Berga 和你的 Bot 会在每次进行这些更改前询问。</string>
+    <string name="mexerica_alone_on_help">你在私聊中提出请求时，Berga 和自动批准的智能体会立即执行。你可以看到更改内容，并在 30 天内撤销。</string>
+    <string name="mexerica_alone_off_help">已关闭：Berga 和你的智能体会在每次进行这些更改前询问。</string>
     <string name="mexerica_alone_always_ask">始终先询问</string>
     <string name="mexerica_alone_always_ask_kind">始终先询问：%1$s</string>
     <string name="mexerica_alone_will_ask">以后会先询问你</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">无法保存，请重试。</string>
     <string name="mexerica_alone_notes">笔记</string>
     <string name="mexerica_alone_people">成员</string>
-    <string name="mexerica_alone_bot_faces">Bot 头像</string>
+    <string name="mexerica_alone_bot_faces">智能体头像</string>
     <string name="mexerica_alone_conversation_names">对话名称</string>
     <string name="mexerica_alone_undo">撤销</string>
     <string name="mexerica_alone_undone">已撤销</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">无法加载历史记录</string>
     <string name="mexerica_alone_changes_kept">可撤销的更改保留 %1$d 天。</string>
     <string name="mexerica_alone_load_more">加载更多</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">智能体</string>
     <string name="mexerica_alone_today">今天</string>
     <string name="mexerica_alone_my_tasks">我的任务</string>
     <string name="mexerica_alone_field_priority">优先级</string>

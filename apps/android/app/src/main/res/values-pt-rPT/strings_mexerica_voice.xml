@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_title">Voz</string>
-    <string name="mexerica_voice_privacy">Nas chamadas em direto com um Bot, o áudio passa por este servidor entre o dispositivo e o fornecedor de voz. Quando usa a sua chave, o servidor envia ao fornecedor o áudio do ditado ou o texto para leitura.</string>
-    <string name="mexerica_voice_call_answers">Na ligação, as respostas faladas do Bot vão para o provedor de voz da sua chave. Elas podem citar a conversa, ficheiros e resultados de ferramentas.</string>
+    <string name="mexerica_voice_privacy">Nas chamadas em direto com um Agente, o áudio passa por este servidor entre o dispositivo e o fornecedor de voz. Quando usa a sua chave, o servidor envia ao fornecedor o áudio do ditado ou o texto para leitura.</string>
+    <string name="mexerica_voice_call_answers">Na ligação, as respostas faladas do Agente vão para o provedor de voz da sua chave. Elas podem citar a conversa, ficheiros e resultados de ferramentas.</string>
     <string name="mexerica_voice_limits">As chamadas terminam depois de %1$d min ou de %2$d s de silêncio.</string>
 </resources>

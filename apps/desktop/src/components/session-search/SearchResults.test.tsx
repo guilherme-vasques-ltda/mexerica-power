@@ -123,7 +123,7 @@ test('what the Inbox asks is found beside Bots and Tasks, with its own heading',
   const view = await render('aurora')
   const text = view.container.textContent ?? ''
 
-  assert.ok(text.includes('Bots'))
+  assert.ok(text.includes('Agents'))
   assert.ok(text.includes('Jobs'))
   assert.ok(text.includes('Inbox'))
   assert.ok(text.includes('Posso enviar a proposta da Aurora?'))
@@ -266,7 +266,7 @@ test('a failed message search reports a gap, keeps other sources and can retry j
     await all.unmount()
     const messages = await render('aurora', 'messages')
 
-    assert.doesNotMatch(messages.container.textContent ?? '', /No results|No Bots/)
+    assert.doesNotMatch(messages.container.textContent ?? '', /No results|No Agents/)
     const retry = messages.container.querySelector<HTMLButtonElement>('[data-message-retry]')
 
     assert.ok(retry)

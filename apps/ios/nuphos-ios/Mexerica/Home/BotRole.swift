@@ -27,12 +27,13 @@ struct BotRoleTag: View {
     }
 }
 
-/// What a Bot's row says at a glance. A question is the Inbox's, so it is never one of these.
+/// What the Bot and its delegated jobs are doing, shared by the list and pins.
 enum BotActivity: CaseIterable {
-    case working, ready, quiet
+    case waiting, working, ready, quiet
 
     var title: LocalizedStringKey {
         switch self {
+        case .waiting: "Waiting for you"
         case .working: "Working now"
         case .ready: "Ready to see"
         case .quiet: "Nothing new"
@@ -43,7 +44,12 @@ enum BotActivity: CaseIterable {
 extension AgentStore {
     func activity(of row: AgentConversation) -> BotActivity {
         let team = row.teamId ?? selectedTeam?.id ?? ""
-        if row.botTyping(in: observations, team: team) || bot(of: row).map(inTurn) == true { return .working }
+        if !jobStatusUnavailable, let bot = bot(of: row) {
+            let jobs = jobs(forBot: bot.sessionId)
+            if jobState(bot) == .waiting || jobs.contains(where: { jobState($0) == .waiting }) { return .waiting }
+            if row.botTyping(in: observations, team: team) || jobState(bot) == .running || bot.presence?.state == "busy"
+                || jobs.contains(where: { jobState($0) == .running }) { return .working }
+        }
         return unread.contains(team: team, session: row.sessionId) ? .ready : .quiet
     }
 }

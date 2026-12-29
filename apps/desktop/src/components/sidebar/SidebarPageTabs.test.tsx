@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { SidebarPageTabs } from './SidebarPageTabs'
 
-test('Bots, Tasks and Inbox each expose their own count, with no zero badge', () => {
+test('Conversations, Tasks and Inbox each expose their own count, with no zero badge', () => {
   const view = (botCount: number) =>
     renderToStaticMarkup(
       createElement(SidebarPageTabs, {
@@ -17,11 +17,11 @@ test('Bots, Tasks and Inbox each expose their own count, with no zero badge', ()
       }),
     )
 
-  assert.match(view(2), /aria-label="Bots · 2"/)
+  assert.match(view(2), /aria-label="Conversations · 2"/)
   assert.match(view(2), /aria-label="Jobs · 3"/)
   assert.match(view(2), /aria-label="Inbox · 5"/)
-  assert.match(view(0), /aria-label="Bots"/)
-  assert.doesNotMatch(view(0), /Bots · 0/)
+  assert.match(view(0), /aria-label="Conversations"/)
+  assert.doesNotMatch(view(0), /Conversations · 0/)
 })
 
 test('native IPC shortcuts use the current order and unsubscribe on unmount', async () => {
@@ -150,7 +150,7 @@ test('Alt+arrow saves the same order in the vertical rail as in the horizontal r
   for (const [key, value] of Object.entries(values))
     Object.defineProperty(globalThis, key, { configurable: true, value })
   const previous = sidebarTabOrder()
-  // Moves Bots one slot on and returns the order that was saved.
+  // Moves Conversations one slot on and returns the order that was saved.
   const moveBots = async (orientation: 'horizontal' | 'vertical', key: string) => {
     setSidebarTabOrder([0, 1, 2])
     const container = dom.document.createElement('div')
@@ -204,7 +204,7 @@ test('Alt+arrow saves the same order in the vertical rail as in the horizontal r
   }
 })
 
-test('Bots unread counts stay neutral while Tasks and Inbox counts call for attention', async () => {
+test('Conversations unread counts stay neutral while Tasks and Inbox counts call for attention', async () => {
   const { Window } = await import('happy-dom')
   const dom = new Window()
 

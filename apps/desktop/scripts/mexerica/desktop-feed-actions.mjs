@@ -81,6 +81,7 @@ if (command === 'receipt') {
       '',
       'Release-sensitive paths changed since the last approval:',
       ...(tools.files.length === 0 ? ['- None'] : tools.files.map((file) => `- \`${file}\``)),
+      ...tools.undone.map((file) => `- \`${file}\` (changed and undone; not in the comparison)`),
       '',
     ].join('\n'),
   )

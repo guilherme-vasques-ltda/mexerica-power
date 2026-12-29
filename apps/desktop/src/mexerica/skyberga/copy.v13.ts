@@ -7,9 +7,9 @@ export const V13_PT_BR = {
   TypeSafe: 'TypeSafe',
   Gemini: 'Gemini',
   OpenAI: 'OpenAI',
-  'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+  'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
     'A sua chave do Google AI Studio. Tem uso gratuito e responde rápido.',
-  'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+  'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
     'A sua chave da OpenAI. A OpenAI cobra de você.',
   'Gemini key': 'Chave do Google',
   'OpenAI key': 'Chave da OpenAI',

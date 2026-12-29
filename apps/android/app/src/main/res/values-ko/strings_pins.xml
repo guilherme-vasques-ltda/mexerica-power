@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pins_pin_bot">Bot 고정</string>
-    <string name="pins_unpin_bot">Bot 고정 해제</string>
+    <string name="pins_pin_bot">에이전트 고정</string>
+    <string name="pins_unpin_bot">에이전트 고정 해제</string>
     <string name="pins_pin">고정</string>
     <string name="pins_unpin">고정 해제</string>
     <string name="pins_no_messages">아직 메시지가 없습니다</string>

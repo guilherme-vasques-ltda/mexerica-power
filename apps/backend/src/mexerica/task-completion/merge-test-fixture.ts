@@ -74,6 +74,7 @@ type FixtureCheck = {
 
 let answer = github
 let checks: FixtureCheck[] = []
+let limited = false
 let duringVerification: (() => Promise<unknown>) | undefined
 
 async function task(overrides: Partial<AgentConversation> = {}) {
@@ -143,6 +144,7 @@ export function prepareFixture() {
   })
   useGithubHttp({
     githubFetch: async (url) => {
+      if (limited) return new Response('', { status: 429 })
       if (url.includes('/reviews')) return Response.json([])
       if (url.endsWith('/status')) return Response.json({ total_count: 0 })
       if (url.includes('/check-runs')) {
@@ -216,6 +218,7 @@ export function prepareFixture() {
     await users().updateMany({ _id: { $in: [owner, member] } }, { $unset: { taskCompletion: '' } })
     answer = github
     checks = []
+    limited = false
     duringVerification = undefined
   })
 
@@ -264,6 +267,9 @@ export const mergeVerification = {
   },
   set failedChecks(value: boolean) {
     checks = value ? [{ id: 1, name: 'CI', status: 'completed', conclusion: 'failure' }] : []
+  },
+  set limited(value: boolean) {
+    limited = value
   },
   set checks(value: FixtureCheck[]) {
     checks = value

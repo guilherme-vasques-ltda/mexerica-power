@@ -136,13 +136,13 @@ test('a pinned Bot right-click shows all the normal Bot menu actions', async () 
     assert.deepEqual(
       [...container.querySelectorAll('[role=menuitem]')].map((item) => item.textContent),
       [
-        'Unpin Bot',
+        'Unpin Agent',
         'Copy link',
-        'Copy Bot code',
-        'Edit Bot',
+        'Copy Agent code',
+        'Edit Agent',
         'Change avatar',
-        'Watch Bot',
-        'Archive Bot',
+        'Watch Agent',
+        'Archive Agent',
       ],
     )
   })

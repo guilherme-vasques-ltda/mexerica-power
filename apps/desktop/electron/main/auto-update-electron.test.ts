@@ -10,16 +10,40 @@ let userData = ''
 let loads = 0
 let idleSeconds = 3_600
 let unsaved = false
+let terminal = false
+let readyWindow = true
+let knownWindow = true
+let backendIdle = true
+let saved = true
+let osKnown = true
+let stream = false
 
 before(() => {
   mock.module('electron', {
     namedExports: {
       app: { getPath: () => userData },
-      powerMonitor: { getSystemIdleTime: () => idleSeconds },
+      powerMonitor: {
+        getSystemIdleTime: () => idleSeconds,
+        getSystemIdleState: () => (osKnown ? 'idle' : 'unknown'),
+      },
     },
   })
-  mock.module('./local-runtime/sleep-prevention-electron.ts', {
-    namedExports: { taskActivity: { refresh: async () => false } },
+  mock.module('../mexerica/restart-windows.ts', {
+    namedExports: {
+      knownRestartWindows: () => knownWindow,
+      restartWindowIdle: () => true,
+      windowsReadyForRestart: async () => readyWindow,
+    },
+  })
+  mock.module('../mexerica/restart-work.ts', {
+    namedExports: {
+      terminalsHoldRestart: () => terminal,
+      workStreamsHoldRestart: () => stream,
+      desktopWorkReadyForRestart: async () => backendIdle,
+    },
+  })
+  mock.module('./window-session.ts', {
+    namedExports: { flushWindowSession: async () => saved },
   })
   mock.module('./mexerica/unsaved-meetings.ts', {
     namedExports: { meetingUnsaved: () => unsaved },
@@ -57,9 +81,12 @@ async function withUpdateReady(run: (minute: () => Promise<number>) => Promise<v
 
   try {
     ;(await launch()).startAutoInstall({
-      ready: () => ({ failedBefore: false }),
-      install: () => {
+      ready: () => ({ version: '1.2.3', failedBefore: false }),
+      install: async (_version, gate) => {
+        if (!(await gate.verify())) return false
         installs += 1
+
+        return true
       },
     })
     await run(async () => {
@@ -82,12 +109,44 @@ test('a meeting no note holds yet holds the restart, though nobody types; it goe
     assert.equal(await minute(), 1)
   }))
 
-test('a restart a window refused is asked for again only after the person comes back', () =>
+test('an attempted version is never tried again in this process, even after the person returns', () =>
   withUpdateReady(async (minute) => {
     assert.equal(await minute(), 1)
     assert.equal(await minute(), 1)
     idleSeconds = 5
     assert.equal(await minute(), 1)
     idleSeconds = 3_600
-    assert.equal(await minute(), 2)
+    assert.equal(await minute(), 1)
+  }))
+
+test('unknown windows, work, input or saved screen, and live terminals all block restart', () =>
+  withUpdateReady(async (minute) => {
+    for (const set of [
+      (free: boolean) => {
+        knownWindow = free
+      },
+      (free: boolean) => {
+        readyWindow = free
+      },
+      (free: boolean) => {
+        backendIdle = free
+      },
+      (free: boolean) => {
+        saved = free
+      },
+      (free: boolean) => {
+        osKnown = free
+      },
+      (free: boolean) => {
+        terminal = !free
+      },
+      (free: boolean) => {
+        stream = !free
+      },
+    ]) {
+      set(false)
+      assert.equal(await minute(), 0)
+      set(true)
+    }
+    assert.equal(await minute(), 1)
   }))

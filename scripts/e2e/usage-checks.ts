@@ -102,9 +102,9 @@ export async function computersAndPrivate(page: Page, section: Locator) {
   const taskFooter = await footer()
 
   await section.getByRole('combobox', { name: 'Group by' }).click()
-  await page.getByRole('option', { name: 'Bot and its Jobs' }).click()
-  await table.getByRole('columnheader', { name: 'Bot and its Jobs' }).waitFor()
-  await table.getByText('Not in a Bot').waitFor()
+  await page.getByRole('option', { name: 'Agent and its Jobs' }).click()
+  await table.getByRole('columnheader', { name: 'Agent and its Jobs' }).waitFor()
+  await table.getByText('Not in an Agent').waitFor()
   const byBot = await privateTotal()
 
   if (byBot !== byConversation)

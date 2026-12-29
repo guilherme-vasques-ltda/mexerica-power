@@ -36,6 +36,8 @@ import { titleBarOverlayFor } from './window-titlebar'
 import { trafficLightPositionFor, zoomForKey, zoomStepForKey } from './zoom'
 
 import type { AppShortcutAction as AppShortcut } from '../../src/api/window-shell'
+import { trackRestartWindow } from '../mexerica/restart-windows'
+
 import type { SavedWindow } from './window-session-core'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -117,14 +119,14 @@ export function dispatchAppShortcut(action: AppShortcut) {
 }
 
 /** Reopens the windows the last run left open, or one default window. */
-export function restoreWindows() {
+export function restoreWindows(background = false) {
   // Connect to the backend while the window loads, so its first request skips
   // the DNS lookup and TLS handshake.
   session.defaultSession.preconnect({ url: apiUrl(), numSockets: 1 })
   const saved = readSavedWindows()
 
-  if (saved.length === 0) createWindow(null)
-  for (const window of saved) createWindow(window)
+  if (saved.length === 0) createWindow(null, { background })
+  for (const window of saved) createWindow(window, { background })
 }
 
 /**
@@ -133,7 +135,7 @@ export function restoreWindows() {
  */
 export function createWindow(
   restore: SavedWindow | null = lastClosedWindow(),
-  { hidden = false } = {},
+  { hidden = false, background = false } = {},
 ): BrowserWindow {
   const isDarwin = process.platform === 'darwin'
   const isWindows = process.platform === 'win32'
@@ -200,11 +202,13 @@ export function createWindow(
   appWindows.add(win)
   rememberAppWindowFocus(win)
   trackWindow(win, restore)
+  trackRestartWindow(win.webContents)
 
   win.once('ready-to-show', () => {
     if (hidden) return
     if (placement.maximized) win.maximize()
-    win.show()
+    if (background) win.showInactive()
+    else win.show()
     if (placement.fullScreen) win.setFullScreen(true)
     // Readiness marker for scripts/dev-desktop.ts.
     if (isDev) console.log('[nuphos-dev] electron window opened')

@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">예비 제공업체</string>
     <string name="mexerica_voice_reserve_activate">예비 켜기</string>
     <string name="mexerica_voice_reserve_save_first">예비를 설정하기 전에 기본 음성을 저장하세요.</string>
-    <string name="mexerica_voice_reserve_all_help">저장된 기본 음성이 %1$s인 Bot에만 적용됩니다. 나머지는 개별적으로 실패하고 그대로 유지됩니다.</string>
+    <string name="mexerica_voice_reserve_all_help">저장된 기본 음성이 %1$s인 에이전트에만 적용됩니다. 나머지는 개별적으로 실패하고 그대로 유지됩니다.</string>
     <string name="mexerica_voice_reserve_undo_note">이전 예비는 저절로 돌아오지 않습니다. 원하면 설정하고 다시 승인하세요.</string>
     <string name="mexerica_voice_reserve_notice_title">예비를 켤까요?</string>
     <string name="mexerica_voice_reserve_notice_primary">기본 제공업체: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">보내는 내용: 마이크 녹음과, 사용하는 경우 받아쓰기 용어 힌트.</string>
     <string name="mexerica_voice_reserve_notice_cost">사용료가 내 %1$s 키로 청구될 수 있습니다.</string>
     <string name="mexerica_voice_reserve_notice_when">첫 시도에서 데이터가 전송되지 않았음을 확인할 수 있을 때만 전환됩니다. 각 제공업체는 자체 규칙에 따라 데이터를 보관합니다.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bot: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">에이전트: %1$s</string>
     <string name="mexerica_voice_reserve_accept">승인하고 켜기</string>
     <string name="mexerica_voice_reserve_problem_invalid">이 예비는 기본 음성과 맞지 않습니다. 다시 선택하세요.</string>
     <string name="mexerica_voice_reserve_problem_notice">안내를 다시 승인해야 합니다.</string>

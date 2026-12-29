@@ -26,22 +26,22 @@ const OPTIONS: Record<Source, { icon: typeof Cloud; title: SkyKey; text: SkyKey 
   byok: {
     icon: KeyRound,
     title: 'TypeSafe',
-    text: 'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.',
+    text: 'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.',
   },
   openrouter: {
     icon: Route,
     title: 'OpenRouter',
-    text: 'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.',
+    text: 'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.',
   },
   gemini: {
     icon: Sparkles,
     title: 'Gemini Decisions',
-    text: 'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.',
+    text: 'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.',
   },
   openai: {
     icon: Orbit,
     title: 'OpenAI Decisions',
-    text: 'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.',
+    text: 'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.',
   },
 }
 

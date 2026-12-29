@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">撤销</string>
     <string name="mexerica_plan_status_revoke_failed">无法撤销授权</string>
     <string name="mexerica_plan_status_revoke_title">撤销授权？</string>
-    <string name="mexerica_plan_status_revoke_body">机器人需要获得你的授权才能再次查看此计划。</string>
+    <string name="mexerica_plan_status_revoke_body">智能体需要获得你的授权才能再次查看此计划。</string>
 </resources>

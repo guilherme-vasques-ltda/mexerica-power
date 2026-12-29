@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// What waits for the server's offer shows up once it answers: in a Bot's details, WhatsApp (MEP-174) and the
@@ -116,7 +117,7 @@ final class OfferedEntriesUITests: XCTestCase {
 
     private func switchColor(dark: Bool) throws {
         try openSettings("appearance", [:], ["-AppleInterfaceStyle", dark ? "Dark" : "Light"])
-        let avatars = app.switches["Bot avatars"].firstMatch
+        let avatars = app.switches["Agent avatars"].firstMatch
         _ = avatars.waitForExistence(timeout: 5)
         // Clear of the home indicator, which takes the taps at the bottom edge.
         for _ in 0..<10 where !(avatars.exists && avatars.frame.maxY < 700) { app.swipeUp(velocity: .slow) }

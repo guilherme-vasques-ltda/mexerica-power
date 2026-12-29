@@ -14,6 +14,8 @@ import { createTakes } from '../../components/agent/panel/voiceTakes'
 import { toast, toastManager } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 
+import { keepDesktopOpen } from '../desktop-updates/restartActivity'
+
 import { deliverAudioAttachment, deliverTranscript } from './dictationPresenter'
 import { saveNativeAudioRecording } from './nativeAudio'
 import { keepOnNotice } from './recordingNotice'
@@ -70,9 +72,11 @@ type FinishedRecording = KeptRecording & {
 function sendAgain(recording: KeptRecording): void {
   const takes = createTakes()
   const gone = recording.field?.gone
+  const allowRestart = keepDesktopOpen()
   const working = toast.info(t('Transcribing…'), recording.target.label, { timeoutMs: 0 })
   const end = () => {
     takes.discard()
+    allowRestart()
     window.removeEventListener('pagehide', end)
     gone?.removeEventListener('abort', end)
     toastManager.close(working)

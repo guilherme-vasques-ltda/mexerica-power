@@ -374,7 +374,7 @@ test('who only reads sees the comments without ways to change them', async () =>
     assert.equal(buttons(view, 'Responder').length, 0)
     assert.equal(buttons(view, 'Resolver').length, 0)
     assert.equal(view.container.querySelector('textarea'), null)
-    assert.equal(buttons(view, 'Enviar para o Bot').length, 0)
+    assert.equal(buttons(view, 'Enviar para o Agente').length, 0)
   } finally {
     await view.close()
   }
@@ -399,8 +399,8 @@ test('Send to Bot asks the source conversation as the composer does', async () =
   const view = await mount()
 
   try {
-    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
-    await act(async () => button(view, 'Enviar para o Bot').click())
+    await settle(() => buttons(view, 'Enviar para o Agente').length > 0, 'the send button')
+    await act(async () => button(view, 'Enviar para o Agente').click())
     await settle(() => started.length === 1, 'the message')
     assert.equal(started[0]?.sessionId, 's-1')
     assert.equal(started[0]?.locale, dom.navigator.language)
@@ -408,7 +408,7 @@ test('Send to Bot asks the source conversation as the composer does', async () =
 
     assert.ok(sent.startsWith(`Revise os comentários abertos (1) no entregável ${deliverableId},`))
     assert.doesNotMatch(sent, /Plano da vitrine/)
-    assert.deepEqual(messages, ['Comentários abertos enviados ao Bot.'])
+    assert.deepEqual(messages, ['Comentários abertos enviados ao Agente.'])
   } finally {
     await view.close()
   }
@@ -420,15 +420,15 @@ test('Send to Bot is busy until the outcome and one click is one message', async
   const view = await mount()
 
   try {
-    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
-    await act(async () => button(view, 'Enviar para o Bot').click())
+    await settle(() => buttons(view, 'Enviar para o Agente').length > 0, 'the send button')
+    await act(async () => button(view, 'Enviar para o Agente').click())
     assert.equal(button(view, 'Enviando…').disabled, true)
     await act(async () => button(view, 'Enviando…').click())
     assert.equal(started.length, 1)
     assert.deepEqual(messages, [])
     await act(async () => answer(started[0]?.streamId, { type: 'queued' }))
-    assert.deepEqual(messages, ['Comentários abertos enviados ao Bot.'])
-    assert.equal(button(view, 'Enviar para o Bot').disabled, false)
+    assert.deepEqual(messages, ['Comentários abertos enviados ao Agente.'])
+    assert.equal(button(view, 'Enviar para o Agente').disabled, false)
     assert.equal(listeners.size, 0)
   } finally {
     await view.close()
@@ -440,7 +440,7 @@ test('comments that were not sent, or that nobody can confirm, stay open to try 
   const view = await mount()
 
   try {
-    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
+    await settle(() => buttons(view, 'Enviar para o Agente').length > 0, 'the send button')
     for (const [event, words] of [
       [
         { type: 'error', error: 'HTTP 403' },
@@ -451,10 +451,10 @@ test('comments that were not sent, or that nobody can confirm, stay open to try 
     ] as const) {
       messages.length = 0
       outcome = event
-      await act(async () => button(view, 'Enviar para o Bot').click())
-      await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the button back')
+      await act(async () => button(view, 'Enviar para o Agente').click())
+      await settle(() => buttons(view, 'Enviar para o Agente').length > 0, 'the button back')
       assert.deepEqual(messages, words)
-      assert.equal(button(view, 'Enviar para o Bot').disabled, false)
+      assert.equal(button(view, 'Enviar para o Agente').disabled, false)
       assert.match(text(view), /Abertos \(1\)/)
     }
     assert.equal(started.length, 3)
@@ -472,22 +472,22 @@ test('leaving while it waits cancels nothing, and coming back does not send it t
   outcome = null
   const left = await mount()
 
-  await settle(() => buttons(left, 'Enviar para o Bot').length > 0, 'the send button')
-  await act(async () => button(left, 'Enviar para o Bot').click())
+  await settle(() => buttons(left, 'Enviar para o Agente').length > 0, 'the send button')
+  await act(async () => button(left, 'Enviar para o Agente').click())
   await left.close()
   assert.equal(started.length, 1)
   assert.equal(listeners.size, 1)
   const back = await mount()
 
   try {
-    await settle(() => buttons(back, 'Enviar para o Bot').length > 0, 'the send button again')
-    await act(async () => button(back, 'Enviar para o Bot').click())
+    await settle(() => buttons(back, 'Enviar para o Agente').length > 0, 'the send button again')
+    await act(async () => button(back, 'Enviar para o Agente').click())
     assert.equal(started.length, 1)
     await act(async () => answer(started[0]?.streamId, { type: 'chat-unconfirmed' }))
     // One notice on screen: the app shows equal ones once (toast.ts).
     assert.deepEqual([...new Set(messages)], [UNCONFIRMED])
     assert.equal(listeners.size, 0)
-    assert.equal(button(back, 'Enviar para o Bot').disabled, false)
+    assert.equal(button(back, 'Enviar para o Agente').disabled, false)
   } finally {
     await back.close()
   }
@@ -498,8 +498,8 @@ test('with no open comment there is nothing to send', async () => {
   const view = await mount()
 
   try {
-    await settle(() => buttons(view, 'Enviar para o Bot').length > 0, 'the send button')
-    assert.equal(button(view, 'Enviar para o Bot').disabled, true)
+    await settle(() => buttons(view, 'Enviar para o Agente').length > 0, 'the send button')
+    assert.equal(button(view, 'Enviar para o Agente').disabled, true)
   } finally {
     await view.close()
   }

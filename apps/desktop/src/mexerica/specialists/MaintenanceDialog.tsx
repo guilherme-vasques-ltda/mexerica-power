@@ -1,10 +1,10 @@
-import { Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
+import { BotMotion } from '../chat/BotMotion'
 import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
 
 import { failureText, maintenanceText as text } from './texts'
@@ -122,7 +122,7 @@ export function MaintenanceDialog({
 function Working({ label, progress }: { label: string; progress?: string }) {
   return (
     <div className="flex items-start gap-2 text-secondary">
-      <Loader2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 motion-safe:animate-spin" />
+      <BotMotion state="loading" />
       <div>
         <p role="status">{label}</p>
         {progress && <p className="text-[12px] tabular-nums text-tertiary">{progress}</p>}

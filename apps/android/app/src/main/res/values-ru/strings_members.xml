@@ -43,7 +43,7 @@
     <string name="members_err_forbidden">Это могут делать только администраторы команды.</string>
     <string name="mex_team_joined">Вступление подтверждено</string>
     <string name="mex_team_missing">Не добавлены</string>
-    <string name="mex_team_reserved">Зарезервированный бот не может быть в группе с другими ботами.</string>
+    <string name="mex_team_reserved">Зарезервированный Агент не может быть в группе с другими Агентами.</string>
     <string name="mex_team_transfer">Передать владение</string>
     <string name="mex_team_transfer_confirm">%1$s станет владельцем и администратором команды. Вы останетесь администратором и сможете выйти позже.</string>
     <string name="mex_team_member">Уже в команде</string>

@@ -179,17 +179,17 @@ test('a window that crashes, reloads or closes holds no meeting any more', () =>
   }
 })
 
-test('audio kept for a week stops counting, however often it was retried', () => {
+test('unsaved meeting audio still blocks a restart after a week', () => {
   const a = sender()
 
   mock.timers.enable({ apis: ['Date'] })
   try {
     unsaved(a, true)
-    mock.timers.tick(meetings.UNSAVED_MEETING_MS - 1)
+    mock.timers.tick(7 * 24 * 60 * 60_000)
     unsaved(a, true)
     assert.equal(meetings.meetingUnsaved(), true)
     mock.timers.tick(1)
-    assert.equal(meetings.meetingUnsaved(), false)
+    assert.equal(meetings.meetingUnsaved(), true)
   } finally {
     mock.timers.reset()
     unsaved(a, false)

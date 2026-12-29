@@ -254,7 +254,7 @@ test('a verdict from before the instructions changed is not shown as one of toda
 test('a running case can be stopped, and no other starts meanwhile', async () => {
   items = [answered('one', { status: 'running', answer: undefined })]
   await open(async () => {
-    assert.match(text(), /The Bot is answering/)
+    assert.match(text(), /The Agent is answering/)
     await press('Write a case')
     await write(0, 'Another')
     assert.equal(button('Test case')?.disabled, true)
@@ -270,7 +270,7 @@ test('a running case can be stopped, and no other starts meanwhile', async () =>
 test('a failure is said in words, without a way to pass it', async () => {
   items = [answered('one', { status: 'failed', failure: 'offline', answer: undefined })]
   await open(async () => {
-    assert.match(text(), /The computer that runs this Bot is offline/)
+    assert.match(text(), /The computer that runs this Agent is offline/)
     assert.equal(button('Passed'), undefined)
     assert.ok(button('Test again'))
   })

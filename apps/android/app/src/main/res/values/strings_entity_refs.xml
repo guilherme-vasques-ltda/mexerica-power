@@ -3,7 +3,7 @@
     <string name="entity_todo">Todo</string>
     <string name="entity_schedule">Schedule</string>
     <string name="entity_inbox">Inbox</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">Agent</string>
     <string name="entity_task">Job</string>
     <string name="entity_done">Done</string>
     <string name="entity_overdue">Overdue</string>

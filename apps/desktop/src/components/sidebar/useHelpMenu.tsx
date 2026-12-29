@@ -48,8 +48,8 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
             'Restart to finish installing Nuphos {version}. Bots and tasks on this computer stop, so replies still running there are cut off.',
             { version: update.version },
           )}
-          confirmLabel={t('Update')}
-          cancelLabel={t('Not now')}
+          confirmLabel={t('Restart now')}
+          cancelLabel={t('Later|desktop update')}
           icon={<ArrowDown className="h-4 w-4" strokeWidth={2} />}
           onConfirm={update.install}
           onClose={() => setAsking(false)}

@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">Tenda</string>
     <string name="mexerica_look_inbox">Bandeja</string>
-    <string name="mexerica_look_your_bots">Ne Bots</string>
-    <string name="mexerica_look_group_bots">Embyaty Bots</string>
+    <string name="mexerica_look_your_bots">Ne Agente-kuéra</string>
+    <string name="mexerica_look_group_bots">Embyaty Agente-kuéra</string>
     <string name="mexerica_look_by_status">Estado rupive</string>
     <string name="mexerica_look_by_section">Sección rupive</string>
     <string name="mexerica_look_by_project">Proyecto rupi</string>

@@ -3,14 +3,11 @@ import { createHash } from 'node:crypto'
 
 import paths from './desktop-feed-approval-paths.json' with { type: 'json' }
 
-export const PUBLICATION_ENV = 'desktop-feed-release'
-const WORKFLOW_PATH = '.github/workflows/mexerica-envio-desktop.yml'
-const PUBLICATION_JOB = 'Sign and publish the approved Desktop update'
-const ROLLBACK_PATH = '.github/workflows/mexerica-voltar-feed-desktop.yml'
-const ROLLBACK_JOB = 'Restore the approved Desktop rollback'
+const WORKFLOW = 'mexerica-envio-desktop.yml'
+export const PUBLICATION_JOB = 'Sign and publish the approved Desktop update'
 const SHA = /^[a-f0-9]{40}$/u
 const ID = /^[1-9]\d{0,19}$/u
-const PAGE_SIZE = 50
+const PAGE_SIZE = 100
 const exact = (value, pattern) => typeof value === 'string' && pattern.exec(value)?.[0] === value
 
 export function desktopReceiptAttempt(command, currentAttempt, originalAttempt) {
@@ -23,56 +20,38 @@ export function desktopReceiptAttempt(command, currentAttempt, originalAttempt) 
   return attempt
 }
 
-async function lastApproved(runId, get, runUrl) {
+async function* listed(get, path, field) {
   for (let page = 1; ; page++) {
-    const entries = await get(
-      `/deployments?environment=${PUBLICATION_ENV}&task=deploy&per_page=${PAGE_SIZE}&page=${page}`,
-    )
+    const items = (await get(`${path}&per_page=${PAGE_SIZE}&page=${page}`))[field]
 
-    for (const deployment of entries) {
+    yield* items
+    if (items.length < PAGE_SIZE) return
+  }
+}
+
+/** The newest other release whose protected job ran in any attempt. A refused job never gets a runner. */
+async function lastApproved(runId, get) {
+  const runs = `/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&branch=main`
+
+  for await (const run of listed(get, runs, 'workflow_runs')) {
+    if (String(run.id) === runId) continue
+    for await (const job of listed(get, `/actions/runs/${run.id}/jobs?filter=all`, 'jobs')) {
+      if (job.name !== PUBLICATION_JOB || !job.runner_id) continue
       if (
-        deployment.environment !== PUBLICATION_ENV ||
-        deployment.performed_via_github_app?.slug !== 'github-actions' ||
-        !Number.isSafeInteger(deployment.id)
-      )
-        continue
-      const statuses = await get(`/deployments/${deployment.id}/statuses?per_page=100`)
-      const active = statuses.find((status) => ['in_progress', 'success'].includes(status.state))
-
-      if (!active) continue
-      const match = /^([1-9]\d*)\/job\/([1-9]\d*)$/u.exec(
-        typeof active.log_url === 'string' && active.log_url.startsWith(runUrl)
-          ? active.log_url.slice(runUrl.length)
-          : '',
-      )
-
-      if (!match) throw new Error('Cannot identify an approved Desktop job')
-      const [, previousRun, jobId] = match
-
-      if (previousRun === runId) continue
-      const job = await get(`/actions/jobs/${jobId}`)
-      const run = await get(`/actions/runs/${previousRun}`)
-      const rollback = run.path === ROLLBACK_PATH && job.name === ROLLBACK_JOB
-
-      if (!rollback && (run.path !== WORKFLOW_PATH || job.name !== PUBLICATION_JOB))
-        throw new Error('Another workflow used the protected Desktop release environment')
-      if (
+        run.path !== `.github/workflows/${WORKFLOW}` ||
         run.event !== 'workflow_dispatch' ||
         run.head_branch !== 'main' ||
-        !Number.isSafeInteger(job.run_attempt) ||
-        job.run_attempt < 1 ||
-        String(job.run_id) !== previousRun ||
+        job.run_id !== run.id ||
         job.head_sha !== run.head_sha ||
-        deployment.sha !== run.head_sha ||
         !exact(run.head_sha, SHA)
       )
         throw new Error('Previous Desktop approval has unexpected provenance')
-      if (rollback) continue
 
-      return { sha: run.head_sha, run: previousRun }
+      return { sha: run.head_sha, run: String(run.id) }
     }
-    if (entries.length < PAGE_SIZE) return null
   }
+
+  return null
 }
 
 function diffTools(base, head, git) {
@@ -81,22 +60,25 @@ function diffTools(base, head, git) {
   const diff = ['diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-color']
   const range = [base, head, '--', ...paths]
   const patch = git([...diff, '--binary', ...range])
-  const files = git([...diff, '--name-only', '-z', ...range])
-    .toString('utf8')
-    .split('\0')
-    .filter(Boolean)
+  const names = (args) =>
+    [...new Set(git(args).toString('utf8').split('\0').filter(Boolean))].sort()
+  const files = names([...diff, '--name-only', '-z', ...range])
+  // The diff compares only both ends; a file added and removed in between shows only in the log.
+  const log = ['log', '--first-parent', '-m', '--no-renames', '--format=', '--name-only', '-z']
+  const undone = names([...log, `${base}..${head}`, '--', ...paths]).filter(
+    (file) => !files.includes(file),
+  )
 
-  if (files.some((file) => !/^[A-Za-z0-9/_.-]{1,300}$/u.test(file)))
+  if ([...files, ...undone].some((file) => !/^[A-Za-z0-9/_.-]{1,300}$/u.test(file)))
     throw new Error('Cannot represent the changed Desktop release paths in the receipt')
 
-  return { files, digest: createHash('sha256').update(patch).digest('hex') }
+  return { files, undone, digest: createHash('sha256').update(patch).digest('hex') }
 }
 
 export async function desktopToolsApproval({
   runId,
   head,
   bootstrap,
-  runUrl,
   get,
   git = (args) =>
     execFileSync('git', args, {
@@ -106,7 +88,7 @@ export async function desktopToolsApproval({
 }) {
   if (!exact(runId, ID) || !exact(head, SHA) || (bootstrap && !exact(bootstrap, SHA)))
     throw new Error('Expected complete GitHub run and tool revision pins')
-  const prior = await lastApproved(runId, get, runUrl)
+  const prior = await lastApproved(runId, get)
 
   if (prior && bootstrap && prior.sha !== bootstrap)
     throw new Error('The supplied SHA differs from the last approved Desktop tools')

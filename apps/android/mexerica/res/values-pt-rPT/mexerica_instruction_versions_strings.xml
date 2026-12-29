@@ -5,8 +5,8 @@
     <string name="mexerica_instruction_versions_intro">Cada alteração guarda o texto que substituiu. Só você vê estas versões.</string>
     <string name="mexerica_instruction_versions_current">Versão atual · v%1$d</string>
     <string name="mexerica_instruction_versions_person">Editado por si</string>
-    <string name="mexerica_instruction_versions_card">Pedido pelo Bot, aprovado por si</string>
-    <string name="mexerica_instruction_versions_bot">Escrito pelo Bot</string>
+    <string name="mexerica_instruction_versions_card">Pedido pelo Agente, aprovado por si</string>
+    <string name="mexerica_instruction_versions_bot">Escrito pelo Agente</string>
     <string name="mexerica_instruction_versions_restored">Restaurado por si</string>
     <string name="mexerica_instruction_versions_earlier">De antes do histórico</string>
     <string name="mexerica_instruction_versions_empty_title">Não há versões anteriores</string>
@@ -15,7 +15,7 @@
     <string name="mexerica_instruction_versions_unsaved">Guarde ou anule as suas edições antes de restaurar uma versão.</string>
     <string name="mexerica_instruction_versions_restore">Restaurar versão</string>
     <string name="mexerica_instruction_versions_confirm_title">Restaurar a versão %1$d?</string>
-    <string name="mexerica_instruction_versions_confirm">O Bot segue este texto a partir da próxima mensagem. O texto atual continua nas versões e nada mais muda no Bot.</string>
+    <string name="mexerica_instruction_versions_confirm">O Agente segue este texto a partir da próxima mensagem. O texto atual continua nas versões e nada mais muda no Agente.</string>
     <string name="mexerica_instruction_versions_confirm_action">Restaurar</string>
     <string name="mexerica_instruction_versions_changed">As instruções foram alteradas noutro local. Verifique as versões novamente.</string>
     <string name="mexerica_instruction_versions_load_failed">Não foi possível carregar o histórico</string>

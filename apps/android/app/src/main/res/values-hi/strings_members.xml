@@ -43,7 +43,7 @@
     <string name="members_err_forbidden">यह केवल टीम एडमिन कर सकते हैं।</string>
     <string name="mex_team_joined">शामिल हुए</string>
     <string name="mex_team_missing">जो नहीं जुड़े</string>
-    <string name="mex_team_reserved">आरक्षित बॉट दूसरे बॉट के साथ एक ही समूह में नहीं रह सकता।</string>
+    <string name="mex_team_reserved">आरक्षित एजेंट दूसरे एजेंट के साथ एक ही समूह में नहीं रह सकता।</string>
     <string name="mex_team_transfer">स्वामित्व सौंपें</string>
     <string name="mex_team_transfer_confirm">%1$s टीम के मालिक और एडमिन बनेंगे। आप एडमिन बने रहेंगे और बाद में टीम छोड़ सकेंगे।</string>
     <string name="mex_team_member">पहले से सदस्य हैं</string>

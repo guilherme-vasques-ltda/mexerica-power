@@ -197,7 +197,7 @@ test('matching keeps every word and never invents projects', () => {
 test('a project says how many of its repositories are off for Bots', async () => {
   listed = [{ ...loja, repos: [{ fullName: 'acme/loja', branch: 'main', useWithBots: false }] }]
   await render()
-  assert.match(rows()[0] ?? '', /1 off for Bots · acme\/loja/)
+  assert.match(rows()[0] ?? '', /1 off for Agents · acme\/loja/)
 })
 
 test('categories default to all and combine with repository search', async () => {

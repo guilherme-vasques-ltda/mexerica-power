@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Saran balasan</string>
     <string name="mexerica_replies_own_ai">Saran ini memakai AI Anda sendiri.</string>
-    <string name="mexerica_replies_toggle">Sarankan balasan di chat Bot saya</string>
-    <string name="mexerica_replies_setting">Sarankan hingga tiga balasan setelah Bot menulis kepada Anda.</string>
+    <string name="mexerica_replies_toggle">Sarankan balasan di chat Agen saya</string>
+    <string name="mexerica_replies_setting">Sarankan hingga tiga balasan setelah Agen menulis kepada Anda.</string>
     <string name="mexerica_replies_off">Saran balasan nonaktif. Anda dapat mengaktifkannya lagi di Pengaturan.</string>
     <string name="mexerica_replies_failed">Tidak dapat mengubah saran balasan. Coba lagi.</string>
     <string name="mexerica_replies_hidden">Saran disembunyikan di perangkat ini oleh opsi di atas.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Tekan spasi saat kolom pesan kosong untuk menerima saran.</string>
     <string name="mexerica_replies_default">Kosongkan untuk menggunakan instruksi bawaan.</string>
     <string name="mexerica_replies_style">Ikuti gaya tulisan saya</string>
-    <string name="mexerica_replies_style_hint">Gunakan pola tulisan dari obrolan pribadi saya lainnya dengan Bot di tim ini tanpa membagikan teksnya.</string>
+    <string name="mexerica_replies_style_hint">Gunakan pola tulisan dari obrolan pribadi saya lainnya dengan Agen di tim ini tanpa membagikan teksnya.</string>
     <string name="mexerica_replies_model_missing">Model yang dipilih tidak tersedia</string>
     <string name="mexerica_replies_text_model">Model teks</string>
     <string name="mexerica_replies_same_chat">Sama dengan obrolan</string>
