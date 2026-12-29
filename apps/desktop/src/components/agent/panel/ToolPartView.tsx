@@ -240,6 +240,11 @@ export function ToolPartView({
                 <CodeSection label={t('Command|noun')} value={asks.command} />
               </div>
             )}
+            {asks.input !== undefined && (
+              <div className="mt-2">
+                <CodeSection label={t('Input')} value={asks.input} />
+              </div>
+            )}
           </>
         )}
       {part.state === 'approval-requested' && approvalOpen && (
