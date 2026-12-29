@@ -1,0 +1,12 @@
+{
+  "name": "@mexerica/file-changes",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The files an approval asks to change, as the server sends them and the Desktop reads them, and the line comparison both use.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    "./align": "./src/align.ts",
+    "./title": "./src/title.ts"
+  }
+}

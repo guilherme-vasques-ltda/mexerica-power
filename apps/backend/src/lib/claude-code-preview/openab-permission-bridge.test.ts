@@ -41,6 +41,57 @@ test('a connector with a command argument keeps its own approval policy', () => 
   expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
 })
 
+test.each([
+  [
+    'Claude edit',
+    { title: 'Edit src/a.ts', kind: 'edit', rawInput: { file_path: '/a.ts' } },
+    'edit',
+  ],
+  ['Codex file change', { title: 'OpenAB tool request', kind: 'edit' }, 'edit'],
+  ['Claude read', { title: 'Read src/a.ts', kind: 'read' }, 'read'],
+  ['Claude search', { title: 'grep "x"', kind: 'search' }, 'grep'],
+])('a new message closes a native file call: %s', (_case, tool, toolName) => {
+  expect(approvalCardOf({ toolCallId: 'file', ...tool }, undefined, false)).toEqual({
+    toolName,
+    chatClosable: true,
+  })
+})
+
+test('a connector call that edits keeps its own approval policy', () => {
+  const tool = { toolCallId: 'connector', title: 'OpenAB tool request', kind: 'edit' }
+
+  expect(approvalCardOf(tool, { mcpToolId: 'mcp__plugin__edit' }, false).chatClosable).toBe(false)
+  expect(
+    approvalCardOf({ ...tool, title: 'mcp__plugin__edit' }, undefined, false).chatClosable,
+  ).toBe(false)
+})
+
+test('a waiting message supersedes a file edit before its card is shown', async () => {
+  const frames: unknown[] = []
+  const outcome = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request: {
+        ...request,
+        toolCall: { toolCallId: 'file', title: 'Edit src/a.ts', kind: 'edit' },
+      },
+      emit: (frame) => frames.push(frame),
+      handleTool: () => undefined,
+    },
+    {
+      getSessionBypass: async () => false,
+      hasPendingMessages: async () => true,
+      supersedePermissions: async () => 1,
+      registerWait: async (args) => ({ ...args, waitId: 'wait-1', createdAt: 1 }),
+      awaitDecision: () => Promise.reject(new Error('must not wait')),
+    },
+  )
+
+  expect(frames).toEqual([])
+  expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
+})
+
 describe('OpenAB permission bridge', () => {
   test('a request with no options cancels without emitting frames', async () => {
     const frames: unknown[] = []

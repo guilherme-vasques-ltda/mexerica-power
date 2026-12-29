@@ -239,12 +239,20 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
       const members = await deps.teamMembers(boxTeam)
       const access = memberAccess(members, c.req.valid('json'))
       const by = { actorUserId: c.get('userId'), via: 'box_access' as const }
-
-      if (!(await deps.setTeamUse(device.userId, device.deviceId, boxTeam, access, by)))
-        throw new AppError(404, 'device_not_found', 'Device is not available')
       const memberIds = members.map((member) => member.id)
+      const { userId, deviceId } = device
 
-      await deps.revokeStreams([device], losingUse(memberIds, device, boxTeam, access))
+      if (!(await deps.setTeamUse(userId, deviceId, boxTeam, access, by, undefined, memberIds)))
+        throw new AppError(404, 'device_not_found', 'Device is not available')
+      // Those this change or an earlier one cut off, whom the computer has yet to confirm.
+      const waiting = await deps.waitingRevocations(device, boxTeam)
+
+      await deps.revokeStreams(
+        device,
+        losingUse(memberIds, device, boxTeam, access),
+        boxTeam,
+        waiting,
+      )
 
       return c.json({ access })
     },

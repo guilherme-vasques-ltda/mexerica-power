@@ -10,6 +10,7 @@ import * as forgotten from './forgotten-devices'
 
 import type { DeviceAgentRecords } from './agent-registry'
 import type { RequestOrigin } from '@/lib/request-origin'
+import type { PendingRevocation } from '@/mexerica/computer-access/revoking'
 import type { ClientSession, Collection } from 'mongodb'
 
 export { isActiveTeamMember } from './team-membership'
@@ -70,6 +71,8 @@ export type AgentDevice = DeviceAgentRecords & {
   box?: AgentDeviceBox
   /** Who besides its owner may use or manage it, one grant per team; see box-access. */
   access?: DeviceGrant[]
+  /** Who lost use through sharing and is not yet confirmed cut off; see mexerica/computer-access. */
+  revoking?: PendingRevocation[]
   /** sha256 of the credential a join token issued; absent for devices signed in as their owner. */
   credentialHash?: string
   credentialIssuedAt?: Date
