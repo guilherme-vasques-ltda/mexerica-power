@@ -2,7 +2,7 @@ import type {
   PreviewToolAttribution,
   PreviewToolStep,
 } from '@/lib/claude-code-preview/preview-transcript'
-import type { AskedChange } from '@/mexerica/file-approval/title'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 type ToolState = {
   name: string

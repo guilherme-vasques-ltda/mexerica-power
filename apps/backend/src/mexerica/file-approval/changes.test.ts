@@ -4,7 +4,7 @@ import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
 
 import { askedChanges } from './changes'
 import { withFileChanges } from './request'
-import { changesTitle } from './title'
+import { changesTitle } from '../../../../../packages/file-changes/src/title.ts'
 
 const diff = (path: string, oldText: string | null, newText: string, _meta?: object) => ({
   type: 'diff',

@@ -5,7 +5,7 @@ import { approvalAction, approvalTitle } from '../chat/approval-copy.ts'
 
 import { askedFiles, filesAction } from './file-changes.ts'
 
-import type { AskedChange } from '../../../../backend/src/mexerica/file-approval/title.ts'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 /** The request as a card holds it, from the runtime or from the server's own record. */
 export type AskedRequest = { title?: string; description?: string; input?: unknown }

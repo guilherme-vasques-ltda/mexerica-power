@@ -1,6 +1,6 @@
 import { UNNAMED } from '@/mexerica/dispatched-tool/permission-name'
 
-import { changesTitle } from './title'
+import { changesTitle } from '../../../../../packages/file-changes/src/title.ts'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type { KnownTool } from '@/lib/claude-code-preview/unattended-permission'

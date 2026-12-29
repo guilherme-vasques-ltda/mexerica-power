@@ -1,4 +1,4 @@
-import { alignLists } from '../../../../backend/src/mexerica/file-approval/align.ts'
+import { alignLists } from '../../../../../packages/file-changes/src/align.ts'
 
 import { lineDiff, readableLine } from './lineDiff.ts'
 

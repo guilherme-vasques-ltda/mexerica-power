@@ -1,8 +1,8 @@
 // The files a request would change and what changes in each, from the diffs its runtime reported.
 // Codex asks by the call's id alone, after a notice with the diffs; Cursor sends them in the request.
-import { alignLists } from './align'
+import { alignLists } from '../../../../../packages/file-changes/src/align.ts'
 
-import type { AskedChange } from './title'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 /** Lines kept around each change. */
 const CONTEXT = 3

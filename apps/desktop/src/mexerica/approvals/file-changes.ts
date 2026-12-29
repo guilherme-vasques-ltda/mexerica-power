@@ -1,8 +1,8 @@
 // The files a request asks to change, when it is the server's own request about files.
-import { changesTitle } from '../../../../backend/src/mexerica/file-approval/title.ts'
+import { changesTitle } from '../../../../../packages/file-changes/src/title.ts'
 import { t } from '../../i18n/index.ts'
 
-import type { AskedChange } from '../../../../backend/src/mexerica/file-approval/title.ts'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 const STATUS = new Set(['added', 'modified', 'deleted', 'renamed'])
 

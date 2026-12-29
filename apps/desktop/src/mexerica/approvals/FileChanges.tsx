@@ -4,7 +4,7 @@ import { DiffFileBody } from '../turn-changes/DiffFileBody'
 import { parseUnifiedDiff } from '../turn-changes/diffModel'
 import { useTurnChangesColorBlind } from '../turn-changes/preference'
 
-import type { AskedChange } from '../../../../backend/src/mexerica/file-approval/title.ts'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 /** Each file a request would change, with its whole path and what leaves and enters it. */
 export function FileChanges({ changes }: { changes: readonly AskedChange[] }) {

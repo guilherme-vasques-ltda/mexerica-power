@@ -1,6 +1,6 @@
 // A line comparison of two texts for the version history (MEP-1307): `+ ` added, `- ` removed,
 // `  ` kept. Past the cell budget it falls back to everything removed then everything added.
-import { alignLists } from '../../../../backend/src/mexerica/file-approval/align.ts'
+import { alignLists } from '../../../../../packages/file-changes/src/align.ts'
 
 const MAX_CELLS = 4_000_000
 

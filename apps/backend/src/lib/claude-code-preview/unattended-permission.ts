@@ -7,7 +7,7 @@ import { nuphosToolName, parseToolUpdate, prettifyToolTitle } from './preview-ag
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 import type { OpenAbPermissionOption, OpenAbPermissionRequest } from './openab-acp-session'
-import type { AskedChange } from '@/mexerica/file-approval/title'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 /** The tools an unattended turn may use on a channel that woke it: read it, and answer or react there. */
 const WAKING_CHANNEL_TOOLS = new Set(['channel_read', 'channel_post', 'message_react'])

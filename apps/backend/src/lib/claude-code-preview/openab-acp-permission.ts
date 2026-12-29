@@ -11,7 +11,7 @@ import type {
   OpenAbPermissionOption,
   OpenAbPermissionOutcome,
 } from './openab-acp-session'
-import type { AskedChange } from '@/mexerica/file-approval/title'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
 export type OpenAbPermissionRequest = {

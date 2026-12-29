@@ -3,7 +3,7 @@ import { FileChanges } from '../../mexerica/approvals/FileChanges'
 import { ToolRiskNotice } from '../../mexerica/outside-signals/ToolRiskNotice'
 import { CodeSection } from '../agent/panel/CommandTerminalView'
 
-import type { AskedChange } from '../../../../backend/src/mexerica/file-approval/title.ts'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 import type { ToolRisk } from '../../mexerica/outside-signals/tool-risk'
 
 /** What a tool approval asks about: why the agent runs the call, and what it was given, in full as the Task panel shows it. */

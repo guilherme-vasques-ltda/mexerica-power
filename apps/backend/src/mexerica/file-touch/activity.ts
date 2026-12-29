@@ -2,7 +2,7 @@ import { posix, win32 } from 'node:path'
 
 import { askedChanges } from '@/mexerica/file-approval/changes'
 
-import type { AskedChange } from '@/mexerica/file-approval/title'
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 export type LineRange = readonly [number, number]
 export type FileTouch = { path: string; mode: 'read' | 'write'; range?: LineRange }
