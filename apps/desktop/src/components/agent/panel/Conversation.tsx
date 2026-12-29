@@ -189,7 +189,6 @@ export function Conversation({
             hasEarlier,
             onLoadEarlier,
             onQuote,
-            teamId,
             userId: currentUserId,
             composer,
           }}

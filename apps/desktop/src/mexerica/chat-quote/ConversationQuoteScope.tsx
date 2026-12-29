@@ -26,7 +26,6 @@ export function ConversationQuoteScope({
   hasEarlier,
   onLoadEarlier,
   onQuote,
-  teamId,
   userId,
   composer,
   children,
@@ -42,7 +41,6 @@ export function ConversationQuoteScope({
     messages: readonly Pick<Message, 'id' | 'parts'>[]
     loadingEarlier?: boolean
     readOnly?: boolean
-    isBot?: boolean
     unsaved?: boolean
     archived?: boolean
     slackThread?: unknown
@@ -51,7 +49,6 @@ export function ConversationQuoteScope({
   hasEarlier?: boolean
   onLoadEarlier?: () => void
   onQuote?: (quote: QuoteSelectionTarget) => void
-  teamId?: string
   userId?: string
   composer?: HTMLElement | null
   children: ReactNode
