@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "Nie można wyświetlić podglądu tego formatu pliku.",
   "This file is on your computer": "Ten plik znajduje się na Twoim komputerze",
   "This file is too large to read.": "Ten plik jest za duży do odczytu.",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "Ten plik używa wersji {version}. Serwer odczytuje wersję {supported}. Zaktualizuj serwer i spróbuj ponownie.",
   "This folder already belongs to another project.": "Ten folder należy już do innego projektu.",
   "This folder already sends to another place.": "Ten folder już wysyła w inne miejsce.",
   "This folder is empty": "Ten folder jest pusty",

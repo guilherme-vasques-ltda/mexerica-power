@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "이 파일 형식은 미리 볼 수 없습니다.",
   "This file is on your computer": "이 파일은 내 컴퓨터에 있습니다",
   "This file is too large to read.": "이 파일은 너무 커서 읽을 수 없습니다.",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "이 파일의 버전은 {version}입니다. 서버는 버전 {supported}을 읽습니다. 서버를 업데이트하고 다시 시도하세요.",
   "This folder already belongs to another project.": "이 폴더는 이미 다른 프로젝트에 속해 있습니다.",
   "This folder already sends to another place.": "이 폴더는 이미 다른 곳으로 전송됩니다.",
   "This folder is empty": "이 폴더는 비어 있습니다",

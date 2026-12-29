@@ -43,21 +43,20 @@ final class AIConsentUITests: XCTestCase {
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 20), "agreeing left the user on the consent screen")
     }
 
-    /// The notice's legal text ships in English until a native speaker reviews each translation
-    /// (#3031), while the screen's buttons follow the app's language.
-    func testTheNoticeStaysInEnglishWhileItsButtonsAreTranslated() {
+    /// Who agrees reads the notice in the app's language, not only its buttons.
+    func testTheNoticeAndItsButtonsFollowTheLanguage() {
         let fixture = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/ai-consent-older-notice-responses.json")
-        let buttons = [
-            ("ja", "ja_JP", "同意して続行"),
-            ("ko", "ko_KR", "동의하고 계속"),
-            ("th", "th_TH", "ยอมรับและดำเนินการต่อ"),
-            ("id", "id_ID", "Setuju dan lanjutkan"),
-            ("es", "es_ES", "Aceptar y continuar"),
-            ("fr", "fr_FR", "Accepter et continuer"),
+        let texts = [
+            ("ja", "ja_JP", "同意して続行", "AI エージェントを使う前に", "このデータを受け取る相手", "あなたの選択"),
+            ("ko", "ko_KR", "동의하고 계속", "AI 에이전트를 사용하기 전에", "이 데이터를 받는 곳", "선택은 사용자에게"),
+            ("th", "th_TH", "ยอมรับและดำเนินการต่อ", "ก่อนใช้เอเจนต์ AI", "ใครได้รับข้อมูลนี้", "คุณเป็นผู้เลือก"),
+            ("id", "id_ID", "Setuju dan lanjutkan", "Sebelum Anda memakai agen AI", "Siapa yang menerima data ini", "Pilihan Anda"),
+            ("es", "es_ES", "Aceptar y continuar", "Antes de usar agentes de IA", "Quién recibe estos datos", "Tu elección"),
+            ("fr", "fr_FR", "Accepter et continuer", "Avant d’utiliser des agents IA", "Qui reçoit ces données", "À vous de choisir"),
         ]
-        for (language, locale, agree) in buttons {
+        for (language, locale, agree, title, receives, choice) in texts {
             let app = XCUIApplication()
             app.launchArguments = ["-preview-login", "-preview-no-push",
                                    "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
@@ -65,7 +64,7 @@ final class AIConsentUITests: XCTestCase {
             app.launch()
             // A preview session can outlive a launch: sign in only when the form shows.
             let email = app.textFields["login.email"]
-            let notice = app.staticTexts["Before you use AI agents"]
+            let notice = app.staticTexts[title]
             _ = email.waitForExistence(timeout: 20)
             if email.exists && !notice.exists {
                 type("alex@example.com", into: email)
@@ -75,9 +74,9 @@ final class AIConsentUITests: XCTestCase {
                 code.tap()
                 code.typeText("123456")
             }
-            XCTAssertTrue(notice.waitForExistence(timeout: 20), "The \(language) notice is not in English")
-            XCTAssertTrue(app.staticTexts["Who receives this data"].exists, "Part of the \(language) notice is translated")
-            XCTAssertTrue(app.staticTexts["Your choice"].exists, "Part of the \(language) notice is translated")
+            XCTAssertTrue(notice.waitForExistence(timeout: 20), "The \(language) notice is not translated")
+            XCTAssertTrue(app.staticTexts[receives].exists, "Part of the \(language) notice is not translated")
+            XCTAssertTrue(app.staticTexts[choice].exists, "Part of the \(language) notice is not translated")
             XCTAssertTrue(app.buttons[agree].exists, "The \(language) button is not translated")
             capture("Consent screen (\(language))")
             app.terminate()

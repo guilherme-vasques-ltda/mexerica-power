@@ -38,10 +38,13 @@ final class MexericaQueueAndCallRequestsUITests: XCTestCase {
     }
 
     /// Typed fast, words came out with letters missing or out of order in most tries.
-    func testFastTypingKeepsEveryLetter() throws {
+    func testFastTypingKeepsEveryLetter() throws { try typeFast(group: false) }
+    func testFastTypingInAGroupKeepsEveryLetter() throws { try typeFast(group: true) }
+
+    private func typeFast(group: Bool) throws {
         let phrase = "Please check the release notes, then the signed package, then the upload, and tell me in one list what is still missing before we ship it to the testers today"
         for _ in 1...4 {
-            try launch([:])
+            try launch([:], group: group)
             let composer = app.textViews.firstMatch
             composer.tap()
             if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
@@ -80,7 +83,7 @@ final class MexericaQueueAndCallRequestsUITests: XCTestCase {
         add(shot)
     }
 
-    private func launch(_ offers: [String: (Int, Any)]) throws {
+    private func launch(_ offers: [String: (Int, Any)], group: Bool = false) throws {
         let fixtures = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "tests/fixtures")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(
             with: Data(contentsOf: fixtures.appending(path: "channel-responses.json"))) as? [String: Any])
@@ -98,9 +101,15 @@ final class MexericaQueueAndCallRequestsUITests: XCTestCase {
         for (route, answer) in offers { responses[route] = ["status": answer.0, "body": answer.1] }
         live = URL.temporaryDirectory.appending(path: "queue-\(UUID()).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: live)
-        app.launchArguments = ["-preview-home", "-preview-no-push", "-no-animations", "-open-links", "https://web.mexerica.app/teams/\(team)/agent/\(session)"]
+        app.launchArguments = ["-preview-home", "-preview-no-push", "-no-animations"]
+            + (group ? [] : ["-open-links", "https://web.mexerica.app/teams/\(team)/agent/\(session)"])
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
+        if group {
+            let row = app.staticTexts["release-planning"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "The group is not listed")
+            row.tap()
+        }
         XCTAssertTrue(app.collectionViews["chat.transcript"].cells.firstMatch.waitForExistence(timeout: 25), "The chat did not load")
     }
 }

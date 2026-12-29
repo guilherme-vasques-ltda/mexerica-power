@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "このファイル形式はプレビューできません。",
   "This file is on your computer": "このファイルはあなたのコンピューターにあります",
   "This file is too large to read.": "このファイルは大きすぎて読み取れません。",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "このファイルのバージョンは {version} です。サーバーはバージョン {supported} に対応しています。サーバーを更新してからもう一度お試しください。",
   "This folder already belongs to another project.": "このフォルダはすでに別のプロジェクトに属しています。",
   "This folder already sends to another place.": "このフォルダーはすでに別の場所へ送信されています。",
   "This folder is empty": "このフォルダは空です",

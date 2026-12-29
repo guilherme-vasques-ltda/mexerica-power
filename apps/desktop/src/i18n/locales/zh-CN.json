@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "无法预览此文件格式。",
   "This file is on your computer": "此文件在你的电脑上",
   "This file is too large to read.": "此文件太大，无法读取。",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "此文件使用版本 {version}。服务器可读取版本 {supported}。请更新服务器后重试。",
   "This folder already belongs to another project.": "此文件夹已属于其他项目。",
   "This folder already sends to another place.": "此文件夹已在向其他位置发送。",
   "This folder is empty": "此文件夹为空",

@@ -8,7 +8,7 @@ import { scheduleSearchDelete, writeMessagesAndIndex } from '@/mexerica/search/i
 import { upsertConversationShell } from './conversations'
 import { agentConversations, agentMessages } from './shared'
 import { recordTranscript } from './transcript-conversation-record'
-import { messageWrites, STORED_MESSAGE_FIELDS } from './transcript-message-writes'
+import { messageWrites, redacted, STORED_MESSAGE_FIELDS } from './transcript-message-writes'
 import { withTranscriptWriteLock } from './transcript-write-lock'
 
 import type { AgentConversation, AgentMessage } from './shared'
@@ -60,7 +60,11 @@ function conversationShell(data: ConversationTranscriptSync) {
 export async function syncConversationTranscriptUnlocked(
   proposed: ConversationTranscriptSync,
 ): Promise<{ isNew: boolean }> {
-  const data = await withoutModeratedMessages(proposed)
+  const moderated = await withoutModeratedMessages(proposed)
+  const data = {
+    ...moderated,
+    ...(await redacted({ title: moderated.title, firstMessage: moderated.firstMessage })),
+  }
   const now = new Date()
   const messageIds = data.messages.map((message) => message.id)
   const shell = await conversationShell(data)
