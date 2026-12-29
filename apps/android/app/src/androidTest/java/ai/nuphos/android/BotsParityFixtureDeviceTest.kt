@@ -308,8 +308,8 @@ class BotsParityFixtureDeviceTest {
         channelRequests.set(0)
         mount()
         compose.waitUntil(8_000) { compose.onAllNodesWithTag("bots.empty").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("No Bots yet").assertIsDisplayed()
-        compose.onNodeWithText("A Bot is a teammate you chat with and hand work to. Tap + to make your first one.").assertIsDisplayed()
+        compose.onNodeWithText("No Agents yet").assertIsDisplayed()
+        compose.onNodeWithText("An Agent is a teammate you chat with and hand work to. Tap + to make your first one.").assertIsDisplayed()
 
         capture("bots-empty")
 

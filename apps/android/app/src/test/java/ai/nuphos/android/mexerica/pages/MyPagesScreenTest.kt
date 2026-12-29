@@ -166,10 +166,10 @@ class MyPagesScreenTest {
         waitForText("Loja")
         menu("Excluir página")
         waitForText("Excluir esta página da web?")
-        waitForText("O arquivo continua no Drive do Bot.")
+        waitForText("O arquivo continua no Drive do Agente.")
         assertEquals(listOf("GET /agent/mexerica-pages"), asked.toList())
         compose.onNodeWithTag("mexerica-pages-confirm").performClick()
-        waitForText("Nada publicado ainda. No Mexerica do computador, peça uma página a um Bot e escolha Publicar no cartão dela.")
+        waitForText("Nada publicado ainda. No Mexerica do computador, peça uma página a um Agente e escolha Publicar no cartão dela.")
         assertEquals(listOf("GET /agent/mexerica-pages", "DELETE /agent/mexerica-pages/p1?version=1", "GET /agent/mexerica-pages"), asked.toList())
     }
 
@@ -179,7 +179,7 @@ class MyPagesScreenTest {
         menu("Excluir página")
         waitForText("Excluir esta página da web?")
         compose.onNodeWithTag("mexerica-pages-confirm").performClick()
-        waitForText("Nada publicado ainda. Peça uma página a um Bot e escolha Publicar no cartão dela.")
+        waitForText("Nada publicado ainda. Peça uma página a um Agente e escolha Publicar no cartão dela.")
     }
 
     @Test fun aFailureOffersToTryAgain() {

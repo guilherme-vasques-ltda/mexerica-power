@@ -355,11 +355,11 @@ class BotsPageFixtureDeviceTest {
     @Test fun anEmptyPageSaysWhatABotIsWithoutAButton() {
         render()
         waitText(empty)
-        compose.onNodeWithText("A Bot is a teammate you chat with and hand work to. Tap + to make your first one.").assertExists()
+        compose.onNodeWithText("An Agent is a teammate you chat with and hand work to. Tap + to make your first one.").assertExists()
         noPlus()
     }
 
-    private val empty = "No Bots yet"
+    private val empty = "No Agents yet"
     private fun waitEmpty() = waitText(empty)
 
     // The sheet the top bar's New Bot opens on Home, hosted beside the page here.
@@ -384,7 +384,7 @@ class BotsPageFixtureDeviceTest {
     @Test fun createNeedsAValidNameAndSaysWhatTheBotGets() {
         renderSheet()
         openSheet()
-        compose.onNodeWithText("A new Bot starts with full access, so it can act without asking first.").assertExists()
+        compose.onNodeWithText("A new Agent starts with full access, so it can act without asking first.").assertExists()
         create().assertIsNotEnabled()
         nameField().performTextInput("   ")
         create().assertIsNotEnabled()
@@ -598,7 +598,7 @@ class BotsPageFixtureDeviceTest {
         nameField().performTextInput("Grace")
         failAddingBot = true
         create().performClick()
-        waitText("The Bot was created, but its chat didn't open. Try again.")
+        waitText("The Agent was created, but its chat didn't open. Try again.")
         nameField().assertIsNotEnabled()
         failAddingBot = false
         create().performClick()

@@ -445,7 +445,7 @@ class BotActionsFixtureDeviceTest {
         archiveAnswers["bot-1 true"] = 500
         archiveAnswers["chat-bot1 false"] = 500
         archiveFromBots()
-        waitText("Archive Bot didn't finish")
+        waitText("Archive Agent didn't finish")
         compose.onNodeWithText(words(BotArchive.NOT_RESTORED)).assertExists()
         compose.onNodeWithText("“Grace”: not archived.").assertExists()
         compose.onNodeWithText("Your chats with it: 1 archived.").assertExists()
