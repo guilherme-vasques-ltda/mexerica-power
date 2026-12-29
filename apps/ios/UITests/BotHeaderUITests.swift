@@ -63,7 +63,11 @@ final class BotHeaderUITests: XCTestCase {
         XCTAssertEqual(back.frame.height, 44, accuracy: 1, "Back is not a 44pt circle")
         XCTAssertEqual(app.buttons["chat.more"].frame.midY, back.frame.midY, accuracy: 1, "More and Back are not on one line")
         shot("bot-header-1on1")
+        XCTAssertGreaterThanOrEqual(title.frame.height, 44)
         title.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["bot-details-model"].firstMatch.waitForExistence(timeout: 5))
+        shot("bot-settings")
         XCTAssertTrue(app.buttons["bot-task-entry"].waitForExistence(timeout: 10), "The title did not open Bot details")
     }
 

@@ -33,7 +33,7 @@ struct ChannelView: View {
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
     @State private var liveCallControl = BotDirectCallControl()
     #endif
-    @State private var draft = ""
+    @State private var editedDraft: String?
     @State private var moderation = ModerationState()
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
@@ -192,7 +192,7 @@ struct ChannelView: View {
             items.append(.init(id: "desktop", title: String(localized: "Desktop"), symbol: "desktopcomputer", section: section))
         }
         if botSession != nil {
-            items.append(.init(id: "details", title: String(localized: "Bot details"), symbol: "info.circle",
+            items.append(.init(id: "details", title: String(localized: "Settings"), symbol: "gearshape",
                                section: String(localized: "Conversation")))
         }
         return items
@@ -231,7 +231,7 @@ struct ChannelView: View {
             ?? store.session(sessionId: id, title: title, teamId: channel.teamId)
     }
 
-    /// The Bot's details: its card, then what its own Task's summary lists.
+    /// Open settings for the selected Bot, with its work and files further down.
     private func details(of bot: ChatSession) -> some View {
         let agent = channel.agents.first { $0.sessionId == bot.sessionId }
         let title = agent?.title ?? channel.title
@@ -253,6 +253,7 @@ struct ChannelView: View {
                         catch { switchError = error.localizedDescription }
                     }
                 }
+                BotAccessCard(bot: bot).padding(.top, Theme.Space.medium)
                 MexericaWhatsappCard(bot: bot)
                 PlanStatusCard(bot: bot)
                 BotToolsCard(bot: bot)
@@ -260,7 +261,7 @@ struct ChannelView: View {
                 BotInitiativeCard(bot: bot)
             }
         }
-        return AgentSummaryPanel(session: bot, close: { shownBot = nil }, archive: {}, lead: AnyView(lead), access: AnyView(BotAccessCard(bot: bot))) { task in
+        return AgentSummaryPanel(session: bot, close: { shownBot = nil }, archive: {}, lead: AnyView(lead)) { task in
             open(task.sessionId, title: task.displayTitle)
         }
         .environment(store)
@@ -459,7 +460,6 @@ struct ChannelView: View {
             }
             .onAppear {
                 Analytics.shared.screen("channel", teamID: channel.teamId)
-                if draft.isEmpty { draft = ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) }
             }
             .onChange(of: inTurn.map(\.id), initial: true) {
                 guard inTurn.map(\.id) != typing.map(\.id) else { return }
@@ -478,7 +478,6 @@ struct ChannelView: View {
                     Task { await botSession.load() }
                 }
             }
-            .onChange(of: draft) { _, text in ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token) }
             .rewindDialogs(channel.rewinder)
             .onChange(of: botWorking, initial: true) { channel.botWorking = botWorking }
             .alert("Couldn't send the message", isPresented: Binding(
@@ -520,7 +519,7 @@ struct ChannelView: View {
         store.channels.first(where: { $0.sessionId == channel.channelId })?.faces ?? channel.faces
     }
 
-    /// The title opens a Bot's details or a group's members.
+    /// The avatar, name and live status are one target for settings or group members.
     private var header: some View {
         Button(action: openDetails) {
             HStack(spacing: 8) {
@@ -543,7 +542,8 @@ struct ChannelView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(channel.botId == nil && !channel.loaded)
+        .disabled(channel.botId != nil ? botSession == nil : !channel.loaded)
+        .accessibilityHint(channel.botId != nil ? Text("Settings") : Text(""))
         .accessibilityIdentifier("bot-details-entry")
     }
 
@@ -639,7 +639,12 @@ struct ChannelView: View {
                 ReplyChip(reply: reply) { channel.replying = nil }
             }
             ChatComposerBar(
-                text: $draft,
+                text: Binding(
+                    get: { editedDraft ?? ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) },
+                    set: { text in
+                        editedDraft = text
+                        ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token)
+                    }),
                 canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true,
                 editRequest: $channel.unsent,
                 replies: replyChat,

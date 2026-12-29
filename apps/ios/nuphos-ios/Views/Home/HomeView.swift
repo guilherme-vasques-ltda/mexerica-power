@@ -48,6 +48,8 @@ struct HomeView: View {
     /// The selected team's open questions: the Inbox page and its badge.
     @State private var inbox: OpenQuestions?
     @State private var openChat: AgentPage.OpenChat?
+    private enum Panel { case bots, tower }
+    @State private var panel: Panel?
     /// Sessions, Search, the Agenda and the floating bar (MEP-413).
     /// Keep the system's vertical side tab rail active on iPhone Duo's folded Cover Display.
     @State private var home = MexericaHome()
@@ -245,9 +247,6 @@ struct HomeView: View {
                     .environment(store)
             }
             .onAppear { if TwoFactorView.takeResume() { resumeTwoFactor = true; showProfile = true } }
-            .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
-                ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
-            }
             // Asked for from Areas and from the shortcuts drawer.
             .sheet(isPresented: $showTeamPicker) {
                 if let store {
@@ -265,22 +264,6 @@ struct HomeView: View {
                 }
             }
             .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
-            .sheet(item: workspaceSheet) { destination in
-                NavigationStack {
-                    workspaceContent(destination)
-                        .navigationTitle(destination == .runtimes ? Text("Computers & runtimes") : Text("Connectors"))
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button { workspacePage = nil } label: { LucideIcon("x") }
-                                    .accessibilityLabel("Close")
-                            }
-                        }
-                }
-                .environment(store)
-                .environment(connectors)
-                .toggleStyle(SwitchColor())
-            }
             #if DEBUG
             .overlay {
                 if CommandLine.arguments.contains("-preview-logos") { LogoPreviewGrid() }
@@ -312,7 +295,8 @@ struct HomeView: View {
                         .toolbar { newAgentItem }
                 } else if let openChat, let chatSession = openChat.session {
                     ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil },
-                                     sourcePage: page.rawValue, startWriting: openChat.startWriting)
+                                     sourcePage: page.rawValue, startWriting: openChat.startWriting,
+                                     openTower: { showPanel(.tower) })
                         .id(openChat.id)
                         // Wide layouts expose the same task-creation sheet.
                         .toolbar { newAgentItem }
@@ -324,6 +308,11 @@ struct HomeView: View {
                 }
             }
             .toolbar {
+                if let current = switcherChat {
+                    ToolbarItem(placement: .topBarLeading) {
+                        BotSwitcherButton(current: current) { showPanel(.bots) }
+                    }
+                }
                 if sizeClass == .regular, openChat == nil, !usesCompactWorkspaceSwitcher {
                     ToolbarItemGroup(placement: .topBarTrailing) { homeActions }
                 }
@@ -332,7 +321,7 @@ struct HomeView: View {
                 if let botTask {
                     ConversationView(session: botTask, onArchived: { showBotTask = false; self.botTask = nil; openChat = nil })
                         .onAppear { store?.follow(botTask) }
-                        .onDisappear { store?.follow(nil) }
+                        .onDisappear { store?.follow(scenePhase == .active ? openChat?.session : nil) }
                 }
             }
             }
@@ -340,6 +329,13 @@ struct HomeView: View {
         // Wide, the list stays beside the detail. The automatic style overlays
         // it on a portrait-shaped window, where picking a chat put it away.
         .navigationSplitViewStyle(.automatic)
+        .accessibilityHidden(panel != nil)
+        .overlay { quickPanel }
+        .onChange(of: openChat?.id) { _, _ in panel = nil }
+        .onChange(of: store?.selectedTeam?.id) { _, _ in panel = nil }
+        .onChange(of: switcherChat) { _, current in
+            if current == nil, panel == .bots { panel = nil }
+        }
         .onGeometryChange(for: Bool.self) { proxy in
             proxy.size.height > proxy.size.width
         } action: { isPortrait in
@@ -349,6 +345,25 @@ struct HomeView: View {
         .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() }
         // On the split view itself, so the detail column and pushed
         // destinations see the store too — not only pageContent.
+        .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
+            ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
+        }
+        .sheet(item: workspaceSheet) { destination in
+            NavigationStack {
+                workspaceContent(destination)
+                    .navigationTitle(destination == .runtimes ? Text("Computers & runtimes") : Text("Connectors"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { workspacePage = nil } label: { LucideIcon("x") }
+                                .accessibilityLabel("Close")
+                        }
+                    }
+            }
+            .environment(store)
+            .environment(connectors)
+            .toggleStyle(SwitchColor())
+        }
         .sheet(item: Bindable(home).projectsRoute, onDismiss: leaveProjects) { route in
             if let store {
                 MexericaProjectsSheet(route: route) { projectExit = $0 }
@@ -672,6 +687,11 @@ struct HomeView: View {
                           show(.inbox)
                           inbox?.selected = question.id
                       }, compose: { openBergaChat("", writing: true) }, inboxLoaded: inbox?.loaded == true)
+            .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { swipe in
+                let left = -swipe.translation.width
+                if left > 60 && left > abs(swipe.translation.height) * 1.5 { showPanel(.tower) }
+            })
+            .accessibilityAction(named: Text("Control Tower")) { showPanel(.tower) }
     }
 
     private var pageContent: some View {
@@ -737,6 +757,42 @@ struct HomeView: View {
         }
     }
 
+    private var switcherChat: String? {
+        guard usesMexericaBar, !showBotTask, !desktopOpen, let openChat,
+              let team = store?.selectedTeam?.id else { return nil }
+        if let channel = openChat.channel, channel.botId != nil, channel.teamId == team { return channel.channelId }
+        if let chat = openChat.session, chat.teamId == team, chat.sessionId == home.berga.chatId { return chat.sessionId }
+        return nil
+    }
+
+    private func showPanel(_ next: Panel?) {
+        #if !NUPHOS_SHARE_EXTENSION
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        #endif
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { panel = next }
+    }
+
+    @ViewBuilder private var quickPanel: some View {
+        if panel == .tower, let store, let team = store.selectedTeam {
+            BergaTowerPanel(token: store.token, teamId: team.id, openSession: openFromTower,
+                            close: { showPanel(nil) })
+                .id(team.id)
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+        } else if panel == .bots, let current = switcherChat, let store {
+            BotSwitcher(user: user, current: current, close: { showPanel(nil) },
+                        select: { id in _ = openListed(id) },
+                        berga: { openBergaChat("", writing: false) },
+                        openTask: { row in
+                            guard row.teamId == nil || row.teamId == store.selectedTeam?.id else { return }
+                            botTask = store.session(for: row)
+                            showBotTask = true
+                        },
+                        profile: { showProfile = true },
+                        connectors: { workspacePage = .connectors })
+                .transition(reduceMotion ? .opacity : .move(edge: .leading))
+        }
+    }
+
     private func leaveProjects() {
         guard let exit = projectExit else {
             if scenePhase == .active, let session = openChat?.session { store?.follow(session) }
@@ -778,7 +834,6 @@ struct HomeView: View {
 
     private func openBergaChat(_ text: String, writing: Bool) {
         guard let store, home.berga.enabled, !home.berga.opening else { return }
-        show(usesMexericaBar ? .berga : .chats)
         let origin = page
         let previous = openChat?.id
         Task {
@@ -790,6 +845,7 @@ struct HomeView: View {
                 let next = [draft, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
                 ComposerDrafts.set(next, team: chat.teamId, session: sessionId, identity: store.token)
             }
+            show(usesMexericaBar ? .berga : .chats)
             openChat = .init(session: chat, startWriting: writing)
         }
     }
@@ -862,8 +918,9 @@ struct HomeView: View {
             MexericaTowerView(
                 token: store.token,
                 teamId: teamId,
-                openSession: openFromTower
-            ) { mexericaSheet = nil }
+                openSession: openFromTower,
+                onClose: { mexericaSheet = nil }
+            )
         case .vault:
             NavigationStack {
                 VaultView(token: store.token, userId: user.id)

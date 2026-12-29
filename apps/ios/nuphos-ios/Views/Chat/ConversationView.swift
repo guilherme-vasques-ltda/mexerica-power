@@ -11,6 +11,7 @@ struct ConversationView: View {
     /// Top-level page that presented this chat, used by navigation diagnostics.
     var sourcePage = HomePage.agent.rawValue
     var startWriting = false
+    var openTower: (() -> Void)? = nil
     @State private var composerFocus = 0
 
     @State private var editedDraft: String?
@@ -187,7 +188,7 @@ struct ConversationView: View {
 
     private var optionsGesture: (() -> Void)? {
         guard bergaChat != nil else { return nil }
-        return { openOptions() }
+        return openTower ?? openOptions
     }
 
     private func openOptions() {
@@ -203,6 +204,9 @@ struct ConversationView: View {
             .init(id: "requests", title: String(localized: "Delegated requests"), symbol: "list.bullet",
                   count: berga.lastReadFailed ? nil : berga.waiting.activity?.work.count, section: section)
         ]
+        if openTower != nil {
+            items.append(.init(id: "tower", title: String(localized: "Control Tower"), symbol: "antenna.radiowaves.left.and.right", section: section))
+        }
         if let projects = home?.projects, projects.available, projects.teamId == session.teamId {
             items.append(.init(id: "projects", title: String(localized: "Projects"), symbol: "folder",
                                count: projects.projects.count, section: section))
@@ -220,6 +224,7 @@ struct ConversationView: View {
         guard let berga = bergaChat else { return }
         switch action {
         case "requests": berga.requestsOpen = true
+        case "tower": openTower?()
         case "projects": home?.projectsRoute = .list
         case "summary": summaryOpen = true
         case "tools" where hasDock: dockOpen = true
@@ -451,8 +456,28 @@ struct ConversationView: View {
         }
     }
 
-    /// The title opens the triggers. Runtime details live in the options menu.
-    private var titleBar: some View {
+    @ViewBuilder private var titleBar: some View {
+        #if os(iOS)
+        if bergaChat != nil {
+            Button(action: openOptions) {
+                HStack(spacing: 8) {
+                    Image("mexeriquinha-berga").resizable().scaledToFit().frame(width: 32, height: 32)
+                    Text(verbatim: bergaName).font(.body.weight(.semibold)).foregroundStyle(Theme.heading)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("berga.options.entry")
+        } else {
+            taskTitle
+        }
+        #else
+        taskTitle
+        #endif
+    }
+
+    private var taskTitle: some View {
         Button { showTriggers = true } label: {
             HStack(spacing: 8) {
                 AgentAvatar(agentId: session.sessionId, runtime: session.agentRuntime, size: 32, showBadge: false)

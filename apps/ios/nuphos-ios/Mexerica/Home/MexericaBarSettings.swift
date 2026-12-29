@@ -34,7 +34,6 @@ enum MexericaBarTab: String, CaseIterable {
         switch self {
         case .berga: "chat"
         case .areas: "plugins"
-        case .projects: "session"
         case .automations: "repeat"
         default: rawValue
         }

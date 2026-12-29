@@ -40,6 +40,7 @@ struct ChatComposerBar<Controls: View>: View {
     @ViewBuilder var controls: () -> Controls
 
     @Environment(AuthSession.self) private var auth
+    @Environment(\.mexericaLiveCall) private var liveCall
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var heightClass
@@ -127,7 +128,19 @@ struct ChatComposerBar<Controls: View>: View {
                 ReplySuggestionsBar(chat: replies, editorIdle: takesSuggestion, offer: availableReply, asks: $replyAsks, onAct: actOnReply)
             }
             CompactNotice(chat: compactChat)
-            composerSurface
+            HStack(alignment: .bottom, spacing: 8) {
+                composerSurface
+                #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+                // Keep the call beside the editor as it expands. Dictation
+                // and an ongoing call already have their own controls.
+                if let liveCall, dictation == nil, !LiveCallCenter.shared.active {
+                    LiveCallComposerButton(entry: liveCall)
+                        .padding(.bottom, 4)
+                }
+                #endif
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
         }
         .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
         .onDisappear { activeNextPromptScope = nil }
@@ -320,8 +333,6 @@ struct ChatComposerBar<Controls: View>: View {
             paste(providers)
             return true
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
             importingAttachments += 1
@@ -586,10 +597,8 @@ struct ChatComposerBar<Controls: View>: View {
     // MARK: Voice input
 
     /// iOS only: the macOS build has no microphone entitlement.
-    /// Trailing order: Live · Microfone · Enviar.
     @ViewBuilder private var micButton: some View {
         #if os(iOS)
-        LiveCallComposerButton()
         if voiceTeamId != nil || VoiceToText.personalShown(auth) {
             Button(action: startDictation) {
                 LucideIcon("mic")

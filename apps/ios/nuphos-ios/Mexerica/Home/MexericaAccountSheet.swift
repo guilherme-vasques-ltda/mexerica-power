@@ -21,8 +21,11 @@ struct MexericaAccountSheet: View {
         List {
             if let team = store.selectedTeam {
                 Section {
-                    shortcuts(team: team.id)
-                        .listRowInsets(EdgeInsets())
+                    VStack(spacing: 8) {
+                        BotConnectorsButton { go(.plugins) }
+                        shortcuts(team: team.id)
+                    }
+                    .listRowInsets(EdgeInsets())
                 }
                 .listRowBackground(Color.clear)
             }
@@ -56,7 +59,6 @@ struct MexericaAccountSheet: View {
                 row("computer", Text("Computers & runtimes"), .runtimes)
                 row("vault", Text("Vault"), .vault)
                 if store.selectedTeam != nil {
-                    row("plugins", Text("Mexerica Plugins"), .plugins)
                     row("mcp", Text(verbatim: "MCP"), .mcp)
                 }
             }

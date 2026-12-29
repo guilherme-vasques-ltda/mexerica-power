@@ -333,6 +333,10 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertTrue(delegated.waitForExistence(timeout: 5))
         app.buttons["bot.options.close"].tap()
         XCTAssertTrue(delegated.waitForNonExistence(timeout: 5))
+        app.buttons["berga.options.entry"].tap()
+        XCTAssertTrue(delegated.waitForExistence(timeout: 5))
+        app.buttons["bot.options.close"].tap()
+        XCTAssertTrue(delegated.waitForNonExistence(timeout: 5))
 
         let activity = app.buttons["berga.activity"]
         XCTAssertTrue(activity.waitForExistence(timeout: 10))

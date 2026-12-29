@@ -137,30 +137,31 @@ private struct LiveCallHost: ViewModifier {
     #endif
 }
 
-/// The live voice button between the microphone and send, filled like send. While a call cannot start it is
-/// faded, and a tap says in one sentence what is missing.
+/// Live voice sits outside the editor. A tap starts the call or explains what is missing.
 struct LiveCallComposerButton: View {
-    @Environment(\.mexericaLiveCall) private var entry
+    let entry: LiveCallEntry
     @Environment(AuthSession.self) private var auth
     @State private var note: String?
 
     var body: some View {
-        // During a call its strip has the controls.
-        if let entry, !LiveCallCenter.shared.active {
-            Button { tap(entry) } label: {
-                Image(systemName: "waveform")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .foregroundStyle(entry.blocker == nil ? Theme.body : Theme.muted)
-                    .contentShape(Rectangle())
+        Button(action: tap) {
+            HStack(spacing: 2) {
+                ForEach([7, 14, 21, 12, 8], id: \.self) { height in
+                    Capsule().frame(width: 2.5, height: CGFloat(height))
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Call the Bot")
-            .mexericaVoiceNote($note)
+            .foregroundStyle(Color.primary)
+            .frame(width: 44, height: 44)
+            .background(Theme.surface, in: Circle())
+            .overlay(Circle().strokeBorder(Theme.outline))
+            .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Call the Bot")
+        .mexericaVoiceNote($note)
     }
 
-    private func tap(_ entry: LiveCallEntry) {
+    private func tap() {
         switch entry.blocker {
         case nil: entry.start()
         case .insecure: note = VoiceHoldText.insecure
