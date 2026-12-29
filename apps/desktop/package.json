@@ -33,7 +33,8 @@
     "pdf-lib": "1.17.1",
     "posthog-node": "^5.35.2",
     "tldts": "^7.6.2",
-    "undici": "^7.30.5"
+    "undici": "^7.30.5",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@base-ui/react": "^1.5.0",

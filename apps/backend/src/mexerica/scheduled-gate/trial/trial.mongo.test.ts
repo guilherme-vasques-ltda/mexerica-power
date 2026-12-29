@@ -29,6 +29,7 @@ const owner = { teamId: team.toHexString(), userId: member.toHexString() }
 const scope = { ...owner, server: config.auth.publicBaseUrl }
 const trialPath = `/${id.toHexString()}/trial`
 const row = async () => (await agentTriggers().findOne({ _id: id }))!
+
 async function readTrial() {
   const response = await app().request(trialPath)
 
