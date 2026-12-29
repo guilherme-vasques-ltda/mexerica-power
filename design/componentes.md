@@ -35,6 +35,7 @@ Antes de criar, procure. No Desktop: Base UI (`@base-ui/react`) primeiro, depois
 ## 5.2 Cartões
 
 - Cartão é para **uma coisa sobre a qual a pessoa age**: um pedido de aprovação, um plano, um conector, um segredo. Lista de coisas iguais é lista, não grade de cartões.
+- **Pedido do Agente na conversa (Desktop, `mexerica/pocket/`):** toda caixa em que um Agente pede algo usa `PocketCard`. Em cima, o rosto do Agente (40 px), uma frase que diz quem pede e o quê, e o motivo. Embaixo, o bolso (`Pocket`): fundo neutro `surface.muted`, aba e costura laranja `line.brand`, com um passo só e a ação principal primeiro. A costura é a marca do Mexerica e não indica risco: o risco se diz em palavras. O que nem todo mundo precisa ler fica em **Ver detalhes**; a ação inteira de uma autorização nunca fica lá. Respondido, recusado ou vencido, o pedido vira uma linha (`PocketLine`). Fora da conversa, `Pocket` funciona sozinho, sem rosto.
 - Nunca cartão dentro de cartão. Dentro de um cartão, separe com espaço e tamanho de texto.
 - Cartão usa `surface.raised` sobre a folha (ou `raisedCard` no iOS), raio 12 (14 no mobile) e uma única forma de elevação.
 

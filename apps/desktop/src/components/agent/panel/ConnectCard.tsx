@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
 import { useContext, useRef, useState } from 'react'
 
 import { api } from '../../../api'
@@ -8,13 +7,15 @@ import { useTeamRole } from '../../../hooks/useTeamRole'
 import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
 import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 import { transcriptChoice } from '../../../mexerica/decision-files'
+import { AgentReason } from '../../../mexerica/pocket/AgentReason'
+import { PocketCard } from '../../../mexerica/pocket/PocketCard'
 import { VaultSecretCard } from '../../../mexerica/vault-card/VaultSecretCard'
 import { savesToVault } from '../../../mexerica/vault-card/vaultSecretModel'
 
 import { ChoiceCard, WhyNotOpen } from './ChoiceCard'
 import { ComputerCard } from './ComputerCard'
 import { parseComputerRequest } from './computerCardModel'
-import { ConnectCardContext } from './connectCardContext'
+import { CardConversationContext, ConnectCardContext } from './connectCardContext'
 import {
   CONNECT_SELECTION_KEY,
   answeredBySelection,
@@ -27,7 +28,8 @@ import {
   parseSecretRequest,
   withConnectIds,
 } from './connectCardModel'
-import { ConnectHeader, ConnectRow } from './ConnectCardRows'
+import { connectTitle } from './connectCardItems'
+import { ConnectRow } from './ConnectCardRows'
 import { allCredentialAccess, normalizeCredentialOptions } from './credentialAccess'
 import { LazyConnectBindFlow } from './LazyConnectBindFlow'
 import { currentQuestion } from './openQuestionParts'
@@ -105,9 +107,7 @@ export function ConnectCard({
 }) {
   const ctx = useContext(ConnectCardContext)
   const credentials = ctx?.credentials
-  // Binding a team's connector takes an administrator. Read here rather than
-  // threaded from every surface that draws a card: a surface that forgot it
-  // told administrators to ask an administrator. Unknown while they load.
+  // Binding a team's connector takes an administrator; unknown while they load.
   const role = useTeamRole(teamId)
   const canBindTeam = role === undefined ? undefined : role === 'ADMINISTRATOR'
   const [phases, setPhases] = useState<Partial<Record<ConnectProvider, ConnectPhase>>>({})
@@ -171,13 +171,13 @@ export function ConnectCard({
   }
 
   return (
-    <div
+    <PocketCard
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
-      className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
+      title={connectTitle(providers, useContext(CardConversationContext)?.name)}
+      why={reason && <AgentReason text={reason} />}
     >
-      <ConnectHeader providers={providers} reason={reason} />
-      <ul>
+      <ul className="flex flex-col divide-y divide-line-control/60">
         {providers.map((provider) => (
           <ConnectRow
             key={provider}
@@ -192,7 +192,7 @@ export function ConnectCard({
       </ul>
       {/* What it connected is its answer, so only a card that connected nothing says why. */}
       {!providers.some((provider) => statusOf(provider) === 'connected') && (
-        <WhyNotOpen state={state} className="px-4 pb-3" />
+        <WhyNotOpen state={state} className="mt-3" />
       )}
       {interactive && teamId && (
         <LazyConnectBindFlow
@@ -202,7 +202,7 @@ export function ConnectCard({
           onDialogsClosed={onDialogsClosed}
         />
       )}
-    </div>
+    </PocketCard>
   )
 }
 

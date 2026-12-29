@@ -1,6 +1,5 @@
-import { Lock } from 'lucide-react'
-
 import { t } from '../../../i18n'
+import { PocketLine } from '../../../mexerica/pocket/PocketLine'
 import { Button } from '../../ui/button'
 
 import type { CardAnswerState } from './replyTarget'
@@ -22,15 +21,11 @@ export function SecretDone({
   refused?: ReturnType<typeof useSavedReply>['refused']
 }) {
   return (
-    <div data-tool-call-id={toolCallId} className="text-[12px] text-tertiary">
-      <Lock className="mr-1.5 inline size-3.5 align-[-2px]" aria-hidden />
-      <span className="mr-1.5 font-mono">{name}</span>
-      {saved ?? t('This request is closed. Ask for the secret again in the chat.')}
-      {refused && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <span role="alert" className="text-status-danger">
-            {t('Your message was not sent. Send it again.')}
-          </span>
+    <PocketLine
+      end={saved ? 'done' : 'over'}
+      data-tool-call-id={toolCallId}
+      action={
+        refused && (
           <Button
             type="button"
             variant="secondary"
@@ -40,8 +35,16 @@ export function SecretDone({
           >
             {t('Try again')}
           </Button>
-        </div>
+        )
+      }
+    >
+      <span className="me-1.5 font-mono text-[12px]">{name}</span>
+      {saved ?? t('This request is closed. Ask for the secret again in the chat.')}
+      {refused && (
+        <span role="alert" className="block text-status-danger">
+          {t('Your message was not sent. Send it again.')}
+        </span>
       )}
-    </div>
+    </PocketLine>
   )
 }

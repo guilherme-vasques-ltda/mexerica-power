@@ -8,6 +8,8 @@ import { t } from '../../i18n'
 import { PLUGINS_BRAND_NAME } from '../brand'
 import { catalogConnectError } from '../composio/contract'
 import { refreshCatalog, showConnectError, useCatalogConnections } from '../composio/use-catalog'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
 
 import { finished, useCardBots } from './access'
 import { ChatConnectAccess, ConnectedLine } from './ChatConnectAccess'
@@ -111,20 +113,15 @@ export function ChatConnectCard({
     }
   }
 
+  if (done) return <ConnectedLine name={service.name} done={done} />
+
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <div>
-        <h3 className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
-          {question}
-        </h3>
-        <p className="text-[12.5px] text-secondary">
-          {t('{service} with {plugins}', { service: service.name, ...plugins })}
-        </p>
-      </div>
-      {done ? (
-        <ConnectedLine done={done} />
-      ) : connection ? (
-        <>
+    <PocketCard
+      title={<h3>{question}</h3>}
+      note={t('{service} with {plugins}', { service: service.name, ...plugins })}
+    >
+      {connection ? (
+        <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-[13px] text-main">
             {t('Connection name')}
             <InputGroup>
@@ -147,11 +144,14 @@ export function ChatConnectCard({
             onBack={() => setConnection(null)}
             onDone={() => void submit()}
           />
-        </>
+        </div>
       ) : otherAccount ? (
-        <div className="flex flex-col gap-2">
+        <>
           <p className="text-[13px] text-main">{t('Another account was connected')}</p>
-          <div className="flex justify-end gap-2">
+          <PocketActions>
+            <Button size="sm" onClick={() => void keepAsNew(otherAccount)}>
+              {t('Add as new')}
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -162,17 +162,14 @@ export function ChatConnectCard({
             >
               {t('Cancel')}
             </Button>
-            <Button size="sm" onClick={() => void keepAsNew(otherAccount)}>
-              {t('Add as new')}
-            </Button>
-          </div>
-        </div>
+          </PocketActions>
+        </>
       ) : service.authState === 'needs_setup' ? (
         <p className="text-[13px] text-secondary">
           {t('This service needs setup on the server before it can be connected.')}
         </p>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <PocketActions>
           {existing.map((row) => (
             <Button key={row.id} variant="secondary" size="sm" onClick={() => pick(row)}>
               {t('Use {name}', { name: row.displayName })}
@@ -184,12 +181,12 @@ export function ChatConnectCard({
               : t('Sign in to {service}', { service: service.name })}
           </Button>
           {busy === 'connect' && (
-            <span className="self-center text-[12px] text-tertiary">
+            <span className="self-center text-[12px] text-secondary">
               {t('Finish signing in. This card continues when you are done.')}
             </span>
           )}
-        </div>
+        </PocketActions>
       )}
-    </div>
+    </PocketCard>
   )
 }

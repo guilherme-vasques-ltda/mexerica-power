@@ -15,7 +15,7 @@ export function AlsoWaiting({
   if (approvals.length === 0) return null
 
   return (
-    <section className="rounded-xl border border-line-control px-3 py-2 text-[12.5px] text-secondary">
+    <section className="px-4 text-[12.5px] text-secondary">
       <h3 className="font-medium">{t('Next, one at a time')}</h3>
       <ul className="mt-1 flex flex-col gap-0.5">
         {approvals.map((approval) => (

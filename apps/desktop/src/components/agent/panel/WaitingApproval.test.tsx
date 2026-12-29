@@ -138,7 +138,7 @@ async function show(cards: AgentApprovalCard[], tab?: Partial<Tab>) {
 }
 const buttons = () => [...box.querySelectorAll<HTMLButtonElement>('[data-decision-card] button')]
 const approve = () => buttons().find((button) => button.textContent?.startsWith('Approve'))
-const deny = () => buttons().find((button) => button.textContent === 'Not now')
+const deny = () => buttons().find((button) => button.textContent === 'Deny')
 const sentTo = () => sent.map((args) => args[1])
 
 /** A click at the place of `button`; `nth` counts the clicks of a double one, as browsers do. */

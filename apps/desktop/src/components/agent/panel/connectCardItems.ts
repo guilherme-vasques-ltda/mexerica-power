@@ -1,3 +1,4 @@
+import { t } from '../../../i18n'
 import { CATALOG } from '../../../views/addIntegrationCatalog'
 import { PERSONAL_CONNECTORS, nameOf } from '../../../views/settings/personalCredentials'
 
@@ -19,4 +20,18 @@ export function connectItem(
   if (item) return item
 
   return own && { name: nameOf(own.provider), description: own.summary }
+}
+
+/** Which Agent wants which app, in one sentence. */
+export function connectTitle(
+  providers: (ConnectProvider | PersonalCredentialProvider)[],
+  name?: string,
+) {
+  const app = providers.length === 1 ? connectItem(providers[0])?.name : undefined
+
+  if (!name) return app ? t('Connect {name}', { name: app }) : t('Connect apps to continue')
+
+  return app
+    ? t('{name} wants to use {app}', { name, app })
+    : t('{name} needs you to connect apps', { name })
 }
