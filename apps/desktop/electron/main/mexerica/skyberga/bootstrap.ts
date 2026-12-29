@@ -341,6 +341,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
 
   const detach = attachSkyberga({
     locked: () => Boolean(controller.grant()),
+    liveOn: () => live.on?.() === true,
     request: live.request,
     connectionChanged: () => {
       if (state.source && !active()) stop()

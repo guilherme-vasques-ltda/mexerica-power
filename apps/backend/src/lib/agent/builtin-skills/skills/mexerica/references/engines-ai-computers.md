@@ -4,7 +4,13 @@
 
 Every Agent needs two things: a **computer** (where it sits and runs) and an **AI** (the model that thinks).
 
-## AI for Agents (**Settings → AI for Agents**)
+## Desktop app updates
+
+The sidebar shows an available, downloading, ready, or failed app update, even when the sidebar is collapsed. When ready, choose **Restart now** or **Later**. **Later** hides the notice for that version; the sidebar shortcut still opens **Settings → Device → Updates**.
+
+On Mac, Windows and the Linux AppImage, **Install updates automatically** is on by default; turn it off in the same place. The app waits for at least ten minutes without keyboard or mouse input. An Agent replying or queued, local work, open terminals, a page open in the built-in browser, file transfers, recording, dictation or a call, Skyberga, open approvals, and unsent text all make the app wait. It checks everything again, and asks whether the update is still published, right before it restarts. If it cannot confirm any of this, it does not restart. After the restart the app opens on the same screen without coming to the front, and an update that did not install is not tried again on its own. On Mac, if an update that was already prepared is withdrawn, the app says so: it still installs when the person quits, and the right version is offered as soon as it is out. Where the switch is missing, as with the Linux deb package, restart manually.
+
+## AI for Agents (`Settings → AI for Agents`)
 
 Connect and manage all AI sources in one screen:
 
@@ -95,11 +101,14 @@ On by default on a server that keeps Agents' files; the server administrator can
 - **Canceling is not a refund:** once sent, fal.ai may still finish and charge.
 - **Deleting the Agent, the team or the account:** an image already sent is asked to stop, and it is not kept. fal.ai may still charge for it.
 - **When the answer is lost:** the card says it is not known whether the image was created. Mexerica never sends it again on its own; the person checks their usage on fal.ai before asking for another.
+- **When the image cannot be verified:** the card says **Image not delivered**. The image is not shown or saved by this tool if the safety check blocks it or does not return a usable result.
 - **Where the image goes:** it shows on the card, can be downloaded there, and is kept in the Agent's files, in the artifacts folder, using the person's storage space.
-- **Privacy:** the text goes to fal.ai. Image links there are public by default; Mexerica asks for a restricted link that is deleted after 1 hour and keeps its own copy. What fal.ai does inside its service follows its own terms. The key is stored encrypted, only its last four characters are shown, and it never reaches an Agent. A text that looks like it holds a password or key is refused.
+- **Privacy:** the text goes to fal.ai. Image links there are public by default; Mexerica asks for a restricted link that is deleted after 1 hour and keeps its own copy. What fal.ai does inside its service follows its own terms. The key is stored encrypted, only its last four characters are shown, and it never reaches a Agent. A text that looks like it holds a password or key is refused.
 - **Not included yet:** starting from a photo, editing an image, video, music, other models, and setting it up or confirming on iOS, Android or the CLI.
 
 ## Computers (`Settings → Computers & AI`)
+
+On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. Otherwise **Computers** opens settings; a supported cloud computer you manage can offer **Free space**, which asks before clearing caches. The warning goes away when the reading returns to normal or stops being live.
 
 **On Windows:** if DeepSeek sign-in stopped before it finished, update Mexerica on the computer running it and sign in again. The update also makes Codex startup errors easier to read on systems using Chinese, Japanese or Korean text.
 

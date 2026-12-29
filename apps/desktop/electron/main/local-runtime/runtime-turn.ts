@@ -2,15 +2,40 @@
 // Whether an agent on this computer is in a turn, asked of its openab rather than read off the
 // tunnel's traffic: a turn outlives the stream that started it (#5543).
 
-import { anySessionRunning } from '../../mexerica/checkpoints/session-state.ts'
+import { anySessionRunning, runtimeSessions } from '../../mexerica/checkpoints/session-state.ts'
 
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { SocketLike, TunnelClientDeps } from './tunnel-streams.ts'
+
+const IDLE_STATES = new Set<unknown>(['idle', 'dormant', 'interrupted'])
 
 /** Every agent running here, the added ones too, asked at once. */
 export async function agentsInTurn(
   deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>,
 ): Promise<boolean> {
+  const answers = await Promise.all(
+    runtimeAgents(deps).map((socket) => (socket ? askInTurn(socket) : Promise.resolve(false))),
+  )
+
+  return answers.some(Boolean)
+}
+
+/** Unlike `agentsInTurn`, an agent that runs and does not answer is not idle. One with no socket has
+ * no process here. */
+export async function agentsKnownIdle(deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>) {
+  const answers = await Promise.all(
+    runtimeAgents(deps).map(async (socket) => {
+      if (!socket) return true
+      const sessions = await runtimeSessions(socket)
+
+      return sessions?.every(({ state }) => IDLE_STATES.has(state)) === true
+    }),
+  )
+
+  return answers.every(Boolean)
+}
+
+function runtimeAgents(deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>) {
   const { agents, instances = [], mexericaEngine } = deps.status()
   const runtimes: { provider: LocalAgentProvider; instanceId?: string }[] = [
     ...Object.keys(agents).map((provider) => ({ provider: provider as LocalAgentProvider })),
@@ -22,15 +47,10 @@ export async function agentsInTurn(
         }))
       : []),
   ]
-  const answers = await Promise.all(
-    runtimes.map(({ provider, instanceId }) => {
-      const socket = deps.connectRuntime('control', provider, instanceId)
 
-      return socket ? askInTurn(socket) : Promise.resolve(false)
-    }),
+  return runtimes.map(({ provider, instanceId }) =>
+    deps.connectRuntime('control', provider, instanceId),
   )
-
-  return answers.some(Boolean)
 }
 
 /**

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { buildMessagesForDiscordTurn, syncDiscordThread } from './transcript'
@@ -44,6 +45,8 @@ function dependencies(unsynced: ReturnType<typeof entry>[], busy = false) {
     appendConversationMessages: async (data: Record<string, unknown>) => {
       calls.appended.push(data)
     },
+    // One older than the recent transcript read above.
+    syncedDiscordIds: async () => ['50', '100'],
     unsyncedDiscordMessages: async (query: unknown, ids: string[]) => {
       // Only the four scope fields may reach the session-log query.
       expect(query).toEqual(scope)
@@ -144,7 +147,7 @@ test('thread messages nobody addressed to the agent join the session as their ow
   ])
   const { messages, turnContext } = await result
 
-  expect(synced).toEqual([['100']])
+  expect(synced).toEqual([['50', '100']])
   expect(messages.map((m) => m.id)).toEqual([
     'discord-100',
     'reply',
@@ -211,6 +214,7 @@ test('a transcript with no synced ids catches up from its last write, not its la
     const deps = {
       ...dependencies([]).deps,
       getConversationWithMessages: () => Promise.resolve({ conversation, messages: [] }),
+      syncedDiscordIds: async () => [],
       unsyncedDiscordMessages: (_query: unknown, _ids: string[], legacySince?: Date) => {
         asked = legacySince
 

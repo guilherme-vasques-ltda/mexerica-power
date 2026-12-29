@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
 import { t } from '../../i18n/index.ts'
+import { trackDesktopCapture } from '../desktop-updates/restartActivity.ts'
 
 /** `label` only tells the person which one it was while it is away. */
 export type Microphone = { id: string; label: string }
@@ -92,24 +93,24 @@ export async function openMicrophoneStream(
 ): Promise<MediaStream> {
   const choice = readMicrophone()
 
-  if (!choice) return navigator.mediaDevices.getUserMedia({ audio: options ?? true })
   let stream: MediaStream
 
   try {
     stream = await navigator.mediaDevices.getUserMedia({
-      audio: { ...options, deviceId: { exact: choice.id } },
+      audio: choice ? { ...options, deviceId: { exact: choice.id } } : (options ?? true),
     })
   } catch (cause) {
     const name = (cause as { name?: unknown } | null)?.name
 
-    if (name === 'OverconstrainedError' || name === 'NotFoundError')
+    if (choice && (name === 'OverconstrainedError' || name === 'NotFoundError'))
       throw new MicrophoneMissingError()
     throw cause
   }
   // Stopping a track does not fire `ended`: only the device going away does.
-  for (const track of stream.getTracks()) track.addEventListener('ended', gone, { once: true })
+  if (choice)
+    for (const track of stream.getTracks()) track.addEventListener('ended', gone, { once: true })
 
-  return stream
+  return trackDesktopCapture(stream)
 }
 
 export type MicrophoneList = {

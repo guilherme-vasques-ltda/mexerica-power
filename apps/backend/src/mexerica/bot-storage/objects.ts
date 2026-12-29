@@ -85,7 +85,11 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
 
     if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
     await sharedOff(ticket.f, current.shared)
-    const file = await storageFiles().findOne({ _id: ticket.f, state: 'ready' })
+    const file = await storageFiles().findOne({
+      _id: ticket.f,
+      state: 'ready',
+      safetyHeld: { $exists: false },
+    })
     const stored =
       file &&
       (await (

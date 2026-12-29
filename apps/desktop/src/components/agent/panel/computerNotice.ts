@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { canManage } from '../../../views/settings/agentPresentation.ts'
 import { diskWarning } from '../../../views/settings/boxMetricsPresentation.ts'
 
@@ -28,6 +29,7 @@ export function computerNotice(
     | Pick<AgentDevice, 'deviceId' | 'label' | 'outdated' | 'access' | 'metricsStatus' | 'metrics'>
     | undefined,
   credit: FreeCredit | null = null,
+  diskCovered = false,
 ): ComputerNotice | null {
   if (!device) return null
   if (device.outdated) return { kind: 'outdated', label: device.label }
@@ -35,7 +37,7 @@ export function computerNotice(
   const { deviceId, label } = device
 
   if (credit && creditUsedUp(credit)) return { kind: 'creditOut', label, deviceId, ...credit }
-  const warning = diskWarning(device)
+  const warning = diskCovered ? null : diskWarning(device)
 
   if (warning && !diskSnoozed(deviceId, warning.percent))
     return { kind: 'disk', label, percent: warning.percent, deviceId }

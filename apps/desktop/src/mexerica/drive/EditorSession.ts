@@ -5,6 +5,7 @@ import { api } from '../../api'
 import { accountLeft } from '../../app/accountStorage'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { useKeepsDesktopOpen } from '../desktop-updates/restartActivity'
 
 import { changeDocument, createDocument, moveDocument, readDocument } from './client'
 import {
@@ -37,6 +38,8 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
   const { head, draft, conflict } = work
   const editable = !wiki && head.canEdit && !head.archived
   const dirty = !sameDraft(draft, head)
+
+  useKeepsDesktopOpen(dirty || pending !== null)
   const valid = validDraft(draft)
   const canSave = editable && dirty && valid && !pending && !conflict
   const locked = Boolean(pending && pending !== 'edit')

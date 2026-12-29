@@ -10,7 +10,10 @@ import type { Session, WebContents } from 'electron'
 const FILE = 'https://example.com/plan.docx'
 
 function item(chain: string[]) {
-  return { getURL: () => chain[chain.length - 1] ?? '', getURLChain: () => chain }
+  return Object.assign(new EventEmitter(), {
+    getURL: () => chain[chain.length - 1] ?? '',
+    getURLChain: () => chain,
+  })
 }
 
 function tab(url: string) {

@@ -21,8 +21,10 @@ import { BERGA_TOWER_PAGE } from '../berga/page'
 import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
+import { UpdateRailEntry } from '../desktop-updates/UpdateRailEntry'
 import { ProfileNews } from './ProfileNews'
 import { ResourceUseMenuItem } from './ResourceUseMenuItem'
+import { loadTeamToolPages } from './team-tool-pages'
 import { SkybergaControl } from '../skyberga/SkybergaControl'
 import { SkybergaEntry } from './SkybergaEntry'
 import { StatsMenuItem } from './StatsMenuItem'
@@ -229,6 +231,7 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
+      <UpdateRailEntry />
       <SkybergaEntry />
       {skybergaTeam && <SkybergaControl key={skybergaTeam} teamId={skybergaTeam} />}
       {catalog && (
@@ -237,6 +240,8 @@ export function AppRail({
           label={t('Catalog')}
           icon={<Blocks strokeWidth={1.8} aria-hidden />}
           aria-pressed={catalog.active}
+          onPointerEnter={() => void loadTeamToolPages()}
+          onFocus={() => void loadTeamToolPages()}
           onClick={catalog.onOpen}
         />
       )}

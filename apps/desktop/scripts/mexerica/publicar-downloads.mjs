@@ -26,7 +26,7 @@
 // files that announce it go up last, each written only if it is still the one
 // read when the release was checked to be newer, so two publishes at once cannot
 // step the site back to an older version.
-import { createHash, createHmac } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import {
   cpSync,
@@ -48,11 +48,24 @@ import { gunzipSync } from 'node:zlib'
 
 import yaml from 'js-yaml'
 
+import {
+  olderDesktopVersion,
+  readDesktopAnnouncement,
+} from '../../electron/mexerica/desktop-feed-announcement.ts'
+import {
+  desktopAnnouncementPath,
+  readDesktopRecovery,
+} from '../../electron/mexerica/desktop-feed-recovery.ts'
+import feedTrust from '../../electron/mexerica/desktop-feed-trust.json' with { type: 'json' }
+import { DESKTOP_RECOVERY, desktopUpdates } from '../../electron/mexerica/desktop-update-channel.ts'
+
+import { DOWNLOADS_BUCKET, signedRequest } from './download-s3-request.mjs'
 import { hasAcpGateway, openabInArchive } from './openab-acp.mjs'
 import { keychainKey, signatures } from './release-signature.mjs'
 
 export const WHATSAPP_BRIDGE_PREFIX = 'whatsapp-bridge'
-export const BUCKET = 'mexerica-power-downloads'
+export const BUCKET = DOWNLOADS_BUCKET
+export { signedRequest }
 export const PUBLIC_URL = 'https://download.mexerica.app'
 export const DESKTOP_PREFIX = 'desktop/stable'
 export const CLI_PREFIX = 'cli'
@@ -553,67 +566,6 @@ export function checkMacSignature(plan) {
   }
 }
 
-const hmac = (key, text) => createHmac('sha256', key).update(text).digest()
-
-/** One signed S3 request (AWS Signature V4) to the R2 API. */
-export function signedRequest({
-  method,
-  key,
-  bytes = Buffer.alloc(0),
-  headers = {},
-  env = process.env,
-  now = new Date(),
-}) {
-  const account = env.R2_ACCOUNT_ID
-  const id = env.R2_DOWNLOADS_ACCESS_KEY_ID
-  const secret = env.R2_DOWNLOADS_SECRET_ACCESS_KEY
-
-  if (!account || !id || !secret)
-    fail('set R2_ACCOUNT_ID, R2_DOWNLOADS_ACCESS_KEY_ID and R2_DOWNLOADS_SECRET_ACCESS_KEY')
-  if (!/^[a-f0-9]{32}$/u.test(account)) fail('R2_ACCOUNT_ID must be the 32-character account id')
-  const host = `${account}.r2.cloudflarestorage.com`
-  const path = `/${BUCKET}/${key.split('/').map(encodeURIComponent).join('/')}`
-  const stamp = now
-    .toISOString()
-    .replace(/[-:]/gu, '')
-    .replace(/\.\d{3}/u, '')
-  const day = stamp.slice(0, 8)
-  const all = {
-    ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v)])),
-    host,
-    'x-amz-content-sha256': digest('sha256', bytes, 'hex'),
-    'x-amz-date': stamp,
-  }
-  const names = Object.keys(all).sort()
-  const canonical = [
-    method,
-    path,
-    '',
-    ...names.map((n) => `${n}:${all[n].trim()}`),
-    '',
-    names.join(';'),
-    all['x-amz-content-sha256'],
-  ].join('\n')
-  const scope = `${day}/auto/s3/aws4_request`
-  const toSign = ['AWS4-HMAC-SHA256', stamp, scope, digest('sha256', canonical, 'hex')].join('\n')
-  const signingKey = hmac(hmac(hmac(hmac(`AWS4${secret}`, day), 'auto'), 's3'), 'aws4_request')
-  const signature = createHmac('sha256', signingKey).update(toSign).digest('hex')
-
-  delete all.host
-
-  return {
-    url: `https://${host}${path}`,
-    init: {
-      method,
-      headers: {
-        ...all,
-        authorization: `AWS4-HMAC-SHA256 Credential=${id}/${scope}, SignedHeaders=${names.join(';')}, Signature=${signature}`,
-      },
-      body: method === 'PUT' ? bytes : undefined,
-    },
-  }
-}
-
 /** A large upload can drop on the way; the same signed request is sent again, up to three times. */
 async function retried(send) {
   for (let attempt = 1; ; attempt++) {
@@ -793,6 +745,40 @@ async function readBack(item) {
     fail(`${PUBLIC_URL}/${item.key} differs from the local file`)
 }
 
+export async function checkDesktopBridgeChannel(
+  minVersion,
+  channel = desktopUpdates,
+  send = fetch,
+) {
+  if (!channel.recovery) fail('The Desktop bridge does not configure a recovery key')
+  const text = async (path) => {
+    const response = await send(`${PUBLIC_URL}/${path}`, {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15_000),
+    })
+
+    if (!response.ok) fail(`The separate Desktop channel is not ready: HTTP ${response.status}`)
+
+    return response.text()
+  }
+  const policy = readDesktopRecovery(
+    await text(DESKTOP_RECOVERY),
+    channel.publicKey,
+    channel.recovery,
+  )
+
+  if (!policy.publicKey) fail('Desktop updates are temporarily revoked')
+  const path = desktopAnnouncementPath(policy.epoch)
+  const live = readDesktopAnnouncement(await text(path), policy.publicKey, path)
+
+  if (
+    olderDesktopVersion(live.version, minVersion) ||
+    olderDesktopVersion(live.version, policy.minVersion)
+  )
+    fail('The separate Desktop channel needs an announcement at least as new as the bridge')
+}
+
 async function main([kind, dir, version]) {
   const here = fileURLToPath(new URL('.', import.meta.url))
   let plan
@@ -814,6 +800,9 @@ async function main([kind, dir, version]) {
   }
   if (kind === 'desktop' && dir) {
     plan = desktopPlan(dir)
+    if (feedTrust.bridgeVersion && plan.version !== feedTrust.bridgeVersion)
+      fail('The legacy Desktop channel only publishes the bridge version')
+    if (feedTrust.bridgeVersion) await checkDesktopBridgeChannel(feedTrust.bridgeVersion)
     if (
       plan.feeds.some((feed) => feed.key.endsWith('/latest-mac.yml')) ||
       plan.files.some((item) => item.key.endsWith('.dmg'))

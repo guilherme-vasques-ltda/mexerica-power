@@ -1,12 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { appendConversationMessages, getConversationWithMessages } from '@/lib/agent/db'
 import { addConversationParticipants } from '@/lib/agent/db/participants'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
+import { TURN_HISTORY_TAIL } from '@/lib/agent/turn-history'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { discordUserMappings } from '@/lib/discord/store'
 import { getTeamMembership } from '@/lib/identity'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
-import { discordSessionScope, unsyncedDiscordMessages } from './session-context'
+import { discordSessionScope, syncedDiscordIds, unsyncedDiscordMessages } from './session-context'
 
 import type { DiscordSessionScope } from './session-context'
 
@@ -27,6 +29,7 @@ const defaultDependencies = {
   appendConversationMessages,
   addConversationParticipants,
   hasActiveAgentRunForSession: turnRunner.hasActiveAgentRunForSession,
+  syncedDiscordIds,
   unsyncedDiscordMessages,
   discordUserMappings,
   getTeamMembership,
@@ -49,20 +52,29 @@ function unattestedAuthor(entry: { authorDiscordUserId: string; authorName: stri
   }
 }
 
-/** The stored transcript, and the thread messages it has not received yet. */
+/** The recent transcript, and the thread messages it has not received yet. */
 async function threadState(thread: DiscordSessionScope, ownerUserId: string, deps: Dependencies) {
   const scope = discordSessionScope(thread)
+  // Every id, not the recent ones: a message left out here would be stored as new. Read
+  // first, so one stored in between is still found in the recent transcript.
+  const syncedIds = await deps.syncedDiscordIds(scope.sessionId, ownerUserId)
   const existing = await deps.getConversationWithMessages(
     scope.sessionId,
     ownerUserId,
     scope.teamId,
+    { tail: TURN_HISTORY_TAIL },
   )
   const prior = (existing?.messages ?? [])
     .map(persistedMessageToUiMessage)
     .filter((message): message is UIMessage => message !== null)
   const entries = await deps.unsyncedDiscordMessages(
     scope,
-    prior.flatMap((message) => /^discord-(\d+)$/.exec(message.id)?.[1] ?? []),
+    [
+      ...new Set([
+        ...syncedIds,
+        ...prior.flatMap((message) => /^discord-(\d+)$/.exec(message.id)?.[1] ?? []),
+      ]),
+    ],
     // The last write, not the last change: a reaction must not skip what came between.
     existing?.conversation.transcriptWrittenAt ?? existing?.conversation.transcriptUpdatedAt,
   )

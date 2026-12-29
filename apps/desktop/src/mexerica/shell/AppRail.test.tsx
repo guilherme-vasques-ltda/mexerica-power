@@ -21,7 +21,10 @@ for (const [key, value] of Object.entries(browser))
 
 let update: { version: string; percent: null; install: () => void } | null = null
 
-mock.module('../../components/useReadyUpdate', () => ({ useReadyUpdate: () => update }))
+mock.module('../../components/useReadyUpdate', () => ({
+  useReadyUpdate: () => update,
+  useUpdaterState: () => ({ kind: 'idle' }),
+}))
 mock.module('../../components/useChangelog', () => ({
   useChangelog: () => ({
     entries: [],

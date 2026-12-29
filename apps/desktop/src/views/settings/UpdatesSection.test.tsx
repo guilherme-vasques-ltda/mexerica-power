@@ -42,7 +42,7 @@ const click = (element: Element | undefined) =>
     await new Promise((resolve) => setTimeout(resolve, 0))
   })
 
-test('Restart asks first, and only Update in the dialog restarts', async () => {
+test('Restart now asks first, and only confirming restarts', async () => {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -54,7 +54,7 @@ test('Restart asks first, and only Update in the dialog restarts', async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     const restart = [...container.querySelectorAll('button')].find(
-      (button) => button.textContent === 'Restart',
+      (button) => button.textContent === 'Restart now',
     )
 
     await click(restart as unknown as Element)
@@ -64,7 +64,7 @@ test('Restart asks first, and only Update in the dialog restarts', async () => {
     assert.match(dialog?.textContent ?? '', /Update ready/)
     assert.match(dialog?.textContent ?? '', /Agents and jobs on this computer stop/)
     const update = [...(dialog?.querySelectorAll('button') ?? [])].find(
-      (button) => button.textContent === 'Update',
+      (button) => button.textContent === 'Restart now',
     )
 
     await click(update as unknown as Element)

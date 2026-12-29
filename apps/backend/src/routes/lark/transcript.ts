@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { getConversationWithMessages } from '@/lib/agent/db'
+import { TURN_HISTORY_TAIL } from '@/lib/agent/turn-history'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -20,7 +22,9 @@ export async function buildMessagesForLarkTurn(args: {
   // model has looked at the screenshot before it reads the question about it.
   attachmentParts?: unknown[]
 }): Promise<UIMessage[]> {
-  const existing = await getConversationWithMessages(args.sessionId, args.userId, args.teamId)
+  const existing = await getConversationWithMessages(args.sessionId, args.userId, args.teamId, {
+    tail: TURN_HISTORY_TAIL,
+  })
   const prior = existing?.messages
     .map(persistedMessageToUiMessage)
     .filter((m): m is UIMessage => m !== null)

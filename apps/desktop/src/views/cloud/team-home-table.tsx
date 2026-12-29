@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
+import { usePersonalCredentialsQuery } from '../../lib/query/account'
 import { cardSource, fromOrigin, personalSource } from '../../mexerica/composio/card-source'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
 import { catalogSearch } from '../../mexerica/composio/catalog-search'
@@ -61,10 +62,7 @@ export function IntegrationCatalog({
   const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows })
 
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
-  const credentialsQuery = useQuery({
-    queryKey: ['catalog-personal-credentials', personalProvider],
-    queryFn: () => api.atlasListPersonalCredentials(),
-  })
+  const credentialsQuery = usePersonalCredentialsQuery()
   const { personal, searchable } = catalogSearch(
     catalog,
     terms,

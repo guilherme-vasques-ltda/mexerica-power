@@ -1,24 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-import { scrollParent, useVirtualRows } from '../virtual-rows/useVirtualRows'
+import { useVirtualRows } from '../virtual-rows/useVirtualRows'
 
 import type { BrowseCard } from './browse-card'
-import type { CategoryPick } from './catalog-pick'
+import type { CategoryPick } from './catalog-categories'
 import type { ReactNode } from 'react'
 
-/** What a section's title offers beside it: the whole category, when only its first few show. */
-export type BlockAction = { label: string; onClick: () => void }
-
-/** A section of the list: its title and the cards read so far. */
+/** A section of the list: its title and its cards. */
 export type CatalogBlock = {
   id: CategoryPick | 'popular'
   title: string
   cards: readonly BrowseCard[]
-  action?: BlockAction
 }
 
 type Row =
-  | { kind: 'title'; key: string; id: CatalogBlock['id']; title: string; action?: BlockAction }
+  | { kind: 'title'; key: string; id: CatalogBlock['id']; title: string }
   | { kind: 'cards'; key: string; id: CatalogBlock['id']; cards: readonly ReactNode[] }
 
 const CARD_MIN = 260
@@ -33,8 +29,8 @@ function columnsFor(width: number) {
 }
 
 function rowsOf(blocks: readonly CatalogBlock[], columns: number): Row[] {
-  return blocks.flatMap(({ id, title, cards, action }) => [
-    { kind: 'title' as const, key: `t-${id}`, id, title, action },
+  return blocks.flatMap(({ id, title, cards }) => [
+    { kind: 'title' as const, key: `t-${id}`, id, title },
     ...Array.from({ length: Math.ceil(cards.length / columns) }, (_, row) => ({
       kind: 'cards' as const,
       key: `c-${id}-${String(row)}`,
@@ -56,7 +52,7 @@ function Cards({ columns, children }: { columns: number; children: ReactNode }) 
 }
 
 /** Cards still on their way: the shape of a card, so the grid does not jump when they come. */
-export function CardSkeletons({ columns, count }: { columns: number; count: number }) {
+function CardSkeletons({ columns, count }: { columns: number; count: number }) {
   return (
     <Cards columns={columns}>
       {Array.from({ length: count }, (_, i) => (
@@ -72,7 +68,14 @@ export function CardSkeletons({ columns, count }: { columns: number; count: numb
   )
 }
 
-export function Title({ title, action }: { title: string; action?: BlockAction }) {
+/** A section's title and, beside it, the way to see all of it when only a part shows. */
+export function Title({
+  title,
+  action,
+}: {
+  title: string
+  action?: { label: string; onClick: () => void }
+}) {
   return (
     <div className="flex items-baseline justify-between gap-3 pb-3 pt-4 first:pt-0">
       <h2 className="text-[18px] font-semibold text-main">{title}</h2>
@@ -87,38 +90,6 @@ export function Title({ title, action }: { title: string; action?: BlockAction }
       )}
     </div>
   )
-}
-
-/** Calls `onNear` when the end of the list comes within a screen of the view, as the person scrolls. */
-function Sentinel({ onNear }: { onNear: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const near = useRef(onNear)
-
-  useEffect(() => {
-    near.current = onNear
-  })
-  useEffect(() => {
-    const node = ref.current
-
-    if (!node) return
-    if (typeof IntersectionObserver === 'undefined') {
-      near.current()
-
-      return
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some(({ isIntersecting }) => isIntersecting)) near.current()
-      },
-      { root: scrollParent(node), rootMargin: '600px 0px' },
-    )
-
-    observer.observe(node)
-
-    return () => observer.disconnect()
-  })
-
-  return <div ref={ref} aria-hidden className="h-px" />
 }
 
 function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
@@ -144,7 +115,9 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
             style={{ transform: `translateY(${String(item.start - margin)}px)` }}
           >
             {row.kind === 'title' ? (
-              <Title title={row.title} action={row.action} />
+              <div style={{ paddingTop: item.index > 0 ? GAP : 0 }}>
+                <Title title={row.title} />
+              </div>
             ) : (
               <div style={{ paddingBottom: GAP }}>
                 <Cards columns={columns}>{row.cards}</Cards>
@@ -158,21 +131,18 @@ function VirtualRows({ rows, columns }: { rows: Row[]; columns: number }) {
 }
 
 /**
- * The Connectors list: each section's title over its cards, up to three to a row when the
- * window allows. A long list draws only the rows in view, and when more is on the server it is
- * read as the person scrolls near the end, with card-shaped placeholders meanwhile.
+ * The Connectors list: each section's title over its cards, up to three to a row when the window
+ * allows. A long list draws only the rows in view, and card-shaped placeholders hold the place of
+ * the catalog until it arrives.
  */
 export function CatalogRows({
   blocks,
   list = false,
-  more,
-  onNear,
+  loading,
 }: {
   list?: boolean
   blocks: readonly CatalogBlock[]
-  /** More cards are still on the server. */
-  more: boolean
-  onNear: () => void
+  loading: boolean
 }) {
   const frame = useRef<HTMLDivElement>(null)
   const [measured, setColumns] = useState(3)
@@ -201,21 +171,14 @@ export function CatalogRows({
       {rows.length > VIRTUAL_FROM ? (
         <VirtualRows rows={rows} columns={columns} />
       ) : (
-        blocks.map(({ id, title, cards, action }) => (
+        blocks.map(({ id, title, cards }) => (
           <section key={id} data-category={id} className="pb-6">
-            <Title title={title} action={action} />
+            <Title title={title} />
             <Cards columns={columns}>{cards.map(({ node }) => node)}</Cards>
           </section>
         ))
       )}
-      {more && (
-        <>
-          <div className="pt-2">
-            <CardSkeletons columns={columns} count={columns * 2} />
-          </div>
-          <Sentinel onNear={onNear} />
-        </>
-      )}
+      {loading && <CardSkeletons columns={columns} count={columns * 4} />}
     </div>
   )
 }

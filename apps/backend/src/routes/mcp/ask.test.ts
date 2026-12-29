@@ -3,6 +3,7 @@ import '@/routes/agent'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
 
+import { TURN_HISTORY_TAIL } from '@/lib/agent/turn-history'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
@@ -45,6 +46,8 @@ let lastQuery: Record<string, unknown> | undefined
 let refuseRun: AppError | undefined
 // What the claim took from the queue for this turn.
 let carried: PendingUserMessage[]
+// How much of the transcript the turn asked for.
+let historyTail: number | undefined
 let requeued: { carried: PendingUserMessage[]; queued?: PendingUserMessage }[]
 
 useDb({ db: (() => ({ collection: () => ({ updateOne: () => Promise.resolve() }) })) as never })
@@ -145,11 +148,16 @@ useAgentDb({
   recordAgentEvent: ({ event, data }) => {
     events.push({ event, data })
   },
-  getConversationWithMessages: async () =>
-    stored && {
-      conversation: stored,
-      messages: [{ role: 'assistant', parts: [{ type: 'text', text: 'Old.' }] }] as never,
-    },
+  getConversationWithMessages: async (_session, _viewer, _team, options) => {
+    historyTail = options?.tail
+
+    return (
+      stored && {
+        conversation: stored,
+        messages: [{ role: 'assistant', parts: [{ type: 'text', text: 'Old.' }] }] as never,
+      }
+    )
+  },
   // The answer is the newest assistant message alone, not a scan of the transcript.
   getLatestAssistantMessage: async () =>
     ({ role: 'assistant', parts: [{ type: 'text', text: 'Done.' }] }) as never,
@@ -785,6 +793,7 @@ describe('nuphos_ask the runtime refuses for now', () => {
     )
 
     expect(sent).toMatchObject({ status: 'running', session_id: 's1' })
+    expect(historyTail).toBe(TURN_HISTORY_TAIL)
     // The turn leaves the refusal unrecorded, for the queue to send again.
     expect(runs[0]).toMatchObject({ clientResendsRefusal: true })
     await Bun.sleep(0)

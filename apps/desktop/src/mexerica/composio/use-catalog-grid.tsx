@@ -17,12 +17,10 @@ import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type { WithAccounts } from './browse-card'
 import type { CatalogAuthState } from './contract'
 import type { PersonalCredentialProvider } from '../../types'
-import type { CatalogItem } from '../../views/addIntegrationCatalog'
+import type { CatalogCategory, CatalogItem } from '../../views/addIntegrationCatalog'
+import type { PersonalConnector } from '../../views/settings/personalCredentials'
 import type { ExtraSuggestion } from '../../views/cloud/connector-search'
 type Detail = { slug: string; name: string; key: boolean; native?: () => void }
-
-export type { CategoryPick } from './catalog-pick'
-export { useGoogleService } from './use-catalog-source'
 
 const SUGGESTION_LIMIT = 5
 
@@ -35,27 +33,15 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     setNative,
     notReady,
     order,
-    source,
+    list,
+    accountReads,
     google,
     startable,
     tabs,
-    feed,
     state,
   } = useCatalogData(args)
-  const {
-    enabled,
-    origin,
-    otto,
-    boxAccounts,
-    official,
-    agendas,
-    todoist,
-    mintlify,
-    searching,
-    services,
-    pending,
-    adminCards,
-  } = state
+  const { enabled, otto, boxAccounts, official, agendas, todoist, mintlify, searching, services } =
+    state
   const start = useStartCatalogConnection(teamId)
   const { credentials, googleClient } = usePersonalCredentials(teamId)
   const [detail, setDetail] = useState<Detail | null>(null)
@@ -145,6 +131,8 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
 
     return true
   }
+  // Before the accounts are read, a suggestion does not say its service is not connected.
+  const unconnected = state.accountsKnown ? t('Connect') : null
   const ownSuggestions: ExtraSuggestion[] =
     terms.length > 0 && todoist.shown
       ? [
@@ -156,7 +144,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
             status:
               todoist.state?.bots || todoist.state?.sync.account || summary('todoist', null)
                 ? t('Connected')
-                : t('Connect'),
+                : unconnected,
             pick: () => todoist.setOpen(true),
           },
         ]
@@ -175,7 +163,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
         />
       ),
       subtitle: t('Mexerica Plugins'),
-      status: accountsOf(service.slug).length > 0 ? t('Connected') : t('Connect'),
+      status: accountsOf(service.slug).length > 0 ? t('Connected') : unconnected,
       pick: () => open(service),
     }),
   )
@@ -186,11 +174,12 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     closeNative: () => setNative(null),
     googleClient,
     /** Part of the catalog could not be read now; what is missing is unknown, not unavailable. */
-    unchecked: capabilities.isError || official.failed || source.failed,
+    unchecked: capabilities.isError || official.failed || (list.isError && !list.data),
     recheck: () => {
       if (capabilities.isError) void capabilities.refetch()
       if (official.failed) official.retry()
-      source.retry()
+      for (const read of [list, ...accountReads])
+        if (read.isError) void read.refetch({ cancelRefetch: false })
     },
     ...tabs,
     /** Todoist connected through Mexerica Plugins keeps working; its page opens from ours. */
@@ -210,36 +199,28 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     /** Whether the team shares an account of a native card's service through Mexerica Plugins. */
     nativeShared: (key: string) => tabs.flags(serviceOf(key)).shared,
     googleRoute,
-    hasRows: services.length > 0 || pending.length > 0 || adminCards.length > 0,
     pickPersonal,
-    ...feed,
-    /** The grid's categories, also the ones only official connectors fill. */
-    categories: (visible: Parameters<typeof feed.categories>[0]) => {
-      const listed = feed.categories(visible)
+    /** The grid's categories, in order: every one with a card of any origin, and the picked one. */
+    categories: (native: readonly (CatalogCategory & { personalItems: PersonalConnector[] })[]) =>
+      order.flatMap(({ id, title }) => {
+        const listed = native.find((category) => category.id === id)
 
-      return order.flatMap(({ id, title }) => {
-        const found = listed.find((category) => category.id === id)
+        if (listed) return [{ ...listed, id }]
+        const kept =
+          id === tabs.picked ||
+          tabs.servicesIn(id, 'all').length > 0 ||
+          mintlify.inCategory(id) ||
+          [official, agendas, otto, todoist, boxAccounts].some(
+            (card) => card.inCategory(id).length > 0,
+          )
 
-        if (found) return [found]
-
-        return official.inCategory(id).length > 0 ||
-          agendas.inCategory(id).length > 0 ||
-          otto.inCategory(id).length > 0 ||
-          todoist.inCategory(id).length > 0 ||
-          boxAccounts.inCategory(id).length > 0 ||
-          mintlify.inCategory(id)
-          ? [{ id, title, items: [], personalItems: [] }]
-          : []
-      })
-    },
-    stream: source.stream,
-    /** The first look: each category's first few cards, with "See all" for the rest. */
-    firstLook: source.firstLook,
+        return kept ? [{ id, title, items: [], personalItems: [] }] : []
+      }),
     /** The search box's extra props: catalog suggestions, and Google accounts routed here. */
     searchProps: (fallback: (provider: PersonalCredentialProvider) => void) => ({
       extra: [
-        ...(origin === 'plugins' ? [] : ownSuggestions),
-        ...(origin === 'native' ? [] : suggestions),
+        ...(tabs.origin === 'plugins' ? [] : ownSuggestions),
+        ...(tabs.origin === 'native' ? [] : suggestions),
       ],
       searching,
       onPickPersonal: (provider: PersonalCredentialProvider) => {

@@ -23,7 +23,7 @@ import {
   Wrench,
 } from 'lucide-react'
 
-import type { CategoryPick } from './catalog-pick'
+import type { CategoryPick } from './catalog-categories'
 import type { LucideIcon } from 'lucide-react'
 
 const ICONS: Record<CategoryPick, LucideIcon> = {

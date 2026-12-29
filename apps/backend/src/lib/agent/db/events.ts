@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { replicaId } from '@/lib/redis'
@@ -104,9 +105,11 @@ export async function setupAgentIndexes(): Promise<void> {
     await c.createIndex({ lastActiveAt: 1 }, { background: true })
     await dropLegacyConversationTtlIndex()
     // The minute sweeps of decision cards and message receipts find the few that are due among
-    // every conversation (`chatsWithCard`, `chatsWithReceipt`). Not awaited, as below: until they
-    // exist each sweep only reads the whole collection.
+    // every conversation (`chatsWithCard`, `chatsWithReceipt`). Archiving asks which questions are
+    // about a conversation (`workState`, `withdrawQuestionsAbout`). Not awaited, as below: until
+    // they exist each sweep only reads more.
     c.createIndexes([
+      { key: { 'inputRequests.about': 1 }, sparse: true },
       {
         key: {
           'approvalCards.status': 1,

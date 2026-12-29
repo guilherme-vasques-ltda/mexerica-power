@@ -1,3 +1,9 @@
+import { SignedRefusal } from '../mexerica/signed-update-feed.ts'
+import { noteOffer } from '../mexerica/withdrawn-update.ts'
+
+import type { SignedFeedProof } from '../mexerica/signed-update-feed.ts'
+import type { AppUpdater } from 'electron-updater'
+
 type UpdateChannelTarget = {
   channel: string | null
   allowPrerelease: boolean
@@ -16,4 +22,18 @@ export function configureStableUpdateChannel(updater: UpdateChannelTarget): void
   updater.channel = 'latest'
   updater.allowPrerelease = false
   updater.allowDowngrade = false
+}
+
+export async function checkedUpdate(updater: AppUpdater, proof: SignedFeedProof | null) {
+  proof?.clear()
+  const check = await updater.checkForUpdates().catch((err: unknown) => {
+    if (proof && err instanceof SignedRefusal) noteOffer(err.offers)
+    throw err
+  })
+  const version = check?.isUpdateAvailable ? check.updateInfo.version : null
+  const verified = proof?.read() ?? null
+
+  if (verified) noteOffer(version)
+
+  return { version, proof: verified }
 }

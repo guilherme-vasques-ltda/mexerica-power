@@ -2,9 +2,6 @@
 import { parseAtlasError } from '../../api/errors.ts'
 import { pluginsBrandText } from '../brand.ts'
 
-export { catalogPageSearch, parseCatalogCounts } from './pages-contract.ts'
-export type { CatalogPageQuery } from './pages-contract.ts'
-
 export type CatalogAuthState = 'composio_managed' | 'personal_key' | 'needs_setup'
 
 export type CatalogService = {
@@ -63,10 +60,6 @@ export type CatalogCapabilities = {
   teamReconnect?: true
   /** The server keeps the whole catalog and sends it in one list (`?all=1`). */
   index?: true
-  /** The server sends the catalog a page at a time by category, and every category's count. */
-  pages?: true
-  /** With `pages`, the first few services of every category in one answer (`per`). */
-  preview?: true
   /** The owner says which Bots use an account before it connects, and changes it for all at once. */
   botAccess?: true
 }
@@ -88,9 +81,7 @@ const queryMcpSlugs = new Set([
   'posthog_mcp',
 ])
 
-/** Every slug the grid shows as a read-only card of its own. */
-export const queryCatalogSlugs = [...queryMcpSlugs, ...queryCatalogCards.map(({ id }) => id)]
-
+/** Whether the grid shows the service as a read-only card of its own. */
 export const isQueryCatalogCard = (slug: string) =>
   queryMcpSlugs.has(slug) || queryCatalogCards.some(({ id }) => id === slug)
 
@@ -146,10 +137,6 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
     ...(teamConnections ? { teamConnections: true } : {}),
     ...(connections && body?.composioBotAccess === 1 ? { botAccess: true } : {}),
     ...(catalog && body?.composioCatalogIndex === 1 ? { index: true } : {}),
-    ...(connections && body?.composioCatalogPages === 1 ? { pages: true } : {}),
-    ...(connections && body?.composioCatalogPages === 1 && body?.composioCatalogPreview === 1
-      ? { preview: true }
-      : {}),
     ...(teamConnections && body?.composioShareRequests === 1 ? { shareRequests: true } : {}),
     ...(teamConnections && body?.composioTeamOwnership === 1 ? { teamOwnership: true } : {}),
     ...(teamConnections && body?.composioTeamReconnect === 1 ? { teamReconnect: true } : {}),

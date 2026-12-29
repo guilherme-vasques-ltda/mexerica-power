@@ -4,7 +4,7 @@ import type { AgentConversation } from '../../api/agent-types.ts'
 import type { ConversationLifecycle, ConversationLifecycleFilter } from './contract.ts'
 
 // A poll reads the first page of each listing, 100 rows (loadSidebarChats).
-const PAGE_ROWS = 100
+export const PAGE_ROWS = 100
 
 /** One filter's rows, taken from the whole list. */
 export type SharedListing = {

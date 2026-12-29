@@ -193,6 +193,14 @@ describe('the card', () => {
     assert.doesNotMatch(unknown, /raw_new_code/)
   })
 
+  test('when verification is unavailable it does not claim the image was never created', () => {
+    const html = card({ state: 'failed', problem: 'bad_file', mayHaveCharged: true })
+
+    assert.match(html, /Image not delivered/)
+    assert.match(html, /could not be used as an image.*may have charged you/)
+    assert.doesNotMatch(html, /<img|>Download<|was not created/)
+  })
+
   test('canceled, replaced or expired before a yes, nothing was sent', () => {
     for (const change of [
       { state: 'canceled' },

@@ -1,7 +1,6 @@
 import { CloudLogo } from '../../components/CloudLogo'
 import { t } from '../../i18n'
 import { PersonalConnectors } from '../../views/cloud/personal-connectors'
-import { usePersonalCredentials } from '../../views/cloud/use-personal-credentials'
 import { nameOf } from '../../views/settings/personalCredentials'
 
 import { googleSource } from './card-source'
@@ -9,8 +8,8 @@ import { CATALOG_GRID } from './catalog-card'
 import { googleSlugOf } from './catalog-dedupe'
 import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceAccounts, ServiceRow } from './CatalogServiceRow'
-import { useCatalogCapabilities, useStartCatalogConnection } from './use-catalog'
-import { useGoogleService } from './use-catalog-grid'
+import { connectable, useCatalogCapabilities, useStartCatalogConnection } from './use-catalog'
+import { useCatalogList } from './use-catalog-list'
 
 import type { PersonalCredentialProvider } from '../../types'
 import type { PersonalConnector } from '../../views/settings/personalCredentials'
@@ -66,7 +65,6 @@ function GoogleRow({
   onOpenAccount: (provider: PersonalConnector['provider']) => void
 }) {
   const name = nameOf(item.provider)
-  const { googleClient } = usePersonalCredentials(grid.teamId)
 
   return (
     <ServiceRow
@@ -74,7 +72,7 @@ function GoogleRow({
       name={name}
       text={item.summary}
       logo={<CloudLogo provider={item.provider} size={30} />}
-      source={route.direct.length > 0 ? googleSource(googleClient) : 'plugins'}
+      source={route.direct.length > 0 ? googleSource(grid.googleClient) : 'plugins'}
       accounts={[
         ...route.direct.map(({ login, available }) => ({
           label: login,
@@ -104,7 +102,9 @@ export function GoogleCatalogAccounts({
   const caps = useCatalogCapabilities(teamId)
   const enabled = caps?.connections === true
   const slug = provider === 'googlesheets' ? provider : (googleSlugOf(provider) ?? '')
-  const service = useGoogleService(teamId, slug, enabled && slug !== '', caps)
+  const service = useCatalogList(teamId, enabled).data?.find(
+    (row) => row.slug === slug && connectable(row, caps),
+  )
   const keyed = provider === 'googlesheets' && service?.authState === 'personal_key'
   const start = useStartCatalogConnection(teamId)
 

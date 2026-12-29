@@ -56,6 +56,7 @@ export type BuildPressurePlanInput = {
   devices: AgentDevice[]
   runtimeControl: RuntimeControl | undefined
   hasUnsyncedLocalFiles?: boolean
+  diskSnoozed?: boolean
 }
 
 /** Key used to remember a dismissed banner for one conversation on one host. */
@@ -174,6 +175,7 @@ export function buildPressureHandoffPlan({
   devices,
   runtimeControl,
   hasUnsyncedLocalFiles = false,
+  diskSnoozed = false,
 }: BuildPressurePlanInput): PressureHandoffPlan | null {
   if (!active) return null
   const pressure = detectHostPressure(device)
@@ -191,9 +193,15 @@ export function buildPressureHandoffPlan({
       })
     : []
   const bestTarget = targets.at(0) ?? null
+  const reasons =
+    bestTarget && !diskSnoozed
+      ? pressure.reasons
+      : pressure.reasons.filter((reason) => reason !== 'disk')
+
+  if (reasons.length === 0) return null
 
   return {
-    pressure,
+    pressure: { ...pressure, reasons },
     deviceName: pressure.deviceName,
     bestTarget,
     requiresLocalConfirmation: bestTarget !== null && hasUnsyncedLocalFiles,

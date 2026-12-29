@@ -1,12 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationWithMessages } from '@/lib/agent/db'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
+import { TURN_HISTORY_TAIL } from '@/lib/agent/turn-history'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import type { AgentMessageOrigin } from '@/lib/agent/message-origin'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { UIMessage } from 'ai'
 
-// Prior persisted turns + one new user message whose text is already fully
+// Recent persisted turns + one new user message whose text is already fully
 // rendered.
 export async function buildMessagesForRenderedTurn(args: {
   sessionId: string
@@ -27,7 +29,9 @@ export async function buildMessagesForRenderedTurn(args: {
   const attribution = args.actorUserId
     ? await createMessageMetadata(args.actorUserId, 'slack')
     : undefined
-  const existing = await getConversationWithMessages(args.sessionId, args.userId, args.teamId)
+  const existing = await getConversationWithMessages(args.sessionId, args.userId, args.teamId, {
+    tail: TURN_HISTORY_TAIL,
+  })
   const priorMessages = existing?.messages
     .map(persistedMessageToUiMessage)
     .filter((message): message is UIMessage => message !== null)

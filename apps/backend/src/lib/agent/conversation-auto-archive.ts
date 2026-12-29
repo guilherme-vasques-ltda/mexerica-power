@@ -114,13 +114,21 @@ async function botChats(filter: Filter<AgentConversation>, botFilter = {}) {
     )
     .toArray()
 
+  return withTheirBots(chats, bots)
+}
+
+/** Each chat whose agent is its owner's Bot in the same team, with that Bot, in the chats'
+ *  order. Looked up by id: scanning every Bot per chat held up requests during the sweep. */
+export function withTheirBots<
+  Chat extends Pick<AgentConversation, 'userId' | 'teamId' | 'agentSessionIds'>,
+  Bot extends Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>,
+>(chats: Chat[], bots: Bot[]): { chat: Chat; bot: Bot }[] {
+  const botsById = Map.groupBy(bots, (bot) => bot.sessionId)
+
   return chats.flatMap((chat) => {
-    const bot = bots.find(
-      (one) =>
-        one.sessionId === chat.agentSessionIds?.[0] &&
-        one.userId === chat.userId &&
-        one.teamId === chat.teamId,
-    )
+    const bot = botsById
+      .get(chat.agentSessionIds?.[0] ?? '')
+      ?.find((one) => one.userId === chat.userId && one.teamId === chat.teamId)
 
     return bot ? [{ chat, bot }] : []
   })

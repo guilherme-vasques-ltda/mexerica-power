@@ -65,6 +65,7 @@ export function useMachineMemory(control: RuntimeControl | undefined): {
   memory: MachineMemory | null
   device: AgentDevice | undefined
   devices: AgentDevice[]
+  reload: () => void
 } {
   const deviceId = selectedDeviceId(control)
   const teamId = control?.teamId
@@ -73,7 +74,13 @@ export function useMachineMemory(control: RuntimeControl | undefined): {
     enabled: Boolean(teamId && deviceId),
     teamId,
   })
-  const device = devices.list?.devices.find((candidate) => candidate.deviceId === deviceId)
+  const currentDevices =
+    devices.list?.devices.map((candidate) =>
+      devices.error && candidate.metricsStatus === 'live'
+        ? { ...candidate, metricsStatus: 'stale' as const, memoryBlocked: false }
+        : candidate,
+    ) ?? []
+  const device = currentDevices.find((candidate) => candidate.deviceId === deviceId)
 
   const live = device?.metricsStatus === 'live' ? device : undefined
 
@@ -81,5 +88,5 @@ export function useMachineMemory(control: RuntimeControl | undefined): {
     if (live) recordReading(live.deviceId, live.metrics)
   }, [live])
 
-  return { memory: machineMemory(device), device, devices: devices.list?.devices ?? [] }
+  return { memory: machineMemory(device), device, devices: currentDevices, reload: devices.reload }
 }

@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo } from 'react'
+import { queryOptions, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 
 import { api } from '../../api'
 import { isNetworkError, parseAtlasError } from '../../api/errors'
@@ -9,13 +9,18 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { refreshConnectionNames } from '../use-connection-names'
 
-import { readStoredIndex, saveStoredIndex } from './catalog-index-store'
-import { warmingRetry } from './catalog-warming'
+import { saveStoredCapabilities } from './catalog-index-store'
 import { catalogConnectError } from './contract'
 import { withoutMovedCopies } from './moved-copies'
 
 import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
-import type { CatalogConnectError, CatalogConnectionResult, CatalogProject } from './contract'
+import type {
+  CatalogCapabilities,
+  CatalogConnectError,
+  CatalogConnectionResult,
+  CatalogProject,
+  CatalogService,
+} from './contract'
 
 export const catalogKey = (teamId: string) =>
   [...queryKeys.team(teamId), 'composio-catalog'] as const
@@ -23,18 +28,26 @@ export const catalogKey = (teamId: string) =>
 /** Old servers, self-hosted ones without the flag or the key: no catalog and no error. */
 export const useCatalogCapabilities = (teamId: string) => useCatalogCapabilitiesQuery(teamId).data
 
-export function useCatalogCapabilitiesQuery(teamId: string) {
-  return useQuery(
-    {
-      queryKey: [...catalogKey(teamId), 'capabilities'],
-      queryFn: () => api.atlasCatalogCapabilities(),
-      staleTime: 5 * 60 * 1000,
-    },
-    queryClient,
-  )
-}
+export const capabilitiesQuery = (teamId: string) =>
+  queryOptions({
+    queryKey: [...catalogKey(teamId), 'capabilities'],
+    queryFn: async () => {
+      const caps = await api.atlasCatalogCapabilities()
 
-export function useCatalogConnections(teamId: string, enabled: boolean) {
+      saveStoredCapabilities(teamId, caps)
+
+      return caps
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+
+export const useCatalogCapabilitiesQuery = (teamId: string) =>
+  useQuery(capabilitiesQuery(teamId), queryClient)
+
+export const useCatalogConnections = (teamId: string, enabled: boolean) =>
+  useCatalogConnectionsQuery(teamId, enabled).data
+
+export function useCatalogConnectionsQuery(teamId: string, enabled: boolean) {
   return useQuery(
     {
       queryKey: [...catalogKey(teamId), 'connections'],
@@ -42,8 +55,15 @@ export function useCatalogConnections(teamId: string, enabled: boolean) {
       enabled,
     },
     queryClient,
-  ).data
+  )
 }
+
+/** Failed, or waiting for the internet: what shows, if anything, may be missing or old. */
+export const unreadable = ({ isError, fetchStatus }: { isError: boolean; fetchStatus: string }) =>
+  isError || fetchStatus === 'paused'
+
+export const accountsUnread = () =>
+  t('Your connected accounts could not be checked right now. Some may be missing or changed.')
 
 /** A Google service's direct accounts, without those listed as Mexerica Plugins rows (MEP-297). */
 export function useDirectGoogleAccounts<T extends { id: string }>(teamId: string, accounts: T[]) {
@@ -70,32 +90,9 @@ export function useCatalogServices(
   )
 }
 
-/**
- * The whole catalog in one list, when the server keeps it: the last list this computer saw shows
- * at once and a fresh one is read behind it, every 5 minutes at most. A server that does not
- * announce `index` gets nothing read and the saved list is not used.
- */
-export function useCatalogIndex(teamId: string, enabled: boolean) {
-  const stored = useMemo(() => (enabled ? readStoredIndex(teamId) : null), [enabled, teamId])
-
-  return useQuery(
-    {
-      enabled,
-      queryKey: [...catalogKey(teamId), 'index'],
-      queryFn: async () => {
-        const page = await api.atlasCatalogServices({ all: true, team: teamId })
-
-        saveStoredIndex(teamId, page.items)
-
-        return page.items
-      },
-      ...(stored ? { initialData: stored.items, initialDataUpdatedAt: stored.savedAt } : {}),
-      staleTime: 5 * 60 * 1000,
-      ...warmingRetry,
-    },
-    queryClient,
-  )
-}
+export const connectable = (service: CatalogService, caps: CatalogCapabilities | undefined) =>
+  service.authState === 'composio_managed' ||
+  (caps?.genericKeys === true && service.authState === 'personal_key')
 
 export function useCatalogServicePages(teamId: string, q: string, enabled = true) {
   return useInfiniteQuery(

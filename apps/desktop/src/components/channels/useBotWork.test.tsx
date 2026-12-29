@@ -9,6 +9,7 @@ import { publishRuntimeStates } from '../../lib/agentRuntimeStates'
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
 
 let listings = 0
+let laterPages = 0
 // The Bot's state each listing reports, as the session list publishes it.
 let state: RuntimeExecution['state'] = 'active'
 // The turn the Bot chat follows, ended by the test; and the turns it stopped following.
@@ -17,9 +18,13 @@ let stopped: string[] = []
 
 mock.module('../../api.ts', () => ({
   api: {
-    agentListConversations: async (_teamId: string, options: { scope: string; kind?: string }) => {
+    agentListConversations: async (
+      _teamId: string,
+      options: { scope: string; kind?: string; cursor?: string },
+    ) => {
       // A listing reads four pages; count it once.
-      if (options.scope === 'mine' && !options.kind) listings++
+      if (options.scope === 'mine' && !options.kind && !options.cursor) listings++
+      if (options.cursor) laterPages++
       publishRuntimeStates([['bot', { state, channelIds: ['chat'] }]])
 
       return {
@@ -31,6 +36,7 @@ mock.module('../../api.ts', () => ({
             activeRun: state === 'active' ? { streamId: 's', startedAt: null } : null,
           },
         ],
+        nextCursor: options.cursor ? null : 'next',
       }
     },
   },
@@ -80,6 +86,7 @@ async function listingsWhile(during: () => Promise<void>) {
   }
 
   listings = 0
+  laterPages = 0
   stopped = []
   try {
     await act(() =>
@@ -104,9 +111,11 @@ test("the end of the Bot's turn lists again at once, and nothing polls faster me
     await wait(2_500)
     assert.equal(listings, 1, 'no fast listing while the Agent works')
     state = 'idle'
+    laterPages = 0
     await act(async () => endTurn())
     await wait(300)
     assert.equal(listings, 2, 'the turn ending lists again')
+    assert.equal(laterPages, 0, 'from the first pages only')
   })
 }, 15_000)
 

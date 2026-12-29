@@ -104,7 +104,7 @@ async function collect(
   const file = await deps.files.save(
     bot,
     { name: imageName(order.prompt, image.type), ...image },
-    (begun) => deps.orders.saving(order._id, leaseId, begun),
+    (begun) => deps.orders.savingVerified(order._id, leaseId, begun),
   )
 
   if (file === 'no_space') return { state: 'failed', problem: 'no_space' }
@@ -123,12 +123,17 @@ export async function pursueImage(deps: ImageDeps, id: string): Promise<boolean>
   let outcome: ImageEnd | typeof AGAIN = AGAIN
 
   try {
-    const access = await imageAccess(deps, bot)
+    if (order.file && order.verifiedFileId !== order.file.id) {
+      await deps.files.holdUnverified(bot, order.file)
+      outcome = { state: 'failed', problem: 'bad_file' }
+    } else {
+      const access = await imageAccess(deps, bot)
 
-    if (typeof access === 'string') {
-      outcome = { state: 'failed', problem: 'revoked' }
-      if (order.requestId) await stopAtFal(deps, order, order.requestId).catch(() => undefined)
-    } else outcome = await collect(deps, order, access, leaseId)
+      if (typeof access === 'string') {
+        outcome = { state: 'failed', problem: 'revoked' }
+        if (order.requestId) await stopAtFal(deps, order, order.requestId).catch(() => undefined)
+      } else outcome = await collect(deps, order, access, leaseId)
+    }
   } catch {
     deps.log('mexerica.images.round_failed', { order_id: id })
   }

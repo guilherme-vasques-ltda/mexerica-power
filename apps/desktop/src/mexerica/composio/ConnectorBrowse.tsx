@@ -14,11 +14,12 @@ import { t } from '../../i18n'
 
 import { inView, sortCards } from './browse-card'
 import { fromOrigin } from './card-source'
-import { FIRST_LOOK, popularCards } from './catalog-popular'
 import { categoryIcon } from './category-icons'
 import { CatalogGrid } from './CatalogGrid'
+import { CatalogNotice } from './CatalogNotice'
 import { CatalogRows, Title } from './CatalogRows'
 import { serviceCards } from './service-cards'
+import { accountsUnread } from './use-catalog'
 import { ConnectorsPageFrame } from '../connectors/host'
 import { agendasCards } from '../agendas/use-agendas-card'
 import { boxAccountsCards } from '../box-accounts/use-box-accounts-card'
@@ -29,9 +30,9 @@ import { OfficialMcpDialogs } from '../official-mcp/OfficialMcpCards'
 import { officialMcpCards } from '../official-mcp/use-official-mcp-cards'
 
 import type { BrowseCard, CardView } from './browse-card'
-import type { PluginCategoryId } from './catalog-categories'
+import type { CategoryPick, PluginCategoryId } from './catalog-categories'
 import type { CatalogBlock } from './CatalogRows'
-import type { CatalogGridState, CategoryPick } from './use-catalog-grid'
+import type { CatalogGridState } from './use-catalog-grid'
 
 /** A category of the grid with the cards the app has for it: native ones and the member's own. */
 export type BrowseSection = { id: PluginCategoryId; title: string; cards: BrowseCard[] }
@@ -85,12 +86,12 @@ export function ConnectorBrowse({
     ].filter((card) => inView(card, view) && fromOrigin(card.source, grid.origin))
   // Every catalog service comes through Mexerica Plugins, so one origin keeps all of them or none.
   const plugins = grid.origin !== 'native'
-  const more = plugins && grid.stream.hasNext
-  const servicesIn = (id: CategoryPick, view: CardView) => (plugins ? grid.countIn(id, view) : 0)
-  const count = (id: CategoryPick, view: CardView) => own(id, view).length + servicesIn(id, view)
+  const services = (id: CategoryPick, view: CardView) => (plugins ? grid.servicesIn(id, view) : [])
+  const count = (id: CategoryPick, view: CardView) =>
+    own(id, view).length + services(id, view).length
   const categories: { id: CategoryPick; title: string }[] = [
     ...sections.map(({ id, title }) => ({ id, title })),
-    ...(servicesIn('more', 'all') > 0 || grid.picked === 'more'
+    ...(services('more', 'all').length > 0 || grid.picked === 'more'
       ? [{ id: 'more' as const, title: t('More services') }]
       : []),
   ]
@@ -99,52 +100,37 @@ export function ConnectorBrowse({
     .map((category) => ({ ...category, count: count(category.id, grid.view) }))
     .filter((category) => category.count > 0 || category.id === grid.picked)
   const current = listed.some(({ id }) => id === grid.picked) ? grid.picked : null
-  const picked = grid.pickFrom(sections)
-  const firstLook = grid.firstLook && grid.picked === null && grid.view === 'all'
-  const popular = firstLook
-    ? popularCards([
-        ...sections.flatMap(({ id }) => own(id, 'all')),
-        ...(plugins ? serviceCards(grid, grid.popular) : []),
-      ])
-    : []
-  const grouped: CatalogBlock[] = [
-    ...(popular.length > 0
-      ? [{ id: 'popular' as const, title: t('Popular'), cards: popular }]
-      : []),
-    ...[
-      ...picked.sections,
-      ...(picked.rest ? [{ id: 'more' as const, title: t('More services') }] : []),
-    ].flatMap(({ id, title }) => {
-      if (!desktop && plugins && !grid.reached(id)) return []
-      const cards = sortCards(
-        [...own(id, grid.view), ...(plugins ? serviceCards(grid, grid.shownIn(id)) : [])],
-        grid.sort,
-      )
-      const total = count(id, grid.view)
-      const shown = firstLook ? cards.slice(0, FIRST_LOOK) : cards
-      const action =
-        firstLook && total > shown.length
-          ? { label: t('See all ({n})', { n: total }), onClick: () => grid.pick(id) }
-          : undefined
+  const shown = [...sections, { id: 'more' as const, title: t('More services') }].filter(
+    ({ id }) => grid.picked === null || id === grid.picked,
+  )
+  const grouped = shown.flatMap(({ id, title }): CatalogBlock[] => {
+    const cards = sortCards(
+      [...own(id, grid.view), ...serviceCards(grid, services(id, grid.view))],
+      grid.sort,
+    )
 
-      return shown.length > 0 ? [{ id, title, cards: shown, action }] : []
-    }),
-  ]
+    return cards.length > 0 ? [{ id, title, cards }] : []
+  })
   const results = desktop ? distinguishRoutes(grouped) : grouped
   const overview =
     desktop && !query && !current && grid.view === 'all' && !grid.list
       ? catalogOverview(
-          [
-            ...results.flatMap((block) => block.cards),
-            ...(plugins ? serviceCards(grid, grid.popular) : []),
-          ],
+          results.flatMap((block) => block.cards),
           total('connected'),
           () => grid.setView('connected'),
           grid.sort,
         )
       : null
   const blocks = overview?.blocks ?? results
-  const nothing = !overview?.apps.length && blocks.length === 0 && !more && !grid.unchecked
+  const unread = grid.view !== 'all' && !grid.accountsKnown
+  const notices = [
+    ...(grid.unchecked
+      ? [t('Some connectors could not be checked right now. The ones listed still work.')]
+      : []),
+    ...(grid.accountsFailed ? [accountsUnread()] : []),
+  ]
+  const loading = plugins && (grid.searching || (unread && notices.length === 0))
+  const nothing = !overview?.apps.length && blocks.length === 0 && !loading && notices.length === 0
   const categoriesNav = (
     <div className="border-t border-line-control/70 pt-4">
       <div>
@@ -169,7 +155,7 @@ export function ConnectorBrowse({
                 >
                   <Icon aria-hidden className="h-3.5 w-3.5 flex-none" strokeWidth={2} />
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span>
-                  {grid.complete && (
+                  {grid.complete && !unread && (
                     <span className="text-[11px] tabular-nums text-tertiary">{n}</span>
                   )}
                 </button>
@@ -203,34 +189,14 @@ export function ConnectorBrowse({
               </aside>
             )}
         <div className="min-w-0 flex-1 space-y-6" data-layout={grid.list ? 'list' : 'grid'}>
-          {grid.unchecked && (
-            <div className="plugin-notice" role="status">
-              <p>
-                {t('Some connectors could not be checked right now. The ones listed still work.')}
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="mt-2"
-                onClick={grid.recheck}
-              >
-                {t('Retry')}
-              </Button>
-            </div>
-          )}
+          <CatalogNotice texts={notices} retry={grid.recheck} />
           {overview && overview.apps.length > 0 && (
             <section data-category="connected">
               <Title title={t('Connected apps')} action={overview.action} />
               <div className="catalog-connected">{overview.apps.map(({ node }) => node)}</div>
             </section>
           )}
-          <CatalogRows
-            list={grid.list}
-            blocks={blocks}
-            more={more}
-            onNear={grid.stream.fetchNext}
-          />
+          <CatalogRows list={grid.list} blocks={blocks} loading={loading} />
           {plugins && <CatalogGrid grid={grid} />}
           <OfficialMcpDialogs state={grid.official} />
           {nothing && (
@@ -238,11 +204,7 @@ export function ConnectorBrowse({
               role="status"
               className="flex min-h-44 flex-col items-center justify-center gap-3 text-[12.5px] text-tertiary"
             >
-              {plugins && grid.searching
-                ? t('Loading…')
-                : query
-                  ? t('No connectors match “{query}”.', { query })
-                  : t('Nothing here yet')}
+              {query ? t('No connectors match “{query}”.', { query }) : t('Nothing here yet')}
               {(grid.origin !== 'all' || current || query || grid.view !== 'all') && (
                 <Button
                   type="button"
@@ -260,7 +222,7 @@ export function ConnectorBrowse({
               )}
             </div>
           )}
-          {onAddOwn && !more && (
+          {onAddOwn && !loading && (
             <p className="pt-2 text-[12.5px] text-secondary">
               {t('Can’t find it?')}{' '}
               <button

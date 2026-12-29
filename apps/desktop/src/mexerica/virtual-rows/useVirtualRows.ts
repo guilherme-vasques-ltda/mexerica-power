@@ -1,4 +1,4 @@
-import { useVirtualizer } from '@tanstack/react-virtual'
+import { measureElement, observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
 import { useLayoutEffect, useState } from 'react'
 
 import type { RefObject } from 'react'
@@ -44,6 +44,21 @@ export function useVirtualRows(
     getScrollElement: () => scroller,
     scrollMargin: margin,
     overscan: 6,
+    // Hidden with its page, such as a tab of the Catalog, a list measures zero. Its rows keep the
+    // sizes they had, so they are there at once when the page shows again.
+    observeElementRect: (instance, resize) =>
+      observeElementRect(instance, (rect) => {
+        if (rect.height > 0) resize(rect)
+      }),
+    measureElement: (row, entry, instance) => {
+      const size = measureElement(row, entry, instance)
+      const index = instance.indexFromElement(row)
+
+      return (
+        size ||
+        (instance.itemSizeCache.get(options.getItemKey(index)) ?? options.estimateSize(index))
+      )
+    },
   })
 
   return { virtualizer, margin }
