@@ -84,10 +84,20 @@ function excerpt(reading: Reading, id: string, index: number): ResearchAnswer {
     ? ` The service reads at most ${String(reading.pdfLimit)} PDF pages in this request.`
     : ''
 
+  const text = reading.parts[index]
+  // Each result carries a single excerpt. A last part by itself does not prove the rest was read.
+  let source = reading.source
+
+  if (text?.trim()) {
+    if (reading.incomplete || reading.parts.length > 1) source = { ...source, reading: 'partial' }
+    // A PDF limit alone does not tell us whether the service stopped before its end.
+    else if (!reading.pdfLimit) source = { ...source, reading: 'consulted' }
+  }
+
   return {
     service: reading.service,
-    sources: [reading.source],
-    text: reading.parts[index],
+    sources: [source],
+    text,
     truncated: more || reading.incomplete,
     ...(next && { next }),
     note: `${WEB_OUTSIDE_WARNING} Cite the page, with its link.${next ? ' Use next to read further from the same result.' : ''}${partial}${pdf}`,

@@ -1,9 +1,16 @@
 // The sources a research call brought back, read from its result to be shown under the answer.
-export type ResearchSource = { title: string; url: string; domain: string; date?: string }
+export type ResearchReading = 'found' | 'partial' | 'consulted'
+export type ResearchSource = {
+  title: string
+  url: string
+  domain: string
+  date?: string
+  reading?: ResearchReading
+}
 export type ResearchSources = { service: string; sources: ResearchSource[] }
 
 /** Mexerica's own tools, under each prefix a runtime gives them; another server's never match. */
-const TOOL = /^(?:(?:mcp(?:__|[._]))?nuphos-tools(?:__|[._]|: ))?research_(?:search|read_page)$/u
+const TOOL = /^(?:(?:mcp(?:__|[._]))?nuphos-tools(?:__|[._]|: ))?research_(search|read_page)$/u
 /** A page read carries its text, so a result can be long; past this it is not one of ours. */
 const RESULT_MAX_CHARS = 400_000
 const SOURCES_MAX = 10
@@ -43,7 +50,22 @@ function dayOf(value: unknown): string | null {
   return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(value) ? value : null
 }
 
-function sourceOf(value: unknown): ResearchSource[] {
+function readingOf(
+  reading: unknown,
+  call: string,
+  payload: Record<string, unknown>,
+): ResearchReading | undefined {
+  if (call === 'search') return reading === 'found' ? reading : undefined
+  if (typeof payload.text !== 'string' || !payload.text.trim()) return
+  if (reading === 'partial' || (reading === 'consulted' && payload.truncated === false))
+    return reading
+}
+
+function sourceOf(
+  value: unknown,
+  call: string,
+  payload: Record<string, unknown>,
+): ResearchSource[] {
   const item = value as Record<string, unknown> | null
 
   if (typeof item?.url !== 'string' || !URL.canParse(item.url)) return []
@@ -52,6 +74,7 @@ function sourceOf(value: unknown): ResearchSource[] {
   if (protocol !== 'https:' && protocol !== 'http:') return []
   const title = typeof item.title === 'string' ? item.title.trim() : ''
   const date = dayOf(item.date)
+  const reading = readingOf(item.reading, call, payload)
 
   return [
     {
@@ -60,6 +83,7 @@ function sourceOf(value: unknown): ResearchSource[] {
       // Read from the address itself, so a page cannot name another site.
       domain: hostname.replace(/^www\./u, ''),
       ...(date ? { date } : {}),
+      ...(reading ? { reading } : {}),
     },
   ]
 }
@@ -67,11 +91,15 @@ function sourceOf(value: unknown): ResearchSource[] {
 type ResearchPart = { toolName: string; state?: string; output?: unknown }
 
 export function readResearchSources(part: ResearchPart): ResearchSources | null {
-  if (!TOOL.test(part.toolName) || part.state !== 'output-available') return null
+  const call = TOOL.exec(part.toolName)?.[1]
+
+  if (!call || part.state !== 'output-available') return null
   const payload = payloadOf(part.output)
 
   if (typeof payload?.service !== 'string' || !Array.isArray(payload.sources)) return null
-  const sources = payload.sources.slice(0, SOURCES_MAX).flatMap(sourceOf)
+  const sources = payload.sources
+    .slice(0, SOURCES_MAX)
+    .flatMap((item) => sourceOf(item, call, payload))
 
   return sources.length ? { service: payload.service.slice(0, 40), sources } : null
 }

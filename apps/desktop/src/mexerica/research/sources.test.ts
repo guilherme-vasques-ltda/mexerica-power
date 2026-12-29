@@ -49,6 +49,7 @@ test('the sources are read however the result arrives, with only web links', () 
     { content: [{ type: 'text', text }] },
     [{ type: 'text', text }],
     { structuredContent: answer },
+    { metadata: {}, output: text },
   ])
     assert.deepEqual(readResearchSources(part(output)), found)
 })
@@ -93,6 +94,44 @@ test('a page read with a long text still shows its source', () => {
   const long = JSON.stringify({ ...answer, text: 'a'.repeat(50_000) })
 
   assert.deepEqual(readResearchSources(part(long, 'research_read_page')), found)
+})
+
+test('the same link distinguishes a search result, a partial read and a page consulted', () => {
+  const source = answer.sources[0]
+
+  for (const reading of ['found', 'partial', 'consulted'] as const) {
+    const output = { service: 'Exa', sources: [{ ...source, reading }] }
+    const research =
+      reading === 'found'
+        ? part({ ...output, text: 'Search text does not prove a read.' })
+        : part(
+            { ...output, text: 'Page contents', truncated: reading === 'partial' },
+            'mcp.nuphos-tools.research_read_page',
+          )
+
+    assert.deepEqual(readResearchSources(research)?.sources, [{ ...found.sources[0], reading }])
+  }
+})
+
+test('an old, empty or contradictory result keeps the link without a reading label', () => {
+  const source = answer.sources[0]
+  const checked = { service: 'Exa', text: 'Page contents', truncated: false }
+
+  for (const research of [
+    part({ ...checked, sources: [source] }, 'research_read_page'),
+    part({ ...checked, sources: [{ ...source, reading: 'verified' }] }, 'research_read_page'),
+    part(
+      { ...checked, sources: [{ ...source, reading: 'consulted' }], text: ' ' },
+      'research_read_page',
+    ),
+    part(
+      { ...checked, sources: [{ ...source, reading: 'consulted' }], truncated: true },
+      'research_read_page',
+    ),
+    part({ ...checked, sources: [{ ...source, reading: 'found' }] }, 'research_read_page'),
+    part({ ...checked, sources: [{ ...source, reading: 'consulted' }] }),
+  ])
+    assert.deepEqual(readResearchSources(research)?.sources, [found.sources[0]])
 })
 
 test('sources stay in sight; a call without them is a plain step', () => {

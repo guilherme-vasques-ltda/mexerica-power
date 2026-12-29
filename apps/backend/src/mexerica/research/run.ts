@@ -42,6 +42,7 @@ export type ResearchSourceView = {
   domain: string
   snippet?: string
   date?: string
+  reading?: 'found' | 'partial' | 'consulted'
 }
 
 export type ResearchAnswer = {
@@ -126,7 +127,10 @@ function searchAnswer(
     answer: {
       service: RESEARCH_SERVICE_NAMES[service],
       query: call.query,
-      sources: sanitizeSearchItems(allowed, call.count).items,
+      sources: sanitizeSearchItems(allowed, call.count).items.map((source) => ({
+        ...source,
+        reading: 'found',
+      })),
       note: `${WEB_OUTSIDE_WARNING} Cite the sources you use, with their links.`,
     },
   }

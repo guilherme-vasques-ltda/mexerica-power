@@ -152,3 +152,39 @@ test('the sources in the chat link out, with their site and date', () => {
   assert.match(html, /href="https:\/\/example\.com\/a" target="_blank" rel="noopener noreferrer"/)
   assert.match(html, /example\.com · Dec 1, 2026/)
 })
+
+test('reading labels appear by their links and legacy links have no extra label', () => {
+  const html = renderToStaticMarkup(
+    createElement(ResearchSourcesCard, {
+      found: {
+        service: 'Exa',
+        sources: [
+          {
+            title: 'Found',
+            url: 'https://example.com/1',
+            domain: 'one.example.com',
+            reading: 'found',
+          },
+          {
+            title: 'Partial',
+            url: 'https://example.com/2',
+            domain: 'two.example.com',
+            reading: 'partial',
+          },
+          {
+            title: 'Read',
+            url: 'https://example.com/3',
+            domain: 'three.example.com',
+            reading: 'consulted',
+          },
+          { title: 'Old', url: 'https://example.com/4', domain: 'four.example.com' },
+        ],
+      },
+    }),
+  )
+
+  assert.match(html, /one\.example\.com · Found in search<\/span>/)
+  assert.match(html, /two\.example\.com · Partial read<\/span>/)
+  assert.match(html, /three\.example\.com · Page consulted<\/span>/)
+  assert.match(html, /four\.example\.com<\/span>/)
+})
