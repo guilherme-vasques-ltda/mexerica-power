@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">Demandes de l’appel</string>
+    <string name="voice_requests_loading">Chargement…</string>
+    <string name="voice_requests_empty">Rien ici pour l’instant</string>
+    <string name="voice_requests_queued">En file d’attente</string>
+    <string name="voice_requests_delivered">Livrée</string>
+    <string name="voice_requests_response">Réponse</string>
+    <string name="voice_requests_result">Voir le résultat</string>
+    <string name="voice_requests_clear">Effacer l’historique</string>
+</resources>

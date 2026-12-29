@@ -115,6 +115,7 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
     var cards: Int?
     /// The version of asking for an automation by place in a call; nil on servers before it or off.
     var places: Int?
+    var requests: Int?
 
     static func parse(_ value: Any?) -> VoiceRelayOffer? {
         guard let relay = value as? [String: Any],
@@ -128,7 +129,7 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
                                geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue,
                                geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue,
                                berga: whole(relay["berga"]), bergaActs: whole(relay["bergaActs"]),
-                               cards: whole(relay["cards"]), places: whole(relay["places"]))
+                               cards: whole(relay["cards"]), places: whole(relay["places"]), requests: whole(relay["requests"]))
     }
 
     /// A whole number sent as a number: never `true`, a fraction or a text read as one.

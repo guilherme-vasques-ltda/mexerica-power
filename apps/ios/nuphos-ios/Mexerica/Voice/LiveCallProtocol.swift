@@ -32,7 +32,7 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
     static let maximumTextBytes = 64 * 1024
 
     /// `pace` comes only from a server that can change it on this call; without it the app never asks for one.
-    case ready(maxCallSeconds: Int, silenceSeconds: Int?, pace: String? = nil)
+    case ready(maxCallSeconds: Int, silenceSeconds: Int?, pace: String? = nil, destination: String? = nil)
     /// What became of a pace the app asked for.
     case pace(String, applied: Bool)
     case phase(String)
@@ -61,7 +61,8 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
         case "ready":
             let limits = root["limits"] as? [String: Any]
             guard let max = count(limits?["maxCallSeconds"]) else { return nil }
-            return .ready(maxCallSeconds: max, silenceSeconds: count(limits?["silenceSeconds"]), pace: text("pace").flatMap(LiveCallPace.known))
+            return .ready(maxCallSeconds: max, silenceSeconds: count(limits?["silenceSeconds"]), pace: text("pace").flatMap(LiveCallPace.known),
+                          destination: words(root["destination"], max: 200))
         case "pace": return text("value").flatMap(LiveCallPace.known).map { .pace($0, applied: root["applied"] as? Bool == true) }
         case "phase": return text("name").map(LiveCallServerMessage.phase)
         case "transcript":

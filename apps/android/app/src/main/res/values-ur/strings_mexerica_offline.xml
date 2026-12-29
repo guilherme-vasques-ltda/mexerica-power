@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">ڈلیوری غیر تصدیق شدہ</string>
     <string name="mexerica_offline_not_sent">پیغام نہیں بھیجا گیا</string>
     <string name="mexerica_offline_try_now">ابھی کوشش کریں</string>
+    <string name="mexerica_offline_read">پیغام دیکھیں</string>
+    <string name="mexerica_offline_read_first">پہلا زیر التوا پیغام دیکھیں</string>
 </resources>
