@@ -34,7 +34,15 @@ export async function assertDispatchReviewer(
   const [step] = steps
   const bot = step && bots.get(step.botId)
 
-  if (steps.length !== 1 || !step || !bot || step.until || !matches(pick, step)) throw wrongStep()
+  if (
+    steps.length !== 1 ||
+    !step ||
+    !bot ||
+    step.until ||
+    step.projectDeadline ||
+    !matches(pick, step)
+  )
+    throw wrongStep()
   await assertReviewerAllowed(scope, bot, pick, locale)
   await bergaDispatchDeps.checkReviewerRuntime(scope, pick)
 }

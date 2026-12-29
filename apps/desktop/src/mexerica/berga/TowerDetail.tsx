@@ -15,6 +15,7 @@ import {
 } from './labels'
 import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
+import { StepWait } from './StepWait'
 import { StatusIcon } from './StatusIcon'
 import { requestDisplayStatus } from './tower-model'
 import { DetailHeader } from './TowerDetailHeader'
@@ -196,6 +197,8 @@ export function RequestDetail({
             return (
               <li
                 key={`${String(index)}-${step.sessionId ?? step.title}`}
+                data-request-step={step.index}
+                tabIndex={step.index === undefined ? undefined : -1}
                 className="flex gap-3 py-4 first:pt-0 last:pb-0"
               >
                 <StatusIcon
@@ -249,6 +252,7 @@ export function RequestDetail({
                     </p>
                   )}
                   {step.outcome && <OutcomeDetails outcome={step.outcome} />}
+                  {!stepReason(step) && <StepWait step={step} steps={request.steps} />}
                   {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
                   {step.until && <UntilDetails until={step.until} />}
                   {step.held && (

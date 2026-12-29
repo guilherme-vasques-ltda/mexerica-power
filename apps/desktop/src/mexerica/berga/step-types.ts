@@ -47,6 +47,8 @@ export type BergaUntil = {
 export type BergaReviewer = { requestedModel: string; confirmedModel: string | null }
 
 export type BergaStep = {
+  index?: number
+  blockedBy?: number[]
   sessionId?: string
   botId: string
   title: string

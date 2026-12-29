@@ -62,6 +62,13 @@ describe('the Berga core', () => {
     expect(core).toContain('No other agent reaches them')
   })
 
+  test('guides Wiki comparisons to the authorized job without promising access', () => {
+    const core = bergaCorePrompt()
+
+    expect(core).toContain('Two separate Wikis on Desktop')
+    expect(core).toContain('Never promise access or request a private copy')
+  })
+
   test('names only tools Berga has', () => {
     const named = [...bergaCorePrompt().matchAll(/`([^`\n]+)`/gu)].map((match) => match[1])
 

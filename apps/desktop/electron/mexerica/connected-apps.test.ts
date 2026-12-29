@@ -38,3 +38,24 @@ test('the section shows with an address to paste or a connection to end', () => 
   assert.equal(connectedAppsOffered({ address: 'https://a.test/mcp', connections: [] }), true)
   assert.equal(connectedAppsOffered({ address: null, connections: [connection] }), true)
 })
+
+test('a legacy client stays visible without read-only apps and ends through its own route', async () => {
+  const paths: string[] = []
+  const call = (async (method: string, path: string) => {
+    paths.push(method + ' ' + path)
+    if (path.startsWith('/mexerica')) throw new AtlasHttpError('No', 404)
+
+    return {
+      connections: [
+        { id: 'mcp_abc', name: 'Client', local: true, lastUsedAt: '2026-12-20T12:00:00Z' },
+      ],
+    }
+  }) as never
+  const apps = await listConnectedApps(call)
+
+  assert.ok(connectedAppsOffered(apps))
+  assert.equal(apps?.tools?.[0]?.destination, 'localhost')
+  await revokeConnectedApp(apps?.tools?.[0]?.id, call)
+  assert.equal(paths.at(-1), 'DELETE /auth/mcp-connections/mcp_abc')
+  await assert.rejects(revokeConnectedApp('legacy:mcp_../sessions', call), /Invalid connection id/)
+})

@@ -11,6 +11,7 @@ import { overviewQueues } from './agent-queues'
 import { SPACE_TOOL } from '../specialists/berga-tool'
 
 import { alwaysLoaded } from './always-loaded'
+import { invalidDeadlineTurn } from './deadline-reference'
 import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
@@ -78,6 +79,8 @@ function tool<T extends z.ZodType>(
               'A new request from the owner is required. Check the existing request instead.',
             )
           }
+          if (name === 'berga_delegate' && invalidDeadlineTurn(ctx, data.data))
+            return toolError('Ask Berga in a private turn.')
           const scope = { teamId, userId }
           const originChannelId =
             ctx.turnOrigin === 'trigger' ? await ownerBotChat(sessionId, userId) : undefined

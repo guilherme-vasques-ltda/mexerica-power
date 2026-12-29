@@ -1,7 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
 
-import { z } from 'zod'
-
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
@@ -11,17 +9,17 @@ import { stopPointsForJob } from '@/mexerica/stop-points/job'
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
+import { parseSteps } from './dispatch-plan'
 import { assertMember } from './dispatch-reads'
 import { advance, ADVANCING } from './dispatch-run'
 import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView, reserveRequest } from './dispatch-store'
 import { isBerga } from './marker'
-import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
 import { assertDispatchReviewer } from './reviewer-dispatch'
+import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
 import { openRepeats } from './until/request'
-import { untilShape } from './until/types'
 
 import type {
   BergaRequestDoc,
@@ -40,51 +38,7 @@ export { bergaDispatchDeps } from './dispatch-deps'
 export { listBergaRequests, listBergaOpenWork, listBergaOverviewRequests } from './dispatch-reads'
 export type { BergaRequestView, BergaScope, BergaStep } from './dispatch-store'
 
-const option = z.string().trim().min(1).max(200).optional()
-const stepsShape = z
-  .array(
-    z
-      .object({
-        botId: z.string().trim().min(1).max(100),
-        title: z.string().trim().min(1).max(LIMITS.title),
-        prompt: z.string().trim().min(1).max(LIMITS.prompt),
-        runtimeId: option,
-        model: option,
-        effort: option,
-        dependsOn: z.array(z.number().int().min(0)).max(LIMITS.steps).optional(),
-        until: untilShape.optional(),
-      })
-      .strict(),
-  )
-  .min(1)
-  .max(LIMITS.steps)
-
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-
-function parseSteps(steps: unknown) {
-  const parsed = stepsShape.safeParse(steps)
-
-  if (!parsed.success)
-    throw new AppError(
-      400,
-      'berga_steps_invalid',
-      `Give 1 to ${String(LIMITS.steps)} steps, each with botId, a title up to ${String(LIMITS.title)} characters and a prompt up to ${String(LIMITS.prompt)}.`,
-    )
-
-  return parsed.data.map((step, index) => {
-    const dependsOn = [...new Set(step.dependsOn ?? [])].sort((a, b) => a - b)
-
-    // Only earlier steps, so the plan can never wait on itself.
-    if (dependsOn.some((dep) => dep >= index))
-      throw new AppError(
-        400,
-        'berga_steps_invalid',
-        `Step ${String(index)} may depend only on earlier steps (indexes below ${String(index)}).`,
-      )
-
-    return { ...step, dependsOn }
-  })
-}
 
 async function originOf(
   actor: ThreadActor & { originChannelId?: string },
@@ -139,6 +93,7 @@ export async function dispatchBerga(
     originChannelId?: string
     requestSource?: RequestSource
     callerTurnKey?: string
+    ownerRequestId?: string
   },
   turnKey: string,
   steps: BergaStep[],
@@ -168,8 +123,17 @@ export async function dispatchBerga(
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
-  await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   if (reviewer) await assertDispatchReviewer(scope, actor.locale, parsed, bots, reviewer)
+  let deadlineCheckId: string | undefined
+
+  if (parsed.some((step) => step.projectDeadline)) {
+    if (!isBerga(origin) || actor.originChannelId || !actor.ownerRequestId)
+      throw new AppError(403, 'forbidden', 'Ask Berga in a private turn.')
+    const { deadlineBrief } = await import('./deadline-brief')
+
+    deadlineCheckId = (await deadlineBrief(scope, parsed, [...bots.values()])).checkId
+  }
+  await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   const repeats = await openRepeats(parsed, bots)
 
   if (reviewer && !reviewerOfOwnerTurn(await originOf(actor), turnKey, actor.callerTurnKey))
@@ -183,6 +147,7 @@ export async function dispatchBerga(
     return {
       ...step,
       ...(reviewer ? { requiredReviewer: reviewer } : {}),
+      ...(deadlineCheckId ? { deadlineCheckId } : {}),
       ...(repeats[index] ? { repeat: repeats[index] } : {}),
       index,
       key,

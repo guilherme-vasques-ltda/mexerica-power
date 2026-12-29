@@ -178,6 +178,8 @@ test('a personal CLI token acts as its person', async () => {
 test('an OAuth access token acts as its person only while the account stands', async () => {
   const accessToken = (userId: string) =>
     signAccessToken({
+      approvedAt: new Date(),
+      grantId: '',
       userId,
       clientId: 'mcp_client',
       resource: mcpResourceUrl(config.auth.publicBaseUrl),
@@ -204,6 +206,8 @@ test('an unknown or revoked CLI token gets the OAuth challenge', async () => {
 
 const oauthToken = (userId: string) =>
   signAccessToken({
+    approvedAt: new Date(),
+    grantId: '',
     userId,
     clientId: 'client-1',
     resource: mcpResourceUrl(config.auth.publicBaseUrl),
@@ -219,7 +223,7 @@ describe('an MCP OAuth token already issued', () => {
     expect(await teamIds(response)).toEqual(['t1', 't2'])
   })
 
-  test('is checked against the moment it was issued, so a revoked session cut-off applies', async () => {
+  test('checks the approval second conservatively against the account cutoff', async () => {
     const token = oauthToken(USER.id)
     const issued = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as {
       iat: number
@@ -227,7 +231,7 @@ describe('an MCP OAuth token already issued', () => {
 
     credentialChecks.length = 0
     await listTeams(token)
-    expect(credentialChecks).toEqual([{ id: USER.id, issuedAt: new Date(issued.iat * 1000) }])
+    expect(credentialChecks).toEqual([{ id: USER.id, issuedAt: new Date((issued.iat - 1) * 1000) }])
   })
 
   test('is refused once the account fails the same check as a session token', async () => {

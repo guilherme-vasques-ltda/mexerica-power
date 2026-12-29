@@ -72,7 +72,7 @@ const ruleAnswer = z
     decision: z.enum(['enable', 'dismiss', 'revoke']),
   })
   .strict()
-const answer = z.object({ accept: z.boolean() }).strict()
+const answer = z.object({ accept: z.union([z.boolean(), z.literal('draft')]) }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
 const resource = zv('param', z.object({ id }))

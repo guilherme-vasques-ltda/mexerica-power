@@ -152,6 +152,11 @@ test('every operation maps to its route under /teams/:teamId/berga', () => {
     path: `${base}/proposals/p1/answer`,
     body: { accept: true },
   })
+  assert.deepEqual(bergaRequest(team, { kind: 'answer', id: 'p1', accept: 'draft' }), {
+    method: 'POST',
+    path: `${base}/proposals/p1/answer`,
+    body: { accept: 'draft' },
+  })
   assert.deepEqual(bergaRequest(team, { kind: 'dismiss', id: 'n1' }), {
     method: 'PUT',
     path: `${base}/brief`,
