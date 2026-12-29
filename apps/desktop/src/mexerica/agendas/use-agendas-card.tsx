@@ -18,7 +18,8 @@ const description = () =>
 
 /** The Calendars card of the Connectors grid; hidden on a server from before calendars. */
 export function useAgendasCard(teamId: string, matches: (words: string) => boolean) {
-  const state = useAgendas(teamId).data ?? null
+  const read = useAgendas(teamId)
+  const state = read.data ?? null
   const [open, setOpen] = useState(false)
   const [calendly, setCalendly] = useState(false)
 
@@ -28,6 +29,7 @@ export function useAgendasCard(teamId: string, matches: (words: string) => boole
 
   return {
     teamId,
+    read,
     state,
     open: open && state !== null,
     setOpen: (next: boolean) => {

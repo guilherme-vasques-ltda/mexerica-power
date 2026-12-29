@@ -4,7 +4,7 @@ import type { OttoNetwork, OttoNetworkId } from '../../../shared/mexerica/otto.t
 
 export const ottoDescription = () =>
   t(
-    'Posts for X, LinkedIn and Threads in your voice: your Bots write drafts, schedule and see your posting calendar.',
+    'Posts for X, LinkedIn and Threads in your voice. Your Bots write drafts, schedule and see your posting calendar.',
   )
 
 /** Why connecting or changing an Otto account failed, in the app's language. */
