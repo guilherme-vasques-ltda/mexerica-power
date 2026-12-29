@@ -17,6 +17,8 @@ Open the calendar sidebar with the filter button to see the mini calendar and al
   - **My tasks** (personal tasks with dates).
 - Filter by Agents, Channels & groups, Personal, or Other.
 
+In **Month** on Desktop, a day shows four or more upcoming times of the same automation in one row, for example **Stock · 8 times**. The accessible label identifies the Agent responsible for the automation when available. Select that row to open **Day** with each time and the same filters. Select an individual event to open its details. Past runs, failures, paused automations and other sources keep individual entries. The date announces the total after filters, and **+N more** counts occurrences in rows the month cell has no room to show.
+
 ### See the next seven days (Desktop)
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
