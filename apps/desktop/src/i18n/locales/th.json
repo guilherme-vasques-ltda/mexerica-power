@@ -8196,6 +8196,7 @@
   "Please try signing in again.": "โปรดลองลงชื่อเข้าใช้อีกครั้ง",
   "Please turn on {name} on our Mexerica server, so I can sign in with my account.": "ช่วยเปิดใช้งาน {name} บนเซิร์ฟเวอร์ Mexerica ของเรา เพื่อให้ลงชื่อเข้าใช้ด้วยบัญชีของตัวเองได้",
   "Please update Nuphos to read the latest AI notice.": "โปรดอัปเดต Nuphos เพื่ออ่านประกาศ AI ล่าสุด",
+  "Please update the deadline in this deliverable to {deadline}.": "โปรดอัปเดตกำหนดส่งของงานนี้เป็น {deadline}",
   "Please use option {letter} as the starting point.": "โปรดใช้ตัวเลือก {letter} เป็นจุดเริ่มต้น",
   "Plugins": "Plugins",
   "Pod IP": "Pod IP",

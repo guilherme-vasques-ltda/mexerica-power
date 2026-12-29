@@ -202,6 +202,7 @@ export function deliverablesRequest(
   if (!unchecked) throw new Error('Invalid deliverables request')
   if (isHistoryOperation(unchecked)) return historyRequest(base, unchecked, uuid)
   switch (unchecked.kind) {
+    case 'deadlineAlerts':
     case 'readDeliveryCheck':
     case 'saveDeliveryCheck':
       return decisionRequest(base, unchecked, uuid, revisionValue)

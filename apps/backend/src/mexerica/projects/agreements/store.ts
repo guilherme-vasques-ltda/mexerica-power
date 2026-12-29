@@ -1,5 +1,6 @@
-import { entries } from '@/mexerica/notebooks/store'
+import { entries, indexes } from '@/mexerica/notebooks/store'
 
+import { PROJECT_ID } from '../schema'
 import { noteTarget } from '../notes'
 
 import type { DecisionStore } from './service'
@@ -34,4 +35,26 @@ export const mongoDecisions: DecisionStore = {
 
     return result.matchedCount === 1
   },
+}
+
+export async function recentDeadlineChecks(teamId: string, userId: string) {
+  await indexes()
+  const rows = await entries()
+    .find(
+      {
+        teamId,
+        audience: 'project',
+        kind: 'decision',
+        forgottenAt: null,
+        purged: { $ne: true },
+        'deadlineCheck.approvedBy': userId,
+        projectId: { $regex: PROJECT_ID },
+      },
+      { projection: { _id: 1, projectId: 1 } },
+    )
+    .sort({ 'deadlineCheck.approvedAt': -1, _id: 1 })
+    .limit(40)
+    .toArray()
+
+  return rows.flatMap(({ _id, projectId }) => (projectId ? [{ noteId: _id, projectId }] : []))
 }

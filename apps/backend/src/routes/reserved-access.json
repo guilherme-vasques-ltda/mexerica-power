@@ -703,6 +703,7 @@
     "DELETE /teams/:teamId/mexerica-home/automation-permissions/:triggerId/:permissionId",
     "GET /teams/:teamId/mexerica-project-deliverables/:projectId",
     "GET /teams/:teamId/mexerica-project-deliverables/:projectId/decisions/:noteId/delivery-check",
+    "GET /teams/:teamId/mexerica-project-deliverables/deadline-alerts",
     "POST /teams/:teamId/mexerica-project-deliverables/:projectId",
     "DELETE /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId",
     "GET /teams/:teamId/mexerica-project-deliverables/:projectId/:deliverableId",

@@ -48,11 +48,16 @@ describe('deadline evidence', () => {
     'Deadline: 2027-02-29T18:00Z',
     'Deadline: 2027-02-05T24:00Z',
     'Deadline: 2027-02-05T18:00-00:00',
+    'Deadline: 2027-02-05T18:00+14:01',
+    'Deadline: 2027-02-05T18:00-15:00',
+    'Deadline: 2027-02-05T18:00+01:60',
     `> ${approved}`,
     '```text\n' + approved + '\n```',
     `<!--\n${approved}\n-->`,
     `A reference\n${approved}`,
     `${approved}\n\n${wrong}`,
+    `${approved}\n\nEnd of sale\n${wrong}`,
+    `${approved}\n\nEnd of sale\n  Deadline:\tFriday`,
     `${approved}\n\nDeadline: Friday`,
     `${approved} or 20:00`,
   ])('fails closed for ambiguous or invalid evidence (%s)', (text) => {
@@ -131,7 +136,12 @@ function harness(enabled = true) {
   })
   app.route(
     '/',
-    deliveryCheckRoutes({ projects, store, now: () => now }, () => enabled, decisions),
+    deliveryCheckRoutes(
+      { projects, store, now: () => now },
+      () => enabled,
+      decisions,
+      async () => [{ projectId, noteId }],
+    ),
   )
 
   return {
@@ -141,6 +151,7 @@ function harness(enabled = true) {
     deliveries,
     store,
     read: () => app.request(path),
+    alerts: () => app.request('/deadline-alerts'),
     save: (patch: Record<string, unknown> = {}) =>
       app.request(path, {
         method: 'PATCH',
@@ -159,6 +170,38 @@ function harness(enabled = true) {
 }
 
 describe('read-only pilot on the decisions and drafts', () => {
+  test('the Tower shows divergence once to an owner and removes it after correction or access loss', async () => {
+    const f = harness()
+
+    expect((await f.save()).status).toBe(204)
+    expect(await (await f.alerts()).json()).toEqual({ items: [] })
+    Object.assign(f.deliveries.get(first)!, { content: wrong, revision: 2 })
+    expect(await (await f.alerts()).json()).toMatchObject({
+      items: [
+        {
+          projectId,
+          noteId,
+          projectName: 'Example',
+          expected,
+          status: 'divergent',
+          items: [
+            { id: first, revision: 2, value: different, status: 'divergent' },
+            { id: second, status: 'verified' },
+          ],
+        },
+      ],
+    })
+    Object.assign(f.deliveries.get(first)!, { content: approved, revision: 3 })
+    expect(await (await f.alerts()).json()).toEqual({ items: [] })
+    Object.assign(f.deliveries.get(first)!, { content: wrong, revision: 4 })
+    f.who.userId = 'editor'
+    expect(await (await f.alerts()).json()).toEqual({ items: [] })
+    f.who.userId = 'owner'
+    f.project.createdBy = 'someone-else'
+    expect(await (await f.alerts()).json()).toEqual({ items: [] })
+    expect((await harness(false).alerts()).status).toBe(404)
+  })
+
   test('two drafts from distinct agents are checked independently with exact revisions', async () => {
     const f = harness()
 

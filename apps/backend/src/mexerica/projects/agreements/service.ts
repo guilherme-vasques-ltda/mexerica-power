@@ -132,8 +132,11 @@ export async function readDeadlineCheck(
   actor: ProjectActor,
   projectId: string,
   id: string,
+  onlyOwner = false,
 ) {
   const project = await seen(deps, actor, projectId)
+
+  if (onlyOwner && !pilotOwner(actor, project.createdBy)) throw forbidden()
   const row = await decision(deps, actor, projectId, id)
   const check = row.deadlineCheck
   const canManage = pilotOwner(actor, project.createdBy)
@@ -167,6 +170,7 @@ export async function readDeadlineCheck(
     checkedAt: deps.now(),
     approvedAt: check.approvedAt,
     approvedBy: check.approvedBy,
+    projectName: project.name,
     audience: project.visibility,
   }
 }

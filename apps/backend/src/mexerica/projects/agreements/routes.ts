@@ -6,8 +6,9 @@ import { zv } from '@/lib/validate'
 
 import { PROJECT_ID } from '../schema'
 
+import { deadlineAlerts } from './alerts'
 import { readDeadlineCheck, saveDeadlineCheck } from './service'
-import { mongoDecisions } from './store'
+import { mongoDecisions, recentDeadlineChecks } from './store'
 
 import type { DeliverableDeps } from '../deliverables/service'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
@@ -19,6 +20,7 @@ const actor = (c: Context<Env>) => ({
   userId: c.get('userId'),
   role: c.get('teamRole'),
 })
+const alertsPath = '/deadline-alerts'
 const path = '/:projectId/decisions/:noteId/delivery-check'
 const id = z.string().regex(PROJECT_ID)
 const params = zv('param', z.object({ projectId: id, noteId: id }))
@@ -36,10 +38,16 @@ export function deliveryCheckRoutes(
   deps: DeliverableDeps,
   enabled: () => boolean,
   decisions = mongoDecisions,
+  candidates = recentDeadlineChecks,
 ) {
   const app = new Hono<Env>()
   const live = { ...deps, decisions }
 
+  app.get(alertsPath, async (c) => {
+    if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
+
+    return c.json({ items: await deadlineAlerts(live, actor(c), candidates) })
+  })
   app.use(path, async (_c, next) => {
     if (!enabled()) throw new AppError(404, 'not_found', 'Not found')
     await next()

@@ -53,3 +53,7 @@ Nos compromissos, **Conferir prazo** aparece no controle que abre os horários. 
 Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conferência local. O primeiro exemplo é o caso corrigido e o segundo deve ficar igual. Mostrar alarme falso se a expressão alcançar o segundo. Para comparar outro público, apagar os exemplos ao trocar de escopo. Fechar descarta os exemplos. Salvar a lição continua sendo uma ação separada.
 
 - **Espera por outra etapa:** na lista expandida e no detalhe do pedido, o link embaixo do título explica a primeira dependência e quantas mais faltam. Ativar o link leva o foco à linha da etapa anterior, sem abrir outra conversa. A linha some ao liberar, pausar ou encerrar. Uma falha mantém o motivo existente.
+
+### Prazos diferentes nos entregáveis
+
+No Desktop, os avisos **Conferir entregáveis** aparecem para a pessoa dona na visão geral da Torre. Mostram o projeto e o prazo da decisão, com versão, estado, prazo encontrado e linha de cada entregável. **Abrir** e **Copiar pedido** aparecem junto à divergência confirmada. A escolha confere acesso e versões outra vez. O pedido copiado pode ser revisado antes do envio. Uma nova consulta remove o aviso após correção ou perda de acesso. A área aparece quando o servidor oferece a conferência de decisões.

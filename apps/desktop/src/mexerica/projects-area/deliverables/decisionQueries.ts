@@ -4,7 +4,7 @@ import { projectRequest } from '../project-bridge'
 
 import { deliverableKeys } from './queries'
 
-import type { DecisionCheck, DecisionOperation } from './decisionContract'
+import type { DeadlineAlert, DecisionCheck, DecisionOperation } from './decisionContract'
 
 export const decisionCheckQuery = (
   teamId: string,
@@ -37,3 +37,13 @@ export const saveDecisionCheck = (
   teamId: string,
   input: Omit<Extract<DecisionOperation, { kind: 'saveDeliveryCheck' }>, 'kind'>,
 ) => projectRequest(teamId, { kind: 'saveDeliveryCheck', ...input })
+
+export const deadlineAlertsQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: [...deliverableKeys.all(teamId, userId), 'deadline-alerts'] as const,
+    queryFn: async () =>
+      ((await projectRequest(teamId, { kind: 'deadlineAlerts' })) as { items: DeadlineAlert[] })
+        .items,
+    refetchInterval: 30_000,
+    gcTime: 0,
+  })

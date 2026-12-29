@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
 
+import { DeadlineAlerts } from './DeadlineAlerts'
 import { GoalsPanel } from '../goals/GoalsPanel'
 
 import { AutonomyPanel } from './AutonomyPanel'
@@ -153,6 +154,7 @@ function BotCard({
 export function TowerOverview(props: Props) {
   return (
     <div className="flex flex-col gap-6">
+      <DeadlineAlerts teamId={props.teamId} userId={props.userId} />
       <GoalsPanel
         attentionOnly
         teamId={props.teamId}

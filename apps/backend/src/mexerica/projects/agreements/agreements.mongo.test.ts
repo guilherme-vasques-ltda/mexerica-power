@@ -13,8 +13,9 @@ import { deliverables, mongoDeliverableStore } from '../deliverables/store'
 import { changeNote, createNote } from '../notes'
 import { mongoProjectStore, projects } from '../store'
 
+import { deadlineAlerts } from './alerts'
 import { readDeadlineCheck, saveDeadlineCheck } from './service'
-import { mongoDecisions } from './store'
+import { mongoDecisions, recentDeadlineChecks } from './store'
 
 const teamId = new ObjectId().toHexString()
 const userId = new ObjectId().toHexString()
@@ -104,10 +105,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
       status: 'verified',
       approvedBy: userId,
     })
+    await deliverables().updateOne(
+      { _id: versionRefs[0]!.id, teamId, projectId },
+      { $set: { content: 'Deadline: 2027-02-05T20:00:00-03:00' }, $inc: { revision: 1 } },
+    )
+    expect(await deadlineAlerts(deps, actor, recentDeadlineChecks)).toMatchObject([
+      { projectId, noteId: note.id, status: 'divergent' },
+    ])
+    expect(await deadlineAlerts(deps, { ...actor, userId: 'other' }, recentDeadlineChecks)).toEqual(
+      [],
+    )
     await changeNote(deps.projects, actor, projectId, note.id, note.version, 'forget')
     await expect(readDeadlineCheck(deps, actor, projectId, note.id)).rejects.toHaveProperty(
       'status',
       404,
     )
+    expect(await deadlineAlerts(deps, actor, recentDeadlineChecks)).toEqual([])
   })
 })

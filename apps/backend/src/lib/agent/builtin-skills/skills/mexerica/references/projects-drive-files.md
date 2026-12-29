@@ -204,3 +204,5 @@ Deadline: 2027-02-05T18:00:00-03:00
 ```
 
 Keep the label `Deadline:` as written. Don't quote or wrap the paragraph in markup. Use only one declaration. The check compares the current versions and treats the same instant in different time zones as equal. A missing, ambiguous or inaccessible declaration does not pass. The owner chooses the drafts again if the decision changes. Read the evidence and fix the draft yourself or ask the responsible Agent to review it. A check does not publish, approve or change any draft. **Turn off** removes the comparison and keeps all three original documents.
+
+In the Desktop **Control Tower**, the project owner sees divergences from the most recent checks under **Check deliverables**. Compare each draft's version, deadline and line with the agreed date. **Open** takes you to that deliverable. **Copy request** prepares an adjustment you can paste and review in the responsible Agent's conversation. Opening or copying checks permissions and versions again. After you fix a divergence, the next check removes it from the Tower.

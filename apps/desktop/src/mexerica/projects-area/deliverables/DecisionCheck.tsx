@@ -10,7 +10,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 
-import { decisionCheckQuery, saveDecisionCheck } from './decisionQueries'
+import { deadlineAlertsQuery, decisionCheckQuery, saveDecisionCheck } from './decisionQueries'
 import { openDeliverablesPage } from './navigation'
 import { deliverablesListQuery } from './queries'
 
@@ -87,6 +87,9 @@ function Selection({
       onSuccess: async () => {
         await queryClient.invalidateQueries({
           queryKey: decisionCheckQuery(teamId, userId, projectId, noteId).queryKey,
+        })
+        void queryClient.invalidateQueries({
+          queryKey: deadlineAlertsQuery(teamId, userId).queryKey,
         })
         close()
       },

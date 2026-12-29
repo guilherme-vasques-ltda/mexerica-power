@@ -7,6 +7,13 @@ const DECLARATION =
 
 function asInstant(value: string): number | null {
   if (value.endsWith('-00:00')) return null
+  if (!value.endsWith('Z')) {
+    const offsetHour = Number(value.slice(-5, -3))
+    const offsetMinute = Number(value.slice(-2))
+
+    if (offsetHour > 14 || offsetMinute > 59 || (offsetHour === 14 && offsetMinute !== 0))
+      return null
+  }
   const year = Number(value.slice(0, 4))
   const month = Number(value.slice(5, 7))
   const day = Number(value.slice(8, 10))
@@ -39,7 +46,7 @@ export function deadline(text: string) {
     const start = line
 
     line += token.raw.split('\n').length - 1
-    if (token.type !== 'paragraph' || !/^deadline\s*:/iu.test(token.raw)) continue
+    if (token.type !== 'paragraph' || !/^[ \t]*deadline[ \t]*:/imu.test(token.raw)) continue
     const value = DECLARATION.exec(token.raw)?.[1]
     const instant = value ? asInstant(value) : null
 

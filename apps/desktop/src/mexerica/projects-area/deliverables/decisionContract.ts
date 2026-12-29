@@ -2,6 +2,7 @@ type VersionRef = { id: string; revision: number }
 type CheckFields = { projectId: string; noteId: string }
 
 export type DecisionOperation =
+  | { kind: 'deadlineAlerts' }
   | ({ kind: 'readDeliveryCheck' } & CheckFields)
   | ({
       kind: 'saveDeliveryCheck'
@@ -10,7 +11,11 @@ export type DecisionOperation =
       deliverables: [VersionRef, VersionRef] | null
     } & CheckFields)
 
-export const DECISION_OPERATION_KINDS = ['readDeliveryCheck', 'saveDeliveryCheck'] as const
+export const DECISION_OPERATION_KINDS = [
+  'deadlineAlerts',
+  'readDeliveryCheck',
+  'saveDeliveryCheck',
+] as const
 
 export function decisionRequest(
   base: string,
@@ -18,6 +23,8 @@ export function decisionRequest(
   uuid: (value: unknown) => string,
   version: (value: unknown) => number,
 ) {
+  if (op.kind === 'deadlineAlerts')
+    return { method: 'GET' as const, path: `${base}/deadline-alerts` }
   const path = `${base}/${uuid(op.projectId)}/decisions/${uuid(op.noteId)}/delivery-check`
 
   if (op.kind === 'readDeliveryCheck') return { method: 'GET' as const, path }
@@ -59,3 +66,9 @@ export type DecisionCheck = CheckBase &
         audience: 'private' | 'members' | 'team'
       }
   )
+
+export type DeadlineAlert = Extract<DecisionCheck, { expected: string }> & {
+  projectId: string
+  noteId: string
+  projectName: string
+}
