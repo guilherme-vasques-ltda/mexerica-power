@@ -6,13 +6,14 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
+import { openProjectPage } from '../../projects/project-page'
 import { request } from '../client'
 import { useCouncilWrite } from '../council/queries'
 import { bergaKeys } from '../queries'
 
 import { ChoiceView } from './ChoiceView'
 import { LessonForm, Preview, PublishForm, RecordForm, WatchForm } from './DecisionActions'
-import { formatTime } from './fields'
+import { formatTime } from './time'
 
 import type { CouncilRequest, CouncilScope } from '../../../../shared/mexerica/council'
 import type { Change, Journal } from '../../../../shared/mexerica/council-decision'
@@ -21,6 +22,7 @@ type Props = { scope: CouncilScope; council: CouncilRequest }
 
 export function CouncilDecision({ scope, council }: Props) {
   const [open, setOpen] = useState(false)
+
   return (
     <>
       <Button
@@ -72,6 +74,7 @@ function JournalDialog({ scope, council, close }: Props & { close: () => void })
   const write = useCouncilWrite<Journal>(scope)
   const [review, setReview] = useState<Change>()
   const [form, setForm] = useState<{ mode: Mode; snapshot: Journal }>()
+  const managed = data?.publication?.managedByProject ? data.publication.projectId : undefined
   const current = data?.history[0]?.version === council.version ? data.history[0] : undefined
   const stale = form && form.snapshot.sequence !== data?.sequence
   const invalid = Boolean(query.isError || (data && data.version !== council.version) || stale)
@@ -174,13 +177,28 @@ function JournalDialog({ scope, council, close }: Props & { close: () => void })
                   )}
                   {data.memoryAllowed ? (
                     <>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setForm({ mode: 'publish', snapshot: data })}
-                      >
-                        {t('Share')} · {t('Project')}
-                      </Button>
+                      {managed ? (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            close()
+                            openProjectPage(teamId, managed)
+                          }}
+                        >
+                          {t('Open project')}
+                        </Button>
+                      ) : (
+                        data.publication !== null && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setForm({ mode: 'publish', snapshot: data })}
+                          >
+                            {t('Share')} · {t('Project')}
+                          </Button>
+                        )
+                      )}
                       {current.expected && !data.lesson && !data.minutes && (
                         <p>
                           {t('Lessons')} · {t('Paused')}
@@ -265,7 +283,7 @@ function WatchSummary({ data }: { data: Journal }) {
     <p role="status">
       {t('Reminder')} · {label} ·{' '}
       {condition?.kind === 'task'
-        ? t('When the task finishes') +
+        ? t('When the job finishes') +
           ' · ' +
           (data.tasks.find((task) => task.id === condition.sessionId)?.title ??
             condition.sessionId.slice(-6))

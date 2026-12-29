@@ -1,5 +1,5 @@
 import { t } from '../../../i18n'
-import { formatTime } from './fields'
+import { formatTime } from './time'
 
 import type { Choice } from '../../../../shared/mexerica/council-decision'
 

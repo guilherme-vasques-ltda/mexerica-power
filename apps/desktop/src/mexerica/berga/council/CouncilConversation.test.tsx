@@ -17,6 +17,7 @@ const browser: Record<string, unknown> = {
   navigator: dom.navigator,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
+
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
 for (const [key, value] of Object.entries(browser))
@@ -287,6 +288,7 @@ test('the owner can review a private choice without publishing or treating it as
     sharedModel: false,
   })
   const view = await render()
+
   try {
     await settle()
     await click('Decision · Only you')
@@ -302,6 +304,7 @@ test('the owner can review a private choice without publishing or treating it as
     await click('Review')
     await click('Confirm')
     const writes = operations.owner.filter((op) => op.action === 'changeJournal')
+
     assert.equal(writes.length, 1)
     assert.equal(writes[0].sequence, 0)
     assert.equal(writes[0].change.action, 'record')

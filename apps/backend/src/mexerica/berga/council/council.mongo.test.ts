@@ -235,7 +235,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const ids = preview.participants.map(({ botId }) => botId)
       const compare = (a: string, b: string) => a.localeCompare(b)
 
-      expect(ids.sort(compare)).toEqual([first, second].sort(compare))
+      expect(ids.toSorted(compare)).toEqual([first, second].toSorted(compare))
       expect(await councils().countDocuments(scope)).toBe(0)
       const reviewed = await reviewedDraft()
       const submit = async () => checked<CouncilRequest>(await app.request(base, post(reviewed)))

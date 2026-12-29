@@ -2,9 +2,11 @@ import { useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
+import { useClock } from '../../skyberga/useClock'
 
 import { ChoiceView } from './ChoiceView'
-import { Field, formatTime, fromLocal, Target, toLocal } from './fields'
+import { Field, Target } from './fields'
+import { formatTime, fromLocal, toLocal } from './time'
 
 import type { Change, Choice, Journal } from '../../../../shared/mexerica/council-decision'
 
@@ -63,7 +65,9 @@ export function PublishForm({ data, review }: FormProps) {
   const [target, setTarget] = useState(publication ? 'p' + publication.projectId : '')
   const [text, setText] = useState(publication?.text ?? data.history[0]?.decision ?? '')
   const project = data.projects.find((p) => 'p' + p.id === target)
+
   if (publication === null) return <p>{t('Unavailable')}</p>
+
   return (
     <>
       {publication ? (
@@ -100,12 +104,15 @@ export function WatchForm({ data, review }: FormProps) {
   const [target, pick] = useState('date')
   const [date, setDate] = useState('')
   const [until, setUntil] = useState('')
+  const now = useClock(Date.now, 1000)
   const minutes = data.minutes
+
   if (!minutes) return <p>{t('Paused')}</p>
   const valid =
     target &&
-    Date.parse(until) > Date.now() &&
-    (target !== 'date' || (Date.parse(date) > Date.now() && Date.parse(date) < Date.parse(until)))
+    Date.parse(until) > now &&
+    (target !== 'date' || (Date.parse(date) > now && Date.parse(date) < Date.parse(until)))
+
   return (
     <>
       <p>{t('The Director checks every {n} minutes, even with the app closed.', { n: minutes })}</p>
@@ -113,7 +120,7 @@ export function WatchForm({ data, review }: FormProps) {
       {target === 'date' ? (
         <Field label={t('Date')} date value={date} change={setDate} />
       ) : (
-        <p>{t('When the task finishes')}</p>
+        <p>{t('When the job finishes')}</p>
       )}
       <Field label={t('Until')} date value={until} change={setUntil} />
       <Button
@@ -155,6 +162,7 @@ export function LessonForm({ data, review }: FormProps) {
     words.trim().length >= 4 &&
     meaning.trim().length >= 10 &&
     (observed + factors).length < 500
+
   return (
     <>
       <p>
@@ -192,8 +200,12 @@ export function LessonForm({ data, review }: FormProps) {
 
 export function Preview({ data, change }: { data: Journal; change: Change }) {
   const projectName = (id: string) => data.projects.find((row) => row.id === id)?.name
-  const taskName = (id: string) =>
-    data.tasks.find((row) => row.id === id)?.title + ' · ' + id.slice(-6)
+  const taskName = (id: string) => {
+    const task = data.tasks.find((row) => row.id === id)
+
+    return task ? `${task.title} · ${id.slice(-6)}` : t('Unavailable')
+  }
+
   switch (change.action) {
     case 'watch':
       return (
@@ -205,7 +217,7 @@ export function Preview({ data, change }: { data: Journal; change: Change }) {
           </p>
           <p>
             {change.condition.kind === 'task'
-              ? t('When the task finishes') + ' · ' + taskName(change.condition.sessionId)
+              ? t('When the job finishes') + ' · ' + taskName(change.condition.sessionId)
               : formatTime(change.condition.at)}
           </p>
           <p>

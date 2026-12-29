@@ -1,4 +1,4 @@
-import { councilFieldClass } from './CouncilDraftFields'
+import { councilFieldClass } from './form-fields'
 
 export function EvidenceNumber({
   label,
@@ -48,11 +48,4 @@ export function EvidenceText({
       />
     </label>
   )
-}
-
-export function evidenceNumber(value: string, integer = false): number | undefined {
-  if (!value.trim()) return undefined
-  const parsed = Number(value)
-
-  return Number.isFinite(parsed) && (!integer || Number.isSafeInteger(parsed)) ? parsed : undefined
 }

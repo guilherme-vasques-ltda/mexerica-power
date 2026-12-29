@@ -38,11 +38,20 @@ export const readCouncilSettings = async (scope: CouncilScope) => ({
 })
 
 export const councilStopCutoff = async (scope: CouncilScope) =>
-  (await preferences().findOne({ _id: ownerKey(scope), ...scope }, {
-    projection: { stoppedBefore: 1 },
-  }))?.stoppedBefore
+  (
+    await preferences().findOne(
+      { _id: ownerKey(scope), ...scope },
+      {
+        projection: { stoppedBefore: 1 },
+      },
+    )
+  )?.stoppedBefore
 
-export async function writeCouncilSettings(scope: CouncilScope, enabled: boolean, stoppedBefore?: Date) {
+export async function writeCouncilSettings(
+  scope: CouncilScope,
+  enabled: boolean,
+  stoppedBefore?: Date,
+) {
   await preferences().updateOne(
     { _id: ownerKey(scope), ...scope },
     { $set: { enabled }, ...(stoppedBefore ? { $max: { stoppedBefore } } : {}) },

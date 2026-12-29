@@ -205,6 +205,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private decisions in Berga', () 
     const edited = await change(id, 2, { ...publish, noteVersion: 1, text: 'Trial for two weeks' })
 
     expect(edited.publication?.version).toBe(2)
+    expect(edited.publication?.managedByProject).toBe(false)
+    await entries().updateOne(
+      { teamId: scope.teamId, projectId },
+      { $set: { decision: { subject: 'Trial', conditions: [] } }, $inc: { version: 1 } },
+    )
+    expect((await readJournal(scope, id)).publication?.managedByProject).toBe(true)
+    await expect(change(id, 3, { ...publish, noteVersion: 3 })).rejects.toThrow()
     expect(await entries().countDocuments({ teamId: scope.teamId, projectId })).toBe(1)
     expect((await change(id, 3, { action: 'clear', confirmed: true })).history).toHaveLength(0)
   }, 45000)

@@ -5,7 +5,8 @@ import { IconButton } from '../../../components/ui/icon-button'
 import { t } from '../../../i18n'
 
 import { CouncilCard } from './CouncilCard'
-import { addCouncilPlan, CouncilReadFailed } from './entry'
+import { addCouncilPlan } from './composer'
+import { CouncilReadFailed } from './CouncilReadFailed'
 import { councilStatus } from './labels'
 import { useCouncilRequest, useCouncilRequests } from './queries'
 

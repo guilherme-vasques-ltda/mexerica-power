@@ -38,7 +38,13 @@ export type Journal = {
   tasks: { id: string; title: string; date: string; eligible: boolean }[]
   minutes: number | null
   projects: { id: string; name: string; revision: number }[]
-  publication?: { projectId: string; text: string; version: number; decisionAt: string } | null
+  publication?: {
+    projectId: string
+    text: string
+    version: number
+    decisionAt: string
+    managedByProject?: boolean
+  } | null
   watch?: {
     condition?: Condition
     until: string

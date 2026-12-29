@@ -1,11 +1,8 @@
 import { t } from '../../../i18n'
 
+import { councilFieldClass } from './form-fields'
+
 import type { CouncilDraft } from '../../../../shared/mexerica/council'
-
-const fieldClass =
-  'w-full min-w-0 rounded-md border border-line-control bg-surface-sheet px-2.5 py-1.5 text-[13px] text-primary outline-none focus-visible:ring-1 focus-visible:ring-line-focus'
-
-export const councilFieldClass = fieldClass
 
 type DraftFields = Pick<CouncilDraft, 'question' | 'options' | 'facts' | 'constraints'>
 
@@ -22,7 +19,7 @@ function Lines({ value, label, hint, onChange }: LineField) {
       <span className="font-medium">{label}</span>
       <span className="text-[12px] text-secondary">{hint}</span>
       <textarea
-        className={fieldClass}
+        className={councilFieldClass}
         rows={2}
         value={value.join('\n')}
         onChange={(event) => onChange(event.target.value.split('\n'))}
@@ -46,7 +43,7 @@ export function CouncilDraftFields({
       <label className="grid gap-1">
         <span className="font-medium">{t('Question')}</span>
         <textarea
-          className={fieldClass}
+          className={councilFieldClass}
           rows={3}
           maxLength={1200}
           value={draft.question}
@@ -67,7 +64,7 @@ export function CouncilDraftFields({
       />
       <Lines
         value={draft.constraints}
-        label={t('Decision constraints')}
+        label={t('Council constraints')}
         hint={t('Up to 8 constraints, one per line. Optional.')}
         onChange={(value) => set('constraints', value)}
       />
@@ -86,7 +83,7 @@ export function CouncilDraftSummary({ draft }: { draft: DraftFields }) {
         [
           [t('Alternatives'), draft.options],
           [t('Facts'), draft.facts],
-          [t('Decision constraints'), draft.constraints],
+          [t('Council constraints'), draft.constraints],
         ] as const
       ).map(([label, entries]) => (
         <div key={label}>

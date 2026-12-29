@@ -21,14 +21,14 @@ Escolha previamente a margem mínima e a fonte. Com receita unitária de 90, cus
 
 ## O que deve acontecer com o lembrete
 
-| Situação | Comportamento |
-| --- | --- |
-| A data chegou ou o trabalho escolhido terminou depois do pedido | O Diretor marca a ficha para revisão uma vez na próxima visita possível. |
-| Só o prazo mudou, ou outro trabalho de mesmo nome terminou | Aguarda o trabalho escolhido. |
-| Foco, silêncio, Não perturbe ou Diretor desligado | Pausa. Confere a validade antes de mostrar novamente. |
-| Frequência do Diretor alterada | Pausa até a pessoa confirmar um novo agendamento ou restaurar a frequência. |
-| Acesso ao trabalho perdido | Indica que não pôde verificar sem revelar o título. |
-| Prazo final atingido, decisão substituída ou lembrete dispensado | Encerra a espera. A decisão permanece. |
+| Situação                                                         | Comportamento                                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| A data chegou ou o trabalho escolhido terminou depois do pedido  | O Diretor marca a ficha para revisão uma vez na próxima visita possível.    |
+| Só o prazo mudou, ou outro trabalho de mesmo nome terminou       | Aguarda o trabalho escolhido.                                               |
+| Foco, silêncio, Não perturbe ou Diretor desligado                | Pausa. Confere a validade antes de mostrar novamente.                       |
+| Frequência do Diretor alterada                                   | Pausa até a pessoa confirmar um novo agendamento ou restaurar a frequência. |
+| Acesso ao trabalho perdido                                       | Indica que não pôde verificar sem revelar o título.                         |
+| Prazo final atingido, decisão substituída ou lembrete dispensado | Encerra a espera. A decisão permanece.                                      |
 
 Não há consulta contínua a serviços externos. O período máximo da espera é de 180 dias. O aviso está na ficha privada e na Torre. Não há envio de mensagem ou alteração automática de preço.
 

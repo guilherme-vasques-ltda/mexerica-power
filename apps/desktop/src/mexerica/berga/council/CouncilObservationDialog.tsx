@@ -6,7 +6,8 @@ import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 
 import { CriterionSummary } from './CouncilDetails'
-import { EvidenceNumber, evidenceNumber } from './CouncilEvidenceFields'
+import { EvidenceNumber } from './CouncilEvidenceFields'
+import { evidenceNumber } from './form-fields'
 import { evidenceMissing } from './labels'
 import { useCouncilWrite } from './queries'
 

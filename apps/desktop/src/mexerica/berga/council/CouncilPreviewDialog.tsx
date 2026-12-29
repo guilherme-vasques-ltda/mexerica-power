@@ -116,7 +116,7 @@ export function CouncilPreviewDialog({
     !preview?.canStart &&
     preview?.reason === 'second_opinion_unavailable' &&
     preview.participants.length >= 2
-  const canSelect = Boolean(preview?.canStart || canChoose)
+  const canSelect = preview?.canStart === true || canChoose
 
   const matchesPreview =
     selected.length === 2 &&

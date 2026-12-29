@@ -44,7 +44,12 @@ export async function published(scope: CouncilScope, publication: Journal['publi
     purged: { $ne: true },
   })
 
-  return note ? { projectId, text: note.text, version: note.version, decisionAt } : null
+  if (!note) return null
+
+  // A project can promote an existing note to a decision with its own editing rules.
+  const managedByProject = 'decision' in note && Boolean(note.decision)
+
+  return { projectId, text: note.text, version: note.version, decisionAt, managedByProject }
 }
 
 export async function publish(
@@ -70,7 +75,8 @@ export async function publish(
     if (existing.projectId !== projectId || !noteVersion) throw councilChanged()
     const current = await published(actor, existing)
 
-    if (!current || current.version !== noteVersion) throw councilChanged()
+    if (!current || current.managedByProject || current.version !== noteVersion)
+      throw councilChanged()
     await changeNote(
       mongoProjectStore,
       actor,

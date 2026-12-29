@@ -6,8 +6,9 @@ import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
 
 import { CriterionSummary } from './CouncilDetails'
-import { EvidenceNumber, EvidenceText, evidenceNumber } from './CouncilEvidenceFields'
+import { EvidenceNumber, EvidenceText } from './CouncilEvidenceFields'
 import { CouncilBudgetText } from './CouncilPreviewDialog'
+import { evidenceNumber } from './form-fields'
 import { useCouncilWrite } from './queries'
 
 import type {
@@ -42,7 +43,7 @@ export function CouncilReviewDialog({ scope, request, onClose }: ReviewDialogPro
     (margin || Boolean(metric.trim() && unit.trim()))
 
   function review() {
-    if (!complete || target === undefined) return
+    if (!complete) return
     const details = { question: question.trim(), source: source.trim() }
 
     setPreview(
@@ -96,7 +97,7 @@ export function CouncilReviewDialog({ scope, request, onClose }: ReviewDialogPro
                   )
                 }
               >
-                {t('Confirm criterion')}
+                {t('Confirm the comparison criterion')}
               </Button>
             </>
           ) : (

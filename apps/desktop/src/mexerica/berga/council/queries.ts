@@ -133,6 +133,7 @@ function councilError(code: string | undefined) {
       return t('Could not load Council.')
     case 'council_action_unavailable':
       return t('Unavailable')
+    case undefined:
     default:
       return t('Check your connection and try again.')
   }

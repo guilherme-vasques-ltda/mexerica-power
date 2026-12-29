@@ -6,7 +6,7 @@ import { locale, t } from '../../../i18n'
 
 import { CouncilDisclosure } from './CouncilDetails'
 import { CouncilPreviewDialog } from './CouncilPreviewDialog'
-import { askBergaInstead } from './entry'
+import { askBergaInstead } from './composer'
 import { useCouncilOffer, useCouncilWrite } from './queries'
 
 import type {
@@ -65,6 +65,7 @@ export function CouncilInvitation({
                   onClick={() => {
                     if (preview && draft) {
                       setOpen(true)
+
                       return
                     }
                     prepare.mutate(
@@ -101,9 +102,7 @@ export function CouncilInvitation({
             )}
           </div>
           <CouncilDisclosure label={t('Why did this appear?')}>
-            <p className="text-secondary">
-              {t('Each option carries a different risk.')}
-            </p>
+            <p className="text-secondary">{t('Each option carries a different risk.')}</p>
           </CouncilDisclosure>
         </section>
       )}

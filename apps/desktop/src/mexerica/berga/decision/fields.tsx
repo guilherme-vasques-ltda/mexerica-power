@@ -1,17 +1,10 @@
 import { fieldClass } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
-import { locale, t } from '../../../i18n'
+import { t } from '../../../i18n'
+
+import { formatTime } from './time'
 
 import type { Journal } from '../../../../shared/mexerica/council-decision'
-
-export const formatTime = (value: string) => new Date(value).toLocaleString(locale)
-export const fromLocal = (value: string) => (value ? new Date(value).toISOString() : undefined)
-export function toLocal(value?: string) {
-  if (!value) return ''
-  const date = new Date(value)
-
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
-}
 
 export function Field({
   label,
@@ -70,7 +63,7 @@ export function Target({
           .map((row) => ({
             value: 't' + row.id,
             label:
-              t('Task') +
+              t('Work') +
               ' · ' +
               row.title +
               ' · ' +
