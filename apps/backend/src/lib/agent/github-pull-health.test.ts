@@ -83,7 +83,7 @@ test('CI settles only when no run is unfinished and no status is pending', () =>
   ).toBeNull()
   expect(
     settledCi(sha, [run(1, 'completed', 'skipped')], [{ id: 5, context: 'ci', state: 'success' }]),
-  ).toEqual({ id: 'r1,s5', summary: 'GitHub CI finished on aaaaaaa: passed.' })
+  ).toMatchObject({ summary: 'GitHub CI finished on aaaaaaa: passed.' })
   expect(settledCi(sha, [run(1, 'completed', 'success'), run(2, 'queued', null)], [])).toBeNull()
   expect(
     settledCi(sha, [run(1, 'completed', 'success')], [{ id: 5, context: 'ci', state: 'pending' }]),
@@ -94,7 +94,7 @@ test('CI settles only when no run is unfinished and no status is pending', () =>
       [run(2, 'completed', 'failure'), run(1, 'completed', 'skipped')],
       [{ id: 5, context: 'council', state: 'error' }],
     ),
-  ).toEqual({ id: 'r1,r2,s5', summary: 'GitHub CI finished on aaaaaaa: failed (job-2, council).' })
+  ).toMatchObject({ summary: 'GitHub CI finished on aaaaaaa: failed (job-2, council).' })
 })
 
 test('a newer job with the same name cannot hide another pending or failing run', () => {
@@ -104,16 +104,29 @@ test('a newer job with the same name cannot hide another pending or failing run'
 
   expect(settledCi(sha, [first, newer], [])).toBeNull()
   for (const conclusion of ['failure', 'cancelled'])
-    expect(settledCi(sha, [{ ...first, status: 'completed', conclusion }, newer], [])).toEqual({
-      id: 'r1,r2',
+    expect(
+      settledCi(sha, [{ ...first, status: 'completed', conclusion }, newer], []),
+    ).toMatchObject({
       summary: 'GitHub CI finished on aaaaaaa: failed (test).',
     })
 
   // When GitHub's latest view only returns the replacement, that is the whole result.
-  expect(settledCi(sha, [newer], [])).toEqual({
-    id: 'r2',
+  expect(settledCi(sha, [newer], [])).toMatchObject({
     summary: 'GitHub CI finished on aaaaaaa: passed.',
   })
+})
+
+test('CI identity covers the head and each result, regardless of order', () => {
+  const sha = 'a'.repeat(40)
+  const first = run(1, 'completed', 'success')
+  const second = run(2, 'completed', 'success')
+  const id = settledCi(sha, [first, second], [])?.id
+
+  expect(id).toBeDefined()
+  expect(settledCi(sha, [second, first], [])?.id).toBe(id)
+  expect(settledCi(sha, [second], [])?.id).not.toBe(id)
+  expect(settledCi(sha, [first, { ...second, conclusion: 'failure' }], [])?.id).not.toBe(id)
+  expect(settledCi('b'.repeat(40), [first, second], [])?.id).not.toBe(id)
 })
 
 test('partial reads retain only unresolved blockers from the same version', () => {

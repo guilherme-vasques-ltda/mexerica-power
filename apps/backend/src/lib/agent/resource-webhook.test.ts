@@ -23,6 +23,7 @@ import { openTrailer, sealTrailer } from './session-trailer'
 import type { AgentConversation } from './db'
 import type { ResourceTurn } from './resource-webhook'
 import type { SessionResource } from './session-resources'
+import type { PullReview } from '@/mexerica/github/review-blockers'
 
 const base = { installation: { id: 12 }, repository: { id: 34, full_name: 'acme/app' } }
 
@@ -504,7 +505,18 @@ describe('Fork PR pull_request routing — ordinary human session vs Bot session
       findOne: (filter: { sessionId?: string }) =>
         Promise.resolve(filter.sessionId ? (conversations.get(filter.sessionId) ?? null) : null),
       updateOne: () => Promise.resolve({ matchedCount: 1, modifiedCount: 1 }),
-      updateMany: () => Promise.resolve({ matchedCount: 0, modifiedCount: 0 }),
+      updateMany: (
+        _filter: unknown,
+        update: { $set: { 'linkedResources.$[resource].pullReview'?: PullReview } },
+      ) => {
+        const review = update.$set['linkedResources.$[resource].pullReview']
+
+        if (review)
+          for (const doc of conversations.values())
+            for (const resource of doc.linkedResources ?? []) resource.pullReview = review
+
+        return Promise.resolve({ matchedCount: 0, modifiedCount: 0 })
+      },
     }),
     resourceLinks: () => ({
       find: () => {
@@ -579,6 +591,7 @@ describe('Fork PR pull_request routing — ordinary human session vs Bot session
 
   beforeEach(() => {
     conversations.clear()
+    delete forkResource.pullReview
     deliveries.clear()
     enqueued.length = 0
     canPushPermission = 'read'

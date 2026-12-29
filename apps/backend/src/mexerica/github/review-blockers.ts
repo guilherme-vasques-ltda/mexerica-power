@@ -5,6 +5,7 @@ export type PullReview = {
   observedAt: string
   blockers: PullHealth[]
   checksSettled?: boolean
+  ciId?: string
 }
 
 export type ReviewObservation = PullReview & { unchecked: PullHealth[] }
@@ -20,10 +21,15 @@ export function resolveReview(next: ReviewObservation, previous?: PullReview | n
     sha: next.sha,
     observedAt: next.observedAt,
     ...(next.checksSettled !== undefined ? { checksSettled: next.checksSettled } : {}),
+    ...(next.checksSettled && next.ciId ? { ciId: next.ciId } : {}),
     blockers: ORDER.filter(
       (reason) =>
         next.blockers.includes(reason) ||
         (next.unchecked.includes(reason) && known.includes(reason)),
     ),
   }
+}
+
+export function confirmedPullCi(review?: PullReview | null, sha?: string) {
+  return sha && review?.checksSettled === true && review.sha === sha ? review.ciId : undefined
 }

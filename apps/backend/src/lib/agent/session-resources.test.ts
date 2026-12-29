@@ -11,7 +11,9 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useGithubAppAuth } from '@/lib/test/doubles/github-app-auth'
 import { useGithubHttp } from '@/lib/test/doubles/github-http'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { githubResourceMessageId } from '@/mexerica/bot-dispatch/resource-batch-guard'
 
+import { settledCi } from './github-pull-health'
 import { executeResourceBatch, executeResourceTurn } from './resource-turn'
 import { authorizedResourceTurn } from './resource-webhook'
 import { resourceCredentialAllowed } from './session-resource-lookup'
@@ -24,6 +26,7 @@ import {
 
 import type { AgentConversation } from './db'
 import type { SessionResource } from './session-resources'
+import type { CheckRun } from '@/mexerica/github/commit-checks'
 
 const teamId = new ObjectId().toHexString()
 const resource: SessionResource = {
@@ -32,6 +35,8 @@ const resource: SessionResource = {
   provider: 'github',
   integrationId: '12',
   resourceId: '34/56',
+  repository: 'org/repo',
+  number: 56,
   title: 'PR',
   state: 'open',
   url: 'https://github.com/org/repo/pull/56',
@@ -46,6 +51,9 @@ let pullReads = 0
 let moveHead = false
 let merged = false
 let draft = false
+const passing: CheckRun = { id: 1, name: 'build', status: 'completed', conclusion: 'success' }
+const failing: CheckRun = { id: 2, name: 'test', status: 'completed', conclusion: 'failure' }
+let checkRuns: CheckRun[]
 /** What GitHub answers for the pull request itself, when a test overrides it. */
 let pullFailure: Response | undefined
 let turns: unknown[][] = []
@@ -98,11 +106,8 @@ useGithubHttp({
 
     if (url.includes('/check-runs'))
       return Response.json({
-        total_count: 2,
-        check_runs: [
-          { id: 1, name: 'build', status: 'completed', conclusion: 'success' },
-          { id: 2, name: 'test', status: 'completed', conclusion: 'failure' },
-        ],
+        total_count: checkRuns.length,
+        check_runs: checkRuns,
       })
     if (url.includes('/status?per_page=100'))
       return Response.json({ state: 'success', total_count: 0, statuses: [] })
@@ -134,6 +139,7 @@ beforeEach(() => {
   moveHead = false
   merged = false
   draft = false
+  checkRuns = [passing, failing]
   pullFailure = undefined
   turns = []
   turnError = undefined
@@ -331,6 +337,7 @@ test('linking an already linked resource refreshes it in place', async () => {
           'linkedResources.$.pullReview': {
             blockers: ['checks_failed'],
             checksSettled: true,
+            ciId: expect.any(String),
             sha: expect.any(String),
             observedAt: expect.any(String),
           },
@@ -492,6 +499,71 @@ test('any other turn failure still fails the job and keeps the link', async () =
   turnError = new Error('model at capacity')
   await expect(executeResourceTurn(delivery, () => {})).rejects.toThrow('model at capacity')
   expect(conversation.linkedResources).toEqual([resource])
+})
+
+function queueCi(runs: CheckRun[]) {
+  const sha = 'a'.repeat(40)
+  const ci = settledCi(sha, runs, [])!
+  const pullReview = {
+    sha,
+    observedAt: new Date().toISOString(),
+    blockers: [],
+    checksSettled: true,
+    ciId: ci.id,
+  }
+  const job = {
+    ...delivery,
+    messageId: githubResourceMessageId(delivery.sessionId, resource.id, '', ci.id),
+    summary: ci.summary,
+    ciSha: sha,
+  }
+
+  conversation.linkedResources = [{ ...resource, pullReview }]
+
+  return { job, pullReview }
+}
+
+test('a queued CI result delivers only if its stored and live readings still match', async () => {
+  checkRuns = [passing]
+  const { job } = queueCi(checkRuns)
+
+  await executeResourceTurn(job)
+  expect(turns[0]?.[2]).toBe(job.summary)
+  expect(pullReads).toBe(2)
+})
+
+test('pending, superseded and legacy CI observations cannot deliver an old summary', async () => {
+  const { job, pullReview } = queueCi([passing])
+
+  for (const observed of [
+    { ...pullReview, checksSettled: false },
+    { ...pullReview, ciId: 'newer-result' },
+    { ...pullReview, ciId: undefined },
+    null,
+  ]) {
+    conversation.linkedResources = [{ ...resource, pullReview: observed }]
+    await executeResourceTurn(job)
+  }
+  conversation.linkedResources = [{ ...resource, pullReview }]
+  await executeResourceTurn({ ...job, ciSha: undefined })
+
+  expect(turns).toHaveLength(0)
+  expect(lookupCount).toBe(0)
+})
+
+test('the worker checks GitHub for a rerun or a changed result even when stored CI has not changed', async () => {
+  const { job } = queueCi([passing])
+
+  checkRuns = [{ ...passing, id: 3, status: 'in_progress', conclusion: null }]
+  await executeResourceTurn(job)
+  checkRuns = [{ ...passing, conclusion: 'failure' }]
+  await executeResourceTurn(job)
+  checkRuns = [passing]
+  const { job: failed } = queueCi([failing])
+
+  await executeResourceBatch([failed, delivery])
+  expect(turns).toHaveLength(1)
+  expect(turns[0]?.[2]).toBe(delivery.summary)
 })
 
 test('one wake keeps every authorized event in order, even equal summaries and a stale first link', async () => {

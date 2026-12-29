@@ -85,6 +85,8 @@ test('claim updates the legacy array only when the CI id is new', async () => {
         linkedResources: {
           $elemMatch: {
             id: 'binding-id',
+            state: 'open',
+            'pullReview.ciId': 'ci-1',
             'watch.lastCiId': { $ne: 'ci-1' },
             'watch.enabled': { $ne: false },
           },
@@ -108,6 +110,8 @@ test('claim falls back to the separated links table only after migration', async
       {
         conversationId,
         'resource.id': 'binding-id',
+        'resource.state': 'open',
+        'resource.pullReview.ciId': 'ci-1',
         'resource.watch.lastCiId': { $ne: 'ci-1' },
         'resource.watch.enabled': { $ne: false },
       },

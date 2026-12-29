@@ -12,6 +12,7 @@ import { useThreadQueue } from '@/lib/test/doubles/thread-queue'
 import { routeResourceWebhook } from './resource-webhook'
 
 import type { ResourceTurn } from './resource-webhook'
+import type { PullReview } from '@/mexerica/github/review-blockers'
 
 let queued: ResourceTurn[] = []
 let fail = false
@@ -19,6 +20,7 @@ let lookups: string[] = []
 let permission: { status: number; permission?: string } = { status: 200, permission: 'write' }
 let repoLinked = true
 let stateUpdates: unknown[] = []
+let replaceReview: PullReview | undefined
 
 type CommitPull = { number: number; state: string; head: { sha: string } }
 const openPull: CommitPull = { number: 56, state: 'open', head: { sha: 'a'.repeat(40) } }
@@ -49,6 +51,7 @@ const conversation = {
       provider: 'github',
       integrationId: '12',
       state: 'open',
+      pullReview: undefined as PullReview | undefined,
     },
   ],
 }
@@ -73,6 +76,13 @@ useAgentDb({
     updateOne: async () => ({ matchedCount: 1, modifiedCount: 1 }),
     updateMany: (...args: unknown[]) => {
       stateUpdates.push(args)
+      const update = args[1] as { $set: { 'linkedResources.$[resource].pullReview'?: PullReview } }
+      const review = update.$set['linkedResources.$[resource].pullReview']
+
+      if (review)
+        for (const entry of conversations)
+          for (const resource of entry.linkedResources)
+            resource.pullReview = replaceReview ?? review
 
       return Promise.resolve({ modifiedCount: 1 })
     },
@@ -151,6 +161,8 @@ beforeEach(() => {
   conversations = [conversation]
   repoLinked = true
   stateUpdates = []
+  conversation.linkedResources[0]!.pullReview = undefined
+  replaceReview = undefined
   commitPulls = { status: 200, pulls: [openPull] }
   checkRuns = [backend]
   checkTotal = undefined
@@ -465,6 +477,19 @@ test('a re-run that settles again wakes the session again', async () => {
     'GitHub CI finished on aaaaaaa: passed.',
   ])
   expect(new Set(queued.map((turn) => turn.messageId)).size).toBe(2)
+})
+
+test('an older CI read cannot enqueue after a same-head observation supersedes it', async () => {
+  statuses = []
+  replaceReview = {
+    sha: openPull.head.sha,
+    observedAt: '2099-01-01T00:00:00Z',
+    blockers: [],
+    checksSettled: true,
+    ciId: 'newer-ci',
+  }
+  await routeResourceWebhook('check_suite', suite, 'delivery')
+  expect(queued).toHaveLength(0)
 })
 
 test('a completed head with only skipped and neutral checks sends no green wake', async () => {

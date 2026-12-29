@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHash } from 'node:crypto'
+
 import { getInstallationToken } from '@/lib/byos/github'
 import { readCommitChecks } from '@/mexerica/github/commit-checks'
 import { getJson, readPullReviews, samePullVersion } from '@/mexerica/github/pull-api'
@@ -136,6 +138,8 @@ export async function verifiedMergedPull(
  */
 export type SettledCi = { id: string; summary: string; sha?: string }
 
+export const CI_SUMMARY_PREFIX = 'GitHub CI finished on '
+
 export function settledCi(
   sha: string,
   runs: CheckRun[],
@@ -165,11 +169,18 @@ export function settledCi(
   )
     return null
 
+  const results = [
+    ...runs.map((run) => JSON.stringify(['run', run.id, run.name, run.conclusion])),
+    ...statuses.map((status) =>
+      JSON.stringify(['status', status.id, status.context, status.state]),
+    ),
+  ].sort()
+
   return {
-    id: [...runs.map((run) => `r${String(run.id)}`), ...statuses.map((s) => `s${String(s.id)}`)]
-      .sort((a, b) => a.localeCompare(b))
-      .join(','),
-    summary: `GitHub CI finished on ${sha.slice(0, 7)}: ${
+    id: createHash('sha256')
+      .update(JSON.stringify([sha, results]))
+      .digest('hex'),
+    summary: `${CI_SUMMARY_PREFIX}${sha.slice(0, 7)}: ${
       failed.length ? `failed (${failed.join(', ')})` : 'passed'
     }.`,
   }
@@ -236,7 +247,14 @@ export async function readPull(
       : null
 
   return {
-    review: { observedAt, sha, blockers, unchecked, checksSettled: Boolean(settled) },
+    review: {
+      observedAt,
+      sha,
+      blockers,
+      unchecked,
+      checksSettled: Boolean(settled),
+      ...(settled ? { ciId: settled.id } : {}),
+    },
     ci: settled ? { ...settled, sha } : null,
   }
 }

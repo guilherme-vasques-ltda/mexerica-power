@@ -127,6 +127,7 @@ const healthUpdate = (health: string | null, blockers = health ? [health] : []) 
         sha: currentHead,
         observedAt: expect.any(String),
         checksSettled: true,
+        ciId: expect.any(String),
         blockers,
       },
     },

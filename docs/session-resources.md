@@ -61,7 +61,9 @@ routing events. Enable the corresponding events on the installed GitHub App:
   the PR's current state on every wake. The server checks that it read every
   result reported by GitHub for that head commit before it announces completion.
   Jobs with the same name count separately. Skipped and neutral results alone
-  cannot make CI pass.
+  cannot make CI pass. Just before delivering a queued CI result, the worker
+  confirms the same results on GitHub. A rerun can invalidate a queued result
+  even when the head commit is unchanged.
   The Desktop pull request page shows unread or missing results and keeps any
   failures already found visible.
 - Status: success, failure or error. A commit status names a commit, not a PR, so

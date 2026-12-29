@@ -10,11 +10,14 @@ import {
   isBotResourceBatch,
   recordResourceBatchReceipts,
 } from '@/mexerica/bot-dispatch/resource-guard'
+import { githubResourceMessageId } from '@/mexerica/bot-dispatch/resource-batch-guard'
+import { confirmedPullCi } from '@/mexerica/github/review-blockers'
 import { releaseMergeDeliveries } from '@/mexerica/task-completion/delivery'
 import { settleFromMergedPull } from '@/mexerica/task-completion/merge'
 
 import { executeConversationTurn, startConversationTurn } from './conversation-turn'
 import { relatedQuestionsNote } from './db/pending-decision'
+import { CI_SUMMARY_PREFIX, readPull } from './github-pull-health'
 import { systemSender } from './message-metadata'
 import { authorizedResourceTurn } from './resource-webhook'
 import { removeBinding } from './session-resources'
@@ -23,6 +26,50 @@ import type { ResourceTurn } from './resource-webhook'
 
 type Authorized = NonNullable<Awaited<ReturnType<typeof authorizedResourceTurn>>>
 type Event = Authorized & { data: ResourceTurn }
+
+async function currentCiIdOf(resource: Authorized['resource'], sha: string) {
+  const { integrationId, repository, number } = resource
+
+  if (!repository || !number) return undefined
+  // A rerun can start before a webhook has recorded it, even on the same SHA.
+  const read = await readPull(Number(integrationId), repository, number, undefined, sha).catch(
+    () => null,
+  )
+
+  return read?.ci?.id
+}
+
+async function currentResourceEvents(events: Event[]) {
+  const current = new Map<string, ReturnType<typeof currentCiIdOf>>()
+  const confirmed: Event[] = []
+
+  for (const entry of events) {
+    const { resource, data } = entry
+
+    if (!data.ciSha && !data.summary.startsWith(CI_SUMMARY_PREFIX)) {
+      confirmed.push(entry)
+      continue
+    }
+    const id = confirmedPullCi(resource.pullReview, data.ciSha)
+
+    if (
+      !id ||
+      !data.ciSha ||
+      resource.state !== 'open' ||
+      data.messageId !== githubResourceMessageId(data.sessionId, resource.id, '', id)
+    )
+      continue
+    let reading = current.get(resource.id)
+
+    if (!reading) {
+      reading = currentCiIdOf(resource, data.ciSha)
+      current.set(resource.id, reading)
+    }
+    if ((await reading) === id) confirmed.push(entry)
+  }
+
+  return confirmed
+}
 
 export async function executeResourceTurn(data: ResourceTurn, notify = notifyNudge) {
   await executeResourceBatch([data], notify)
@@ -47,19 +94,14 @@ export async function executeResourceBatch(
     const authorized = checked.get(cacheKey)
 
     if (!authorized) continue
-    const { resource } = authorized
-
-    if (
-      data.ciSha &&
-      (resource.state !== 'open' || (resource.pullReview && resource.pullReview.sha !== data.ciSha))
-    )
-      continue
     events.push({ ...authorized, data })
   }
   const initial = events[0]
 
   if (!initial || (await anyAccountBlocked([initial.conversation.userId]))) return false
-  const admitted = await claimResourceBatchEvents(initial.conversation, events)
+  const admitted = await currentResourceEvents(
+    await claimResourceBatchEvents(initial.conversation, events),
+  )
   const first = admitted[0]
 
   if (!first) return false

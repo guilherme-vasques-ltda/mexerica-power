@@ -21,6 +21,8 @@ export async function claimPrWatch(
       linkedResources: {
         $elemMatch: {
           id: resource.id,
+          state: 'open',
+          'pullReview.ciId': ciId,
           'watch.lastCiId': { $ne: ciId },
           'watch.enabled': { $ne: false },
         },
@@ -35,6 +37,8 @@ export async function claimPrWatch(
     {
       conversationId: conversation._id,
       'resource.id': resource.id,
+      'resource.state': 'open',
+      'resource.pullReview.ciId': ciId,
       'resource.watch.lastCiId': { $ne: ciId },
       'resource.watch.enabled': { $ne: false },
     },

@@ -9,6 +9,7 @@ import {
   resolvePushActor,
   revalidateResourceTurnActor,
 } from '@/mexerica/bot-dispatch/resource-guard'
+import { confirmedPullCi } from '@/mexerica/github/review-blockers'
 import { watchedCi } from '@/mexerica/pr-watch/apply'
 import { settleLinkedTasks } from '@/mexerica/task-completion/merge'
 import { forgetMergeProofs } from '@/mexerica/task-completion/merge-proof'
@@ -262,7 +263,7 @@ async function wakeLinkedSessions(
 
       if (!resource || !decision?.allow) continue
       if (resource.state !== 'open' && pullState?.key !== routed.key) continue
-      if (ci?.sha && resource.pullReview && resource.pullReview.sha !== ci.sha) continue
+      if (ci && confirmedPullCi(resource.pullReview, ci.sha) !== ci.id) continue
       if (!(await resourceCredentialAllowed(conversation, resource))) continue
       const pushActor = resolvePushActor(routed.actor, decision)
 
