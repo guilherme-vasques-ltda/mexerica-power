@@ -30,11 +30,13 @@ export function MaintenanceDialog({
 }) {
   const state = useMaintenance(teamId)
   const power = useMaintenanceSwitch(teamId)
-  const analysis = useSpaceAnalysis(teamId, device.deviceId)
+  const { analysis, part } = useSpaceAnalysis(teamId, device.deviceId)
   const { mutate: look } = analysis
   const looked = useRef(false)
   const on = state.data?.on === true
   const latest = state.data?.runs.find((run) => run.device.id === device.deviceId)
+  // What is measured so far takes the place of the last analysis, and stays if it cannot finish.
+  const shown = analysis.isPending || analysis.isError ? part : latest
   const ready = state.isFetchedAfterMount && on
   const at = latest?.at
 
@@ -80,11 +82,16 @@ export function MaintenanceDialog({
           </div>
         )}
         {state.data && !on && <p>{text.off()}</p>}
-        {on && analysis.isPending && <Working label={text.measuring(device.label)} />}
+        {on && analysis.isPending && (
+          <Working
+            label={text.measuring(device.label)}
+            {...(part && { progress: text.progress(part.report) })}
+          />
+        )}
         {on && analysis.isError && (
           <p role="alert">{failureText(parseAtlasError(analysis.error).code, device.label)}</p>
         )}
-        {on && !analysis.isPending && latest && <Report report={latest.report} />}
+        {on && shown && <Report report={shown.report} />}
         {state.data && state.data.runs.length > 0 && <History runs={state.data.runs} />}
         {state.data && (
           <div className="flex items-center justify-between gap-4">
@@ -105,12 +112,15 @@ export function MaintenanceDialog({
   )
 }
 
-function Working({ label }: { label: string }) {
+function Working({ label, progress }: { label: string; progress?: string }) {
   return (
-    <p role="status" className="flex items-center gap-2 text-secondary">
-      <Loader2 aria-hidden className="h-4 w-4 shrink-0 motion-safe:animate-spin" />
-      {label}
-    </p>
+    <div className="flex items-start gap-2 text-secondary">
+      <Loader2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 motion-safe:animate-spin" />
+      <div>
+        <p role="status">{label}</p>
+        {progress && <p className="text-[12px] tabular-nums text-tertiary">{progress}</p>}
+      </div>
+    </div>
   )
 }
 

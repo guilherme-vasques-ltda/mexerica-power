@@ -14,6 +14,9 @@ const run = {
   askedBy: 'berga',
   device: { id: 'mac', label: 'Mac' },
   report: {
+    scan: 1,
+    measured: 1,
+    places: 2,
     freeBytes: 1,
     totalBytes: 2,
     items: [
@@ -55,9 +58,15 @@ test('it asks only to look and to switch', async () => {
   }
 
   await analyzeSpace(request, TEAM, 'mac')
+  await analyzeSpace(request, TEAM, 'mac', 5)
   assert.equal(await setMaintenance(request, TEAM, false), false)
   assert.deepEqual(calls, [
     ['POST', `/mexerica-specialists/maintenance/analyses?teamId=${TEAM}`, { deviceId: 'mac' }],
+    [
+      'POST',
+      `/mexerica-specialists/maintenance/analyses?teamId=${TEAM}`,
+      { deviceId: 'mac', scan: 5 },
+    ],
     ['PUT', `/mexerica-specialists/maintenance?teamId=${TEAM}`, { on: false }],
   ])
 })

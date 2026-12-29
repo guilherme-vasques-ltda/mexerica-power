@@ -17,6 +17,9 @@ const date = new Date()
 const teamId = new ObjectId().toHexString()
 const people = [new ObjectId().toHexString(), new ObjectId().toHexString()] as const
 const report = {
+  scan: 7,
+  measured: 1,
+  places: 1,
   freeBytes: 1,
   totalBytes: 2,
   items: [{ id: 'npm', verdict: 'again', bytes: 3, idleDays: 9, partial: false }],
@@ -100,6 +103,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the Maintenance Bot’s routes',
     const made = await call(ana, 'POST', '/maintenance/analyses', { deviceId: `mac-${ana}` })
 
     expect(made).toMatchObject({ status: 201, body: { askedBy: 'person', report } })
+    await call(ana, 'POST', '/maintenance/analyses', { deviceId: `mac-${ana}`, scan: 7 })
     expect((await call(ana, 'GET', '/maintenance')).body.runs).toHaveLength(1)
     expect((await call(bia, 'GET', '/maintenance')).body.runs).toEqual([])
     expect(

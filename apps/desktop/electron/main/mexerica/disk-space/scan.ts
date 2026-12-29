@@ -17,13 +17,23 @@ const DAY_MS = 86_400_000
 export const IDLE_DAYS = 5
 /** Smaller areas are left out: they do not help a full disk. */
 export const MIN_BYTES = 50 * 1024 * 1024
-/** Under the server's wait for this Mac's answer. */
-export const SCAN_MS = 45_000
 /** Node reads files on four threads; one stays free for the rest of the app. */
 const READS_AT_ONCE = 3
 const BLOCK = 512
 
-export type ScanOptions = { now?: () => number; budgetMs?: number; minBytes?: number }
+export type ScanOptions = {
+  now?: () => number
+  minBytes?: number
+  /** Asked before each read; once true, the analysis stops where it is. */
+  stop?: () => boolean
+}
+
+export type Scan = {
+  id: number
+  /** What is known so far; the same as the final answer once `finished` resolves. */
+  report: () => Promise<DiskReport>
+  finished: Promise<void>
+}
 
 type Measure = {
   bytes: number
@@ -31,6 +41,7 @@ type Measure = {
   partial: boolean
   denied: boolean
   found: boolean
+  done: boolean
   linked: Map<string, { seen: number; links: number; bytes: number }>
 }
 
@@ -71,21 +82,24 @@ function count(into: Measure, stat: Stats) {
   into.linked.set(key, link)
 }
 
+const emptyMeasure = (): Measure => ({
+  bytes: 0,
+  newest: 0,
+  partial: false,
+  denied: false,
+  found: false,
+  done: false,
+  linked: new Map(),
+})
+
 async function measure(
+  total: Measure,
   roots: string[],
   except: ReadonlySet<string>,
   device: number,
   late: () => boolean,
   read: ReturnType<typeof limiter>,
-): Promise<Measure> {
-  const total: Measure = {
-    bytes: 0,
-    newest: 0,
-    partial: false,
-    denied: false,
-    found: false,
-    linked: new Map(),
-  }
+): Promise<void> {
   const visit = async (target: string, root: boolean): Promise<string | undefined> => {
     if (late()) {
       total.partial = true
@@ -131,9 +145,15 @@ async function measure(
 
     folders = folders.concat(inside.filter((next) => next !== undefined))
   }
-  for (const link of total.linked.values()) if (link.seen >= link.links) total.bytes += link.bytes
+  total.done = !late()
+}
 
-  return total
+function bytesOf(found: Measure) {
+  let bytes = found.bytes
+
+  for (const link of found.linked.values()) if (link.seen >= link.links) bytes += link.bytes
+
+  return bytes
 }
 
 const AGAIN = new Set(['build', 'packages'])
@@ -144,47 +164,54 @@ function verdictOf(id: DiskAreaId, idleDays: number): DiskItem['verdict'] {
   return idleDays > IDLE_DAYS ? 'again' : 'recent'
 }
 
-/** Measures the known areas below `home`, largest first. */
-export async function scanDisk(home: string, options: ScanOptions = {}): Promise<DiskReport> {
-  const now = options.now ?? Date.now
+/** Starts measuring the known areas below the home. It has no time limit: it can be asked as it goes. */
+export async function startScan(home: string, options: ScanOptions = {}): Promise<Scan> {
+  const started = (options.now ?? Date.now)()
   const minBytes = options.minBytes ?? MIN_BYTES
-  const started = now()
-  const budget = options.budgetMs ?? SCAN_MS
-  const late = () => now() - started >= budget
+  const stop = options.stop ?? (() => false)
   const read = limiter(READS_AT_ONCE)
   const device = (await lstat(home)).dev
-  const items: DiskItem[] = []
-  const unread: DiskAreaId[] = []
+  const areas = (Object.keys(AREA_PATHS) as DiskAreaId[]).map((id) => ({
+    id,
+    found: emptyMeasure(),
+  }))
+  const itemOf = ({ id, found }: (typeof areas)[number]): DiskItem[] => {
+    const bytes = bytesOf(found)
 
-  await Promise.all(
-    (Object.keys(AREA_PATHS) as DiskAreaId[]).map(async (id) => {
-      const { paths, except = [] } = AREA_PATHS[id]
-      const roots = paths.map((each) => path.join(home, each))
-      const found = await measure(roots, new Set(except), device, late, read)
+    if (!found.found || bytes < minBytes) return []
+    const idleDays = Math.max(0, Math.floor((started - found.newest) / DAY_MS))
+    const partial = found.partial || !found.done
 
-      if (found.denied) unread.push(id)
-      if (!found.found || found.bytes < minBytes) return
-      const idleDays = Math.max(0, Math.floor((started - found.newest) / DAY_MS))
-
-      items.push({
-        id,
-        // An area not read to the end may hold something newer.
-        verdict: verdictOf(id, found.partial ? 0 : idleDays),
-        bytes: found.bytes,
-        idleDays,
-        partial: found.partial,
-      })
-    }),
-  )
-  const disk = await statfs(home)
-
-  items.sort((left, right) => right.bytes - left.bytes)
-  unread.sort((left, right) => left.localeCompare(right))
+    // An area not read to the end may hold something newer.
+    return [{ id, verdict: verdictOf(id, partial ? 0 : idleDays), bytes, idleDays, partial }]
+  }
 
   return {
-    freeBytes: disk.bavail * disk.bsize,
-    totalBytes: disk.blocks * disk.bsize,
-    items,
-    unread,
+    id: started,
+    finished: Promise.all(
+      areas.map(({ id, found }) => {
+        const { paths, except = [] } = AREA_PATHS[id]
+        const roots = paths.map((each) => path.join(home, each))
+
+        return measure(found, roots, new Set(except), device, stop, read)
+      }),
+    ).then(() => undefined),
+    report: async () => {
+      const disk = await statfs(home)
+      const items = areas.flatMap(itemOf)
+      const unread = areas.filter(({ found }) => found.denied).map(({ id }) => id)
+
+      items.sort((left, right) => right.bytes - left.bytes)
+
+      return {
+        scan: started,
+        measured: areas.filter(({ found }) => found.done).length,
+        places: areas.length,
+        freeBytes: disk.bavail * disk.bsize,
+        totalBytes: disk.blocks * disk.bsize,
+        items,
+        unread,
+      }
+    },
   }
 }

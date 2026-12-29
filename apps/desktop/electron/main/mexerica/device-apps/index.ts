@@ -76,7 +76,8 @@ export function deviceAppsStreams(
   bundleRoot: string,
   platform: () => DeviceAppsPlatform = currentPlatform,
   run: DeviceAppsDeps['run'] = async (request) => {
-    if (request.app === 'storage') return { ok: true, data: await analyzeDisk() }
+    if (request.app === 'storage')
+      return { ok: true, data: await analyzeDisk(request.args.scan as number | undefined) }
     const released = await savedReleased()
 
     return runWithReleased(

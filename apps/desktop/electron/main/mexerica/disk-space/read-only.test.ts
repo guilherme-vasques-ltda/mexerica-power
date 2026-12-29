@@ -19,8 +19,8 @@ import { after, before, test } from 'node:test'
 import { DISK_AREAS } from '../../../../shared/mexerica/disk-space.ts'
 
 import { AREA_PATHS } from './areas.ts'
-import { analyzeDisk } from './index.ts'
-import { scanDisk } from './scan.ts'
+import { diskAnalyzer } from './index.ts'
+import { startScan } from './scan.ts'
 
 const HERE = import.meta.dirname
 const DAY = 86_400_000
@@ -86,7 +86,15 @@ after(async () => {
   await rm(home, { recursive: true, force: true })
 })
 
-const scan = (options = {}) => scanDisk(home, { now: () => NOW, minBytes: 1, ...options })
+const begin = (options = {}) => startScan(home, { now: () => NOW, minBytes: 1, ...options })
+
+async function scan(options = {}) {
+  const started = await begin(options)
+
+  await started.finished
+
+  return started.report()
+}
 
 test('the analysis can only list folders and read sizes and dates', () => {
   const allowed = new Set(['node:os', 'node:path', 'node:fs/promises'])
@@ -137,17 +145,17 @@ test('links are not followed, and a file kept elsewhere gives nothing back', asy
   assert.ok(bytes('bun') < 1024 * 1024)
 })
 
-test('out of time, it never calls an area idle', async () => {
-  let clock = NOW
+test('stopped or still going, it never calls an area idle nor says it finished', async () => {
+  let reads = 0
   const report = await scan({
-    now: () => {
-      clock += 5
+    stop: () => {
+      reads += 1
 
-      return clock
+      return reads > 40
     },
-    budgetMs: 60,
   })
 
+  assert.ok(report.measured < report.places)
   assert.ok(report.items.filter((item) => item.partial).every((item) => item.verdict !== 'again'))
 })
 
@@ -157,14 +165,59 @@ test('every area has a place, and none leaves the home', () => {
     for (const each of paths) assert.ok(!path.isAbsolute(each) && !each.includes('..'))
 })
 
-test('two requests at once share one analysis', async () => {
+test('one analysis answers in parts, for everyone who asks, until it ends', async () => {
   let runs = 0
-  const one = () => {
-    runs += 1
+  let end = () => {}
+  const analyze = diskAnalyzer(
+    async () => {
+      runs += 1
+      const id = runs
+      const real = await begin()
+      let done = false
+      const finished = new Promise<void>((resolve) => {
+        end = () => {
+          done = true
+          resolve()
+        }
+      })
 
-    return scan()
-  }
+      return {
+        id,
+        finished,
+        report: async () => ({
+          ...(await real.report()),
+          scan: id,
+          places: 2,
+          measured: done ? 2 : 1,
+        }),
+      }
+    },
+    { stepMs: 5 },
+  )
+  const [one, two] = await Promise.all([analyze(), analyze()])
 
-  await Promise.all([analyzeDisk(one), analyzeDisk(one)])
-  assert.equal(runs, 1)
+  assert.deepEqual([one.scan, two.scan, one.measured, runs], [1, 1, 1, 1])
+  assert.equal((await analyze(1)).measured, 1)
+  end()
+  assert.equal((await analyze(1)).measured, 2)
+  assert.equal((await analyze(1)).scan, 1)
+  assert.equal((await analyze()).scan, 2)
+  assert.equal(runs, 2)
+})
+
+test('it stops when nobody asks any more', async () => {
+  let stop = () => false
+  const analyze = diskAnalyzer(
+    async (left) => {
+      stop = left
+
+      return begin()
+    },
+    { stepMs: 1, leftMs: 20 },
+  )
+
+  await analyze()
+  assert.equal(stop(), false)
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  assert.equal(stop(), true)
 })

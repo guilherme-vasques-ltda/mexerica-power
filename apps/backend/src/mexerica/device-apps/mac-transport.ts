@@ -199,12 +199,13 @@ export async function askMacStatus(
   )
 }
 
-/** The Mac's own analysis stops at 45 s; this leaves room for the tunnel. */
-const DISK_MS = 60_000
+/** The Mac answers what it has every 5 s; this leaves room for a busy one and the tunnel. */
+const DISK_MS = 30_000
 
 /** What takes space on a Mac, by kind of area: sizes and ages only. Null while it is not connected. */
 export async function askMacDisk(
   target: MacTarget,
+  scan: number | undefined,
   still: DeviceAppStillValid,
   overrides: Partial<MacTransportDeps> = {},
 ): Promise<DeviceAppResult | null> {
@@ -216,7 +217,14 @@ export async function askMacDisk(
   return await callOverTunnel(
     deps,
     target,
-    { id, session: id, turn: id, app: 'storage', op: 'analyze', args: {} },
+    {
+      id,
+      session: id,
+      turn: id,
+      app: 'storage',
+      op: 'analyze',
+      args: scan === undefined ? {} : { scan },
+    },
     still,
   )
 }

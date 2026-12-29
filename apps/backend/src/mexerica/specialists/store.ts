@@ -48,13 +48,14 @@ export const specialistStore = {
     await ensureIndexes()
     await settings().updateOne({ userId, specialist }, { $set: { off: !on } }, { upsert: true })
   },
-  add: async (run: Omit<SpecialistRun, '_id'>): Promise<SpecialistRun> => {
+  /** The window and Berga may follow the same analysis to its end; it is kept once. */
+  add: async ({ _id, ...run }: SpecialistRun): Promise<void> => {
     await ensureIndexes()
-    const doc = { _id: new ObjectId(), ...run }
-
-    await runs().insertOne(doc)
-
-    return doc
+    await runs().updateOne(
+      { userId: run.userId, 'device.id': run.device.id, 'report.scan': run.report.scan },
+      { $setOnInsert: { _id, ...run } },
+      { upsert: true },
+    )
   },
   list: ({ userId, teamId }: SpecialistScope, specialist: SpecialistId) =>
     runs().find({ userId, teamId, specialist }).sort({ at: -1 }).limit(SHOWN).toArray(),

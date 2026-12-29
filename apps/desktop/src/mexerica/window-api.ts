@@ -527,8 +527,12 @@ type MexericaBridge = AiBridge & {
   mexericaMaintenanceOffer(): Promise<boolean>
   mexericaMaintenance(teamId: string): Promise<Maintenance>
   mexericaMaintenanceSet(teamId: string, on: boolean): Promise<boolean>
-  /** Measures one of the person's own Macs; up to a minute. Nothing is removed. */
-  mexericaMaintenanceAnalyze(teamId: string, deviceId: string): Promise<MaintenanceRun>
+  /** One step of measuring one of the person's own Macs; `scan` goes on with it. Nothing is removed. */
+  mexericaMaintenanceAnalyze(
+    teamId: string,
+    deviceId: string,
+    scan?: number,
+  ): Promise<MaintenanceRun>
   mexericaPlanStatusRules(teamId: string, botId: string): Promise<StatusRule[]>
   mexericaRevokePlanStatus(teamId: string, botId: string, id: string): Promise<boolean>
   mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>

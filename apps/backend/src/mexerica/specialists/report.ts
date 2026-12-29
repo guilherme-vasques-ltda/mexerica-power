@@ -40,6 +40,9 @@ const bytes = z.number().nonnegative().max(Number.MAX_SAFE_INTEGER)
 
 export const diskReport = z
   .object({
+    scan: bytes,
+    measured: z.number().int().nonnegative(),
+    places: z.number().int().positive(),
     freeBytes: bytes,
     totalBytes: bytes,
     items: z
@@ -60,3 +63,5 @@ export const diskReport = z
   .strict()
 
 export type DiskReport = z.infer<typeof diskReport>
+
+export const isMeasured = (report: DiskReport) => report.measured >= report.places

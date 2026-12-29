@@ -18,7 +18,9 @@ import type { Context } from 'hono'
 type Ctx = Context<{ Variables: AuthVariables }>
 
 const setBody = z.object({ on: z.boolean() }).strict()
-const analyzeBody = z.object({ deviceId: z.string().min(1).max(200) }).strict()
+const analyzeBody = z
+  .object({ deviceId: z.string().min(1).max(200), scan: z.number().int().nonnegative().optional() })
+  .strict()
 
 const shown = ({ _id, askedBy, device, report, at }: SpecialistRun) => ({
   id: _id.toHexString(),
@@ -80,9 +82,9 @@ export function createSpecialistRoutes(deps: MaintenanceDeps = maintenanceDeps) 
 
   routes.post('/maintenance/analyses', requireAuth, async (c) => {
     const scope = await person(c)
-    const { deviceId } = await body(c, analyzeBody)
+    const { deviceId, scan } = await body(c, analyzeBody)
 
-    return c.json(shown(await analyzeSpace(scope, deviceId, 'person', deps)), 201)
+    return c.json(shown(await analyzeSpace(scope, deviceId, 'person', scan, deps)), 201)
   })
 
   return routes

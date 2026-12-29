@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 
-import { ObjectId } from 'mongodb'
-
 import { SPACE_TOOL } from './berga-tool'
 import { analyzeSpace } from './maintenance'
 import { diskReport } from './report'
@@ -12,6 +10,9 @@ import type { SpecialistRun } from './store'
 
 const scope = { userId: 'ana', teamId: 'team' }
 const report = {
+  scan: 1,
+  measured: 2,
+  places: 2,
   freeBytes: 10 * 1024 ** 3,
   totalBytes: 500 * 1024 ** 3,
   items: [
@@ -35,11 +36,9 @@ function fake(overrides: Partial<MaintenanceDeps> = {}) {
         return Promise.resolve()
       },
       add: (run) => {
-        const doc = { _id: new ObjectId(), ...run }
+        runs.push(run)
 
-        runs.push(doc)
-
-        return Promise.resolve(doc)
+        return Promise.resolve()
       },
       list: () => Promise.resolve(runs),
     },
@@ -49,7 +48,7 @@ function fake(overrides: Partial<MaintenanceDeps> = {}) {
         { deviceId: 'phone', label: 'iPhone', platform: 'ios' },
       ]),
     member: () => Promise.resolve(true),
-    ask: async ({ deviceId }, still) => {
+    ask: async ({ deviceId }, _scan, still) => {
       expect(await still()).toBe(true)
       asked.push(deviceId)
 
@@ -71,7 +70,7 @@ const codeOf = (work: Promise<unknown>) =>
 test('the analysis of an own Mac is kept with who asked for it', async () => {
   const { deps, runs } = fake()
 
-  await analyzeSpace(scope, 'mac', 'person', deps)
+  await analyzeSpace(scope, 'mac', 'person', undefined, deps)
   expect(runs).toHaveLength(1)
   expect(runs[0]).toMatchObject({ ...scope, askedBy: 'person', device: { id: 'mac' }, report })
 })
@@ -79,10 +78,14 @@ test('the analysis of an own Mac is kept with who asked for it', async () => {
 test('turned off, or on a device that is not an own Mac, nothing is asked', async () => {
   const { deps, asked } = fake()
 
-  expect(await codeOf(analyzeSpace(scope, 'phone', 'person', deps))).toBe('device_not_found')
-  expect(await codeOf(analyzeSpace(scope, 'other', 'berga', deps))).toBe('device_not_found')
+  expect(await codeOf(analyzeSpace(scope, 'phone', 'person', undefined, deps))).toBe(
+    'device_not_found',
+  )
+  expect(await codeOf(analyzeSpace(scope, 'other', 'berga', undefined, deps))).toBe(
+    'device_not_found',
+  )
   await deps.store.setOn('ana', 'maintenance', false)
-  expect(await codeOf(analyzeSpace(scope, 'mac', 'berga', deps))).toBe('maintenance_off')
+  expect(await codeOf(analyzeSpace(scope, 'mac', 'berga', undefined, deps))).toBe('maintenance_off')
   expect(asked).toEqual([])
 })
 
@@ -99,9 +102,29 @@ test('a Mac away, an older Desktop and a strange answer each say so and keep not
   ] as const
 
   for (const [{ deps, runs }, code] of cases) {
-    expect(await codeOf(analyzeSpace(scope, 'mac', 'person', deps))).toBe(code)
+    expect(await codeOf(analyzeSpace(scope, 'mac', 'person', undefined, deps))).toBe(code)
     expect(runs).toEqual([])
   }
+})
+
+test('an analysis still going is answered, and kept only at its end', async () => {
+  const seen: (number | undefined)[] = []
+  const { deps, runs } = fake({
+    ask: (_target, scan) => {
+      seen.push(scan)
+
+      return Promise.resolve({ ok: true, data: { ...report, measured: seen.length < 3 ? 1 : 2 } })
+    },
+  })
+  const part = await SPACE_TOOL.read({ scope }, {}, deps, 0)
+
+  expect(part).toMatchObject({ goOnWith: 1, measuredPlaces: '1 of 2' })
+  expect(runs).toEqual([])
+  const whole = await SPACE_TOOL.read({ scope }, { goOnWith: 1 }, deps, 1000)
+
+  expect(whole).not.toHaveProperty('goOnWith')
+  expect(seen).toEqual([undefined, 1, 1])
+  expect(runs).toHaveLength(1)
 })
 
 test('a report holds no text of the Mac’s own', () => {
@@ -143,7 +166,7 @@ test('the only thing ever asked of a Mac here is the read-only analysis', () => 
     .map((name) => readFileSync(`${import.meta.dir}/${name}`, 'utf8'))
     .join('\n')
 
-  expect([...sent.matchAll(/app: 'storage', op: '(\w+)'/gu)].map((match) => match[1])).toEqual([
+  expect([...sent.matchAll(/app: 'storage',\s+op: '(\w+)'/gu)].map((match) => match[1])).toEqual([
     'analyze',
   ])
 })

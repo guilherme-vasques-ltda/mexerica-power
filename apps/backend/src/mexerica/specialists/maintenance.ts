@@ -1,6 +1,8 @@
 // The Maintenance Bot: asleep and out of every list until the person, from the full-disk notice, or
 // their Berga calls it. It has no conversation, no AI and no tool. The Mac's own app measures the
 // disk and this keeps the answer, so nothing here or there can remove a file.
+import { ObjectId } from 'mongodb'
+
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
@@ -9,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { deviceAppHosts } from '../device-apps/devices'
 import { askMacDisk } from '../device-apps/mac-transport'
 
-import { diskReport } from './report'
+import { diskReport, isMeasured } from './report'
 import { specialistStore } from './store'
 
 import type { DeviceAppHost } from '../device-apps/devices'
@@ -37,10 +39,15 @@ export const maintenanceDeps: MaintenanceDeps = {
 export const ownMacs = async (userId: string, deps: MaintenanceDeps = maintenanceDeps) =>
   (await deps.hosts(userId)).filter((host) => host.platform === 'macos')
 
+/**
+ * One step of the analysis: what the Mac measured so far. Pass its `scan` to go on with it; it is
+ * kept as something the Bot did only once every place is measured.
+ */
 export async function analyzeSpace(
   scope: SpecialistScope,
   deviceId: string,
   askedBy: SpecialistRun['askedBy'],
+  scan?: number,
   deps: MaintenanceDeps = maintenanceDeps,
 ): Promise<SpecialistRun> {
   if (!deps.enabled())
@@ -53,7 +60,7 @@ export async function analyzeSpace(
   const host = await mac()
 
   if (!host) throw new AppError(404, 'device_not_found', 'This is not one of the person’s Macs.')
-  const answer = await deps.ask({ ...scope, deviceId }, async () =>
+  const answer = await deps.ask({ ...scope, deviceId }, scan, async () =>
     Boolean((await isOn()) && (await mac()) && (await deps.member(scope))),
   )
 
@@ -65,14 +72,18 @@ export async function analyzeSpace(
 
   if (!report?.success)
     throw new AppError(502, 'maintenance_failed', 'This Mac could not finish the analysis.')
-  const run = await deps.store.add({
+  const run: SpecialistRun = {
+    _id: new ObjectId(),
     ...scope,
     specialist: 'maintenance',
     askedBy,
     device: { id: host.deviceId, label: host.label },
     report: report.data,
     at: deps.now(),
-  })
+  }
+
+  if (!isMeasured(run.report)) return run
+  await deps.store.add(run)
 
   logEvent('info', 'mexerica.specialist.run', {
     specialist: 'maintenance',

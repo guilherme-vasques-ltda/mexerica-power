@@ -12,6 +12,6 @@ export const specialistChannels = {
   'mexerica:maintenance': (_e: unknown, teamId: string) => readMaintenance(request, teamId),
   'mexerica:maintenanceSet': (_e: unknown, teamId: string, on: boolean) =>
     setMaintenance(request, teamId, on),
-  'mexerica:maintenanceAnalyze': (_e: unknown, teamId: string, deviceId: string) =>
-    analyzeSpace(request, teamId, deviceId),
+  'mexerica:maintenanceAnalyze': (_e: unknown, teamId: string, deviceId: string, scan?: number) =>
+    analyzeSpace(request, teamId, deviceId, scan),
 }

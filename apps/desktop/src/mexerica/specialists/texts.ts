@@ -1,6 +1,11 @@
 import { locale, t } from '../../i18n/index.ts'
 
-import type { DiskAreaId, DiskItem, DiskVerdict } from '../../../shared/mexerica/disk-space.ts'
+import type {
+  DiskAreaId,
+  DiskItem,
+  DiskReport,
+  DiskVerdict,
+} from '../../../shared/mexerica/disk-space.ts'
 
 const cache = (name: string) => t('{name} cache', { name })
 const data = (name: string) => t('{name} work and history', { name })
@@ -81,7 +86,13 @@ export const maintenanceText = {
       : t('up to {size}', { size: gigabytes(item.bytes) }),
   free: (free: number, total: number) =>
     t('{free} free of {total}', { free: gigabytes(free), total: gigabytes(total) }),
-  measuring: (name: string) => t('Looking at the space on {name}. It can take a minute.', { name }),
+  measuring: (name: string) =>
+    t('Looking at the space on {name}. It can take a few minutes.', { name }),
+  progress: ({ measured, places }: DiskReport) =>
+    t('Places measured: {done} of {total}', {
+      done: number.format(measured),
+      total: number.format(places),
+    }),
   empty: () => t('Nothing large was found in the places it knows.'),
   unread: (names: string) => t('macOS did not let it read: {names}', { names }),
   again: () => t('Look again'),

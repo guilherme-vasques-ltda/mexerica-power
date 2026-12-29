@@ -1,16 +1,58 @@
 import { homedir } from 'node:os'
 
-import { scanDisk } from './scan.ts'
+import { startScan } from './scan.ts'
 
 import type { DiskReport } from '../../../../shared/mexerica/disk-space.ts'
+import type { Scan } from './scan.ts'
 
-let running: Promise<DiskReport> | undefined
+/** How long one request waits before it answers with what is known so far. */
+const STEP_MS = 5000
+/** Nobody asked for this long: the window closed or the Bot was turned off, so it stops. */
+const LEFT_MS = 2 * 60_000
 
-/** This Mac's analysis. Asked again while one runs, both get the same answer. */
-export function analyzeDisk(scan: () => Promise<DiskReport> = () => scanDisk(homedir())) {
-  running ??= scan().finally(() => {
-    running = undefined
-  })
+type Start = (stop: () => boolean) => Promise<Scan>
 
-  return running
+/** One analysis at a time on this Mac. Each request goes on with it and answers what it has. */
+export function diskAnalyzer(
+  start: Start = (stop) => startScan(homedir(), { stop }),
+  { stepMs = STEP_MS, leftMs = LEFT_MS } = {},
+) {
+  let current: { scan: Promise<Scan>; running: boolean; askedAt: number } | undefined
+
+  const begin = () => {
+    const next = { scan: undefined as unknown as Promise<Scan>, running: true, askedAt: Date.now() }
+
+    next.scan = start(() => Date.now() - next.askedAt > leftMs)
+    next.scan
+      .then((scan) => scan.finished)
+      .catch(() => {
+        if (current === next) current = undefined
+      })
+      .finally(() => {
+        next.running = false
+      })
+
+    return next
+  }
+
+  return async (wanted?: number): Promise<DiskReport> => {
+    const left = current && Date.now() - current.askedAt > leftMs
+    const known = current && !left ? await current.scan : undefined
+
+    // Two requests at once both wait above; the first to go on starts it for both.
+    if (!current || left || (known?.id !== wanted && !current.running)) current = begin()
+    current.askedAt = Date.now()
+    const scan = await current.scan
+
+    await Promise.race([
+      scan.finished,
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, stepMs)
+      }),
+    ])
+
+    return scan.report()
+  }
 }
+
+export const analyzeDisk = diskAnalyzer()

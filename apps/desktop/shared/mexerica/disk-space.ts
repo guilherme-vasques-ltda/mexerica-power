@@ -45,14 +45,21 @@ export type DiskItem = {
   bytes: number
   /** Whole days since anything in it changed. */
   idleDays: number
-  /** The time ran out or part of it could not be read, so there may be more. */
+  /** It is still being measured or part of it could not be read, so there may be more. */
   partial: boolean
 }
 
 export type DiskReport = {
+  /** Names one analysis while it runs, so the next request goes on with it. */
+  scan: number
+  /** How many of the known places are measured; it ends when both are the same. */
+  measured: number
+  places: number
   freeBytes: number
   totalBytes: number
   items: DiskItem[]
   /** Areas macOS did not let the app read. */
   unread: DiskAreaId[]
 }
+
+export const isMeasured = (report: DiskReport) => report.measured >= report.places

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { isMeasured } from '../../../shared/mexerica/disk-space'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
@@ -10,7 +11,7 @@ import { useServerOffer } from '../server-offer'
 import { MaintenanceDialog } from './MaintenanceDialog'
 import { maintenanceText } from './texts'
 
-import type { Maintenance } from '../../../shared/mexerica/specialists'
+import type { Maintenance, MaintenanceRun } from '../../../shared/mexerica/specialists'
 import type { AgentDevice } from '../../api/device-types'
 
 const keyOf = (teamId: string) => [...queryKeys.team(teamId), 'mexerica-maintenance'] as const
@@ -39,18 +40,61 @@ export function useMaintenanceSwitch(teamId: string) {
   )
 }
 
+/** A Mac that drops for a moment is asked again this many times before the analysis fails. */
+const RETRIES = 3
+const RETRY_MS = 2000
+
+const pause = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, RETRY_MS)
+  })
+
+/** Follows an analysis to its end, handing over what is known at each step. */
 export function useSpaceAnalysis(teamId: string, deviceId: string) {
-  return useMutation(
+  const [part, setPart] = useState<MaintenanceRun>()
+  const open = useRef(true)
+
+  useEffect(() => {
+    open.current = true
+
+    return () => {
+      open.current = false
+    }
+  }, [])
+  const analysis = useMutation(
     {
-      mutationFn: () => window.api.mexericaMaintenanceAnalyze(teamId, deviceId),
-      onSuccess: (run) =>
+      mutationFn: async () => {
+        let run: MaintenanceRun | undefined
+        let failures = 0
+
+        setPart(undefined)
+        while (open.current && !(run && isMeasured(run.report))) {
+          try {
+            run = await window.api.mexericaMaintenanceAnalyze(teamId, deviceId, run?.report.scan)
+            failures = 0
+            setPart(run)
+          } catch (error) {
+            failures += 1
+            // Before the first answer the person is told at once why there is none.
+            if (!run || failures > RETRIES) throw error
+            await pause()
+          }
+        }
+
+        return run
+      },
+      onSuccess: (run) => {
+        if (!run || !isMeasured(run.report)) return
         queryClient.setQueryData<Maintenance>(
           keyOf(teamId),
-          (old) => old && { ...old, runs: [run, ...old.runs] },
-        ),
+          (old) => old && { ...old, runs: [run, ...old.runs.filter(({ id }) => id !== run.id)] },
+        )
+      },
     },
     queryClient,
   )
+
+  return { analysis, part }
 }
 
 /**

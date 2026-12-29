@@ -82,6 +82,9 @@ export function parseRun(value: unknown): MaintenanceRun {
     askedBy: body.askedBy === 'berga' ? 'berga' : 'person',
     device: { id: text(device.id), label: text(device.label) },
     report: {
+      scan: number(report.scan),
+      measured: number(report.measured),
+      places: number(report.places),
       freeBytes: number(report.freeBytes),
       totalBytes: number(report.totalBytes),
       items: items(report.items),
@@ -112,5 +115,16 @@ export const readMaintenance = async (request: Request, teamId: string) =>
 export const setMaintenance = async (request: Request, teamId: string, on: boolean) =>
   record(await request('PUT', at('/maintenance', teamId), { on: on })).on === true
 
-export const analyzeSpace = async (request: Request, teamId: string, deviceId: string) =>
-  parseRun(await request('POST', at('/maintenance/analyses', teamId), { deviceId }))
+/** One step: what the Mac measured so far. Pass the report's `scan` to go on with it. */
+export const analyzeSpace = async (
+  request: Request,
+  teamId: string,
+  deviceId: string,
+  scan?: number,
+) =>
+  parseRun(
+    await request('POST', at('/maintenance/analyses', teamId), {
+      deviceId,
+      ...(scan === undefined ? {} : { scan }),
+    }),
+  )
