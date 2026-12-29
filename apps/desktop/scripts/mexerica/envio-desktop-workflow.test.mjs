@@ -70,6 +70,8 @@ test('the separate publication pins the artifact and exposes release credentials
   const source = fonte.steps.find((step) => step.id === 'fonte').run
 
   assert.match(source, /git rev-list --first-parent "\$WORKFLOW_SHA"/u)
+  assert.match(source, /git merge-base --is-ancestor "\$COMMIT" "\$WORKFLOW_SHA" &&/u)
+  assert.match(source, /on_branch="refs\/remotes\/origin\/release\/\$\(git show "\$COMMIT:apps\/desktop\/package\.json"/u)
   assert.match(source, /Protected feed publication is not configured/u)
   assert.match(source, /The legacy channel stops at the Desktop bridge/u)
   assert.match(source, /\.can_admins_bypass == false/u)

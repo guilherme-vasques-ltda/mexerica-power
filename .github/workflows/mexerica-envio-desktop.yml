@@ -123,9 +123,13 @@ jobs:
           if [ "$ENSAIAR_FEEDS" = true ] || [ "$PROMOVER_FEEDS" = true ]; then
             [ "$ENVIAR" != true ] || { echo '::error::The feed rehearsal cannot publish'; exit 1; }
             [ "$(git rev-parse HEAD)" = "$WORKFLOW_SHA" ] || { echo '::error::Wrong workflow revision'; exit 1; }
-            git rev-list --first-parent "$WORKFLOW_SHA" | grep -Fx "$COMMIT" > /dev/null ||
-              { echo '::error::The separate channel requires a first-parent commit of main'; exit 1; }
             on_branch=refs/remotes/origin/main
+            if ! git rev-list --first-parent "$WORKFLOW_SHA" | grep -Fx "$COMMIT" > /dev/null; then
+              on_branch="refs/remotes/origin/release/$(git show "$COMMIT:apps/desktop/package.json" | jq -r .version)"
+              git merge-base --is-ancestor "$COMMIT" "$WORKFLOW_SHA" &&
+                git rev-list --first-parent "$on_branch" | grep -Fx "$COMMIT" > /dev/null ||
+                { echo '::error::The separate channel requires a first-parent commit of main, or one merged into main from the release branch of its version'; exit 1; }
+            fi
           else
             on_branch=""
             while read -r ref; do
