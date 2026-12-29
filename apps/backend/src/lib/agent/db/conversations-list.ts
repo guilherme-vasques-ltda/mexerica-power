@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { NOT_BERGA } from '@/mexerica/berga/marker'
+import { NOT_IN_A_ROW } from '@/mexerica/chat-list/row-fields'
 
 import { lifecycleFilterQuery } from '@/mexerica/conversation-lifecycle/params'
 import { NOT_PROJECT_BOT } from '@/mexerica/projects/bot-marker'
@@ -19,7 +20,7 @@ import { agentConversations } from './shared'
 import type { ConversationLifecycleState } from '@/mexerica/conversation-lifecycle/contract'
 import type { TaskCompletionListing } from '@/mexerica/task-completion/list'
 import type { AgentConversation } from './shared'
-import type { WithId } from 'mongodb'
+import type { FindOptions, WithId } from 'mongodb'
 
 /** A sign-in ask holds its requester's messages this long; after that they run as usual. */
 export const ASK_OPEN_MS = 60 * 60_000
@@ -62,6 +63,8 @@ export async function getConversations(
     includeOnboarding?: boolean
     /** Also return the rows' parents that another page would list. */
     withParents?: boolean
+    /** Mexerica: for list rows alone, without the stored fields no row shows. */
+    rowsOnly?: true
     /** Channels instead of agent conversations. Lists never mix the two. */
     channels?: boolean
     /** Only Bots: agent conversations with a face, wherever they fall in the history. */
@@ -171,6 +174,7 @@ export async function getConversations(
 
   const cursor = options.cursor ? decodeCursor(options.cursor) : undefined
   const personal = lifecycle ? options.taskCompletion : undefined
+  const read = options.rowsOnly ? { projection: NOT_IN_A_ROW } : {}
   const page = (filter: Record<string, unknown>, field: string) => {
     const match = cursor ? after(filter, field, cursor) : filter
 
@@ -178,7 +182,7 @@ export async function getConversations(
       return personal.findLifecyclePage(match, field, limit + 1, lifecycle, viewerUserId)
     if (options.sort !== 'archived')
       return agentConversations()
-        .find(match)
+        .find(match, read)
         .sort({ [field]: -1, _id: -1 })
         .limit(limit + 1)
         .toArray()
@@ -225,7 +229,7 @@ export async function getConversations(
   const lastTime = last && sortedBy(last)
   const nextCursor = hasMore && last && lastTime ? encodeCursor(lastTime, last._id) : null
   const ancestors = options.withParents
-    ? await listedParents(viewerUserId, scope, filters, conversations)
+    ? await listedParents(viewerUserId, scope, filters, conversations, read)
     : []
   const parents = personal
     ? await personal.keepInLifecycle(ancestors, lifecycle, viewerUserId)
@@ -295,6 +299,7 @@ async function listedParents(
   scope: ConversationsScope,
   filters: Record<string, unknown>,
   rows: AgentConversation[],
+  read: FindOptions,
 ): Promise<AgentConversation[]> {
   const query = { ...filters }
 
@@ -319,7 +324,7 @@ async function listedParents(
     if (ids.length === 0) break
     for (const id of ids) seen.add(id)
     level = await agentConversations()
-      .find({ ...query, sessionId: { $in: ids } })
+      .find({ ...query, sessionId: { $in: ids } }, read)
       .toArray()
     parents.push(...level)
   }
