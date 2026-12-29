@@ -43,3 +43,9 @@ As linhas ficam sobre a mesma superfície. Use o laranja do Mexerica para chamar
 Selecione o horário para conferir a data completa, o fuso escolhido e os horários das conferências disponíveis, sem buscar a mensagem. O prazo e o menu funcionam com o teclado. A expansão e o retorno das ações respeitam a preferência por movimento reduzido. Durante uma ação, os outros comandos daquela linha aguardam o resultado.
 
 O Berga confere a conversa mesmo com o aplicativo fechado. Silêncio, foco e Não perturbe pausam a leitura. Uma resposta que não comprova a condição pede revisão. Edição e rascunho ficam no computador. A Torre do iPhone e do Android consulta o mesmo compromisso e abre a mensagem em texto simples. O piloto só aparece quando o servidor anuncia o recurso.
+
+## Escolher um especialista
+
+Na conversa privada do Desktop, uma sugestão aparece abaixo das mensagens e diz por que aquele Agente pode ajudar. **Continuar aqui** dispensa a sugestão daquele pedido. **Consultar e voltar** abre a prévia para uma resposta na origem. **Continuar com {nome}** abre a prévia para um trabalho privado com o especialista. Os botões quebram a linha na janela estreita.
+
+Na revisão, mostrar o destino e o motivo no título e na descrição. O campo tem rótulo e foco de teclado. **Cancelar** e Esc fecham a revisão e devolvem o foco ao botão de origem. A confirmação envia só o texto que está no campo. Uma falha conserva o texto para tentar novamente. No trabalho do especialista, **Voltar para {nome}** abre a conversa de origem.

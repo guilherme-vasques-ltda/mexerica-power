@@ -1,5 +1,10 @@
 # Agents, Sessions, Group Chats, Jobs, Inbox, Context & Archived
 
+
+On Desktop, a private conversation with Berga or your own Agent can suggest one available specialist for a clear request. For example, ask Inbox for help with a negotiation and it may suggest Vendas. **Continue here** dismisses that suggestion. **Consult and return** sends the text you approve and brings the result to Inbox. **Continue with Vendas** opens a private job with Vendas after **Send and open**. Review the request, necessary facts, and open questions before sending. The specialist receives the text field, without attachments or conversation history. **Cancel** closes the review. **Back to Inbox** returns from the private job.
+
+The server checks your team membership and the specialist again before sending. Group conversations, other members’ Agents, unavailable and reserved Agents, and requests that need access to an external account are outside this Desktop pilot. If access changes or the request fails, you stay in the original conversation. A server administrator can turn the feature off.
+
 ## Agents vs Jobs
 
 - **On iPhone and iPad**, open an Agent's direct chat to see whether it is replying, working on something else, or waiting for you. Tap the task line to open a delegated job or its project. Tap the centered **+** above the message field or swipe left in the chat to search the Agent’s options. The **+** inside the field adds attachments. A subtask can still be working after its parent stops. In a project, tap the Agent to return to its chat or a job to read its progress.

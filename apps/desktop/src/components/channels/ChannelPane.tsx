@@ -67,6 +67,7 @@ import { toast } from '../ui/toast'
 import { botOfChannel, ownsBot } from './botChannel'
 import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
+import { SpecialistSuggestion } from '../../mexerica/specialist/SpecialistSuggestion'
 import { ChannelMessages } from './ChannelMessages'
 import { ReplyingBanner } from './channelParts'
 import { ChannelTitlebar } from './ChannelTitlebar'
@@ -672,6 +673,16 @@ export function ChannelPane({
                 )}
                 {visible && bot && botOwned && detail && !detail.readOnly && (
                   <BrowserLive team={teamId} session={channelId} name={title} />
+                )}
+                {visible && bot && botOwned && detail && !detail.readOnly && !bridgeBots.length && (
+                  <SpecialistSuggestion
+                    key={`specialist:${channelId}:${latest?.id ?? ''}`}
+                    teamId={teamId}
+                    userId={user.id}
+                    sessionId={channelId}
+                    revision={latest?.id ?? ''}
+                    onOpen={onOpenSession}
+                  />
                 )}
                 {pluginPlans.pinned}
               </ChatColumn>

@@ -7,6 +7,7 @@ import type {
   AutopilotSettingsPatch,
 } from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
+import type { SpecialistOperation } from '../specialist/contract.ts'
 import type { DirectorOperation } from './director/director-types.ts'
 import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
@@ -184,6 +185,7 @@ export type BergaAttentionItem = {
 }
 
 export type BergaOperation =
+  | SpecialistOperation
   | { kind: 'capabilities' }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }

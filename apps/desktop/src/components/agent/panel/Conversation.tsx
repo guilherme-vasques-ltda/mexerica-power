@@ -14,6 +14,7 @@ import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 import { HistoryExcerpt } from '../../../mexerica/search/HistoryExcerpt'
+import { specialistEntry } from '../../../mexerica/specialist/entry'
 import { useSearchHistory } from '../../../mexerica/search/historyPage'
 
 import { ChatColumn } from './ChatColumn'
@@ -212,6 +213,7 @@ export function Conversation({
               onMessageFeedback={onMessageFeedback}
               onRequestFeedbackComment={setFeedbackCommentFor}
             />
+            {specialistEntry({ tab, teamId, visible, onOpenNuphosLink, currentUserId })}
             {berga && (
               <>
                 <ChatFollowUps scope={berga} tab={tab} />
