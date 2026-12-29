@@ -1,3 +1,5 @@
+import { redactSecretsSync } from '@/lib/secrets/scan'
+
 import { publicSource } from './services'
 import { accessPin, matchesAccess, researchAccess } from './research-access'
 import { runResearch } from './run'
@@ -28,9 +30,13 @@ export async function pinPageReading(
   const source = publicSource(url, deps.policy())
   const access = await researchAccess(deps, bot)
 
-  return source && typeof access !== 'string'
-    ? { url: source.url, bot, access: accessPin(access) }
-    : null
+  if (!source || typeof access === 'string' || redactSecretsSync(source.url) !== source.url)
+    return null
+  const key = deps.sealer.open(access.key.secret)
+
+  if (key && source.url.includes(key)) return null
+
+  return { url: source.url, bot, access: accessPin(access) }
 }
 
 export async function canReadPinnedPage(
@@ -73,14 +79,20 @@ export async function readPinnedPage(
   try {
     if (!(await authorize()) || !(await canReadPinnedPage(deps, bot, pin)))
       return { status: 'unavailable', reason: 'research_changed', ...receipt() }
-    const outcome = await runResearch(deps, bot, turn, { kind: 'read', url: pin.url }, {
-      pin: pin.access,
-      authorize,
-      onUsage: (count) => {
-        usageUnknown = count === undefined
-        calls = count ?? 0
+    const outcome = await runResearch(
+      deps,
+      bot,
+      turn,
+      { kind: 'read', url: pin.url },
+      {
+        pin: pin.access,
+        authorize,
+        onUsage: (count) => {
+          usageUnknown = count === undefined
+          calls = count ?? 0
+        },
       },
-    })
+    )
 
     if (!outcome.ok) return { status: 'unavailable', reason: outcome.code, ...receipt() }
     const [source] = outcome.answer.sources

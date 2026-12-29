@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { RESEARCH_SERVICES } from './contract'
 
+import type { ResearchService } from './contract'
+
 export type CorrectionRequest = {
   teamId: string
   botId: string
@@ -9,6 +11,7 @@ export type CorrectionRequest = {
   document: { id: string; version: number; sequence: number }
   claim: string
   sourceUrl: string
+  service: ResearchService
   correction?: string
 }
 

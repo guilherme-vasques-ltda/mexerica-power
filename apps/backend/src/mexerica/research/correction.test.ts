@@ -4,6 +4,7 @@ import { checkCorrection } from './correction'
 import { answered, BOT, MAKER, researchDeps } from './test-doubles'
 
 import type { CorrectionAttempt, CorrectionStore } from './correction-store'
+import type { ResearchService } from './services'
 
 const SOURCE = 'https://shop.example.com/returns'
 const ORIGINAL = 'The deadline for returns is 30 days.'
@@ -65,7 +66,8 @@ async function fixture() {
     ...base,
     live,
     deps,
-    read: (correction?: string) => checkCorrection(deps, BOT, { ...initial, correction }),
+    read: (correction?: string, service: ResearchService = 'exa') =>
+      checkCorrection(deps, BOT, { ...initial, correction, service }),
   }
 }
 
@@ -74,16 +76,20 @@ describe('private draft correction', () => {
     const { read, state, calls, metered } = await fixture()
     const first = await Promise.all([read(), read()])
 
-    expect(first).toContainEqual(expect.objectContaining({
-      first: {
-        status: 'contradiction',
-        excerpt: CORRECTED,
-        checkedAt: '2026-12-21T12:00:00.000Z',
-        calls: 1,
-      },
-    }))
+    expect(first).toContainEqual(
+      expect.objectContaining({
+        first: {
+          status: 'contradiction',
+          excerpt: CORRECTED,
+          checkedAt: '2026-12-21T12:00:00.000Z',
+          calls: 1,
+        },
+      }),
+    )
     expect(calls).toHaveLength(1)
-    expect(await read('  THE deadline for returns is 30 days!')).toMatchObject({ state: 'unchanged' })
+    expect(await read('  THE deadline for returns is 30 days!')).toMatchObject({
+      state: 'unchanged',
+    })
     expect(calls).toHaveLength(1)
 
     state.now = new Date('2026-12-21T12:03:00.000Z')
@@ -184,16 +190,21 @@ test('Firecrawl needs the actual origin and refreshes the same URL', async () =>
 
   await choices.setActive(MAKER, 'firecrawl')
   await choices.allowBot(MAKER, 'firecrawl', BOT.sessionId, true)
-  state.answer = () => answered({
-    success: true,
-    data: { markdown: REFERENCE, metadata: { url: SOURCE, statusCode: 200 } },
+  state.answer = () =>
+    answered({
+      success: true,
+      data: { markdown: REFERENCE, metadata: { url: SOURCE, statusCode: 200 } },
+    })
+  expect(await read()).toMatchObject({ state: 'unavailable' })
+  await read(undefined, 'firecrawl')
+  state.answer = () =>
+    answered({
+      success: true,
+      data: { markdown: REFERENCE, metadata: { statusCode: 200 } },
+    })
+  expect(await read(CORRECTED, 'firecrawl')).toMatchObject({
+    second: { status: 'unproven', calls: 1 },
   })
-  await read()
-  state.answer = () => answered({
-    success: true,
-    data: { markdown: REFERENCE, metadata: { statusCode: 200 } },
-  })
-  expect(await read(CORRECTED)).toMatchObject({ second: { status: 'unproven', calls: 1 } })
   expect(metered.map((item) => item.provider)).toEqual(['firecrawl', 'firecrawl'])
   expect(calls.map((call) => JSON.parse(call.body!))).toEqual([
     expect.objectContaining({ url: SOURCE, maxAge: 0, storeInCache: false }),

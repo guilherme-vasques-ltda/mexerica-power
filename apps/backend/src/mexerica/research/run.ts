@@ -167,7 +167,11 @@ type PinnedReadOptions = {
   onUsage: (calls: 0 | 1 | undefined) => void
 }
 
-async function allowsPinnedRead(deps: ResearchRunDeps, bot: StorageBot, options: PinnedReadOptions) {
+async function allowsPinnedRead(
+  deps: ResearchRunDeps,
+  bot: StorageBot,
+  options: PinnedReadOptions,
+) {
   if (!deps.settings().enabled || !(await options.authorize())) return false
   const current = await researchAccess(deps, bot)
 

@@ -10,6 +10,7 @@ import type { ClaimEvidence } from './claim-evidence'
 import type { CorrectionDocument } from './correction-document'
 import type { CorrectionAttempt, CorrectionStore } from './correction-store'
 import type { ResearchRunDeps } from './run'
+import type { ResearchService } from './services'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
 
 const MINUTE = 60_000
@@ -20,6 +21,7 @@ type ReviewRequest = {
   document: CorrectionDocument
   claim: string
   sourceUrl: string
+  service: ResearchService
   correction?: string
 }
 
@@ -49,9 +51,11 @@ function visible(result: ClaimEvidence | undefined, live: boolean): ClaimEvidenc
 
 async function view(deps: CorrectionDeps, row: CorrectionAttempt, bot: StorageBot) {
   const live =
-    (await deps.current(bot, row.document)) && (await canReadPinnedPage(deps.research, bot, row.pin))
+    (await deps.current(bot, row.document)) &&
+    (await canReadPinnedPage(deps.research, bot, row.pin))
   const pending = row.second ?? row.first
-  const interrupted = !pending.result && deps.research.now().getTime() - pending.startedAt.getTime() > 2 * MINUTE
+  const interrupted =
+    !pending.result && deps.research.now().getTime() - pending.startedAt.getTime() > 2 * MINUTE
 
   return {
     service: row.pin.access.service,
@@ -63,7 +67,7 @@ async function view(deps: CorrectionDeps, row: CorrectionAttempt, bot: StorageBo
 }
 
 export async function checkCorrection(deps: CorrectionDeps, bot: StorageBot, input: ReviewRequest) {
-  const { attempt, document, claim, sourceUrl, correction } = input
+  const { attempt, document, claim, sourceUrl, service, correction } = input
   const now = deps.research.now()
   const _id = `${bot.userId}:${attempt}`
   const authorize = () => deps.current(bot, document)
@@ -78,7 +82,7 @@ export async function checkCorrection(deps: CorrectionDeps, bot: StorageBot, inp
     if (!(await authorize()) || !(await deps.contains(bot, document, claim))) throw missing()
     const pin = await pinPageReading(deps.research, bot, sourceUrl)
 
-    if (!pin) return { state: 'unavailable' }
+    if (!pin || pin.access.service !== service) return { state: 'unavailable' }
     const next: CorrectionAttempt = {
       _id,
       userId: bot.userId,
@@ -103,6 +107,7 @@ export async function checkCorrection(deps: CorrectionDeps, bot: StorageBot, inp
     row.document.version !== document.version ||
     row.document.sequence !== document.sequence ||
     row.claimDigest !== digest(claim) ||
+    row.pin.access.service !== service ||
     row.pin.url !== new URL(sourceUrl).href
   )
     throw busy()
@@ -130,7 +135,11 @@ export async function checkCorrection(deps: CorrectionDeps, bot: StorageBot, inp
       authorize,
     )
 
-    await deps.store.finish(_id, phase, assessClaim(phase === 'first' ? claim : correction!, reading))
+    await deps.store.finish(
+      _id,
+      phase,
+      assessClaim(phase === 'first' ? claim : correction!, reading),
+    )
     row = await deps.store.get(_id)
   }
   if (!row) throw missing()

@@ -34,7 +34,11 @@ export async function privateCorrectionHead(bot: StorageBot, document: Correctio
   })
 }
 
-export async function correctionClaim(bot: StorageBot, document: CorrectionDocument, claim: string) {
+export async function correctionClaim(
+  bot: StorageBot,
+  document: CorrectionDocument,
+  claim: string,
+) {
   const row = await privateCorrectionHead(bot, document)
 
   if (!row) return false

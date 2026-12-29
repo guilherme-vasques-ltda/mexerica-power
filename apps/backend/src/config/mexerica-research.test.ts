@@ -20,7 +20,12 @@ afterEach(() => {
 test('research is on by default, with a limit per turn and per day', () => {
   for (const key of keys) delete process.env[key]
 
-  expect(mexericaResearchConfig()).toEqual({ enabled: true, corrections: true, callsPerTurn: 10, callsPerDay: 50 })
+  expect(mexericaResearchConfig()).toEqual({
+    enabled: true,
+    corrections: true,
+    callsPerTurn: 10,
+    callsPerDay: 50,
+  })
 })
 
 test('false is the emergency switch, and the limits are read from the server', () => {
@@ -29,5 +34,10 @@ test('false is the emergency switch, and the limits are read from the server', (
   process.env.MEXERICA_RESEARCH_CALLS_PER_TURN = '3'
   process.env.MEXERICA_RESEARCH_CALLS_PER_DAY = '7'
 
-  expect(mexericaResearchConfig()).toEqual({ enabled: false, corrections: false, callsPerTurn: 3, callsPerDay: 7 })
+  expect(mexericaResearchConfig()).toEqual({
+    enabled: false,
+    corrections: false,
+    callsPerTurn: 3,
+    callsPerDay: 7,
+  })
 })

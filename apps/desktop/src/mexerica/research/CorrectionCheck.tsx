@@ -67,15 +67,16 @@ function Evidence({ reading, claim }: { reading: CorrectionEvidence; claim: stri
       )}
       {reading.status === 'contradiction' && before && found && (
         <p className="text-secondary">
-          {t('Different values')} · <bdi>{before} → {found}</bdi>
+          {t('Different values')} ·{' '}
+          <bdi>
+            {before} → {found}
+          </bdi>
         </p>
       )}
       <p className="text-xs text-tertiary">
         <time dateTime={reading.checkedAt}>{date}</time>
         {' · '}
-        {reading.usageUnknown
-          ? t('Usage unknown')
-          : t('Reads counted: {n}', { n: reading.calls })}
+        {reading.usageUnknown ? t('Usage unknown') : t('Reads counted: {n}', { n: reading.calls })}
       </p>
     </div>
   )
@@ -153,28 +154,44 @@ function CorrectionDialog({
       width={520}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" onClick={close}>{t('Close')}</Button>
+          <Button variant="ghost" onClick={close}>
+            {t('Close')}
+          </Button>
           {retry && sent ? (
-            <Button disabled={review.isPending} onClick={() => send(sent)}>{t('Check status')}</Button>
+            <Button disabled={review.isPending} onClick={() => send(sent)}>
+              {t('Check status')}
+            </Button>
           ) : !sent ? (
             <Button
-              disabled={!selected || !/^https?:\/\//iu.test(source.trim())}
+              disabled={!service || !selected || !/^https?:\/\//iu.test(source.trim())}
               onClick={() => {
-                if (selected)
-                  send({ teamId, botId: selected, attempt, document, claim, sourceUrl: source.trim() })
+                if (selected && service)
+                  send({
+                    teamId,
+                    botId: selected,
+                    attempt,
+                    document,
+                    claim,
+                    sourceUrl: source.trim(),
+                    service,
+                  })
               }}
             >
               {t('Read source')}
             </Button>
           ) : canReadSecond ? (
             <Button
-              disabled={!correction.trim() || Boolean(sent.correction) || correction.trim() === claim}
+              disabled={
+                !correction.trim() || Boolean(sent.correction) || correction.trim() === claim
+              }
               onClick={() => send({ ...sent, correction: correction.trim() })}
             >
               {t('Check correction')}
             </Button>
           ) : result?.state === 'ready' && result.second?.status === 'supported' ? (
-            <Button onClick={() => void copy()}>{copied ? t('Copied') : t('Copy correction')}</Button>
+            <Button onClick={() => void copy()}>
+              {copied ? t('Copied') : t('Copy correction')}
+            </Button>
           ) : null}
         </div>
       }
@@ -189,7 +206,9 @@ function CorrectionDialog({
             {settings.isPending ? (
               <p role="status">{t('Loading…')}</p>
             ) : settings.isError ? (
-              <Button variant="secondary" onClick={() => void settings.refetch()}>{t('Try again')}</Button>
+              <Button variant="secondary" onClick={() => void settings.refetch()}>
+                {t('Try again')}
+              </Button>
             ) : !allowed.length ? (
               <p>{t('Allow an Agent to use web research in Settings.')}</p>
             ) : (
@@ -203,7 +222,12 @@ function CorrectionDialog({
             <label className="block space-y-1">
               <span>{t('Public source URL')}</span>
               <InputGroup>
-                <InputGroupInput value={source} onChange={(event) => setSource(event.target.value)} maxLength={2048} type="url" />
+                <InputGroupInput
+                  value={source}
+                  onChange={(event) => setSource(event.target.value)}
+                  maxLength={2048}
+                  type="url"
+                />
               </InputGroup>
             </label>
             {shownService && (
@@ -216,7 +240,18 @@ function CorrectionDialog({
           </>
         ) : (
           <div className="min-w-0 break-all text-secondary">
-            {origin ? <a href={origin} target="_blank" rel="noreferrer" className="text-link hover:underline">{origin}</a> : sent.sourceUrl}
+            {origin ? (
+              <a
+                href={origin}
+                target="_blank"
+                rel="noreferrer"
+                className="text-link hover:underline"
+              >
+                {origin}
+              </a>
+            ) : (
+              sent.sourceUrl
+            )}
             {shownService && <> · {RESEARCH_SERVICE_INFO[shownService].name}</>}
           </div>
         )}
@@ -225,19 +260,27 @@ function CorrectionDialog({
           <label className="block space-y-1">
             <span>{t('Correction')}</span>
             <InputGroup>
-              <InputGroupInput value={correction} onChange={(event) => setCorrection(event.target.value)}
-                maxLength={1_000} readOnly={Boolean(sent?.correction)} />
+              <InputGroupInput
+                value={correction}
+                onChange={(event) => setCorrection(event.target.value)}
+                maxLength={1_000}
+                readOnly={Boolean(sent?.correction)}
+              />
             </InputGroup>
           </label>
         )}
         {result?.second && <Evidence reading={result.second} claim={correction} />}
-        {(review.isPending || result?.state === 'reading') && <p role="status">{t('Reading source…')}</p>}
+        {(review.isPending || result?.state === 'reading') && (
+          <p role="status">{t('Reading source…')}</p>
+        )}
         {needsPerson && (
           <p role="status" className="text-secondary">
             {t('Review the statement yourself before using it.')}
           </p>
         )}
-        {needsPerson && (!result?.first || (sent?.correction && !result.second)) && <p>{t('No evidence')}</p>}
+        {needsPerson && (!result?.first || (sent?.correction && !result.second)) && (
+          <p>{t('No evidence')}</p>
+        )}
         {result?.state === 'interrupted' && <p>{t('Usage unknown')}</p>}
       </div>
     </Modal>

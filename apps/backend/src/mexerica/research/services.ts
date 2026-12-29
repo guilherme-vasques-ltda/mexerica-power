@@ -75,8 +75,13 @@ const firecrawlPage = z.object({
   data: z.object({
     markdown: text,
     metadata: z
-      .object({ title: z.unknown().optional(), url: text, sourceURL: text,
-        statusCode: z.unknown().optional(), contentType: text })
+      .object({
+        title: z.unknown().optional(),
+        url: text,
+        sourceURL: text,
+        statusCode: z.unknown().optional(),
+        contentType: text,
+      })
       .partial()
       .nullish(),
   }),
@@ -192,17 +197,16 @@ export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
 
       const origin = data?.metadata?.url || data?.metadata?.sourceURL
 
-      const reportedStatus = data?.metadata?.statusCode
-      const status = reportedStatus == null ? null : Number(reportedStatus)
+      const status = data?.metadata?.statusCode
+      const statusOk =
+        status == null || (typeof status === 'number' && status >= 200 && status < 300)
 
-      if (
-        !data?.markdown ||
-        (requireOrigin && (!origin || (status !== null && !(status >= 200 && status < 300))))
-      )
-        return null
+      if (!data?.markdown || (requireOrigin && (!origin || !statusOk))) return null
       const title = data.metadata?.title
 
-      const source = requireOrigin ? origin! : (data.metadata?.url ?? data.metadata?.sourceURL ?? url)
+      const source = requireOrigin
+        ? origin!
+        : (data.metadata?.url ?? data.metadata?.sourceURL ?? url)
       const isPdf =
         data.metadata?.contentType?.toLowerCase().startsWith('application/pdf') ||
         [source, url].some((address) => /\.pdf(?:[?#]|$)/i.test(address))

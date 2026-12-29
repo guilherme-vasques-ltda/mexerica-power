@@ -2,16 +2,20 @@ import type { PinnedPageReading } from './pinned-page'
 
 type ReadingMeta = Pick<PinnedPageReading, 'checkedAt' | 'calls' | 'usageUnknown'>
 export type ClaimEvidence = ReadingMeta &
-  (
-    | { status: 'supported' | 'contradiction'; excerpt: string }
-    | { status: 'unproven' }
-  )
+  ({ status: 'supported' | 'contradiction'; excerpt: string } | { status: 'unproven' })
 
 const comparable = (text: string) =>
-  text.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim().replace(/[.!?。！？]$/u, '')
+  text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .replace(/[.!?。！？]$/u, '')
 
 const substance = (text: string) =>
-  comparable(text).match(/[+-]?\p{N}+(?:[.,]\p{N}+)*|[\p{L}\p{M}\p{S}%]+/gu)?.join('') ?? ''
+  comparable(text)
+    .match(/[+-]?\p{N}+(?:[.,]\p{N}+)*|[\p{L}\p{M}\p{S}%]+/gu)
+    ?.join('') ?? ''
 
 /** Ignore cosmetic changes to casing, whitespace and ordinary punctuation. */
 export const materialChange = (before: string, after: string) =>
@@ -54,12 +58,14 @@ export function assessClaim(claim: string, reading: PinnedPageReading): ClaimEvi
 
     if (found === wording) supporting ??= passage
     else if (shape && quantityContext(found) === shape) {
-      if (conflicting && comparable(conflicting) !== found) return { status: 'unproven', ...receipt }
+      if (conflicting && comparable(conflicting) !== found)
+        return { status: 'unproven', ...receipt }
       conflicting = passage
     }
   }
   if (supporting && !conflicting) return { status: 'supported', excerpt: supporting, ...receipt }
-  if (conflicting && !supporting) return { status: 'contradiction', excerpt: conflicting, ...receipt }
+  if (conflicting && !supporting)
+    return { status: 'contradiction', excerpt: conflicting, ...receipt }
 
   return { status: 'unproven', ...receipt }
 }
