@@ -629,6 +629,8 @@ Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, p
 
 Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra, abra a mensagem original ou copie o texto integral. Se o pedido estiver antes do trecho carregado, volte à conversa e carregue as mensagens anteriores.
 
+Para reaproveitar um pedido, abra a prévia dele e escolha **Juntar ao rascunho**. O texto entra no fim do campo da mesma conversa e mantém sua mensagem em andamento. Os anexos do pedido antigo ficam na mensagem original. Confira e edite o rascunho antes de enviar.
+
 ### Dúvida rápida sobre um trecho no computador
 
 Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
