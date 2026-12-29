@@ -763,7 +763,7 @@ class ChatSession(
             val mode = if (!first) null else sent?.permissionMode
                 ?: (confirmFirstMode?.takeIf { permissionMode == PermissionMode.Bypass }?.invoke() ?: permissionMode).raw
             val body = AgentChatApi.ChatRequest(
-                id = sessionId, teamId = teamId, messages = listOf(message.forWire), streamId = id, permissionMode = mode,
+                id = sessionId, teamId = teamId, messages = listOf(message.forWire), streamId = KeptSend.turnId(id), permissionMode = mode,
                 credentialAccess = credentialAccess?.json, clientCapabilities = clientCapabilities,
                 runtimeId = outgoingCreationBinding?.runtimeId, agentRuntime = outgoingCreationBinding?.agentRuntime,
                 initialSessionConfig = initialModelPick.takeIf { first }, mexericaProjectId = initialProjectId.takeIf { first },
@@ -886,7 +886,7 @@ class ChatSession(
         if (!firstTurnGoesOut(held)) return
         if (!hasAiAccess) return
         // Sent again after a lost answer, the message finds the turn it may have started by this id.
-        startTurn(TurnOptions(streamId = if (offline?.supported == true && !reply) message.id else newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
+        startTurn(TurnOptions(streamId = if (offline?.supported == true && !reply) KeptSend.turnId(message.id) else newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
             mexericaProjectId = if (wasEmpty) initialProjectId else null))
     }
 
