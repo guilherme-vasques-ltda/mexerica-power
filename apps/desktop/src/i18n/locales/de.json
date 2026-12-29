@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "Zeigt während der Arbeit nur einen Hinweis und danach die endgültige Antwort.",
   "Shows only your requests, final answers and interactive cards.": "Zeigt nur Ihre Anfragen, endgültige Antworten und interaktive Karten.",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "Zeigt die Schaltfläche, um den Agenten zu bitten, Konflikte in isolierten Kopien zu beheben.",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "Zeigt, was Agenten in den letzten {n} Tagen getan haben. Ältere Einträge werden automatisch gelöscht.",
   "Shows what the Bot changed in each task.": "Zeigt, was der Agent in jedem Auftrag geändert hat.",
   "Shows when it happens": "Erscheint sofort",
   "Side by side": "Nebeneinander",

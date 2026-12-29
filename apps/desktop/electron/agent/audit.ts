@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { callJson, teamQuery } from './http'
 
 import type {
@@ -32,6 +33,10 @@ export type AgentComplianceIntegrity = {
   lastAnchorAt: string | null
   level: 'violated' | 'live' | 'sealed' | 'anchored'
   violations: { seq: number; code: string; message: string }[]
+  /** The last event past the server's retention period; absent when the chain starts at seq 1. */
+  startsAfter?: { seq: number; entryHash: string }
+  /** Links of events erased with their person. */
+  erased?: { seq: number; prevHash: string; entryHash: string; erased: true }[]
 }
 
 export type AgentComplianceExportBundle = {

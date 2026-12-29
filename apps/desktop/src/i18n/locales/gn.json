@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "Ohechauka peteĩ techaukarã omba’apóva añónte, ha upéi respuesta final.",
   "Shows only your requests, final answers and interactive cards.": "Ohechauka nde jerure añónte, respuesta final ha tarjeta interactiva.",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "Ohechauka pe botón ejerure hag̃ua Agente-pe omoĩ porã conflicto kopia oñoeñóva-kuérape.",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "Ohechauka mba’épa ojapo Agente-kuéra umi {n} ára ohasava’ekuépe. Umi registro itujavéva oñembogue ijehegui.",
   "Shows what the Bot changed in each task.": "Ohechauka mba'e oambuéva Agente peteĩteĩ tembiapópe.",
   "Shows when it happens": "Ojehechauka oiko jave",
   "Side by side": "Ytaño",
